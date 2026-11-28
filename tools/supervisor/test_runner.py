@@ -136,6 +136,42 @@ with open(os.path.join(os.environ['TMPDIR'], 'allowed-output'), 'w') as out:
         with self.assertRaisesRegex(RuntimeError, 'Worker returned an error'):
             runner.worker_events(log)
 
+    def test_accepts_only_completed_final_step(self):
+        log = Path(self.temp.name) / 'events.jsonl'
+        for reason in ('stop', 'length', 'tool-calls'):
+            events = [
+                {'type': 'text', 'part': {'text': 'implemented'}},
+                {'type': 'step_finish', 'part': {'reason': reason}},
+            ]
+            log.write_text('\n'.join(map(json.dumps, events)))
+            if reason == 'stop':
+                self.assertEqual(runner.worker_events(log), [])
+            else:
+                with self.assertRaisesRegex(RuntimeError, 'did not finish'):
+                    runner.worker_events(log)
+
+    def test_reuse_is_bound_to_request_base_and_incomplete_validation(self):
+        runs = Path(self.temp.name) / 'runs'
+        run = runs / 'run-resume'
+        run.mkdir(parents=True)
+        request = {'task': 'Document change', 'allow_file': ['docs/change.md'], 'allow_ui': False, 'apply': True}
+        (run / 'request.json').write_text(json.dumps(request))
+        (run / 'worker-0-0.jsonl').write_text(json.dumps({'type': 'text', 'part': {'text': 'done'}}))
+        base = runner.git(self.root, 'rev-parse', 'HEAD').strip()
+        candidate = run / 'candidate'
+        runner.command(['git', 'clone', str(self.root), str(candidate)], self.root)
+        runner.git(candidate, 'remote', 'remove', 'origin')
+        with patch.object(runner, 'SSD', runs):
+            self.assertEqual(runner.resume_run_path(run), run)
+            runner.require_reusable_first_worker(run, request, base)
+            with self.assertRaisesRegex(RuntimeError, 'same task'):
+                runner.require_reusable_first_worker(run, {**request, 'apply': False}, base)
+            with self.assertRaisesRegex(RuntimeError, 'current HEAD'):
+                runner.require_reusable_first_worker(run, request, 'older')
+            (run / 'candidate.patch').touch()
+            with self.assertRaisesRegex(RuntimeError, 'not yet started'):
+                runner.require_reusable_first_worker(run, request, base)
+
 
 if __name__ == '__main__':
     unittest.main()

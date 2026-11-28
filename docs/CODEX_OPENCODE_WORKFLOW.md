@@ -16,6 +16,8 @@ BitrigのCodexに「この変更をOpenCode Goワーカーへ委任して」と�
 
 結果はWorkspaceSSDの`Development/Agents/MemoraSupervisor/run-*`に保存。`plan.json`は設計・分割、`review-N.json`はレビュー、`result.json`は最終判定、`candidate.patch`は新規ファイルも含む差分。ログは所有者だけが読める。認証情報を引数やプロンプトに書かない。
 
+初回ワーカーが完了した時点で旧ランナーが停止した場合は、同じ引数に `--resume-first-worker <run の絶対パス>` を追加できる。元の HEAD・タスク・許可範囲・適用モードが同じで、検証が未着手の候補を対象とする。終了イベントと差分の確認から、機能テスト・ビルド・独立レビューまで同じゲートを実行する。一つの run を同時に再開できる監督プロセスは一つ。
+
 通常は合格パッチを作るところまで。`--apply`を付けると全チェック合格後、元のHEADと作業ツリーが開始時から変わっていない場合だけパッチを適用する。Codexは適用後に差分を確認し、今回のファイルだけをコミットする。pushやPR作成は含めない。既存変更がある場合は停止し、stash/reset/cleanは行わない。
 
 UI対象は明示的なUI変更依頼のときだけ`--allow-ui`を追加する。これは画面確認の代わりにはならない。Liquid Glass、キーボード、アクセシビリティ、実機の録音などはBitrigのプレビュー/実機で別途確認し、未検証を報告する。
@@ -25,7 +27,7 @@ UI対象は明示的なUI変更依頼のときだけ`--allow-ui`を追加する�
 ## 固定した接続
 
 - 監督: `/Volumes/WorkspaceSSD/Development/Tools/npm-global/bin/codex`、ChatGPT認証、`gpt-5.6-sol`。ユーザーのグローバル設定を読み込まず、read-onlyで設計とレビュー。
-- ワーカー: `/Users/ken/.opencode/bin/opencode` 2.0.32、`opencode-go/deepseek-v4.1-flash`、既存OpenCode認証。GoにはワークスペースのPrivacyでGlobal regionsが必要。
+- ワーカーは `/Users/ken/.opencode/bin/opencode` 2.4.2 と `opencode-go/deepseek-v4.1-flash` を使用。既存の OpenCode 認証で、JSON の最終回答と `step_finish`、セッション継続を確認。GoにはワークスペースのPrivacyでGlobal regionsが必要。
 - Bitrigの既存OpenCode ACP: `/opt/homebrew/bin/opencode acp` 1.18.11。直接OpenCodeを選ぶ場合の接続は既存のまま。監督フローはBitrigでCodexを選んで使う。
 - XcodeGen 2.46.0: WorkspaceSSD上の専用ツール。`Project.json`から使い捨てエクスポート内にXcodeプロジェクトを生成。元のBitrigビルド環境、署名、プロジェクト設定を書き換えない。
 
@@ -36,7 +38,8 @@ UI対象は明示的なUI変更依頼のときだけ`--allow-ui`を追加する�
 - AGENTS.md / DESIGN.mdを引き継ぐ。UISegmentedControl、glassボタンとpopover/zoom、スクロール、Reduce Motion、IME、録音/STTと承認境界を保持。
 - 対象外差分、symlink、Git履歴変更、設定/認証変更、CLIエラー、空の差分、形式不正レビューは停止。レビューの指摘が残っていれば不合格。
 - `read`による「Cannot read binary file」は書き込みを伴わないため、`worker-warnings-N.json`に記録して検証工程へ進む。編集失敗・権限拒否・通信失敗・不明なツールエラーは引き続き停止する。最終応答、実際の差分、テスト、ビルド、レビューの合格条件は緩めない。
-- `git diff --check`、motion policy、既存motion/loading回帰テスト、署名なしiOS Simulator全体ビルドを毎回実行。タスク固有の機能テストは監督Codexが追加で実行する。
+- `git diff --check`、motion policy、既存motion/loading回帰テスト、署名なしiOS Simulator全体ビルドを毎回実行。アーカイブまたはプロジェクト検索評価を変更した候補では、対応するホストテストも適用前に実行する。
+- 再修正では JSON イベントのセッション ID を指定し、同じ OpenCode セッションにレビュー指摘を返す。
 - 回帰テストはmacOS sandbox内で実行し、専用の検証出力先とモジュールキャッシュ以外への書き込み・ネットワーク・認証ディレクトリの読み取りを拒否する。候補コードと監督のパッチ/ログは書き換えられない。Swiftマクロも同じ外側の制約下で実行する。ビルドは固定したProject.jsonから生成し、認証用環境変数を渡さない。ワーカーによるProject.jsonやビルド手順の変更は認めない。
 - 最大2回の差し戻し後は停止し、候補と根拠を残す。タイムアウトは子プロセスも終了する。自動モデル切替はしない。
 - OpenCodeのpermissionはツール制限でありOSサンドボックスではない。同じユーザーで実行するCLIを信頼する最小構成。未知のプラグイン等を追加した場合は再監査する。

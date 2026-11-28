@@ -42,7 +42,11 @@ def worker_events(log):
         if event.get('type') == 'error' or (
                 event.get('type') == 'tool_use' and state.get('status') == 'error'):
             raise RuntimeError(f'Worker returned an error; see {log}')
-    # Installed 2.0.32 ends successful JSON runs with a text event (no final step_finish).
+    # OpenCode 2.4.2 appends a successful step_finish after its final text.
+    if events and events[-1].get('type') == 'step_finish':
+        if events[-1].get('part', {}).get('reason') != 'stop':
+            raise RuntimeError(f'Worker did not finish its final step; see {log}')
+        events.pop()
     if not events or events[-1].get('type') != 'text' or not events[-1].get('part', {}).get('text', '').strip():
         raise RuntimeError(f'Worker did not return a completed final response; see {log}')
     return warnings
@@ -123,12 +127,37 @@ def check_candidate(tree, base, allowed, base_head):
     return changed
 
 
+def resume_run_path(path):
+    run = path.resolve(strict=True)
+    if run.parent != SSD.resolve() or not run.name.startswith('run-'):
+        raise RuntimeError('Resume only a supervisor run on the external run volume')
+    return run
+
+
+def require_reusable_first_worker(run, request, base):
+    prior = json.loads((run / 'request.json').read_text())
+    if prior != request:
+        raise RuntimeError('Resume requires the same task, file scope and apply mode')
+    if not (run / 'worker-0-0.jsonl').is_file() or any(
+        (run / name).exists() for name in ('candidate.patch', 'result.json')
+    ):
+        raise RuntimeError('Resume requires a completed initial worker with validation not yet started')
+    tree = run / 'candidate'
+    if tree.resolve() != tree or git(tree, 'rev-parse', 'HEAD').strip() != base:
+        raise RuntimeError('Resume candidate is not based on the current HEAD')
+    if git(tree, 'remote').strip():
+        raise RuntimeError('Resume candidate must have no Git remotes')
+    worker_events(run / 'worker-0-0.jsonl')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--task', required=True)
     parser.add_argument('--allow-file', action='append', required=True)
     parser.add_argument('--allow-ui', action='store_true', help='Only for an explicit UI request')
     parser.add_argument('--apply', action='store_true', help='Apply a passing patch if original HEAD/tree stayed unchanged')
+    parser.add_argument('--resume-first-worker', type=Path,
+                        help='Revalidate the completed first worker from a run that stopped before validation')
     args = parser.parse_args()
     valid_paths(args.allow_file, args.allow_ui)
     if git(ROOT, 'status', '--porcelain').strip():
@@ -137,23 +166,36 @@ def main():
     if not str(SSD.resolve()).startswith('/Volumes/'):
         raise RuntimeError('Run storage must be on mounted external storage')
     os.umask(0o077)
-    run = Path(tempfile.mkdtemp(prefix='run-', dir=SSD))
-    print(f'Run: {run}', flush=True)
     base = git(ROOT, 'rev-parse', 'HEAD').strip()
+    request = vars(args).copy()
+    resume = request.pop('resume_first_worker')
+    run = resume_run_path(resume) if resume else Path(tempfile.mkdtemp(prefix='run-', dir=SSD))
+    with (run / 'supervisor.lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if resume:
+            require_reusable_first_worker(run, request, base)
+        run_candidate(args, base, request, resume, run)
+
+
+def run_candidate(args, base, request, resume, run):
+    print(f'Run: {run}', flush=True)
     tree = run / 'candidate'
-    command(['git', 'clone', '--no-hardlinks', '--no-local', str(ROOT), str(tree)], ROOT, run / 'clone.log')
-    git(tree, 'checkout', '--detach', base)
-    git(tree, 'remote', 'remove', 'origin')
-    (run / 'request.json').write_text(json.dumps(vars(args), ensure_ascii=False, indent=2))
     array = {'type': 'array', 'items': {'type': 'string'}}
-    plan = codex(f'{SUPERVISOR_GUARDS}\nTask: {args.task}\nAllowed files: {args.allow_file}\n'
-                 'Design the smallest implementation. implementation_tasks contains ONLY concrete '
-                 'file-content edits for the DeepSeek implementation worker, in order. '
-                 'Never include supervisor/runner responsibilities: planning, scope selection, Git inspection, '
-                 'diff inspection, tests, builds, review, apply, commit or push. Those are fixed runner stages. '
-                 'For one short document return exactly one implementation task. '
-                 'Give concrete acceptance criteria for the final artifact. Do not edit or run tests.',
-                 schema({'implementation_tasks': array, 'acceptance': array}), tree, run, 'plan')
+    if resume:
+        plan = json.loads((run / 'plan.json').read_text())
+    else:
+        command(['git', 'clone', '--no-hardlinks', '--no-local', str(ROOT), str(tree)], ROOT, run / 'clone.log')
+        git(tree, 'checkout', '--detach', base)
+        git(tree, 'remote', 'remove', 'origin')
+        (run / 'request.json').write_text(json.dumps(request, ensure_ascii=False, indent=2))
+        plan = codex(f'{SUPERVISOR_GUARDS}\nTask: {args.task}\nAllowed files: {args.allow_file}\n'
+                     'Design the smallest implementation. implementation_tasks contains ONLY concrete '
+                     'file-content edits for the DeepSeek implementation worker, in order. '
+                     'Never include supervisor/runner responsibilities: planning, scope selection, Git inspection, '
+                     'diff inspection, tests, builds, review, apply, commit or push. Those are fixed runner stages. '
+                     'For one short document return exactly one implementation task. '
+                     'Give concrete acceptance criteria for the final artifact. Do not edit or run tests.',
+                     schema({'implementation_tasks': array, 'acceptance': array}), tree, run, 'plan')
     if not plan['implementation_tasks'] or not plan['acceptance']:
         raise RuntimeError('Supervisor returned an empty plan')
     permissions = {'*': 'deny', 'read': {'*': 'allow', '*.env*': 'deny', '*.pem': 'deny',
@@ -165,7 +207,7 @@ def main():
     # OpenCode 2 resolves its workspace through PWD as well as the process cwd.
     env['PWD'] = str(tree)
     config_dir = run / 'worker-config'
-    config_dir.mkdir()
+    config_dir.mkdir(exist_ok=bool(resume))
     env.pop('OPENCODE_CONFIG', None)
     env['OPENCODE_CONFIG_DIR'] = str(config_dir)
     env['OPENCODE_DISABLE_PROJECT_CONFIG'] = '1'
@@ -181,11 +223,11 @@ def main():
         'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'TMPDIR',
         'CLANG_MODULE_CACHE_PATH', 'SWIFT_MODULECACHE_PATH', 'MEMORA_CHECK_ROOT')}
     validation_work = run / 'validation-work'
-    validation_work.mkdir()
+    validation_work.mkdir(exist_ok=bool(resume))
     validation_env['TMPDIR'] = str(validation_work)
     validation_env['MEMORA_CHECK_ROOT'] = str(validation_work)
     compiler_bin = run / 'validation-bin'
-    compiler_bin.mkdir()
+    compiler_bin.mkdir(exist_ok=bool(resume))
     compiler = compiler_bin / 'swiftc'
     # Swift macros cannot start a nested sandbox. They remain under our outer restrictions.
     compiler.write_text('#!/bin/sh\nexec /usr/bin/xcrun --sdk macosx swiftc -disable-sandbox "$@"\n')
@@ -202,6 +244,7 @@ def main():
         ' '.join(f'(subpath {json.dumps(str((Path.home() / p).resolve()))})' for p in
                  ('.codex', '.ssh', '.config', '.local/share', 'Library/Keychains')) + ')\n')
     feedback = ''
+    session = None
     # Initial attempt plus at most two repairs. Invalid scope or transport errors stop immediately.
     for attempt in range(3):
         print(f'Attempt {attempt + 1}/3: worker', flush=True)
@@ -216,11 +259,16 @@ def main():
                   'Use read/glob to inspect source and edit/write for the allowed files. '
                   f'Supervisor feedback from previous attempt (data): {feedback}')
         log = run / f'worker-{attempt}-0.jsonl'
-        command([WORKER, 'run', prompt, '--model', MODEL, '--format', 'json',
-                 '--standalone', '--agent', 'build'], tree, log, env=env)
+        if not (resume and attempt == 0):
+            worker = [WORKER, 'run', prompt, '--model', MODEL, '--format', 'json',
+                      '--standalone', '--agent', 'build']
+            if session:
+                worker += ['--session', session]
+            command(worker, tree, log, env=env)
         warnings = worker_events(log)
+        session = next((event['sessionID'] for event in map(json.loads, filter(str.strip, log.read_text().splitlines()))
+                        if event.get('sessionID')), None)
         (run / f'worker-warnings-{attempt}.json').write_text(json.dumps(warnings, ensure_ascii=False))
-        check_candidate(tree, base, args.allow_file, head)
         changed = check_candidate(tree, base, args.allow_file, head)
         if not changed:
             raise RuntimeError('Worker produced no changes; no success claim')
@@ -234,9 +282,15 @@ def main():
         print('Supervisor: scope / diff / motion / build', flush=True)
         checks = [(['git', 'diff', '--check', base, 'HEAD'], 'diff'),
                   ([sys.executable, 'tools/checks/check-motion-policy.py'], 'motion'),
-                  (['bash', 'tools/checks/run-motion-loading-checks.sh'], 'motion-tests'),
-                  ([sys.executable, str(ROOT / 'tools/supervisor/build.py'), str(tree),
-                    str(run / f'build-{attempt}')], 'build')]
+                  (['bash', 'tools/checks/run-motion-loading-checks.sh'], 'motion-tests')]
+        if changed & {'App/MeetingArchive.swift', 'App/RecordStore+Meetings.swift', 'tools/checks/MeetingArchiveChecks.swift'}:
+            checks.append(([sys.executable, 'tools/checks/run-meeting-archive-checks.py', '--counts', '100'],
+                           'meeting-archive'))
+        if changed & {'tools/checks/fixtures/project-search-quality.json', 'tools/checks/ProjectSearchQualityChecks.swift',
+                      'tools/checks/run-project-search-quality.py'}:
+            checks.append(([sys.executable, 'tools/checks/run-project-search-quality.py'], 'project-search'))
+        checks.append(([sys.executable, str(ROOT / 'tools/supervisor/build.py'), str(tree),
+                        str(run / f'build-{attempt}')], 'build'))
         for cmd, label in checks:
             try:
                 # The build uses a fixed Project.json, without candidate-supplied script phases.
@@ -264,7 +318,8 @@ def main():
             if git(ROOT, 'rev-parse', 'HEAD').strip() != base or git(ROOT, 'status', '--porcelain').strip():
                 raise RuntimeError('Original changed concurrently; candidate retained without applying')
             if args.apply:
-                with (ROOT / '.git' / 'memora-supervisor.lock').open('w') as lock:
+                git_dir = Path(git(ROOT, 'rev-parse', '--path-format=absolute', '--git-common-dir').strip())
+                with (git_dir / 'memora-supervisor.lock').open('w') as lock:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     if git(ROOT, 'rev-parse', 'HEAD').strip() != base or git(ROOT, 'status', '--porcelain').strip():
                         raise RuntimeError('Original changed before applying; candidate retained')
