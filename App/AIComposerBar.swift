@@ -215,6 +215,7 @@ struct AIComposerBar: View {
               }
               .accessibilityValue(isEditorTall ? "拡大" : "通常")
             }
+            // The spacer owns the row's spare width, so the model chip keeps its natural size.
             Spacer(minLength: 8)
             if !isConversation && onResearch != nil {
               researchButton
@@ -226,7 +227,8 @@ struct AIComposerBar: View {
                 .matchedGeometryEffect(id: "action", in: controlsNamespace, properties: isConversation ? [] : .frame)
             }
           }
-          .padding(.horizontal, MemoraSpacing.md)
+          .padding(.leading, MemoraSpacing.lg)
+          .padding(.trailing, MemoraSpacing.md)
           .padding(.bottom, MemoraSpacing.sm)
           .transition(isConversation ? .identity : .opacity)
         }
@@ -244,7 +246,6 @@ struct AIComposerBar: View {
       }
       .opacity(isDictating || isVoiceConversation ? 0 : 1)
       .frame(height: isDictating || isVoiceConversation ? 0 : nil)
-      .clipped()
       .accessibilityHidden(isDictating || isVoiceConversation)
       .allowsHitTesting(!isDictating && !isVoiceConversation)
       if isDictating && !isVoiceConversation {
@@ -787,14 +788,22 @@ struct AIComposerBar: View {
       isModelSheetPresented = true
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
-        Text(model.askAIModelName).font(.subheadline).lineLimit(1)
+        Text(model.askAIModelName)
+          .font(.subheadline)
+          .lineLimit(1)
+          .truncationMode(.tail)
         Image(icon: .chevronDown, size: 12)
       }
-      .padding(.horizontal, 14).frame(minHeight: 36)
+      .padding(.horizontal, 14)
+      // Keep the capsule at its original compact height; the outer frame supplies
+      // the 44pt hit target without stretching the label.
+      .frame(minHeight: 36)
       .background(MemoraPalette.card, in: Capsule())
-      .frame(minHeight: 44).contentShape(Capsule())
+      .frame(minWidth: 44, minHeight: 44)
+      .contentShape(Capsule())
     }
-    .buttonStyle(.plain).accessibilityLabel("モデルを選択、\(model.askAIModelName)")
+    .buttonStyle(.plain)
+    .accessibilityLabel("モデルを選択、\(model.askAIModelName)")
     .accessibilityIdentifier("ai.composer.model")
   }
 

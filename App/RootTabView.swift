@@ -384,7 +384,7 @@ struct RootTabView: View {
               // One composer size on every page; its controls stay inside the
               // capsule without shrinking the Ask AI tab.
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.trailing, showsCaptureButtons ? 60 : 0)
+              .padding(.trailing, showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
               // Keep the editor identity while the available width changes.
               .transition(.opacity)
             }

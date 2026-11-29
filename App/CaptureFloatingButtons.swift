@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 /// A shared creation menu beside the Ask AI field. Presentation
 /// stays mounted while typing so a file picker cannot disappear with its label.
 struct CaptureFloatingButtons: View {
+  static let controlSize: CGFloat = 52
+
   @Environment(MemoraModel.self) private var model
   var spaceID: UUID?
   var isVisible = true
@@ -17,7 +19,7 @@ struct CaptureFloatingButtons: View {
     // The presentation host survives keyboard/picker changes. Only the visual
     // menus are removed, with no native-glass fade or zero-size interpolation.
     Color.clear
-      .frame(width: 52, height: 52)
+      .frame(width: Self.controlSize, height: Self.controlSize)
       .overlay {
         if isVisible { menus.transition(.identity) }
       }
@@ -64,7 +66,7 @@ struct CaptureFloatingButtons: View {
   private func menuLabel(_ title: LocalizedStringKey, icon: MemoraIcon) -> some View {
     Label(title, icon: icon, size: 22)
       .labelStyle(.iconOnly)
-      .frame(width: 52, height: 52)
+      .frame(width: Self.controlSize, height: Self.controlSize)
       .contentShape(Circle())
       .memoraGlass(in: Circle(), interactive: true, backed: false)
   }
