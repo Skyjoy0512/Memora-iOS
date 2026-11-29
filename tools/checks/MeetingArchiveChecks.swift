@@ -19,11 +19,12 @@ enum MeetingArchiveChecks {
       try migratesAndRetiresCollection()
       try writesOnlyChangedRows()
       try appliesInsertionsRemovalsAndOrder()
-      try rejectsDamagedRowsAndFallsBack()
+      try rejectsDamagedRowsWithoutFallingBack()
       try rejectsMismatchedRows()
+      try distinguishesAbsenceFromMissingManifest()
       try writesThePreparedPayload()
       try rollsBackOnFailedWrite()
-      print("Meeting archive: migration, single-row writes, ordering, damaged rows, rollback passed.")
+      print("Meeting archive: migration, single-row writes, ordering, damaged rows, absence, rollback passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -99,7 +100,7 @@ enum MeetingArchiveChecks {
     precondition(keysAfterReorder.count == reordered.count)
   }
 
-  private static func rejectsDamagedRowsAndFallsBack() throws {
+  private static func rejectsDamagedRowsWithoutFallingBack() throws {
     let store = try open("archive-damage")
     let records = try seeded(store, count: 3, name: "archive-damage")
     try sql("archive-damage", """
@@ -109,8 +110,8 @@ enum MeetingArchiveChecks {
       preconditionFailure("A damaged row must not be served")
     }
     try sql("archive-damage", "DELETE FROM documents WHERE key = '\(MeetingArchive.manifestKey)';")
-    guard case .absent = MeetingArchive.load(store) else {
-      preconditionFailure("A missing manifest must report the collection as the authority")
+    guard case .invalid = MeetingArchive.load(store) else {
+      preconditionFailure("A missing manifest beside a retired copy is damage, not absence")
     }
     precondition(data(store, MeetingArchive.legacyKey) != nil,
                  "The previous collection must survive a damaged archive")
@@ -138,9 +139,49 @@ enum MeetingArchiveChecks {
       guard case .invalid = MeetingArchive.load(store) else {
         preconditionFailure("A \(damage) row set was served")
       }
-      // The rows are refused, not repaired; the caller falls back to the copy.
+      // The rows are refused, not repaired; the collection is not used in place
+      // of a detected damaged archive.
       let rows = try rowKeys(store)
       precondition(damage == "extra" ? rows.count == 5 : rows.count == (damage == "missing" ? 3 : 4))
+    }
+  }
+
+  /// A missing manifest is only the first-run state when the archive left no
+  /// other trace. Live rows or a retired copy mean the archive existed, so it
+  /// must be protected instead of rebuilt from the original collection.
+  private static func distinguishesAbsenceFromMissingManifest() throws {
+    let absent = try open("archive-truly-absent")
+    guard case .absent = MeetingArchive.load(absent) else {
+      preconditionFailure("An empty store must report the original collection as the authority")
+    }
+
+    let live = try open("archive-missing-manifest")
+    let records = try seeded(live, count: 3, name: "archive-missing-manifest")
+    let liveRows = try rowKeys(live)
+    precondition(liveRows.count == records.count)
+    // Remove the retired copy too, so only the live rows prove the archive
+    // existed. The scan aborts at the first row.
+    try sql("archive-missing-manifest", """
+      DELETE FROM documents
+      WHERE key = '\(MeetingArchive.manifestKey)' OR key = '\(MeetingArchive.legacyKey)';
+      """)
+    let remainingRows = try rowKeys(live)
+    precondition(remainingRows.count == records.count)
+    guard case .invalid = MeetingArchive.load(live) else {
+      preconditionFailure("A missing manifest beside live rows must be damage")
+    }
+
+    let retired = try open("archive-retired-empty")
+    let emptyCollection = collection([])
+    try retired.write(MeetingRowStaging.collectionKey, data: emptyCollection)
+    try commit(retired, from: nil, to: [])
+    precondition(data(retired, MeetingArchive.legacyKey) == emptyCollection)
+    try sql("archive-retired-empty",
+            "DELETE FROM documents WHERE key = '\(MeetingArchive.manifestKey)';")
+    let retiredRows = try rowKeys(retired)
+    precondition(retiredRows.isEmpty)
+    guard case .invalid = MeetingArchive.load(retired) else {
+      preconditionFailure("A missing manifest beside a retired empty collection must be damage")
     }
   }
 

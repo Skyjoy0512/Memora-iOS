@@ -740,12 +740,17 @@ final class MemoraModel {
     switch RecordStore.loadMeetings() {
     case .records(let records):
       meetings = records
-    case .absent, .invalid:
-      // The first save stages the rows from this collection document, which is
-      // why the base is deliberately left unset here.
-      let legacy = load([Meeting].self, forKey: StorageKey.meetings, fallback: [])
-      meetings = legacy
-      stagesRowArchive = !legacy.isEmpty
+    case .absent:
+      // Only a truly absent archive uses the original collection. The first
+      // save stages the rows from it, which is why the base is left unset here.
+      let original = load([Meeting].self, forKey: StorageKey.meetings, fallback: [])
+      meetings = original
+      stagesRowArchive = !original.isEmpty
+    case .invalid:
+      // The archive exists but could not be read. Its bytes are kept untouched;
+      // the store is protected instead of rebuilding over it from a fallback.
+      didFailToReadStore = true
+      meetings = []
     }
     spaces = load([MemoraSpace].self, forKey: StorageKey.spaces, fallback: [])
     documents = load([MemoraDocument].self, forKey: StorageKey.documents, fallback: [])
@@ -1045,10 +1050,14 @@ final class MemoraModel {
     switch RecordStore.loadMeetings() {
     case .records(let stored):
       meetings = stored
-    case .absent, .invalid:
+    case .absent:
       if let stored = Self.storedDocument([Meeting].self, forKey: StorageKey.meetings) {
         meetings = stored
       }
+    case .invalid:
+      // Keep what is already on screen. A damaged archive must not replace it
+      // with a fallback, and the store stops accepting writes from here on.
+      isStoreProtected = true
     }
     if let stored = Self.storedDocument([MemoraSpace].self, forKey: StorageKey.spaces) {
       spaces = stored

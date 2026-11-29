@@ -59,6 +59,10 @@ struct MeetingArchive {
 
   enum Failure: Error, Equatable {
     case duplicateID
+    /// The archive could not be read, so it must not be rebuilt over.
+    case unreadable
+    /// A transaction precondition was not met.
+    case conflict
   }
 
   static func rowKey(_ id: UUID) -> String {
@@ -67,19 +71,42 @@ struct MeetingArchive {
 
   // MARK: - Reading
 
-  enum Load {
+  enum Load: Sendable {
     /// No archive yet: the collection document is still the authority.
     case absent
     case records([Meeting])
-    /// The archive exists but could not be served; the caller falls back to the
-    /// collection document and rebuilds on the next save.
+    /// The archive exists, or its parts were left behind, but it could not be
+    /// served. The caller keeps the existing data and protects the store.
     case invalid
+  }
+
+  /// True only when the archive was never established: no manifest, no retired
+  /// copy, and not a single row. A missing manifest beside either of the other
+  /// two is damage, not a first run. The row scan stops at the first row, so a
+  /// damaged archive costs one lookup rather than a full read.
+  static func isAbsent(_ store: LocalStore) -> Bool {
+    guard case .missing = store.readOutcome(manifestKey) else { return false }
+    do {
+      var found = false
+      _ = try store.scanDocuments(inKeyRange: keyRange) { _, _ in
+        found = true
+        throw Failure.conflict
+      }
+      if found { return false }
+    } catch {
+      return false
+    }
+    // The retired copy is only checked for presence; its payload is never
+    // decoded or restored.
+    guard case .missing = store.readOutcome(legacyKey) else { return false }
+    return true
   }
 
   static func load(_ store: LocalStore) -> Load {
     let manifestData: Data
     switch store.readOutcome(manifestKey) {
-    case .missing: return .absent
+    case .missing:
+      return isAbsent(store) ? .absent : .invalid
     case .failed: return .invalid
     case .data(let data): manifestData = data
     }
