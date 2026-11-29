@@ -14,7 +14,27 @@ test('design: mention controls remain below navigation and above native input', 
   await expect(input).toHaveValue('@file');
   const close = screen.getByLabel('候補を閉じる');
   await expect(close).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ファイル・記録の検索、利用可能', exact: true })).toBeVisible();
+  const fileSearch = screen.getByRole('button', { name: 'ファイル・記録の検索、利用可能', exact: true });
+  if (!await fileSearch.isVisible()) {
+    const menu = screen.getByTestId('ai.mention.candidates').first();
+    const menuBox = await menu.boundingBox();
+    const closeBox = await close.boundingBox();
+    const inputBox = await input.boundingBox();
+    if (!menuBox) throw new Error('mention candidate popover has no frame');
+    if (!closeBox) throw new Error('mention close control has no frame');
+    if (!inputBox) throw new Error('mention input has no frame');
+    const top = closeBox.y + closeBox.height + 8;
+    const fromY = Math.min(menuBox.y + menuBox.height, inputBox.y) - 8;
+    if (fromY - top < 16) {
+      throw new Error(`mention candidate popover has only ${fromY - top}pt of scroll travel`);
+    }
+    const x = menuBox.x + menuBox.width / 2;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (await fileSearch.isVisible()) break;
+      await screen.swipe({ from: { x, y: fromY }, to: { x, y: top }, duration: 500 });
+    }
+  }
+  await expect(fileSearch).toBeVisible();
   const settledLayout = async () => {
     const closeBox = await close.boundingBox();
     const inputBox = await input.boundingBox();
