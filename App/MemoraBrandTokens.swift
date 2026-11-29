@@ -5,6 +5,8 @@ import SwiftUI
 enum MemoraBrandTokens {
   static let symbolWidth: CGFloat = 147
   static let symbolHeight: CGFloat = 71
+  /// One inline size for every in-flow Ask AI mark (thinking and answers).
+  static let inlineSymbolWidth: CGFloat = 30
   static let radius: CGFloat = 32
   static let strokeWidth: CGFloat = 7
   static let verticalLength: CGFloat = 32

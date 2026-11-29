@@ -121,10 +121,14 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertTrue((ROOT / "App/MemoraThinkingMotionExampleView.swift").exists())
 
         answer_bar = (ROOT / "App/AIResponseActionBar.swift").read_text()
-        self.assertIn("MemoraSymbol(width: 22)", answer_bar)
+        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth)", answer_bar)
+
+        empty_state = (ROOT / "App/AgentPromptSuggestionsView.swift").read_text()
+        self.assertIn("MemoraSymbol(width: min(MemoraBrandTokens.symbolWidth", empty_state)
 
         tokens = (ROOT / "App/MemoraBrandTokens.swift").read_text()
         for value in ("symbolWidth: CGFloat = 147", "symbolHeight: CGFloat = 71",
+                      "inlineSymbolWidth: CGFloat = 30",
                       "radius: CGFloat = 32", "strokeWidth: CGFloat = 7",
                       "verticalLength: CGFloat = 32", "gap: CGFloat = 5",
                       "minimumClearspace: CGFloat = 16",

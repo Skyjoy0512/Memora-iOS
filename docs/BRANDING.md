@@ -26,9 +26,12 @@ arc are 32 long, the stroke is 7, the gap between the two shapes is 5, and the
 ink bounds are 147×71. Clear space is measured from the ink: 16 at the
 minimum and 32 at the standard, both proportional to the displayed width.
 
-`MemoraBrandTokens` holds these values. `MemoraSymbol` keeps the 147:71 aspect
-ratio, offers the proportional clear-space options, and draws the light or
-dark artwork from `MemoraSymbol.imageset`. `MemoraWordmark` draws the supplied
+`MemoraBrandTokens` holds these values. The Ask AI page uses two sizes from
+those tokens: the 147pt hero symbol (the same size as the launch screen) and
+one 30pt inline symbol shared by the thinking row and the answer actions, so
+no Ask AI mark is sized ad hoc. `MemoraSymbol` keeps the 147:71 aspect ratio,
+offers the proportional clear-space options, and draws the light or dark
+artwork from `MemoraSymbol.imageset`. `MemoraWordmark` draws the supplied
 outlined SVG through `MemoraWordmark.imageset` as a template so the sidebar can
 use brand ink in either appearance and the share card can force black.
 
@@ -37,9 +40,9 @@ use brand ink in either appearance and the share card can force black.
 | Place | Artwork |
 |---|---|
 | Sidebar header, top left | Wordmark alone, 96pt wide, aligned to the menu icons |
-| Ask AI empty state | Symbol alone, faint and static |
-| Ask AI thinking row | Symbol alone beside the existing status line |
-| Ask AI settled answer | Symbol alone at the leading edge of the existing actions row |
+| Ask AI empty state | Symbol alone, 147pt wide (the launch size), faint and static |
+| Ask AI thinking row | Symbol alone at the one 30pt inline size |
+| Ask AI settled answer | Symbol alone at the same 30pt inline size, on the actions row |
 | Ask AI share card | Wordmark alone on the white card |
 | Launch screen and first frame | Symbol alone, centred |
 | Home screen | Supplied light and dark app icons |
