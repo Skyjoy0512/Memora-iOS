@@ -138,16 +138,43 @@ def require_reusable_first_worker(run, request, base):
     prior = json.loads((run / 'request.json').read_text())
     if prior != request:
         raise RuntimeError('Resume requires the same task, file scope and apply mode')
-    if not (run / 'worker-0-0.jsonl').is_file() or any(
-        (run / name).exists() for name in ('candidate.patch', 'result.json')
+    worker_log = run / 'worker-0-0.jsonl'
+    if not worker_log.is_file() or any(
+        (run / name).exists() for name in ('worker-1-0.jsonl', 'result.json')
     ):
-        raise RuntimeError('Resume requires a completed initial worker with validation not yet started')
+        raise RuntimeError('Resume requires a completed initial worker with no recorded repair or final result')
     tree = run / 'candidate'
-    if tree.resolve() != tree or git(tree, 'rev-parse', 'HEAD').strip() != base:
+    patch = run / 'candidate.patch'
+    review_path = run / 'review-resumed.json'
+    if not review_path.is_file():
+        review_path = run / 'review-0.json'
+    if patch.is_file() and not review_path.is_file():
+        raise RuntimeError('Resume requires validation not yet started or a recorded rejected review')
+    candidate_base = 'HEAD^' if patch.is_file() else 'HEAD'
+    if tree.resolve() != tree or git(tree, 'rev-parse', candidate_base).strip() != base:
         raise RuntimeError('Resume candidate is not based on the current HEAD')
     if git(tree, 'remote').strip():
         raise RuntimeError('Resume candidate must have no Git remotes')
-    worker_events(run / 'worker-0-0.jsonl')
+    worker_events(worker_log)
+    if not patch.is_file():
+        return None
+    review = json.loads(review_path.read_text())
+    findings = review.get('findings')
+    if review.get('passed') is not False or not isinstance(findings, list) or not findings or not all(
+        isinstance(finding, str) and finding.strip() for finding in findings
+    ):
+        raise RuntimeError('Resume requires a rejected review with concrete findings')
+    if git(tree, 'status', '--porcelain').strip() or git(tree, 'diff', '--binary', base, 'HEAD') != patch.read_text():
+        raise RuntimeError('Reviewed candidate no longer matches the retained patch')
+    check_candidate(tree, base, request['allow_file'], git(tree, 'rev-parse', 'HEAD').strip())
+    if worker_session(worker_log) is None:
+        raise RuntimeError('Review repair requires the original OpenCode session')
+    return review
+
+
+def worker_session(log):
+    return next((event['sessionID'] for event in map(json.loads, filter(str.strip, log.read_text().splitlines()))
+                 if event.get('sessionID')), None)
 
 
 def main():
@@ -157,7 +184,7 @@ def main():
     parser.add_argument('--allow-ui', action='store_true', help='Only for an explicit UI request')
     parser.add_argument('--apply', action='store_true', help='Apply a passing patch if original HEAD/tree stayed unchanged')
     parser.add_argument('--resume-first-worker', type=Path,
-                        help='Revalidate the completed first worker from a run that stopped before validation')
+                        help='Resume a completed initial worker before validation or after a rejected review')
     args = parser.parse_args()
     valid_paths(args.allow_file, args.allow_ui)
     if git(ROOT, 'status', '--porcelain').strip():
@@ -172,12 +199,11 @@ def main():
     run = resume_run_path(resume) if resume else Path(tempfile.mkdtemp(prefix='run-', dir=SSD))
     with (run / 'supervisor.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if resume:
-            require_reusable_first_worker(run, request, base)
-        run_candidate(args, base, request, resume, run)
+        rejected_review = require_reusable_first_worker(run, request, base) if resume else None
+        run_candidate(args, base, request, resume, run, rejected_review)
 
 
-def run_candidate(args, base, request, resume, run):
+def run_candidate(args, base, request, resume, run, rejected_review=None):
     print(f'Run: {run}', flush=True)
     tree = run / 'candidate'
     array = {'type': 'array', 'items': {'type': 'string'}}
@@ -196,6 +222,7 @@ def run_candidate(args, base, request, resume, run):
                      'For one short document return exactly one implementation task. '
                      'Give concrete acceptance criteria for the final artifact. Do not edit or run tests.',
                      schema({'implementation_tasks': array, 'acceptance': array}), tree, run, 'plan')
+        (run / 'plan.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2))
     if not plan['implementation_tasks'] or not plan['acceptance']:
         raise RuntimeError('Supervisor returned an empty plan')
     permissions = {'*': 'deny', 'read': {'*': 'allow', '*.env*': 'deny', '*.pem': 'deny',
@@ -243,10 +270,10 @@ def run_candidate(args, base, request, resume, run):
         ' (literal "/dev/null"))))\n(deny file-read* ' +
         ' '.join(f'(subpath {json.dumps(str((Path.home() / p).resolve()))})' for p in
                  ('.codex', '.ssh', '.config', '.local/share', 'Library/Keychains')) + ')\n')
-    feedback = ''
-    session = None
+    feedback = json.dumps({'review': rejected_review}, ensure_ascii=False) if rejected_review else ''
+    session = worker_session(run / 'worker-0-0.jsonl') if rejected_review else None
     # Initial attempt plus at most two repairs. Invalid scope or transport errors stop immediately.
-    for attempt in range(3):
+    for attempt in range(1 if rejected_review else 0, 3):
         print(f'Attempt {attempt + 1}/3: worker', flush=True)
         head = git(tree, 'rev-parse', 'HEAD').strip()
         # One bounded worker session implements the ordered edits. Fixed runner stages never become worker tasks.
@@ -266,8 +293,7 @@ def run_candidate(args, base, request, resume, run):
                 worker += ['--session', session]
             command(worker, tree, log, env=env)
         warnings = worker_events(log)
-        session = next((event['sessionID'] for event in map(json.loads, filter(str.strip, log.read_text().splitlines()))
-                        if event.get('sessionID')), None)
+        session = worker_session(log)
         (run / f'worker-warnings-{attempt}.json').write_text(json.dumps(warnings, ensure_ascii=False))
         changed = check_candidate(tree, base, args.allow_file, head)
         if not changed:

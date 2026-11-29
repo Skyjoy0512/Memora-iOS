@@ -172,6 +172,22 @@ with open(os.path.join(os.environ['TMPDIR'], 'allowed-output'), 'w') as out:
             with self.assertRaisesRegex(RuntimeError, 'not yet started'):
                 runner.require_reusable_first_worker(run, request, base)
 
+            (candidate / 'docs/change.md').write_text('first candidate\n')
+            runner.git(candidate, 'add', '--', 'docs/change.md')
+            runner.git(candidate, '-c', 'user.name=Test', '-c', 'user.email=test@localhost',
+                       'commit', '-m', 'candidate')
+            (run / 'worker-0-0.jsonl').write_text(json.dumps(
+                {'type': 'text', 'sessionID': 'fixture-session', 'part': {'text': 'done'}}))
+            patch_text = runner.git(candidate, 'diff', '--binary', base, 'HEAD')
+            (run / 'candidate.patch').write_text(patch_text)
+            review = {'passed': False, 'findings': ['Correct duplicate handling']}
+            (run / 'review-resumed.json').write_text(json.dumps(review))
+            self.assertEqual(runner.require_reusable_first_worker(run, request, base), review)
+            self.assertEqual(runner.worker_session(run / 'worker-0-0.jsonl'), 'fixture-session')
+            (run / 'candidate.patch').write_text(patch_text + 'unexpected')
+            with self.assertRaisesRegex(RuntimeError, 'no longer matches'):
+                runner.require_reusable_first_worker(run, request, base)
+
 
 if __name__ == '__main__':
     unittest.main()
