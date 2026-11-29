@@ -14,7 +14,7 @@ def main():
     args = parser.parse_args()
     os.chdir(Path(__file__).resolve().parents[2])
     sources = [
-        "LocalStore", "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
+        "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
         "RecordingAudioPart", "RecordingAudioManifest", "SpeakerIdentificationStatus", "RecordPrivacy",
         "SummarySensitivity", "SummaryKnowledge", "SummaryModeClassifier", "SummaryModeBreadcrumb",
         "TemplateSummary", "SummarySection", "SummaryEvidence", "SummaryEvidenceLink",
@@ -25,7 +25,26 @@ def main():
     check_root = os.environ.get("MEMORA_CHECK_TMPDIR") or os.environ.get("MEMORA_CHECK_ROOT")
     with tempfile.TemporaryDirectory(prefix="memora-meeting-archive-", dir=check_root) as directory:
         binary = str(Path(directory) / "meeting-archive")
-        subprocess.run(["swiftc", "-O", "Shared/MemoraIcon.swift", *[f"App/{name}.swift" for name in sources],
+        # The production store reads LocalStore.shared. Compile a copy whose
+        # singleton points into this temporary directory, so the check never
+        # touches the host app's database.
+        local_store = Path("App/LocalStore.swift").read_text()
+        shared = "static let shared = LocalStore()"
+        if local_store.count(shared) != 1:
+            raise SystemExit("LocalStore.shared is not in the expected form")
+        local_store = local_store.replace(
+            shared,
+            'static let shared = LocalStore(\n'
+            '    fileURL: URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)\n'
+            '      .appendingPathComponent("memora-check-shared.sqlite")\n'
+            '  )',
+        )
+        local_store_copy = Path(directory) / "LocalStore.swift"
+        local_store_copy.write_text(local_store)
+        subprocess.run(["swiftc", "-O", "-DDEBUG", "Shared/MemoraIcon.swift",
+                        str(local_store_copy),
+                        *[f"App/{name}.swift" for name in sources],
+                        "App/RecordStore.swift", "App/RecordStore+Meetings.swift",
                         "tools/checks/MeetingArchiveChecks.swift",
                         "-lsqlite3", "-o", binary], check=True, timeout=300)
         for scenario in ["contract", *map(str, args.counts)]:

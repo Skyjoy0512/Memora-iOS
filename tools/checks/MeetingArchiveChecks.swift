@@ -29,6 +29,7 @@ enum MeetingArchiveChecks {
       try distinguishesAbsenceFromMissingManifest()
       try writesThePreparedPayload()
       try rollsBackOnFailedWrite()
+      try settlesCompanionDraftsSynchronously()
       print("Meeting archive: migration, first-commit edit, single-row writes, equal-count replacement, "
         + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback passed.")
     default:
@@ -411,6 +412,93 @@ enum MeetingArchiveChecks {
     precondition(keysAfterFailure.isEmpty)
   }
 
+  /// A synchronous meeting commit owns only the drafts named by its writes and
+  /// removals. It settles those after the transaction lands, leaves an
+  /// unrelated pending draft alone, and keeps the draft when the transaction
+  /// fails. Every step stays on the main actor without a suspension, so a
+  /// queued save cannot settle itself in the middle of the check.
+  private static func settlesCompanionDraftsSynchronously() throws {
+    try MainActor.assumeIsolated {
+      try LocalStore.shared.prepare()
+      let records = [madeMeeting("同期保存の記録")]
+      // Seed the previous records so this transaction writes the new row and
+      // manifest instead of rebuilding the archive from a collection document.
+      RecordStore.seedMeetingBase([])
+
+      let replacementKey = uniqueKey("replacement")
+      let removalKey = uniqueKey("removal")
+      let replacementDraft = Data("draft replacement".utf8)
+      let removalDraft = Data("draft removal".utf8)
+      let replacement = Data("transaction replacement".utf8)
+
+      RecordStore.saveData(replacementDraft, key: replacementKey)
+      RecordStore.saveData(removalDraft, key: removalKey)
+      try RecordStore.commitNow(writes: [(replacementKey, replacement)], removing: [removalKey],
+                                meetings: records)
+
+      precondition(RecordStore.dataWriteRevisions(for: [replacementKey, removalKey]).isEmpty,
+                   "A successful synchronous commit left its companion drafts pending")
+      precondition(latestData(replacementKey) == replacement,
+                   "The replaced draft was not settled to the transaction's bytes")
+      precondition(singletonData(replacementKey) == replacement,
+                   "The replacement did not reach the temporary SQLite singleton")
+      precondition(latestData(removalKey) == nil,
+                   "The removed draft was still readable through loadLatestData")
+      precondition(singletonData(removalKey) == nil,
+                   "The removed draft was still stored in the temporary SQLite singleton")
+
+      let unrelatedKey = uniqueKey("unrelated")
+      let unrelatedDraft = Data("draft unrelated".utf8)
+      RecordStore.saveData(unrelatedDraft, key: unrelatedKey)
+      let otherKey = uniqueKey("other")
+      try RecordStore.commitNow(writes: [(otherKey, Data("other document".utf8))], removing: [],
+                                meetings: records)
+      precondition(RecordStore.dataWriteRevisions(for: [unrelatedKey]).count == 1,
+                   "A key outside the transaction was settled")
+      precondition(latestData(unrelatedKey) == unrelatedDraft,
+                   "An unrelated pending draft was replaced by its store value")
+
+      let failedKey = uniqueKey("failed")
+      let failedDraft = Data("draft failed".utf8)
+      RecordStore.saveData(failedDraft, key: failedKey)
+      RecordStore.setFailureInjection(true)
+      defer { RecordStore.setFailureInjection(false) }
+      do {
+        try RecordStore.commitNow(writes: [(failedKey, Data("failed replacement".utf8))],
+                                  removing: [], meetings: records)
+        preconditionFailure("An injected failed meeting batch was accepted")
+      } catch is LocalStore.StoreError {}
+      precondition(RecordStore.dataWriteRevisions(for: [failedKey]).count == 1,
+                   "A failed meeting batch settled its companion draft")
+      precondition(latestData(failedKey) == failedDraft,
+                   "A failed meeting batch did not keep the pending draft readable")
+      precondition(singletonData(failedKey) == failedDraft,
+                   "The pending draft and the temporary SQLite singleton disagreed after failure")
+    }
+  }
+
+  private static func uniqueKey(_ label: String) -> String {
+    "fixture.sync-draft.\(label).\(UUID().uuidString)"
+  }
+
+  @MainActor
+  private static func latestData(_ key: String) -> Data? {
+    switch RecordStore.loadLatestData(key) {
+    case .data(let data): return data
+    case .absent: return nil
+    case .failed: preconditionFailure("The temporary SQLite store could not be read")
+    }
+  }
+
+  @MainActor
+  private static func singletonData(_ key: String) -> Data? {
+    switch LocalStore.shared.readOutcome(key) {
+    case .data(let data): return data
+    case .missing: return nil
+    case .failed: preconditionFailure("The temporary SQLite singleton could not be read")
+    }
+  }
+
   // MARK: - Scale
 
   private static func scale(_ count: Int) throws {
@@ -630,6 +718,15 @@ enum MeetingArchiveChecks {
   private static func milliseconds(_ start: ContinuousClock.Instant, _ end: ContinuousClock.Instant) -> Double {
     let time = start.duration(to: end).components
     return Double(time.seconds) * 1_000 + Double(time.attoseconds) / 1e15
+  }
+}
+
+/// The production stores read this one key from `MemoraModel`; the check
+/// compiles this minimal fixture instead of the whole model so the real
+/// `RecordStore` transaction code runs unchanged.
+enum MemoraModel {
+  enum StorageKey {
+    static let meetings = "memoraMeetings"
   }
 }
 

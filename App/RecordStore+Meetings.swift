@@ -55,10 +55,15 @@ extension RecordStore {
     meetings: [Meeting],
     prepared: [UUID: Data] = [:]
   ) throws {
+    // The companion drafts are settled only for the keys this operation owns.
+    // Capture them before waiting, since a queued save may finish while the
+    // transaction is in the writer queue.
+    let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
     try queue.sync {
       try commitMeetingsLocked(writes: writes, removing: removals, expecting: [],
                                meetings: meetings, prepared: prepared)
     }
+    settleDataWrites(revisions)
   }
 
   /// The awaitable form, for a screen that must not wait on disk.
