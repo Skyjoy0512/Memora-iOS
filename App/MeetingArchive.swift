@@ -198,6 +198,15 @@ struct MeetingArchive {
 
   // MARK: - Writing
 
+  private static func uniqueIDs(_ meetings: [Meeting]) throws -> Set<UUID> {
+    var ids = Set<UUID>()
+    ids.reserveCapacity(meetings.count)
+    for record in meetings {
+      guard ids.insert(record.id).inserted else { throw Failure.duplicateID }
+    }
+    return ids
+  }
+
   /// The work needed to store `meetings` after `previous`. `previous` is what
   /// the last successful commit wrote; nil means it is not known, so the rows
   /// are rebuilt from the collection document.
@@ -210,6 +219,9 @@ struct MeetingArchive {
     prepared: [UUID: Data] = [:]
   ) throws -> Change {
     guard let previous else {
+      // A rebuild has no previous set to compare against, so a duplicate id
+      // must be refused here rather than written twice over the same row.
+      _ = try uniqueIDs(meetings)
       let rows = try rebuiltRows(meetings, legacy: collection)
       return Change(manifest: Manifest(ids: meetings.map(\.id)), manifestChanged: true,
                     documents: rows.map { (rowKey($0.id), $0.document) },
@@ -221,6 +233,10 @@ struct MeetingArchive {
     // changed rows is encoded and the id list is not rebuilt at all.
     if previous.count == meetings.count,
        previous.elementsEqual(meetings, by: { $0.id == $1.id }) {
+      // The fast path still has to refuse a duplicate target: a previous set
+      // that already held one duplicate pair would otherwise keep the pair
+      // and write two rows to the same key.
+      _ = try uniqueIDs(meetings)
       var documents: [(key: String, data: Data)] = []
       for (record, stored) in zip(meetings, previous) where record != stored {
         documents.append((rowKey(record.id), try row(record, encoding: prepared[record.id],
@@ -230,17 +246,16 @@ struct MeetingArchive {
                     removals: [], rebuild: nil, rebuildSource: nil)
     }
 
+    // Validate the new list before encoding anything, so a duplicate id can
+    // never leave a partially built change behind.
+    let present = try uniqueIDs(meetings)
     let manifest = Manifest(ids: meetings.map(\.id))
     var positions: [UUID: Int] = [:]
     positions.reserveCapacity(previous.count)
     for (index, record) in previous.enumerated() { positions[record.id] = index }
 
     var documents: [(key: String, data: Data)] = []
-    var removed: [String] = []
-    var kept = Set<UUID>()
-    kept.reserveCapacity(meetings.count)
     for record in meetings {
-      guard kept.insert(record.id).inserted else { throw Failure.duplicateID }
       guard let position = positions[record.id] else {
         documents.append((rowKey(record.id), try row(record, encoding: prepared[record.id],
                                                       encoder: encoder)))
@@ -251,10 +266,10 @@ struct MeetingArchive {
                                                       encoder: encoder)))
       }
     }
-    if meetings.count != previous.count {
-      let present = kept
-      removed = previous.map(\.id).filter { !present.contains($0) }.map(rowKey)
-    }
+    // The id set, not the count, decides what left: replacing one id with
+    // another keeps the count but still retires the old row. Leaving it behind
+    // would make the manifest and the stored rows disagree on reopen.
+    let removed = previous.map(\.id).filter { !present.contains($0) }.map(rowKey)
     let orderChanged = manifest.ids != previous.map(\.id)
     return Change(manifest: manifest, manifestChanged: orderChanged, documents: documents,
                   removals: removed, rebuild: nil, rebuildSource: nil)

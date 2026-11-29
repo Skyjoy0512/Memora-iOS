@@ -18,13 +18,18 @@ enum MeetingArchiveChecks {
     case "contract":
       try migratesAndRetiresCollection()
       try writesOnlyChangedRows()
+      try replacesIDAtEqualCount()
       try appliesInsertionsRemovalsAndOrder()
+      try addsAndRemovesMultipleIDs()
+      try recordsSimultaneousReorderAndEdit()
+      try rejectsDuplicateIDs()
       try rejectsDamagedRowsWithoutFallingBack()
       try rejectsMismatchedRows()
       try distinguishesAbsenceFromMissingManifest()
       try writesThePreparedPayload()
       try rollsBackOnFailedWrite()
-      print("Meeting archive: migration, single-row writes, ordering, damaged rows, absence, rollback passed.")
+      print("Meeting archive: migration, single-row writes, equal-count replacement, multi-id changes, "
+        + "reorder/edit, duplicates, damaged rows, absence, rollback passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -81,6 +86,32 @@ enum MeetingArchiveChecks {
     precondition(loaded == edited)
   }
 
+  /// Replacing one id while the count stays the same must remove the row that
+  /// left. Leaving it behind makes the manifest and the stored rows disagree,
+  /// so the archive no longer reopens.
+  private static func replacesIDAtEqualCount() throws {
+    let store = try open("archive-equal-count")
+    let records = try seeded(store, count: 3, name: "archive-equal-count")
+    let before = try rowDocuments(store)
+    let replacement = madeMeeting("置き換えた記録")
+    let target = [records[0], records[1], replacement]
+    let change = try MeetingArchive.change(from: records, to: target, collection: nil)
+    precondition(change.manifestChanged)
+    precondition(change.removals == [MeetingArchive.rowKey(records[2].id)])
+    try commit(store, change: change)
+
+    let after = try rowDocuments(store)
+    precondition(after.count == target.count)
+    precondition(after[MeetingArchive.rowKey(records[2].id)] == nil)
+    precondition(after[MeetingArchive.rowKey(replacement.id)] != nil)
+    precondition(after[MeetingArchive.rowKey(records[0].id)] == before[MeetingArchive.rowKey(records[0].id)])
+    precondition(after[MeetingArchive.rowKey(records[1].id)] == before[MeetingArchive.rowKey(records[1].id)])
+    guard case .records(let loaded) = MeetingArchive.load(store) else {
+      preconditionFailure("An equal-count id replacement was not readable")
+    }
+    precondition(loaded == target)
+  }
+
   private static func appliesInsertionsRemovalsAndOrder() throws {
     let store = try open("archive-order")
     let records = try seeded(store, count: 8, name: "archive-order")
@@ -98,6 +129,91 @@ enum MeetingArchiveChecks {
     precondition(loaded == reordered)
     let keysAfterReorder = try rowKeys(store)
     precondition(keysAfterReorder.count == reordered.count)
+  }
+
+  /// One save can add and remove several ids at once; every id that is gone
+  /// from the new list is removed, in the previous order.
+  private static func addsAndRemovesMultipleIDs() throws {
+    let store = try open("archive-multi-id")
+    let records = try seeded(store, count: 6, name: "archive-multi-id")
+    let first = madeMeeting("追加A")
+    let second = madeMeeting("追加B")
+    let target = [first, records[2], second, records[4]]
+    let change = try MeetingArchive.change(from: records, to: target, collection: nil)
+    precondition(change.manifestChanged)
+    let removedIDs = [records[0].id, records[1].id, records[3].id, records[5].id]
+    precondition(change.removals == removedIDs.map(MeetingArchive.rowKey))
+    precondition(Set(change.documents.map(\.key)) ==
+      Set([first.id, second.id].map(MeetingArchive.rowKey)))
+    try commit(store, change: change)
+    let keys = try rowKeys(store)
+    precondition(keys.count == target.count)
+    guard case .records(let loaded) = MeetingArchive.load(store) else {
+      preconditionFailure("A multi-id change was not readable")
+    }
+    precondition(loaded == target)
+  }
+
+  /// A reorder and an edit in one change keeps the untouched rows' bytes, writes
+  /// only the edited row and stores the new manifest order.
+  private static func recordsSimultaneousReorderAndEdit() throws {
+    let store = try open("archive-reorder-edit")
+    let records = try seeded(store, count: 4, name: "archive-reorder-edit")
+    var target = Array(records.reversed())
+    target[1].title = "並べ替えと編集"
+    let before = try rowDocuments(store)
+    let change = try MeetingArchive.change(from: records, to: target, collection: nil)
+    precondition(change.manifestChanged)
+    precondition(change.removals.isEmpty)
+    precondition(change.documents.count == 1)
+    precondition(change.documents.first?.key == MeetingArchive.rowKey(target[1].id))
+    try commit(store, change: change)
+
+    let after = try rowDocuments(store)
+    for record in records where record.id != target[1].id {
+      let key = MeetingArchive.rowKey(record.id)
+      precondition(after[key] == before[key], "An unchanged row was rewritten")
+    }
+    guard case .records(let loaded) = MeetingArchive.load(store) else {
+      preconditionFailure("A reorder/edit was not readable")
+    }
+    precondition(loaded == target)
+    guard let manifestData = data(store, MeetingArchive.manifestKey) else {
+      preconditionFailure("Missing manifest")
+    }
+    let manifest = try JSONDecoder().decode(MeetingArchive.Manifest.self, from: manifestData)
+    precondition(manifest.ids == target.map(\.id))
+  }
+
+  /// A duplicate id is refused before anything is encoded or written, for a
+  /// proposed list, for a same-order edit and for a rebuild with no previous set.
+  private static func rejectsDuplicateIDs() throws {
+    let store = try open("archive-duplicates")
+    let records = try seeded(store, count: 3, name: "archive-duplicates")
+    let before = try rowDocuments(store)
+
+    do {
+      _ = try MeetingArchive.change(from: records, to: [records[0], records[0], records[2]],
+                                    collection: nil)
+      preconditionFailure("A proposed list with a duplicate id was accepted")
+    } catch MeetingArchive.Failure.duplicateID {}
+
+    // Same order and count, so this reaches the pure-edit fast path.
+    let duplicatePrevious = [records[0], records[0], records[1]]
+    var duplicateEdit = duplicatePrevious
+    duplicateEdit[1].title = "重複した記録"
+    do {
+      _ = try MeetingArchive.change(from: duplicatePrevious, to: duplicateEdit, collection: nil)
+      preconditionFailure("A same-order edit with a duplicate id was accepted")
+    } catch MeetingArchive.Failure.duplicateID {}
+
+    do {
+      _ = try MeetingArchive.change(from: nil, to: [records[0], records[0]], collection: nil)
+      preconditionFailure("A rebuild with a duplicate id was accepted")
+    } catch MeetingArchive.Failure.duplicateID {}
+
+    let after = try rowDocuments(store)
+    precondition(after == before, "A refused duplicate list changed the rows")
   }
 
   private static func rejectsDamagedRowsWithoutFallingBack() throws {
@@ -339,6 +455,12 @@ enum MeetingArchiveChecks {
     let records = try JSONDecoder().decode([Meeting].self, from: original)
     try commit(store, from: nil, to: records)
     return records
+  }
+
+  private static func madeMeeting(_ title: String) -> Meeting {
+    Meeting(id: UUID(), title: title, createdAt: .now, duration: 0, source: .recording,
+            status: .ready, summary: "", keyPoints: [], decisions: [], openQuestions: [],
+            transcript: [], spaceID: nil)
   }
 
   /// The same sequence the app's store performs for a record save.
