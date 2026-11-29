@@ -139,9 +139,13 @@ def require_reusable_first_worker(run, request, base):
     if prior != request:
         raise RuntimeError('Resume requires the same task, file scope and apply mode')
     worker_log = run / 'worker-0-0.jsonl'
-    if not worker_log.is_file() or any(
-        (run / name).exists() for name in ('worker-1-0.jsonl', 'result.json')
-    ):
+    result_path = run / 'result.json'
+    if result_path.exists():
+        result = json.loads(result_path.read_text())
+        if not (request.get('review_in_session') and result.get('status') == 'review_required'
+                and result.get('base') == base and result.get('attempts') == 1):
+            raise RuntimeError('Resume requires a completed initial worker with no recorded repair or final result')
+    if not worker_log.is_file() or (run / 'worker-1-0.jsonl').exists():
         raise RuntimeError('Resume requires a completed initial worker with no recorded repair or final result')
     tree = run / 'candidate'
     patch = run / 'candidate.patch'
@@ -183,9 +187,13 @@ def main():
     parser.add_argument('--allow-file', action='append', required=True)
     parser.add_argument('--allow-ui', action='store_true', help='Only for an explicit UI request')
     parser.add_argument('--apply', action='store_true', help='Apply a passing patch if original HEAD/tree stayed unchanged')
+    parser.add_argument('--review-in-session', action='store_true',
+                        help='Send the bounded task directly to OpenCode and retain the validated patch for review')
     parser.add_argument('--resume-first-worker', type=Path,
                         help='Resume a completed initial worker before validation or after a rejected review')
     args = parser.parse_args()
+    if args.review_in_session and args.apply:
+        parser.error('--review-in-session requires independent review before applying')
     valid_paths(args.allow_file, args.allow_ui)
     if git(ROOT, 'status', '--porcelain').strip():
         raise RuntimeError('Original tree is dirty. Commit intended changes first; nothing was overwritten.')
@@ -196,6 +204,8 @@ def main():
     base = git(ROOT, 'rev-parse', 'HEAD').strip()
     request = vars(args).copy()
     resume = request.pop('resume_first_worker')
+    if not args.review_in_session:
+        request.pop('review_in_session')
     run = resume_run_path(resume) if resume else Path(tempfile.mkdtemp(prefix='run-', dir=SSD))
     with (run / 'supervisor.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -214,14 +224,18 @@ def run_candidate(args, base, request, resume, run, rejected_review=None):
         git(tree, 'checkout', '--detach', base)
         git(tree, 'remote', 'remove', 'origin')
         (run / 'request.json').write_text(json.dumps(request, ensure_ascii=False, indent=2))
-        plan = codex(f'{SUPERVISOR_GUARDS}\nTask: {args.task}\nAllowed files: {args.allow_file}\n'
-                     'Design the smallest implementation. implementation_tasks contains ONLY concrete '
-                     'file-content edits for the DeepSeek implementation worker, in order. '
-                     'Never include supervisor/runner responsibilities: planning, scope selection, Git inspection, '
-                     'diff inspection, tests, builds, review, apply, commit or push. Those are fixed runner stages. '
-                     'For one short document return exactly one implementation task. '
-                     'Give concrete acceptance criteria for the final artifact. Do not edit or run tests.',
-                     schema({'implementation_tasks': array, 'acceptance': array}), tree, run, 'plan')
+        if args.review_in_session:
+            plan = {'implementation_tasks': [args.task],
+                    'acceptance': ['Meet the acceptance criteria in the task.']}
+        else:
+            plan = codex(f'{SUPERVISOR_GUARDS}\nTask: {args.task}\nAllowed files: {args.allow_file}\n'
+                         'Design the smallest implementation. implementation_tasks contains ONLY concrete '
+                         'file-content edits for the DeepSeek implementation worker, in order. '
+                         'Never include supervisor/runner responsibilities: planning, scope selection, Git inspection, '
+                         'diff inspection, tests, builds, review, apply, commit or push. Those are fixed runner stages. '
+                         'For one short document return exactly one implementation task. '
+                         'Give concrete acceptance criteria for the final artifact. Do not edit or run tests.',
+                         schema({'implementation_tasks': array, 'acceptance': array}), tree, run, 'plan')
         (run / 'plan.json').write_text(json.dumps(plan, ensure_ascii=False, indent=2))
     if not plan['implementation_tasks'] or not plan['acceptance']:
         raise RuntimeError('Supervisor returned an empty plan')
@@ -332,6 +346,17 @@ def run_candidate(args, base, request, resume, run, rejected_review=None):
                     'operation not permitted', 'sandbox_apply:')):
                     raise RuntimeError(f'Validation infrastructure failed; no worker retry: {log}')
                 failures.append(f'{label}: {exc}\n{detail[-18000:]}')
+        if args.review_in_session and not failures:
+            if git(tree, 'status', '--porcelain').strip():
+                raise RuntimeError('Validation changed candidate files')
+            (run / 'result.json').write_text(json.dumps({'status': 'review_required', 'base': base,
+                'attempts': attempt + 1, 'applied': False, 'files': sorted(changed), 'session': session}, indent=2))
+            print(f'REVIEW REQUIRED: {run / "candidate.patch"}', flush=True)
+            return
+        if args.review_in_session:
+            feedback = json.dumps({'validation_failures': failures}, ensure_ascii=False)
+            print(f'Validation failed; repairs remaining: {2 - attempt}', flush=True)
+            continue
         review = codex(f'{SUPERVISOR_GUARDS}\nOriginal request: {args.task}\nPlan: {json.dumps(plan)}\n'
                        f'Review the complete git diff from {base} to HEAD, including new files. '
                        'Check correctness, acceptance criteria, UI/Liquid Glass, privacy and regressions. '

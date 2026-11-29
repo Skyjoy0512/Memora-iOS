@@ -31,8 +31,10 @@ class WorkflowTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def execute(self, reviews, *, apply=False, outside=False, worker_error=False, build_fail=False):
+    def execute(self, reviews, *, apply=False, outside=False, worker_error=False, build_fail=False,
+                review_in_session=False):
         def model(prompt, shape, cwd, run, label):
+            self.assertFalse(review_in_session, 'In-session mode must never launch a Codex CLI child')
             if label == 'plan':
                 return {'implementation_tasks': ['Write bounded documentation'], 'acceptance': ['Document exists']}
             return reviews.pop(0)
@@ -82,10 +84,27 @@ with open(os.path.join(os.environ['TMPDIR'], 'allowed-output'), 'w') as out:
         argv = ['run.py', '--task', 'Document change', '--allow-file', 'docs/change.md']
         if apply:
             argv.append('--apply')
+        if review_in_session:
+            argv.append('--review-in-session')
         with patch.object(runner, 'ROOT', self.root), patch.object(runner, 'SSD', Path(self.temp.name) / 'runs'), \
              patch.object(runner, 'codex', model), patch.object(runner, 'command', command), \
              patch.object(sys, 'argv', argv), contextlib.redirect_stdout(io.StringIO()):
             runner.main()
+
+    def test_in_session_review_retains_validated_candidate_without_applying(self):
+        self.execute([], review_in_session=True)
+        run, = (Path(self.temp.name) / 'runs').glob('run-*')
+        result = json.loads((run / 'result.json').read_text())
+        self.assertEqual(result['status'], 'review_required')
+        self.assertEqual(result['files'], ['docs/change.md'])
+        self.assertFalse(result['applied'])
+        self.assertTrue((run / 'build-0.log').is_file())
+        self.assertFalse((self.root / 'docs/change.md').exists())
+
+    def test_in_session_review_refuses_automatic_apply(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.execute([], review_in_session=True, apply=True)
+        self.assertEqual(self.calls, 0)
 
     def test_two_repairs_then_apply(self):
         self.execute([{'passed': False, 'findings': ['fix']}, {'passed': False, 'findings': ['fix']},

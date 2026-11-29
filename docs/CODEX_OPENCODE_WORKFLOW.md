@@ -16,6 +16,8 @@ BitrigのCodexに「この変更をOpenCode Goワーカーへ委任して」と�
 
 結果はWorkspaceSSDの`Development/Agents/MemoraSupervisor/run-*`に保存。`plan.json`は設計・分割、`review-N.json`はレビュー、`result.json`は最終判定、`candidate.patch`は新規ファイルも含む差分。ログは所有者だけが読める。認証情報を引数やプロンプトに書かない。
 
+Bitrig の Codex がタスク分解と差分レビューを会話内で行う場合は `--review-in-session` を付け、要件と受け入れ条件を `--task` に記載する。OpenCode への委譲、ファイル範囲検査、回帰テスト、iOS Simulator ビルドを実行する。追加の Codex CLI は起動せず、合格候補を `review_required` としてセッション ID と共に保存する。Codex が差分とログを独立確認してから適用するため、このモードでは `--apply` を指定できない。初回候補を差し戻す場合は `review-0.json` に `passed: false` と具体的な `findings` を記録し、同じ OpenCode セッションへ戻せる。CLI の OpenCode セッションは Bitrig の会話一覧には表示されない。
+
 初回ワーカーの完了後に監督処理が中断した場合は、同じ引数に `--resume-first-worker <run の絶対パス>` を追加できる。元の HEAD・タスク・許可範囲・適用モードが同じで、検証が未着手か、初回の差し戻し理由を記録済みの候補を対象とする。差し戻し後は、保管した差分と元のセッションを照合して、残りの修正回数だけ同じセッションで続ける。機能テスト・ビルド・独立レビューを実行する。一つの run を同時に再開できる監督プロセスは一つ。
 
 通常は合格パッチを作るところまで。`--apply`を付けると全チェック合格後、元のHEADと作業ツリーが開始時から変わっていない場合だけパッチを適用する。Codexは適用後に差分を確認し、今回のファイルだけをコミットする。pushやPR作成は含めない。既存変更がある場合は停止し、stash/reset/cleanは行わない。
