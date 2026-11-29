@@ -289,18 +289,28 @@ struct MeetingArchive {
 
   /// Rows for an unknown base. The collection document is split at its own
   /// object boundaries so a record the person did not touch keeps its original
-  /// bytes, including fields this build does not know about.
+  /// bytes, including fields this build does not know about. A first save can
+  /// also carry an edit, so the legacy bytes are reused only when their decoded
+  /// record still equals the candidate; otherwise the candidate is encoded,
+  /// since the stale fields would win on the next read.
   static func rebuiltRows(_ meetings: [Meeting], legacy: Data?) throws -> [Row] {
     if let legacy, let slices = try? MeetingRowStaging.objectRanges(in: legacy),
        slices.count == meetings.count {
       let decoder = JSONDecoder()
+      let encoder = JSONEncoder()
       var rows: [Row] = []
       rows.reserveCapacity(slices.count)
       for (index, range) in slices.enumerated() {
         let payload = legacy.subdata(in: range)
         guard let record = try? decoder.decode(Meeting.self, from: payload),
               record.id == meetings[index].id else { return try encodedRows(meetings) }
-        rows.append(Row(id: record.id, document: document(payload, digest: Data(SHA256.hash(data: payload)))))
+        if record == meetings[index] {
+          rows.append(Row(id: record.id, document: document(payload, digest: Data(SHA256.hash(data: payload)))))
+          continue
+        }
+        let candidate = try encoder.encode(meetings[index])
+        rows.append(Row(id: meetings[index].id,
+                        document: document(candidate, digest: Data(SHA256.hash(data: candidate)))))
       }
       return rows
     }

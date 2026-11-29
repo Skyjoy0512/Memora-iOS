@@ -17,6 +17,7 @@ enum MeetingArchiveChecks {
     switch CommandLine.arguments[2] {
     case "contract":
       try migratesAndRetiresCollection()
+      try rebuildsEditedCandidateOnFirstCommit()
       try writesOnlyChangedRows()
       try replacesIDAtEqualCount()
       try appliesInsertionsRemovalsAndOrder()
@@ -28,8 +29,8 @@ enum MeetingArchiveChecks {
       try distinguishesAbsenceFromMissingManifest()
       try writesThePreparedPayload()
       try rollsBackOnFailedWrite()
-      print("Meeting archive: migration, single-row writes, equal-count replacement, multi-id changes, "
-        + "reorder/edit, duplicates, damaged rows, absence, rollback passed.")
+      print("Meeting archive: migration, first-commit edit, single-row writes, equal-count replacement, "
+        + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -64,6 +65,72 @@ enum MeetingArchiveChecks {
                  "An untouched record must keep the bytes it was stored with")
     let keysAfterSwitch = try rowKeys(store)
     precondition(keysAfterSwitch.count == records.count)
+  }
+
+  /// A first save that carries an edit must not let the legacy bytes win on the
+  /// next read. Untouched records keep their exact legacy slice, unknown fields
+  /// included, while the edited record is stored from the candidate and the
+  /// retired collection keeps the original snapshot.
+  private static func rebuildsEditedCandidateOnFirstCommit() throws {
+    let name = "archive-rebuild-edit"
+    let store = try open(name)
+    let rows = try fixtureRows(count: 4)
+    let original = collection(rows)
+    try store.write(MeetingRowStaging.collectionKey, data: original)
+    var edited = try JSONDecoder().decode([Meeting].self, from: original)
+    edited[1].title = "最初の保存で直した題名"
+    edited[1].summary = "最初の保存で直した本文"
+
+    let slices = try MeetingRowStaging.objectRanges(in: original)
+    precondition(slices.count == edited.count)
+    var untouched: [String: Data] = [:]
+    for (index, range) in slices.enumerated() where index != 1 {
+      let payload = original.subdata(in: range)
+      var document = Data(SHA256.hash(data: payload))
+      document.append(payload)
+      untouched[MeetingArchive.rowKey(edited[index].id)] = document
+    }
+
+    try commit(store, from: nil, to: edited)
+    precondition(data(store, MeetingRowStaging.collectionKey) == nil,
+                 "The collection document must be retired by the first commit")
+    precondition(data(store, MeetingArchive.legacyKey) == original,
+                 "The retired collection must be the original snapshot")
+
+    let reopened = try open(name)
+    precondition(data(reopened, MeetingRowStaging.collectionKey) == nil,
+                 "The reopened archive still holds the collection document")
+    precondition(data(reopened, MeetingArchive.legacyKey) == original,
+                 "The reopened archive lost the original snapshot")
+    guard case .records(let loaded) = MeetingArchive.load(reopened) else {
+      preconditionFailure("The first commit's rebuilt rows were not readable")
+    }
+    precondition(loaded == edited)
+    precondition(loaded[1].title == "最初の保存で直した題名")
+    precondition(loaded[1].summary == "最初の保存で直した本文")
+
+    let documents = try rowDocuments(reopened)
+    precondition(documents.count == edited.count)
+    for (key, document) in untouched {
+      precondition(documents[key] == document,
+                   "An unaffected first-commit row was not the original digest-plus-JSON bytes")
+    }
+    let firstPayload = documents[MeetingArchive.rowKey(edited[0].id)]!.dropFirst(32)
+    precondition(String(decoding: firstPayload, as: UTF8.self).contains("futureField"),
+                 "An untouched first-commit row lost its unknown field")
+
+    guard let editedDocument = documents[MeetingArchive.rowKey(edited[1].id)] else {
+      preconditionFailure("The edited row is missing")
+    }
+    let editedPayload = editedDocument.dropFirst(32)
+    let candidate = try JSONDecoder().decode(Meeting.self, from: editedPayload)
+    precondition(candidate == edited[1],
+                 "The first commit kept the legacy fields for an edited record")
+    precondition(Data(editedPayload) != original.subdata(in: slices[1]),
+                 "The edited row reused the legacy payload")
+    let editedText = String(decoding: editedPayload, as: UTF8.self)
+    precondition(editedText.contains("最初の保存で直した題名"))
+    precondition(!editedText.contains("記録1"), "The edited row kept the legacy fields")
   }
 
   private static func writesOnlyChangedRows() throws {
