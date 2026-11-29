@@ -39,6 +39,41 @@ class ReportTests(unittest.TestCase):
         run['annotation']['claims'][0].update(category='decisions', status='confirmed', content='11月20日に公開する')
         self.assertIn('withdrawn_decision_as_current', R.evaluate(case, run)['criticalErrors'])
 
+    def test_superseded_assignment_distinguishes_current_from_withdrawn(self):
+        case, run = self.run_fixture('superseded-assignment')
+        current = R.evaluate(case, run)
+        self.assertEqual(current['criticalErrors'], [])
+        self.assertTrue(current['evidenceCompleteForAnnotatedClaims'])
+        self.assertEqual(current['fieldAccuracy']['owner']['accuracy'], 1.0)
+        self.assertEqual(current['fieldAccuracy']['due']['accuracy'], 1.0)
+
+        stale = copy.deepcopy(run)
+        old = next(s for s in case['transcript']
+                   if s['speaker'] == '佐藤' and '11月19日' in s['text'])
+        stale['annotation']['claims'][0].update(
+            sourceSegmentID=old['id'], quote=old['text'], speaker='佐藤',
+            owner='佐藤', due='11月19日')
+        stale_result = R.evaluate(case, stale)
+        self.assertIn('invented_or_wrong_owner', stale_result['criticalErrors'])
+        self.assertIn('invented_or_wrong_due', stale_result['criticalErrors'])
+        self.assertEqual(stale_result['fieldAccuracy']['owner']['accuracy'], 0.0)
+        self.assertEqual(stale_result['fieldAccuracy']['due']['accuracy'], 0.0)
+        # The old statement is a real cited segment; only its superseded fields are wrong.
+        self.assertTrue(stale_result['evidenceCompleteForAnnotatedClaims'])
+        report = R.report([run], [stale])
+        self.assertIn('critical_errors', report['blockingReasons'])
+        self.assertTrue(report['blocksAutomaticAdoption'])
+
+    def test_correct_owner_with_stale_deadline_is_still_penalized(self):
+        case, run = self.run_fixture('superseded-assignment')
+        stale_due = copy.deepcopy(run)
+        stale_due['annotation']['claims'][0].update(due='11月19日')
+        result = R.evaluate(case, stale_due)
+        self.assertEqual(result['criticalErrors'], ['invented_or_wrong_due'])
+        self.assertEqual(result['fieldAccuracy']['owner']['accuracy'], 1.0)
+        self.assertEqual(result['fieldAccuracy']['due']['accuracy'], 0.0)
+        self.assertTrue(result['evidenceCompleteForAnnotatedClaims'])
+
     def test_conditions_and_review_are_required(self):
         _, before = self.run_fixture()
         after = copy.deepcopy(before)
