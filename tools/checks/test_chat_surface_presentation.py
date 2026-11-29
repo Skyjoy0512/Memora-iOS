@@ -24,12 +24,12 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_header_reserves_glass_for_controls_without_removing_actions(self):
         header = (APP / "AskAIHeader.swift").read_text()
         self.assertEqual(header.count(".memoraGlass("), 1)
-        self.assertIn(".buttonStyle(MemoraQuietButtonStyle())", header)
+        self.assertIn(".buttonStyle(.plain)", header)
         for action in ("onOpenSidebar", "onNewChat", "onHistory", "onSearch"):
             self.assertIn(action, header)
-        self.assertIn("Text(scopeTitle)", header)
-        self.assertIn('accessibilityLabel(scopeTitle.map { "\\($0)、検索" } ?? "検索")', header)
-        self.assertIn('Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)', header)
+        self.assertIn("headerGlyph(.magnifyingglass)", header)
+        self.assertIn("accessibilityLabel(searchLabel)", header)
+        self.assertIn("ToolbarIconGlyph(icon: icon)", header)
         self.assertIn('.accessibilityIdentifier("ai.header.scope")', header)
         self.assertIn(".disabled(model.aiMessages.isEmpty)", header)
 

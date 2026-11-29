@@ -49,9 +49,10 @@ use brand ink in either appearance and the share card can force black.
 
 The wordmark and symbol are not shown together. The sidebar is `memora`, not
 the symbol; Ask AI uses only the symbol. The Ask AI header does not repeat the
-app name: the global scope shows a search glyph for its menu, while a person
-scope keeps the person's name. Interface glyphs, provider logos and unrelated
-artwork are unchanged.
+app name: search is a 44pt glass control immediately left of history, the same
+as the other header buttons. A person scope keeps the person's name in the
+search control's accessibility label, not a wide title. Interface glyphs,
+provider logos and unrelated artwork are unchanged.
 
 ## Launch
 

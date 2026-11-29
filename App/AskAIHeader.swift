@@ -7,35 +7,28 @@ struct AskAIHeader: View {
   var onHistory: () -> Void
   var onSearch: () -> Void
 
-  /// A person scope still names the person; the global scope uses the search
-  /// glyph instead of repeating the app name in the header.
-  private var scopeTitle: String? {
-    model.aiPersonScopeID.flatMap { model.person(id: $0)?.name }
+  /// The scope name stays in the search menu's accessibility label, but the
+  /// header itself uses the same compact controls on every scope.
+  private var searchLabel: String {
+    model.aiPersonScopeID
+      .flatMap { model.person(id: $0)?.name }
+      .map { "\($0)、検索" } ?? "検索"
   }
 
   var body: some View {
     HStack(spacing: MemoraSpacing.sm) {
       headerButton("メニュー", icon: .line3Horizontal, action: onOpenSidebar)
+      Spacer(minLength: MemoraSpacing.sm)
       Menu {
         if model.aiPersonScopeID != nil {
           Button("すべての記録の新しいチャット", icon: .squareAndPencil) { model.startNewAIChat() }
         }
         Button("検索", icon: .magnifyingglass, action: onSearch)
       } label: {
-        Group {
-          if let scopeTitle {
-            Text(scopeTitle)
-              .font(MemoraTypography.body.weight(.semibold))
-              .lineLimit(1)
-          } else {
-            Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)
-          }
-        }
-        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
-        .contentShape(Rectangle())
+        headerGlyph(.magnifyingglass)
       }
-      .buttonStyle(MemoraQuietButtonStyle())
-      .accessibilityLabel(scopeTitle.map { "\($0)、検索" } ?? "検索")
+      .buttonStyle(.plain)
+      .accessibilityLabel(searchLabel)
       .accessibilityIdentifier("ai.header.scope")
       headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
       headerButton("新しいチャット", icon: .squareAndPencil, action: onNewChat)
@@ -50,12 +43,16 @@ struct AskAIHeader: View {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      ToolbarIconGlyph(icon: icon)
-        .frame(width: 44, height: 44)
-        .contentShape(Circle())
-        .memoraGlass(in: Circle(), interactive: true, backed: false)
+      headerGlyph(icon)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)
+  }
+
+  private func headerGlyph(_ icon: MemoraIcon) -> some View {
+    ToolbarIconGlyph(icon: icon)
+      .frame(width: 44, height: 44)
+      .contentShape(Circle())
+      .memoraGlass(in: Circle(), interactive: true, backed: false)
   }
 }
