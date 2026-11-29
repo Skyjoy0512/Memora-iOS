@@ -4,13 +4,14 @@ import Foundation
 import SQLite3
 
 /// Checks the record row archive against the real store: the switch from the
-/// collection document, one-record writes, order changes, damage, rollback and
-/// the cost of each at 100 to 50,000 records.
+/// collection document, one-record writes, order changes, damage, rollback,
+/// cancellation before writer admission and the cost of each at 100 to 50,000
+/// records.
 @main
 enum MeetingArchiveChecks {
   private static let mediaNames = ["play.m4a", "part.m4a", "note.jpg"]
 
-  static func main() throws {
+  static func main() async throws {
     try mediaNames.forEach { name in
       try Data(name.utf8).write(to: MediaFiles.root.appendingPathComponent(name))
     }
@@ -30,8 +31,10 @@ enum MeetingArchiveChecks {
       try writesThePreparedPayload()
       try rollsBackOnFailedWrite()
       try settlesCompanionDraftsSynchronously()
+      try await cancelsBatchBeforeWriterAdmission()
       print("Meeting archive: migration, first-commit edit, single-row writes, equal-count replacement, "
-        + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback passed.")
+        + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback, "
+        + "cancellation before admission and retry passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -475,6 +478,60 @@ enum MeetingArchiveChecks {
       precondition(singletonData(failedKey) == failedDraft,
                    "The pending draft and the temporary SQLite singleton disagreed after failure")
     }
+  }
+
+  /// A batch cancelled before the writer queue takes ownership must not write
+  /// the record or the journal, and must leave the draft where recovery will
+  /// find it next launch. Retrying the same input then lands both documents and
+  /// settles the draft in one transaction.
+  @MainActor
+  private static func cancelsBatchBeforeWriterAdmission() async throws {
+    try LocalStore.shared.prepare()
+    let existing = RecordStore.storedMeetings() ?? []
+    RecordStore.seedMeetingBase(existing)
+
+    let id = UUID()
+    let record = Meeting(id: id, title: "取り消した復旧", createdAt: .now, duration: 0,
+                         source: .recording, status: .ready, summary: "", keyPoints: [],
+                         decisions: [], openQuestions: [], transcript: [], spaceID: nil)
+    let target = existing + [record]
+    let suffix = UUID().uuidString
+    let journalKey = "fixture.cancel.journal.\(suffix)"
+    let draftKey = "fixture.cancel.draft.\(suffix)"
+    let journal = Data("cancelled recovery journal".utf8)
+    let draft = Data("interrupted recording draft".utf8)
+    try RecordStore.saveDataNow(draft, key: draftKey)
+
+    let cancelled = Task { @MainActor in
+      try await RecordStore.commitAsync(writes: [(journalKey, journal)], removing: [draftKey],
+                                        meetings: target)
+    }
+    cancelled.cancel()
+    do {
+      try await cancelled.value
+      preconditionFailure("A batch cancelled before admission was accepted")
+    } catch is CancellationError {
+      // Expected: the writer queue never took ownership.
+    }
+    precondition(singletonData(journalKey) == nil,
+                 "A cancelled batch wrote its journal document")
+    precondition(singletonData(draftKey) == draft,
+                 "A cancelled batch removed the recording draft")
+    precondition(singletonData(MeetingArchive.rowKey(id)) == nil,
+                 "A cancelled batch wrote its record row")
+    precondition((RecordStore.storedMeetings()?.contains { $0.id == id }) != true,
+                 "A cancelled batch made the record visible")
+
+    try await RecordStore.commitAsync(writes: [(journalKey, journal)], removing: [draftKey],
+                                      meetings: target)
+    precondition(singletonData(journalKey) == journal,
+                 "A clean retry did not write the journal document")
+    precondition(singletonData(draftKey) == nil,
+                 "A clean retry did not remove the recording draft")
+    precondition(singletonData(MeetingArchive.rowKey(id)) != nil,
+                 "A clean retry did not write the record row")
+    precondition((RecordStore.storedMeetings()?.contains { $0.id == id }) == true,
+                 "The retried record was not readable from the archive")
   }
 
   private static func uniqueKey(_ label: String) -> String {

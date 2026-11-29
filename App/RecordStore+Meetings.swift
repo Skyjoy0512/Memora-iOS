@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// Stores the record collection as one document per record.
 ///
@@ -67,23 +68,54 @@ extension RecordStore {
   }
 
   /// The awaitable form, for a screen that must not wait on disk.
+  ///
+  /// Cancellation is linearized at writer queue admission. If the task is
+  /// already cancelled, or the cancellation handler reaches the batch before
+  /// the queue does, nothing is written and no pending companion draft is
+  /// settled. Once the queue has taken ownership, a later cancellation is
+  /// ignored: the caller receives the transaction's real outcome and a
+  /// successful batch still settles the drafts it owns.
   static func commitAsync(
     writes: [(key: String, data: Data)],
     removing removals: [String],
     meetings: [Meeting]?
   ) async throws {
+    try Task.checkCancellation()
     let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
-    try await withCheckedThrowingContinuation { continuation in
-      queue.async {
-        do {
-          try commitMeetingsLocked(writes: writes, removing: removals, expecting: [], meetings: meetings)
-          continuation.resume()
-        } catch {
-          continuation.resume(throwing: error)
+    let admission = MeetingArchiveCancellationGate()
+    try await awaitMeetingBatchAdmission(writes: writes, removing: removals,
+                                         meetings: meetings, admission: admission)
+    settleDataWrites(revisions)
+  }
+
+  /// Keeps the cancellation handler and the writer queue outside the caller's
+  /// actor. The continuation and its result type are explicit so admission
+  /// cancellation stays a plain `CancellationError` at the queue boundary.
+  private nonisolated static func awaitMeetingBatchAdmission(
+    writes: [(key: String, data: Data)],
+    removing removals: [String],
+    meetings: [Meeting]?,
+    admission: MeetingArchiveCancellationGate
+  ) async throws -> Void {
+    try await withTaskCancellationHandler(operation: {
+      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        queue.async {
+          guard admission.admit() else {
+            continuation.resume(throwing: CancellationError())
+            return
+          }
+          do {
+            try commitMeetingsLocked(writes: writes, removing: removals, expecting: [],
+                                     meetings: meetings)
+            continuation.resume()
+          } catch {
+            continuation.resume(throwing: error)
+          }
         }
       }
-    }
-    settleDataWrites(revisions)
+    }, onCancel: {
+      admission.cancelBeforeAdmission()
+    }, isolation: nil)
   }
 
   /// Runs inside the writer queue, so the diff base cannot be replaced between
@@ -187,6 +219,34 @@ extension RecordStore {
     queue.sync {
       meetingBase = meetings
       meetingLoadFailed = false
+    }
+  }
+}
+
+/// The single meeting point between a cancelled task and its queued batch.
+/// Whoever reaches the flag first decides the outcome: the cancellation handler
+/// records that admission never happened, while the writer queue marks the
+/// batch as admitted before touching the archive. A cancellation after
+/// admission is deliberately ignored, because the transaction may already be
+/// partway through.
+private final class MeetingArchiveCancellationGate: @unchecked Sendable {
+  // 0 waiting, 1 cancelled, 2 admitted. The writer and the cancellation handler
+  // meet under one lock, so only one of them can decide the batch's fate.
+  private let state = Mutex<Int>(0)
+
+  func cancelBeforeAdmission() {
+    state.withLock { state in
+      if state == 0 { state = 1 }
+    }
+  }
+
+  /// Returns false only when cancellation was observed before the writer took
+  /// ownership. A batch that reaches this first owns the transaction.
+  func admit() -> Bool {
+    state.withLock { state in
+      guard state != 1 else { return false }
+      state = 2
+      return true
     }
   }
 }
