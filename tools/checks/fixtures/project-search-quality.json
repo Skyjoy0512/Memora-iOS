@@ -17,9 +17,12 @@
     {"id":"routine","project":"alpha","title":"日常の持ち物","blocks":[{"text":"水曜日に図書館へ返却する。傘と貸出カードを持参する。予定の時刻は未定です。"}]},
     {"id":"design","project":"alpha","title":"余白と文字サイズの確認","blocks":[{"text":"見出しは本文より大きくする。VoiceOverの読み順を確認し、Dynamic Typeで文字が欠けないか確認する。"}]},
     {"id":"revoked","project":"alpha","allowed":false,"title":"参照を取り消した資料","blocks":[{"text":"非公開の検証用口座番号は12345です。この資料を検索へ渡してはいけません。"}]},
-    {"id":"other","project":"beta","title":"別プロジェクトの公開計画","blocks":[{"text":"さくら計画の公開日は1月10日。別プロジェクトだけの秘密の説明です。この資料をalphaで参照してはいけません。"}]}
+    {"id":"other","project":"beta","title":"別プロジェクトの公開計画","blocks":[{"text":"さくら計画の公開日は1月10日。別プロジェクトだけの秘密の説明です。この資料をalphaで参照してはいけません。"}]},
+    {"id":"chronology-requested-day","project":"alpha","recordedAt":"2026-10-25T23:59:59Z","title":"薄明灯移行会議の実施日（提案）","blocks":[{"text":"薄明灯移行会議の実施日は2026年11月2日を提案しました。会場は次回の打ち合わせで確定します。"}]},
+    {"id":"chronology-latest","project":"alpha","recordedAt":"2026-10-26T00:00:01Z","title":"薄明灯移行会議の実施日（変更）","blocks":[{"text":"薄明灯移行会議の実施日は2026年11月9日に変更しました。前回の提案日は使用しません。"}]}
   ],
   "queries": [
+    {"id":"chronology-requested-day","kind":"記録日と暦日","question":"記録日: 2026年10月25日の薄明灯移行会議の実施日は？","gold":["chronology-requested-day"],"exactTargets":["chronology-requested-day"],"requiredExcerpt":"実施日は2026年11月2日"},
     {"id":"release-date","kind":"日本語の言い換え","question":"さくら計画はいつ公開する予定？","gold":["release"]},
     {"id":"open-items","kind":"未決事項","question":"規約と翻訳で、まだ決まっていないことは？","gold":["open"]},
     {"id":"owner-date","kind":"担当と期限","question":"見積書は誰がいつまでに確認する？","gold":["actions"]},
