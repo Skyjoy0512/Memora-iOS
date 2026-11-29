@@ -48,8 +48,10 @@ use brand ink in either appearance and the share card can force black.
 | Home screen | Supplied light and dark app icons |
 
 The wordmark and symbol are not shown together. The sidebar is `memora`, not
-the symbol; Ask AI uses only the symbol. Interface glyphs, provider logos and
-unrelated artwork are unchanged.
+the symbol; Ask AI uses only the symbol. The Ask AI header does not repeat the
+app name: the global scope shows a search glyph for its menu, while a person
+scope keeps the person's name. Interface glyphs, provider logos and unrelated
+artwork are unchanged.
 
 ## Launch
 

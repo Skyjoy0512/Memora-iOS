@@ -87,7 +87,7 @@ test('chat surface: flat title menu keeps history and search reachable', async (
   await tapControl(screen, screen.getByRole('button', { name: '履歴', exact: true }));
   await expect(screen.getByText('質問履歴', { exact: true }).first()).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
-  await tapControl(screen, screen.getByLabel('Memora、検索'));
+  await tapControl(screen, screen.getByTestId('ai.header.scope'));
   await tapControl(screen, screen.getByRole('button', { name: '検索', exact: true }));
   await expect(screen.getByText('会話を検索', { exact: true })).toBeVisible();
   const search = screen.getByRole('textbox', { name: '会議、発言、決定、タスク', exact: true });

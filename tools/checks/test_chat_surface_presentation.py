@@ -28,7 +28,9 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         for action in ("onOpenSidebar", "onNewChat", "onHistory", "onSearch"):
             self.assertIn(action, header)
         self.assertIn("Text(scopeTitle)", header)
-        self.assertIn('accessibilityLabel("\\(scopeTitle)、検索")', header)
+        self.assertIn('accessibilityLabel(scopeTitle.map { "\\($0)、検索" } ?? "検索")', header)
+        self.assertIn('Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)', header)
+        self.assertIn('.accessibilityIdentifier("ai.header.scope")', header)
         self.assertIn(".disabled(model.aiMessages.isEmpty)", header)
 
     def test_response_actions_have_consistent_glyphs_and_reflow(self):

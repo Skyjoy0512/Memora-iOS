@@ -219,9 +219,11 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   an editable draft. Existing drafts and attachments take precedence.
   Keep no random greeting or idle glow. The empty chat has a static, faint Memora
   mark above the suggestion chips. `AskAIHeader` is one compact row:
-  sidebar / scope title with search menu / history / new chat. Suggestions carry
-  no trailing chevrons. Pulling the conversation past its last message shows a
-  spinner and, at the limit, starts a new chat (`ConversationPullToNewChat`).
+  sidebar / search menu / history / new chat. The global scope shows a search
+  glyph instead of repeating the Memora name; a person scope keeps the person's
+  name. Suggestions carry no trailing chevrons. Pulling the conversation past
+  its last message shows a spinner and, at the limit, starts a new chat
+  (`ConversationPullToNewChat`).
   Taking a screenshot of the conversation offers the last settled answer as a
   card image (`AIAnswerShareSheet`), with sharing, copying and closing; it has
   no share-link server, so it never claims a link exists. Replies remain plain

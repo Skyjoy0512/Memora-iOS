@@ -7,10 +7,10 @@ struct AskAIHeader: View {
   var onHistory: () -> Void
   var onSearch: () -> Void
 
-  /// The header names the conversation's scope, so the menu has a visible
-  /// label even before a person is picked.
-  private var scopeTitle: String {
-    model.aiPersonScopeID.flatMap { model.person(id: $0)?.name } ?? "Memora"
+  /// A person scope still names the person; the global scope uses the search
+  /// glyph instead of repeating the app name in the header.
+  private var scopeTitle: String? {
+    model.aiPersonScopeID.flatMap { model.person(id: $0)?.name }
   }
 
   var body: some View {
@@ -22,14 +22,21 @@ struct AskAIHeader: View {
         }
         Button("検索", icon: .magnifyingglass, action: onSearch)
       } label: {
-        Text(scopeTitle)
-          .font(MemoraTypography.body.weight(.semibold))
-          .lineLimit(1)
-          .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
-          .contentShape(Rectangle())
+        Group {
+          if let scopeTitle {
+            Text(scopeTitle)
+              .font(MemoraTypography.body.weight(.semibold))
+              .lineLimit(1)
+          } else {
+            Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)
+          }
+        }
+        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
       }
       .buttonStyle(MemoraQuietButtonStyle())
-      .accessibilityLabel("\(scopeTitle)、検索")
+      .accessibilityLabel(scopeTitle.map { "\($0)、検索" } ?? "検索")
+      .accessibilityIdentifier("ai.header.scope")
       headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
       headerButton("新しいチャット", icon: .squareAndPencil, action: onNewChat)
         .disabled(model.aiMessages.isEmpty)
