@@ -14,6 +14,7 @@ struct RecordingFinalizationChecks {
     try await endActivityRace(root)
     for duration: TimeInterval? in [61, nil] { try await failedCommit(root, duration: duration) }
     try await retryWorkspaceRace(root)
+    try await retryAfterAdmittedCancellation(root)
     try await missingAudio(root)
     try await deletedProject(root)
     try await realAudioMetadata(root)
@@ -180,6 +181,60 @@ struct RecordingFinalizationChecks {
     precondition(!model.isSavingCapture)
     let saved: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: model.store)!
     precondition(saved.count == 1 && saved[0].id == draft.id)
+  }
+
+  static func retryAfterAdmittedCancellation(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "retry-admitted-cancellation")
+    MediaFiles.readDuration = { _ in 61 }
+    try sql("CREATE TRIGGER reject_recording BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
+    await model.stopCapture()
+    precondition(model.hasUnsavedRecording && model.recordingDraft == draft && model.processed.isEmpty)
+    try sql("DROP TRIGGER reject_recording;", url: model.storeURL)
+
+    let gate = RecordingRecoveryGate<Bool>()
+    model.beforeCommit = { _ = await gate.wait() }
+    let operation = Task { await model.retrySavingRecording() }
+    await gate.entered()
+    // The writer has the whole commit; cancelling its waiter must not strand
+    // the record and draft that the commit is about to settle.
+    operation.cancel()
+    gate.resume(true)
+    await operation.value
+
+    precondition(!model.hasUnsavedRecording && model.recordingDraft == nil && !model.isSavingCapture)
+    precondition(model.processed == [draft.id!] && model.meetings.map(\.id) == [draft.id!])
+    precondition(FileManager.default.fileExists(atPath: audio.path))
+    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else {
+      preconditionFailure("Cancelled retry left the committed draft on disk")
+    }
+    let saved: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: model.store)!
+    precondition(saved.count == 1 && saved[0].id == draft.id && saved[0].audioURL == audio)
+    // A settled capture cannot start a second processing continuation.
+    await model.retrySavingRecording()
+    precondition(model.processed == [draft.id!] && model.meetings.count == 1)
+
+    // The guard before admission is unchanged: an already-cancelled retry does
+    // not submit a write.
+    let (cancelledModel, _, cancelledDraft) = try fixture(root, "retry-pre-cancelled")
+    MediaFiles.readDuration = { _ in 61 }
+    try sql("CREATE TRIGGER reject_recording BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: cancelledModel.storeURL)
+    await cancelledModel.stopCapture()
+    try sql("DROP TRIGGER reject_recording;", url: cancelledModel.storeURL)
+    let records = cancelledModel.meetings
+    let cancelled = Task {
+      // This runs on the main actor only after the test suspends, so cancelling
+      // it here before the await makes the retry's first guard see cancellation.
+      guard Task.isCancelled else { preconditionFailure("Retry task was not pre-cancelled") }
+      await cancelledModel.retrySavingRecording()
+    }
+    cancelled.cancel()
+    await cancelled.value
+    precondition(cancelledModel.hasUnsavedRecording && cancelledModel.recordingDraft == cancelledDraft)
+    precondition(cancelledModel.meetings == records && cancelledModel.processed.isEmpty)
+    guard case .data = cancelledModel.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+          case .missing = cancelledModel.store.readOutcome(MemoraModel.StorageKey.meetings) else {
+      preconditionFailure("Pre-cancelled retry reached SQLite")
+    }
   }
 
   static func finalizationMetrics(_ root: URL) async throws {

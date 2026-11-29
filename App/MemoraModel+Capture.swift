@@ -196,9 +196,14 @@ extension MemoraModel {
     defer { isSavingCapture = false }
 
     let committed = await commitRecordingSave()
-    guard !Task.isCancelled, !isRestoring, !isStoreProtected, aiWorkspaceGeneration == workspaceGeneration,
+    // The write is reported even when its waiter is cancelled, so a commit that
+    // already stored the record and removed the draft must settle here instead
+    // of leaving the capture pending forever. A cancelled waiter whose write
+    // failed keeps the draft for the next attempt.
+    guard !isRestoring, !isStoreProtected, aiWorkspaceGeneration == workspaceGeneration,
           recordingDraft == draft, pendingMeetingNavigationID == navigationID else { return }
     guard committed else {
+      if Task.isCancelled { return }
       persistenceFailureMessage = nil
       return
     }
