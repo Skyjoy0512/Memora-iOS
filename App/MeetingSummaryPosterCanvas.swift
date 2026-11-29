@@ -5,8 +5,9 @@ struct MeetingSummaryPosterCanvas: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 22) {
-      HStack {
-        Text("MEMORA / SUMMARY").font(.system(size: 15, weight: .semibold, design: .monospaced))
+      HStack(spacing: 8) {
+        MemoraWordmark(width: 90, color: .black)
+        Text("/ SUMMARY").font(.system(size: 15, weight: .semibold, design: .monospaced))
         Spacer()
         Text(content.date).font(.system(size: 16))
       }

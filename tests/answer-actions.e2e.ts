@@ -22,7 +22,7 @@ async function openGallery(app: any, device: any, screen: any) {
 test('answer actions open selectable text and hide an unavailable retry', async ({ app, device, screen }) => {
   await openGallery(app, device, screen);
   await scrollToText(screen, '回答アクション（操作の確認）');
-  await screen.getByText('回答アクション（操作の確認）').tap();
+  await tapControl(screen, screen.getByRole('button', { name: '回答アクション（操作の確認）', exact: true }));
   await tapControl(screen.getByLabel('回答のその他の操作'));
   await tapControl(screen.getByRole('button', { name: '読み上げ', exact: true }));
   await expect(screen.getByRole('button', { name: '読み上げを停止', exact: true })).toBeVisible();

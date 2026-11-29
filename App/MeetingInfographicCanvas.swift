@@ -7,8 +7,9 @@ struct MeetingInfographicCanvas: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 24) {
-      HStack {
-        Text("MEMORA / INSIGHT MAP").tracking(2)
+      HStack(spacing: 8) {
+        MemoraWordmark(width: 84, color: .black)
+        Text("/ INSIGHT MAP").tracking(2)
         Spacer()
         Text(date)
       }.font(.system(size: 14, weight: .medium)).foregroundStyle(.secondary)

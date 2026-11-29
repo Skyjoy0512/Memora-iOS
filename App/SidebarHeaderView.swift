@@ -6,9 +6,13 @@ struct SidebarHeaderView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      SidebarBrandMark()
-        .frame(minHeight: MemoraSpacing.touchTarget)
-        .padding(.leading, MemoraSpacing.sm)
+      HStack(spacing: 0) {
+        MemoraWordmark(width: 96)
+          .accessibilityIdentifier("sidebar.logo")
+        Spacer(minLength: 0)
+      }
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .padding(.leading, MemoraSpacing.sm)
 
       Button {
         InteractionFeedback.shared.send(.tap)

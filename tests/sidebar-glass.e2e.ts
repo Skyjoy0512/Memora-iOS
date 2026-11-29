@@ -19,8 +19,10 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     const row = await marketplace.boundingBox();
     expect(mark).not.toBeNull();
     expect(row).not.toBeNull();
-    expect(mark!.width).toBeCloseTo(120, 0);
-    expect(mark!.height).toBeCloseTo(120 * 65 / 346, 0);
+    expect(mark!.width).toBeGreaterThan(95);
+    expect(mark!.width).toBeLessThan(97);
+    expect(mark!.height).toBeGreaterThan(14.5);
+    expect(mark!.height).toBeLessThan(15.8);
     expect(mark!.y + mark!.height).toBeLessThan(row!.y);
     const search = screen.getByTestId('sidebar.search');
     await expect(search).toHaveText('ファイルを検索');

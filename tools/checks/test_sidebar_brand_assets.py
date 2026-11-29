@@ -1,4 +1,4 @@
-"""Guard the approved v3 brand artwork and the AppIcon inputs.
+"""Guard the approved v1 brand artwork and the AppIcon inputs.
 
 Run: python3 -B tools/checks/test_sidebar_brand_assets.py
 """
@@ -11,23 +11,28 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "App/Assets.xcassets"
-BRAND = ROOT / "docs/brand/memora-geometric-v3"
+BRAND = ROOT / "docs/brand/memora-brand-v1"
 APP_SOURCES = [ROOT / "App", ROOT / "Shared"]
 
-# SHA-256 of the supplied v3 SVG set, independent of our rendering.
+# SHA-256 of the supplied v1 SVG and icon set, independent of our rendering.
 ORIGINALS = {
-    "memora-geometric-v3-mark-light.svg": "4f6401c5273f5ee5f34a4f1019d8bcab7dd54b1bc8be85b76744088e3adc93a7",
-    "memora-geometric-v3-mark-dark.svg": "c74b93b51afb4ffe7e902bcf5b5209e0e7e0f5b67f774c8f6c79be0a6c64c09f",
-    "memora-geometric-v3-mark-adaptive.svg": "74f3fc7f0bfaba2279b02bd4fa63d4d585f8dbf031cd4add981070722838363b",
-    "memora-geometric-v3-lockup-light.svg": "51b06abe61a01a452e52ddf5472f5d8965fa3753405650c338eb98cade7a28fa",
-    "memora-geometric-v3-lockup-dark.svg": "f30980d008761cef6fc782c1a7fa68861362a7f1c2c56bca4d96e50b920fc9a7",
-    "memora-geometric-v3-lockup-adaptive.svg": "b3a1f30ee0aaecb2ce88b8caedae79fe1289c15621854a0f938af8d55871f3e7",
+    "svg/memora-symbol-black.svg": "b9bf660a954ae4e975a0104d58fddb86535853a41d1961d295300e549aa657bd",
+    "svg/memora-symbol-white.svg": "efdd3a59113a2b87d2431978b38142a03a8d7caf1620ec2f5bbaf837bb7fa249",
+    "svg/memora-wordmark-black.svg": "60fffae5848400272b6bd0c8b0dd1403782fff41c6ab2d967829ca938200422c",
+    "AppIcon-light-1024.png": "21ee58b4b8045181664eb59838a6cf703f9833879a351a04727cad1bb789f198",
+    "AppIcon-dark-1024.png": "48088cb4ced4f1900f1837eaad30b9724be179d8fa2227cd8784156a21131ece",
 }
-SIDEBAR_WORDMARK = {
-    "App/Assets.xcassets/memora-sidebar-wordmark.imageset/memora-sidebar-wordmark-light.svg":
-        "2715e78664255d9566b8757686ee61a00662ccddcec0ea962a8162eab69b3141",
-    "App/Assets.xcassets/memora-sidebar-wordmark.imageset/memora-sidebar-wordmark-dark.svg":
-        "8a60e98056f8ebb09c37bd0ff1c9f817962433849797cc208f849caaae9cb29a",
+BUNDLED = {
+    "App/Assets.xcassets/MemoraSymbol.imageset/memora-symbol-light.svg":
+        "b9bf660a954ae4e975a0104d58fddb86535853a41d1961d295300e549aa657bd",
+    "App/Assets.xcassets/MemoraSymbol.imageset/memora-symbol-dark.svg":
+        "efdd3a59113a2b87d2431978b38142a03a8d7caf1620ec2f5bbaf837bb7fa249",
+    "App/Assets.xcassets/MemoraWordmark.imageset/memora-wordmark.svg":
+        "60fffae5848400272b6bd0c8b0dd1403782fff41c6ab2d967829ca938200422c",
+    "App/Assets.xcassets/AppIcon.appiconset/memora-appicon-light.png":
+        "21ee58b4b8045181664eb59838a6cf703f9833879a351a04727cad1bb789f198",
+    "App/Assets.xcassets/AppIcon.appiconset/memora-appicon-dark.png":
+        "48088cb4ced4f1900f1837eaad30b9724be179d8fa2227cd8784156a21131ece",
 }
 
 
@@ -37,11 +42,12 @@ class BrandAssetChecks(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(hashlib.sha256((BRAND / name).read_bytes()).hexdigest(), digest)
 
-    def test_sidebar_uses_the_supplied_wordmark_only(self):
-        for path, digest in SIDEBAR_WORDMARK.items():
+        for path, digest in BUNDLED.items():
             with self.subTest(path=path):
                 self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), digest)
-        folder = ASSETS / "memora-sidebar-wordmark.imageset"
+
+    def test_symbol_asset_keeps_its_appearance_and_proportion(self):
+        folder = ASSETS / "MemoraSymbol.imageset"
         contents = json.loads((folder / "Contents.json").read_text())
         self.assertTrue(contents["properties"]["preserves-vector-representation"])
         self.assertEqual(contents["properties"]["template-rendering-intent"], "original")
@@ -49,17 +55,22 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertNotIn("appearances", light)
         self.assertEqual(dark["appearances"], [{"appearance": "luminosity", "value": "dark"}])
         svg = ET.parse(folder / light["filename"]).getroot()
-        self.assertEqual((svg.attrib["width"], svg.attrib["height"]), ("346", "65"))
+        self.assertEqual(svg.attrib["viewBox"], "0 0 147 71")
         a = ET.parse(folder / light["filename"]).getroot()
         b = ET.parse(folder / dark["filename"]).getroot()
-        clean = lambda svg: [{k: v for k, v in p.items() if k != "fill"}
-                             for p in svg.iter("{http://www.w3.org/2000/svg}path")]
+        clean = lambda root: [{k: v for k, v in p.items() if k != "fill"}
+                              for p in root.iter("{http://www.w3.org/2000/svg}path")]
         self.assertEqual(clean(a), clean(b))
-        sidebar = (ROOT / "App/SidebarBrandMark.swift").read_text()
-        self.assertIn('Image("memora-sidebar-wordmark")', sidebar)
-        self.assertIn("width: CGFloat = 120", sidebar)
-        self.assertIn("width * 65 / 346", sidebar)
-        self.assertNotIn("MemoraBrandMark", sidebar)
+
+    def test_wordmark_asset_is_the_supplied_outline(self):
+        folder = ASSETS / "MemoraWordmark.imageset"
+        contents = json.loads((folder / "Contents.json").read_text())
+        self.assertTrue(contents["properties"]["preserves-vector-representation"])
+        self.assertEqual(contents["properties"]["template-rendering-intent"], "template")
+        self.assertEqual(len(contents["images"]), 1)
+        svg = ET.parse(folder / contents["images"][0]["filename"]).getroot()
+        self.assertEqual(svg.attrib["width"], "160")
+        self.assertAlmostEqual(float(svg.attrib["height"]), 25.197191879218284, places=9)
 
     def test_icon_appearance_inputs_are_full_size_and_opaque(self):
         folder = ASSETS / "AppIcon.appiconset"
@@ -72,30 +83,62 @@ class BrandAssetChecks(unittest.TestCase):
             self.assertEqual(data[:8], b"\x89PNG\r\n\x1a\n")
             width, height, depth, color = struct.unpack(">IIBB", data[16:26])
             self.assertEqual((width, height, depth), (1024, 1024, 8))
-            # PNG 0 is grayscale; 2 is RGB. Neither has an alpha channel.
-            self.assertEqual(color, 0 if variant == "tinted" else 2)
+            # PNG 2 is RGB without an alpha channel.
+            self.assertEqual(color, 2)
             self.assertNotIn(b"tRNS", data)
-        self.assertEqual(appearances, {"light", "dark", "tinted"})
+        self.assertEqual(appearances, {"light", "dark"})
 
     def test_old_logo_artwork_and_references_are_gone(self):
-        for name in ("memora-wordmark.imageset", "memora-symbol.imageset",
-                     "memora-sidebar-logo.imageset"):
+        for name in ("memora-sidebar-wordmark.imageset", "memora-wordmark.imageset",
+                     "memora-symbol.imageset", "memora-sidebar-logo.imageset"):
             self.assertFalse((ASSETS / name).exists(), name)
+        self.assertFalse((ROOT / "docs/brand/memora-geometric-v3").exists())
+        self.assertFalse((ROOT / "docs/brand/appicon").exists())
+        old_types = ("MemoraBrandMark", "MemoraBrandShape", "MemoraBrandGeometry",
+                     "MemoraBrandLockup", "MemoraThinkingLogo", "SidebarBrandMark")
         for source in APP_SOURCES:
             for file in source.rglob("*.swift"):
                 text = file.read_text()
-                for old in ("memora-symbol", "memora-wordmark", "MemoraSymbol"):
+                for old in old_types + ("memora-sidebar-wordmark", "memora-geometric-v3"):
                     self.assertNotIn(old, text, f"{file}: {old}")
 
-    def test_mark_solids_and_wordmark_strokes_are_defined(self):
-        geometry = (ROOT / "App/MemoraBrandShape.swift").read_text()
-        for shape in ("record", "organize", "understand", "connect", "expand"):
-            self.assertIn(f"case {shape}", geometry)
-        # The center is a true circle in the supplied 432x92 space.
-        self.assertIn("CGRect(x: 144, y: 0, width: 92, height: 92)", geometry)
-        wordmark = (ROOT / "App/MemoraBrandGeometry.swift").read_text()
-        self.assertIn("wordmarkStrokeWidth: CGFloat = 1.65", wordmark)
-        self.assertIn("width: 19, height: 19", wordmark)
+    def test_shared_components_are_wired(self):
+        sidebar = (ROOT / "App/SidebarHeaderView.swift").read_text()
+        self.assertIn("MemoraWordmark(width: 96)", sidebar)
+        self.assertIn("sidebar.logo", sidebar)
+        self.assertNotIn("MemoraBrandMark", sidebar)
+
+        symbol = (ROOT / "App/MemoraSymbol.swift").read_text()
+        self.assertIn('Image("MemoraSymbol")', symbol)
+        self.assertIn("MemoraBrandTokens.height(forWidth: width)", symbol)
+
+        wordmark = (ROOT / "App/MemoraWordmark.swift").read_text()
+        self.assertIn('Image("MemoraWordmark")', wordmark)
+        self.assertIn(".renderingMode(.template)", wordmark)
+
+        thinking = (ROOT / "App/ThinkingTraceView.swift").read_text()
+        self.assertIn("MemoraThinkingIndicator(motion: .still", thinking)
+        self.assertTrue((ROOT / "App/MemoraThinkingMotionExampleView.swift").exists())
+
+        answer_bar = (ROOT / "App/AIResponseActionBar.swift").read_text()
+        self.assertIn("MemoraSymbol(width: 22)", answer_bar)
+
+        tokens = (ROOT / "App/MemoraBrandTokens.swift").read_text()
+        for value in ("symbolWidth: CGFloat = 147", "symbolHeight: CGFloat = 71",
+                      "radius: CGFloat = 32", "strokeWidth: CGFloat = 7",
+                      "verticalLength: CGFloat = 32", "gap: CGFloat = 5",
+                      "minimumClearspace: CGFloat = 16",
+                      "standardClearspace: CGFloat = 32",
+                      "appIconSymbolOccupancy: CGFloat = 0.70"):
+            self.assertIn(value, tokens)
+
+    def test_launch_screen_uses_the_symbol_and_matching_canvas(self):
+        project = json.loads((ROOT / "Project.json").read_text())
+        properties = project["targets"]["Memora"]["info"]["properties"]
+        self.assertEqual(properties["UILaunchScreen"]["UIImageName"], "MemoraSymbol")
+        self.assertEqual(properties["UILaunchScreen"]["UIColorName"], "MemoraLaunchBackground")
+        launch = (ROOT / "App/MemoraLaunchView.swift").read_text()
+        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.symbolWidth)", launch)
 
 
 if __name__ == "__main__":

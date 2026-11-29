@@ -1,0 +1,7 @@
+SVG static checks: 21 passed (allowed palette locally extended to #111111).
+SVG XML: parsed.
+Original-to-outline 4x raster alpha mean absolute difference: 0.049/255; maximum edge difference 24/255 (antialiasing).
+PNG app icons: 1024x1024 RGB verified.
+Xcode asset JSON: parsed; not built.
+Preview visually inspected: 16/24px weak, 32/64px preferable.
+Trademark and actual device validation not performed.

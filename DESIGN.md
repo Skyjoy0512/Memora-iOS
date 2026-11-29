@@ -470,9 +470,9 @@ account, plan and workspace options remain in Settings. Selected route state use
 a subtle fill and accessibility traits. Rows retain a 28pt icon slot and 52pt
 minimum height and grow with larger text. The entire settings circle is tappable.
 The drawer uses secondaryBackground, subtly separated from the conversation canvas.
-The supplied 410×68 geometric MEMORA wordmark is displayed at 144pt wide
-above Library, aligned with the row icons. Its original light and dark artwork is selected by the asset catalog;
-do not tint or redraw the geometry.
+The supplied outlined lower-case `memora` wordmark is displayed at 96pt wide
+above Library, aligned with the row icons. It follows the app's brand ink and
+keeps its original letterforms; do not redraw or re-space the geometry.
 At accessibility sizes, secondary row values move below the title rather than
 competing for a narrow horizontal column.
 

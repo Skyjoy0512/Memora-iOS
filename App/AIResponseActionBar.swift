@@ -22,57 +22,64 @@ struct AIResponseActionBar: View {
   @State private var sharing: AIAnswerTextPresentation?
 
   var body: some View {
-    HStack(spacing: 2) {
-      Button(didCopy ? "コピーしました" : "コピー", icon: didCopy ? .checkmark : .docOnDoc) {
-        copy()
-      }
-      .contentTransition(reduceMotion ? .identity : .opacity)
-      .disabled(text.isEmpty)
+    HStack(spacing: 0) {
+      // The answer's brand mark sits at the text's leading edge; the actions
+      // follow it so the row does not compete with the answer.
+      MemoraSymbol(width: 22)
+        .opacity(0.7)
+        .accessibilityHidden(true)
 
-      if isSpeaking, let readAloud {
-        Button("読み上げを停止", icon: .stopFill, action: readAloud)
-      }
-
-      Menu {
-        Button("共有", icon: .squareAndArrowUp) {
-          let value = currentText?() ?? text
-          guard !value.isEmpty else { return }
-          sharing = AIAnswerTextPresentation(text: value)
+      HStack(spacing: 2) {
+        Button(didCopy ? "コピーしました" : "コピー", icon: didCopy ? .checkmark : .docOnDoc) {
+          copy()
         }
+        .contentTransition(reduceMotion ? .identity : .opacity)
         .disabled(text.isEmpty)
-        if !isSpeaking, let readAloud {
-          Button("読み上げ", icon: .speakerWave2Fill, action: readAloud)
+
+        if isSpeaking, let readAloud {
+          Button("読み上げを停止", icon: .stopFill, action: readAloud)
         }
-        Button("テキストを選択…", icon: .textAlignleft) {
-          let value = currentText?() ?? text
-          guard !value.isEmpty else { return }
-          selection = AIAnswerTextPresentation(text: value)
-        }
+
+        Menu {
+          Button("共有", icon: .squareAndArrowUp) {
+            let value = currentText?() ?? text
+            guard !value.isEmpty else { return }
+            sharing = AIAnswerTextPresentation(text: value)
+          }
           .disabled(text.isEmpty)
-        if let save {
-          Button(saveTitle, icon: .docText, action: save)
-        }
-        if let saveSkill {
-          Button("回答からスキルを作成", icon: .squareAndPencil, action: saveSkill)
+          if !isSpeaking, let readAloud {
+            Button("読み上げ", icon: .speakerWave2Fill, action: readAloud)
+          }
+          Button("テキストを選択…", icon: .textAlignleft) {
+            let value = currentText?() ?? text
+            guard !value.isEmpty else { return }
+            selection = AIAnswerTextPresentation(text: value)
+          }
             .disabled(text.isEmpty)
+          if let save {
+            Button(saveTitle, icon: .docText, action: save)
+          }
+          if let saveSkill {
+            Button("回答からスキルを作成", icon: .squareAndPencil, action: saveSkill)
+              .disabled(text.isEmpty)
+          }
+          if canRetry {
+            Divider()
+            Button("もう一度回答", icon: .arrowClockwise, action: retry)
+          }
+          if let configureAI {
+            Divider()
+            Button("AIモデルの設定", icon: .cpu, action: configureAI)
+          }
+        } label: {
+          Label("回答のその他の操作", icon: .ellipsis)
         }
-        if canRetry {
-          Divider()
-          Button("もう一度回答", icon: .arrowClockwise, action: retry)
-        }
-        if let configureAI {
-          Divider()
-          Button("AIモデルの設定", icon: .cpu, action: configureAI)
-        }
-      } label: {
-        Label("回答のその他の操作", icon: .ellipsis)
+        .menuOrder(.fixed)
       }
-      .menuOrder(.fixed)
+      .labelStyle(.iconOnly)
+      .buttonStyle(AIResponseActionStyle())
+      .foregroundStyle(.secondary)
     }
-    .labelStyle(.iconOnly)
-    .buttonStyle(AIResponseActionStyle())
-    .foregroundStyle(.secondary)
-    .padding(.leading, -9)
     .sheet(item: $selection) { presentation in
       AIAnswerTextSelectionView(text: presentation.text)
     }

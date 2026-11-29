@@ -20,7 +20,8 @@ struct ThinkingTraceView: View {
     VStack(alignment: .leading, spacing: 0) {
       if message.isThinking && (message.text.isEmpty || isWaiting) {
         HStack(spacing: MemoraSpacing.sm) {
-          MemoraThinkingLogo(isAnimating: !isWaiting)
+          MemoraThinkingIndicator(motion: .still, width: 30,
+            isAnimating: !isWaiting)
           ConversationStatusLine(label: isWaiting ? "確認を待っています" : label,
             isWaiting: isWaiting, showsShimmer: message.text.isEmpty && permitsShimmer)
         }

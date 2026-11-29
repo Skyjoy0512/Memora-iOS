@@ -125,7 +125,8 @@
             "processing"
           ],
           "UILaunchScreen" : {
-
+            "UIColorName" : "MemoraLaunchBackground",
+            "UIImageName" : "MemoraSymbol"
           },
           "UISupportedInterfaceOrientations" : [
             "UIInterfaceOrientationPortrait"

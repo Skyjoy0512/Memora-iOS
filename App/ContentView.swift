@@ -54,6 +54,7 @@ struct ContentView: View {
           .transition(.opacity)
       }
     }
+    .overlay { MemoraLaunchView() }
     .overlay { lockOverlay }
     .onAppear { appLock.lockIfEnabled() }
     .modifier(WidgetSnapshotUpdates())

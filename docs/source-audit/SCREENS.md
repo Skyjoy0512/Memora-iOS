@@ -230,8 +230,12 @@
 | MemoraIconBadge | [App/MemoraIconBadge.swift](../../App/MemoraIconBadge.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraIconButton | [App/MemoraIconButton.swift](../../App/MemoraIconButton.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraInterfaceIcon | [App/MemoraInterfaceIcon.swift](../../App/MemoraInterfaceIcon.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
+| MemoraLaunchView | [App/MemoraLaunchView.swift](../../App/MemoraLaunchView.swift) | 起動 | 空 |
 | MemoraList | [App/MemoraList.swift](../../App/MemoraList.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraLoadingContainer | [App/MemoraLoadingContainer.swift](../../App/MemoraLoadingContainer.swift) | 画面/部品（呼出元で表示） | 読込・失敗/再試行 |
+| MemoraSymbol | [App/MemoraSymbol.swift](../../App/MemoraSymbol.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
+| MemoraThinkingIndicator | [App/MemoraThinkingIndicator.swift](../../App/MemoraThinkingIndicator.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
+| MemoraWordmark | [App/MemoraWordmark.swift](../../App/MemoraWordmark.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraSectionHeading | [App/MemoraSectionHeading.swift](../../App/MemoraSectionHeading.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraSectionPicker | [App/MemoraSectionPicker.swift](../../App/MemoraSectionPicker.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | MemoraSkeleton | [App/MemoraSkeleton.swift](../../App/MemoraSkeleton.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
@@ -346,7 +350,6 @@
 | SharedRecordView | [App/SharedRecordView.swift](../../App/SharedRecordView.swift) | 画面/部品（呼出元で表示） | 空 |
 | ShimmerText | [App/ShimmerText.swift](../../App/ShimmerText.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | SidebarAccountFooter | [App/SidebarAccountFooter.swift](../../App/SidebarAccountFooter.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
-| SidebarBrandMark | [App/SidebarBrandMark.swift](../../App/SidebarBrandMark.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | SidebarContainer | [App/SidebarContainer.swift](../../App/SidebarContainer.swift) | 画面/部品（呼出元で表示） | 共通コンテナ/呼出元に委譲 |
 | SkillDetailView | [App/SkillDetailView.swift](../../App/SkillDetailView.swift) | 画面/部品（呼出元で表示） | 空・失敗/再試行・シート |
 | SkillArticleSettings | [App/SkillDetailView.swift](../../App/SkillDetailView.swift) | 画面/部品（呼出元で表示） | 空・失敗/再試行・シート |
