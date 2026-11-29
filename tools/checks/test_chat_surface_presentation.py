@@ -46,11 +46,19 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_composer_keeps_identity_while_capture_controls_yield_to_input(self):
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn(".frame(maxWidth: MemoraSpacing.readingWidth)", root)
-        self.assertIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
+        # The composer clears the same measured control width and gap that the
+        # trailing overlay reserves, and gives that space back when hidden.
+        self.assertIn(
+            ".padding(.trailing, showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)",
+            root,
+        )
+        self.assertNotIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
         self.assertIn(".overlay(alignment: .bottomTrailing)", root)
         self.assertIn("compactIdle: true", root)
         self.assertNotIn(".id(composerScope)\n", root)
         native = (APP / "CaptureFloatingButtons.swift").read_text()
+        self.assertIn("static let controlSize: CGFloat", native)
+        self.assertIn(".frame(width: Self.controlSize, height: Self.controlSize)", native)
         for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", "menus.transition(.identity)", ".confirmationDialog(", "importInformationFile"):
             self.assertIn(contract, native)
         sheet = (APP / "CaptureMenuSheet.swift").read_text()
