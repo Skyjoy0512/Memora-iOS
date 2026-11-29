@@ -9,6 +9,24 @@
 - 記録日の検索評価は `41125011`、担当・期限の撤回を含む要約評価は `867da38b`。この2件は合成フィクスチャとオフライン検証。
 - Composer は `e003996e` で統合。比較コミット `6209cad6` は `agent/composer-current-bpm_g9zp` に保存。端末幅ごとに確認し、`013527ed` で最大文字サイズの候補一覧操作を検証。 [テスト状態](TEST_STATUS.md)
 
+### 再開時の基準
+
+- GitHub `main` は照合時点で `6cf226d5`。Bitrig `main` への最終アプリ変更は `96914da9`。この固定コピーで12スイートが通過した。
+- `64b74703` の `--review-in-session` で追加の Codex CLI 起動を省略する。Codex が事前に範囲を定義し、検証後の差分を会話内で独立レビューして統合する。OpenCode の CLI セッションは Bitrig 会話一覧には出ない。Bitrig 内の OpenCode 会話 `1a362716-fcc1-4d86-8db5-32fb3d050cea` では、性能テストのタイムアウトと遅延読み込みを読み取り専用で調査した。
+
+| タスク | OpenCode の実行 | 統合 |
+| --- | --- | --- |
+| 非同期保存の取消 | `run-difhwvpy`、`ses_dd8bf6364ffeqhnnL96hNBvX39`、同一セッションで1回修正 | `810b3c84` |
+| Composer の余白契約 | `run-5iclirvo`、`ses_dd8b57484ffeQgcI0XP7jQJLCa` | `eef76bbe` |
+| 性能ゲートのアーカイブ検証 | `run-qu5vid4r`、`ses_dd8b19694ffeOhbwwXauKgN7it`。初回割り当ての作業領域操作を拒否し、再割り当て | `74e6e093` |
+| 録音再試行の結果確定 | `run-shvg18um`、`ses_dd8b0f6e8ffetARawVRI3scqQu` | `96914da9` |
+| サンプル追加の書込失敗 | `run-8_st_uj4`、`ses_dd8a7df13ffeGA2GjcQPFlhr81` | `9fd6df24` |
+| プロジェクト移動後の再起動 | `run-55nlj401` で同一セッション修正後、`run-w9kldmnr` で最終修正 | 未統合。iOS 27.2 でデモ復元後にライブラリへ戻るが、一覧検索から入力欄、またはメニューからサイドバーが開かず、移動に未到達 |
+
+- 次は `STORE-P0-01` の破損アーカイブ救出。manifest が正常な場合は現行 ID と検証済み行だけを救出候補とし、欠落・破損時は削除済み ID を判別できないため自動復元しない。別の保存先への出力で検証し、原本と旧スナップショットを保全する。`STORE-P0-03` の遅延スナップショットと、要約・編集・削除競合の本番経路テストを並行して計画する。
+- `STORE-03` は一覧用メタデータを行と同じトランザクションで更新する案を検討中。`MemoraModel+Search`、`MemoraModel+ProjectContext`、`MemoraModel+Backup` も本文に依存するため、一段ずつ取得経路を移してから全件デコードを外す。保護を維持した移行と、現実的な本文の起動・メモリ比較が必要。
+- 移動 E2E は WorkspaceSSD の `Development/Agents/MemoraSupervisor/move-reopen-jkCa2b/source/.e2e/move-reopen-final` にトレースを保存。次回は同じ操作の位置とヒットテストを画面収録で照合し、デモ復元直後と通常起動からの検索を比較する。
+
 ## 既存の実装と検証記録
 
 - 現在のフェーズは P0 の公開保護・保存・根拠検索と、継続する品質ゲート。今回の作業は MEMORY-02（プロジェクトの時系列根拠）、SEC-03（会話再利用・出典の境界）、STORE-02（記録単位の保存比較）、QA-01（統合検証）。
