@@ -5,6 +5,8 @@ import SwiftUI
 enum MemoraBrandTokens {
   static let symbolWidth: CGFloat = 147
   static let symbolHeight: CGFloat = 71
+  /// The Ask AI empty-state mark is 30% smaller than the launch symbol.
+  static let askAIEmptyStateSymbolWidth: CGFloat = symbolWidth * 0.7
   /// One inline size for every in-flow Ask AI mark (thinking and answers).
   static let inlineSymbolWidth: CGFloat = 30
   static let radius: CGFloat = 32

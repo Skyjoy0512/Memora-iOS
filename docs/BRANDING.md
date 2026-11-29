@@ -40,7 +40,7 @@ use brand ink in either appearance and the share card can force black.
 | Place | Artwork |
 |---|---|
 | Sidebar header, top left | Wordmark alone, 96pt wide, aligned to the menu icons |
-| Ask AI empty state | Symbol alone, 147pt wide (the launch size), faint and static |
+| Ask AI empty state | Symbol alone, 103pt wide (30% below the launch size), faint and static |
 | Ask AI thinking row | Symbol alone at the one 30pt inline size |
 | Ask AI settled answer | Symbol alone at the same 30pt inline size, on the actions row |
 | Ask AI share card | Wordmark alone on the white card |
