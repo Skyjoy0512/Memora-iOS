@@ -5,25 +5,15 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 
-MEETING_SOURCES = [
-    "LocalStore", "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
-    "RecordingAudioPart", "RecordingAudioManifest", "SpeakerIdentificationStatus", "RecordPrivacy",
-    "SummarySensitivity", "SummaryKnowledge", "SummaryModeClassifier", "SummaryModeBreadcrumb",
-    "TemplateSummary", "SummarySection", "SummaryEvidence", "SummaryEvidenceLink",
-    "GeneratedSummaryEvidence", "SummaryLength", "SummaryPreferences", "SummaryProcessingMode",
-    "SummaryPreviewCache", "MarkdownBlockParser", "MarkdownBlock", "SourcedMarkdownBlock", "MarkdownFence",
-    "MeetingRowStaging", "MeetingArchive",
-]
 
-
-def build(directory, name, sources, check, frameworks=(), shared=()):
+def build(directory, name, sources, check, frameworks=()):
     binary = str(Path(directory) / name)
-    command = ["swiftc", "-O", *[f"Shared/{source}.swift" for source in shared],
-               *[f"App/{source}.swift" for source in sources],
+    command = ["swiftc", "-O", *[f"App/{source}.swift" for source in sources],
                f"tools/checks/{check}.swift", "-o", binary]
     for framework in frameworks:
         command += ["-framework", framework]
@@ -42,11 +32,8 @@ def main():
         subprocess.run([level], check=True, timeout=300, cwd=ROOT,
                        env={**os.environ, "SWIFT_BACKTRACE": "enable=no"})
 
-        archive = build(directory, "meeting-archive", MEETING_SOURCES, "MeetingArchiveChecks",
-                        shared=("MemoraIcon",))
-        for scenario in ["contract", *map(str, args.archive_counts)]:
-            subprocess.run([archive, directory, scenario], check=True, timeout=900, cwd=ROOT,
-                           env={**os.environ, "SWIFT_BACKTRACE": "enable=no"})
+        subprocess.run([sys.executable, "tools/checks/run-meeting-archive-checks.py",
+                        "--counts", *map(str, args.archive_counts)], check=True, timeout=1000, cwd=ROOT)
 
         summary = build(directory, "summary-part-mapping",
                         ["TranscriptSegment", "SpeakerIdentificationStatus", "SummarySourceIndex",
