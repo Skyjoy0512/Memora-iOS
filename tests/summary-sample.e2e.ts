@@ -2,14 +2,18 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { seedSummaryFixture } from './summary-fixture-helpers';
-import { sql } from './sqlite-fixture-helpers';
+import { readMeetings, sql } from './sqlite-fixture-helpers';
 import { tapControl, tapTab, scrollToControl, replaceEditorWithPaste } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 test('summary sample is additive, recoverable and displays its image without a tap', { timeout: 360_000 }, async ({ app, device, screen }) => {
   const { database, fixture } = await seedSummaryFixture(app, device, screen);
-  const records = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraMeetings';"));
+  const records = () => {
+    const stored = readMeetings(database);
+    if (!stored) throw new Error('The seeded record archive could not be read.');
+    return stored;
+  };
   const sampleID = '77777777-7777-7777-7777-777777777777';
   const title = '発売準備ミーティング（サンプル）';
   async function settings() {
@@ -21,14 +25,29 @@ test('summary sample is additive, recoverable and displays its image without a t
     await tapControl(diagnostics);
   }
   await settings();
+  const original = records();
+  if (original.length !== 1 || original[0].id.toLowerCase() !== fixture.id.toLowerCase()) {
+    throw new Error('The seeded archive did not contain exactly its one original record.');
+  }
+  expect(original[0]).toEqual(fixture);
   const trigger = 'sample_failure_' + randomUUID().replaceAll('-', '');
-  sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraMeetings' BEGIN SELECT RAISE(ABORT, 'isolated sample save failure'); END;`);
+  let installed = false;
+  const inject = () => {
+    // A sample addition writes the new record row and the order manifest in the
+    // same transaction as the other sample documents.
+    sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key LIKE 'memora.meeting.%' OR NEW.key='memora.meetings.archive.v1' BEGIN SELECT RAISE(ABORT, 'isolated sample save failure'); END;`);
+    installed = true;
+  };
+  const recover = () => {
+    if (installed) { sql(database, `DROP TRIGGER ${trigger};`); installed = false; }
+  };
   try {
+    inject();
     await tapControl(screen.getByTestId('summary.sample.open'));
     await expect(screen.getByTestId('summary.sample.failure')).toBeVisible();
-    expect(records()).toEqual([fixture]);
+    expect(records()).toEqual(original);
     await expect(screen.getByTestId('summary.sample.open')).toBeVisible();
-  } finally { sql(database, `DROP TRIGGER ${trigger};`); }
+  } finally { recover(); }
   await tapControl(screen.getByTestId('summary.sample.open'));
   // During the native push, Library and detail can both expose this title.
   await expect(screen.getByText(title, { exact: true, visible: true }).last()).toBeVisible();
@@ -38,10 +57,7 @@ test('summary sample is additive, recoverable and displays its image without a t
   await tapControl(screen.getByRole('button', { name: '要約', exact: true }));
   await app.screenshot('inline-summary-sample-light');
   expect(records()).toHaveLength(2);
-  expect(records().find((record: any) => record.id.toLowerCase() === fixture.id.toLowerCase())).toMatchObject({
-    ...fixture, id: fixture.id.toUpperCase(),
-    transcript: fixture.transcript.map((segment: any) => ({ ...segment, id: segment.id.toUpperCase() })),
-  });
+  expect(records().find((record: any) => record.id.toLowerCase() === fixture.id.toLowerCase())).toEqual(fixture);
   let sample = records().find((record: any) => record.id.toLowerCase() === sampleID);
   expect(sample.audioURL).toBeUndefined();
   expect(sample.summary).toContain('  - 理由：');
