@@ -23,7 +23,6 @@ struct RootTabGlassOverlay: View {
       let phase = interaction.phase
       let opened = phase.menuTab
       let lens = lensFrame(in: bar, phase: phase)
-      let active = activeTab(phase: phase)
       let lensTint = lensTint(for: phase)
 
       ZStack(alignment: .topLeading) {
@@ -54,7 +53,12 @@ struct RootTabGlassOverlay: View {
             if let opened {
               let available = max(1, geometryWidth - 2 * MemoraSpacing.screen)
               let width = typeSize.isAccessibilitySize ? available : min(250, available)
-              let x = max(MemoraSpacing.screen, min(lens.midX - width / 2, geometryWidth - width - MemoraSpacing.screen))
+              // Match the reference panel's horizontal placement: sit beside
+              // the lens rather than centering the whole 250pt panel on it.
+              let preferredX = lens.midX < geometryWidth / 2
+                ? lens.midX - lens.width / 2
+                : lens.midX + lens.width / 2 - width
+              let x = max(MemoraSpacing.screen, min(preferredX, geometryWidth - width - MemoraSpacing.screen))
               let bottom = max(0, lens.minY - MemoraSpacing.sm)
               let attachment = UnitPoint(x: (lens.midX - x) / width, y: 1)
               RootTabQuickMenu(
@@ -78,7 +82,7 @@ struct RootTabGlassOverlay: View {
           }
         }
 
-        glyphRow(in: bar, active: active, raised: opened, lens: lens, filled: false)
+        glyphRow(in: bar, raised: opened, lens: lens, filled: false)
           .mask {
             Color.white.overlay {
               lensMask(lens).blendMode(.destinationOut)
@@ -87,7 +91,7 @@ struct RootTabGlassOverlay: View {
           }
           .allowsHitTesting(false)
           .accessibilityHidden(true)
-        glyphRow(in: bar, active: active, raised: opened, lens: lens, filled: true)
+        glyphRow(in: bar, raised: opened, lens: lens, filled: true)
           .mask { lensMask(lens) }
           .allowsHitTesting(false)
           .accessibilityHidden(true)
@@ -153,25 +157,14 @@ struct RootTabGlassOverlay: View {
     }
   }
 
-  private func activeTab(phase: RootTabInteraction.Phase) -> RootTab {
-    switch phase {
-    case .idle, .touchPending:
-      return selection
-    case .holding(let tab), .menuTracking(let tab), .menuPresented(let tab):
-      return tab
-    case .dragging(let fraction, _):
-      let index = min(max(Int(fraction * CGFloat(tabs.count)), 0), tabs.count - 1)
-      return tabs[index]
-    }
-  }
-
   private func glyphRow(
-    in bar: CGRect, active: RootTab, raised: RootTab?, lens: CGRect, filled: Bool
+    in bar: CGRect, raised: RootTab?, lens: CGRect, filled: Bool
   ) -> some View {
     ZStack {
-      // Only the tab under the lens is filled. Everything else stays outlined,
-      // including the part of the active glyph that the lens cuts away.
-      ForEach(filled ? [active] : tabs) { tab in
+      // Both layers cover every tab and share the lens masks: the outline row
+      // loses exactly the part the filled row supplies, so no icon disappears
+      // where the lens crosses it.
+      ForEach(tabs) { tab in
         RootTabGlyph(
           tab: tab, filled: filled,
           color: filled || contrast == .increased ? MemoraPalette.textPrimary : MemoraPalette.textSecondary

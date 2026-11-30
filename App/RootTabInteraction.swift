@@ -204,8 +204,17 @@ final class RootTabInteraction {
   }
 
   private func action(at point: CGPoint, for tab: RootTab) -> RootTabQuickAction? {
-    guard menuBounds.contains(point) else { return nil }
-    return actionFrames.first { $0.key.tab == tab && $0.value.contains(point) }?.key
+    guard menuBounds != .zero,
+          point.x >= menuBounds.minX, point.x <= menuBounds.maxX,
+          point.y >= menuBounds.minY - 44, point.y <= menuBounds.maxY else { return nil }
+    let frames = actionFrames.filter { $0.key.tab == tab }
+    guard let top = frames.values.map(\.minY).min() else { return nil }
+    // The reference keeps the first row chosen while the finger is in the
+    // 44pt band between it and the raised lens.
+    let adjusted = point.y < top && point.y >= top - 44
+      ? CGPoint(x: point.x, y: top + 0.5)
+      : point
+    return frames.first { $0.value.contains(adjusted) }?.key
   }
 
   private func resetMenuGeometry() {
