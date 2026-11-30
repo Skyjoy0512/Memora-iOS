@@ -99,6 +99,7 @@
             }
           ],
           "CFBundleVersion" : "1",
+          "CADisableMinimumFrameDurationOnPhone" : true,
           "CKSharingSupported" : true,
           "LSSupportsOpeningDocumentsInPlace" : false,
           "MemoraLicensePublicKey" : "IisSdDP4tKvk5\/RRQGQ8e1mI\/jbo\/+4dPqedWShIzV4=",

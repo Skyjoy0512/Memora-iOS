@@ -23,24 +23,18 @@ struct RootTabGlassOverlay: View {
       let phase = interaction.phase
       let opened = phase.menuTab
       let lens = lensFrame(in: bar, phase: phase)
+      let active = activeTab(phase: phase)
+      let lensTint = lensTint(for: phase)
 
       ZStack(alignment: .topLeading) {
         if opened != nil {
           Color.clear
-            .background { Color.black.opacity(0.14).ignoresSafeArea().allowsHitTesting(false) }
+            .background { Color.black.opacity(0.2).ignoresSafeArea().allowsHitTesting(false) }
             .contentShape(OutsideBar(bar: bar), eoFill: true)
             .onTapGesture(perform: interaction.cancel)
             .accessibilityHidden(true)
             .transition(.opacity)
         }
-
-        Capsule()
-          .fill(.clear)
-          .frame(width: bar.width + 8, height: bar.height)
-          .modifier(RootTabGlassSurface(isOpaque: reduceTransparency || contrast == .increased))
-          .position(x: bar.midX, y: bar.midY)
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
 
         GlassEffectContainer(spacing: 0) {
           ZStack(alignment: .topLeading) {
@@ -48,7 +42,9 @@ struct RootTabGlassOverlay: View {
               .fill(.clear)
               .frame(width: lens.width, height: lens.height)
               .modifier(RootTabGlassSurface(
-                isOpaque: reduceTransparency || contrast == .increased, isLens: true
+                isOpaque: reduceTransparency || contrast == .increased,
+                isLens: true,
+                lensTint: lensTint
               ))
               .glassEffectID("lens", in: glass)
               .position(x: lens.midX, y: lens.midY)
@@ -57,7 +53,7 @@ struct RootTabGlassOverlay: View {
 
             if let opened {
               let available = max(1, geometryWidth - 2 * MemoraSpacing.screen)
-              let width = typeSize.isAccessibilitySize ? available : min(256, available)
+              let width = typeSize.isAccessibilitySize ? available : min(250, available)
               let x = max(MemoraSpacing.screen, min(lens.midX - width / 2, geometryWidth - width - MemoraSpacing.screen))
               let bottom = max(0, lens.minY - MemoraSpacing.sm)
               let attachment = UnitPoint(x: (lens.midX - x) / width, y: 1)
@@ -71,14 +67,18 @@ struct RootTabGlassOverlay: View {
               .modifier(RootTabGlassSurface(isOpaque: reduceTransparency || contrast == .increased, isMenu: true))
               .glassEffectID("menu", in: glass)
               .glassEffectTransition(reduceMotion ? .identity : .materialize)
-              .transition(reduceMotion ? .identity : .scale(scale: 0.55, anchor: attachment).combined(with: .opacity))
+              .transition(reduceMotion ? .identity : .scale(scale: 0.2, anchor: attachment).combined(with: .opacity))
+              .scaleEffect(
+                x: 1 + 0.0045 * interaction.menuLean.height + 0.0025 * abs(interaction.menuLean.width),
+                y: 1 - 0.0025 * interaction.menuLean.height
+              )
+              .offset(x: x + interaction.menuLean.width, y: interaction.menuLean.height)
               .frame(width: width, height: bottom, alignment: .bottom)
-              .offset(x: x)
             }
           }
         }
 
-        glyphRow(in: bar, raised: opened, lens: lens, filled: false)
+        glyphRow(in: bar, active: active, raised: opened, lens: lens, filled: false)
           .mask {
             Color.white.overlay {
               lensMask(lens).blendMode(.destinationOut)
@@ -87,7 +87,7 @@ struct RootTabGlassOverlay: View {
           }
           .allowsHitTesting(false)
           .accessibilityHidden(true)
-        glyphRow(in: bar, raised: opened, lens: lens, filled: true)
+        glyphRow(in: bar, active: active, raised: opened, lens: lens, filled: true)
           .mask { lensMask(lens) }
           .allowsHitTesting(false)
           .accessibilityHidden(true)
@@ -109,25 +109,26 @@ struct RootTabGlassOverlay: View {
       break
     case .holding(let tab):
       centerX = center(of: tab, in: bar)
-      if !reduceMotion {
-        width += 4
-        height += 2
-      }
     case .dragging(let fraction, let stretch):
+      let finger = bar.minX + fraction * bar.width
+      let index = min(max(Int(fraction * CGFloat(tabs.count)), 0), tabs.count - 1)
+      let hovered = center(of: tabs[index], in: bar)
       if !reduceMotion {
-        centerX = bar.minX + fraction * bar.width
-        width += stretch
-        height -= stretch * 0.27
+        // Keep the tab under the finger inside the lens while the lens follows
+        // the finger, so the lens grows across the gap as the system one does.
+        centerX = finger
+        width = max(width + 6 + stretch, 2 * abs(finger - hovered) + 26)
+        width = min(width, 120)
+        height -= min(stretch, 8) * 0.27
       } else {
-        let index = min(max(Int(fraction * CGFloat(tabs.count)), 0), tabs.count - 1)
-        centerX = center(of: tabs[index], in: bar)
+        centerX = hovered
       }
     case .menuTracking(let tab), .menuPresented(let tab):
       centerX = center(of: tab, in: bar)
       centerY -= 34
       if !reduceMotion {
-        width *= 1.13
-        height *= 1.13
+        width *= 1.15
+        height *= 1.15
       }
     }
 
@@ -145,9 +146,32 @@ struct RootTabGlassOverlay: View {
       .position(x: lens.midX, y: lens.midY)
   }
 
-  private func glyphRow(in bar: CGRect, raised: RootTab?, lens: CGRect, filled: Bool) -> some View {
+  private func lensTint(for phase: RootTabInteraction.Phase) -> Double {
+    switch phase {
+    case .dragging, .menuTracking, .menuPresented: 0.12
+    default: 0.55
+    }
+  }
+
+  private func activeTab(phase: RootTabInteraction.Phase) -> RootTab {
+    switch phase {
+    case .idle, .touchPending:
+      return selection
+    case .holding(let tab), .menuTracking(let tab), .menuPresented(let tab):
+      return tab
+    case .dragging(let fraction, _):
+      let index = min(max(Int(fraction * CGFloat(tabs.count)), 0), tabs.count - 1)
+      return tabs[index]
+    }
+  }
+
+  private func glyphRow(
+    in bar: CGRect, active: RootTab, raised: RootTab?, lens: CGRect, filled: Bool
+  ) -> some View {
     ZStack {
-      ForEach(tabs) { tab in
+      // Only the tab under the lens is filled. Everything else stays outlined,
+      // including the part of the active glyph that the lens cuts away.
+      ForEach(filled ? [active] : tabs) { tab in
         RootTabGlyph(
           tab: tab, filled: filled,
           color: filled || contrast == .increased ? MemoraPalette.textPrimary : MemoraPalette.textSecondary
@@ -206,6 +230,7 @@ private struct RootTabGlassSurface: ViewModifier {
   var isOpaque: Bool
   var isLens = false
   var isMenu = false
+  var lensTint: Double = 0.55
 
   func body(content: Content) -> some View {
     if isMenu {
@@ -220,7 +245,7 @@ private struct RootTabGlassSurface: ViewModifier {
     if isOpaque {
       content.background(isLens ? MemoraPalette.selection : MemoraPalette.background, in: shape)
     } else {
-      content.glassEffect(isLens ? .regular.tint(MemoraPalette.selection.opacity(0.55)) : .regular, in: shape)
+      content.glassEffect(isLens ? .regular.tint(MemoraPalette.selection.opacity(lensTint)) : .regular, in: shape)
     }
   }
 }

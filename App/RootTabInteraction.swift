@@ -26,6 +26,7 @@ final class RootTabInteraction {
 
   private(set) var phase: Phase = .idle
   private(set) var highlightedAction: RootTabQuickAction?
+  private(set) var menuLean = CGSize.zero
   @ObservationIgnored var menuBounds = CGRect.zero
   @ObservationIgnored var actionFrames: [RootTabQuickAction: CGRect] = [:]
 
@@ -95,6 +96,7 @@ final class RootTabInteraction {
           highlightedAction = action
           if action != nil { InteractionFeedback.shared.send(.selection) }
         }
+        followMenuEdge(at: point)
       }
     }
   }
@@ -148,6 +150,9 @@ final class RootTabInteraction {
     stopTimers()
     canOpen = nil
     clearHighlight()
+    if menuLean != .zero {
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.25)) { menuLean = .zero }
+    }
     if phase != .idle { animate { phase = .idle } }
   }
 
@@ -172,7 +177,7 @@ final class RootTabInteraction {
     let edge = min(max(x, pitch / 2), barFrame.width - pitch / 2)
     let overrun = x - edge
     let resisted = overrun / (2 + abs(overrun) / 12)
-    let stretch = min(13, speed * 0.011 + abs(resisted) * 0.55)
+    let stretch = min(18, speed * 0.012 + abs(resisted) * 0.6)
     let fraction = (edge + resisted) / barFrame.width
     let next = Phase.dragging(x: fraction, stretch: stretch)
     if startDrag { animate { phase = next } }
@@ -206,6 +211,22 @@ final class RootTabInteraction {
   private func resetMenuGeometry() {
     menuBounds = .zero
     actionFrames.removeAll(keepingCapacity: true)
+    menuLean = .zero
+  }
+
+  /// The panel leans against the finger when it is dragged past an edge, and
+  /// stretches slightly, as the reference menu does.
+  private func followMenuEdge(at point: CGPoint) {
+    guard menuBounds != .zero else { return }
+    let outWidth = min(point.x - menuBounds.minX, 0) + max(point.x - menuBounds.maxX, 0)
+    let outHeight = min(point.y - menuBounds.minY, 0)
+    func resisted(_ distance: CGFloat) -> CGFloat {
+      (1 - 1 / (abs(distance) * 0.55 / 12 + 1)) * 12 * (distance < 0 ? -1 : 1)
+    }
+    let next = CGSize(width: resisted(outWidth), height: resisted(outHeight))
+    if next != menuLean {
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.25, bounce: 0.25)) { menuLean = next }
+    }
   }
 
   private func clearHighlight() {

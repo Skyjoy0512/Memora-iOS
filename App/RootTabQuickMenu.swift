@@ -7,7 +7,7 @@ struct RootTabQuickMenu: View {
   var onAction: (RootTabQuickAction) -> Void
 
   @Environment(\.dynamicTypeSize) private var typeSize
-  @ScaledMetric(relativeTo: .body) private var rowHeight = MemoraSpacing.touchTarget
+  @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 48
   @ScaledMetric(relativeTo: .body) private var twoLineHeight: CGFloat = 54
   @AccessibilityFocusState(for: .voiceOver) private var focused: RootTabQuickAction?
 

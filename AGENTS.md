@@ -38,9 +38,11 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
 
 - **Navigation**: the app opens on Library. `RootTabBar` shows three icon-only
   tabs in this order: Library, Journal, Ask AI. Use outlined Lucide glyphs and
-  their filled variants for selection, with a gray capsule under the selected
-  icon. Keep button names, stable IDs and the selected trait.
-  The underlying `TabView` preserves the
+  their filled variants for selection. A single moving Liquid Glass lens marks
+  the selection and clips the filled glyph at its edge; there is no outer bar
+  capsule and no full-width material behind the row. Tap, drag, hold, and the
+  long-press quick-action menu all use the same lens. Keep button names, stable
+  IDs and the selected trait. The underlying `TabView` preserves the
   navigation stacks and the active Ask AI conversation. Keep `RootTab` raw
   values, restoration aliases and deep links compatible. The side menu holds
   Marketplace, Tasks, Documents, People, scoped search and Settings. Keep the

@@ -351,7 +351,6 @@ struct RootTabView: View {
           quickActions: availableRootTabQuickActions,
           onQuickAction: routeRootTabQuickAction
         )
-          .background { RootTabBackdrop().ignoresSafeArea(.container, edges: .bottom) }
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
