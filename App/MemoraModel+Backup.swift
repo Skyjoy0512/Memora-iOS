@@ -45,10 +45,36 @@ extension MemoraModel {
       && !aiHistory.contains { $0.id != Self.seedAIHistoryID }
   }
 
+  enum ArchiveRecoveryError: Error {
+    case requiresProtectedStore
+    case unavailableDuringRestore
+    case unreadableArchive
+    case noVerifiedRecords
+    case contextChanged
+
+    var message: String {
+      switch self {
+      case .requiresProtectedStore:
+        "読み取れた記録の書き出しは、保存データを保護しているときだけ行えます。"
+      case .unavailableDuringRestore:
+        "復元中は、読み取れた記録を書き出せません。"
+      case .unreadableArchive:
+        "保存データの記録一覧を読み取れませんでした。データは変更していません。アプリを再起動してから再試行してください。"
+      case .noVerifiedRecords:
+        "読み取れた記録がありませんでした。空のバックアップは作成していません。"
+      case .contextChanged:
+        "書き出し中に保存データの状態が変わったため、中止しました。"
+      }
+    }
+  }
+
   /// Writes a versioned package of the records and their media, off the main
   /// actor so the screen stays responsive while the files are copied.
   func makeBackupPackage() async throws -> URL {
     guard currentTeamID == nil else { throw BackupPackage.BackupError.personalWorkspaceRequired }
+    // A protected store must only be read through the recovery path: a normal
+    // export would present the partial in-memory collection as the whole store.
+    guard !isStoreProtected else { throw BackupPackage.BackupError.storeProtected }
     // Try once more to write any inline photos an older record still holds, so
     // the package carries files instead of bytes a restore would refuse.
     materializePendingLegacyPhotos()
@@ -87,6 +113,92 @@ extension MemoraModel {
         into: FileManager.default.temporaryDirectory
       )
     }.value
+  }
+
+  /// Writes a separate, verified package from the rows that still match the
+  /// damaged archive's manifest. The source rows and writer protection are only
+  /// read: no repair, no save and no legacy photo migration happens here.
+  func makeArchiveRecoveryPackage() async throws -> URL {
+    guard currentTeamID == nil else { throw BackupPackage.BackupError.personalWorkspaceRequired }
+    guard isStoreProtected else { throw ArchiveRecoveryError.requiresProtectedStore }
+    guard !isRestoring else { throw ArchiveRecoveryError.unavailableDuringRestore }
+
+    let generation = aiWorkspaceGeneration
+    let workspace = currentTeamID
+    try Task.checkCancellation()
+
+    let recovered: [Meeting]
+    do {
+      recovered = try await RecordStore.recoverableMeetingArchive()
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      throw ArchiveRecoveryError.unreadableArchive
+    }
+    try Task.checkCancellation()
+    guard !recovered.isEmpty else { throw ArchiveRecoveryError.noVerifiedRecords }
+
+    // Only the single records that verified are carried. Project headers are
+    // included when the same project is still available to the running app.
+    let projectIDs = Set(recovered.compactMap(\.spaceID))
+    let projectHeaders = spaces.filter { projectIDs.contains($0.id) }
+    guard archiveRecoveryContextIsCurrent(
+      generation: generation,
+      workspace: workspace,
+      projectIDs: projectIDs,
+      projectHeaders: projectHeaders
+    ) else {
+      throw ArchiveRecoveryError.contextChanged
+    }
+
+    let package = try await Task.detached(priority: .userInitiated) {
+      let url = try BackupPackage.write(
+        meetings: recovered,
+        spaces: projectHeaders,
+        tasks: [],
+        lifeLogEntries: [],
+        people: [],
+        aiHistory: [],
+        into: FileManager.default.temporaryDirectory
+      )
+      do {
+        // Never publish a package the restore side would refuse.
+        _ = try BackupPackage.read(from: url)
+        return url
+      } catch {
+        try? FileManager.default.removeItem(at: url)
+        throw error
+      }
+    }.value
+
+    guard !Task.isCancelled else {
+      try? FileManager.default.removeItem(at: package)
+      throw CancellationError()
+    }
+    guard archiveRecoveryContextIsCurrent(
+      generation: generation,
+      workspace: workspace,
+      projectIDs: projectIDs,
+      projectHeaders: projectHeaders
+    ) else {
+      try? FileManager.default.removeItem(at: package)
+      throw ArchiveRecoveryError.contextChanged
+    }
+    return package
+  }
+
+  private func archiveRecoveryContextIsCurrent(
+    generation: UUID,
+    workspace: String?,
+    projectIDs: Set<UUID>,
+    projectHeaders: [MemoraSpace]
+  ) -> Bool {
+    !Task.isCancelled
+      && aiWorkspaceGeneration == generation
+      && currentTeamID == workspace
+      && isStoreProtected
+      && !isRestoring
+      && spaces.filter { projectIDs.contains($0.id) } == projectHeaders
   }
 
   /// Writes a package of just the chosen records, for handing to a teammate.

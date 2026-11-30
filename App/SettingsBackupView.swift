@@ -32,38 +32,56 @@ struct SettingsBackupView: View {
 
   var body: some View {
     MemoraForm {
-      Section {
-        SettingsValue(title: "会議", value: "\(model.meetings.count)件", icon: .docText)
-        SettingsValue(title: "プロジェクト", value: "\(model.spaces.count)件", icon: .folder)
-        SettingsValue(title: "タスク", value: "\(model.tasks.count)件", icon: .checklist)
-        SettingsValue(title: "ジャーナル", value: "\(model.lifeLogEntries.count)件", icon: .calendar)
-        SettingsValue(title: "人", value: "\(model.people.count)件", icon: .person2)
-        SettingsValue(title: "AIメモリ", value: "\(model.aiMemories.count)件", icon: .brainHeadProfile)
-        SettingsValue(title: "AI履歴", value: "\(model.aiHistory.count)件", icon: .chatBubble)
-        SettingsValue(title: "資料", value: "\(model.documents.count)件", icon: .docText)
-        SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
-      } header: {
-        Text("含まれるもの")
-      } footer: {
-        Text("プロジェクトの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
+      if model.isStoreProtected {
+        if model.currentTeamID == nil {
+          Section {
+            Button("読み取れた記録を書き出す", icon: .squareAndArrowUp) {
+              export(recoveringArchive: true)
+            }
+            .disabled(isWorking)
+            .accessibilityIdentifier("backup.archive.recover")
+          } header: {
+            Text("保護された保存データ")
+          } footer: {
+            Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
+          }
+        }
+      } else {
+        Section {
+          SettingsValue(title: "会議", value: "\(model.meetings.count)件", icon: .docText)
+          SettingsValue(title: "プロジェクト", value: "\(model.spaces.count)件", icon: .folder)
+          SettingsValue(title: "タスク", value: "\(model.tasks.count)件", icon: .checklist)
+          SettingsValue(title: "ジャーナル", value: "\(model.lifeLogEntries.count)件", icon: .calendar)
+          SettingsValue(title: "人", value: "\(model.people.count)件", icon: .person2)
+          SettingsValue(title: "AIメモリ", value: "\(model.aiMemories.count)件", icon: .brainHeadProfile)
+          SettingsValue(title: "AI履歴", value: "\(model.aiHistory.count)件", icon: .chatBubble)
+          SettingsValue(title: "資料", value: "\(model.documents.count)件", icon: .docText)
+          SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
+        } header: {
+          Text("含まれるもの")
+        } footer: {
+          Text("プロジェクトの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
+        }
       }
 
       Section {
         Button("バックアップを書き出す", icon: .squareAndArrowUp) {
           export()
         }
-        .disabled(isWorking)
+        .disabled(isWorking || model.isStoreProtected)
 
         Button("バックアップから復元", icon: .squareAndArrowDown) {
           isImporterPresented = true
         }
-        .disabled(isWorking || !model.isEmpty)
+        .disabled(isWorking || model.isStoreProtected || !model.isEmpty)
       } header: {
         Text("バックアップ")
       } footer: {
-        Text(model.isEmpty
-             ? "復元できるのは、この端末の記録が空のときだけです。"
-             : "この端末に記録があるため復元できません。既存の記録を上書きしないためです。")
+        Text(model.isStoreProtected
+             ? "保存データを保護している間は、通常のバックアップと復元は行えません。"
+             : (model.isEmpty
+                ? "復元できるのは、この端末の記録が空のときだけです。"
+                : "この端末に記録があるため復元できません。既存の記録を上書きしないためです。"))
       }
     }
     .navigationTitle("バックアップ")
@@ -111,16 +129,22 @@ struct SettingsBackupView: View {
     .onAppear { isProgressFocused = true }
   }
 
-  private func export() {
+  private func export(recoveringArchive: Bool = false) {
     guard !isWorking else { return }
     statusMessage = nil
     activeWork = .exporting
     Task {
       defer { activeWork = nil }
       do {
-        // The package is written, media and manifest together, before anything
-        // says it succeeded. The temp folder is cleaned up after sharing.
-        let url = try await model.makeBackupPackage()
+        let url: URL
+        if recoveringArchive {
+          // Only verified rows are read; the protected store itself is untouched.
+          url = try await model.makeArchiveRecoveryPackage()
+        } else {
+          // The package is written, media and manifest together, before anything
+          // says it succeeded. The temp folder is cleaned up after sharing.
+          url = try await model.makeBackupPackage()
+        }
         temporaryBackupURL = url
         shareItems = [url]
         isSharing = true
@@ -169,6 +193,9 @@ struct SettingsBackupView: View {
   /// The real reason a backup failed, including a full disk, rather than one
   /// message for every cause.
   private func message(for error: any Error) -> String {
+    if let recovery = error as? MemoraModel.ArchiveRecoveryError {
+      return recovery.message
+    }
     if let backup = error as? BackupPackage.BackupError,
        let description = backup.errorDescription {
       return description
