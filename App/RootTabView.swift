@@ -11,7 +11,7 @@ struct RootTabView: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var contrast
   #if DEBUG
-  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.production
+  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   @State private var referenceMenu = TabsMenu()
   @State private var referenceBarFrame = CGRect.zero
   #endif

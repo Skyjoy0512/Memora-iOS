@@ -150,6 +150,65 @@ Settings › 診断とプレビュー › ナビゲーション › 描画エン
 Reference ModeとProduction Modeの並列動画、メニューのスクリーンショットを置いた。
 左がReference、右がProduction。データは録音テストの記録だけで、個人情報を含まない。
 
+## Reference Modeの既定化と診断（2026-12-01）
+
+### 既定と移行
+
+Debugの既定を `NavigationEngine.reference` に変更した。`RootTabView` と
+`SettingsCategoryView` の `@AppStorage` 初期値は同じ `NavigationEngine.defaultEngine`
+を参照する。`MemoraApp.init` が `NavigationEngine.migrateIfNeeded()` を一度だけ実行する。
+
+- 保存値がない → reference
+- 旧Debugの暗黙の `production` → reference に移行し、migration version 1 を保存
+- migration version 1 の後にユーザーが production を選んだ → production を保持
+- 起動のたびに強制リセットしない
+
+`tools/checks/run-navigation-engine-checks.py` で、既定、旧production、
+明示的なproduction保持、明示的なreference保持を検証した。
+
+### 診断
+
+`NavigationDiagnostics` が次を記録し、Debugの Settings › 診断とプレビュー ›
+ナビゲーションに表示する。
+
+- Active / Build / Upstream
+- Native Lens Detected
+- Fallback Active
+- UIUpdateLink Running / Idle
+- icon render 回数
+- `TabsControl.show()` / `TabsBar.updateUIView` 回数
+
+`TabsControl.layoutSubviews` が `_UILiquidLensView` を取得できたかを記録し、取得時に
+一度だけログへ出す。取得できない場合は fallback active を表示する。Releaseには
+ `NavigationDiagnostics` もこの表示も含まれない。
+
+### アイコンキャッシュ
+
+`ReferenceTabsIcon` は3タブ×通常/選択の6画像をプロセス内でキャッシュする。
+キャッシュヒット時は `UIGraphicsImageRenderer` を実行せず、`TabsBar.Item` の
+画像インスタンスも安定する。色はテンプレート画像の tint で変えるため、
+ライト/ダーク切り替えで再生成しない。キャッシュミス回数は診断に表示する。
+
+### 描画レイヤーとScroll Edge Effectの調査
+
+Referenceバーは既存のSwiftUIフッター内にあるが、レンズの持ち上げ・メニューの暗転は
+全画面オーバーレイで描画され、スクリーンショット上でクリップされていない。
+`Tabs.Root` の独立ホスティングへ移すと、非選択タブのライフサイクルとフッター測定を
+再設計する必要があるため、今回はMethod Aを維持した。
+
+上流の `UIScrollEdgeElementContainerInteraction` は採用していない。Memoraは既存の
+`bottomControlsHeight` とスクロール余白でフッターの高さを管理しており、同じ下端処理を
+重ねるとコンポーザーとタブバーの余白が二重になる。タブバー背後のMaterialや
+全幅Blurも追加していない。この点は上流との未再現差分として残す。
+
+### 連続ジェスチャー
+
+上流の同一タッチ経路は維持している。統合版のE2Eは、長押し→メニュー表示→
+キャンセル／直接行タップまでは確認するが、保持したまま行へ移動して確定する操作は
+現在のドライバーで自動化できない。独立Referenceアプリでは800ms保持から
+URL項目へ移動して確定する操作を手動確認済み。統合版では同じ `TabsControl` を
+使うが、このセッションでは未再検証として扱う。
+
 ## 未完了・未検証
 
 - 実機のProMotion、触覚、消費電力、VoiceOverの実読み上げ。
@@ -160,6 +219,11 @@ Reference ModeとProduction Modeの並列動画、メニューのスクリーン
 - Memora Reference Modeの実機Debugビルド。`targetEnvironment(simulator)` の制限は
   統合版にはなく、Debugなら実機向けにコンパイルできる構成だが、署名済み実機では
   未実行。
+- Native Lens / Fallback / UIUpdateLink / icon render の診断値をビルトイン
+  シミュレーターの設定画面から自動で読み取ること。設定行は実装済みで、レンズの
+  描画は目視確認しているが、ビルトインのAX接続が制限されていた。
+- 上流の `UIScrollEdgeElementContainerInteraction` と独立ホスティングの再現。
+  今回は既存フッターとスクロール余白を維持し、二重インセットを避けた。
 - 長い本文がタブ行の背後を流れる場合の実機可読性。
 
 ## 実行済みテスト
@@ -167,6 +231,11 @@ Reference ModeとProduction Modeの並列動画、メニューのスクリーン
 - `python3 tools/checks/check-motion-policy.py`: 成功
 - `python3 tools/checks/test_design_tokens.py`: 成功
 - `python3 tools/checks/run-recording-start-checks.py`: 成功（24境界）
+- `python3 tools/checks/run-navigation-engine-checks.py`: 成功（既定、旧production移行、
+  明示選択の保持）
+- BitRigのビルトインプレビュー: Debug、Reference選択、システムレンズの描画を確認。
+  Active / Native Lens / Fallbackの設定行を追加した。ビルトインシミュレーターの
+  アクセシビリティ接続が制限されていたため、診断値の自動読み取りは未実施。
 - `tests/root-tab-navigation.e2e.ts`: Production 10/10、Reference 10/10
   （タップ、低速／高速ドラッグ、短いホールド、長押しメニュー、キャンセル、履歴、
   検索、キーボード、長文スクロール、ディープリンク、連続タップ、プロジェクト状態）

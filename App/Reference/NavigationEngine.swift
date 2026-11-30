@@ -23,5 +23,26 @@ enum NavigationEngine: String, CaseIterable, Identifiable {
   }
 
   static let defaultsKey = "memora.development.navigationEngine"
+  static let migrationKey = "memora.development.navigationEngine.migration"
+  static let migrationVersion = 1
+  /// Debug development starts on the upstream engine. Release has no reference
+  /// code and always uses the production bar.
+  static let defaultEngine: NavigationEngine = .reference
+
+  /// Older Debug builds stored `production` as their implicit default. Move
+  /// that value to Reference once, then keep whatever the person selects.
+  static func migrateIfNeeded() {
+    let defaults = UserDefaults.standard
+    let storedVersion = defaults.integer(forKey: migrationKey)
+    let stored = defaults.string(forKey: defaultsKey)
+    if storedVersion < migrationVersion {
+      if stored == nil || stored == NavigationEngine.production.rawValue {
+        defaults.set(defaultEngine.rawValue, forKey: defaultsKey)
+      }
+      defaults.set(migrationVersion, forKey: migrationKey)
+    } else if stored == nil {
+      defaults.set(defaultEngine.rawValue, forKey: defaultsKey)
+    }
+  }
 }
 #endif

@@ -11,7 +11,8 @@ struct SettingsCategoryView: View {
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
   #if DEBUG
-  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.production
+  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
+  @State private var navigationDiagnostics = NavigationDiagnostics.shared
   #endif
   @State private var isLocationPermissionAlertPresented = false
   @State private var isCalendarPermissionAlertPresented = false
@@ -518,8 +519,19 @@ struct SettingsCategoryView: View {
           Text(navigationEngine.detail)
             .font(.footnote)
             .foregroundStyle(.secondary)
-          LabeledContent("Upstream", value: "51fb191")
+          LabeledContent("Active", value: navigationEngine.title)
           LabeledContent("Build", value: "Debug")
+          LabeledContent("Upstream", value: "51fb191")
+          LabeledContent("Git", value: Bundle.main.infoDictionary?["MemoraGitCommit"] as? String ?? "not embedded")
+          LabeledContent("Native Lens", value: navigationEngine == .reference
+            ? (navigationDiagnostics.nativeLensDetected ? "Detected" : "Not detected")
+            : "Production")
+          LabeledContent("Fallback", value: navigationEngine == .reference
+            ? (navigationDiagnostics.fallbackActive ? "Active" : "Inactive")
+            : "Not used")
+          LabeledContent("UIUpdateLink", value: navigationDiagnostics.updateLinkActive ? "Running" : "Idle")
+          LabeledContent("Icon renders", value: "\(navigationDiagnostics.iconRenderCount)")
+          LabeledContent("show / updateUIView", value: "\(navigationDiagnostics.showCount) / \(navigationDiagnostics.updateUIViewCount)")
           Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
             .font(.footnote)
             .foregroundStyle(.secondary)

@@ -6,6 +6,9 @@ struct MemoraApp: App {
   @UIApplicationDelegateAdaptor(MemoraAppDelegate.self) private var appDelegate
 
   init() {
+    #if DEBUG
+    NavigationEngine.migrateIfNeeded()
+    #endif
     let model = MemoraAppRuntime.shared.model
     AppDependencyManager.shared.add(dependency: model)
   }

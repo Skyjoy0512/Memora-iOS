@@ -13,9 +13,15 @@ BとCは同じシミュレーター、同じ375pt画面、同じテストデー�
 
 ## 切り替え
 
-Debugビルドの Settings › 診断とプレビュー › ナビゲーション › 描画エンジン で選ぶ。
-設定は `memora.development.navigationEngine` に保存され、`reference` または `production` を取る。
-Referenceに切り替えたときは、アプリを再起動すると両エンジンの状態が混ざらない。
+Debugビルドの既定は `reference`。Settings › 診断とプレビュー › ナビゲーション ›
+描画エンジン で `production` にも切り替えられる。設定は
+`memora.development.navigationEngine` に保存され、`reference` または `production` を取る。
+旧Debugの暗黙の `production` は初回起動時に一度だけ `reference` へ移行し、
+その後ユーザーが選んだ値は保持する。Referenceに切り替えたときは、アプリを
+再起動すると両エンジンの状態が混ざらない。
+
+診断行には Active、Build、Upstream、Native Lens、Fallback、UIUpdateLink、
+icon render、show/updateUIView 回数を表示する。
 
 コマンドで切り替える場合:
 
@@ -61,6 +67,10 @@ Referenceを選んだときは `RootTabGlassOverlay` を描画しない。Produc
 | メニューの抗力 | 上流の12pt式 | 同じ式 | 同等 |
 | レイアウト安定性 | フッター高さ不変 | フッター高さ不変 | 同等 |
 | ライト／ダーク | 確認済み | 確認済み | 同等 |
+| アイコン生成 | 6画像をキャッシュ | キャッシュなし | Referenceでキャッシュミス時のみ生成 |
+
+Reference Modeの3タブ×通常/選択の画像はプロセス内でキャッシュし、AIストリーミングや
+テーマ変更で `UIGraphicsImageRenderer` を繰り返さない。
 
 Productionのスプリング値は上流の非公開値を取得できないため、0.3秒の既存スプリングを
 維持している。Referenceの完全一致を装っていない。
