@@ -57,6 +57,29 @@ test('design: mention controls remain below navigation and above native input', 
   await input.fill('');
 });
 
+test('design: the composer keeps 44pt controls and clears the tab row', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'Ask AI');
+  const input = screen.getByTestId('ai.composer.input');
+  await expect(input).toBeVisible();
+  for (const name of ['チャットに追加', '音声で入力']) {
+    const control = screen.getByRole('button', { name, exact: true });
+    await expect(control).toBeVisible();
+    const box = await control.boundingBox();
+    if (!box) throw new Error(`composer control ${name} has no frame`);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  const field = await input.boundingBox();
+  const tab = await screen.getByTestId('root.tab.files').boundingBox();
+  if (!field || !tab) throw new Error('composer or tab row has no frame');
+  expect(field.y + field.height).toBeLessThan(tab.y);
+  await device.setAppearance('dark');
+  await expect(input).toBeVisible();
+  await app.screenshot('composer-touch-targets-dark');
+  await device.setAppearance('light');
+});
+
 test('design: toolbar search clears without dismissing input and cancels back to tabs', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openSidebarSearch(screen);

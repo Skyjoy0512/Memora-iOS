@@ -200,6 +200,23 @@ test('tab quick actions support cancellation and open the existing history sheet
   await expect(askAI).toBeSelected();
 });
 
+test('a short hold selects the tab without opening its menu', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  const journal = screen.getByTestId('root.tab.home');
+  await journal.longPress({ duration: 300 });
+  await expect(journal).toBeSelected();
+  await expect(screen.getByTestId('quickTabAction.journalToday')).not.toBeVisible();
+});
+
+test('rapid taps settle on the last tab and leave no menu open', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  for (const tab of ['home', 'files', 'home', 'files'] as const) {
+    await tapControl(screen.getByTestId('root.tab.' + tab));
+  }
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await expect(screen.getByTestId('quickTabAction.libraryRecord')).not.toBeVisible();
+});
+
 test('system links still select Journal, Library and Ask AI through their existing routes', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const [destination, tab] of [['journal', 'home'], ['projects', 'files']] as const) {
