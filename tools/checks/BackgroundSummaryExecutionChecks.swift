@@ -163,6 +163,64 @@ enum BackgroundSummaryExecutionChecks {
       }
     }
 
+    // A durable rename survives an older inference result: the new title and
+    // the previous summary stay in memory and SQLite, and no tasks are added.
+    let renamed = try model()
+    let renamedURL = root.appendingPathComponent("\(number).sqlite")
+    let renamedRequest = await start(renamed)
+    let renamedTitle = "本人が付けた会議名"
+    var renamedMeetings = renamed.meetings
+    renamedMeetings[0].title = renamedTitle
+    precondition(renamed.persistNow(renamedMeetings, forKey: MemoraModel.StorageKey.meetings))
+    renamed.meetings = renamedMeetings
+    renamedRequest.complete.resume(returning: .success(result))
+    try await settle(renamed)
+    precondition(renamed.meetings[0].title == renamedTitle && renamed.meetings[0].summary == "保存済みの旧要約")
+    precondition(renamed.tasks.isEmpty && renamed.deliveries == 0)
+    let renamedPersisted = try read(renamed, MemoraModel.StorageKey.meetings, as: [Meeting].self)
+    precondition(renamedPersisted[0].title == renamedTitle && renamedPersisted[0].summary == "保存済みの旧要約")
+    let renamedTasks = try read(renamed, MemoraModel.StorageKey.tasks, as: [MemoraTask].self)
+    precondition(renamedTasks.isEmpty)
+    let renamedReopened = LocalStore(fileURL: renamedURL)
+    try renamedReopened.prepare()
+    guard case .data(let renamedData) = renamedReopened.readOutcome(MemoraModel.StorageKey.meetings) else {
+      preconditionFailure("missing renamed meeting document")
+    }
+    let renamedSaved = try JSONDecoder().decode([Meeting].self, from: renamedData)
+    precondition(renamedSaved[0].title == renamedTitle && renamedSaved[0].summary == "保存済みの旧要約")
+
+    // A completed deletion cannot be undone by a late summary. The fixture
+    // writes the empty collection and removes the job with the production
+    // queue API before the held inference returns.
+    let deleted = try model()
+    let deletedURL = root.appendingPathComponent("\(number).sqlite")
+    let deletedRequest = await start(deleted)
+    let deletedJob = deleted.pendingSummaryJobs[0]
+    precondition(deleted.persistNow([Meeting](), forKey: MemoraModel.StorageKey.meetings))
+    deleted.meetings = []
+    deleted.removeBackgroundSummary(meetingID: deletedJob.meetingID)
+    precondition(deleted.pendingSummaryJobs.isEmpty)
+    deletedRequest.complete.resume(returning: .success(result))
+    try await settle(deleted)
+    precondition(deleted.meetings.isEmpty && deleted.tasks.isEmpty && deleted.deliveries == 0)
+    precondition(deleted.pendingSummaryJobs.isEmpty && !deleted.processing.isActive(deletedJob.meetingID))
+    let deletedPersisted = try read(deleted, MemoraModel.StorageKey.meetings, as: [Meeting].self)
+    precondition(deletedPersisted.isEmpty)
+    let deletedPersistedTasks = try read(deleted, MemoraModel.StorageKey.tasks, as: [MemoraTask].self)
+    let deletedPersistedJobs = try read(deleted, MemoraModel.StorageKey.pendingSummaryJobs, as: [PendingSummaryJob].self)
+    precondition(deletedPersistedTasks.isEmpty && deletedPersistedJobs.isEmpty)
+    let deletedReopened = LocalStore(fileURL: deletedURL)
+    try deletedReopened.prepare()
+    guard case .data(let deletedData) = deletedReopened.readOutcome(MemoraModel.StorageKey.meetings) else {
+      preconditionFailure("missing deleted meeting document")
+    }
+    let deletedSaved = try JSONDecoder().decode([Meeting].self, from: deletedData)
+    guard case .data(let deletedJobData) = deletedReopened.readOutcome(MemoraModel.StorageKey.pendingSummaryJobs) else {
+      preconditionFailure("missing deleted summary job document")
+    }
+    let deletedSavedJobs = try JSONDecoder().decode([PendingSummaryJob].self, from: deletedJobData)
+    precondition(deletedSaved.isEmpty && deletedSavedJobs.isEmpty)
+
     // Single-flight queue uses the persisted job ID, never enqueues a duplicate.
     let queued = try model()
     let original = await start(queued)
@@ -357,6 +415,6 @@ enum BackgroundSummaryExecutionChecks {
     precondition(listRace.meetings[0].summary == "保存済みの旧要約" && listRace.tasks.isEmpty)
     precondition(listRace.meetings[0].decisions == ["生成中に本人が編集した決定"])
 
-    print("BackgroundSummaryExecutionChecks: passed (production queue/generation/cancellation, real SQLite atomic save and reopen; OS/model are fixtures)")
+    print("BackgroundSummaryExecutionChecks: passed (production queue/generation/cancellation, durable rename/delete races, real SQLite atomic save and reopen; OS/model are fixtures)")
   }
 }
