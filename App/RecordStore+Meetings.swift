@@ -199,6 +199,27 @@ extension RecordStore {
     }
   }
 
+  /// Reads the rows that survive a partially damaged archive, off the caller's
+  /// turn. It deliberately does not use `loadMeetings`: recovery must not move
+  /// the diff base, clear the write protection latch or touch the stored bytes.
+  /// Cancellation observed before the answer is returned stops it, so a caller
+  /// never publishes a read it no longer wants.
+  static func recoverableMeetingArchive() async throws -> [Meeting] {
+    try Task.checkCancellation()
+    let records = try await withCheckedThrowingContinuation {
+      (continuation: CheckedContinuation<[Meeting], Error>) in
+      queue.async {
+        do {
+          continuation.resume(returning: try MeetingArchive.recoverableRecords(in: LocalStore.shared))
+        } catch {
+          continuation.resume(throwing: error)
+        }
+      }
+    }
+    try Task.checkCancellation()
+    return records
+  }
+
   /// The whole collection as stored, for checks that compare what was written
   /// with what the app shows. Prefers the rows; uses the original collection
   /// only while the archive is truly absent. A damaged archive has no fallback.

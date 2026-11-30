@@ -32,9 +32,12 @@ enum MeetingArchiveChecks {
       try rollsBackOnFailedWrite()
       try settlesCompanionDraftsSynchronously()
       try await cancelsBatchBeforeWriterAdmission()
+      try recoversKnownGoodRowsFromDamagedArchive()
+      try rejectsUnrecoverableManifests()
+      try await recoversThroughStoreWrapperWithoutClearingLatch()
       print("Meeting archive: migration, first-commit edit, single-row writes, equal-count replacement, "
         + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback, "
-        + "cancellation before admission and retry passed.")
+        + "cancellation before admission, partial recovery and retry passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -532,6 +535,159 @@ enum MeetingArchiveChecks {
                  "A clean retry did not write the record row")
     precondition((RecordStore.storedMeetings()?.contains { $0.id == id }) == true,
                  "The retried record was not readable from the archive")
+  }
+
+  /// A partially damaged archive recovers exactly the rows whose canonical key,
+  /// digest, payload and embedded id still agree with an explicit manifest id.
+  /// The manifest order is not key order, and the damaged, foreign, missing and
+  /// unlisted rows are skipped. Raw snapshots prove the read wrote nothing and
+  /// the complete archive stays invalid.
+  private static func recoversKnownGoodRowsFromDamagedArchive() throws {
+    let name = "archive-recover"
+    let store = try open(name)
+    let fixture = try fixtureRows(count: 6)
+    let original = collection(fixture)
+    try store.write(MeetingRowStaging.collectionKey, data: original)
+    let records = try JSONDecoder().decode([Meeting].self, from: original)
+    try commit(store, from: nil, to: records)
+
+    // Manifest order deliberately differs from the key order of the rows.
+    let order = [records[5], records[2], records[1], records[4], records[0], records[3]].map(\.id)
+    try store.write(MeetingArchive.manifestKey,
+                    data: try MeetingArchive.manifestData(MeetingArchive.Manifest(ids: order)))
+
+    // Row 0's digest cannot match its payload.
+    try sql(name, "UPDATE documents SET data = x'00' "
+      + "WHERE key = '\(MeetingArchive.rowKey(records[0].id))';")
+    // Row 1 becomes a byte-for-byte copy of row 4: the digest is valid, but the
+    // payload names record 4 instead of record 1.
+    let donor = data(store, MeetingArchive.rowKey(records[4].id))!
+    try sql(name, "UPDATE documents SET data = X'\(donor.map { String(format: "%02x", $0) }.joined())' "
+      + "WHERE key = '\(MeetingArchive.rowKey(records[1].id))';")
+    // Row 2 is gone, while an unlisted record is still valid and present.
+    try sql(name, "DELETE FROM documents WHERE key = '\(MeetingArchive.rowKey(records[2].id))';")
+    let unlisted = madeMeeting("一覧にない記録")
+    let unlistedPayload = try JSONEncoder().encode(unlisted)
+    var unlistedDocument = Data(SHA256.hash(data: unlistedPayload))
+    unlistedDocument.append(unlistedPayload)
+    try store.write(MeetingArchive.rowKey(unlisted.id), data: unlistedDocument)
+
+    guard data(store, MeetingArchive.legacyKey) != nil else {
+      preconditionFailure("The fixture must keep the retired snapshot")
+    }
+    let manifestBefore = data(store, MeetingArchive.manifestKey)
+    let rowsBefore = try rowDocuments(store)
+    let legacyBefore = data(store, MeetingArchive.legacyKey)
+    guard case .invalid = MeetingArchive.load(store) else {
+      preconditionFailure("The damaged archive was served as a complete one")
+    }
+
+    let recovered = try MeetingArchive.recoverableRecords(in: store)
+    precondition(recovered == [records[5], records[4], records[3]],
+                 "Recovery did not return the manifest-ordered known-good rows")
+
+    let rowsAfter = try rowDocuments(store)
+    precondition(data(store, MeetingArchive.manifestKey) == manifestBefore,
+                 "Recovery rewrote the manifest")
+    precondition(rowsAfter == rowsBefore, "Recovery rewrote the rows")
+    precondition(data(store, MeetingArchive.legacyKey) == legacyBefore,
+                 "Recovery touched the retired snapshot")
+    guard case .invalid = MeetingArchive.load(store) else {
+      preconditionFailure("Recovery made the complete archive readable")
+    }
+  }
+
+  /// Recovery still requires one unambiguous, readable manifest: a missing,
+  /// corrupt or duplicate-id manifest is refused even though live rows and the
+  /// retired snapshot are present, and the refusal writes nothing.
+  private static func rejectsUnrecoverableManifests() throws {
+    let fixture = try fixtureRows(count: 3)
+    let original = collection(fixture)
+    let records = try JSONDecoder().decode([Meeting].self, from: original)
+
+    for damage in ["missing", "corrupt", "empty", "duplicate"] {
+      let name = "archive-recover-manifest-\(damage)"
+      let store = try open(name)
+      try store.write(MeetingRowStaging.collectionKey, data: original)
+      try commit(store, from: nil, to: records)
+      switch damage {
+      case "missing":
+        try sql(name, "DELETE FROM documents WHERE key = '\(MeetingArchive.manifestKey)';")
+      case "corrupt":
+        try sql(name, "UPDATE documents SET data = x'00' "
+          + "WHERE key = '\(MeetingArchive.manifestKey)';")
+      case "empty":
+        try store.write(MeetingArchive.manifestKey, data: Data())
+      default:
+        try store.write(MeetingArchive.manifestKey, data: try MeetingArchive.manifestData(
+          MeetingArchive.Manifest(ids: [records[0].id, records[0].id, records[1].id])))
+      }
+
+      let rowsBefore = try rowDocuments(store)
+      let legacyBefore = data(store, MeetingArchive.legacyKey)
+      precondition(rowsBefore.count == records.count && legacyBefore != nil,
+                   "The \(damage) fixture must still hold rows and the retired snapshot")
+      do {
+        _ = try MeetingArchive.recoverableRecords(in: store)
+        preconditionFailure("An \(damage) manifest was accepted")
+      } catch MeetingArchive.Failure.unreadable {}
+      let rowsAfter = try rowDocuments(store)
+      precondition(rowsAfter == rowsBefore,
+                   "A refused \(damage) manifest changed the rows")
+      precondition(data(store, MeetingArchive.legacyKey) == legacyBefore,
+                   "A refused \(damage) manifest changed the retired snapshot")
+    }
+  }
+
+  /// The store wrapper runs recovery on the persistence queue. Reading the
+  /// damaged shared archive leaves its rows alone, returns the known-good rows
+  /// in manifest order and does not clear the write protection latch that the
+  /// failed load set.
+  @MainActor
+  private static func recoversThroughStoreWrapperWithoutClearingLatch() async throws {
+    try LocalStore.shared.prepare()
+    let base = RecordStore.storedMeetings() ?? []
+    RecordStore.seedMeetingBase(base)
+
+    let suffix = UUID().uuidString
+    func made(_ title: String) -> Meeting {
+      Meeting(id: UUID(), title: "\(title) \(suffix)", createdAt: .now, duration: 0,
+              source: .recording, status: .ready, summary: "", keyPoints: [], decisions: [],
+              openQuestions: [], transcript: [], spaceID: nil)
+    }
+    let good = [made("復旧できるA"), made("復旧できるB")]
+    let damaged = made("壊れた記録")
+    let target = base + good + [damaged]
+    try RecordStore.commitNow(writes: [], removing: [], meetings: target)
+    RecordStore.seedMeetingBase(target)
+
+    try LocalStore.shared.write(MeetingArchive.rowKey(damaged.id), data: Data([0]))
+    guard case .invalid = RecordStore.loadMeetings() else {
+      preconditionFailure("The damaged shared archive was served")
+    }
+    let manifestBefore = singletonData(MeetingArchive.manifestKey)
+
+    let recovered = try await RecordStore.recoverableMeetingArchive()
+    precondition(recovered.map(\.id) == (base + good).map(\.id),
+                 "The store wrapper did not return the manifest-ordered good rows")
+    precondition(singletonData(MeetingArchive.rowKey(damaged.id)) == Data([0]),
+                 "Recovery repaired the damaged row")
+    precondition(singletonData(MeetingArchive.manifestKey) == manifestBefore,
+                 "Recovery rewrote the shared manifest")
+
+    do {
+      try RecordStore.saveMeetingsNow(target)
+      preconditionFailure("Recovery cleared the write protection latch")
+    } catch MeetingArchive.Failure.unreadable {}
+
+    let cancelled = Task { @MainActor in
+      try await RecordStore.recoverableMeetingArchive()
+    }
+    cancelled.cancel()
+    do {
+      _ = try await cancelled.value
+      preconditionFailure("A cancelled recovery published its records")
+    } catch is CancellationError {}
   }
 
   private static func uniqueKey(_ label: String) -> String {

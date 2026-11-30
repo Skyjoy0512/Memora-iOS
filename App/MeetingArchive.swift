@@ -177,6 +177,52 @@ struct MeetingArchive {
     return .records(loaded)
   }
 
+  /// The records that can still be trusted while the archive as a whole cannot
+  /// be served. The manifest is the only authority: a row is included only when
+  /// its canonical key, digest, payload and embedded id all agree with an id the
+  /// manifest names. Missing, unlisted, noncanonical and damaged rows are left
+  /// out rather than repaired, so the answer is a subset of the manifest order.
+  /// Nothing is written, including the retired snapshot, and a store that cannot
+  /// finish the scan fails instead of looking like a complete one.
+  static func recoverableRecords(in store: LocalStore) throws -> [Meeting] {
+    let manifestData: Data
+    switch store.readOutcome(manifestKey) {
+    case .missing: throw Failure.unreadable
+    case .failed: throw Failure.unreadable
+    case .data(let data): manifestData = data
+    }
+    guard !manifestData.isEmpty,
+          let manifest = try? JSONDecoder().decode(Manifest.self, from: manifestData),
+          manifest.schemaVersion == schemaVersion,
+          manifest.ids.count <= 100_000 else { throw Failure.unreadable }
+
+    var wanted: Set<UUID> = []
+    wanted.reserveCapacity(manifest.ids.count)
+    for id in manifest.ids {
+      guard wanted.insert(id).inserted else { throw Failure.unreadable }
+    }
+
+    var found: [UUID: Meeting] = [:]
+    found.reserveCapacity(manifest.ids.count)
+    let decoder = JSONDecoder()
+    do {
+      _ = try store.scanDocuments(inKeyRange: keyRange) { key, document in
+        guard key.count == rowPrefix.count + 36,
+              let id = UUID(uuidString: String(key.dropFirst(rowPrefix.count))),
+              key == rowKey(id),
+              wanted.contains(id),
+              found[id] == nil,
+              let record = decode(document, expecting: id, decoder: decoder) else { return }
+        found[id] = record
+      }
+    } catch {
+      // A partial scan would silently drop rows that may be intact, so the
+      // caller gets no list at all.
+      throw Failure.unreadable
+    }
+    return manifest.ids.compactMap { found[$0] }
+  }
+
   /// The digest-checked payload of a row document.
   private static func verifiedPayload(_ document: Data, expecting id: UUID) -> Data? {
     guard document.count > digestBytes else { return nil }
