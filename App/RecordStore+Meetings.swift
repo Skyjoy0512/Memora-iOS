@@ -69,6 +69,9 @@ extension RecordStore {
 
   /// The awaitable form, for a screen that must not wait on disk.
   ///
+  /// The snapshot is handed to the serial writer before this call suspends, so
+  /// a newer save requested afterwards on the main actor cannot overtake it.
+  ///
   /// Cancellation is linearized at writer queue admission. If the task is
   /// already cancelled, or the cancellation handler reaches the batch before
   /// the queue does, nothing is written and no pending companion draft is
@@ -88,17 +91,23 @@ extension RecordStore {
     settleDataWrites(revisions)
   }
 
-  /// Keeps the cancellation handler and the writer queue outside the caller's
-  /// actor. The continuation and its result type are explicit so admission
-  /// cancellation stays a plain `CancellationError` at the queue boundary.
-  private nonisolated static func awaitMeetingBatchAdmission(
+  /// Runs admission on the calling main actor, so the writer enqueue happens
+  /// synchronously before the caller can suspend and let a newer save submit.
+  /// The continuation inherits that caller isolation and its result type is
+  /// explicit, so admission cancellation stays a plain `CancellationError` at
+  /// the queue boundary; the SQLite work and cancellation handler stay outside
+  /// the main actor.
+  private static func awaitMeetingBatchAdmission(
     writes: [(key: String, data: Data)],
     removing removals: [String],
     meetings: [Meeting]?,
     admission: MeetingArchiveCancellationGate
   ) async throws -> Void {
     try await withTaskCancellationHandler(operation: {
-      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, Error>) in
+        // This enqueue is synchronous on the main actor, so a save requested
+        // after this call cannot reach the serial writer first.
         queue.async {
           guard admission.admit() else {
             continuation.resume(throwing: CancellationError())
@@ -115,7 +124,7 @@ extension RecordStore {
       }
     }, onCancel: {
       admission.cancelBeforeAdmission()
-    }, isolation: nil)
+    }, isolation: MainActor.shared)
   }
 
   /// Runs inside the writer queue, so the diff base cannot be replaced between

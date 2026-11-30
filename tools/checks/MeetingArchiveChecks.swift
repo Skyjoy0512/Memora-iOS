@@ -32,12 +32,14 @@ enum MeetingArchiveChecks {
       try rollsBackOnFailedWrite()
       try settlesCompanionDraftsSynchronously()
       try await cancelsBatchBeforeWriterAdmission()
+      try await serializesAsyncSnapshotsInSubmissionOrder()
       try recoversKnownGoodRowsFromDamagedArchive()
       try rejectsUnrecoverableManifests()
       try await recoversThroughStoreWrapperWithoutClearingLatch()
       print("Meeting archive: migration, first-commit edit, single-row writes, equal-count replacement, "
         + "multi-id changes, reorder/edit, duplicates, damaged rows, absence, rollback, "
-        + "cancellation before admission, partial recovery and retry passed.")
+        + "cancellation before admission, main-actor snapshot ordering, partial recovery "
+        + "and retry passed.")
     default:
       guard let count = Int(CommandLine.arguments[2]), (100...50_000).contains(count) else {
         preconditionFailure("Unexpected synthetic count")
@@ -537,6 +539,66 @@ enum MeetingArchiveChecks {
                  "The retried record was not readable from the archive")
   }
 
+  /// The main actor must hand an earlier recording snapshot to the serial
+  /// writer before a newer save is requested. The writer is held by a queue
+  /// semaphore (not by blocking the main actor). The submission signal fires in
+  /// the same main-actor turn as the earlier commit; with the admission kept on
+  /// that actor, the enqueue is synchronous there, so this test's newer request
+  /// is guaranteed to land behind it. Without the fix the earlier admission can
+  /// resume on another executor, so whether this fixture catches the inversion
+  /// depends on scheduling rather than a timing guarantee.
+  @MainActor
+  private static func serializesAsyncSnapshotsInSubmissionOrder() async throws {
+    try LocalStore.shared.prepare()
+    guard let base = RecordStore.storedMeetings() else {
+      preconditionFailure("The shared archive was not readable before the ordering check")
+    }
+    RecordStore.seedMeetingBase(base)
+
+    let id = UUID()
+    let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+    func record(_ title: String) -> Meeting {
+      Meeting(id: id, title: title, createdAt: createdAt, duration: 0, source: .recording,
+              status: .ready, summary: "", keyPoints: [], decisions: [], openQuestions: [],
+              transcript: [], spaceID: nil)
+    }
+    let older = base + [record("先に送った録音の題名")]
+    let newer = base + [record("後に保存した題名")]
+
+    // Holding the serial writer must not occupy the main actor: the earlier
+    // task still needs to reach its enqueue, and the newer save still needs to
+    // be requested behind it.
+    let writerGate = DispatchSemaphore(value: 0)
+    RecordStore.queue.async { writerGate.wait() }
+    defer { writerGate.signal() }
+
+    let submitted = MainActorSubmissionSignal()
+    let earlier = Task { @MainActor in
+      // With admission on the main actor, the signal and the commit share one
+      // turn: the earlier task continues into commitAsync and enqueues its
+      // writer block before yielding the actor.
+      submitted.signal()
+      try await RecordStore.commitAsync(writes: [], removing: [], meetings: older)
+    }
+    await submitted.wait()
+
+    RecordStore.saveMeetings(newer)
+    writerGate.signal()
+    try await earlier.value
+    await RecordStore.flushAsync()
+
+    // A separate connection reads what committed, not the writer's in-memory
+    // diff base.
+    let reopened = LocalStore(
+      fileURL: MediaFiles.root.appendingPathComponent("memora-check-shared.sqlite"))
+    try reopened.prepare()
+    guard case .records(let stored) = MeetingArchive.load(reopened) else {
+      preconditionFailure("The reopened ordering fixture was not readable")
+    }
+    precondition(stored == newer,
+                 "A newer save was overwritten by the earlier recording snapshot")
+  }
+
   /// A partially damaged archive recovers exactly the rows whose canonical key,
   /// digest, payload and embedded id still agree with an explicit manifest id.
   /// The manifest order is not key order, and the damaged, foreign, missing and
@@ -931,6 +993,28 @@ enum MeetingArchiveChecks {
   private static func milliseconds(_ start: ContinuousClock.Instant, _ end: ContinuousClock.Instant) -> Double {
     let time = start.duration(to: end).components
     return Double(time.seconds) * 1_000 + Double(time.attoseconds) / 1e15
+  }
+}
+
+/// Lets a main-actor task report that it has reached the submission point.
+/// The resumed waiter cannot run until the submitting task yields the actor.
+/// With admission kept on that actor, the yield follows the synchronous writer
+/// enqueue; otherwise that boundary depends on where the old admission resumes.
+@MainActor
+private final class MainActorSubmissionSignal {
+  private var received = false
+  private var waiters: [CheckedContinuation<Void, Never>] = []
+
+  func signal() {
+    received = true
+    let pending = waiters
+    waiters.removeAll()
+    for waiter in pending { waiter.resume() }
+  }
+
+  func wait() async {
+    guard !received else { return }
+    await withCheckedContinuation { waiters.append($0) }
   }
 }
 
