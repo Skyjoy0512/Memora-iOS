@@ -1,6 +1,42 @@
 import Foundation
 
 extension MemoraModel {
+  private static var deepResearchPluginID: String { "tool:memora:" + AgentTool.deepResearch.rawValue }
+
+  var canPrepareDeepResearchInComposer: Bool {
+    guard currentTeamID == nil, aiPersonScopeID == nil, !isRestoring, !isStoreProtected,
+          composerDraftFailure == nil, KeychainStore.has(WebResearchClient.keyName) else { return false }
+    let configuration = askAIConfiguration
+    guard !configuration.llm.isMemoraIntelligence else { return false }
+    switch AIEngineService.effectiveEngine(configuration.engine) {
+    case .cloud:
+      return configuration.llm.supportsToolCalling && KeychainStore.has(configuration.llm.keychainAccount)
+    case .foundation:
+      return Self.isOnDeviceAgentAvailable && composerAttachment == nil
+    default:
+      return false
+    }
+  }
+
+  func prepareDeepResearchInComposer() {
+    guard canPrepareDeepResearchInComposer,
+          let plugin = pluginCatalog().first(where: { $0.id == Self.deepResearchPluginID && $0.state.isReady }) else { return }
+    appendComposerMention(pluginID: plugin.id, label: plugin.name)
+    composerFocusRequest = UUID()
+  }
+
+  // Keep the existing text and other tokens when a shortcut stages a choice.
+  func appendComposerMention(pluginID: String, label: String) {
+    guard !composerMentions.contains(where: { $0.pluginID == pluginID && $0.isValid(in: composerDraft) }) else { return }
+    let separator = composerDraft.last.map { $0.isWhitespace ? "" : " " } ?? ""
+    let label = label.replacingOccurrences(of: "]", with: "）").replacingOccurrences(of: "[", with: "（")
+    let token = "[@\(label)]"
+    let mention = ComposerMention(pluginID: pluginID, label: label,
+      range: NSRange(location: composerDraft.utf16.count + separator.utf16.count, length: token.utf16.count))
+    composerDraft += separator + token + " "
+    composerMentions.append(mention)
+  }
+
   /// Both the attachment service list and mentions read the same catalog and live grants.
   func integrationState(_ service: IntegrationCatalog) -> AIPlugin.Connection {
     guard service.isImplemented else { return .unavailable("このサービスの認証済みバックエンドは未接続です。現在利用できません。") }

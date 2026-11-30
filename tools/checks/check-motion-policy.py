@@ -16,7 +16,8 @@ assert ".id(selectedSection)" not in detail
 assert "sectionTransition" not in detail
 root = (app / "RootTabView.swift").read_text()
 assert 'Tab(value: tab)' in root
-assert 'RootTabBar(selection:' in root
+assert 'RootTabBar(' in root and 'selection: $model.selectedTab' in root
+assert 'RootTabGlassOverlay(' in root
 assert 'toolbar(.hidden, for: .tabBar)' in root
 assert 'onCloseAnimationCompleted: completeSidebarAction' in root
 assert 'model.composerDismissRequests += 1' in root

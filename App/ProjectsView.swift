@@ -84,7 +84,7 @@ struct ProjectsView: View {
               actionTitle: "プロジェクトを作成",
               actionIcon: .plus
             ) {
-              model.isFileCreationPresented = true
+              model.presentProjectCreation()
             }
             .padding(.top, MemoraSpacing.xl)
           }

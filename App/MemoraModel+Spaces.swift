@@ -1,6 +1,10 @@
 import Foundation
 
 extension MemoraModel {
+  func presentProjectCreation() {
+    isFileCreationPresented = true
+  }
+
   var visibleProjectID: UUID? {
     let id: UUID?
     if case .projectSource(let sourceID) = activeNavigationPath.last {

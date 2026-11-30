@@ -14,6 +14,7 @@ struct HomeView: View {
   @State private var openEntry: LifeLogEntry?
   /// The day the Journal is showing.
   @State private var selectedDate = Calendar.current.startOfDay(for: .now)
+  @State private var timelineScrollPosition = ScrollPosition()
   /// Calendar events for the selected day, read from EventKit when that is on.
   @State private var calendarLoad = MemoraLoadSnapshot<JournalCalendarRequest, [JournalCalendarEvent]>()
   @State private var calendarRefresh = 0
@@ -47,6 +48,7 @@ struct HomeView: View {
   /// The day "today" meant when the screen was last seen, so a journal left
   /// open past midnight follows the new day.
   @State private var todayAnchor = Calendar.current.startOfDay(for: .now)
+  @Binding var quickAction: RootTabQuickAction?
   var onOpenSidebar: () -> Void
 
   var body: some View {
@@ -89,9 +91,7 @@ struct HomeView: View {
                 if !isViewingToday {
                   Button {
                     InteractionFeedback.shared.send(.selection)
-                    withAnimation(reduceMotion ? nil : MemoraMotion.control) {
-                      selectedDate = Calendar.current.startOfDay(for: .now)
-                    }
+                    goToToday()
                   } label: {
                     Text("今日")
                       .font(MemoraTypography.secondary.weight(.medium))
@@ -155,6 +155,7 @@ struct HomeView: View {
         // The measured footer lets the last entry scroll clear of its controls.
         .padding(.bottom, model.bottomContentClearance)
       }
+      .scrollPosition($timelineScrollPosition)
       .refreshable {
         await model.refresh()
         if healthRequest.canRead { await healthLoader.load(healthRequest.period) }
@@ -183,9 +184,6 @@ struct HomeView: View {
       }
       .sheet(isPresented: $showsReview) {
         JournalReviewView(date: selectedDate)
-      }
-      .sheet(item: $journalCreation) { request in
-        LifeLogCreationSheet(date: request.date, eventDate: request.date, initialKind: request.kind)
       }
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .fullScreenCover(isPresented: $showsSummary) {
@@ -223,6 +221,29 @@ struct HomeView: View {
       .navigationDestination(for: LibraryRoute.self) { route in
         LibraryDestinationView(route: route)
       }
+    }
+    .sheet(item: $journalCreation) { request in
+      LifeLogCreationSheet(date: request.date, eventDate: request.date, initialKind: request.kind)
+    }
+    .onChange(of: quickAction, initial: true) { _, action in
+      guard let action else { return }
+      quickAction = nil
+      guard model.selectedTab == .home, journalCreation == nil else { return }
+      switch action {
+      case .journalEvent: beginJournalEntry(kind: .event)
+      case .journalWrite: beginJournalEntry()
+      case .journalToday:
+        model.homePath = []
+        goToToday()
+      default: break
+      }
+    }
+  }
+
+  private func goToToday() {
+    withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+      selectedDate = Calendar.current.startOfDay(for: .now)
+      timelineScrollPosition.scrollTo(edge: .top)
     }
   }
 

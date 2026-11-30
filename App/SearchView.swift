@@ -6,9 +6,9 @@ struct SearchView: View {
   @Environment(MemoraModel.self) private var model
   @State private var query = ""
   @State private var isSearchSheetPresented = false
-  @State private var isHistoryPresented = false
   @State private var screenshotShare: AIAnswerShareContent?
   @State private var filters = SearchFilters()
+  @Binding var isHistoryPresented: Bool
   var isComposing = false
   var onOpenSidebar: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion

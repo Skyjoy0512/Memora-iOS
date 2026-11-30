@@ -7,15 +7,7 @@ extension MemoraModel {
   func prepareSkillInComposer(_ id: String) {
     guard let skill = skillCatalog.first(where: { $0.id == id }),
           !disabledSkillIDs.contains(id) else { return }
-    if !composerMentions.contains(where: { $0.pluginID == "skill:" + id && $0.isValid(in: composerDraft) }) {
-      if !composerDraft.isEmpty, composerDraft.last?.isWhitespace != true { composerDraft += " " }
-      let label = skill.name.replacingOccurrences(of: "]", with: "）").replacingOccurrences(of: "[", with: "（")
-      let token = "[@\(label)]"
-      let mention = ComposerMention(pluginID: "skill:" + id, label: label,
-        range: NSRange(location: composerDraft.utf16.count, length: token.utf16.count))
-      composerDraft += token + " "
-      composerMentions.append(mention)
-    }
+    appendComposerMention(pluginID: "skill:" + id, label: skill.name)
     isToolsPresented = false
     isSettingsPresented = false
     isSearchActive = false

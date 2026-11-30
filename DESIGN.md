@@ -26,13 +26,15 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   live transcript and markers. Power saving and discard are in the options menu.
   Closing the sheet leaves recording active.
 
-- The bottom row centers three icons 64pt apart for Library, Journal, and
-  Ask AI. The selected Lucide glyph is filled and sits inside a gray capsule.
-  The composer floats above the row. A short fade introduces a neutral frosted
-  material below the composer. The buttons
-  carry spoken names, identifiers and selection. `TabView` retains each navigation
-  stack. The sidebar keeps the static wordmark, scoped search, Marketplace, Tasks, Documents, People and
-  Settings. Secondary collections and detail screens use native back navigation.
+- The bottom row centers the Library, Journal, and Ask AI Lucide icons in a
+  floating Liquid Glass capsule. Tab centers are up to 82pt apart. The lens
+  reveals the filled glyph as it moves. Tap or drag to switch. A long press
+  lifts the lens and opens shortcuts that can be selected without lifting the
+  finger. VoiceOver exposes names, selection, and a quick-actions command.
+  The composer floats above the row, and a short fade softens the background
+  below it. `TabView` retains each navigation stack. The sidebar keeps the static
+  wordmark, scoped search, Marketplace, Tasks, Documents, People and Settings.
+  Secondary collections and detail screens use native back navigation.
 
 - Library, Journal and project workspaces hold Ask AI and one capture plus in
   native Liquid Glass. Ask AI, record/document/source details, Documents, People

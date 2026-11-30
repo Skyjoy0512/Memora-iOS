@@ -81,7 +81,7 @@ struct LibraryView: View {
 
   private var projectViewOptionsMenu: some View {
     Menu {
-      Button("プロジェクトを作成", icon: .folder) { model.isFileCreationPresented = true }
+      Button("プロジェクトを作成", icon: .folder, action: model.presentProjectCreation)
         .disabled(model.isRestoring || model.isStoreProtected)
       if typeSize.isAccessibilitySize {
         Button("プロジェクトを検索", icon: .magnifyingglass) { isSearching = true }

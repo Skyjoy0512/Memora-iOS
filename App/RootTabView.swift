@@ -8,6 +8,7 @@ struct RootTabView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @State private var rootTabInteraction = RootTabInteraction()
   @State private var isComposing = false
   @State private var recordAIEdit: RecordAIEdit.Destination?
   @State private var isSidebarOpen = false
@@ -28,6 +29,9 @@ struct RootTabView: View {
   @State private var isCaptureMediaImporting = false
   @State private var onlineMeetingContext: LocalImportContext?
   @State private var shouldStartOnlineMeeting = false
+  @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
+  @State private var journalQuickAction: RootTabQuickAction?
+  @State private var isAskHistoryPresented = false
 
   var body: some View {
     @Bindable var model = model
@@ -83,7 +87,7 @@ struct RootTabView: View {
     .onChange(of: isSidebarOpen) { _, open in
       if open { model.composerDismissRequests += 1 }
     }
-    .onChange(of: model.selectedTab) { _, _ in
+    .onChange(of: model.selectedTab) { _, tab in
       recordAIEdit = nil
       closeSidebar()
       // The composer belongs to the screen that was left; a new tab starts with
@@ -94,6 +98,11 @@ struct RootTabView: View {
       dismissCaptureMenu()
       // A search belongs to the tab it was opened on.
       model.isSearchActive = false
+      let pending = pendingRootTabAction
+      pendingRootTabAction = nil
+      if let pending, pending.action.tab == tab, pending.workspace == model.aiWorkspaceGeneration {
+        performRootTabQuickAction(pending.action)
+      }
     }
     .onChange(of: model.activeNavigationPath) { _, _ in recordAIEdit = nil }
     .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
@@ -113,6 +122,8 @@ struct RootTabView: View {
         // resolved here so the toggle does not hang.
         AutoLocationLogger.shared.resolvePendingEnableOnActivation()
       } else {
+        pendingRootTabAction = nil
+        journalQuickAction = nil
         // Leaving the foreground while the "always" prompt is requested is what
         // shows the prompt really appeared.
         AutoLocationLogger.shared.handleSceneInactive()
@@ -187,6 +198,9 @@ struct RootTabView: View {
     }
     .onChange(of: model.aiWorkspaceGeneration) { _, _ in
       recordAIEdit = nil
+      pendingRootTabAction = nil
+      journalQuickAction = nil
+      isAskHistoryPresented = false
       dismissCaptureMenu()
       isCameraPresented = false
       cameraContext = nil
@@ -292,10 +306,26 @@ struct RootTabView: View {
     @Bindable var model = model
     return TabView(selection: $model.selectedTab) {
       rootTab(.library) { LibraryView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
-      rootTab(.home) { HomeView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
-      rootTab(.askAI) { SearchView(isComposing: isComposing, onOpenSidebar: openSidebar) }
+      rootTab(.home) {
+        HomeView(quickAction: $journalQuickAction, onOpenSidebar: openSidebar)
+          .scrollDismissesKeyboard(.immediately)
+      }
+      rootTab(.askAI) {
+        SearchView(isHistoryPresented: $isAskHistoryPresented, isComposing: isComposing, onOpenSidebar: openSidebar)
+      }
     }
     .overlay(alignment: .bottom) { bottomFooter }
+    .overlayPreferenceValue(RootTabBarAnchor.self) { anchor in
+      if let anchor {
+        RootTabGlassOverlay(
+          anchor: anchor,
+          selection: model.selectedTab,
+          interaction: rootTabInteraction,
+          quickActions: availableRootTabQuickActions,
+          onQuickAction: routeRootTabQuickAction
+        )
+      }
+    }
     .accessibilityHidden(model.isCaptureSourcePresented)
     .background(Color(uiColor: .systemBackground))
   }
@@ -314,7 +344,13 @@ struct RootTabView: View {
     return VStack(spacing: 0) {
       bottomControls
       if showsPrimaryTabs {
-        RootTabBar(selection: $model.selectedTab)
+        RootTabBar(
+          selection: $model.selectedTab,
+          interaction: rootTabInteraction,
+          isInteractive: canInteractWithRootTabs,
+          quickActions: availableRootTabQuickActions,
+          onQuickAction: routeRootTabQuickAction
+        )
           .background { RootTabBackdrop().ignoresSafeArea(.container, edges: .bottom) }
       }
     }
@@ -330,6 +366,18 @@ struct RootTabView: View {
     RootNavigation.showsPrimaryTabs(in: model.activeNavigationPath)
       && !isSearchCovering && !isComposing && !isKeyboardVisible && !model.isInlineEditing
       && !isShowingMeetingDetail && !model.isToolsPresented
+  }
+
+  private var canInteractWithRootTabs: Bool {
+    scenePhase == .active && !isSidebarOpen && !isAskHistoryPresented
+      && !isCaptureMenuPresented && !isCaptureFileImporterPresented && !isCapturePhotosPresented && !isCameraPresented
+      && !model.isCapturePresented && !model.isCaptureSourcePresented && !model.isOnlineMeetingCapturePresented
+      && !model.isSourceAddPresented && model.sourceAddProjectID == nil && !model.isRecorderConnectionPresented
+      && !model.isFileCreationPresented && !model.isLifeLogCreationPresented && !model.isAddTaskPresented
+      && !model.isSettingsPresented && !model.isAuthPresented && !model.isPaywallPresented
+      && !model.isTeamCreationPresented && !model.isTeamJoinPresented
+      && !model.isCallSetupPresented && !model.isDialerPresented && model.activeCall == nil
+      && model.pendingMailDraft == nil && model.pendingSourceCitation == nil
   }
 
   private var bottomControls: some View {
@@ -482,6 +530,10 @@ struct RootTabView: View {
     pendingCaptureMenuAction = nil
     captureMenuContext = nil
     guard let action else { return }
+    routeCaptureAction(action, context: context)
+  }
+
+  private func routeCaptureAction(_ action: CaptureSheetAction, context: LocalImportContext?) {
     guard let context, context.isCurrent(in: model) else {
       model.importErrorMessage = "保存先が変更されました。画面を開き直してお試しください。"
       return
@@ -509,6 +561,63 @@ struct RootTabView: View {
       cameraContext = context
       cameraPhoto = nil
       isCameraPresented = true
+    }
+  }
+
+  private func availableRootTabQuickActions(for tab: RootTab) -> [RootTabQuickAction] {
+    let canWriteLocally = model.currentTeamID == nil && !model.isRestoring && !model.isStoreProtected
+    let isViewingSharedProject = model.libraryPath.contains {
+      if case .sharedProject = $0 { return true }
+      return false
+    }
+    return RootTabQuickAction.allCases.filter { action in
+      guard action.tab == tab else { return false }
+      switch action {
+      case .libraryRecord, .libraryFile, .libraryURL:
+        return canWriteLocally && !isViewingSharedProject && !model.isImporting && !isCaptureMediaImporting
+      case .libraryProject, .journalEvent, .journalWrite:
+        return canWriteLocally
+      case .askDeepResearch:
+        return model.canPrepareDeepResearchInComposer
+      case .journalToday, .askNewChat, .askHistory:
+        return true
+      }
+    }
+  }
+
+  private func routeRootTabQuickAction(_ action: RootTabQuickAction) {
+    guard pendingRootTabAction == nil, canInteractWithRootTabs, showsPrimaryTabs,
+          availableRootTabQuickActions(for: action.tab).contains(action) else { return }
+    if model.selectedTab == action.tab {
+      performRootTabQuickAction(action)
+    } else {
+      // The selection observer dismisses the outgoing tab's capture UI first.
+      pendingRootTabAction = (action, model.aiWorkspaceGeneration)
+      model.selectedTab = action.tab
+    }
+  }
+
+  private func performRootTabQuickAction(_ action: RootTabQuickAction) {
+    guard canInteractWithRootTabs, model.selectedTab == action.tab, !model.isToolsPresented,
+          availableRootTabQuickActions(for: action.tab).contains(action) else { return }
+    switch action {
+    case .libraryRecord, .libraryFile, .libraryURL:
+      let captureAction: CaptureSheetAction = switch action {
+      case .libraryRecord: .recording
+      case .libraryFile: .files
+      default: .link
+      }
+      routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
+    case .libraryProject:
+      model.presentProjectCreation()
+    case .journalEvent, .journalWrite, .journalToday:
+      journalQuickAction = action
+    case .askNewChat:
+      model.startNewAIChat()
+    case .askDeepResearch:
+      model.prepareDeepResearchInComposer()
+    case .askHistory:
+      isAskHistoryPresented = true
     }
   }
 

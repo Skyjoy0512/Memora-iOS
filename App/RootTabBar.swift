@@ -1,55 +1,87 @@
-import LucideSwift
 import SwiftUI
 
 struct RootTabBar: View {
   @Binding var selection: RootTab
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var interaction: RootTabInteraction
+  var isInteractive: Bool
+  var quickActions: (RootTab) -> [RootTabQuickAction]
+  var onQuickAction: (RootTabQuickAction) -> Void
 
-  private static let itemWidth: CGFloat = 64
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var frame = CGRect.zero
+
+  private static let preferredPitch: CGFloat = 82
+  private static let height: CGFloat = 50
 
   var body: some View {
     HStack(spacing: 0) {
       ForEach(RootTab.allCases) { tab in
-        let isSelected = tab == selection
-        Button {
-          guard !isSelected else { return }
-          InteractionFeedback.shared.send(.selection)
-          selection = tab
-        } label: {
-          glyph(for: tab, isSelected: isSelected)
-            .frame(
-              width: Self.itemWidth - MemoraSpacing.sm,
-              height: MemoraSpacing.touchTarget - MemoraSpacing.sm
-            )
-            .background(isSelected ? MemoraPalette.selection : Color.clear, in: Capsule())
-            .contentTransition(.opacity)
-            .animation(reduceMotion ? nil : MemoraMotion.control, value: isSelected)
-            .accessibilityHidden(true)
-            .frame(width: Self.itemWidth, height: MemoraSpacing.touchTarget)
-            .contentShape(Rectangle())
+        Button { select(tab) } label: {
+          Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.height)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tab.title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(tab == selection ? .isSelected : [])
         .accessibilityIdentifier("root.tab.\(tab.rawValue)")
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .padding(.top, MemoraSpacing.xs)
-  }
-
-  private func glyph(for tab: RootTab, isSelected: Bool) -> some View {
-    let size = CGSize(width: 24, height: 24)
-    return Image(lucide: tab.symbol.lucideName, size: size, style: isSelected ? .filled : .stroked)
-      .foregroundStyle(isSelected ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
-      .overlay(alignment: .top) {
-        if tab == .home, isSelected {
-          // Keep the separator legible inside the selected calendar silhouette.
-          Capsule()
-            .fill(MemoraPalette.selection)
-            .frame(width: 14, height: 1.5)
-            .padding(.top, 8)
+        .accessibilityActions {
+          if !quickActions(tab).isEmpty {
+            Button("クイックアクションを開く") {
+              interaction.openMenu(for: tab, reduceMotion: reduceMotion)
+            }
+          }
         }
       }
+    }
+    .frame(maxWidth: Self.preferredPitch * CGFloat(RootTab.allCases.count))
+    .overlay {
+      RootTabTouchSurface(
+        frame: frame,
+        onBegin: { point, frame, timestamp in
+          interaction.begin(at: point, in: frame, timestamp: timestamp, reduceMotion: reduceMotion) { !quickActions($0).isEmpty }
+        },
+        onMove: interaction.move,
+        onEnd: { point in
+          switch interaction.end(at: point) {
+          case .tab(let tab): select(tab)
+          case .action(let action): onQuickAction(action)
+          case nil: break
+          }
+        },
+        onCancel: interaction.cancel
+      )
+      .allowsHitTesting(!voiceOver)
+      .accessibilityHidden(true)
+    }
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    .anchorPreference(key: RootTabBarAnchor.self, value: .bounds) { $0 }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.xs)
+    .frame(maxWidth: .infinity)
+    .allowsHitTesting(isInteractive)
+    .accessibilityHidden(!isInteractive)
+    .onDisappear(perform: interaction.cancel)
+    .onChange(of: isInteractive) { _, enabled in if !enabled { interaction.cancel() } }
+    .onChange(of: selection) { _, _ in interaction.cancel() }
+    .onChange(of: scenePhase) { _, phase in if phase != .active { interaction.cancel() } }
+    .onChange(of: reduceMotion) { _, _ in interaction.cancel() }
+  }
+
+  private func select(_ tab: RootTab) {
+    guard isInteractive, tab != selection else { return }
+    InteractionFeedback.shared.send(.selection)
+    selection = tab
+  }
+}
+
+struct RootTabBarAnchor: PreferenceKey {
+  static var defaultValue: Anchor<CGRect>? { nil }
+
+  static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+    value = nextValue() ?? value
   }
 }

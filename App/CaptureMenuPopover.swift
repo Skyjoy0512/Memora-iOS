@@ -26,7 +26,7 @@ struct CaptureMenuPopover: View {
         action(item)
       }
       if includesProjectCreation {
-        Button("プロジェクトを作成", icon: .folder) { model.isFileCreationPresented = true }
+        Button("プロジェクトを作成", icon: .folder, action: model.presentProjectCreation)
           .disabled(model.isRestoring)
       }
     }
