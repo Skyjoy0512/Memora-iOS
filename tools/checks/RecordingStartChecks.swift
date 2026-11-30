@@ -31,6 +31,7 @@ enum RecordingStartChecks {
         MediaFiles.deleted = []
         await model.startCapture(spaceID: project.id, context: context)
         precondition(!model.isRecording && !model.isCapturePresented && model.recordingDraft == nil)
+        precondition(model.recordingSilenceWatch == nil)
         precondition(!model.isPreparingCapture && model.savedDrafts == (phase == 3 ? 1 : 0))
         precondition(model.recorder.starts == (phase == 3 ? 1 : 0))
         precondition(model.recorder.stops == (phase == 3 ? 1 : 0))
@@ -40,6 +41,7 @@ enum RecordingStartChecks {
     let normal = MemoraModel()
     await normal.startCapture(spaceID: normal.spaces[0].id)
     precondition(normal.isRecording && normal.isCapturePresented && normal.savedDrafts == 1)
+    precondition(normal.recordingSilenceWatch != nil)
     precondition(normal.recordingSpaceID == normal.spaces[0].id && !normal.isPreparingCapture)
     precondition(normal.recordingDraft?.audioManifest?.isValid(for: normal.recordingDraft!.id,
       activeFileName: normal.recordingDraft!.fileName) == true)
@@ -124,6 +126,11 @@ struct RecordingStartTranscriberFixture {
   func consume(_ buffer: AVAudioPCMBuffer) {}
 }
 
+// This checks capture admission. Voice activity analysis belongs to the microphone service.
+actor VoiceActivitySilenceWatch {
+  nonisolated func submit(_ buffer: AVAudioPCMBuffer) {}
+}
+
 @MainActor
 final class MemoraModel {
   var currentTeamID: String?
@@ -151,6 +158,7 @@ final class MemoraModel {
   var recordingMarkers: [String] = []
   var isRecordingPaused = false
   var recordingDraft: RecordingDraft?
+  var recordingSilenceWatch: VoiceActivitySilenceWatch?
   var recorder = RecordingStartRecorderFixture()
   var levelMeter = RecordingStartMeterFixture()
   var realtimeTranscriber = RecordingStartTranscriberFixture()
