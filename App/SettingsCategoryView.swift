@@ -10,6 +10,9 @@ struct SettingsCategoryView: View {
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
+  #if DEBUG
+  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.production
+  #endif
   @State private var isLocationPermissionAlertPresented = false
   @State private var isCalendarPermissionAlertPresented = false
   @State private var appLockError: String?
@@ -504,6 +507,24 @@ struct SettingsCategoryView: View {
             SettingsLabel("音声処理の計測", icon: .stopwatchFill)
           }
         }
+        #if DEBUG
+        Section("ナビゲーション") {
+          Picker("描画エンジン", selection: $navigationEngine) {
+            ForEach(NavigationEngine.allCases) { engine in
+              Text(engine.title).tag(engine)
+            }
+          }
+          .pickerStyle(.inline)
+          Text(navigationEngine.detail)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          LabeledContent("Upstream", value: "51fb191")
+          LabeledContent("Build", value: "Debug")
+          Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+        #endif
         Section("表示と動作") {
           #if DEBUG
           Button("画面確認用のサンプルを追加", icon: .rectangleStackFill) {

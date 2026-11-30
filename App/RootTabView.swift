@@ -8,6 +8,13 @@ struct RootTabView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.colorSchemeContrast) private var contrast
+  #if DEBUG
+  @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.production
+  @State private var referenceMenu = TabsMenu()
+  @State private var referenceBarFrame = CGRect.zero
+  #endif
   @State private var rootTabInteraction = RootTabInteraction()
   @State private var isComposing = false
   @State private var recordAIEdit: RecordAIEdit.Destination?
@@ -137,6 +144,12 @@ struct RootTabView: View {
     .onAppear {
       model.updateRecordingResources(isForeground: scenePhase == .active)
       model.prepareWeeklyReviewIfNeeded()
+      #if DEBUG
+      print("""
+      Memora navigation: \(navigationEngine.rawValue) — \(navigationEngine.detail); \
+      upstream 51fb191; build Debug; engine key \(NavigationEngine.defaultsKey)
+      """)
+      #endif
     }
     .task { await model.refreshShareInbox() }
     .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
@@ -302,6 +315,36 @@ struct RootTabView: View {
     Task { await model.startCapture(event: event, spaceID: spaceID, context: context) }
   }
 
+  private var usesReferenceNavigation: Bool {
+    #if DEBUG
+    navigationEngine == .reference
+    #else
+    false
+    #endif
+  }
+
+  private var referenceEngineKey: String {
+    #if DEBUG
+    navigationEngine.rawValue
+    #else
+    "production"
+    #endif
+  }
+
+  #if DEBUG
+  private var referenceStyle: TabsBar.Style {
+    ReferenceTabsStyle.style(for: colorScheme, increasedContrast: contrast == .increased)
+  }
+
+  private var referenceMenuRows: [AnyView?] {
+    ReferenceTabsMenuRows.rows(
+      menu: referenceMenu,
+      quickActions: availableRootTabQuickActions,
+      onAction: routeRootTabQuickAction
+    )
+  }
+  #endif
+
   private var tabSurface: some View {
     @Bindable var model = model
     return TabView(selection: $model.selectedTab) {
@@ -316,7 +359,7 @@ struct RootTabView: View {
     }
     .overlay(alignment: .bottom) { bottomFooter }
     .overlayPreferenceValue(RootTabBarAnchor.self) { anchor in
-      if let anchor {
+      if !usesReferenceNavigation, let anchor {
         RootTabGlassOverlay(
           anchor: anchor,
           selection: model.selectedTab,
@@ -325,6 +368,24 @@ struct RootTabView: View {
           onQuickAction: routeRootTabQuickAction
         )
       }
+    }
+    .overlay {
+      #if DEBUG
+      if usesReferenceNavigation {
+        ReferenceTabsMenuOverlay(
+          menu: referenceMenu,
+          style: referenceStyle,
+          rows: referenceMenuRows,
+          barFrame: referenceBarFrame
+        )
+      }
+      #endif
+    }
+    .onChange(of: referenceEngineKey) { _, _ in
+      #if DEBUG
+      referenceMenu.show(nil)
+      rootTabInteraction.cancel()
+      #endif
     }
     .accessibilityHidden(model.isCaptureSourcePresented)
     .background(Color(uiColor: .systemBackground))
@@ -344,13 +405,27 @@ struct RootTabView: View {
     return VStack(spacing: 0) {
       bottomControls
       if showsPrimaryTabs {
-        RootTabBar(
-          selection: $model.selectedTab,
-          interaction: rootTabInteraction,
-          isInteractive: canInteractWithRootTabs,
-          quickActions: availableRootTabQuickActions,
-          onQuickAction: routeRootTabQuickAction
-        )
+        if usesReferenceNavigation {
+          #if DEBUG
+          ReferenceTabBar(
+            selection: $model.selectedTab,
+            isInteractive: canInteractWithRootTabs,
+            quickActions: availableRootTabQuickActions,
+            style: referenceStyle,
+            menu: referenceMenu,
+            onQuickAction: routeRootTabQuickAction,
+            onFrame: { referenceBarFrame = $0 }
+          )
+          #endif
+        } else {
+          RootTabBar(
+            selection: $model.selectedTab,
+            interaction: rootTabInteraction,
+            isInteractive: canInteractWithRootTabs,
+            quickActions: availableRootTabQuickActions,
+            onQuickAction: routeRootTabQuickAction
+          )
+        }
       }
     }
     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in

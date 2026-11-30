@@ -44,6 +44,24 @@ iOS 27.2のiPhone 18 Pro Maxシミュレーターでタップ、ドラッグ、�
   Deep Researchは使用条件を満たす場合に実在するツールを下書きに追加し、利用者が送信する。
   メニューのキャンセルで元のタブを維持する。
 
+## Memora Reference Mode（Debug専用）
+
+`App/Reference/` に上流 `51fb191` の `TabsBar` / `TabsMenuPanel` を置き、実際の
+Library / Journal / Ask AI と共有コンポーザーの上で動かせるようにした。
+Debugビルドの Settings › 診断とプレビュー › ナビゲーション › 描画エンジン で
+`Production (公開API)` と `Upstream Reference` を切り替える。選択は
+`memora.development.navigationEngine` に保存され、起動ログにもエンジン、
+上流コミット、Buildを出す。Reference選択中は `RootTabGlassOverlay` を描画しない。
+
+方式はMethod A（バーだけを差し替え、`TabView` とNavigationStackは既存のまま）。
+`Tabs.Root` のコンテンツホスティングは非選択タブをウィンドウから外すため、
+録音・文字起こし・要約・AI生成のライフサイクルを変えずに済むMethod Aを採用した。
+上流からの変更点は `App/Reference/README.md` に記録している。
+
+比較動画とメニューのスクリーンショットは
+[`docs/development/liquid-glass/`](development/liquid-glass/README.md) に置いた。
+左がReference、右がProduction。
+
 ## 検証の引き継ぎ
 
 1. `bitrig preview -platform iOS` でビルドとプレビューを更新。

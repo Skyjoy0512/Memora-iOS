@@ -1,0 +1,77 @@
+# Liquid Glass ナビゲーション A/B/C
+
+## 3つのビルド
+
+| 記号 | ビルド | 内容 |
+| --- | --- | --- |
+| A | Upstream Reference | `tools/reference/liquid-glass-tabs` の独立アプリ。上流2ファイルを無変更で使う。 |
+| B | Memora Reference Mode | 同じMemoraの Library / Journal / Ask AI、同じ入力欄、同じクイックアクションを使い、バーだけを上流の `TabsBar` に差し替えたDebugビルド。 |
+| C | Memora Production Mode | 公開SwiftUI APIの `RootTabGlassOverlay` を使う通常ビルド。 |
+
+BとCは同じシミュレーター、同じ375pt画面、同じテストデータ、同じ操作順で録画した。
+左がB、右がC。
+
+## 切り替え
+
+Debugビルドの Settings › 診断とプレビュー › ナビゲーション › 描画エンジン で選ぶ。
+設定は `memora.development.navigationEngine` に保存され、`reference` または `production` を取る。
+Referenceに切り替えたときは、アプリを再起動すると両エンジンの状態が混ざらない。
+
+コマンドで切り替える場合:
+
+```bash
+xcrun simctl spawn <udid> defaults write app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4 \
+  memora.development.navigationEngine reference
+```
+
+起動ログ:
+
+```text
+Memora navigation: reference — sunniekapar/tabs 51fb191 の UISegmentedControl; upstream 51fb191; build Debug
+```
+
+Referenceを選んだときは `RootTabGlassOverlay` を描画しない。Productionを選んだときは
+`TabsBar` を描画しない。
+
+## 成果物
+
+- [ライトモード比較](compare-light.mp4) — タップ、低速ドラッグ、高速ドラッグ、短いホールド、
+  長押しメニュー、キャンセル
+- [ダークモード比較](compare-dark.mp4) — タップ、ドラッグ、長押しメニュー
+- [ドラッグ中の比較](compare-light-drag.png)
+- [ダークモードの比較](compare-dark-tabs.png)
+- [Referenceのメニュー](reference-menu.png)
+- [Productionのメニュー](production-menu.png)
+
+録画のデータは `recording-power` のテスト記録だけを使っている。会議本文、個人名、
+連絡先、APIキー、認証情報は含まない。
+
+## 評価
+
+| 項目 | Reference (B) | Production (C) | 判定 |
+| --- | --- | --- | --- |
+| レンズ形状 | 上流のUISegmentedControl | 66×40ptのガラスカプセル | 同等 |
+| レンズ移動 | システムのpresentation layer | SwiftUIスプリング | 部分再現 |
+| 伸縮 | システムのtransform | 指と対象タブの距離から算出 | 部分再現 |
+| 屈折 | システムレンズ | 公開 `glassEffect` | 部分再現 |
+| 指への追従 | 上流の `UITouch` 制御 | `RootTabTouchSurface` | 同等 |
+| アイコンのクリッピング | レンズ境界で連続 | 全タブを共通マスク | 同等 |
+| 長押しメニュー | 上流パネル | 独自パネル | 同等（配置と行の余白は僅かに異なる） |
+| 連続メニュー選択 | 上流のタッチパス | 独自の行判定＋44pt上端 | 部分再現 |
+| メニューの抗力 | 上流の12pt式 | 同じ式 | 同等 |
+| レイアウト安定性 | フッター高さ不変 | フッター高さ不変 | 同等 |
+| ライト／ダーク | 確認済み | 確認済み | 同等 |
+
+Productionのスプリング値は上流の非公開値を取得できないため、0.3秒の既存スプリングを
+維持している。Referenceの完全一致を装っていない。
+
+## テスト
+
+- Reference Mode: `root-tab-navigation.e2e.ts` 10/10、`design-accessibility.e2e.ts` 3/3、
+  `recording-power.e2e.ts` 1/1
+- Production Mode: `root-tab-navigation.e2e.ts` 10/10、`design-accessibility.e2e.ts` 3/3
+- デザイン・モーション・録音開始チェック: 成功
+
+連続保持のままメニュー項目を選ぶ操作は、上流Referenceアプリで手動確認済み。
+統合版では同じ `TabsControl` のタッチパスを使うが、現在のE2Eドライバーは
+保持したままの行選択を自動化できないため、手動検証項目として残す。

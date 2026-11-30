@@ -98,12 +98,68 @@ Debugのシミュレーターでのみ起動する。`Project.json` の `sources
 `design-accessibility.e2e.ts` で測定した。親コンテナの幅に対する可変幅を使い、
 一律の縮小は行わない。
 
+## Memora Reference Mode（2026-12-01）
+
+上流の描画・タッチエンジンを実際のMemora画面で動かす開発専用モードを追加した。
+
+### 統合方式
+
+Method Aを採用した。`RootTabView` の `TabView`、NavigationStack、共有コンポーザー、
+フッター計測、既存サービスをそのまま残し、バーだけを `ReferenceTabBar` に差し替える。
+上流の `TabsBar` が `UISegmentedControl`、システムレンズ、伸縮、クリッピング、
+150ms/500msのタッチ制御を持つ。メニューは `TabsMenuPanel` をそのまま使い、
+`RootTabView` の全画面オーバーレイに置く。
+
+Method B（`Tabs.Root`）は採用しなかった。非選択タブがウィンドウから外れるため、
+録音・文字起こし・要約・AI生成と共有コンポーザーのライフサイクルを再設計する必要があり、
+既存機能への変更が大きくなる。Method Aは上流のバー描画とタッチをそのまま保ちながら、
+画面ホスティングを既存の `TabView` に任せられる。
+
+### 上流からの変更
+
+`App/Reference/README.md` に全文とSHA-256を記録した。変更は次のみ。
+
+- `#if DEBUG` でReleaseから除外
+- `TabsMenuPanel` を internal にし、`bottomInset` を追加
+- メニュー行の直接タップを許可（連続ドラッグは上流の `TabsControl` が所有）
+- 閉じたメニュー行をアクセシビリティツリーに載せない
+- セグメントに `root.tab.*` 識別子を付け、選択トレイトを確定値に合わせる
+- `.valueChanged` の確定をリリースまで遅らせ、メニューを開いただけではタブを変えない
+
+レンズの描画式、スプリング、連続タッチの経路は置き換えていない。
+
+### 切り替え
+
+Settings › 診断とプレビュー › ナビゲーション › 描画エンジン（Debugのみ）。
+`memora.development.navigationEngine` の `reference` / `production`。
+起動ログにエンジン、上流コミット、Buildを出す。Reference選択時に
+`RootTabGlassOverlay` は描画せず、Production選択時に `TabsBar` を描画しない。
+
+### 検証
+
+- Reference Mode: `root-tab-navigation.e2e.ts` 10/10、`design-accessibility.e2e.ts` 3/3、
+  `recording-power.e2e.ts` 1/1
+- Production Mode: `root-tab-navigation.e2e.ts` 10/10、`design-accessibility.e2e.ts` 3/3
+- Debug/Releaseビルド成功。Releaseに `TabsControl`、`TabsBarView`、`TabsMenuPanel`、
+  `ReferenceTabBar`、`NavigationEngine` の文字列・シンボルなし
+- 生成済みInfo.plistの `CADisableMinimumFrameDurationOnPhone = true`
+
+### A/B/C成果物
+
+`docs/development/liquid-glass/` に、同じMemora画面・同じテストデータで録画した
+Reference ModeとProduction Modeの並列動画、メニューのスクリーンショットを置いた。
+左がReference、右がProduction。データは録音テストの記録だけで、個人情報を含まない。
+
 ## 未完了・未検証
 
 - 実機のProMotion、触覚、消費電力、VoiceOverの実読み上げ。
 - 実プロバイダーでのDeep Research。
-- 連続保持ドラッグの自動化。前回の800ms保持→項目確定は手動検証で、今回の
-  ドライバーは保持したまま行を選ぶ操作を自動化できない。
+- 連続保持ドラッグの自動化。前回の800ms保持→項目確定は独立Referenceアプリで
+  手動検証済み。統合版は同じ `TabsControl` のタッチ経路を使うが、今回のドライバーは
+  保持したまま行を選ぶ操作を自動化できないため、統合版では未再検証。
+- Memora Reference Modeの実機Debugビルド。`targetEnvironment(simulator)` の制限は
+  統合版にはなく、Debugなら実機向けにコンパイルできる構成だが、署名済み実機では
+  未実行。
 - 長い本文がタブ行の背後を流れる場合の実機可読性。
 
 ## 実行済みテスト
@@ -111,11 +167,13 @@ Debugのシミュレーターでのみ起動する。`Project.json` の `sources
 - `python3 tools/checks/check-motion-policy.py`: 成功
 - `python3 tools/checks/test_design_tokens.py`: 成功
 - `python3 tools/checks/run-recording-start-checks.py`: 成功（24境界）
-- `tests/root-tab-navigation.e2e.ts`: 10件成功（タップ、低速／高速ドラッグ、短いホールド、
-  長押しメニュー、キャンセル、履歴、検索、キーボード、長文スクロール、ディープリンク、
-  連続タップ、プロジェクト状態）
-- `tests/design-accessibility.e2e.ts`: 3件成功（入力欄の44pt操作領域、タブ行との非重複、
-  メンション、検索）
+- `tests/root-tab-navigation.e2e.ts`: Production 10/10、Reference 10/10
+  （タップ、低速／高速ドラッグ、短いホールド、長押しメニュー、キャンセル、履歴、
+  検索、キーボード、長文スクロール、ディープリンク、連続タップ、プロジェクト状態）
+- `tests/design-accessibility.e2e.ts`: Production 3/3、Reference 3/3
+  （入力欄の44pt操作領域、タブ行との非重複、メンション、検索）
+- `tests/recording-power.e2e.ts`: Reference 1/1（録音中の3タブ移動、SQLite下書き）
 - Debug／Releaseビルド: 成功。Release実行ファイルに `TabsControl`、`TabsBarView`、
-  `_UILiquidLensView`、`ReferenceApp` の文字列・シンボルは含まれない。
+  `TabsMenuPanel`、`ReferenceTabBar`、`NavigationEngine`、`_UILiquidLensView` の
+  文字列・シンボルは含まれない。
 - 生成済みInfo.plistの `CADisableMinimumFrameDurationOnPhone`: `true` を確認。
