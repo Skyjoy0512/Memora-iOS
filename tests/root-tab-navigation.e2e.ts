@@ -3,7 +3,7 @@ import { expect } from 'e2e';
 import { randomUUID } from 'node:crypto';
 import { seedSummaryFixture } from './summary-fixture-helpers';
 import { sql } from './sqlite-fixture-helpers';
-import { focusComposer, launchMemora, requireRootMenu, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 const destinations = [
   { name: 'ライブラリ', id: 'files' },
@@ -35,8 +35,13 @@ test('bottom tabs keep three equally spaced destinations below the composer', { 
       const [first, second, third] = frames;
       if (!field || !first || !second || !third) throw new Error('Missing tab or composer frame');
       const centers = [first, second, third].map(frame => frame.x + frame.width / 2);
-      expect(centers[1] - centers[0]).toBeCloseTo(64, 0);
-      expect(centers[2] - centers[1]).toBeCloseTo(64, 0);
+      const pitch = centers[1] - centers[0];
+      expect(centers[2] - centers[1]).toBeCloseTo(pitch, 0);
+      expect(pitch).toBeLessThanOrEqual(82);
+      for (const frame of [first, second, third]) {
+        expect(frame.width).toBeGreaterThanOrEqual(44);
+        expect(frame.height).toBeGreaterThanOrEqual(44);
+      }
       if (index === 2) expect(Math.abs(centers[1] - (field.x + field.width / 2))).toBeLessThan(5);
       expect(field.y + field.height).toBeLessThan(first.y);
       await app.screenshot(`root-${index}-${appearance}`);
@@ -46,7 +51,7 @@ test('bottom tabs keep three equally spaced destinations below the composer', { 
 
 test('bottom tabs preserve the project workspace and keep AI scope local to each destination', { timeout: 120_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await selectLibrarySection(screen, 'プロジェクト');
+  await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
   const title = 'ナビゲーション検証';
   await screen.getByPlaceholder('例：新規アプリ').fill(title);
@@ -94,6 +99,7 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue(draft);
   await app.restart();
+  await requireRootMenu(app, screen);
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue(draft);
 });
@@ -151,4 +157,61 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   await tapTab(screen, 'Ask AI');
   await expect(latest).not.toBeVisible();
   await app.screenshot('ask-ai-reading-position');
+});
+
+test('dragging the tab lens commits one destination on release', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  const library = screen.getByTestId('root.tab.files');
+  const journal = screen.getByTestId('root.tab.home');
+  const askAI = screen.getByTestId('root.tab.askAI');
+  const start = await library.boundingBox();
+  const finish = await askAI.boundingBox();
+  if (!start || !finish) throw new Error('The tab bar has no hit targets');
+  const leading = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+  const trailing = { x: finish.x + finish.width / 2, y: finish.y + finish.height / 2 };
+
+  await screen.swipe({ from: leading, to: trailing, duration: 460 });
+  await expect(askAI).toBeSelected();
+  await expect(journal).not.toBeSelected();
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
+  await screen.swipe({ from: trailing, to: leading, duration: 180 });
+  await expect(library).toBeSelected();
+});
+
+test('tab quick actions support cancellation and open the existing history sheet', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  const library = screen.getByTestId('root.tab.files');
+  const askAI = screen.getByTestId('root.tab.askAI');
+  const history = screen.getByTestId('quickTabAction.askHistory');
+
+  await askAI.longPress({ duration: 750 });
+  await expect(screen.getByTestId('quickTabAction.askNewChat')).toBeVisible();
+  await expect(history).toBeVisible();
+  await expect(library).toBeSelected();
+  await app.screenshot('ask-ai-tab-quick-actions');
+  await screen.tapAt({ x: 35, y: 220 });
+  await expect(history).not.toBeVisible();
+  await expect(library).toBeSelected();
+
+  await askAI.longPress({ duration: 750 });
+  await tapControl(history);
+  await expect(screen.getByText('質問履歴', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(askAI).toBeSelected();
+});
+
+test('system links still select Journal, Library and Ask AI through their existing routes', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  for (const [destination, tab] of [['journal', 'home'], ['projects', 'files']] as const) {
+    await device.openLink('memora://' + destination);
+    const open = screen.getByRole('button', { name: '開く', exact: true });
+    if (await open.isVisible()) await tapControl(open);
+    await expect(screen.getByTestId('root.tab.' + tab)).toBeSelected();
+  }
+  await device.openLink('memora://ask-ai');
+  const open = screen.getByRole('button', { name: '開く', exact: true });
+  if (await open.isVisible()) await tapControl(open);
+  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeFocused();
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
 });

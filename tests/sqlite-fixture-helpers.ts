@@ -17,9 +17,13 @@ export function isolatedDatabase(marker: string, bundleID: string, key: FixtureD
   if (!['memoraLifeLogEntries', 'memoraProjectSources.v2'].includes(key)) throw new Error('Invalid fixture document');
   const listing = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
   const matches: string[] = [];
+  const target = process.env.MEMORA_E2E_SIMULATOR;
   for (const devices of Object.values(listing.devices) as any[][]) {
     for (const simulator of devices) {
-      if (!['iPhone 18 Pro Max', 'iPhone 18 Pro'].includes(simulator.name) || simulator.state !== 'Booted') continue;
+      const matchesTarget = target
+        ? target === simulator.udid || target === simulator.name
+        : ['iPhone 18 Pro Max', 'iPhone 18 Pro'].includes(simulator.name);
+      if (!matchesTarget || simulator.state !== 'Booted') continue;
       try {
         const container = realpathSync(execFileSync('xcrun', ['simctl', 'get_app_container', simulator.udid, bundleID, 'data'],
           { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());

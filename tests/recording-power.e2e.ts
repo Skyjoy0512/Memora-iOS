@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl } from './ui-helpers';
+import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
 
 test('power mode changes and pause preserve the AAC recording and SQLite draft', { timeout: 240_000 }, async ({ app, device, screen }) => {
@@ -69,6 +69,11 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await tapControl(screen.getByRole('button', { name: '再開', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音画面を閉じる', exact: true }));
+  await tapTab(screen, 'ジャーナル');
+  expect(draft().fileName).toBe(firstDraft.fileName);
+  await tapTab(screen, 'Ask AI');
+  expect(draft().fileName).toBe(firstDraft.fileName);
+  await tapTab(screen, 'ライブラリ');
   expect(draft().fileName).toBe(firstDraft.fileName);
   await tapControl(screen.getByRole('button', { name: /録音を続けています/ }).first());
   await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
