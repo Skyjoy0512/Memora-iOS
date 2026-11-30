@@ -88,6 +88,7 @@ struct TabsBar: UIViewRepresentable {
     }
 
     func updateUIView(_ bar: UIView, context: Context) {
+        NavigationDiagnostics.shared.updateUIViewCount += 1
         let control = context.coordinator
         control.bar = self
         control.raise(menu.shown)
@@ -160,6 +161,7 @@ final class TabsControl: UISegmentedControl {
     private var icons: (outline: [UIImageView], lifted: [UIImageView], resting: [UIImageView]) = ([], [], [])
 
     private func show() {
+        NavigationDiagnostics.shared.showCount += 1
         pill.backgroundColor = style.pillColor
         let items = style.labels ? bar.items.map { $0.labelled(style.tint, selected: style.selectedTint, in: traitCollection) } : bar.items
         func row(_ row: UIView, _ image: (TabsBar.Item) -> UIImage, tint: UIColor) -> [UIImageView] {
@@ -219,6 +221,7 @@ final class TabsControl: UISegmentedControl {
         super.layoutSubviews()
         for view in subviews where view is UIImageView { view.alpha = 0 }
         if lens == nil { lens = descendant(named: "_UILiquidLensView") }
+        NavigationDiagnostics.shared.lens(detected: lens != nil, frame: lens?.frame)
         if let lens, let group = lens.superview {
             let views = group.subviews
             if views.firstIndex(of: outlines) ?? -1 < views.firstIndex(of: lens) ?? 0 {
@@ -253,7 +256,10 @@ final class TabsControl: UISegmentedControl {
                 CATransaction.flush()
             } else {
                 stillFrames += 1
-                if stillFrames > 10 { link.isEnabled = false }
+                if stillFrames > 10 {
+                    link.isEnabled = false
+                    NavigationDiagnostics.shared.updateLinkActive = false
+                }
             }
         }
         link.requiresContinuousUpdates = true
@@ -264,6 +270,7 @@ final class TabsControl: UISegmentedControl {
     private func follow() {
         stillFrames = 0
         link.isEnabled = true
+        NavigationDiagnostics.shared.updateLinkActive = true
     }
 
     @discardableResult

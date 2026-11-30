@@ -22,6 +22,17 @@ struct ReferenceTabBar: View {
       .onChange(of: isInteractive) { _, enabled in
         if !enabled { menu.show(nil) }
       }
+      .onAppear { NavigationDiagnostics.shared.engine = .reference }
+      .task {
+        try? await Task.sleep(for: .milliseconds(700))
+        let diagnostics = NavigationDiagnostics.shared
+        print("""
+        Memora reference diagnostics: lens=\(diagnostics.nativeLensDetected) \
+        fallback=\(diagnostics.fallbackActive) updateLink=\(diagnostics.updateLinkActive) \
+        icons=\(diagnostics.iconRenderCount) show=\(diagnostics.showCount) \
+        updates=\(diagnostics.updateUIViewCount)
+        """)
+      }
   }
 
   private var indexBinding: Binding<Int> {

@@ -16,7 +16,7 @@ SHA-256 of the pristine files:
 | File | Upstream SHA-256 | Working-copy SHA-256 |
 | --- | --- | --- |
 | `Tabs.swift` | `86a11fc4a6622ca9f9a96ad49377805ca05aad3a56ef5610738352b22a1d58a6` | `6be94443dc58c1df75fee94a539d0d3fab524ae75a240971ee1fd4fa5b1766d5` |
-| `TabsBar.swift` | `cbb1811dc6e4c419ed9c27d48b31c6de735fb9cdbe3f62972bc7f84e3bcc9211` | `6779cc7276268d63eea304d0fd6f4965622a05b13d95a88b02990fa9e5878338` |
+| `TabsBar.swift` | `cbb1811dc6e4c419ed9c27d48b31c6de735fb9cdbe3f62972bc7f84e3bcc9211` | `8738b259fc1d2e71293564ea3ca59c7a9315a349f35fc442297399d63835cad7` |
 
 The working copies in this directory differ only in the following places.
 
@@ -45,6 +45,10 @@ The working copies in this directory differ only in the following places.
   A normal tap commits on release; a menu that was only opened leaves the tab
   unchanged, matching Memora's cancel rule. VoiceOver activation still commits.
 
+- `TabsControl` records whether the native lens was found, whether the update
+  link is running, and how often `show()`/`updateUIView` ran. These counters
+  exist only in Debug.
+
 No lens drawing formula, spring, hit-test geometry below the menu, or
 continuous-touch path was replaced.
 
@@ -56,7 +60,10 @@ continuous-touch path was replaced.
 - `ReferenceTabsMenu.swift`: upstream panel host and quick-action rows.
 - `ReferenceTabsStyle.swift`: upstream defaults with Memora's monochrome colors.
 - `ReferenceTabsIcon.swift`: Lucide template images for the segmented control.
-- `NavigationEngine.swift`: Debug-only engine choice and its defaults key.
+- `NavigationEngine.swift`: Debug-only engine choice, its defaults key, and the
+  one-time migration from older Debug builds that stored production.
+- `NavigationDiagnostics.swift`: Debug-only Native Lens/fallback, UIUpdateLink,
+  show/update and icon-render counters.
 
 The production bar remains in `RootTabGlassOverlay.swift` and is not used while
 the Reference engine is selected.
