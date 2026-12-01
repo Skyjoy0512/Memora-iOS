@@ -149,6 +149,9 @@ Settings › 診断とプレビュー › ナビゲーション › 描画エン
 `docs/development/liquid-glass/` に、同じMemora画面・同じテストデータで録画した
 Reference ModeとProduction Modeの並列動画、メニューのスクリーンショットを置いた。
 左がReference、右がProduction。データは録音テストの記録だけで、個人情報を含まない。
+A（独立Reference）とB（Memora Reference）のバーだけを並べた
+`compare-upstream-reference-light.mp4` も置いた。AはSF Symbolsとサンプルリスト、
+BはLucideとMemora画面なので、画面全体ではなくバー描画の一致を確認する映像。
 
 ## Reference Modeの既定化と診断（2026-12-01）
 

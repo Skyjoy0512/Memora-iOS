@@ -39,6 +39,16 @@ Memora navigation: reference — sunniekapar/tabs 51fb191 の UISegmentedControl
 Referenceを選んだときは `RootTabGlassOverlay` を描画しない。Productionを選んだときは
 `TabsBar` を描画しない。
 
+## A: Upstream と B: Memora Reference のバー比較
+
+同じ375ptシミュレーターで、独立Referenceアプリ（A）とMemora Reference（B）の
+同じ操作を録画し、下端240ptだけを並べた。左がA、右がB。
+AはサンプルリストとSF Symbols、BはMemoraの画面とLucideなので、画面全体ではなく
+バーのレンズ描画・移動・システムレンズの一致を比較するための映像。
+
+- [A/Bバー比較動画](compare-upstream-reference-light.mp4)
+- [A/Bバー比較フレーム](compare-upstream-reference-frame.png)
+
 ## 成果物
 
 - [ライトモード比較](compare-light.mp4) — タップ、低速ドラッグ、高速ドラッグ、短いホールド、
