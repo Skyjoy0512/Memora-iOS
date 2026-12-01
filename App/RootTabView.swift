@@ -14,6 +14,7 @@ struct RootTabView: View {
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   @State private var referenceMenu = TabsMenu()
   @State private var referenceBarFrame = CGRect.zero
+  @State private var isReferenceMenuReady = false
   #endif
   @State private var rootTabInteraction = RootTabInteraction()
   @State private var isComposing = false
@@ -371,7 +372,7 @@ struct RootTabView: View {
     }
     .overlay {
       #if DEBUG
-      if usesReferenceNavigation {
+      if usesReferenceNavigation, isReferenceMenuReady || referenceMenu.shown != nil {
         ReferenceTabsMenuOverlay(
           menu: referenceMenu,
           style: referenceStyle,
@@ -385,6 +386,14 @@ struct RootTabView: View {
       #if DEBUG
       referenceMenu.show(nil)
       rootTabInteraction.cancel()
+      isReferenceMenuReady = false
+      #endif
+    }
+    .task(id: referenceEngineKey) {
+      #if DEBUG
+      guard usesReferenceNavigation else { return }
+      try? await Task.sleep(for: .milliseconds(900))
+      isReferenceMenuReady = true
       #endif
     }
     .accessibilityHidden(model.isCaptureSourcePresented)

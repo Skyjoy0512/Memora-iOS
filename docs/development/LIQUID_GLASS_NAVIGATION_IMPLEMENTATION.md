@@ -212,6 +212,27 @@ Referenceバーは既存のSwiftUIフッター内にあるが、レンズの持�
 URL項目へ移動して確定する操作を手動確認済み。統合版では同じ `TabsControl` を
 使うが、このセッションでは未再検証として扱う。
 
+## 起動ロゴ停止の修正（2026-12-01）
+
+Debug/Referenceの起動でMemoraのロゴのまま止まる再現を得た。1秒・2秒・4秒・6秒の
+スクリーンショットが同じで、プロセスのmain threadをsampleすると
+`TabsBar.updateUIView` → `NavigationDiagnostics.updateUIViewCount` →
+`ObservationRegistrar.willSet` → `ObservationCenter.invalidate` →
+`GraphHost.asyncTransaction` → `_UIHostingView.layoutSubviews` の再入ループだった。
+`NavigationDiagnostics` を `@Observable` にし、`UIViewRepresentable.updateUIView` の中で
+カウンターを更新したため、SwiftUIの更新中にグラフを無効化していた。
+
+修正:
+
+- `NavigationDiagnostics` をObservableではない `@MainActor final class` に変更
+- Settingsは `NavigationDiagnosticsSnapshot` を `TimelineView` で1秒ごとに読む
+- `updateUIView` / `show` / icon render / lens の記録はUI更新を起こさない
+- Referenceメニューの事前構築を起動900ms後まで遅らせ、起動直後のガラスパネル生成を回避
+- 起動ロゴのフェードを妨げる再入を除去
+
+再測定では1秒時点がロゴ、3秒時点でLibraryが表示され、6秒後も停止しない。
+以前のsampleでは物理メモリが1.1GBまで増えていたが、修正後は通常の起動に戻った。
+
 ## 未完了・未検証
 
 - 実機のProMotion、触覚、消費電力、VoiceOverの実読み上げ。

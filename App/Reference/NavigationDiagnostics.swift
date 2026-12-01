@@ -1,9 +1,21 @@
 #if DEBUG
 import SwiftUI
 
-/// Development-only measurements for the upstream engine. Nothing here is
-/// compiled into Release.
-@MainActor @Observable
+struct NavigationDiagnosticsSnapshot {
+  var nativeLensDetected = false
+  var fallbackActive = true
+  var updateLinkActive = false
+  var showCount = 0
+  var updateUIViewCount = 0
+  var iconRenderCount = 0
+  var lensLayoutCount = 0
+  var lastLensFrame = CGRect.zero
+}
+
+/// Development-only measurements for the upstream engine. This is deliberately
+/// not Observable: updating counters inside UIViewRepresentable.updateUIView
+/// must not invalidate the SwiftUI graph that is currently being updated.
+@MainActor
 final class NavigationDiagnostics {
   static let shared = NavigationDiagnostics()
 
@@ -17,8 +29,8 @@ final class NavigationDiagnostics {
   var lensLayoutCount = 0
   var lastLensFrame = CGRect.zero
 
-  @ObservationIgnored private var loggedLens = false
-  @ObservationIgnored private var loggedFallback = false
+  private var loggedLens = false
+  private var loggedFallback = false
 
   func lens(detected: Bool, frame: CGRect? = nil) {
     lensLayoutCount += 1
@@ -38,6 +50,19 @@ final class NavigationDiagnostics {
       persist()
     }
     if changed { persist() }
+  }
+
+  func snapshot() -> NavigationDiagnosticsSnapshot {
+    NavigationDiagnosticsSnapshot(
+      nativeLensDetected: nativeLensDetected,
+      fallbackActive: fallbackActive,
+      updateLinkActive: updateLinkActive,
+      showCount: showCount,
+      updateUIViewCount: updateUIViewCount,
+      iconRenderCount: iconRenderCount,
+      lensLayoutCount: lensLayoutCount,
+      lastLensFrame: lastLensFrame
+    )
   }
 
   /// A small Debug-only file makes the diagnostics readable without the

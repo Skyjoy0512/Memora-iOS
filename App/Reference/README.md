@@ -63,7 +63,10 @@ continuous-touch path was replaced.
 - `NavigationEngine.swift`: Debug-only engine choice, its defaults key, and the
   one-time migration from older Debug builds that stored production.
 - `NavigationDiagnostics.swift`: Debug-only Native Lens/fallback, UIUpdateLink,
-  show/update and icon-render counters.
+  show/update and icon-render counters. It is intentionally not Observable: the
+  counters are written inside `UIViewRepresentable.updateUIView`, and making it
+  Observable caused a re-entrant SwiftUI update loop at launch. Settings samples
+  a snapshot on a timer instead.
 
 The production bar remains in `RootTabGlassOverlay.swift` and is not used while
 the Reference engine is selected.
