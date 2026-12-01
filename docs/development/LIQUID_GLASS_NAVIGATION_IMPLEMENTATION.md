@@ -233,9 +233,12 @@ URL項目へ移動して確定する操作を手動確認済み。統合版で�
 - `python3 tools/checks/run-recording-start-checks.py`: 成功（24境界）
 - `python3 tools/checks/run-navigation-engine-checks.py`: 成功（既定、旧production移行、
   明示選択の保持）
-- BitRigのビルトインプレビュー: Debug、Reference選択、システムレンズの描画を確認。
-  Active / Native Lens / Fallbackの設定行を追加した。ビルトインシミュレーターの
-  アクセシビリティ接続が制限されていたため、診断値の自動読み取りは未実施。
+- BitRigのビルトインプレビュー: Debug、Reference、Native Lens detected、
+  fallback inactive。アプリコンテナの `MemoraNavigationDiagnostics.json` で確認:
+  `nativeLensDetected: true`、`fallbackActive: false`、`iconRenderCount: 6`、
+  `showCount: 1`、`updateUIViewCount: 6`、`lastLensFrame: 66×40`。
+  診断の自動読み取りはビルトインのAX接続ではなく、Debug専用のJSONファイルで行った。
+  `updateLinkActive` は取得時点で true、アイドル後の停止は未計測。
 - `tests/root-tab-navigation.e2e.ts`: Production 10/10、Reference 10/10
   （タップ、低速／高速ドラッグ、短いホールド、長押しメニュー、キャンセル、履歴、
   検索、キーボード、長文スクロール、ディープリンク、連続タップ、プロジェクト状態）

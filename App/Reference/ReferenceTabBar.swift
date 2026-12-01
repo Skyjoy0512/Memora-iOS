@@ -26,12 +26,15 @@ struct ReferenceTabBar: View {
       .task {
         try? await Task.sleep(for: .milliseconds(700))
         let diagnostics = NavigationDiagnostics.shared
+        diagnostics.persist()
         print("""
         Memora reference diagnostics: lens=\(diagnostics.nativeLensDetected) \
         fallback=\(diagnostics.fallbackActive) updateLink=\(diagnostics.updateLinkActive) \
         icons=\(diagnostics.iconRenderCount) show=\(diagnostics.showCount) \
         updates=\(diagnostics.updateUIViewCount)
         """)
+        try? await Task.sleep(for: .seconds(4))
+        NavigationDiagnostics.shared.persist()
       }
   }
 

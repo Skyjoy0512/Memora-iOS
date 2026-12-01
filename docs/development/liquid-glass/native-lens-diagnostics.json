@@ -1,0 +1,14 @@
+{
+  "build" : "Debug",
+  "engine" : "reference",
+  "fallbackActive" : false,
+  "git" : "not embedded",
+  "iconRenderCount" : 6,
+  "lastLensFrame" : "(2.0, 2.0, 66.0, 40.0)",
+  "lensLayoutCount" : 1,
+  "nativeLensDetected" : true,
+  "showCount" : 1,
+  "updateLinkActive" : true,
+  "updateUIViewCount" : 6,
+  "upstream" : "51fb191"
+}

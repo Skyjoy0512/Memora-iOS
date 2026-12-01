@@ -52,6 +52,33 @@ Referenceを選んだときは `RootTabGlassOverlay` を描画しない。Produc
 録画のデータは `recording-power` のテスト記録だけを使っている。会議本文、個人名、
 連絡先、APIキー、認証情報は含まない。
 
+## Native Lens診断
+
+BitRigのビルトインプレビュー（Debug、Reference）で、アプリコンテナに保存された
+`MemoraNavigationDiagnostics.json` の値:
+
+```json
+{
+  "engine": "reference",
+  "build": "Debug",
+  "upstream": "51fb191",
+  "nativeLensDetected": true,
+  "fallbackActive": false,
+  "updateLinkActive": true,
+  "iconRenderCount": 6,
+  "showCount": 1,
+  "updateUIViewCount": 6,
+  "lensLayoutCount": 1,
+  "lastLensFrame": "(2.0, 2.0, 66.0, 40.0)"
+}
+```
+
+Native Lensを取得でき、フォールバックは無効。3タブ×通常/選択の6画像だけを生成し、
+6回の `updateUIView` に対して `show()` は1回だった。`updateLinkActive` は取得時点で
+true。アイドル後に停止したことの計測は別途必要。
+
+成果物: [`native-lens-diagnostics.json`](native-lens-diagnostics.json)
+
 ## 評価
 
 | 項目 | Reference (B) | Production (C) | 判定 |
