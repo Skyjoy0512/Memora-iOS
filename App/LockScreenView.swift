@@ -9,7 +9,7 @@ struct LockScreenView: View {
 
   var body: some View {
     ZStack {
-      Color(uiColor: .systemBackground).ignoresSafeArea()
+      MemoraPalette.background.ignoresSafeArea()
 
       VStack(spacing: 20) {
         Image(icon: .lockShieldFill, size: 44)

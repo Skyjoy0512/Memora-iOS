@@ -275,7 +275,7 @@ struct ContentView: View {
       .transition(.opacity)
     } else if appLock.isCovered {
       // A plain cover for the app switcher, without the unlock button.
-      Color(uiColor: .systemBackground)
+      MemoraPalette.background
         .ignoresSafeArea()
     }
   }

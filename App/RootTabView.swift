@@ -397,7 +397,7 @@ struct RootTabView: View {
       #endif
     }
     .accessibilityHidden(model.isCaptureSourcePresented)
-    .background(Color(uiColor: .systemBackground))
+    .background(MemoraPalette.background)
   }
 
   private func rootTab<Content: View>(_ tab: RootTab, @ViewBuilder content: () -> Content) -> some TabContent<RootTab> {

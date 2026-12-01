@@ -42,7 +42,7 @@ struct PhotoEditorView: View {
       }
       .padding(.horizontal, 20)
       .padding(.top, 12)
-      .background(Color(uiColor: .systemBackground))
+      .background(MemoraPalette.background)
       .navigationTitle("写真を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

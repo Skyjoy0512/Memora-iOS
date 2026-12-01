@@ -60,7 +60,7 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
               // behind the drawer. It also catches the tap or drag that closes it.
               Button { setOpen(false) } label: {
                 Rectangle()
-                  .fill(Color(uiColor: .systemBackground).opacity(0.45))
+                  .fill(MemoraPalette.background.opacity(0.45))
                   .frame(width: max(0, proxy.size.width - offset))
                   .contentShape(Rectangle())
               }

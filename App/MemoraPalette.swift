@@ -3,7 +3,7 @@ import UIKit
 
 /// Content colors adapt independently of the system's floating glass layer.
 enum MemoraPalette {
-  static let background = adaptive(light: 0xFFFFFF, dark: 0x212121)
+  static let background = adaptive(light: 0xF8F8F8, dark: 0x212121)
   static let secondaryBackground = adaptive(light: 0xF9F9F9, dark: 0x181818)
   static let card = adaptive(light: 0xF3F3F3, dark: 0x303030)
   static let elevated = adaptive(light: 0xFFFFFF, dark: 0x303030)

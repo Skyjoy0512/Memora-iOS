@@ -55,7 +55,7 @@ private struct NativeLocalPDF: UIViewRepresentable {
     view.displayMode = .singlePageContinuous
     view.displayDirection = .vertical
     view.autoScales = true
-    view.backgroundColor = .systemBackground
+    view.backgroundColor = UIColor(MemoraPalette.background)
     return view
   }
 

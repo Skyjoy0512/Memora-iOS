@@ -176,7 +176,7 @@ and alert retain system sizing and focus behavior.
 
 | Color role | Light | Dark | Use |
 |---|---|---|---|
-| background | FFFFFF | 212121 | reading/chat canvas |
+| background | F8F8F8 | 212121 | reading/chat canvas |
 | secondaryBackground | F9F9F9 | 181818 | inset content/code |
 | card / elevated | F3F3F3 / FFFFFF | 303030 | content groups / candidate menu |
 | textPrimary / action | 0D0D0D | FFFFFF | primary text and solid actions |
