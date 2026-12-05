@@ -3,13 +3,15 @@ import Foundation
 // Only the model is substituted. URL parsing, safe fetching, session and prompt data are production code.
 enum AIEngine { case fixture }
 struct LLMSelection {}
+enum ContextTaskKind { case chat }
 enum AIAnswerResult { case answer(String), failure(LinkFixtureFailure) }
 struct LinkFixtureFailure { var message: String }
 @MainActor
 enum AIEngineService {
   static var calls = 0
   static var lastContext = ""
-  static func contextCharacterLimit(for engine: AIEngine) -> Int { 2000 }
+  static func contextCharacterLimit(for engine: AIEngine, llm: LLMSelection? = nil,
+                                    task: ContextTaskKind = .chat) -> Int { 2000 }
   static func answer(engine: AIEngine, llm: LLMSelection, question: String, scopeLabel: String, context: String, history: String) async -> AIAnswerResult {
     calls += 1; lastContext = context
     return .answer("取得した本文だけを要約しました。")

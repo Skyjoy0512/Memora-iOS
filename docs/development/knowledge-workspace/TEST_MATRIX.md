@@ -36,3 +36,4 @@
 - KW-P1は統合iOSビルドが成功。URL単独段落の判定、同時取得2件、メモリキャッシュ100件、表示消滅時のキャンセル、URL以外の段落を変えないことをコードレビューで確認。専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-url-card.e2e.ts`）で、URLだけのページが保存操作なしで保存され、開き直しでexample.orgの取得済みカード（ドメイン・タイトル・説明）を表示することを確認。Dynamic Type・ダークモード・取得失敗時の簡易行は未検証。
 - 専用iOS 27.2シミュレーターで、URLだけのページの自動保存→開き直し→リンクカード、Workspaceの3タブ、ノートの保存・抽出・再起動後の再表示のE2Eが通過。
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-workspace-ai-import.e2e.ts`）で、AI履歴を1件シードし、Workspaceのその他→Ask AIの履歴から追加→新しいチャットに質問・回答・エンジン表示が保存されることを確認。
+- 追加回帰: ReferenceSourceIntake（全対象経路で要約呼び出しゼロ）、InlineCitation、AnswerPresentation、ComposerLayout、InlineLinks（stubを現行の `contextCharacterLimit(for:llm:task:)` に更新して通過）、MarkdownUpdateBenchmark（ホストCPU計測）。

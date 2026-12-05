@@ -34,3 +34,4 @@
 - Ask AI統合シナリオ、AgentOutcome、会話証拠、ソース取り込み、保存、準備、要約、Web復旧、バックアップ復元、引用、motion/loadingの既存ホスト検証が通過。`PersonFixtureModel` のDraftStore stubに `storageKey` を足し、文書保存の新しい参照と揃えた。
 - URLカードを統合。ページ／ノートの段落がURL1つだけのとき、既存のWeb取得基盤からタイトルと短い説明を取ってカード表示する。同時取得2件・メモリ100件、表示消滅でキャンセル、取得不能は簡易行。要約・AI回答では出さない。専用E2Eでページ本文にURLを入れ、保存ボタンなしの自動保存→完了→開き直し→取得済みカード表示まで確認。
 - C4を統合。Workspaceのその他メニューから「Ask AIの履歴から追加」を開き、保存済みの質問と回答を新しいチャットの2ターンとして取り込む。質問の先頭40文字を題名にし、回答のエンジン・モデル・引用を保持する。添付・生成UI・クラウド再送許可・権限はコピーしない。書き込み可能な個人Workspaceだけで実行し、共有・保護・復元中は拒否する。専用E2EでAI履歴をシードし、取り込み後に質問・回答・エンジン表示が残ることを確認。
+- 回帰の続き。ReferenceSourceIntakeの全経路ゼロ要約、InlineCitation、AnswerPresentation、ComposerLayoutが通過。InlineLinksは検査用stubが `contextCharacterLimit` の新しい引数に追随しておらず失敗していたため、stubだけを現行シグネチャに更新して通過。Markdown更新のホストCPU計測を実行（SwiftUI配置・実機は対象外）。
