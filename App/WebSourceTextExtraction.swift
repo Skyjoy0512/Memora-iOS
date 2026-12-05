@@ -11,6 +11,49 @@ enum WebSourceTextExtraction {
     var publishedAt: String?
   }
 
+  // Whole class/id tokens only, and only specific labels that identify
+  // boilerplate. Generic words such as related or login may name legitimate
+  // article sections, so they are deliberately absent.
+  private static let boilerplateTokens: Set<String> = [
+    "cookie-banner", "cookiebanner", "cookie-banners", "cookiebanners",
+    "cookie-consent", "cookieconsent", "cookie-consents", "cookieconsents",
+    "cookie-notice", "cookienotice", "cookie-notification", "cookienotification",
+    "cookie-wall", "cookiewall", "cookie-consent-banner", "cookieconsentbanner",
+    "cookie-consent-wall", "cookieconsentwall", "consent-banner", "consentbanner",
+    "consent-wall", "consentwall", "gdpr-banner", "gdprbanner",
+    "related-article", "relatedarticle", "related-articles", "relatedarticles",
+    "related-post", "relatedpost", "related-posts", "relatedposts",
+    "related-links", "relatedlinks",
+    "recommended-articles", "recommendedarticles", "recommended-posts", "recommendedposts",
+    "share-button", "sharebutton", "share-buttons", "sharebuttons",
+    "share-control", "sharecontrol", "share-controls", "sharecontrols",
+    "share-tools", "sharetools", "share-bar", "sharebar", "share-this", "sharethis",
+    "social-share", "socialshare", "social-sharing", "socialsharing",
+    "social-buttons", "socialbuttons", "social-share-buttons", "socialsharebuttons",
+    "ad-container", "adcontainer", "ads-container", "adscontainer",
+    "ad-slot", "adslot", "ads-slot", "adsslot", "ad-unit", "adunit",
+    "ad-banner", "adbanner", "advertisement", "advertisements",
+    "advertisement-container", "advertisementcontainer", "advert-container", "advertcontainer",
+    "adsbygoogle", "advertorial", "advertorials",
+    "paywall", "pay-wall", "paywall-container", "paywallcontainer",
+    "paywall-gate", "paywallgate", "paywall-overlay", "paywalloverlay",
+    "subscription-wall", "subscriptionwall", "subscription-gate", "subscriptiongate",
+    "subscription-required", "subscriptionrequired", "subscriber-only", "subscriberonly",
+    "subscribe-wall", "subscribewall", "subscribe-gate", "subscribegate", "subscribe-required",
+    "login-wall", "loginwall", "login-gate", "logingate", "login-overlay", "loginoverlay",
+    "login-required", "loginrequired", "signin-wall", "signinwall",
+    "signin-gate", "signingate", "signin-overlay", "signinoverlay",
+    "signin-required", "signinrequired", "sign-in-wall", "sign-in-required",
+    "auth-wall", "authwall", "auth-gate", "authgate",
+    "registration-wall", "registrationwall", "registration-gate", "registrationgate",
+    "register-wall", "registerwall", "register-gate", "registergate",
+    "membership-wall", "membershipwall", "member-wall", "memberwall"
+  ]
+  private static let attributeExpression = try? NSRegularExpression(
+    pattern: #"([a-zA-Z_:][a-zA-Z0-9_:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')"#)
+  private static let metadataOnlyNotice =
+    "本文は取得できませんでした。タイトルとURLのみ保存しています。ログインや購読が必要なページは元のURLで確認してください。"
+
   static func read(_ data: Data, contentType: String) throws -> Result {
     guard data.count <= WebSourceHTTPDecoder.maximumBodyBytes else { throw WebSourceFailure.tooLarge }
     let fields = contentType.lowercased().components(separatedBy: ";").map { $0.trimmingCharacters(in: .whitespaces) }
@@ -95,7 +138,8 @@ enum WebSourceTextExtraction {
         cursor = closeEnd + 1; continue
       }
       if blocks.contains(name) { append("\n") }
-      let hidden = excluded.contains(name) || raw.range(of: "(?:^|\\s)hidden(?:\\s|=|/|$)|aria-hidden\\s*=\\s*[\"']?true(?:[\\s\"'/]|$)", options: .regularExpression) != nil
+      let hidden = excluded.contains(name) || raw.range(of: "(?:^|\\s)hidden(?:\\s|=|/|$)|aria-hidden\\s*=\\s*[\"']?true(?:[\\s\"'/]|$)", options: .regularExpression) != nil ||
+        Self.isBoilerplate(originalTag)
       if !empty.contains(name), !raw.hasSuffix("/") {
         guard stack.count < 128 else { throw WebSourceFailure.tooLarge }
         stack.append(Frame(name: name, hidden: hidden))
@@ -108,14 +152,33 @@ enum WebSourceTextExtraction {
     }
     let chosen = !article.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? article :
       (!main.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? main : body)
+    let author = metadata["author"] ?? metadata["article:author"]
+    let publishedAt = metadata["article:published_time"] ?? metadata["date"]
+    if chosen.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      guard let title = safeTitle(title.text) else { throw WebSourceFailure.noText }
+      return Result(title: title, blocks: [], notice: metadataOnlyNotice,
+        author: author, publishedAt: publishedAt)
+    }
     var output = try result(title: title.text, text: chosen.text, wasLimited: chosen.wasLimited)
-    output.author = metadata["author"] ?? metadata["article:author"]
-    output.publishedAt = metadata["article:published_time"] ?? metadata["date"]
+    output.author = author
+    output.publishedAt = publishedAt
     return output
   }
 
+  private static func isBoilerplate(_ tag: String) -> Bool {
+    let lowered = tag.lowercased()
+    guard lowered.contains("class") || lowered.contains("id") else { return false }
+    let values = attributes(in: tag)
+    for key in ["class", "id"] {
+      guard let value = values[key] else { continue }
+      for token in value.split(whereSeparator: \.isWhitespace)
+      where boilerplateTokens.contains(token.lowercased()) { return true }
+    }
+    return false
+  }
+
   private static func attributes(in tag: String) -> [String: String] {
-    guard let expression = try? NSRegularExpression(pattern: #"([a-zA-Z_:][a-zA-Z0-9_:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')"#) else { return [:] }
+    guard let expression = attributeExpression else { return [:] }
     var result: [String: String] = [:]
     for match in expression.matches(in: tag, range: NSRange(tag.startIndex..., in: tag)) {
       guard let name = Range(match.range(at: 1), in: tag) else { continue }
@@ -129,16 +192,31 @@ enum WebSourceTextExtraction {
     let lines = text.components(separatedBy: .newlines).map {
       $0.split(whereSeparator: { $0.isWhitespace || $0.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) }).joined(separator: " ")
     }.filter { !$0.isEmpty }
-    let bounded = String(lines.prefix(2_000).joined(separator: "\n").prefix(80_000))
+    let documentTitle = safeTitle(title)
+    let kept = removingDuplicateLeadingTitle(lines, matching: documentTitle)
+    let bounded = String(kept.prefix(2_000).joined(separator: "\n").prefix(80_000))
     var collector = Collector()
     collector.append(bounded)
     guard !collector.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw WebSourceFailure.noText }
-    let limited = wasLimited || collector.wasLimited || lines.count > 2_000 || bounded.count < lines.joined(separator: "\n").count
-    let safeTitle = title?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-    return Result(title: safeTitle.flatMap { $0.isEmpty ? nil : String($0.prefix(256)) },
+    let limited = wasLimited || collector.wasLimited || kept.count > 2_000 ||
+      bounded.count < kept.joined(separator: "\n").count
+    return Result(title: documentTitle,
       blocks: [ProjectSourceText(text: collector.text)],
       notice: "Webページの文字を取得しました。画像・動画・JavaScriptで表示される内容は解析していません。" +
         (limited ? " 本文は先頭80,000文字・256KB以内の抜粋です。" : ""))
+  }
+
+  private static func safeTitle(_ title: String?) -> String? {
+    let value = title?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    guard let value, !value.isEmpty else { return nil }
+    return String(value.prefix(256))
+  }
+
+  private static func removingDuplicateLeadingTitle(_ lines: [String], matching title: String?) -> [String] {
+    guard let title, lines.count > 1, lines[0] == title, lines[1] == title else { return lines }
+    var index = 1
+    while index < lines.count, lines[index] == title { index += 1 }
+    return [lines[0]] + Array(lines[index...])
   }
 
   private static func find(_ pattern: [UInt8], in bytes: [UInt8], from start: Int, ignoringCase: Bool = false) -> Int? {

@@ -11,11 +11,19 @@ struct ProjectSourceWebRecoveryChecks {
   static var fetcher: WebSourceFetcher {
     WebSourceFetcher(resolve: { _ in ["93.184.215.14"] }, transfer: { _ in response })
   }
+  static var metadataResponse: WebSourceHTTPDecoder.Response {
+    .init(status: 200, headers: ["content-type": "text/html"],
+      body: Data("<html><head><title>会員限定の記事</title></head><body><div class=\"login-wall\"><h1>ログインが必要です</h1><p>SECRET LOGIN</p></div></body></html>".utf8))
+  }
+  static var metadataFetcher: WebSourceFetcher {
+    WebSourceFetcher(resolve: { _ in ["93.184.215.14"] }, transfer: { _ in metadataResponse })
+  }
 
   @MainActor static func main() async throws {
     let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     try FileManager.default.createDirectory(at: ProjectSourceFiles.directory, withIntermediateDirectories: true)
     try await webPaths(root)
+    try await metadataOnly(root)
     for write in [false, true] {
       for change in 0..<14 { try await race(root, write: write, change: change) }
     }
@@ -24,7 +32,7 @@ struct ProjectSourceWebRecoveryChecks {
     try await rollback(root)
     try await recovery(root)
     try await pendingRecovery(root)
-    print("ProjectSourceWebRecoveryChecks: passed (production fetch orchestration/client/text extraction/file/SQLite reopen; 28 suspended-response/write races, replacement ownership, cancellation, SQL rollback/retry, orphaned-status recovery and failed recovery save; DNS/HTTP payload and model state are fixtures, no network)")
+    print("ProjectSourceWebRecoveryChecks: passed (production fetch orchestration/client/text extraction/file/SQLite reopen; metadata-only unavailable persistence without a text write, retained prior body, 28 suspended-response/write races, replacement ownership, cancellation, SQL rollback/retry, orphaned-status recovery and failed recovery save; DNS/HTTP payload and model state are fixtures, no network)")
   }
 
   @MainActor static func fixture(_ root: URL, _ name: String) throws -> (MemoraModel, UUID) {
@@ -69,6 +77,45 @@ struct ProjectSourceWebRecoveryChecks {
       expect(await !guarded.fetchProjectWebSource(guardedID, fetcher: refused))
       precondition(guarded.projectWebFetchJobs.isEmpty && guarded.projectSourceProcessingIDs.isEmpty)
     }
+  }
+
+  @MainActor static func metadataOnly(_ root: URL) async throws {
+    let (model, id) = try fixture(root, "metadata-only")
+    let original = model.source(id: id)!
+    var fetching = original
+    fetching.processingStatus = .processing
+    precondition(model.storeProjectSource(fetching))
+    let before = try files()
+    expect(await model.fetchProjectWebSource(id, fetcher: metadataFetcher, writeText: { _ in
+      preconditionFailure("Metadata-only fetch wrote a text file")
+    }))
+    let saved = model.source(id: id)!
+    precondition(saved.processingStatus == .unavailable && saved.extractedTextReference == nil && saved.textCoverage == nil)
+    precondition(saved.title == "会員限定の記事" && saved.originalURL == original.originalURL)
+    precondition(saved.metadata?["webFinalURL"] == "https://example.com/fixture")
+    precondition(saved.metadata?["webDomain"] == "example.com")
+    precondition(saved.metadata?["webFetchedAt"] != nil && saved.errorInformation?.contains("タイトル") == true)
+    expect(try files() == before)
+    expect(try reload(model) == model.projectSources)
+
+    let (previous, previousID) = try fixture(root, "metadata-only-retained")
+    expect(await previous.fetchProjectWebSource(previousID, fetcher: fetcher))
+    let old = previous.source(id: previousID)!
+    var refreshing = old
+    refreshing.processingStatus = .processing
+    precondition(previous.storeProjectSource(refreshing))
+    let oldFiles = try files()
+    expect(await previous.fetchProjectWebSource(previousID, fetcher: metadataFetcher, writeText: { _ in
+      preconditionFailure("A metadata-only update wrote a text file")
+    }))
+    let retained = previous.source(id: previousID)!
+    precondition(retained.processingStatus == .ready && retained.textCoverage == .partial)
+    precondition(retained.extractedTextReference == old.extractedTextReference && retained.canProvideText)
+    precondition(retained.errorInformation?.contains("以前に取得した本文") == true)
+    precondition(retained.errorInformation?.contains("タイトル") == true)
+    expect(try ProjectSourceTextReader.read(retained.extractedTextReference!).first?.text == "保存するfixture本文")
+    expect(try files() == oldFiles)
+    expect(try reload(previous) == previous.projectSources)
   }
 
   @MainActor static func race(_ root: URL, write: Bool, change: Int) async throws {

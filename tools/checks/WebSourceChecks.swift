@@ -47,6 +47,41 @@ struct WebSourceChecks {
     precondition(parsed.title == "会議 & 資料")
     let text = parsed.blocks.map(\.text).joined()
     precondition(text.contains("Kenが資料を確認する。期限は金曜日。") && text.contains("1200 < 1500 &unknown;") && !text.contains("SECRET"))
+    let loginWall = """
+      <html><head><title>会員限定の記事</title></head><body>
+      <div class="login-wall"><h1>ログインが必要です</h1><p>SECRET LOGIN</p></div>
+      </body></html>
+      """
+    let wall = try WebSourceTextExtraction.read(Data(loginWall.utf8), contentType: "text/html")
+    precondition(wall.title == "会員限定の記事" && wall.blocks.isEmpty)
+    precondition(wall.notice.contains("タイトル") && wall.notice.contains("URL"))
+    let articleHTML = """
+      <html><head><title>記事の見出し</title></head><body>
+      <main><article><h1>記事の見出し</h1><h1>記事の見出し</h1>
+      <p>この記事ではCookieバナー、関連記事、共有ボタン、広告、購読やログインの仕組みを説明します。</p>
+      <p>この記事ではCookieバナー、関連記事、共有ボタン、広告、購読やログインの仕組みを説明します。</p>
+      <div class="admonition">これは広告ではなく本文です。</div>
+      <section class="related"><h2>関連する義務</h2><p>これは記事本文の一部です。</p></section>
+      <h2>同じ小見出し</h2><h2>同じ小見出し</h2>
+      <p>本文の続きです。</p>
+      <div class="cookie-banner">SECRET COOKIE</div>
+      <section class="related-articles">SECRET RELATED</section>
+      <div class="share-controls">SECRET SHARE</div>
+      <div class="advertisement">SECRET AD</div>
+      <div id="login-wall">SECRET WALL</div></article></main>
+      </body></html>
+      """
+    let article = try WebSourceTextExtraction.read(Data(articleHTML.utf8), contentType: "text/html")
+    precondition(article.title == "記事の見出し")
+    let articleText = article.blocks.map(\.text).joined()
+    precondition(articleText.contains("Cookieバナー") && articleText.contains("関連記事") &&
+      articleText.contains("共有ボタン") && articleText.contains("広告") &&
+      articleText.contains("購読やログイン") && articleText.contains("これは広告ではなく本文です。") &&
+      articleText.contains("関連する義務") && articleText.contains("これは記事本文の一部です。"))
+    precondition(!articleText.contains("SECRET"))
+    precondition(articleText.components(separatedBy: "記事の見出し").count == 2)
+    precondition(articleText.components(separatedBy: "この記事では").count == 3)
+    precondition(articleText.components(separatedBy: "同じ小見出し").count == 3)
     let raw = Data("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(html.utf8.count)\r\nSet-Cookie: ignored\r\nSet-Cookie: also-ignored\r\n\r\n\(html)".utf8)
     for cut in 1..<raw.count {
       var decoder = WebSourceHTTPDecoder()

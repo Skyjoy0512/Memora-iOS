@@ -32,8 +32,36 @@ extension MemoraModel {
       let result = try await withTaskCancellationHandler { try await job.value } onCancel: { job.cancel() }
       try Task.checkCancellation()
       guard !job.isCancelled, current() != nil else { return false }
-      let bytes = try JSONEncoder().encode(result.content.blocks)
-      guard !result.content.blocks.isEmpty, bytes.count <= ProjectSourceTextReader.maximumBytes else { throw WebSourceFailure.tooLarge }
+      let content = result.content
+      if content.blocks.isEmpty, let newTitle = content.title,
+         !newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+         !content.notice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        guard var source = current() else { return false }
+        if source.extractedTextReference != nil {
+          // A metadata-only reply never replaces reading evidence that is
+          // already stored; it only records why the page body was unavailable.
+          source.processingStatus = .ready
+          source.errorInformation = "以前に取得した本文を表示しています。" + content.notice
+          return storeProjectSource(source)
+        }
+        if source.title == original.title { source.title = newTitle }
+        source.extractedTextReference = nil
+        source.processingStatus = .unavailable
+        source.textCoverage = nil
+        source.acquiredAt = result.fetchedAt
+        source.updatedAt = result.fetchedAt
+        source.errorInformation = content.notice
+        var metadata = source.metadata ?? [:]
+        metadata["webFetchedAt"] = ISO8601DateFormatter().string(from: result.fetchedAt)
+        metadata["webFinalURL"] = result.finalURL.absoluteString
+        metadata["webDomain"] = result.finalURL.host
+        if let author = content.author { metadata["webAuthor"] = author }
+        if let publishedAt = content.publishedAt { metadata["webPublishedAt"] = publishedAt }
+        source.metadata = metadata
+        return storeProjectSource(source)
+      }
+      let bytes = try JSONEncoder().encode(content.blocks)
+      guard !content.blocks.isEmpty, bytes.count <= ProjectSourceTextReader.maximumBytes else { throw WebSourceFailure.tooLarge }
       let reference: String
       if let writeText { reference = try await writeText(bytes) }
       else { reference = try await ProjectSourceFiles.shared.write(bytes, extension: "json") }
