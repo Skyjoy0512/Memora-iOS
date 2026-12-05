@@ -4,6 +4,10 @@ import SwiftUI
 /// and the editable one, so editing a block never changes how the others look.
 struct MarkdownBlockView: View {
   var block: MarkdownBlock
+  /// Pages and notes turn a URL-alone paragraph into a link card. Read-only
+  /// summaries and AI answers keep the plain link and never fetch a page just
+  /// because it was quoted.
+  var rendersURLCards = false
   @ScaledMetric(relativeTo: .body) private var readingLineSpacing = MemoraTypography.readingLineSpacing
   @ScaledMetric(relativeTo: .body) private var listIndent = MemoraTypography.listIndent
 
@@ -17,10 +21,14 @@ struct MarkdownBlockView: View {
         .accessibilityAddTraits(.isHeader)
 
     case .paragraph(let text):
-      Self.inline(text)
-        .font(MemoraTypography.readingBody)
-        .fixedSize(horizontal: false, vertical: true)
-        .lineSpacing(readingLineSpacing)
+      if rendersURLCards, let url = MarkdownURLCard.url(in: text) {
+        MarkdownURLCard(url: url)
+      } else {
+        Self.inline(text)
+          .font(MemoraTypography.readingBody)
+          .fixedSize(horizontal: false, vertical: true)
+          .lineSpacing(readingLineSpacing)
+      }
 
     case .bullet(let level, let marker, let text):
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {

@@ -110,7 +110,7 @@ struct EditableMarkdownDocument: View {
           header: header, row: row < 0 ? header : rows[row])
       }
     } else {
-      MarkdownBlockView(block: block)
+      MarkdownBlockView(block: block, rendersURLCards: true)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture { begin(.block(index), text: Self.text(of: block)) }
