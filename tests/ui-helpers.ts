@@ -249,7 +249,9 @@ export async function openSettingsGallery(screen: any) {
   const diagnostics = screen.getByTestId('settings.category.diagnostics').first();
   await scrollToControl(screen, diagnostics);
   await tapControl(screen, diagnostics);
-  await tapControl(screen, screen.getByRole('button', { name: '状態と復旧UIを確認', exact: true }));
+  const gallery = screen.getByRole('button', { name: '状態と復旧UIを確認', exact: true });
+  await scrollToControl(screen, gallery);
+  await tapControl(screen, gallery);
 }
 
 // A restart can leave the driver attached to the closing scene for a moment.
