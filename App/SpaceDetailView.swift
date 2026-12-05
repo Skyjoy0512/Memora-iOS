@@ -6,7 +6,7 @@ struct SpaceDetailView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var spaceID: UUID
   var zoomNamespace: Namespace.ID?
-  @State private var selectedTab = ProjectWorkspaceTab.files
+  @State private var selectedTab = ProjectWorkspaceTab.sources
   @State private var aiPrompt: ProjectAIPrompt?
   @State private var isRenaming = false
   @State private var isDeleting = false
@@ -26,7 +26,7 @@ struct SpaceDetailView: View {
       let photos = model.projectPhotos(projectID: spaceID)
 
       VStack(spacing: 0) {
-        MemoraSectionPicker(items: ProjectWorkspaceTab.allCases, selection: $selectedTab, title: \.title, compact: true)
+        MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab, title: \.title, compact: true)
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.vertical, MemoraSpacing.sm)
           .accessibilityIdentifier("project.workspace.sections")
@@ -41,19 +41,6 @@ struct SpaceDetailView: View {
               workspaceScroll {
                 ForEach(chats) { thread in
                   ProjectChatRow(thread: thread)
-                    .padding(.vertical, MemoraSpacing.sm)
-                }
-              }
-            }
-          case .files:
-            if files.isEmpty {
-              workspaceEmpty(.files) {
-                Task { await model.startCapture(spaceID: spaceID) }
-              }
-            } else {
-              workspaceScroll {
-                ForEach(files) { item in
-                  ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
                     .padding(.vertical, MemoraSpacing.sm)
                 }
               }
@@ -73,24 +60,44 @@ struct SpaceDetailView: View {
                 }
               }
             }
-          case .sources:
-            if sources.isEmpty {
-              workspaceEmpty(.sources) { model.sourceAddProjectID = spaceID }
-            } else {
-              workspaceScroll {
+          case .sources, .files, .images:
+            workspaceScroll {
+              workspaceSectionHeader("記録", count: files.count)
+                .id("project.workspace.records")
+              if files.isEmpty {
+                workspaceEmptyContent(.files) {
+                  Task { await model.startCapture(spaceID: spaceID) }
+                }
+              } else {
+                ForEach(files) { item in
+                  ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
+                    .padding(.vertical, MemoraSpacing.sm)
+                    .id(item.id)
+                }
+              }
+              workspaceSectionHeader("参考資料", count: sources.count)
+                .id("project.workspace.sources")
+              if sources.isEmpty {
+                workspaceEmptyContent(.sources) { model.sourceAddProjectID = spaceID }
+              } else {
                 ForEach(sources) { item in
                   ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
                     .padding(.vertical, MemoraSpacing.sm)
+                    .id(item.id)
                 }
               }
-            }
-          case .images:
-            if photos.isEmpty {
-              workspaceEmpty(.images) { selectedTab = .files }
-            } else {
-              workspaceScroll {
-                ProjectPhotoGrid(photos: photos)
-                  .padding(.vertical, MemoraSpacing.sm)
+              if !photos.isEmpty {
+                DisclosureGroup {
+                  ProjectPhotoGrid(photos: photos)
+                    .padding(.vertical, MemoraSpacing.sm)
+                } label: {
+                  workspaceSectionHeader("写真", count: photos.count)
+                }
+                .id("project.workspace.photos")
+                .accessibilityIdentifier("project.workspace.photos")
+                .transaction { transaction in
+                  if reduceMotion { transaction.disablesAnimations = true }
+                }
               }
             }
           }
@@ -169,18 +176,32 @@ struct SpaceDetailView: View {
     .scrollIndicators(.visible)
   }
 
+  /// One section heading inside the consolidated Sources tab.
+  private func workspaceSectionHeader(_ title: LocalizedStringKey, count: Int) -> some View {
+    ProjectSectionHeader(title, count: count) { EmptyView() }
+      .padding(.top, MemoraSpacing.md)
+      .padding(.bottom, MemoraSpacing.xs)
+  }
+
+  /// The shared empty state without a nested scroll view, for sections that
+  /// share the Sources scroll surface.
+  private func workspaceEmptyContent(_ tab: ProjectWorkspaceTab,
+                                     action: @escaping () -> Void) -> some View {
+    MemoraEmptyState(
+      icon: tab.emptyIcon,
+      title: tab.emptyTitle,
+      message: tab.emptyDescription,
+      actionTitle: tab.emptyActionTitle,
+      actionIcon: tab.emptyActionIcon,
+      action: action
+    )
+  }
+
   private func workspaceEmpty(_ tab: ProjectWorkspaceTab, action: @escaping () -> Void) -> some View {
     ScrollView {
-      MemoraEmptyState(
-        icon: tab.emptyIcon,
-        title: tab.emptyTitle,
-        message: tab.emptyDescription,
-        actionTitle: tab.emptyActionTitle,
-        actionIcon: tab.emptyActionIcon,
-        action: action
-      )
-      .padding(.top, MemoraSpacing.section)
-      .padding(.bottom, model.bottomContentClearance)
+      workspaceEmptyContent(tab, action: action)
+        .padding(.top, MemoraSpacing.section)
+        .padding(.bottom, model.bottomContentClearance)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }

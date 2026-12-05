@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Stable stored identifiers; records lead the visible workspace switcher.
+/// Stable stored identifiers; the visible workspace keeps its own fixed order.
 enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   case files
   case documents
@@ -8,13 +8,17 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   case chat
   case images
 
+  /// The switcher shows these three tabs in this order. The remaining raw cases
+  /// stay for restored values and for the rows consolidated into Sources.
+  static let visibleOrder: [ProjectWorkspaceTab] = [.chat, .documents, .sources]
+
   var id: String { rawValue }
 
   var title: String {
     switch self {
     case .files: "記録"
-    case .documents: "資料"
-    case .sources: "参考資料"
+    case .documents: "成果物"
+    case .sources: "ソース"
     case .chat: "チャット"
     case .images: "画像"
     }
