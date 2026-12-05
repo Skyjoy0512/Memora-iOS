@@ -25,7 +25,9 @@ extension MemoraModel {
 
   func workspaceSources(projectID: UUID?) -> [ProjectWorkspaceItem] {
     projectSources
-      .filter { projectID == nil || $0.projectID == projectID }
+      .filter { project in
+        projectID.map { project.referencesProject($0) } ?? true
+      }
       .map(ProjectWorkspaceItem.source)
       .sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
   }

@@ -39,6 +39,60 @@ struct ProjectWorkspaceV2Checks {
     var detached = thread
     detached.projectID = nil
     precondition(detached.messages == thread.messages && detached.id == thread.id)
-    print("ProjectWorkspaceV2Checks: passed (URL normalization, YouTube deduplication, unsafe links, source/privacy/thread/citation codecs)")
+
+    // Multiple local project references stay on the same physical source.
+    let linkedProjectID = UUID()
+    let otherLinkedProjectID = UUID()
+    var linked = source
+    linked.additionalProjectIDs = [linkedProjectID, otherLinkedProjectID]
+    let linkedDecoded = try JSONDecoder().decode(ProjectSource.self, from: JSONEncoder().encode(linked))
+    precondition(linkedDecoded == linked && linkedDecoded.id == source.id)
+    precondition(linkedDecoded.projectID == projectID)
+    precondition(linkedDecoded.additionalProjectIDs == [linkedProjectID, otherLinkedProjectID])
+    precondition(linkedDecoded.referencesProject(projectID))
+    precondition(linkedDecoded.referencesProject(linkedProjectID))
+    precondition(!linkedDecoded.referencesProject(UUID()))
+    precondition(linkedDecoded.hasSameReadableEvidence(as: linked))
+    precondition(!linkedDecoded.hasSameReadableEvidence(as: source))
+
+    // A record written before additionalProjectIDs existed still decodes with
+    // its original identity, owner and project reference.
+    var legacyJSON = try JSONSerialization.jsonObject(with: JSONEncoder().encode(source)) as? [String: Any] ?? [:]
+    legacyJSON.removeValue(forKey: "additionalProjectIDs")
+    let legacy = try JSONDecoder().decode(ProjectSource.self,
+      from: JSONSerialization.data(withJSONObject: legacyJSON))
+    precondition(legacy.id == source.id && legacy.projectID == projectID && legacy.additionalProjectIDs == nil)
+    precondition(legacy.referencesProject(projectID))
+
+    var withoutLink = linkedDecoded
+    withoutLink.removeProjectReference(linkedProjectID)
+    precondition(withoutLink.additionalProjectIDs == [otherLinkedProjectID])
+    precondition(withoutLink.projectID == projectID && withoutLink.id == source.id)
+    precondition(!withoutLink.referencesProject(linkedProjectID))
+    precondition(withoutLink.referencesProject(projectID))
+    precondition(!withoutLink.hasSameReadableEvidence(as: linkedDecoded))
+
+    var unrelatedRemoval = linkedDecoded
+    unrelatedRemoval.removeProjectReference(UUID())
+    precondition(unrelatedRemoval == linkedDecoded)
+    precondition(unrelatedRemoval.hasSameReadableEvidence(as: linkedDecoded))
+
+    // Removing the canonical owner never promotes a linked project.
+    var withoutOwner = linkedDecoded
+    withoutOwner.removeProjectReference(projectID)
+    precondition(withoutOwner.projectID == nil)
+    precondition(withoutOwner.additionalProjectIDs == [linkedProjectID, otherLinkedProjectID])
+    precondition(withoutOwner.id == source.id)
+    precondition(!withoutOwner.referencesProject(projectID))
+    precondition(withoutOwner.referencesProject(linkedProjectID))
+    precondition(!withoutOwner.hasSameReadableEvidence(as: linkedDecoded))
+
+    var normalized = source
+    normalized.additionalProjectIDs = []
+    normalized.removeProjectReference(UUID())
+    precondition(normalized.additionalProjectIDs == nil)
+    precondition(normalized.hasSameReadableEvidence(as: source))
+
+    print("ProjectWorkspaceV2Checks: passed (URL normalization, YouTube deduplication, unsafe links, source/privacy/thread/citation/multi-project codecs)")
   }
 }

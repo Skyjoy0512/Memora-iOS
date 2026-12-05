@@ -70,8 +70,9 @@ extension MemoraModel {
       candidateDocuments[index].spaceID = nil
     }
     let candidateSources = projectSources.map { source in
+      guard source.referencesProject(id) else { return source }
       var value = source
-      if value.projectID == id { value.projectID = nil }
+      value.removeProjectReference(id)
       return value
     }
     let candidateChats = projectChats.map { thread in

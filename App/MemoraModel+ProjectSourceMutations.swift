@@ -9,6 +9,35 @@ extension MemoraModel {
     return storeProjectSource(source)
   }
 
+  /// Adds another local project reference to an existing physical source. The
+  /// canonical owner and the source's files stay unchanged.
+  @discardableResult
+  func linkProjectSource(_ id: UUID, to projectID: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          space(id: projectID) != nil, var source = source(id: id) else { return false }
+    // Repeating a link is a success without another write.
+    guard !source.referencesProject(projectID) else { return true }
+    var linked = source.additionalProjectIDs ?? []
+    guard linked.count < 32 else { return false }
+    linked.append(projectID)
+    source.additionalProjectIDs = linked.isEmpty ? nil : linked
+    source.updatedAt = .now
+    return storeProjectSource(source)
+  }
+
+  /// Removes one project reference. Removing the canonical owner leaves the
+  /// source unfiled for that project rather than promoting a linked project.
+  @discardableResult
+  func unlinkProjectSource(_ id: UUID, from projectID: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          space(id: projectID) != nil, var source = source(id: id) else { return false }
+    // Repeating an unlink is a success without another write.
+    guard source.referencesProject(projectID) else { return true }
+    source.removeProjectReference(projectID)
+    source.updatedAt = .now
+    return storeProjectSource(source)
+  }
+
   @discardableResult
   func deleteProjectSource(_ id: UUID) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), let source = source(id: id) else { return false }

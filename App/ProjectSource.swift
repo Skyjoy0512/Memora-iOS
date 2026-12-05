@@ -4,7 +4,12 @@ import Foundation
 /// remain in their original stores and are projected into workspace rows.
 struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
   var id = UUID()
+  /// The physical/source project that owns this record. Older sources use only
+  /// this field, so it stays the canonical owner.
   var projectID: UUID?
+  /// Additional projects that reference the same local source. Kept separately
+  /// ordered from the canonical owner and omitted when empty.
+  var additionalProjectIDs: [UUID]?
   var kind: Kind
   var title: String
   var originalURL: URL?
@@ -68,10 +73,27 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
     processingStatus == .ready && extractedTextReference != nil
   }
 
+  /// Whether this physical source belongs to a project through either its
+  /// canonical owner or an additional local reference.
+  func referencesProject(_ id: UUID) -> Bool {
+    projectID == id || additionalProjectIDs?.contains(id) == true
+  }
+
+  /// Removes only this project's reference. Clearing the canonical owner never
+  /// promotes a linked project, and no file or record is deleted.
+  mutating func removeProjectReference(_ id: UUID) {
+    if projectID == id { projectID = nil }
+    guard var ids = additionalProjectIDs else { return }
+    ids.removeAll { $0 == id }
+    additionalProjectIDs = ids.isEmpty ? nil : ids
+  }
+
   // A summary finishing does not change the original passages sent to Ask AI.
   // Moves, privacy edits and replacement originals must still revoke the read.
   func hasSameReadableEvidence(as other: Self) -> Bool {
-    id == other.id && projectID == other.projectID && kind == other.kind && title == other.title &&
+    id == other.id && projectID == other.projectID &&
+      (additionalProjectIDs ?? []) == (other.additionalProjectIDs ?? []) &&
+      kind == other.kind && title == other.title &&
       originalURL == other.originalURL && localFileReference == other.localFileReference &&
       extractedTextReference == other.extractedTextReference && contentFingerprint == other.contentFingerprint &&
       processingStatus == other.processingStatus && textCoverage == other.textCoverage && privacy == other.privacy &&
