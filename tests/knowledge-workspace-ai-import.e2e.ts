@@ -11,7 +11,11 @@ const bundleID = 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4';
 function appDatabase() {
   const udid = process.env.MEMORA_E2E_SIMULATOR;
   if (!udid) throw new Error('MEMORA_E2E_SIMULATOR is required');
-  const container = realpathSync(execFileSync('xcrun', ['simctl', 'get_app_container', udid, bundleID, 'data'],
+  const args = ['simctl'];
+  const deviceSet = process.env.AGENT_DEVICE_IOS_SIMULATOR_DEVICE_SET;
+  if (deviceSet) args.push('--set', deviceSet);
+  args.push('get_app_container', udid, bundleID, 'data');
+  const container = realpathSync(execFileSync('xcrun', args,
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim());
   return join(container, 'Library', 'Application Support', 'Memora', 'memora.sqlite');
 }
