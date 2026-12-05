@@ -278,7 +278,6 @@ struct ProjectSourceAddSheet: View {
         // outside is what the coordinator's shorter limit applies to.
         id = try await model.addProjectNote(title: title, text: input, projectID: projectID, presentsErrorsLocally: true,
           removing: draftKeys, attachedSourceIDs: importedSourceIDs)
-        if let id { Task { await model.summarizeProjectSource(id) } }
       }
       guard id != nil else { return false }
       return true

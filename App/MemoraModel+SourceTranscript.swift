@@ -28,7 +28,6 @@ extension MemoraModel {
     guard storeProjectSource(source) else { await ProjectSourceFiles.shared.remove([name]); return nil }
     let retained = Set(projectSources.flatMap(\.fileReferences))
     await ProjectSourceFiles.shared.remove(expected.fileReferences.filter { !retained.contains($0) })
-    await summarizeProjectSource(source.id)
     return context.isCurrent(in: self) ? source.id : nil
   }
 

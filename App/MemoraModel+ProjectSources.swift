@@ -29,16 +29,14 @@ extension MemoraModel {
   func performProjectSourcePreparation(_ id: UUID) async {
     if let value = source(id: id), value.kind == .web {
       if !value.canProvideText { await acquireRemoteSource(id) }
-      await summarizeProjectSource(id)
       return
     }
     if let value = source(id: id), value.kind == .youtube {
       await prepareLegacySourceTranscript(id)
-      if source(id: id)?.canProvideText == true { await summarizeProjectSource(id); return }
+      if source(id: id)?.canProvideText == true { return }
       if source(id: id)?.localFileReference != nil {
         let vocabulary = transcriptionVocabulary
         await prepareProjectLocalSource(id) { try await SourceExtractionCache.shared.extract($0, vocabulary: vocabulary) }
-        await summarizeProjectSource(id)
         return
       }
       await prepareProjectYouTube(id, fetchMetadata: ProjectYouTubeMetadata.fetch, fetchThumbnail: { url in
@@ -56,7 +54,6 @@ extension MemoraModel {
     }
     let vocabulary = transcriptionVocabulary
     await prepareProjectLocalSource(id) { try await SourceExtractionCache.shared.extract($0, vocabulary: vocabulary) }
-    await summarizeProjectSource(id)
   }
 
 }
