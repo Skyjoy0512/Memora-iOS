@@ -39,3 +39,4 @@
 - 追加回帰: ReferenceSourceIntake（全対象経路で要約呼び出しゼロ）、InlineCitation、AnswerPresentation、ComposerLayout、InlineLinks（stubを現行の `contextCharacterLimit(for:llm:task:)` に更新して通過）、MarkdownUpdateBenchmark（ホストCPU計測）。
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-workspace-move.e2e.ts`）で、ワークスペースAのページを詳細からBへ移動し、Bの成果物に表示されAから消えることを確認。未分類への移動と共有・保護時の拒否は未検証。
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-history.e2e.ts`）で、ページを2回編集して閉じ、変更履歴から最初の版を開いて復元し、詳細にその本文が戻ることを確認。履歴の上限20件・共有/保護時の拒否・復元競合は未検証。
+- ページ変更履歴の追加後、Artifact/CompanyPresentation、InlineCitation、BackupRestore、AskAIIntegrationScenario、Slide、DocumentPDFのホスト検証が通過。MemoraDocumentを直接コンパイルする検査へ `DocumentPageRevision.swift` を追加した。
