@@ -4,6 +4,7 @@ import Foundation
 enum FileListLayout: String, CaseIterable, Identifiable {
   case card
   case list
+  case grid
 
   var id: Self { self }
 
@@ -11,6 +12,7 @@ enum FileListLayout: String, CaseIterable, Identifiable {
     switch self {
     case .card: "カード"
     case .list: "リスト"
+    case .grid: "グリッド"
     }
   }
 }

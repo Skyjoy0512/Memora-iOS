@@ -26,6 +26,8 @@ struct LibraryView: View {
   @AppStorage("memora.files.sort") private var sort = FileListSort.newest
   @AppStorage("memora.files.filter") private var statusFilter = FileListFilter.all
   @State private var contentFilter = LibraryContentFilter.all
+  @State private var pageEditTarget: MemoraDocument?
+  @State private var pageCreationFailed = false
   @AppStorage("memora.projects.listOrder") private var projectOrder = ProjectListOrder.name
   @AppStorage("memora.projects.recentFirst") private var showsRecentProjects = false
   @State private var projectFilter = ProjectListFilter.all
@@ -106,9 +108,11 @@ struct LibraryView: View {
       Button("ファイルを検索", icon: .magnifyingglass) { isSearching = true }
       Divider()
     }
+    Button("新しいページ", icon: .docText) { createNewPage() }
+    Divider()
     Picker("表示", selection: $layout) {
       ForEach(FileListLayout.allCases) {
-        Text($0 == .card ? "プレビュー付き" : "コンパクト").tag($0)
+        Text($0 == .card ? "プレビュー付き" : ($0 == .list ? "コンパクト" : $0.label)).tag($0)
       }
     }
     .pickerStyle(.menu)
@@ -321,6 +325,14 @@ struct LibraryView: View {
       .sheet(item: $shareTarget) { meeting in
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
       }
+      .sheet(item: $pageEditTarget) { page in
+        DocumentEditSheet(document: page)
+      }
+      .alert("ページを作成できませんでした", isPresented: $pageCreationFailed) {
+        Button("閉じる", role: .cancel) {}
+      } message: {
+        Text("保存先の状態を確認して、もう一度お試しください。")
+      }
       .alert("チームプランで利用できます", isPresented: $isTeamShareNoticePresented) {
         Button("プランを見る") { model.isPaywallPresented = true }
         Button("キャンセル", role: .cancel) {}
@@ -414,12 +426,30 @@ struct LibraryView: View {
     return model.aiWorkspaceGeneration
   }
 
+  private func createNewPage() {
+    guard let page = model.createPage(projectID: nil) else {
+      pageCreationFailed = true
+      return
+    }
+    pageEditTarget = page
+  }
+
+  @ViewBuilder
   private var filesPage: some View {
-    // Searching replaces the list with its results; before anything is typed
-    // there is nothing to match, so the files stay out of the way.
+    let content = filesContent
+    if layout == .grid {
+      filesGridPage(content)
+    } else {
+      filesListPage(content)
+    }
+  }
+
+  /// The filtered, searched content the Files page shows. Searching replaces
+  /// the collection with its results; before anything is typed there is
+  /// nothing to match, so the files stay out of the way.
+  private var filesContent: LibraryFilesContent {
     let isAwaitingQuery = isSearching && !CollectionSearch.hasQuery(query)
     let sections = isAwaitingQuery || !contentFilter.showsRecords ? [] : fileSections
-    let count = sections.reduce(0) { $0 + $1.meetings.count }
     let sharedRecords = contentFilter.showsSharedRecords ? model.cloudSharing.sharedRecords : []
     let hasCompletedSourceSearch = completedSourceRequest == sourceSearchRequest
     let sourceCandidates = model.projectSources.filter { contentFilter.includes($0.kind) }
@@ -430,15 +460,28 @@ struct LibraryView: View {
     let documents = isAwaitingQuery || statusFilter != .all ? [] : model.documents.filter {
       contentFilter.includes($0) && CollectionSearch.matches(query, fields: [$0.title, $0.plainText])
     }
-    let resultCount = count + savedSources.count + documents.count
+    let resultCount = sections.reduce(0) { $0 + $1.meetings.count }
+      + savedSources.count + documents.count
     let isSearchingSourceText = CollectionSearch.hasQuery(query)
       && statusFilter == .all && !sourceCandidates.isEmpty && !hasCompletedSourceSearch
     let hasSharedRecords = !isSearching && statusFilter == .all
       && contentFilter.showsSharedRecords && !sharedRecords.isEmpty
-    let hasSavedSources = !savedSources.isEmpty && !isAwaitingQuery
-    let hasDocuments = !documents.isEmpty && !isAwaitingQuery
+    return LibraryFilesContent(
+      isAwaitingQuery: isAwaitingQuery,
+      sections: sections,
+      sharedRecords: sharedRecords,
+      savedSources: savedSources,
+      documents: documents,
+      resultCount: resultCount,
+      isSearchingSourceText: isSearchingSourceText,
+      hasSharedRecords: hasSharedRecords,
+      hasSavedSources: !savedSources.isEmpty && !isAwaitingQuery,
+      hasDocuments: !documents.isEmpty && !isAwaitingQuery
+    )
+  }
 
-    return List {
+  private func filesListPage(_ content: LibraryFilesContent) -> some View {
+    List {
       contentFilterRow
         .disabled(isSelectionMode)
 
@@ -459,41 +502,20 @@ struct LibraryView: View {
         filterChipRow.disabled(isSelectionMode)
       }
 
-      if sections.isEmpty && !hasSavedSources && !hasSharedRecords && !hasDocuments {
-        Group {
-          if isAwaitingQuery {
-            CollectionSearchState(title: "ファイルを検索",
-              message: "記録や参考資料のタイトル・本文から探せます。", isEmbedded: true)
-          } else if isSearchingSourceText {
-            ProgressView("参考資料の本文を検索しています…")
-              .padding(.vertical, MemoraSpacing.lg)
-          } else if isReadingPhotoText {
-            ProgressView("写真の文字を読み取っています…")
-              .padding(.vertical, MemoraSpacing.lg)
-          } else if CollectionSearch.hasQuery(query) {
-            CollectionSearchState(title: "見つかりませんでした",
-              message: "別の語句を入力してください。",
-              clear: { query = "" }, clearTitle: "検索をやり直す", isEmbedded: true)
-          } else if statusFilter != .all {
-            filteredEmpty
-          } else if contentFilter != .all {
-            filteredContentEmpty
-          } else {
-            emptyFilesPrompt
-          }
-        }
-        .frame(maxWidth: .infinity)
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(
-          top: isSearching ? 0 : MemoraSpacing.section,
-          leading: 0,
-          bottom: isSearching ? 0 : MemoraSpacing.section,
-          trailing: 0
-        ))
+      if content.isEmpty {
+        filesEmptyState(content)
+          .frame(maxWidth: .infinity)
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+          .listRowInsets(EdgeInsets(
+            top: isSearching ? 0 : MemoraSpacing.section,
+            leading: 0,
+            bottom: isSearching ? 0 : MemoraSpacing.section,
+            trailing: 0
+          ))
       } else {
         // Grouped by date, each heading inside the list so it scrolls away.
-        ForEach(sections) { section in
+        ForEach(content.sections) { section in
           Section {
             ForEach(section.meetings) { meeting in
               meetingRow(meeting)
@@ -511,9 +533,9 @@ struct LibraryView: View {
 
         // Teammates' records sit in their own section, apart from this person's
         // files, and only while nothing narrows the list.
-        if hasSharedRecords {
+        if content.hasSharedRecords {
           Section {
-            ForEach(sharedRecords) { record in
+            ForEach(content.sharedRecords) { record in
               sharedRow(record).disabled(isSelectionMode)
             }
           } header: {
@@ -524,9 +546,9 @@ struct LibraryView: View {
           }
         }
 
-        if hasSavedSources {
+        if content.hasSavedSources {
           Section {
-            ForEach(savedSources) { source in
+            ForEach(content.savedSources) { source in
               NavigationLink(value: LibraryRoute.projectSource(source.id)) {
                 ProjectSourceRow(source: source)
                   .matchedTransitionSource(id: source.id, in: zoomNamespace)
@@ -541,9 +563,9 @@ struct LibraryView: View {
           }
         }
 
-        if hasDocuments {
+        if content.hasDocuments {
           Section {
-            ForEach(documents) { document in
+            ForEach(content.documents) { document in
               NavigationLink(value: LibraryRoute.document(document.id)) {
                 DocumentRow(document: document, spaceName: nil)
                   .matchedTransitionSource(id: document.id, in: zoomNamespace)
@@ -560,11 +582,11 @@ struct LibraryView: View {
 
         if CollectionSearch.hasQuery(query) {
           Group {
-            if isSearchingSourceText {
+            if content.isSearchingSourceText {
               ProgressView("参考資料の本文を検索しています…")
             } else {
-              Text("\(resultCount)件")
-                .accessibilityLabel("\(resultCount)件の検索結果")
+              Text("\(content.resultCount)件")
+                .accessibilityLabel("\(content.resultCount)件の検索結果")
             }
           }
           .font(MemoraTypography.secondary)
@@ -586,6 +608,247 @@ struct LibraryView: View {
       await model.refresh()
       await upcoming.refresh()
       await model.cloudSharing.refreshIfConfirmed()
+    }
+  }
+
+  private func filesGridPage(_ content: LibraryFilesContent) -> some View {
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+        contentFilterRow
+          .disabled(isSelectionMode)
+
+        if !isSearching {
+          gridHeaderRows
+
+          if model.hasSampleContent {
+            SampleNoticeRow()
+              .disabled(isSelectionMode)
+              .padding(.horizontal, MemoraSpacing.screen)
+          }
+        }
+
+        if statusFilter != .all {
+          filterChipRow
+            .disabled(isSelectionMode)
+            .padding(.horizontal, MemoraSpacing.screen)
+        }
+
+        if content.isEmpty {
+          filesEmptyState(content)
+            .frame(maxWidth: .infinity)
+            .padding(.top, isSearching ? 0 : MemoraSpacing.section)
+            .padding(.bottom, isSearching ? 0 : MemoraSpacing.section)
+        } else {
+          ForEach(content.sections) { section in
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              gridSectionHeader(section.title)
+              LazyVGrid(columns: gridColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+                ForEach(section.meetings) { meeting in
+                  gridRecord(meeting)
+                }
+              }
+            }
+            .padding(.horizontal, MemoraSpacing.screen)
+          }
+
+          if content.hasSharedRecords {
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              Label("チームから共有", icon: .person2)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+              LazyVGrid(columns: gridColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+                ForEach(content.sharedRecords) { record in
+                  gridSharedRecord(record)
+                }
+              }
+            }
+            .padding(.horizontal, MemoraSpacing.screen)
+          }
+
+          if content.hasSavedSources {
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              gridSectionHeader("参考資料")
+              LazyVGrid(columns: gridColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+                ForEach(content.savedSources) { source in
+                  gridSource(source)
+                }
+              }
+            }
+            .padding(.horizontal, MemoraSpacing.screen)
+          }
+
+          if content.hasDocuments {
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              gridSectionHeader("資料")
+              LazyVGrid(columns: gridColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+                ForEach(content.documents) { document in
+                  gridDocument(document)
+                }
+              }
+            }
+            .padding(.horizontal, MemoraSpacing.screen)
+          }
+
+          if CollectionSearch.hasQuery(query) {
+            Group {
+              if content.isSearchingSourceText {
+                ProgressView("参考資料の本文を検索しています…")
+              } else {
+                Text("\(content.resultCount)件")
+                  .accessibilityLabel("\(content.resultCount)件の検索結果")
+              }
+            }
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, MemoraSpacing.screen)
+          }
+        }
+      }
+      .padding(.top, MemoraSpacing.sm)
+    }
+    .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+    .refreshable {
+      await model.refresh()
+      await upcoming.refresh()
+      await model.cloudSharing.refreshIfConfirmed()
+    }
+  }
+
+  /// The coming events and live recording strip as the first items of the grid
+  /// scroll, so they leave with the content instead of staying pinned.
+  @ViewBuilder
+  private var gridHeaderRows: some View {
+    if !upcoming.meetings.isEmpty {
+      VStack(spacing: MemoraSpacing.xl) {
+        UpcomingEventsRow(
+          meetings: upcoming.meetings,
+          onRecordInPerson: { meeting, context in
+            Task { await model.startCapture(event: meeting, context: context) }
+          },
+          onRecordOnline: recordOnline
+        )
+        Divider()
+          .padding(.horizontal, MemoraSpacing.screen)
+      }
+      .disabled(isSelectionMode)
+    }
+
+    if model.isRecording {
+      ActiveRecordingStrip()
+        .disabled(isSelectionMode)
+        .padding(.horizontal, MemoraSpacing.screen)
+    }
+  }
+
+  private func gridSectionHeader(_ title: String) -> some View {
+    Text(title)
+      .font(MemoraTypography.secondary.weight(.medium))
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .textCase(nil)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  /// A card is one real cell. It keeps the existing route, search result and
+  /// zoom source, and offers the same record actions without swipe support.
+  private func gridRecord(_ meeting: Meeting) -> some View {
+    let selected = selectedMeetingIDs.contains(meeting.id)
+    return Button {
+      openOrSelect(meeting)
+    } label: {
+      LibraryKnowledgeCard(item: .record(meeting, sharedBy: nil))
+        .overlay(alignment: .topTrailing) {
+          if isSelectionMode {
+            Image(icon: selected ? .checkmarkCircle : .circle, size: 20)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .padding(MemoraSpacing.md)
+              .accessibilityHidden(true)
+          }
+        }
+    }
+    .buttonStyle(.plain)
+    .matchedTransitionSource(id: meeting.id, in: zoomNamespace)
+    .contextMenu {
+      if isSelectionMode {
+        Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {
+          toggleSelection(meeting.id)
+        }
+      } else {
+        Button("開く", icon: .arrowUpRightSquare) {
+          model.libraryPath.append(.meeting(meeting.id))
+        }
+        Button("名前を変更", icon: .pencil) { renameTarget = meeting }
+        Button("プロジェクトへ移動", icon: .folder) { moveTarget = meeting }
+        Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
+        Button("選択", icon: .checkmarkCircle) { beginSelection(with: meeting.id) }
+        Button("削除", icon: .trash, role: .destructive) {
+          withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
+            model.deleteMeeting(meeting.id)
+          }
+        }
+      }
+    }
+    .accessibilityValue(isSelectionMode ? (selected ? "選択済み" : "未選択") : "")
+    .accessibilityHint(isSelectionMode ? "タップして選択を切り替えます" : "記録を開きます")
+  }
+
+  private func gridSharedRecord(_ record: SharedRecord) -> some View {
+    Button {
+      model.libraryPath.append(.sharedRecord(record.id))
+    } label: {
+      LibraryKnowledgeCard(item: .record(record.meeting, sharedBy: record.ownerName))
+    }
+    .buttonStyle(.plain)
+    .matchedTransitionSource(id: record.id, in: zoomNamespace)
+    .disabled(isSelectionMode)
+    .accessibilityHint("共有された記録を開きます")
+  }
+
+  private func gridSource(_ source: ProjectSource) -> some View {
+    NavigationLink(value: LibraryRoute.projectSource(source.id)) {
+      LibraryKnowledgeCard(item: .source(source))
+    }
+    .buttonStyle(.plain)
+    .matchedTransitionSource(id: source.id, in: zoomNamespace)
+    .disabled(isSelectionMode)
+  }
+
+  private func gridDocument(_ document: MemoraDocument) -> some View {
+    NavigationLink(value: LibraryRoute.document(document.id)) {
+      LibraryKnowledgeCard(item: .document(document))
+    }
+    .buttonStyle(.plain)
+    .matchedTransitionSource(id: document.id, in: zoomNamespace)
+    .disabled(isSelectionMode)
+  }
+
+  private var gridColumns: [GridItem] {
+    let count = typeSize.isAccessibilitySize ? 1 : 2
+    return Array(repeating: GridItem(.flexible(), spacing: MemoraSpacing.md, alignment: .top),
+      count: count)
+  }
+
+  @ViewBuilder
+  private func filesEmptyState(_ content: LibraryFilesContent) -> some View {
+    if content.isAwaitingQuery {
+      CollectionSearchState(title: "ファイルを検索",
+        message: "記録や参考資料のタイトル・本文から探せます。", isEmbedded: true)
+    } else if content.isSearchingSourceText {
+      ProgressView("参考資料の本文を検索しています…")
+        .padding(.vertical, MemoraSpacing.lg)
+    } else if isReadingPhotoText {
+      ProgressView("写真の文字を読み取っています…")
+        .padding(.vertical, MemoraSpacing.lg)
+    } else if CollectionSearch.hasQuery(query) {
+      CollectionSearchState(title: "見つかりませんでした",
+        message: "別の語句を入力してください。",
+        clear: { query = "" }, clearTitle: "検索をやり直す", isEmbedded: true)
+    } else if statusFilter != .all {
+      filteredEmpty
+    } else if contentFilter != .all {
+      filteredContentEmpty
+    } else {
+      emptyFilesPrompt
     }
   }
 
@@ -964,4 +1227,23 @@ private struct FileDateSection: Identifiable {
   var id: String
   var title: String
   var meetings: [Meeting]
+}
+
+/// Everything the Files surface shows after search, sort, category and status
+/// filtering, so the List and grid layouts render the same real collection.
+private struct LibraryFilesContent {
+  var isAwaitingQuery: Bool
+  var sections: [FileDateSection]
+  var sharedRecords: [SharedRecord]
+  var savedSources: [ProjectSource]
+  var documents: [MemoraDocument]
+  var resultCount: Int
+  var isSearchingSourceText: Bool
+  var hasSharedRecords: Bool
+  var hasSavedSources: Bool
+  var hasDocuments: Bool
+
+  var isEmpty: Bool {
+    sections.isEmpty && savedSources.isEmpty && documents.isEmpty && !hasSharedRecords
+  }
 }
