@@ -19,6 +19,7 @@ struct ProjectSourceDetailView: View {
   @State private var sourceActionFailure: String?
   @State private var partitionRequest: PDFSourcePartitionRequest?
   @State private var showsOriginal = false
+  @State private var showsSummary = false
   @State private var textLoader = ProjectSourceTextLoader()
   @State private var textRetry = 0
   @Namespace private var attachmentZoom
@@ -28,23 +29,18 @@ struct ProjectSourceDetailView: View {
       let snapshot = textLoader.snapshot
       let extracted = snapshot.value(for: sourceID) ?? []
       let request = ProjectSourceTextRequest(sourceID: sourceID, reference: source.extractedTextReference, retry: textRetry)
-      let sourceIsPreparing = isPreparing(source)
-      let cannotChange = sourceIsPreparing || model.isRestoring || model.isStoreProtected
+      let cannotChange = isPreparing(source) || model.isRestoring || model.isStoreProtected
       let previousSummaries = self.previousSummaries(for: source)
       let revisions = source.revisions ?? []
       let availabilityMessage = source.processingStatus == .ready || source.kind == .youtube ? nonempty(source.availabilityNotice) : nil
+      let summaryFailureText = summaryFailure(for: source)
+      let hasSummaryDetails = nonempty(source.summary) != nil || summaryFailureText != nil || !previousSummaries.isEmpty
       ScrollViewReader { proxy in
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
-                .memoraTextReveal()
-              Text(metadataDescription(for: source)).font(.caption).foregroundStyle(.secondary)
-            }
+            header(source)
+            readingActions(source: source, extracted: extracted)
             if let sourceActionFailure { Text(sourceActionFailure).font(.footnote).foregroundStyle(.secondary) }
-            if sourceIsPreparing {
-              ProgressView("準備しています…").font(.subheadline)
-            }
             if let page = source.resumePage, source.kind == .pdf {
               Button("ページ\(page)から読み取りを続ける", icon: .arrowClockwise) {
                 model.resumeProjectSource(sourceID)
@@ -53,27 +49,6 @@ struct ProjectSourceDetailView: View {
               Button("画像内の文字を再読み取り", icon: .arrowClockwise) {
                 model.resumeProjectSource(sourceID)
               }.frame(minHeight: 44).disabled(cannotChange)
-            }
-            if source.kind != .note, let summary = source.summary, !summary.isEmpty {
-              if source.summaryTextReference != source.extractedTextReference {
-                Text("以前の原文から作成した要約です").font(.caption).foregroundStyle(.secondary)
-              }
-              MarkdownDocumentView(markdown: summary, isLazy: true, hidesDocumentTitle: true)
-                .memoraTextReveal()
-            }
-            if let failure = summaryFailure(for: source) {
-              VStack(alignment: .leading, spacing: 8) {
-                Text(failure).font(.footnote).foregroundStyle(.secondary)
-                if source.canProvideText {
-                  Button("要約を再試行", icon: .arrowClockwise) {
-                    guard canStartSourceChange() else { return }
-                    Task { await model.summarizeProjectSource(sourceID, retry: true) }
-                  }.frame(minHeight: 44).disabled(cannotChange)
-                }
-              }
-            }
-            if source.kind == .note, !model.attachedSources(of: source).isEmpty {
-              attachedSourcesSection(source)
             }
             if source.kind == .youtube, !source.canProvideText {
               Text("字幕がまだありません。お持ちの動画・字幕ファイルの追加や、権限のあるYouTubeアカウントとの接続を試せます。")
@@ -93,42 +68,20 @@ struct ProjectSourceDetailView: View {
                 .font(.footnote).foregroundStyle(.secondary)
               Button("再試行", icon: .arrowClockwise) {
                 guard canStartSourceChange() else { return }
-                Task { await model.prepareProjectSource(sourceID) }
+                if source.kind == .pdf, source.localFileReference != nil {
+                  _ = model.rereadProjectPDFSource(sourceID)
+                } else if source.originalURL != nil, source.kind == .web || source.kind == .pdf {
+                  Task { await model.acquireRemoteSource(sourceID, refresh: true) }
+                } else {
+                  Task { await model.prepareProjectSource(sourceID) }
+                }
               }.frame(minHeight: 44).disabled(cannotChange)
             }
-            if source.canProvideText || !extracted.isEmpty {
-              DisclosureGroup(source.kind == .note ? "ノート本文" : source.kind == .audio || source.kind == .video || source.kind == .youtube ? "文字起こし・字幕" : "原文", isExpanded: $showsOriginal) {
-                MemoraLoadingContainer(state: snapshot.state(for: sourceID), label: "読み込んでいます…",
-                  activityID: snapshot.activityID, failure: snapshot.key == sourceID ? snapshot.failure : nil,
-                  retry: { textRetry += 1 }, cancel: { textLoader.stop() }) {
-                    LazyVStack(alignment: .leading, spacing: 20) {
-                      ForEach(Array(extracted.enumerated()), id: \.offset) { index, block in
-                        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-                          if let page = block.page, source.kind == .pdf {
-                            NavigationLink("ページ \(page)", value: LibraryRoute.projectPDF(sourceID, page))
-                              .font(.footnote).frame(minHeight: 44)
-                          }
-                          if let time = ProjectCitationLocation.playbackTime(block.time) {
-                            if source.localFileReference != nil {
-                              NavigationLink(MemoraFormat.duration(time)) { SourceMediaPlayerView(sourceID: sourceID, start: time) }
-                                .font(.footnote).frame(minHeight: 44)
-                            } else if let original = source.originalURL, var parts = URLComponents(url: original, resolvingAgainstBaseURL: false) {
-                              let _ = parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "t" } + [URLQueryItem(name: "t", value: String(Int(time)))]
-                              if let url = parts.url { Link(MemoraFormat.duration(time), destination: url).font(.footnote).frame(minHeight: 44) }
-                            }
-                          }
-                          Text(block.text).memoraReadingText().textSelection(.enabled)
-                        }.id("source.text.\(index)")
-                      }
-                    }
-                    .memoraTextReveal()
-                  }
-              }.id("source.original")
+            if source.kind == .note, !model.attachedSources(of: source).isEmpty {
+              attachedSourcesSection(source)
             }
-            if source.kind == .note, let summary = source.summary, !summary.isEmpty {
-              DisclosureGroup("要約") {
-                MarkdownDocumentView(markdown: summary, isLazy: true)
-              }
+            if hasSummaryDetails {
+              summarySection(source: source, failure: summaryFailureText, previousSummaries: previousSummaries, cannotChange: cannotChange)
             }
             if source.canProvideText {
               Button("この資料について聞く", icon: .questionmarkBubble) { isAsking = true }
@@ -137,20 +90,11 @@ struct ProjectSourceDetailView: View {
                 .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
                 .accessibilityIdentifier("source.askAI")
             }
-            if availabilityMessage != nil || !previousSummaries.isEmpty || !revisions.isEmpty {
+            if availabilityMessage != nil || !revisions.isEmpty {
               VStack(alignment: .leading, spacing: 12) {
                 Divider()
                 if let availabilityMessage {
                   DisclosureGroup("資料について") { Text(availabilityMessage).font(.footnote).foregroundStyle(.secondary) }
-                }
-                if !previousSummaries.isEmpty {
-                  DisclosureGroup("以前の要約") {
-                    ForEach(Array(previousSummaries.enumerated()), id: \.offset) { index, summary in
-                      DisclosureGroup("保存済みの要約 \(index + 1)") {
-                        MarkdownDocumentView(markdown: summary, isLazy: true)
-                      }
-                    }
-                  }
                 }
                 if !revisions.isEmpty {
                   DisclosureGroup("原文の更新履歴") {
@@ -164,16 +108,6 @@ struct ProjectSourceDetailView: View {
                 }
               }
               .font(.subheadline).tint(MemoraPalette.textSecondary)
-            }
-            if let url = source.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
-            if let name = source.localFileReference, let file = ProjectSourceFiles.resolve(name) {
-              if source.kind == .pdf {
-                NavigationLink("PDFを開く", value: LibraryRoute.projectPDF(sourceID, 1)).frame(minHeight: 44)
-              } else if source.kind == .audio || source.kind == .video || source.kind == .youtube {
-                NavigationLink("再生") { SourceMediaPlayerView(sourceID: sourceID) }.frame(minHeight: 44)
-              } else {
-                Button("元のファイルを開く", icon: .doc) { previewURL = file }.frame(minHeight: 44)
-              }
             }
           }
           .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
@@ -215,7 +149,7 @@ struct ProjectSourceDetailView: View {
             if source.originalURL != nil, source.kind == .web || source.kind == .pdf {
               Button("原文を更新", icon: .arrowClockwise) {
                 guard canStartSourceChange() else { return }
-                Task { await model.acquireRemoteSource(sourceID, refresh: true); await model.summarizeProjectSource(sourceID) }
+                Task { await model.acquireRemoteSource(sourceID, refresh: true) }
               }
             }
             if source.kind == .pdf, source.localFileReference != nil {
@@ -246,9 +180,7 @@ struct ProjectSourceDetailView: View {
       }
       .task(id: request) {
         await textLoader.load(request) { model.source(id: sourceID)?.extractedTextReference == request.reference }
-        if source.kind == .note || source.summary?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false || initialExcerpt != nil {
-          showsOriginal = true
-        }
+        if initialExcerpt != nil { showsOriginal = true }
       }
       .sheet(isPresented: $isAddingVideoTranscript) { VideoTranscriptImportSheet(source: source) { _ in } }
       .sheet(isPresented: $isAttachingSources) { ProjectNoteAttachSheet(noteID: sourceID) }
@@ -265,6 +197,97 @@ struct ProjectSourceDetailView: View {
       } message: { Text("資料はライブラリに残ります。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { ContentUnavailableView("資料が見つかりません", icon: .docQuestionmark) }
+  }
+
+  private func header(_ source: ProjectSource) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
+        .memoraTextReveal()
+      Text(metadataDescription(for: source)).font(.caption).foregroundStyle(.secondary)
+      if source.kind != .note, let state = acquisitionState(for: source) {
+        Text(state).font(.caption).foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private func readingActions(source: ProjectSource, extracted: [ProjectSourceText]) -> some View {
+    let snapshot = textLoader.snapshot
+    return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      if let url = source.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
+      if source.canProvideText || !extracted.isEmpty {
+        DisclosureGroup(originalLabel(for: source), isExpanded: $showsOriginal) {
+          MemoraLoadingContainer(state: snapshot.state(for: sourceID), label: "読み込んでいます…",
+            activityID: snapshot.activityID, failure: snapshot.key == sourceID ? snapshot.failure : nil,
+            retry: { textRetry += 1 }, cancel: { textLoader.stop() }) {
+              LazyVStack(alignment: .leading, spacing: 20) {
+                ForEach(Array(extracted.enumerated()), id: \.offset) { index, block in
+                  VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+                    if let page = block.page, source.kind == .pdf {
+                      NavigationLink("ページ \(page)", value: LibraryRoute.projectPDF(sourceID, page))
+                        .font(.footnote).frame(minHeight: 44)
+                    }
+                    if let time = ProjectCitationLocation.playbackTime(block.time) {
+                      if source.localFileReference != nil {
+                        NavigationLink(MemoraFormat.duration(time)) { SourceMediaPlayerView(sourceID: sourceID, start: time) }
+                          .font(.footnote).frame(minHeight: 44)
+                      } else if let original = source.originalURL, var parts = URLComponents(url: original, resolvingAgainstBaseURL: false) {
+                        let _ = parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "t" } + [URLQueryItem(name: "t", value: String(Int(time)))]
+                        if let url = parts.url { Link(MemoraFormat.duration(time), destination: url).font(.footnote).frame(minHeight: 44) }
+                      }
+                    }
+                    Text(block.text).memoraReadingText().textSelection(.enabled)
+                  }.id("source.text.\(index)")
+                }
+              }
+              .memoraTextReveal()
+          }
+        }.id("source.original")
+      }
+      if let name = source.localFileReference, let file = ProjectSourceFiles.resolve(name) {
+        if source.kind == .pdf {
+          NavigationLink("PDFを開く", value: LibraryRoute.projectPDF(sourceID, 1)).frame(minHeight: 44)
+        } else if source.kind == .audio || source.kind == .video || source.kind == .youtube {
+          NavigationLink("再生") { SourceMediaPlayerView(sourceID: sourceID) }.frame(minHeight: 44)
+        } else {
+          Button("元のファイルを開く", icon: .doc) { previewURL = file }.frame(minHeight: 44)
+        }
+      }
+    }
+  }
+
+  private func summarySection(source: ProjectSource, failure: String?, previousSummaries: [String], cannotChange: Bool) -> some View {
+    DisclosureGroup("要約", isExpanded: $showsSummary) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+        if let summary = nonempty(source.summary) {
+          if source.summaryTextReference != source.extractedTextReference {
+            Text("以前の原文から作成した要約です").font(.caption).foregroundStyle(.secondary)
+          }
+          MarkdownDocumentView(markdown: summary, isLazy: true, hidesDocumentTitle: true)
+            .memoraTextReveal()
+        }
+        if let failure {
+          VStack(alignment: .leading, spacing: 8) {
+            Text(failure).font(.footnote).foregroundStyle(.secondary)
+            if source.canProvideText {
+              Button("要約を再試行", icon: .arrowClockwise) {
+                guard canStartSourceChange() else { return }
+                Task { await model.summarizeProjectSource(sourceID, retry: true) }
+              }.frame(minHeight: 44).disabled(cannotChange)
+            }
+          }
+        }
+        if !previousSummaries.isEmpty {
+          DisclosureGroup("以前の要約") {
+            ForEach(Array(previousSummaries.enumerated()), id: \.offset) { index, summary in
+              DisclosureGroup("保存済みの要約 \(index + 1)") {
+                MarkdownDocumentView(markdown: summary, isLazy: true)
+              }
+            }
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
   }
 
   private func isPreparing(_ source: ProjectSource) -> Bool {
@@ -350,11 +373,40 @@ struct ProjectSourceDetailView: View {
     return value
   }
 
+  private func originalLabel(for source: ProjectSource) -> String {
+    if source.kind == .note { return "ノート本文" }
+    if source.kind == .audio || source.kind == .video || source.kind == .youtube { return "文字起こし・字幕" }
+    return "原文"
+  }
+
+  private func acquisitionState(for source: ProjectSource) -> String? {
+    switch source.processingStatus {
+    case .pending, .processing:
+      return "取得中"
+    case .failed, .unavailable:
+      return hasYouTubeMetadata(source) ? "メタデータのみ" : "内容未取得"
+    case .ready:
+      guard source.canProvideText else {
+        return hasYouTubeMetadata(source) ? "メタデータのみ" : "内容未取得"
+      }
+      return source.textCoverage == .partial ? "一部の内容" : nil
+    }
+  }
+
+  private func hasYouTubeMetadata(_ source: ProjectSource) -> Bool {
+    source.kind == .youtube && nonempty(source.metadata?["youtubeTitle"]) != nil
+  }
+
   private func metadataDescription(for source: ProjectSource) -> String {
     var parts = [source.kindLabel]
-    if let author = nonempty(source.metadata?["webAuthor"] ?? source.metadata?["youtubeAuthor"]) { parts.append(author) }
-    if let date = source.acquiredAt ?? source.webFetchedAt {
+    if let host = source.originalURL?.host, !host.isEmpty {
+      parts.append(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
+    }
+    let date = source.acquiredAt ?? source.webFetchedAt
+    if let date {
       parts.append("取得：" + date.formatted(.dateTime.year().month().day().locale(Locale(identifier: "ja_JP"))))
+    } else {
+      parts.append(source.createdAt.formatted(.dateTime.year().month().day().locale(Locale(identifier: "ja_JP"))))
     }
     return parts.joined(separator: " · ")
   }

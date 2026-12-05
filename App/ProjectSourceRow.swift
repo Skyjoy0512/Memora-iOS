@@ -6,7 +6,6 @@ struct ProjectSourceRow: View {
 
   var body: some View {
     let metadata = [source.kindLabel, MemoraFormat.relativeDate(source.createdAt)]
-      + (source.processingStatus == .ready && source.textCoverage == .partial ? ["一部の内容"] : [])
     let layout = typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
       : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
@@ -19,7 +18,7 @@ struct ProjectSourceRow: View {
         Text(metadata.joined(separator: " · "))
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-        if let status = additionalStatus {
+        if let status = acquisitionStatus {
           Text(status).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -31,13 +30,22 @@ struct ProjectSourceRow: View {
     .accessibilityElement(children: .combine)
   }
 
-  private var additionalStatus: String? {
-    guard source.processingStatus == .ready else { return source.statusLabel }
-    if source.summaryStatus == .pending || source.summaryStatus == .processing { return "準備中" }
-    if source.summaryStatus == .failed || source.summaryStatus == .unavailable ||
-      source.summaryError?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false {
-      return "要約を作成できませんでした"
+  private var acquisitionStatus: String? {
+    switch source.processingStatus {
+    case .pending, .processing:
+      return "取得中"
+    case .failed, .unavailable:
+      return hasYouTubeMetadata ? "メタデータのみ" : "内容未取得"
+    case .ready:
+      guard source.canProvideText else {
+        return hasYouTubeMetadata ? "メタデータのみ" : "内容未取得"
+      }
+      return source.textCoverage == .partial ? "一部の内容" : nil
     }
-    return source.canProvideText ? nil : "内容未取得"
+  }
+
+  private var hasYouTubeMetadata: Bool {
+    source.kind == .youtube &&
+      !(source.metadata?["youtubeTitle"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 }
