@@ -133,6 +133,15 @@ extension MemoraModel {
     }
     let currentAllowed = allowed.filter { projectEvidenceAllowed($0, projectID: projectID, cloud: cloud) }
     let permittedInputs = inputs.filter { currentAllowed.contains($0.target) }
+    let safeBudget = max(0, budget)
+    let coverageNoticeFallback = "\n注記: 一部の資料は取得範囲が一部または未確認です。抜粋にない部分の内容は不明です。"
+    // The fallback is short and complete, so reserve at most its length. That
+    // avoids spending a full excerpt chunk on a source the query may not use.
+    let hasUncertainSourceCoverage = permittedInputs.contains { input in
+      guard case .source(let id) = input.target else { return false }
+      return source(id: id)?.textCoverage != .complete
+    }
+    let coverageNoticeReserve = hasUncertainSourceCoverage ? coverageNoticeFallback.count : 0
     // A single-target read must not replace the full project's disposable index.
     let indexed: [ProjectEvidenceChunk]?
     if onlyTarget == nil, selectedTargets == nil {
@@ -150,7 +159,7 @@ extension MemoraModel {
       }
       let photoChunks = Self.photoEvidenceChunks(photos, namespace: projectID, allowed: Set(currentAllowed))
       return ProjectContextBuilder.build(question: question, projectID: projectID, chunks: chunks + photoChunks,
-        allowed: Set(currentAllowed), characterBudget: budget, selectedTarget: onlyTarget)
+        allowed: Set(currentAllowed), characterBudget: max(0, safeBudget - coverageNoticeReserve), selectedTarget: onlyTarget)
     }.value
     guard !Task.isCancelled, currentTeamID == workspaceID, aiWorkspaceGeneration == generation,
           !isRestoring, !isStoreProtected else { return empty }
@@ -163,6 +172,33 @@ extension MemoraModel {
       guard let snapshot = sources.first(where: { $0.id == id }), let current = source(id: id) else { return false }
       return current.hasSameReadableEvidence(as: snapshot)
     }) else { return empty }
-    return context
+    let uncertainSourceCitations: [(Int, ProjectSource.TextCoverage?)] = context.used.enumerated().compactMap { index, citation -> (Int, ProjectSource.TextCoverage?)? in
+      guard case .source(let id) = citation.target,
+            let current = source(id: id), current.textCoverage != .complete else { return nil }
+      return (index + 1, current.textCoverage)
+    }
+    guard !uncertainSourceCitations.isEmpty else { return context }
+    let numbers = uncertainSourceCitations.map { "【資料\($0.0)】" }.joined()
+    let hasPartial = uncertainSourceCitations.contains { $0.1 == .partial }
+    let hasUnknown = uncertainSourceCitations.contains { $0.1 == nil }
+    let notice: String
+    if hasPartial && hasUnknown {
+      notice = "\n注記: \(numbers)は元資料の一部のみ、または取得範囲が未確認です。抜粋にない部分の内容は不明です。"
+    } else if hasPartial {
+      notice = "\n注記: \(numbers)は元資料の一部だけを取得できています。未取得部分の内容は不明です。"
+    } else {
+      notice = "\n注記: \(numbers)の取得範囲は未確認です。抜粋にない部分の内容は不明です。"
+    }
+    let remaining = safeBudget - context.text.count
+    guard remaining > 0 else { return context }
+    var updated = context
+    if notice.count <= remaining {
+      updated.text += notice
+    } else if coverageNoticeFallback.count <= remaining {
+      updated.text += coverageNoticeFallback
+    } else {
+      return context
+    }
+    return updated
   }
 }
