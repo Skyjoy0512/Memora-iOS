@@ -11,6 +11,12 @@ struct DocumentEditSheet: View {
   @State private var cancelsEditing = false
   @State private var editorCompleted = false
   var document: MemoraDocument
+  /// The content when the sheet opened, so a finished session can keep the
+  /// version it replaced in the page's history. State, not a let: SwiftUI may
+  /// re-create the sheet view with the autosaved document, and the session's
+  /// starting point must not move with it.
+  @State private var originalTitle: String
+  @State private var originalBody: String
   @State private var title: String
   @State private var bodyText: String
   @State private var saveError = false
@@ -30,6 +36,8 @@ struct DocumentEditSheet: View {
   init(document: MemoraDocument) {
     self.document = document
     let initialBody = document.kind == .slides ? DocumentSlide.outline(of: document.slides) : document.markdown
+    _originalTitle = State(initialValue: document.title)
+    _originalBody = State(initialValue: initialBody)
     _title = State(initialValue: document.title)
     _bodyText = State(initialValue: initialBody)
     _expectedUpdatedAt = State(initialValue: document.updatedAt)
@@ -228,6 +236,7 @@ struct DocumentEditSheet: View {
         return
       }
     }
+    checkpointPageHistory()
     editorCompleted = true
     dismiss()
   }
@@ -240,6 +249,7 @@ struct DocumentEditSheet: View {
                                   expectedUpdatedAt: expectedUpdatedAt, removingDraft: removingDraft) else { return false }
       draftRemovedByCommit = true
       discardInlineDraft()
+      checkpointPageHistory()
       if let saved = model.document(id: document.id) {
         expectedUpdatedAt = saved.updatedAt
         lastSavedTitle = saved.title
@@ -258,6 +268,18 @@ struct DocumentEditSheet: View {
   /// over this text when the document is opened again.
   private func discardInlineDraft() {
     DraftStore.clear("document.\(document.id).body")
+  }
+
+  /// Keeps the content this session started from once it is really replaced.
+  /// Autosave alone never adds a revision, so a long edit is one entry, not one
+  /// per keystroke.
+  private func checkpointPageHistory() {
+    guard isPage else { return }
+    let titleChanged = originalTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+      != title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard titleChanged || originalBody != bodyText else { return }
+    _ = model.checkpointPage(document.id, revision: DocumentPageRevision(
+      title: originalTitle, markdown: originalBody, savedAt: document.updatedAt))
   }
 
   private func captureWorkspaceIfNeeded() {

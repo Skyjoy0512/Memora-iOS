@@ -81,6 +81,42 @@ extension MemoraModel {
     return true
   }
 
+  /// Saves the version a page editing session replaced. The page text itself is
+  /// already stored; this only appends the earlier snapshot to its history.
+  @discardableResult
+  func checkpointPage(_ id: UUID, revision: DocumentPageRevision) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = documents.firstIndex(where: { $0.id == id }) else { return false }
+    var candidate = documents
+    candidate[index].recordPageRevision(revision)
+    guard candidate[index] != documents[index] else { return true }
+    guard persistNow(candidate, forKey: StorageKey.documents) else { return false }
+    documents = candidate
+    return true
+  }
+
+  /// Puts an earlier page version back. The version being replaced is kept in
+  /// the history, and reading drafts for the page are discarded so they cannot
+  /// restore the replaced text over the chosen one.
+  @discardableResult
+  func restorePageRevision(_ documentID: UUID, revisionID: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = documents.firstIndex(where: { $0.id == documentID }),
+          let revision = documents[index].pageRevisions?.first(where: { $0.id == revisionID }) else { return false }
+    var candidate = documents
+    candidate[index].recordPageRevision(DocumentPageRevision(
+      title: candidate[index].title,
+      markdown: candidate[index].markdown,
+      savedAt: candidate[index].updatedAt))
+    guard let restored = candidate[index].editing(title: revision.title, body: revision.markdown) else { return false }
+    candidate[index] = restored
+    guard persistNow(candidate, forKey: StorageKey.documents) else { return false }
+    documents = candidate
+    DraftStore.clear("editor.\(currentTeamID ?? "personal").page.\(documentID)")
+    DraftStore.clear("document.\(documentID).body")
+    return true
+  }
+
   /// Files a page under another local workspace, or under none. The page keeps
   /// its identity, body, drafts and generated provenance; only its workspace
   /// membership changes.

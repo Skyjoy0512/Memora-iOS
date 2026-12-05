@@ -39,9 +39,28 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   /// Marks a page the person created by hand. Missing on documents made before
   /// pages existed, so those stay readable as the generated artifacts they were.
   var isPage: Bool? = nil
+  /// Earlier versions of a hand-written page, oldest first. Written when an
+  /// editing session ends, not on every autosave. Optional for older pages.
+  var pageRevisions: [DocumentPageRevision]?
+
+  static let maximumPageRevisions = 20
 
   var hasOutdatedArtifact: Bool {
     artifactFileReference != nil && (artifactRevision ?? 0) != (contentRevision ?? 0)
+  }
+
+  /// Keeps the version an edit replaced. Nothing is added when it matches the
+  /// current text or an already stored version, so repeated saves do not pile up.
+  mutating func recordPageRevision(_ revision: DocumentPageRevision) {
+    guard isPage == true,
+          revision.title != title || revision.markdown != markdown else { return }
+    var revisions = pageRevisions ?? []
+    guard !revisions.contains(where: { $0.title == revision.title && $0.markdown == revision.markdown }) else { return }
+    revisions.append(revision)
+    if revisions.count > Self.maximumPageRevisions {
+      revisions.removeFirst(revisions.count - Self.maximumPageRevisions)
+    }
+    pageRevisions = revisions
   }
 
   var hasValidRevisions: Bool {

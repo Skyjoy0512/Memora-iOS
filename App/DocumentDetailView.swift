@@ -13,6 +13,7 @@ struct DocumentDetailView: View {
   @State private var artifactPreview: URL?
   @State private var isEditing = false
   @State private var isMovingWorkspace = false
+  @State private var isShowingHistory = false
   @State private var presentationEditRequest: PresentationEditRequest?
   @State private var isDeleteConfirmationPresented = false
   @State private var shareItems: [Any] = []
@@ -134,6 +135,9 @@ struct DocumentDetailView: View {
             if document.kind == .slides { presentationEditRequest = PresentationEditRequest(document: document) }
             else { isEditing = true }
           }
+          if document.isPage == true, document.pageRevisions?.isEmpty == false {
+            Button("変更履歴", icon: .clockArrowCirclepath) { isShowingHistory = true }
+          }
           if document.isPage == true, model.currentTeamID == nil,
              !model.isStoreProtected, !model.isRestoring {
             Button("ワークスペースに移動", icon: .folder) { isMovingWorkspace = true }
@@ -150,6 +154,9 @@ struct DocumentDetailView: View {
     }
     .sheet(isPresented: $isMovingWorkspace) {
       DocumentSpacePickerSheet(documentID: document.id)
+    }
+    .sheet(isPresented: $isShowingHistory) {
+      PageHistorySheet(documentID: document.id)
     }
     .sheet(item: $presentationEditRequest) { request in
       PresentationEditorView(document: request.document, initialSlideID: request.initialSlideID)
