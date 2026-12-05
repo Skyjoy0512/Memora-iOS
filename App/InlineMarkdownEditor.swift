@@ -35,6 +35,7 @@ struct InlineMarkdownEditor: View {
   /// the draft belonging to the session it was editing.
   @State private var draftSessionID = UUID()
   @State private var didRestoreDraft = false
+  @State private var editingBaseline: String?
   @State private var draftSaveTask: Task<Void, Never>?
   @State private var commitTask: Task<Void, Never>?
   @State private var isSaving = false
@@ -105,6 +106,17 @@ struct InlineMarkdownEditor: View {
     .onChange(of: draft) { _, newValue in
       scheduleDraftSave(newValue)
     }
+    .onChange(of: text) { _, newValue in
+      guard isEditing else { return }
+      if newValue == draft {
+        editingBaseline = newValue
+        return
+      }
+      guard newValue != editingBaseline else { return }
+      // Another editor stored a newer copy while this one was open. That copy
+      // wins; writing the older draft back would undo a save the person made.
+      discardStaleSession(adopting: newValue)
+    }
     .onDisappear {
       if isEditing {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -137,6 +149,7 @@ struct InlineMarkdownEditor: View {
     }
 
     isEditing = true
+    editingBaseline = text
     model.inlineEditingCount += 1
     model.focusedInlineEditorID = editorID
     Task { @MainActor in
@@ -148,6 +161,12 @@ struct InlineMarkdownEditor: View {
 
   private func endEditing() {
     guard isEditing else { return }
+    // A save from another editor can arrive between the text change and this
+    // exit. Keep that stored copy instead of committing the older draft.
+    if let editingBaseline, text != editingBaseline, draft != text {
+      discardStaleSession(adopting: text)
+      return
+    }
     isEditing = false
     isFocused = false
     draftSaveTask?.cancel()
@@ -178,6 +197,28 @@ struct InlineMarkdownEditor: View {
       retainedDraft = nil
       if let key { DraftStore.clear(key, matching: value) }
     }
+  }
+
+  /// Ends this session when the stored copy changed underneath it. The newer
+  /// stored text is shown, and the stale safety copy is removed so reopening the
+  /// editor cannot put older text back over it.
+  private func discardStaleSession(adopting stored: String) {
+    isEditing = false
+    isFocused = false
+    commitTask?.cancel()
+    draftSaveTask?.cancel()
+    draftSaveTask = nil
+    draft = stored
+    editingBaseline = stored
+    retainedDraft = nil
+    didRestoreDraft = false
+    isSaving = false
+    saveFailed = false
+    model.inlineEditingCount = max(0, model.inlineEditingCount - 1)
+    if model.focusedInlineEditorID == editorID {
+      model.focusedInlineEditorID = nil
+    }
+    if let draftKey { DraftStore.clear(draftKey) }
   }
 
   private func commit(_ value: String, key: String?, session: UUID) {

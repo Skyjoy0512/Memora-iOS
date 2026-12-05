@@ -62,9 +62,17 @@ struct EditableMarkdownDocument: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .onChange(of: markdown) { _, _ in
-      // The stored copy has caught up; it is the one to show again.
-      if target == nil, working == markdown { working = nil }
+    .onChange(of: markdown) { oldValue, newValue in
+      if target != nil {
+        let editing = working ?? oldValue
+        if newValue != editing {
+          // The stored copy was replaced by another editor while a block was
+          // open. That newer copy wins; the stale block must not be written back.
+          discardStaleEdit()
+        }
+      } else {
+        working = nil
+      }
     }
     .onChange(of: isFocused) { _, focused in
       guard !focused else { return }
@@ -357,6 +365,24 @@ struct EditableMarkdownDocument: View {
   }
 
   /// Writes the block being edited and stops editing.
+  /// Drops a block session whose copy is older than the stored document.
+  private func discardStaleEdit() {
+    draftSaveTask?.cancel()
+    draftSaveTask = nil
+    pendingDocument = nil
+    isSaving = false
+    saveFailed = false
+    target = nil
+    isFocused = false
+    draft = ""
+    working = nil
+    model.inlineEditingCount = max(0, model.inlineEditingCount - 1)
+    if model.focusedInlineEditorID == editorID {
+      model.focusedInlineEditorID = nil
+    }
+    if let draftKey { DraftStore.clear(draftKey) }
+  }
+
   private func finish() {
     guard target != nil else { return }
     commit(continuingWith: nil, after: nil)

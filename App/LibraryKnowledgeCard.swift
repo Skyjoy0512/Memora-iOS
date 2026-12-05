@@ -3,8 +3,9 @@ import SwiftUI
 
 /// A card for the Library's grid layout. It shows only content that already
 /// exists: a page's saved text, the record's source glyph and duration, and a
-/// Web source's title and domain. A source thumbnail is read only when the
-/// source saved one, so a cell never generates or decodes a preview it lacks.
+/// Web source's title and domain. Saved source thumbnails are read as before;
+/// a local PDF additionally gets a lazily rendered first-page preview from its
+/// own workspace file.
 struct LibraryKnowledgeCard: View {
   enum Item {
     case record(Meeting, sharedBy: String?)
@@ -69,7 +70,9 @@ struct LibraryKnowledgeCard: View {
     case .record(let meeting, _):
       iconTile(meeting.source.icon)
     case .source(let source):
-      if source.thumbnailReference != nil {
+      if source.kind == .pdf, source.localFileReference != nil {
+        LibraryPDFThumbnail(source: source)
+      } else if source.thumbnailReference != nil {
         ProjectSourceThumbnail(source: source)
           .frame(width: 36, height: 36)
           .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.small))

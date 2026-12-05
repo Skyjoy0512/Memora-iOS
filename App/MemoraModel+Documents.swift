@@ -58,15 +58,25 @@ extension MemoraModel {
 
   /// Replaces a document's title and body. The body is markdown for a written
   /// document and the slide outline for slides.
+  ///
+  /// `removingDraft` lets a page commit its text and discard the matching safety
+  /// copy in the same SQLite transaction, so a saved page cannot restore an
+  /// older draft after a restart. Other callers keep the old behavior.
   @discardableResult
-  func updateDocument(_ id: UUID, title: String, body: String, expectedUpdatedAt: Date? = nil) -> Bool {
+  func updateDocument(_ id: UUID, title: String, body: String, expectedUpdatedAt: Date? = nil,
+                      removingDraft draftKey: String? = nil) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), let index = documents.firstIndex(where: { $0.id == id }),
           expectedUpdatedAt.map({ $0 == documents[index].updatedAt }) ?? true,
           let edited = documents[index].editing(title: title, body: body) else { return false }
-    guard edited != documents[index] else { return true }
+    let removals = draftKey.map { [DraftStore.storageKey(for: $0)] } ?? []
+    guard edited != documents[index] else {
+      guard !removals.isEmpty else { return true }
+      return persistBatch({ [] }, removing: removals)
+    }
     var candidate = documents
     candidate[index] = edited
-    guard persistBatch({ [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))] }) else { return false }
+    guard persistBatch({ [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))] },
+                       removing: removals) else { return false }
     documents = candidate
     return true
   }
