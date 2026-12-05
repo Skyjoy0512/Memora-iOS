@@ -11,3 +11,12 @@
 | Library | `App/LibraryView.swift:372,471` 表示とソース、`App/LibraryRoute.swift:3` 経路、`App/LibraryDestinationView.swift:16` 遷移 |
 | Pages | `App/MemoraDocument.swift:5,60` データと改版、`App/MemoraModel+Documents.swift:21` CRUD、`App/DocumentDetailView.swift:64`、`App/InlineMarkdownEditor.swift:73`、`App/EditableMarkdownDocument.swift:7` |
 | 永続化 | `App/MemoraModel.swift:118,759` ソース保存キー、`App/BackupPackage.swift:31,125,196,264` 互換復元、`App/MemoraModel+Backup.swift:399` 一括復元 |
+
+## 今回追加した入口
+
+| 領域 | 入口・責務 |
+| --- | --- |
+| ソース詳細 | `App/ProjectSourceDetailView.swift` 原文の初期非表示、`App/LibraryPDFThumbnail.swift` グリッドのPDF先頭ページ、`App/LibraryKnowledgeCard.swift` カード |
+| Pages | `App/DocumentEditSheet.swift` 自動保存と明示保存、`App/EditorDraftProtection.swift` 下書きの基準照合、`App/InlineMarkdownEditor.swift` インライン編集の外部更新保護、`App/MarkdownURLCard.swift` URL単独段落のカード |
+| Workspace | `App/SpaceDetailView.swift` 3タブ・検索・チャット管理・履歴取り込み、`App/AIHistoryImportSheet.swift` Ask AI履歴の選択 |
+| 検証 | `tests/knowledge-page-url-card.e2e.ts`、`tests/knowledge-workspace-ai-import.e2e.ts` |
