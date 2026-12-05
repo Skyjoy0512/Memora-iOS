@@ -46,6 +46,7 @@ struct ProjectSourceStorageChecks {
     for edit in [false, true] {
       for local in [false, true] { try await rollback(root: root, edit: edit, local: local, project: project) }
     }
+    try await projectSourceLinks(root: root, project: project)
     let filesBefore = try files()
     model.currentTeamID = "not-connected"
     precondition(!model.storeProjectSource(edited))
@@ -129,6 +130,108 @@ struct ProjectSourceStorageChecks {
     if edit { expect(try await model.updateProjectNote(id, title: "再保存する名前", text: "再保存する本文", presentsErrorsLocally: local)) }
     else { expect(try await model.addProjectNote(title: "再保存する名前", text: "再保存する本文", projectID: project.id, presentsErrorsLocally: local) != nil) }
     expect(try reload(model) == model.projectSources)
+  }
+
+  @MainActor private static func projectSourceLinks(root: URL, project: MemoraSpace) async throws {
+    let url = root.appendingPathComponent("source-links.sqlite")
+    let model = try MemoraModel(storeURL: url)
+    let other = MemoraSpace(id: UUID(), name: "別のローカル保存先", symbol: "folder")
+    model.spaces = [project, other]
+
+    let link = "https://example.org/shared-source"
+    let linkURL = URL(string: link)!
+    let linkText = "共有する本文"
+    let id = try await model.addProjectLink(link, projectID: project.id)!
+    let data = try JSONEncoder().encode([ProjectSourceText(text: linkText)])
+    let reference = try await ProjectSourceFiles.shared.write(data, extension: "json")
+    var staged = model.source(id: id)!
+    staged.extractedTextReference = reference
+    staged.processingStatus = .ready
+    staged.textCoverage = .complete
+    expect(model.storeProjectSource(staged))
+    let original = model.source(id: id)!
+    precondition(original.kind == .web && original.originalURL == linkURL)
+    precondition(original.projectID == project.id && original.additionalProjectIDs == nil)
+    let filesBefore = try files()
+    let storedBefore = try reload(model)
+
+    let unknown = UUID()
+    let unknownInvalidated = model.invalidated.count
+    expect(!model.linkProjectSource(id, to: unknown))
+    expect(!model.unlinkProjectSource(id, from: unknown))
+    precondition(model.source(id: id) == original && model.invalidated.count == unknownInvalidated)
+    expect(try reload(model) == storedBefore && files() == filesBefore)
+
+    model.currentTeamID = "shared"
+    let sharedInvalidated = model.invalidated.count
+    expect(!model.linkProjectSource(id, to: other.id))
+    expect(!model.unlinkProjectSource(id, from: other.id))
+    precondition(model.source(id: id) == original && model.invalidated.count == sharedInvalidated)
+    expect(try reload(model) == storedBefore && files() == filesBefore)
+    model.currentTeamID = nil
+
+    model.isStoreProtected = true
+    let protectedInvalidated = model.invalidated.count
+    expect(!model.linkProjectSource(id, to: other.id))
+    expect(!model.unlinkProjectSource(id, from: other.id))
+    precondition(model.source(id: id) == original && model.invalidated.count == protectedInvalidated)
+    expect(try reload(model) == storedBefore && files() == filesBefore)
+    model.isStoreProtected = false
+
+    try sql("CREATE TRIGGER fail_source_link BEFORE INSERT ON documents WHEN NEW.key = 'memoraProjectSources' BEGIN SELECT RAISE(ABORT, 'source link'); END;", url: url)
+    expect(!model.linkProjectSource(id, to: other.id))
+    precondition(model.source(id: id) == original)
+    expect(try reload(model) == storedBefore && files() == filesBefore)
+    try sql("DROP TRIGGER fail_source_link;", url: url)
+
+    expect(model.linkProjectSource(id, to: other.id))
+    let linked = model.source(id: id)!
+    precondition(linked.id == original.id && linked.extractedTextReference == reference)
+    precondition(linked.projectID == project.id && linked.additionalProjectIDs == [other.id])
+    precondition(linked.referencesProject(project.id) && linked.referencesProject(other.id))
+    precondition(linked.originalURL == original.originalURL && linked.fileReferences == original.fileReferences)
+    precondition(model.projectSources.filter { $0.id == id }.count == 1)
+    expect(try text(linked) == linkText)
+    expect(try reload(model) == [linked] && files() == filesBefore)
+
+    let linkedInvalidated = model.invalidated.count
+    expect(model.linkProjectSource(id, to: other.id))
+    precondition(model.source(id: id) == linked && model.invalidated.count == linkedInvalidated)
+    expect(try reload(model) == [linked])
+
+    let reopened = try MemoraModel(storeURL: url)
+    reopened.spaces = [project, other]
+    let persisted = try reload(reopened)
+    precondition(persisted == [linked] && persisted.first?.id == original.id)
+    precondition(persisted.first?.extractedTextReference == reference)
+    precondition(persisted.first?.projectID == project.id && persisted.first?.additionalProjectIDs == [other.id])
+    precondition(persisted.first?.originalURL == original.originalURL)
+    precondition(FileManager.default.fileExists(atPath: ProjectSourceFiles.resolve(reference)!.path))
+
+    try sql("CREATE TRIGGER fail_source_unlink BEFORE INSERT ON documents WHEN NEW.key = 'memoraProjectSources' BEGIN SELECT RAISE(ABORT, 'source unlink'); END;", url: url)
+    expect(!model.unlinkProjectSource(id, from: other.id))
+    precondition(model.source(id: id) == linked)
+    expect(try reload(model) == [linked] && files() == filesBefore)
+    try sql("DROP TRIGGER fail_source_unlink;", url: url)
+
+    expect(model.unlinkProjectSource(id, from: other.id))
+    let unlinked = model.source(id: id)!
+    precondition(unlinked.id == original.id && unlinked.extractedTextReference == reference)
+    precondition(unlinked.projectID == project.id && unlinked.additionalProjectIDs == nil)
+    precondition(unlinked.referencesProject(project.id) && !unlinked.referencesProject(other.id))
+    precondition(unlinked.originalURL == original.originalURL && unlinked.fileReferences == original.fileReferences)
+    precondition(model.projectSources.filter { $0.id == id }.count == 1)
+    expect(try text(unlinked) == linkText)
+    expect(try reload(model) == [unlinked] && files() == filesBefore)
+
+    let unlinkedInvalidated = model.invalidated.count
+    expect(model.unlinkProjectSource(id, from: other.id))
+    precondition(model.source(id: id) == unlinked && model.invalidated.count == unlinkedInvalidated)
+    let relaunched = try MemoraModel(storeURL: url)
+    relaunched.spaces = [project, other]
+    expect(try reload(relaunched) == [unlinked])
+
+    print("Project source links: production link/unlink kept one source id, file reference and canonical origin across two local projects; idempotent link/unlink, SQLite reopen, independent unlink, failed-write rollback and unknown/shared/protected refusals passed")
   }
 
   private static func expect(_ condition: Bool) { precondition(condition) }

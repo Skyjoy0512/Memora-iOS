@@ -22,8 +22,16 @@ method = method.replace(
     '    let outcome = await capture(intent, context: context, title: title, removing: removing)',
     '    let outcome = await captureLink(link.url, context: context, isMeeting: false,\n'
     '      sourceID: nil, metadata: [:], title: title, removing: removing)')
+# Host-compile the current production link/unlink members unchanged.
+mutations = Path('App/MemoraModel+ProjectSourceMutations.swift').read_text()
+def member(name, following):
+    begin = mutations.index('  @discardableResult\n  func ' + name)
+    end = mutations.index('  @discardableResult\n  func ' + following, begin)
+    return mutations[begin:end]
+link_source = member('linkProjectSource', 'unlinkProjectSource')
+unlink_source = member('unlinkProjectSource', 'deleteProjectSource')
 Path(sys.argv[1]).write_text('import Foundation\nextension MemoraModel {\n  @discardableResult'
-  + method + capture_link + '}\n')
+  + method + capture_link + link_source + unlink_source + '}\n')
 PY
 swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_DRAFT_STORAGE_CHECKS Shared/MemoraIcon.swift App/LocalStore.swift App/MemoraSpace.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift App/ProjectSource.swift App/ProjectSourceText.swift \
