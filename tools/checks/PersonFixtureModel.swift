@@ -287,7 +287,10 @@ struct FixtureCalendarEvent {
 // These unrelated retrieval domains stay empty; the authority logic is production code.
 #if ARTIFACT_PROVENANCE_CHECKS
 typealias AIChatMessage = FixtureMessage
-enum DraftStore { static func clear(_ key: String) {} }
+enum DraftStore {
+  static func clear(_ key: String) {}
+  static func storageKey(for key: String) -> String { "draft." + key }
+}
 #if !ASK_AI_SCENARIO_CHECKS
 struct ProjectSourceFiles { static let shared = ProjectSourceFiles(); func remove(_ names: [String]) async {} }
 #endif
