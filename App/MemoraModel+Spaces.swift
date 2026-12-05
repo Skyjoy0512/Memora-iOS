@@ -6,17 +6,33 @@ extension MemoraModel {
   }
 
   var visibleProjectID: UUID? {
+    let path = activeNavigationPath
     let id: UUID?
-    if case .projectSource(let sourceID) = activeNavigationPath.last {
-      id = source(id: sourceID)?.projectID
-    } else if case .projectPDF(let sourceID, _) = activeNavigationPath.last {
-      id = source(id: sourceID)?.projectID
-    } else if case .projectChat(let chatID) = activeNavigationPath.last {
+    if case .projectSource(let sourceID) = path.last {
+      id = sourceProjectID(sourceID, in: path)
+    } else if case .projectPDF(let sourceID, _) = path.last {
+      id = sourceProjectID(sourceID, in: path)
+    } else if case .projectChat(let chatID) = path.last {
       id = projectChat(id: chatID)?.projectID
     } else {
-      id = RootNavigation.projectID(in: activeNavigationPath)
+      id = RootNavigation.projectID(in: path)
     }
     return ProjectFiling.existingProject(id, in: spaces)
+  }
+
+  /// A source may be referenced by more projects than its canonical owner. Use
+  /// the nearest project route above it only while that project still exists
+  /// and the source still references it; otherwise keep the canonical owner.
+  private func sourceProjectID(_ sourceID: UUID, in path: [LibraryRoute]) -> UUID? {
+    guard let source = source(id: sourceID) else { return nil }
+    for route in path.dropLast().reversed() {
+      guard let projectID = RootNavigation.projectID(in: [route]) else { continue }
+      guard space(id: projectID) != nil, source.referencesProject(projectID) else {
+        return source.projectID
+      }
+      return projectID
+    }
+    return source.projectID
   }
 
   var recentProjects: [MemoraSpace] {
