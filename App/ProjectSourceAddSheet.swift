@@ -171,6 +171,16 @@ struct ProjectSourceAddSheet: View {
     return selectedLinkProjectID
   }
 
+  /// A standard source-add session on an existing local project can reference
+  /// library sources without copying them. The memo-only flow stays unchanged.
+  /// The captured context travels with the pushed picker so its generation is
+  /// the one this editor opened with, not one minted after source selection.
+  private var librarySourceDestination: (projectID: UUID, context: LocalImportContext)? {
+    guard !isMemo, isDraftReady, let projectID, model.space(id: projectID) != nil,
+          let saveContext, saveContext.isCurrent(in: model), !model.isStoreProtected else { return nil }
+    return (projectID, saveContext)
+  }
+
   private var notesContent: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text("ノート").font(MemoraTypography.sectionHeading)
@@ -209,6 +219,17 @@ struct ProjectSourceAddSheet: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      if let destination = librarySourceDestination {
+        NavigationLink {
+          WorkspaceLibrarySourcePicker(projectID: destination.projectID, context: destination.context)
+        } label: {
+          Label("ライブラリから追加", icon: .rectangleStack)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("source.library.add")
+      }
       addedSources
     }
   }
