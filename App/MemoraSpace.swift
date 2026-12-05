@@ -4,6 +4,9 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   var id: UUID
   var name: String
   var symbol: String
+  /// Optional so projects saved before workspace organization still decode.
+  var pinnedAt: Date? = nil
+  var archivedAt: Date? = nil
 }
 
 extension MemoraSpace {

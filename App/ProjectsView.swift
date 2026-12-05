@@ -3,6 +3,7 @@ import SwiftUI
 struct ProjectsView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Binding var query: String
   var isSearching: Bool
   var zoomNamespace: Namespace.ID
@@ -12,22 +13,35 @@ struct ProjectsView: View {
   @State private var renameTarget: MemoraSpace?
   @State private var deleteTarget: MemoraSpace?
   @State private var isShareInboxPresented = false
+  @State private var isArchiveExpanded = false
 
   var body: some View {
     let latestDates = model.spaceAggregates.compactMapValues(\.latestDate)
-    let projects = order.ordered(model.spaces.filter { CollectionSearch.matches(query, fields: [$0.name]) }, latestDates: latestDates)
-    let matchingIDs = Set(projects.map(\.id))
+    let matchingProjects = order.ordered(
+      model.spaces.filter { CollectionSearch.matches(query, fields: [$0.name]) },
+      latestDates: latestDates
+    )
     let isAwaitingQuery = isSearching && !CollectionSearch.hasQuery(query)
     let shared = model.cloudSharing.sharedProjects.filter {
       CollectionSearch.matches(query, fields: [$0.name, $0.ownerName])
     }
-    let visibleProjects = isAwaitingQuery || filter == .shared ? [] : projects
+    let visibleActiveProjects = isAwaitingQuery || filter == .shared
+      ? [] : matchingProjects.filter { $0.archivedAt == nil }
+    let visibleArchivedProjects = isAwaitingQuery || filter == .shared
+      ? [] : matchingProjects.filter { $0.archivedAt != nil }
     let visibleShared = isAwaitingQuery || filter == .mine ? [] : shared
-    let total = visibleProjects.count + visibleShared.count
-    let recent = !isSearching && recentFirst && !visibleProjects.isEmpty
-      ? Array(model.recentProjects.filter { matchingIDs.contains($0.id) }.prefix(3)) : []
+    let total = visibleActiveProjects.count + visibleArchivedProjects.count + visibleShared.count
+    let pinned = visibleActiveProjects.filter { $0.pinnedAt != nil }
+    let pinnedIDs = Set(pinned.map(\.id))
+    let unpinned = visibleActiveProjects.filter { !pinnedIDs.contains($0.id) }
+    let unpinnedByID = Dictionary(unpinned.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    let recent: [MemoraSpace] = !isSearching && recentFirst
+      ? Array(model.recentProjects.compactMap { project in
+          unpinnedByID[project.id]
+        }.prefix(3))
+      : []
     let recentIDs = Set(recent.map(\.id))
-    let remaining = visibleProjects.filter { !recentIDs.contains($0.id) }
+    let remaining = unpinned.filter { !recentIDs.contains($0.id) }
 
     ScrollView {
       LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {
@@ -53,15 +67,22 @@ struct ProjectsView: View {
               .frame(minWidth: 44, minHeight: 44)
           }
         }
+        if !pinned.isEmpty {
+          heading("ピン留め", count: nil)
+          projectRows(pinned)
+        }
         if !recent.isEmpty {
           heading("最近開いたプロジェクト", count: nil)
           projectRows(recent)
         }
 
         if !remaining.isEmpty {
-          if !recent.isEmpty { heading("その他のプロジェクト", count: nil) }
+          if !pinned.isEmpty || !recent.isEmpty {
+            heading("その他のプロジェクト", count: nil)
+          }
           projectRows(remaining)
-        } else if visibleProjects.isEmpty && visibleShared.isEmpty {
+        }
+        if visibleActiveProjects.isEmpty && visibleArchivedProjects.isEmpty && visibleShared.isEmpty {
           if isAwaitingQuery {
             CollectionSearchState(title: "プロジェクトを検索",
               message: "プロジェクト名や、共有した人の名前から探せます。", isEmbedded: true)
@@ -88,6 +109,10 @@ struct ProjectsView: View {
             }
             .padding(.top, MemoraSpacing.xl)
           }
+        }
+
+        if !visibleArchivedProjects.isEmpty {
+          archiveDisclosure(visibleArchivedProjects)
         }
 
         if !isSearching, !model.projectChats.isEmpty {
@@ -158,6 +183,21 @@ struct ProjectsView: View {
     MemoraSectionHeading(title: title, detail: count.map { "\($0)件" })
   }
 
+  private func archiveDisclosure(_ projects: [MemoraSpace]) -> some View {
+    DisclosureGroup(isExpanded: archiveExpansion) {
+      projectRows(projects)
+    } label: {
+      heading("アーカイブ", count: projects.count)
+    }
+  }
+
+  private var archiveExpansion: Binding<Bool> {
+    Binding(
+      get: { isArchiveExpanded || (isSearching && CollectionSearch.hasQuery(query)) },
+      set: { isArchiveExpanded = $0 }
+    )
+  }
+
   private func projectRows(_ projects: [MemoraSpace]) -> some View {
     LazyVStack(spacing: 0) {
       ForEach(projects) { space in projectLink(space) }
@@ -166,10 +206,78 @@ struct ProjectsView: View {
 
   private func projectLink(_ space: MemoraSpace) -> some View {
     let aggregate = model.spaceAggregates[space.id]
-    return ProjectListRow(space: space, zoomNamespace: zoomNamespace, recordCount: aggregate?.meetingCount ?? 0,
-      latestRecordDate: aggregate?.latestDate,
-      rename: { renameTarget = space },
-      share: { Task { await model.shareSpaceWithTeam(space.id) } },
-      delete: { deleteTarget = space })
+    let recordCount = aggregate?.meetingCount ?? 0
+    let latestRecordDate = aggregate?.latestDate
+    let latestActivity = latestRecordDate.map(MemoraFormat.relativeDate)
+    return HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 0) {
+      NavigationLink(value: LibraryRoute.space(space.id)) {
+        HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: MemoraSpacing.md) {
+          MemoraInterfaceIcon(icon: space.icon)
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text(space.name)
+              .font(.body.weight(.medium))
+              .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+              .fixedSize(horizontal: false, vertical: true)
+            if recordCount > 0 { projectDetail("記録\(recordCount)件") }
+            if typeSize.isAccessibilitySize, let latestActivity { projectDetail(latestActivity) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          if !typeSize.isAccessibilitySize, let latestActivity {
+            projectDetail(latestActivity).fixedSize(horizontal: true, vertical: false)
+          }
+        }
+        .padding(.vertical, MemoraSpacing.xs)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .foregroundStyle(.primary)
+        .contentShape(Rectangle())
+        .matchedTransitionSource(id: space.id, in: zoomNamespace)
+      }
+      .buttonStyle(.plain)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("\(space.name)、\(projectMetadata(recordCount: recordCount, latestActivity: latestActivity))")
+      .accessibilityHint("プロジェクトを開きます")
+      .contextMenu { projectActions(space) }
+
+      Menu { projectActions(space) } label: {
+        Image(icon: .ellipsis)
+          .foregroundStyle(.secondary)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      }
+      .accessibilityLabel("\(space.name)の操作")
+      .tint(MemoraPalette.textPrimary)
+    }
+  }
+
+  private func projectDetail(_ value: String) -> some View {
+    Text(value)
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func projectMetadata(recordCount: Int, latestActivity: String?) -> String {
+    guard recordCount > 0 else { return "まだ記録がありません" }
+    guard let latestActivity else { return "記録\(recordCount)件" }
+    return "記録\(recordCount)件、最新の記録は\(latestActivity)"
+  }
+
+  @ViewBuilder private func projectActions(_ space: MemoraSpace) -> some View {
+    Button("名前を変更", icon: .pencil) { renameTarget = space }
+    Button("チームで共有", icon: .personBadgePlus) {
+      Task { await model.shareSpaceWithTeam(space.id) }
+    }
+    if space.pinnedAt == nil {
+      Button("ピン留め", icon: .pin) { model.pinSpace(space.id) }
+    } else {
+      Button("ピン留めを解除", icon: .pin) { model.unpinSpace(space.id) }
+    }
+    if space.archivedAt == nil {
+      Button("アーカイブ", icon: .tray) { model.archiveSpace(space.id) }
+    } else {
+      Button("アーカイブを解除", icon: .arrowUturnBackward) { model.unarchiveSpace(space.id) }
+    }
+    Divider()
+    Button("削除", icon: .trash, role: .destructive) { deleteTarget = space }
   }
 }
