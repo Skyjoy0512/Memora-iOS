@@ -16,12 +16,7 @@ extension MemoraModel {
     guard currentTeamID == nil, !isRestoring, !isStoreProtected else { return ("", [], []) }
     let candidates = projectSources.filter { source in
       guard source.canProvideText, source.projectID.map({ space(id: $0) != nil }) ?? true, !cloud || RecordAccessPolicy.allows(source.privacy, purpose: .cloudAI) else { return false }
-      if let id = request.sourceID { return source.id == id }
-      switch request.scope {
-      case .global: return true
-      case .space(let id): return source.projectID == id
-      case .file: return false
-      }
+      return request.scope.includesSource(id: source.id, projectID: source.projectID, selector: request.sourceID)
     }
     var citations: [ProjectCitation] = [], snapshots: [ProjectSource] = []
     for source in candidates {

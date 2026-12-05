@@ -48,6 +48,17 @@ struct AttachmentScopeChecks {
     precondition(workspace.includes(recordID: record, projectID: project))
     precondition(!workspace.includes(recordID: record, projectID: foreignProject))
     precondition(!workspace.includes(recordID: record, projectID: nil))
+    let source = UUID(), otherSource = UUID()
+    precondition(workspace.includesSource(id: source, projectID: project, selector: source))
+    precondition(workspace.includesSource(id: source, projectID: project, selector: nil))
+    precondition(!workspace.includesSource(id: source, projectID: foreignProject, selector: source))
+    precondition(!workspace.includesSource(id: source, projectID: nil, selector: source))
+    precondition(!workspace.includesSource(id: source, projectID: project, selector: otherSource))
+    precondition(AIQueryScope.global.includesSource(id: source, projectID: foreignProject, selector: source))
+    precondition(AIQueryScope.global.includesSource(id: source, projectID: nil, selector: source))
+    precondition(!AIQueryScope.global.includesSource(id: source, projectID: project, selector: otherSource))
+    precondition(!file.includesSource(id: source, projectID: project, selector: source))
+    precondition(!file.includesSource(id: source, projectID: project, selector: nil))
     for scope in [file, workspace] {
       precondition(scope.includesTask(parentRecordID: record, recordIDs: [record]))
       precondition(!scope.includesTask(parentRecordID: other, recordIDs: [record]))
@@ -59,6 +70,6 @@ struct AttachmentScopeChecks {
     precondition(prepared.matches(attachment))
     precondition(!prepared.matches(AIAttachment(id: UUID(), name: attachment.name, url: url)))
     precondition(!prepared.matches(AIAttachment(id: attachment.id, name: attachment.name, url: link)))
-    print("AttachmentScopeChecks: passed (bounded UTF-8, malformed endings, local file isolation, cancellation, record/project/task boundaries, prepared identity)")
+    print("AttachmentScopeChecks: passed (bounded UTF-8, malformed endings, local file isolation, cancellation, record/project/task boundaries, source scope intersection, prepared identity)")
   }
 }

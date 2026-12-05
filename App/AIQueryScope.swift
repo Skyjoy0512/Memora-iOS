@@ -13,6 +13,16 @@ enum AIQueryScope: Hashable, Sendable {
     }
   }
 
+  /// Intersects an optional explicit source selection with the scope that can
+  /// really read it. A file scope is a meeting and never includes a source.
+  func includesSource(id: UUID, projectID: UUID?, selector: UUID?) -> Bool {
+    switch self {
+    case .global: selector == nil || selector == id
+    case .space(let project): projectID == project && (selector == nil || selector == id)
+    case .file: false
+    }
+  }
+
   func includesTask(parentRecordID: UUID?, recordIDs: Set<UUID>) -> Bool {
     if self == .global { return true }
     return parentRecordID.map(recordIDs.contains) ?? false
