@@ -36,6 +36,9 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   /// The evidence a generated deck was built from, kept with the deck so its
   /// scope and gaps can be reviewed after the conversation is gone.
   var presentationEvidence: PresentationEvidencePack?
+  /// Marks a page the person created by hand. Missing on documents made before
+  /// pages existed, so those stay readable as the generated artifacts they were.
+  var isPage: Bool? = nil
 
   var hasOutdatedArtifact: Bool {
     artifactFileReference != nil && (artifactRevision ?? 0) != (contentRevision ?? 0)

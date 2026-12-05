@@ -39,6 +39,23 @@ extension MemoraModel {
     return true
   }
 
+  /// Creates an empty page and saves it through the existing document path.
+  /// Returns the saved page, or nil when the store is not the local writable one
+  /// or the supplied project is not a local project.
+  @discardableResult
+  func createPage(projectID: UUID? = nil) -> MemoraDocument? {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return nil }
+    if let projectID, space(id: projectID) == nil { return nil }
+    let page = MemoraDocument(
+      title: String(localized: "新しいページ"),
+      kind: .document,
+      markdown: "",
+      spaceID: projectID,
+      isPage: true
+    )
+    return addDocument(page) ? page : nil
+  }
+
   /// Replaces a document's title and body. The body is markdown for a written
   /// document and the slide outline for slides.
   @discardableResult

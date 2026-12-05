@@ -4,11 +4,13 @@ import SwiftUI
 struct DocumentsView: View {
   @Environment(MemoraModel.self) private var model
   @State private var pendingDeletion: MemoraDocument?
+  @State private var createdPage: MemoraDocument?
   @State private var isEmptyWeekNoticePresented = false
   @State private var operationError: String?
   @State private var query = ""
   @State private var isSearching = false
   private var isSidebarRoot: Bool { model.selectedTab == .library && model.libraryPath == [.documents] }
+  private var canCreatePage: Bool { model.currentTeamID == nil && !model.isStoreProtected }
 
   var body: some View {
     let isAwaitingQuery = isSearching && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -67,6 +69,15 @@ struct DocumentsView: View {
       ToolbarActionGap()
       ToolbarActionItem(usesSystemBackground: true) {
         Menu {
+          if canCreatePage {
+            Button("新しいページ", icon: .squareAndPencil) {
+              if let page = model.createPage(projectID: nil) {
+                createdPage = page
+              } else {
+                operationError = "ページを作成できませんでした。保存先を確認して、もう一度お試しください。"
+              }
+            }
+          }
           Button("今週の週報を作る", icon: .calendarBadgeCheckmark) {
             switch model.makeWeeklyReview(containing: .now) {
             case .saved(let review):
@@ -81,6 +92,9 @@ struct DocumentsView: View {
           NavigationLink { CompanyTemplatesView() } label: { Label("会社テンプレート", icon: .docOnDoc) }
         } label: { ToolbarActionLabel("資料の操作", icon: .ellipsis) }
       }
+    }
+    .sheet(item: $createdPage) { page in
+      DocumentEditSheet(document: page)
     }
     .onChange(of: model.sidebarSearchRequest) { _, request in
       if request != nil && isSidebarRoot && !model.isToolsPresented { isSearching = true }
