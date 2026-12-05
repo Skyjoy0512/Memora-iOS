@@ -11,12 +11,29 @@ extension MemoraModel {
     }
   }
 
+  /// Source membership is the canonical owner plus any additional local
+  /// reference. `AIQueryScope.includesSource` owns the scope and selector
+  /// policy; give it the scoped project only when this source really references
+  /// it, otherwise its canonical owner.
+  private func sourceIsInQuestionScope(_ source: ProjectSource, request: AIQuestionRequest, cloud: Bool) -> Bool {
+    guard source.canProvideText,
+          !cloud || RecordAccessPolicy.allows(source.privacy, purpose: .cloudAI) else { return false }
+    let projectID: UUID?
+    if case .space(let scopedID) = request.scope,
+       source.referencesProject(scopedID), space(id: scopedID) != nil {
+      projectID = scopedID
+    } else {
+      projectID = source.projectID
+    }
+    guard projectID.map({ space(id: $0) != nil }) ?? true else { return false }
+    return request.scope.includesSource(id: source.id, projectID: projectID, selector: request.sourceID)
+  }
+
   func sourceQueryContext(_ request: AIQuestionRequest, cloud: Bool, budget: Int) async -> (text: String, citations: [ProjectCitation], sources: [ProjectSource]) {
     let generation = aiWorkspaceGeneration
     guard currentTeamID == nil, !isRestoring, !isStoreProtected else { return ("", [], []) }
     let candidates = projectSources.filter { source in
-      guard source.canProvideText, source.projectID.map({ space(id: $0) != nil }) ?? true, !cloud || RecordAccessPolicy.allows(source.privacy, purpose: .cloudAI) else { return false }
-      return request.scope.includesSource(id: source.id, projectID: source.projectID, selector: request.sourceID)
+      sourceIsInQuestionScope(source, request: request, cloud: cloud)
     }
     var citations: [ProjectCitation] = [], snapshots: [ProjectSource] = []
     for source in candidates {
@@ -29,6 +46,23 @@ extension MemoraModel {
       snapshots.append(source)
     }
     citations = SourceEvidenceRanking.select(citations, question: request.effectiveQuestion, budget: budget)
+    // A suspended read can outlive a project reference or permission change.
+    // Re-check membership, privacy and the exact evidence after the last await
+    // so a citation cannot be returned from a source the person can no longer
+    // read in this scope.
+    guard !Task.isCancelled, generation == aiWorkspaceGeneration, currentTeamID == nil,
+          !isRestoring, !isStoreProtected else { return ("", [], []) }
+    snapshots = snapshots.compactMap { snapshot in
+      guard let current = source(id: snapshot.id),
+            current.hasSameReadableEvidence(as: snapshot),
+            sourceIsInQuestionScope(current, request: request, cloud: cloud) else { return nil }
+      return snapshot
+    }
+    let validIDs = Set(snapshots.map(\.id))
+    citations = citations.filter {
+      guard case .source(let id) = $0.target else { return false }
+      return validIDs.contains(id)
+    }
     let used = Set(citations.map(\.target))
     snapshots = snapshots.filter { used.contains(.source($0.id)) }
     let text = snapshots.map { source in
@@ -67,7 +101,13 @@ extension MemoraModel {
 
   func matchingSourceIDs(query: String, projectID: UUID? = nil, scoped: Bool = false) async -> Set<UUID> {
     let generation = aiWorkspaceGeneration
-    let candidates = projectSources.filter { !scoped || $0.projectID == projectID }
+    // A scoped search without a project keeps its legacy meaning: only
+    // standalone sources. A named project includes additional local references.
+    let candidates = projectSources.filter { source in
+      guard scoped else { return true }
+      guard let projectID else { return source.projectID == nil }
+      return source.referencesProject(projectID)
+    }
     var found: Set<UUID> = []
     for source in candidates {
       guard !Task.isCancelled, aiWorkspaceGeneration == generation,

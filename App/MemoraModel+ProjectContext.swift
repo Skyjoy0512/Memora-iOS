@@ -9,7 +9,7 @@ extension MemoraModel {
     guard currentTeamID == nil, !isRestoring, !isStoreProtected, space(id: projectID) != nil else { return false }
     switch target {
     case .source(let id):
-      guard let value = source(id: id), value.projectID == projectID, value.canProvideText else { return false }
+      guard let value = source(id: id), value.referencesProject(projectID), value.canProvideText else { return false }
       return !cloud || RecordAccessPolicy.allows(value.privacy, purpose: .cloudAI)
     case .meeting(let id):
       guard let value = meeting(id: id), value.spaceID == projectID else { return false }
@@ -109,7 +109,7 @@ extension MemoraModel {
         inputs.append(ProjectEvidenceInput(target: target, title: document.displayTitle, blocks: [ProjectSourceText(text: document.plainText)]))
       }
     }
-    let sources = projectSources.filter { $0.projectID == projectID && $0.canProvideText }
+    let sources = projectSources.filter { $0.referencesProject(projectID) && $0.canProvideText }
     for source in sources {
       let target = ProjectCitation.Target.source(source.id)
       guard onlyTarget == nil || onlyTarget == target else { continue }
@@ -154,6 +154,15 @@ extension MemoraModel {
     }.value
     guard !Task.isCancelled, currentTeamID == workspaceID, aiWorkspaceGeneration == generation,
           !isRestoring, !isStoreProtected else { return empty }
+    // The index read and the chunk build can suspend while the project loses a
+    // reference or a permission. Re-check every citation against the current
+    // project membership and, for sources, the exact evidence that was read.
+    guard space(id: projectID) != nil, context.used.allSatisfy({ citation in
+      guard projectEvidenceAllowed(citation.target, projectID: projectID, cloud: cloud) else { return false }
+      guard case .source(let id) = citation.target else { return true }
+      guard let snapshot = sources.first(where: { $0.id == id }), let current = source(id: id) else { return false }
+      return current.hasSameReadableEvidence(as: snapshot)
+    }) else { return empty }
     return context
   }
 }
