@@ -12,7 +12,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
   await tapControl(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
   await expect(screen.getByLabel('資料を追加', { exact: true }).first()).toBeVisible();
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
@@ -31,8 +31,9 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await tapTab(screen, 'ライブラリ');
   await selectLibrarySection(screen, 'プロジェクト');
   await tapControl(screen.getByText(marker, { exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + marker + '、メモ') }).last());
+  await tapControl(screen.getByLabel('ノート本文').first());
   await expect(screen.getByText(bodyText, { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(screen.getByTestId(/^root\.tab\./)).toHaveCount(0);
   await expect(screen.getByRole('button', { name: '追加メニュー', exact: true })).not.toBeVisible();
@@ -40,5 +41,5 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await app.screenshot('note-entry-restored');
   await tapControl(screen.getByTestId('BackButton'));
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
-  await expect(screen.getByRole('button', { name: '参考資料', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
 });

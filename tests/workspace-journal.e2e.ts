@@ -42,7 +42,7 @@ async function createProject(screen: any, device: any) {
   await tapStable(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill('E2E Workspace');
   await tapStable(screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: '記録', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
 }
 
 /// Standard text size uses the workspace's content tabs.
@@ -72,25 +72,34 @@ async function scrollTo(screen: any, locator: any) {
   throw new Error('could not scroll to the target');
 }
 
-test('the workspace tabs switch between records, documents, references, chat and images', async ({ app, device, screen }) => {
+test('the workspace shows fixed chat, documents and sources tabs with a shared composer', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await createProject(screen, device);
 
-  await expect(screen.getByRole('button', { name: '記録', exact: true, selected: true })).toBeVisible();
-  await selectWorkspaceTab(screen, '記録');
+  // Sources is the selected default and holds recordings and reference sources together.
+  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await expect(screen.getByRole('button', { name: '録音を追加', exact: true }).first()).toBeVisible();
-  await app.screenshot('workspace-empty-files');
-  await selectWorkspaceTab(screen, '資料');
-  await expect(screen.getByRole('button', { name: 'AIに資料を作ってもらう', exact: true }).first()).toBeVisible();
-  await selectWorkspaceTab(screen, '参考資料');
   await expect(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first()).toBeVisible();
   await app.screenshot('workspace-empty-sources');
+
   await selectWorkspaceTab(screen, 'チャット');
   await expect(screen.getByRole('button', { name: '新しいチャット', exact: true }).first()).toBeVisible();
-  await selectWorkspaceTab(screen, '画像');
-  await expect(screen.getByText('写真はまだありません', { exact: true })).toBeVisible();
-  await tapStable(screen.getByRole('button', { name: '記録を見る', exact: true }));
-  await expect(screen.getByRole('button', { name: '記録', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
+  await app.screenshot('workspace-empty-chat');
+
+  await selectWorkspaceTab(screen, '成果物');
+  await expect(screen.getByRole('button', { name: '新しいページ', exact: true }).first()).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
+  await app.screenshot('workspace-empty-documents');
+
+  await selectWorkspaceTab(screen, 'ソース');
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
+  await expect(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first()).toBeVisible();
+  // The older top-level tabs are gone; records and references share Sources.
+  for (const label of ['記録', '資料', '参考資料', '画像']) {
+    await expect(screen.getByRole('button', { name: label, exact: true })).not.toBeVisible();
+  }
 });
 
 test('the week strip selects a day and updates the timeline', async ({ app, device, screen }) => {
@@ -273,19 +282,16 @@ test('the journal and workspace stay legible in dark appearance', async ({ app, 
     await expect(screen.getByText('今日の記録はありません')).toBeVisible();
     await app.screenshot('journal-dark');
     await createProject(screen, device);
-    await selectWorkspaceTab(screen, '記録');
     await expect(screen.getByRole('button', { name: '録音を追加', exact: true }).first()).toBeVisible();
-    await app.screenshot('workspace-empty-files-dark');
-    await selectWorkspaceTab(screen, '参考資料');
     await expect(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first()).toBeVisible();
     await app.screenshot('workspace-empty-sources-dark');
-    await selectWorkspaceTab(screen, '資料');
+    await selectWorkspaceTab(screen, '成果物');
     await expect(screen.getByText('資料はまだありません', { exact: true })).toBeVisible();
     await selectWorkspaceTab(screen, 'チャット');
     await expect(screen.getByText('チャットを始める', { exact: true })).toBeVisible();
-    await selectWorkspaceTab(screen, '画像');
-    await expect(screen.getByText('写真はまだありません', { exact: true })).toBeVisible();
-    await app.screenshot('workspace-empty-images-dark');
+    await selectWorkspaceTab(screen, 'ソース');
+    await expect(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: '画像', exact: true })).not.toBeVisible();
   } finally {
     await device.setAppearance('light');
   }
@@ -326,11 +332,11 @@ test('editing a record saves it to the new date', async ({ app, device, screen }
   await expect(screen.getByText(new RegExp(targetLabel)).first()).toBeVisible();
 });
 
-test('a source added in the workspace stays in the references tab', async ({ app, device, screen }) => {
+test('a source added in the workspace stays in the sources tab', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await createProject(screen, device);
 
-  await selectWorkspaceTab(screen, '参考資料');
+  await selectWorkspaceTab(screen, 'ソース');
   await tapStable(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
   const title = 'E2E source ' + Date.now();
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
@@ -343,7 +349,7 @@ test('a source added in the workspace stays in the references tab', async ({ app
   await expect(screen.getByText(title).first()).toBeVisible({ timeout: 60_000 });
 
   await selectWorkspaceTab(screen, 'チャット');
-  await selectWorkspaceTab(screen, '参考資料');
+  await selectWorkspaceTab(screen, 'ソース');
   await expect(screen.getByText(title).first()).toBeVisible();
 });
 
@@ -367,15 +373,15 @@ test('the project list filters all, mine and shared', async ({ app, device, scre
   await expect(screen.getByRole('button', { name: 'プロジェクトを作成' }).first()).toBeVisible();
 });
 
-test('the records tab offers recording and moving existing files', async ({ app, device, screen }) => {
+test('the sources tab offers recording and moving existing files', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await createProject(screen, device);
 
-  await selectWorkspaceTab(screen, '記録');
+  await selectWorkspaceTab(screen, 'ソース');
   await expect(screen.getByRole('button', { name: '録音を追加', exact: true }).first()).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '既存記録を移動', exact: true }));
   await expect(screen.getByText('既存ファイルを移動', { exact: true }).first()).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
-  await expect(screen.getByRole('button', { name: '記録', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
 });

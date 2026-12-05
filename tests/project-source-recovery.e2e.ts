@@ -41,8 +41,8 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await reveal(save); await tapControl(save);
   }
   async function openReferences() {
-    // The workspace shows its five sections inline; there is no switcher menu.
-    await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }).last());
+    // Sources holds the workspace's recordings and reference sources together.
+    await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
   }
   async function reopenProject() {
     // A restart can leave the driver bound to the closing scene.
