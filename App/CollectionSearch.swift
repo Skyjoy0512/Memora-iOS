@@ -9,9 +9,11 @@ enum CollectionSearch {
   static func matches(_ query: String, fields: [String]) -> Bool {
     let terms = query.split(whereSeparator: \.isWhitespace)
     guard !terms.isEmpty else { return true }
+    let locale = Locale.current
     return terms.allSatisfy { term in
-      fields.contains { field in
-        field.range(of: String(term), options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .current) != nil
+      let termString = String(term)
+      return fields.contains { field in
+        field.range(of: termString, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: locale) != nil
       }
     }
   }
