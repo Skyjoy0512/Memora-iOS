@@ -9,13 +9,13 @@ struct ProjectSourceDetailView: View {
   var initialExcerpt: String? = nil
   @State private var previewURL: URL?
   @State private var isDeleting = false
-  @State private var isDetaching = false
   @State private var isEditing = false
   @State private var isEditingPrivacy = false
   @State private var isAsking = false
   @State private var isAddingVideoTranscript = false
   @State private var isAttachingSources = false
   @State private var isChoosingSummaryOptions = false
+  @State private var isChoosingWorkspaceMembership = false
   @State private var sourceActionFailure: String?
   @State private var partitionRequest: PDFSourcePartitionRequest?
   @State private var showsOriginal = false
@@ -128,7 +128,7 @@ struct ProjectSourceDetailView: View {
         }
       }
       .background(MemoraPalette.background)
-      .navigationTitle("資料").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(source.kind == .note ? "資料" : "ソース").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {
@@ -137,7 +137,7 @@ struct ProjectSourceDetailView: View {
               Button("資料を添付", icon: .paperclip) { isAttachingSources = true }
             }
             if source.canProvideText {
-              Button("要約を作り直す", icon: .sparkles) {
+              Button(nonempty(source.summary) == nil ? "要約を作成" : "要約を作り直す", icon: .sparkles) {
                 guard canStartSourceChange() else { return }
                 Task { await model.summarizeProjectSource(sourceID, retry: true) }
               }
@@ -167,8 +167,10 @@ struct ProjectSourceDetailView: View {
                 partitionRequest = PDFSourcePartitionRequest(url: file, context: context, originalSource: current)
               }
             }
+            if model.currentTeamID == nil {
+              Button("ワークスペースに追加", icon: .folderBadgePlus) { isChoosingWorkspaceMembership = true }
+            }
             Button("プライバシー", icon: .lock) { isEditingPrivacy = true }
-            if source.projectID != nil { Button("プロジェクトから外す", icon: .folder) { isDetaching = true } }
             Button("資料を削除", icon: .trash, role: .destructive) { isDeleting = true }
           } label: { ToolbarActionLabel("その他", icon: .ellipsis) }
           .disabled(cannotChange)
@@ -189,12 +191,10 @@ struct ProjectSourceDetailView: View {
       .sheet(isPresented: $isAsking) { AIQuestionView(request: AIQuestionRequest(question: "", scope: .global, sourceID: sourceID)) }
       .sheet(isPresented: $isEditing) { ProjectNoteEditSheet(source: source, text: extracted.map(\.text).joined(separator: "\n")) }
       .sheet(isPresented: $isEditingPrivacy) { ProjectSourcePrivacySheet(source: source) }
+      .sheet(isPresented: $isChoosingWorkspaceMembership) { ProjectSourceMembershipSheet(sourceID: sourceID) }
       .confirmationDialog("資料を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
         Button("削除", role: .destructive) { if model.deleteProjectSource(sourceID) { dismiss() } }
       } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
-      .confirmationDialog("プロジェクトから外しますか？", isPresented: $isDetaching, titleVisibility: .visible) {
-        Button("外す") { model.detachProjectSource(sourceID) }
-      } message: { Text("資料はライブラリに残ります。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { ContentUnavailableView("資料が見つかりません", icon: .docQuestionmark) }
   }
@@ -384,17 +384,27 @@ struct ProjectSourceDetailView: View {
     case .pending, .processing:
       return "取得中"
     case .failed, .unavailable:
-      return hasYouTubeMetadata(source) ? "メタデータのみ" : "内容未取得"
+      return metadataOnlyState(for: source) ?? "内容未取得"
     case .ready:
       guard source.canProvideText else {
-        return hasYouTubeMetadata(source) ? "メタデータのみ" : "内容未取得"
+        return metadataOnlyState(for: source) ?? "内容未取得"
       }
       return source.textCoverage == .partial ? "一部の内容" : nil
     }
   }
 
+  private func metadataOnlyState(for source: ProjectSource) -> String? {
+    if hasYouTubeMetadata(source) { return "メタデータのみ" }
+    if hasFetchedWebMetadata(source) { return "タイトルとURLのみ" }
+    return nil
+  }
+
   private func hasYouTubeMetadata(_ source: ProjectSource) -> Bool {
     source.kind == .youtube && nonempty(source.metadata?["youtubeTitle"]) != nil
+  }
+
+  private func hasFetchedWebMetadata(_ source: ProjectSource) -> Bool {
+    source.kind == .web && !source.canProvideText && nonempty(source.metadata?["webFetchedAt"]) != nil
   }
 
   private func metadataDescription(for source: ProjectSource) -> String {

@@ -35,17 +35,27 @@ struct ProjectSourceRow: View {
     case .pending, .processing:
       return "取得中"
     case .failed, .unavailable:
-      return hasYouTubeMetadata ? "メタデータのみ" : "内容未取得"
+      return metadataOnlyStatus ?? "内容未取得"
     case .ready:
       guard source.canProvideText else {
-        return hasYouTubeMetadata ? "メタデータのみ" : "内容未取得"
+        return metadataOnlyStatus ?? "内容未取得"
       }
       return source.textCoverage == .partial ? "一部の内容" : nil
     }
   }
 
+  private var metadataOnlyStatus: String? {
+    if hasYouTubeMetadata { return "メタデータのみ" }
+    if source.kind == .web, !source.canProvideText, hasFetchedWebMetadata { return "タイトルとURLのみ" }
+    return nil
+  }
+
   private var hasYouTubeMetadata: Bool {
     source.kind == .youtube &&
       !(source.metadata?["youtubeTitle"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private var hasFetchedWebMetadata: Bool {
+    !(source.metadata?["webFetchedAt"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 }
