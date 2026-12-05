@@ -48,6 +48,7 @@ struct RootTabView: View {
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
+        onOpenWorkspaces: openWorkspaces,
         onOpenDocuments: openDocuments,
         onOpenPeople: openPeople,
         onOpenTasks: openTasks,
@@ -765,6 +766,15 @@ struct RootTabView: View {
       model.isToolsPresented = false
       model.selectedTab = .library
       model.libraryPath = [.documents]
+    }
+  }
+
+  private func openWorkspaces() {
+    selectFromSidebar {
+      model.isToolsPresented = false
+      model.selectedTab = .library
+      model.librarySection = .projects
+      model.libraryPath = []
     }
   }
 

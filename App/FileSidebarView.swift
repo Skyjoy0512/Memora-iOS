@@ -4,6 +4,7 @@ struct FileSidebarView: View {
   @Environment(MemoraModel.self) private var model
 
   var onSearch: () -> Void
+  var onOpenWorkspaces: () -> Void
   var onOpenDocuments: () -> Void
   var onOpenPeople: () -> Void
   var onOpenTasks: () -> Void
@@ -23,6 +24,8 @@ struct FileSidebarView: View {
             onOpenTools()
           }
           VStack(spacing: 0) {
+            SidebarRow(title: "ワークスペース", symbol: .folder,
+              isSelected: isWorkspacesSelected, action: onOpenWorkspaces)
             SidebarRow(title: "タスク", symbol: .checkmarkSquare,
               isSelected: isSelected(.home, route: .tasks), action: onOpenTasks)
             SidebarRow(title: "資料", symbol: .docRichtext,
@@ -59,6 +62,11 @@ struct FileSidebarView: View {
 
   private func isSelected(_ tab: RootTab, route: LibraryRoute) -> Bool {
     !model.isToolsPresented && model.selectedTab == tab && model.activeNavigationPath.contains(route)
+  }
+
+  private var isWorkspacesSelected: Bool {
+    !model.isToolsPresented && model.selectedTab == .library
+      && model.librarySection == .projects && model.libraryPath.isEmpty
   }
 }
 
