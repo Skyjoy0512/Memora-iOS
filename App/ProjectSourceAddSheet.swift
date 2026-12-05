@@ -24,6 +24,7 @@ struct ProjectSourceAddSheet: View {
   @State private var importedSourceIDs: [UUID] = []
   @State private var activeDraftKey: String?
   @State private var availableDraftKeys: [String] = []
+  @State private var selectedLinkProjectID: UUID?
   @ScaledMetric(relativeTo: .body) private var titleFieldMinHeight: CGFloat = 24
   @FocusState private var isNoteFocused: Bool
   private var preferredDraftKey: String { "workspace.\(isMemo ? "newMemo" : "newNote").\(projectID?.uuidString ?? "library")" }
@@ -136,10 +137,38 @@ struct ProjectSourceAddSheet: View {
         .onSubmit { isNoteFocused = true }
         .accessibilityLabel("タイトル")
         .accessibilityHint("任意項目")
-      Text(projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
+      if showsLinkDestinationPicker {
+        Picker("保存先", selection: $selectedLinkProjectID) {
+          Text("ライブラリ").tag(UUID?.none)
+          ForEach(model.spaces) { space in
+            Text(space.name).tag(Optional(space.id))
+          }
+        }
+        .pickerStyle(.menu)
+        .accessibilityIdentifier("source.link.destination")
+      } else {
+        Text(projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
     }
+  }
+
+  /// Only a pasted link from the unscoped Library can choose a project; a scoped
+  /// project keeps its own destination and notes stay where they were composed.
+  private var showsLinkDestinationPicker: Bool {
+    projectID == nil && isDraftReady && link(for: text) != nil
+  }
+
+  private func link(for input: String) -> ProjectSourceURL.Link? {
+    let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, !trimmed.contains(where: \.isWhitespace) else { return nil }
+    return try? ProjectSourceURL.normalized(trimmed)
+  }
+
+  private func linkDestinationID(for input: String) -> UUID? {
+    guard projectID == nil, link(for: input) != nil else { return projectID }
+    return selectedLinkProjectID
   }
 
   private var notesContent: some View {
@@ -266,12 +295,30 @@ struct ProjectSourceAddSheet: View {
       failure = "保存先が変更されました。画面を開き直してください。"
       return
     }
+    guard model.isStoreWritable() else {
+      failure = model.storeProtectedMessage
+      return
+    }
+    let url = URL(string: input)
+    let isLink = url?.scheme != nil && !input.contains(where: \.isWhitespace)
+    let destinationID = linkDestinationID(for: input)
+    if isLink {
+      guard let destination = LocalImportContext(projectID: destinationID, in: model),
+            destination.isCurrent(in: model) else {
+        failure = "保存先が変更されました。画面を開き直してください。"
+        return
+      }
+    }
     perform {
-      guard context.isCurrent(in: model) else { return false }
+      guard model.isStoreWritable(), context.isCurrent(in: model) else { return false }
+      if isLink {
+        guard let destination = LocalImportContext(projectID: destinationID, in: model),
+              destination.isCurrent(in: model) else { return false }
+      }
       let draftKeys = [DraftStore.storageKey(for: draftKey), DraftStore.storageKey(for: draftKey + ".title")]
       let id: UUID?
-      if let url = URL(string: input), url.scheme != nil, !input.contains(where: \.isWhitespace) {
-        id = try await model.addProjectLink(input, projectID: projectID, removing: draftKeys)
+      if isLink {
+        id = try await model.addProjectLink(input, projectID: destinationID, removing: draftKeys)
       } else {
         // A note the person wrote is their own composition, so it keeps the
         // note store's size limit and its attachments. Captured text from
