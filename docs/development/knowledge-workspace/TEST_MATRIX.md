@@ -33,4 +33,4 @@
 - 統合後の回帰: SourceIntake、ProjectSourceStorage、ProjectSourcePreparation、SourceSummary、BackupRestore、WebRecovery、AttachmentCitation、ProjectCitationLocation、MotionLoading、ProjectChatExecution/Dispatch、ConversationEvidence、AgentOutcome、AskAIIntegrationScenario、ProjectSearchQuality、EditorDraft、Artifact/CompanyPresentation、DocumentPDFが通過。実機・実LLM・実ネットワークは未検証。
 - Pagesの既存下書き形式と日本語復元のホストテスト、Office成果物のホスト検証が通過。G3の自動保存はiOSで確認済み。Officeアプリ側の描画は別途検証する。
 - iOS 27.2でOffice E2Eが通過。診断一覧のスクロールを補い、既存の開発用入口でWord・Excel・PowerPointの保存後に原文の再読込・検索・引用・SQLiteからの再読込を確認した。手動システムファイル選択とOffice本体での表示は別項目。
-- KW-P1は統合iOSビルドが成功。URL単独段落の判定、同時取得2件、メモリキャッシュ100件、表示消滅時のキャンセル、URL以外の段落を変えないことをコードレビューで確認。BitrigシミュレーターのAXが別会話に束縛されて操作できず、カード・簡易行・Dynamic Type・ダークモードの実画面確認は未検証。
+- KW-P1は統合iOSビルドが成功。URL単独段落の判定、同時取得2件、メモリキャッシュ100件、表示消滅時のキャンセル、URL以外の段落を変えないことをコードレビューで確認。専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-url-card.e2e.ts`）で、URLだけのページが保存操作なしで保存され、開き直しでexample.orgの取得済みカード（ドメイン・タイトル・説明）を表示することを確認。Dynamic Type・ダークモード・取得失敗時の簡易行は未検証。
