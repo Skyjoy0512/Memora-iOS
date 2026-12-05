@@ -16,6 +16,7 @@ struct SpaceDetailView: View {
   @State private var renamingChat: ProjectChatThread?
   @State private var chatPendingDeletion: ProjectChatThread?
   @State private var isChatDeletionPresented = false
+  @State private var isImportingAIHistory = false
   @State private var isAddingFiles = false
   @State private var createdPage: MemoraDocument?
   @State private var pageCreationFailed = false
@@ -65,6 +66,11 @@ struct SpaceDetailView: View {
               if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
             }
             .disabled(model.isRestoring || model.isStoreProtected)
+            if canEditProjectChats {
+              Button("Ask AIの履歴から追加", icon: .clockArrowCirclepath) {
+                isImportingAIHistory = true
+              }
+            }
             Button("既存記録を移動", icon: .folder) { isAddingFiles = true }
             Button("AIに資料を作ってもらう", icon: .sparkles) {
               aiPrompt = ProjectAIPrompt(
@@ -90,6 +96,7 @@ struct SpaceDetailView: View {
       }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt)
       .sheet(isPresented: $isAddingFiles) { ProjectFilePickerSheet(spaceID: spaceID) }
+      .sheet(isPresented: $isImportingAIHistory) { AIHistoryImportSheet(spaceID: spaceID) }
       .interactionFeedback(.tap, trigger: isAddingFiles) { _, presented in presented }
       .sheet(item: $createdPage) { page in
         DocumentEditSheet(document: page)

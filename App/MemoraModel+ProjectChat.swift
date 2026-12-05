@@ -25,6 +25,34 @@ extension MemoraModel {
     return storeProjectChat(thread) ? thread.id : nil
   }
 
+#if os(iOS)
+  /// Copies one stored Ask AI exchange into a project chat. Only the question,
+  /// answer and their original attribution move; replay authorization,
+  /// attachments, generated UI and every permission stay behind. Host checks
+  /// compile this extension against a fixture that has no Ask AI history.
+  func importAIHistoryEntry(_ entryID: UUID, projectID: UUID) -> UUID? {
+    guard currentTeamID == nil, !isStoreProtected, !isRestoring,
+          space(id: projectID) != nil,
+          let entry = aiHistory.first(where: { $0.id == entryID }) else { return nil }
+    let question = entry.question.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !question.isEmpty else { return nil }
+    let titleLine = entry.question
+      .components(separatedBy: .newlines)
+      .lazy
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty }
+    let title = titleLine.map { String($0.prefix(40)) } ?? "Ask AIの会話"
+    let questionTurn = ProjectChatTurn(role: .user, text: entry.question, createdAt: entry.createdAt)
+    let answerTurn = ProjectChatTurn(role: .assistant, text: entry.answer, createdAt: entry.createdAt,
+      engineLabel: entry.engineLabel, modelLabel: entry.modelLabel,
+      citations: entry.sourceCitations ?? [])
+    let thread = ProjectChatThread(projectID: projectID, title: title,
+      createdAt: entry.createdAt, updatedAt: entry.createdAt,
+      messages: [questionTurn, answerTurn])
+    return storeProjectChat(thread) ? thread.id : nil
+  }
+#endif
+
   func openProjectChat(_ id: UUID) {
     guard projectChat(id: id) != nil else { return }
     selectedTab = .library
