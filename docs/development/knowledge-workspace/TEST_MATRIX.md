@@ -29,5 +29,7 @@
 - E5は隔離・統合ビルド、Web復旧のホストテストと合成FTS検索テストが成功。プロバイダーへ渡される注記とAI回答での反映は未検証。
 - G3はiOSで、ページ本文をシートで入力して保存ボタンを押さずに待つと自動保存され、ツールバーが完了に変わることを確認。完了からライブラリへ戻り、開き直しても本文が残った。インライン編集中に同じページをシートで保存しても、戻る・開き直しで古い本文へ戻らないことを確認。ドラフトキーはSQLiteの保存後に残っていない。
 - F3は隔離・統合のiOSビルドが通過。同時実行・待機上限、キャンセル時の待機解除、保護・復元・シーン・Workspace世代の直前確認、Workspace単位のキャッシュをコードレビューで確認した。実PDFソースがシミュレーターにないため、グリッドでの先頭ページ表示は未検証。
+- D4はiOSでKWPreview1205のチャットタブを使い、名前変更、長押しメニューからの確認付き削除、チャット名での絞り込み、該当なしの案内、チャット詳細へ移動した際の検索解除と共通入力欄の復帰を確認。検索中に新規作成の空状態が出ないことを確認。
+- 統合後の回帰: SourceIntake、ProjectSourceStorage、ProjectSourcePreparation、SourceSummary、BackupRestore、WebRecovery、AttachmentCitation、ProjectCitationLocation、MotionLoading、ProjectChatExecution/Dispatch、ConversationEvidence、AgentOutcome、AskAIIntegrationScenario、ProjectSearchQuality、EditorDraft、Artifact/CompanyPresentation、DocumentPDFが通過。実機・実LLM・実ネットワークは未検証。
 - Pagesの既存下書き形式と日本語復元のホストテスト、Office成果物のホスト検証が通過。G3の自動保存はiOSで確認済み。Officeアプリ側の描画は別途検証する。
 - iOS 27.2でOffice E2Eが通過。診断一覧のスクロールを補い、既存の開発用入口でWord・Excel・PowerPointの保存後に原文の再読込・検索・引用・SQLiteからの再読込を確認した。手動システムファイル選択とOffice本体での表示は別項目。
