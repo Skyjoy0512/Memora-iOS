@@ -37,3 +37,4 @@
 - 専用iOS 27.2シミュレーターで、URLだけのページの自動保存→開き直し→リンクカード、Workspaceの3タブ、ノートの保存・抽出・再起動後の再表示のE2Eが通過。
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-workspace-ai-import.e2e.ts`）で、AI履歴を1件シードし、Workspaceのその他→Ask AIの履歴から追加→新しいチャットに質問・回答・エンジン表示が保存されることを確認。
 - 追加回帰: ReferenceSourceIntake（全対象経路で要約呼び出しゼロ）、InlineCitation、AnswerPresentation、ComposerLayout、InlineLinks（stubを現行の `contextCharacterLimit(for:llm:task:)` に更新して通過）、MarkdownUpdateBenchmark（ホストCPU計測）。
+- 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-workspace-move.e2e.ts`）で、ワークスペースAのページを詳細からBへ移動し、Bの成果物に表示されAから消えることを確認。未分類への移動と共有・保護時の拒否は未検証。

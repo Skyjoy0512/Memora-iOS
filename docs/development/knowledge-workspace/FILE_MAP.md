@@ -18,5 +18,5 @@
 | --- | --- |
 | ソース詳細 | `App/ProjectSourceDetailView.swift` 原文の初期非表示、`App/LibraryPDFThumbnail.swift` グリッドのPDF先頭ページ、`App/LibraryKnowledgeCard.swift` カード |
 | Pages | `App/DocumentEditSheet.swift` 自動保存と明示保存、`App/EditorDraftProtection.swift` 下書きの基準照合、`App/InlineMarkdownEditor.swift` インライン編集の外部更新保護、`App/MarkdownURLCard.swift` URL単独段落のカード |
-| Workspace | `App/SpaceDetailView.swift` 3タブ・検索・チャット管理・履歴取り込み、`App/AIHistoryImportSheet.swift` Ask AI履歴の選択 |
+| Workspace | `App/SpaceDetailView.swift` 3タブ・検索・チャット管理・履歴取り込み、`App/AIHistoryImportSheet.swift` Ask AI履歴の選択、`App/DocumentSpacePickerSheet.swift` ページの移動先 |
 | 検証 | `tests/knowledge-page-url-card.e2e.ts`、`tests/knowledge-workspace-ai-import.e2e.ts` |

@@ -81,6 +81,24 @@ extension MemoraModel {
     return true
   }
 
+  /// Files a page under another local workspace, or under none. The page keeps
+  /// its identity, body, drafts and generated provenance; only its workspace
+  /// membership changes.
+  @discardableResult
+  func moveDocument(_ id: UUID, to spaceID: UUID?) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          spaceID.map({ space(id: $0) != nil }) ?? true,
+          let index = documents.firstIndex(where: { $0.id == id }) else { return false }
+    guard documents[index].spaceID != spaceID else { return true }
+    var candidate = documents
+    candidate[index].spaceID = spaceID
+    candidate[index].updatedAt = .now
+    let stored = persistBatch { [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))] }
+    guard stored else { return false }
+    documents = candidate
+    return true
+  }
+
   @discardableResult
   func deleteDocument(_ id: UUID) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
