@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, restartToLibrary, selectLibrarySection, tapControl } from './ui-helpers';
 
 // Note entry uses only local storage and local text extraction.
 test('a note is saved, extracted, listed as text and restored after restart', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -27,8 +27,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible({ timeout: 60_000 });
   await app.screenshot('note-entry-saved');
-  await app.restart();
-  await tapTab(screen, 'ライブラリ');
+  await restartToLibrary(app, screen);
   await selectLibrarySection(screen, 'プロジェクト');
   await tapControl(screen.getByText(marker, { exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
