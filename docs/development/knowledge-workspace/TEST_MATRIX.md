@@ -5,10 +5,16 @@
 | 1. 設計 | ソースの可用性と生成状態を分離、既存ソース契約を保持 | 監査済み。差分レビュー待ち |
 | 2. ビルド | 隔離候補と統合ビルド、Bitrig iOSプレビュー | B1隔離ビルドとBitrig iOSプレビュー成功 |
 | 3. 機能 | 本番取り込みメソッドとモックで要約呼び出しゼロ。明示要約の既存テスト | SourceSummaryChecks通過。ReferenceSourceIntakeChecksは基準版で1回、統合版で0回 |
-| 4. 回帰 | motion/loading、ソース準備・ストレージ・Web復旧・取り込み・要約 | B1 motion/loading、Storage、Preparation、SourceSummary通過 |
+| 4. 回帰 | motion/loading、ソース準備・ストレージ・Web復旧・取り込み・要約 | motion/loading、Storage、Preparation、SourceSummary、WebSourceChecks、WebRecovery、BackupRestore通過 |
 | 5. データ | 旧要約、再起動後の可用性、復元 | 未検証 |
 | 6. プライバシー | 取得と送信を分離。外部AI拒否、明示生成、アクセス制限、引用 | E1 AttachmentScopeChecks通過。全文の確認は未完了 |
 | 7. UI | 保存後に元の画面へ戻る、行状態、詳細・原文・引用、VoiceOver・ダークモード | URL保存後にライブラリへ戻りWeb行が表示。詳細は部分取得・原文の初期非表示と開いた後の本文・元のページ・要約と更新の別メニューを確認 |
 | 8. 性能・コスト | 自動LLM回数、起動、検索、背景からの再開 | 未検証 |
 
 後続は所属解除・削除・重複、プロジェクト分離、PagesのIMEと再起動、素材別のLibraryプレビューを追加する。ホスト、シミュレーター、実機の結果には確認した範囲を併記する。
+
+## 後続フェーズの確認
+
+- D1 iOSでWorkspace作成後、チャット／成果物／ソースを切り替え、3タブで共通入力を確認。写真、関連タスク、共有の実地確認は未実施。
+- E2 ProjectWorkspaceV2Checksで旧ソースの読み取り、複数参照のJSON往復、解除後の別参照と原本ID、古い証拠の不一致を確認。リンクと権限の統合テストはC2/E3後。
+- G1 iOSで空白ページ作成、即時編集、題名・本文の保存と一覧反映を確認。新規編集ツール、IME変換中の操作、再起動後の復元は未検証。
