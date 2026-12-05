@@ -25,6 +25,7 @@ struct LibraryView: View {
   @AppStorage("memora.files.layout") private var layout = FileListLayout.card
   @AppStorage("memora.files.sort") private var sort = FileListSort.newest
   @AppStorage("memora.files.filter") private var statusFilter = FileListFilter.all
+  @State private var contentFilter = LibraryContentFilter.all
   @AppStorage("memora.projects.listOrder") private var projectOrder = ProjectListOrder.name
   @AppStorage("memora.projects.recentFirst") private var showsRecentProjects = false
   @State private var projectFilter = ProjectListFilter.all
@@ -33,6 +34,50 @@ struct LibraryView: View {
   @State private var shareTarget: Meeting?
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
+
+  /// The content kinds the Library list can show. Kept beside the view so the
+  /// filter does not need its own file.
+  private enum LibraryContentFilter: String, CaseIterable, Identifiable, Hashable {
+    case all
+    case files
+    case images
+    case pages
+    case recordings
+    case web
+
+    var id: Self { self }
+
+    var title: String {
+      switch self {
+      case .all: return "すべて"
+      case .files: return "ファイル"
+      case .images: return "画像"
+      case .pages: return "ページ"
+      case .recordings: return "録音"
+      case .web: return "Web"
+      }
+    }
+
+    var showsRecords: Bool { self == .all || self == .recordings }
+
+    var showsSharedRecords: Bool { self == .all || self == .recordings }
+
+    func includes(_ kind: ProjectSource.Kind) -> Bool {
+      switch self {
+      case .all: true
+      case .files: kind == .pdf || kind == .document || kind == .audio || kind == .video
+      case .images: kind == .image
+      case .pages: kind == .note
+      case .recordings: kind == .audio
+      case .web: kind == .web || kind == .youtube
+      }
+    }
+
+    func includes(_ document: MemoraDocument) -> Bool {
+      self == .all || (self == .pages && document.isPage == true) ||
+        (self == .files && document.isPage != true)
+    }
+  }
 
   private var librarySectionPicker: some View {
     @Bindable var model = model
@@ -373,21 +418,30 @@ struct LibraryView: View {
     // Searching replaces the list with its results; before anything is typed
     // there is nothing to match, so the files stay out of the way.
     let isAwaitingQuery = isSearching && !CollectionSearch.hasQuery(query)
-    let sections = isAwaitingQuery ? [] : fileSections
+    let sections = isAwaitingQuery || !contentFilter.showsRecords ? [] : fileSections
     let count = sections.reduce(0) { $0 + $1.meetings.count }
-    let sharedRecords = model.cloudSharing.sharedRecords
+    let sharedRecords = contentFilter.showsSharedRecords ? model.cloudSharing.sharedRecords : []
     let hasCompletedSourceSearch = completedSourceRequest == sourceSearchRequest
-    let savedSources = isAwaitingQuery || statusFilter != .all ? [] : model.projectSources.filter {
+    let sourceCandidates = model.projectSources.filter { contentFilter.includes($0.kind) }
+    let savedSources = isAwaitingQuery || statusFilter != .all ? [] : sourceCandidates.filter {
       CollectionSearch.matches(query, fields: [$0.title, $0.summary ?? ""]) ||
         (hasCompletedSourceSearch && matchingSourceIDs.contains($0.id))
     }
-    let resultCount = count + savedSources.count
+    let documents = isAwaitingQuery || statusFilter != .all ? [] : model.documents.filter {
+      contentFilter.includes($0) && CollectionSearch.matches(query, fields: [$0.title, $0.plainText])
+    }
+    let resultCount = count + savedSources.count + documents.count
     let isSearchingSourceText = CollectionSearch.hasQuery(query)
-      && statusFilter == .all && !model.projectSources.isEmpty && !hasCompletedSourceSearch
-    let hasSharedRecords = !isSearching && statusFilter == .all && !sharedRecords.isEmpty
+      && statusFilter == .all && !sourceCandidates.isEmpty && !hasCompletedSourceSearch
+    let hasSharedRecords = !isSearching && statusFilter == .all
+      && contentFilter.showsSharedRecords && !sharedRecords.isEmpty
     let hasSavedSources = !savedSources.isEmpty && !isAwaitingQuery
+    let hasDocuments = !documents.isEmpty && !isAwaitingQuery
 
     return List {
+      contentFilterRow
+        .disabled(isSelectionMode)
+
       // Keep surrounding rows in place while the native swipe closes.
       if !isSearching {
         listHeaderRows
@@ -405,7 +459,7 @@ struct LibraryView: View {
         filterChipRow.disabled(isSelectionMode)
       }
 
-      if sections.isEmpty && !hasSavedSources && !hasSharedRecords {
+      if sections.isEmpty && !hasSavedSources && !hasSharedRecords && !hasDocuments {
         Group {
           if isAwaitingQuery {
             CollectionSearchState(title: "ファイルを検索",
@@ -422,6 +476,8 @@ struct LibraryView: View {
               clear: { query = "" }, clearTitle: "検索をやり直す", isEmbedded: true)
           } else if statusFilter != .all {
             filteredEmpty
+          } else if contentFilter != .all {
+            filteredContentEmpty
           } else {
             emptyFilesPrompt
           }
@@ -485,6 +541,23 @@ struct LibraryView: View {
           }
         }
 
+        if hasDocuments {
+          Section {
+            ForEach(documents) { document in
+              NavigationLink(value: LibraryRoute.document(document.id)) {
+                DocumentRow(document: document, spaceName: nil)
+                  .matchedTransitionSource(id: document.id, in: zoomNamespace)
+              }
+                .disabled(isSelectionMode)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
+                  bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
+            }
+          } header: {
+            Text("資料").font(.subheadline.weight(.semibold)).textCase(nil)
+          }
+        }
+
         if CollectionSearch.hasQuery(query) {
           Group {
             if isSearchingSourceText {
@@ -534,10 +607,49 @@ struct LibraryView: View {
     .accessibilityLabel("絞り込み中: \(statusFilter.label)")
   }
 
+  private var contentFilterRow: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: MemoraSpacing.sm) {
+        ForEach(LibraryContentFilter.allCases) { filter in
+          Button {
+            guard !isSelectionMode else { return }
+            contentFilter = filter
+          } label: {
+            Text(filter.title)
+              .font(MemoraTypography.secondary.weight(.medium))
+              .foregroundStyle(contentFilter == filter ? MemoraPalette.background : MemoraPalette.textPrimary)
+              .padding(.horizontal, MemoraSpacing.md)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              .background(contentFilter == filter ? MemoraPalette.textPrimary : MemoraPalette.background,
+                in: Capsule())
+              .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .disabled(isSelectionMode)
+          .accessibilityLabel(filter.title)
+          .accessibilityAddTraits(contentFilter == filter ? [.isSelected] : [])
+        }
+      }
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.vertical, MemoraSpacing.xs)
+    }
+    .listRowInsets(EdgeInsets())
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("表示する内容")
+  }
+
   private var filteredEmpty: some View {
     MemoraEmptyState(icon: .line3HorizontalDecrease, title: "該当する記録はありません",
       message: "絞り込みを解除すると、ほかの記録を確認できます。",
       actionTitle: "絞り込みを解除", actionIcon: .xmark) { statusFilter = .all }
+  }
+
+  private var filteredContentEmpty: some View {
+    MemoraEmptyState(icon: .line3HorizontalDecrease, title: "表示する内容がありません",
+      message: "「すべて」に戻すと、ほかの内容を確認できます。",
+      actionTitle: "すべてを表示", actionIcon: .xmark) { contentFilter = .all }
   }
 
   /// One file row. Tapping opens it, or selects it while a selection is being
