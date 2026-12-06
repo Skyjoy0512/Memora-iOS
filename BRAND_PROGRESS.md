@@ -84,7 +84,8 @@ Updated 2026-12-06.
   with a Reduce Transparency fallback.
 - Paper palette and journal serif: `30f5a747`.
 - Artwork comparison gallery: `a563122d`.
-- Compact project covers: `9f5287e3` — the branch tip before this record
+- Compact project covers: `9f5287e3`.
+- Native brand motion atlas: `54ec2ade` — the branch tip before this record
   commit.
 
 ## Build / test
