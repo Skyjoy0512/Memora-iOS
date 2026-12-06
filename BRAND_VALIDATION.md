@@ -9,7 +9,7 @@ remain open. This file records evidence, not approval.
   (`backup/pre-brand-lab-2026-12-06`).
 - Implementation commits: `ba0a166f` (lab), `69b1d263` (validation record),
   `562879d9` (production adoption), `52bb56ad` (tab frost), `30f5a747`
-  (Paper palette + journal serif), `a563122d` (artwork gallery), `9f5287e3` (compact covers), `54ec2ade` (motion atlas).
+  (Paper palette + journal serif), `a563122d` (artwork gallery), `9f5287e3` (compact covers), `54ec2ade` (motion atlas), `b2c4eb02` (widget brand).
 - Branch: `brand/design-lab-v22`.
 - iOS 27.2 SDK, Debug and Release simulator builds.
 - Simulator: Bitrig iPhone 18 Pro Max, iOS 27.2; light and dark appearance.
