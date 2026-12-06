@@ -138,8 +138,8 @@ enum BrandLabCatalog {
   ]
 
   static let motionNote = """
-  採用前のため、Ask AIの待機表示は現行の静止のままです。Reduce Motionでは視覚演出だけを抑え、\
-  処理・保存・本文到着は止めません。ネイティブの描画負荷と割り込みは未検証です。
+  Ask AIの待機表示は現行の静止のままです。空状態のAssemblyと引用行のRetrievalは採用済みです。\
+  Reduce Motionでは視覚演出だけを抑え、処理・保存・本文到着は止めません。描画負荷は未検証です。
   """
 
   struct ReviewGate: Identifiable {

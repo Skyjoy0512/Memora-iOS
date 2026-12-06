@@ -87,11 +87,12 @@ v1.9 audit asks for. They do not become status colours and are not wired into
 ## BD-12: Assembly is production; the other scenes are gallery-only
 
 The v2.2 motion atlas is recreated natively from the 96-point contours and
-keyframes. Production adopts only Assembly, once at the Ask AI empty state: the
-orb joins the three existing pieces over 780ms and settles static. It is a
-brand moment, not an AI-progress metaphor; content arrival is never delayed.
-Retrieval, Synthesis and Recomposition remain gallery-only. M02 still keeps the
-thinking row static, and Reduce Motion shows the final frame.
+keyframes. Production adopts Assembly once at the Ask AI empty state (the orb joins the
+three existing pieces over 780ms) and Retrieval as a 180ms highlight on the
+first answer source row. Neither is an AI-progress metaphor; content arrival is
+never delayed and no source is moved or removed. Synthesis and Recomposition
+remain gallery-only. M02 keeps the thinking row static, and Reduce Motion skips
+both highlights.
 
 ## BD-13: Captures are evidence, not approval
 
@@ -104,9 +105,9 @@ remains 未確認 until the person reviews it.
 
 Applied on 2026-12-06: the four-colour Playful Assembly symbol, 26pt inline
 mark, 72pt Ask AI empty state with one-time Assembly, 100pt launch mark, 66%
-light/dark app icons, the Paper palette, the journal serif and the compact
-project cover. Not applied: Retrieval/Synthesis/Recomposition, recording/Live
-Activity redesign and publication. Functional UI, Ask
+light/dark app icons, the Paper palette, the journal serif, the compact project
+cover and the 180ms Retrieval source highlight. Not applied:
+Synthesis/Recomposition, recording/Live Activity redesign and publication. Functional UI, Ask
 AI and minutes stay on the system sans; the wordmark and tab-bar behavior are
 unchanged.
 

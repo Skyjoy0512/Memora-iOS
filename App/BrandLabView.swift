@@ -63,7 +63,7 @@ private struct BrandLabIntroduction: View {
 
       Text("""
       2026年12月6日、Playful Assembly、回答横26pt、実輪郭66%のアプリアイコン、Paperパレット、\
-      ジャーナル本文のserifを本番へ反映しました。ブランドモーションのAssemblyは空状態で本番採用、\
+      ジャーナル本文のserifを本番へ反映しました。ブランドモーションのAssemblyとRetrievalを本番採用、\
       録音UI・Live Activityは変更していません。記録の読み込み、保存、外部通信は行いません。
       """)
       .font(MemoraTypography.metadata)
@@ -73,7 +73,7 @@ private struct BrandLabIntroduction: View {
       HStack(spacing: MemoraSpacing.sm) {
         Label("シンボル・Paper・ジャーナルserifは採用", icon: .checkmarkCircle)
         Text("·")
-        Label("Assemblyは空状態で採用", icon: .circleDotted)
+        Label("Assembly・Retrievalを採用", icon: .circleDotted)
       }
       .font(MemoraTypography.caption)
       .foregroundStyle(.tertiary)

@@ -97,8 +97,9 @@ symbol. None of them is a production animation.
 
 The four Motion Atlas scenes (Assembly, Retrieval, Synthesis, Recomposition)
 are playable in the DEBUG brand lab from the reviewed 96-point contours and
-keyframes. Production adopts only Assembly, once at the Ask AI empty state;
-the thinking row stays static and Reduce Motion shows the final frame.
+keyframes. Production adopts Assembly once at the Ask AI empty state and
+Retrieval as a 180ms highlight on the first answer source row; the thinking row
+stays static and Reduce Motion skips both highlights.
 
 The comparison screen is Settings › 診断とプレビュー › 状態と復旧UIを確認 ›
 ブランドのモーション（比較） (`MemoraThinkingMotionExampleView`, DEBUG only).

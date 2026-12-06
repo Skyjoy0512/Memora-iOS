@@ -689,7 +689,8 @@ its visual plus hidden. Shared received
 items also hide creation.
 The Ask AI page likewise shows its full-width composer without the capture FAB.
 Its empty state plays Assembly once when first shown, then settles to the
-static mark; production thinking remains static. Marketplace keeps its existing
+static mark; the first answer source row gets a brief Retrieval highlight.
+Production thinking remains static. Marketplace keeps its existing
 presentation.
 
 Library source glyphs and their indent are removed; selection marks sit beside

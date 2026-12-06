@@ -45,8 +45,9 @@ Updated 2026-12-06.
 - The Motion Atlas gallery player draws the four reviewed scenes from the
   96-point contours and keyframes, with one-shot playback, scrubbing,
   Reduce Motion and scene-phase pausing. Assembly is adopted once at the Ask AI
-  empty state; the other three remain gallery-only and production thinking
-  stays static.
+  empty state; Retrieval is adopted as a 180ms highlight on the first answer
+  source row. Synthesis/Recomposition remain gallery-only and production
+  thinking stays static.
 - The Today, Ask AI and Project widgets now use a four-colour widget copy of
   the adopted mark and the Paper background. Capture and the Live Activity are
   unchanged.

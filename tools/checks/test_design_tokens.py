@@ -81,6 +81,11 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("MemoraProjectCover(projectID: space.id",
                       (APP / "ProjectCard.swift").read_text())
 
+        source_list = (APP / "AIInterfaceSourceList.swift").read_text()
+        for contract in ("accessibilityReduceMotion", "highlightedID",
+                         "Task.sleep(for: .milliseconds(180))"):
+            self.assertIn(contract, source_list)
+
         widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
         self.assertIn("MemoraWidgetSymbol", widget_brand)
         self.assertIn("0xFC", widget_brand)

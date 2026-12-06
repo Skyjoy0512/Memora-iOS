@@ -54,8 +54,9 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
   Synthesis and Recomposition. It uses the reviewed 96-point contours and
   keyframes, one-shot playback, scrubbing and Reduce Motion.
 - Production adopts Assembly at the Ask AI empty state: the orb joins the
-  existing three pieces once, then settles static. The other three scenes stay
-  gallery-only; Reduce Motion shows the final frame.
+  existing three pieces once, then settles static. Retrieval is adopted as a
+  one-shot 180ms highlight on the first answer source row. Synthesis and
+  Recomposition stay gallery-only; Reduce Motion skips both highlights.
 - The Today, Ask AI and Project widgets use the adopted four-colour mark and
   Paper background. Capture and the recording Live Activity are untouched.
 

@@ -14,6 +14,10 @@ struct AIInterfaceSourceList: View {
   var messageID: UUID?
   var canOpen: (UUID) -> Bool
 
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var highlightedID: UUID?
+  @State private var hasHighlighted = false
+
   var body: some View {
     let rows = AIInterfaceSourceListModel.rows(items: items, sources: sources, isAvailable: canOpen)
     let available = rows.filter(\.isAvailable)
@@ -37,6 +41,14 @@ struct AIInterfaceSourceList: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .task(id: messageID) {
+      guard !reduceMotion, !hasHighlighted, let first = available.first else { return }
+      hasHighlighted = true
+      withAnimation(.easeOut(duration: 0.18)) { highlightedID = first.id }
+      try? await Task.sleep(for: .milliseconds(180))
+      guard !Task.isCancelled else { return }
+      withAnimation(.easeOut(duration: 0.18)) { highlightedID = nil }
+    }
   }
 
   @ViewBuilder
@@ -83,6 +95,13 @@ struct AIInterfaceSourceList: View {
         .accessibilityHidden(true)
     }
     .padding(.vertical, MemoraSpacing.md)
+    .padding(.horizontal, 6)
+    .background {
+      RoundedRectangle(cornerRadius: 10, style: .continuous)
+        .fill(highlightedID == row.id
+          ? MemoraPalette.selection.opacity(0.9)
+          : Color.clear)
+    }
     .frame(minHeight: 44)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)

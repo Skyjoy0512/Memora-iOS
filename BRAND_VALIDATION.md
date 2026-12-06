@@ -41,6 +41,7 @@ and the maintained baselines are unchanged.
 | Compact project cover | 44×25 in list rows / 64×36 in cards; FNV-1a over project UUID | [`paper-projects-cover-light.png`](docs/development/brand-lab/paper-projects-cover-light.png) |
 | Motion Atlas gallery | Four scenes from 96-point contours/keyframes; one-shot, scrub, Reduce Motion | [`brand-motion-assembly-play.png`](docs/development/brand-lab/brand-motion-assembly-play.png), [`brand-motion-synthesis-start.png`](docs/development/brand-lab/brand-motion-synthesis-start.png) |
 | Assembly in production | Ask AI empty-state orb joins once; settles static; Reduce Motion final frame | [`assembly-empty-final.png`](docs/development/brand-lab/assembly-empty-final.png) |
+| Retrieval in production | First answer source row gets a 180ms selection highlight; no row movement; Reduce Motion skipped | static check; build passed |
 | Widgets | Today / Ask AI / Project use the adopted mark and Paper background; widget asset catalog contains the symbol | build passed; static guard passed |
 | Guards | `test_sidebar_brand_assets.py`, `test_brand_lab_assets.py`, `test_design_tokens.py`, `check-motion-policy.py` | all passed |
 | Production frame | Wordmark, tab bar, recording and Live Activity | unchanged |
