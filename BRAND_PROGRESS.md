@@ -92,8 +92,9 @@ Updated 2026-12-06.
 - Compact project covers: `9f5287e3`.
 - Native brand motion atlas: `54ec2ade`.
 - Widget brand: `b2c4eb02`.
-- Production Assembly empty state: `2ffbede5` — the branch tip before this
-  record commit.
+- Production Assembly empty state: `2ffbede5`.
+- Retrieval source highlight: `70749ec7` — the branch tip before this record
+  commit.
 
 ## Build / test
 
