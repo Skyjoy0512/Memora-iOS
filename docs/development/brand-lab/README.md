@@ -13,11 +13,14 @@ comparison candidates.
 | `brand-lab-palette-light.png` | Current canvas vs Paper candidate, swatches and sample controls |
 | `brand-lab-typography-light.png` | System sans vs system-serif stand-in at 17pt with both line rhythms |
 | `brand-lab-motion-light.png` | Four brand durations and functional timings |
-| `brand-lab-register-light.png` | Decision register at 30 items (captured before the adoption banner was added) |
-| `brand-lab-register-held-light.png` | Register filtered to the three held decisions |
-| `brand-lab-register-xxl-light.png` | Register at XXL Dynamic Type |
+| `brand-lab-register-light.png` | Decision register at 30 items (pre-adoption capture) |
+| `brand-lab-register-held-light.png` | Register filtered to the three held decisions (pre-adoption capture) |
+| `brand-lab-register-xxl-light.png` | Register at XXL Dynamic Type (pre-adoption capture) |
 | `production-askai-empty-dark.png` | Production Ask AI empty state with the adopted 72pt mark |
 | `production-spotlight-icon.png` | The adopted 66% icon through the simulator's iOS mask in Spotlight |
+
+The three register captures predate the adoption banner and closing-note update;
+the 30-item list, filter and XXL layout are unchanged.
 
 ## What the captures support
 
