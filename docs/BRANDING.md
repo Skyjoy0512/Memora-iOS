@@ -54,7 +54,7 @@ The previous v1 geometry (147×71, 32 radius, 7 stroke) lives in
 | Place | Artwork |
 |---|---|
 | Sidebar header, top left | Wordmark alone, 96pt wide, aligned to the menu icons |
-| Ask AI empty state | Symbol alone, 72pt wide, faint and static |
+| Ask AI empty state | Symbol alone, 72pt wide, faint; Assembly plays once on first appearance, then settles static |
 | Ask AI thinking row | Symbol alone at the 26pt inline size |
 | Ask AI settled answer | Symbol alone at the same 26pt size, on the actions row |
 | Ask AI share card | Wordmark alone on the white card |
@@ -97,7 +97,8 @@ symbol. None of them is a production animation.
 
 The four Motion Atlas scenes (Assembly, Retrieval, Synthesis, Recomposition)
 are playable in the DEBUG brand lab from the reviewed 96-point contours and
-keyframes. They are a gallery study only; the production UI stays static.
+keyframes. Production adopts only Assembly, once at the Ask AI empty state;
+the thinking row stays static and Reduce Motion shows the final frame.
 
 The comparison screen is Settings › 診断とプレビュー › 状態と復旧UIを確認 ›
 ブランドのモーション（比較） (`MemoraThinkingMotionExampleView`, DEBUG only).

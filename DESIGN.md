@@ -688,7 +688,9 @@ full-width Ask AI composer; the capture presentation host stays mounted with
 its visual plus hidden. Shared received
 items also hide creation.
 The Ask AI page likewise shows its full-width composer without the capture FAB.
-Marketplace keeps its existing presentation.
+Its empty state plays Assembly once when first shown, then settles to the
+static mark; production thinking remains static. Marketplace keeps its existing
+presentation.
 
 Library source glyphs and their indent are removed; selection marks sit beside
 metadata without changing title width. Avoid animating the list for individual selection toggles.

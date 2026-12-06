@@ -142,7 +142,23 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertIn("MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth)", answer_bar)
 
         empty_state = (ROOT / "App/AgentPromptSuggestionsView.swift").read_text()
-        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
+        self.assertIn("MemoraBrandAssemblyMark(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
+
+        assembly = (ROOT / "App/MemoraBrandAssemblyMark.swift").read_text()
+        for contract in ("TimelineView(.animation", "accessibilityReduceMotion", "/ 0.78",
+                         "assemblyStart", "MemoraAssemblyBlock", "MemoraAssemblyOrb"):
+            self.assertIn(contract, assembly)
+
+        geometry = json.loads((PACK / "assets/geometry.json").read_text())
+        for piece in geometry["pieces"]:
+            name = "MemoraAssembly" + piece["id"].capitalize()
+            folder = ASSETS / f"{name}.imageset"
+            contents = json.loads((folder / "Contents.json").read_text())
+            self.assertEqual(contents["properties"]["template-rendering-intent"], "original")
+            svg = ET.parse(folder / contents["images"][0]["filename"]).getroot()
+            paths = list(svg.iter("{http://www.w3.org/2000/svg}path"))
+            self.assertEqual(len(paths), 1)
+            self.assertEqual(paths[0].attrib["d"], piece["path"])
 
         tokens = (ROOT / "App/MemoraBrandTokens.swift").read_text()
         for value in ("symbolWidth: CGFloat = 100", "symbolHeight: CGFloat = 96",

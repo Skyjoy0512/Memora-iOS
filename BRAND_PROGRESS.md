@@ -44,8 +44,9 @@ Updated 2026-12-06.
   production project rows (44×25, stable UUID selection).
 - The Motion Atlas gallery player draws the four reviewed scenes from the
   96-point contours and keyframes, with one-shot playback, scrubbing,
-  Reduce Motion and scene-phase pausing. It remains DEBUG-only; production
-  stays on the static symbol.
+  Reduce Motion and scene-phase pausing. Assembly is adopted once at the Ask AI
+  empty state; the other three remain gallery-only and production thinking
+  stays static.
 - The Today, Ask AI and Project widgets now use a four-colour widget copy of
   the adopted mark and the Paper background. Capture and the Live Activity are
   unchanged.

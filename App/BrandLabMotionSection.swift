@@ -13,11 +13,12 @@ struct BrandLabMotionSection: View {
   }
 
   var body: some View {
-    BrandLabSection(number: "05", title: "モーション", status: "ギャラリー実装", emphasis: .neutral) {
+    BrandLabSection(number: "05", title: "モーション", status: "一部採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        ブランドの4シーンはLabで再生できます。本番UIには適用せず、\
-        既存のA–Dは別画面で確認できます（A–Cは旧v1、Dは新シンボル）。保存・AI・録音の状態は動きに依存させません。
+        AssemblyはAsk AIの空状態で本番採用しています。Retrieval／Synthesis／Recompositionは\
+        Labのギャラリーのみで、既存のA–Dは別画面で確認できます（A–Cは旧v1、Dは新シンボル）。\
+        保存・AI・録音の状態は動きに依存させません。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
@@ -34,8 +35,8 @@ struct BrandLabMotionSection: View {
         MemoraBrandMotionPlayer(scene: selectedScene)
           .id(selectedScene.id)
         Text("""
-        監査済みの96点輪郭とキーフレームを使ったギャラリー実装です。本番のAI進捗や保存状態には\
-        使いません。Reduce Motionでは終了フレームを表示し、画面が非アクティブの間は停止します。
+        監査済みの96点輪郭とキーフレームを使ったギャラリー実装です。本番ではAsk AI空状態の\
+        Assemblyだけを一度再生し、AI進捗や保存状態には使いません。Reduce Motionでは終了フレームを表示します。
         """)
         .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)

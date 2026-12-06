@@ -84,13 +84,14 @@ at 18pt and 26pt to inspect the yellow/red contact and path separation that the
 v1.9 audit asks for. They do not become status colours and are not wired into
 `MemoraBrandColor` or any production view.
 
-## BD-12: Motion is a gallery study, not a production animation
+## BD-12: Assembly is production; the other scenes are gallery-only
 
-The v2.2 motion atlas is now recreated natively in the DEBUG gallery from the
-96-point contours and keyframes. It supports one-shot playback, scrubbing,
-Reduce Motion and scene-phase pausing. Production stays static: M01's large
-scenes are for the LP/gallery, and M02 prefers a static Ask AI wait. M01–M04
-remain open for production review.
+The v2.2 motion atlas is recreated natively from the 96-point contours and
+keyframes. Production adopts only Assembly, once at the Ask AI empty state: the
+orb joins the three existing pieces over 780ms and settles static. It is a
+brand moment, not an AI-progress metaphor; content arrival is never delayed.
+Retrieval, Synthesis and Recomposition remain gallery-only. M02 still keeps the
+thinking row static, and Reduce Motion shows the final frame.
 
 ## BD-13: Captures are evidence, not approval
 
@@ -102,9 +103,10 @@ remains 未確認 until the person reviews it.
 ## BD-14: Adopted scope
 
 Applied on 2026-12-06: the four-colour Playful Assembly symbol, 26pt inline
-mark, 72pt Ask AI empty state, 100pt launch mark, 66% light/dark app icons, the
-Paper palette, the journal serif and the compact project cover. Not applied:
-brand motion scenes, recording/Live Activity redesign and publication. Functional UI, Ask
+mark, 72pt Ask AI empty state with one-time Assembly, 100pt launch mark, 66%
+light/dark app icons, the Paper palette, the journal serif and the compact
+project cover. Not applied: Retrieval/Synthesis/Recomposition, recording/Live
+Activity redesign and publication. Functional UI, Ask
 AI and minutes stay on the system sans; the wordmark and tab-bar behavior are
 unchanged.
 

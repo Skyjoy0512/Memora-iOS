@@ -23,6 +23,7 @@ covers remain comparison candidates.
 | `paper-projects-cover-light.png` | A production project row with the compact cover |
 | `brand-motion-assembly-play.png` | The Assembly scene at its assembled frame |
 | `brand-motion-synthesis-start.png` | The Synthesis scene at its four-strip start |
+| `assembly-empty-final.png` | The settled Ask AI empty-state mark after the production Assembly |
 
 The three register captures predate the adoption banner and closing-note update;
 the 30-item list, filter and XXL layout are unchanged.

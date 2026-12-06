@@ -52,8 +52,10 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
   use a 64×36 version.
 - The lab gained a native Motion Atlas player for Assembly, Retrieval,
   Synthesis and Recomposition. It uses the reviewed 96-point contours and
-  keyframes, one-shot playback, scrubbing and Reduce Motion. Production is
-  unchanged.
+  keyframes, one-shot playback, scrubbing and Reduce Motion.
+- Production adopts Assembly at the Ask AI empty state: the orb joins the
+  existing three pieces once, then settles static. The other three scenes stay
+  gallery-only; Reduce Motion shows the final frame.
 - The Today, Ask AI and Project widgets use the adopted four-colour mark and
   Paper background. Capture and the recording Live Activity are untouched.
 
