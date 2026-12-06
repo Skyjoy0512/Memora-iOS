@@ -94,6 +94,10 @@ the state and the adopted symbol does not animate. The previous v1 A–C motion
 candidates remain in the DEBUG comparison for history; D pulses the adopted
 symbol. None of them is a production animation.
 
+The four Motion Atlas scenes (Assembly, Retrieval, Synthesis, Recomposition)
+are playable in the DEBUG brand lab from the reviewed 96-point contours and
+keyframes. They are a gallery study only; the production UI stays static.
+
 The comparison screen is Settings › 診断とプレビュー › 状態と復旧UIを確認 ›
 ブランドのモーション（比較） (`MemoraThinkingMotionExampleView`, DEBUG only).
 Each candidate can be stopped independently, and Reduce Motion turns all of

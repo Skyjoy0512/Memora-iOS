@@ -39,6 +39,7 @@ and the maintained baselines are unchanged.
 | Journal serif | `editorialTitle` / `editorialBody` on the Journal; Ask AI/minutes/controls stay sans | passed; [`paper-journal-light.png`](docs/development/brand-lab/paper-journal-light.png) |
 | Artwork gallery | Eight supplied SVGs in the lab plus a compact-cover sample; guards | 9 tests OK |
 | Compact project cover | 44×25 in list rows / 64×36 in cards; FNV-1a over project UUID | [`paper-projects-cover-light.png`](docs/development/brand-lab/paper-projects-cover-light.png) |
+| Motion Atlas gallery | Four scenes from 96-point contours/keyframes; one-shot, scrub, Reduce Motion | [`brand-motion-assembly-play.png`](docs/development/brand-lab/brand-motion-assembly-play.png), [`brand-motion-synthesis-start.png`](docs/development/brand-lab/brand-motion-synthesis-start.png) |
 | Guards | `test_sidebar_brand_assets.py`, `test_brand_lab_assets.py`, `test_design_tokens.py`, `check-motion-policy.py` | all passed |
 | Production frame | Wordmark, tab bar, recording and Live Activity | unchanged |
 
@@ -70,7 +71,7 @@ for production adoption. The adoption evidence is in the section above.
 
 | Check | Command / method | Result |
 |---|---|---|
-| Asset hashes, symbol geometry, icon dimensions, DEBUG-only wiring, production tokens | `python3 -B tools/checks/test_brand_lab_assets.py` | 9 tests, OK |
+| Asset hashes, symbol geometry, icon dimensions, DEBUG-only wiring, production tokens | `python3 -B tools/checks/test_brand_lab_assets.py` | 10 tests, OK |
 | Approved v1 artwork and AppIcon guard | `python3 -B tools/checks/test_sidebar_brand_assets.py` | 7 tests, OK |
 | Design token contracts and contrast math | `python3 -B tools/checks/test_design_tokens.py` | 5 tests, OK |
 | Motion policy (Reduce Motion gates, no `repeatForever`) | `python3 -B tools/checks/check-motion-policy.py` | passed |
@@ -84,7 +85,7 @@ for production adoption. The adoption evidence is in the section above.
 | Icon studies | 60/66/72% light and dark beside v1 | [`brand-lab-icon-occupancy-light.png`](docs/development/brand-lab/brand-lab-icon-occupancy-light.png) |
 | Palette | current vs Paper, light and dark toggle, sample surfaces | [`brand-lab-palette-light.png`](docs/development/brand-lab/brand-lab-palette-light.png) |
 | Typography | system sans 17/1.75 vs system serif 17/1.85, hierarchy and citation row | [`brand-lab-typography-light.png`](docs/development/brand-lab/brand-lab-typography-light.png) |
-| Motion | four brand durations and functional timings; no new animation | [`brand-lab-motion-light.png`](docs/development/brand-lab/brand-lab-motion-light.png) |
+| Motion (review phase) | four brand durations and functional timings | [`brand-lab-motion-light.png`](docs/development/brand-lab/brand-lab-motion-light.png) |
 | Review gates | eight gates, all 未確認 | [`brand-lab-gates-light.png`](docs/development/brand-lab/brand-lab-gates-light.png) |
 | Decision register | 30 items; filter to 3 held items | [`brand-lab-register-light.png`](docs/development/brand-lab/brand-lab-register-light.png), [`brand-lab-register-held-light.png`](docs/development/brand-lab/brand-lab-register-held-light.png) |
 | Dynamic Type | XXL (`extra_extra_large`) on the register | [`brand-lab-register-xxl-light.png`](docs/development/brand-lab/brand-lab-register-xxl-light.png) |
@@ -104,9 +105,10 @@ Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/br
 2. The 66% icon is now adopted. Its simulator Spotlight mask was inspected;
    the real home screen, tinted appearance, actual rendered size and contrast
    composited with Liquid Glass remain untested (GATE-01/GATE-02).
-3. The lab adds no animation. The existing four-candidate thinking screen keeps
-   its Reduce Motion branch; drawing cost, interruption and battery remain
-   unverified (GATE-04).
+3. The Motion Atlas gallery adds a DEBUG-only animation from the reviewed
+   contours; production thinking stays static. Drawing cost, interruption and
+   battery remain unverified (GATE-04). The legacy A–C thinking candidates
+   keep their Reduce Motion branch.
 4. The comparison imagesets compile into the asset catalog in both
    configurations because asset catalogs are not configuration-specific. The
    lab code itself is `#if DEBUG`; the comparison images are unreferenced in

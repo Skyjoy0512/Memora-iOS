@@ -63,6 +63,8 @@ lives on it. Never force-push `origin`.
 - `App/BrandLabCatalog.swift`
 - `App/BrandLabArtworkSection.swift`
 - `App/MemoraProjectCover.swift`
+- `App/MemoraBrandMotionData.swift`, `App/MemoraBrandMotionPlayer.swift`
+- `docs/brand/memora-brand-v22/motion/motion-reference.json`
 - `App/BrandLabView.swift`
 - `App/BrandLabSymbolSection.swift`
 - `App/BrandLabIconSection.swift`

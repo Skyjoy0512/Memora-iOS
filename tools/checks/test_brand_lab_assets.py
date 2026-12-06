@@ -120,6 +120,21 @@ class BrandLabAssetChecks(unittest.TestCase):
         for name, sha in expected.items():
             self.assertNotEqual(digest(appicon / name), sha)
 
+    def test_motion_atlas_is_debug_only_and_has_four_scenes(self):
+        for name in ("MemoraBrandMotionPlayer.swift", "MemoraBrandMotionData.swift"):
+            text = (ROOT / "App" / name).read_text()
+            self.assertTrue(text.startswith("#if DEBUG"), name)
+            self.assertIn("#endif", text)
+        data = (ROOT / "App/MemoraBrandMotionData.swift").read_text()
+        for scene, duration in (("assemble", 780), ("retrieve", 940),
+                                ("synthesize", 1680), ("reframe", 1880)):
+            self.assertIn(f'id: "{scene}"', data)
+            self.assertIn(f"duration: {duration}", data)
+        player = (ROOT / "App/MemoraBrandMotionPlayer.swift").read_text()
+        for contract in ("TimelineView(.animation", "accessibilityReduceMotion",
+                         "scenePhase", "minimumJerk"):
+            self.assertIn(contract, player)
+
     def test_artwork_assets_are_the_supplied_svgs(self):
         names = ("still-life", "archive", "fragment", "dialogue",
                  "strata", "orbit", "monograph", "balance")

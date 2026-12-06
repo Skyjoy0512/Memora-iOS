@@ -21,6 +21,8 @@ covers remain comparison candidates.
 | `paper-library-light.png` | Production Files screen with the Paper palette |
 | `paper-journal-light.png` | Production Journal with the Paper palette and serif date heading |
 | `paper-projects-cover-light.png` | A production project row with the compact cover |
+| `brand-motion-assembly-play.png` | The Assembly scene at its assembled frame |
+| `brand-motion-synthesis-start.png` | The Synthesis scene at its four-strip start |
 
 The three register captures predate the adoption banner and closing-note update;
 the 30-item list, filter and XXL layout are unchanged.
@@ -45,9 +47,9 @@ the 30-item list, filter and XXL layout are unchanged.
 - 66% is now the production icon, but only the simulator's mask was inspected.
 - The Paper contrast math passes; Liquid Glass compositing and real-device
   appearance were not re-measured.
-- A still image cannot prove motion behaviour. Production thinking stays
-  static; the legacy A–C candidates remain in the DEBUG comparison, D pulses
-  the adopted mark.
+- The Motion Atlas gallery player is a DEBUG study; the stills show the
+  endpoint/start, not frame-by-frame native performance. Production stays
+  static; the legacy A–C candidates remain in the DEBUG comparison.
 
 ## Reproduce
 

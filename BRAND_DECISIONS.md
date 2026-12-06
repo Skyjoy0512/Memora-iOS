@@ -84,13 +84,13 @@ at 18pt and 26pt to inspect the yellow/red contact and path separation that the
 v1.9 audit asks for. They do not become status colours and are not wired into
 `MemoraBrandColor` or any production view.
 
-## BD-12: Motion is described, not recreated
+## BD-12: Motion is a gallery study, not a production animation
 
-The v2.2 motion atlas defines timings, not a production animation. This phase
-shows the four durations and links to the existing four-candidate thinking
-screen instead of adding a second animation engine. That keeps the lab static,
-avoids claiming a native implementation of the 96-point contour sequence, and
-leaves M01/M02/M03/M04 open for review.
+The v2.2 motion atlas is now recreated natively in the DEBUG gallery from the
+96-point contours and keyframes. It supports one-shot playback, scrubbing,
+Reduce Motion and scene-phase pausing. Production stays static: M01's large
+scenes are for the LP/gallery, and M02 prefers a static Ask AI wait. M01–M04
+remain open for production review.
 
 ## BD-13: Captures are evidence, not approval
 

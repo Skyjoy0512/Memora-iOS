@@ -50,6 +50,10 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 - Project list rows now use a 44×25 compact cover chosen by FNV-1a over the
   project UUID; the eight A01 compositions remain review art. Project cards
   use a 64×36 version.
+- The lab gained a native Motion Atlas player for Assembly, Retrieval,
+  Synthesis and Recomposition. It uses the reviewed 96-point contours and
+  keyframes, one-shot playback, scrubbing and Reduce Motion. Production is
+  unchanged.
 
 ### Not adopted
 
@@ -91,7 +95,7 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 
 - Debug and Release simulator builds succeeded.
 - Preview launched on the Bitrig iPhone 18 Pro Max simulator.
-- Brand-lab asset guard: 9 tests OK; approved v1 guard: 7 tests OK; design
+- Brand-lab asset guard: 10 tests OK; approved v1 guard: 7 tests OK; design
   token checks: 5 tests OK; motion policy: passed.
 - The register filter, light/dark appearance and XXL Dynamic Type were
   exercised in the simulator.

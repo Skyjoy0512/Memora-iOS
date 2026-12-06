@@ -1,21 +1,43 @@
 #if DEBUG
 import SwiftUI
 
-/// Summarises the reviewed motion timing without adding an animation to the
-/// app. The existing four-candidate thinking screen remains the only place a
-/// motion candidate can be played; production stays on the static symbol.
+/// Native gallery study of the four reviewed motion scenes. The player is
+/// DEBUG-only; production stays on the static adopted symbol.
 struct BrandLabMotionSection: View {
+  @State private var selectedSceneID = BrandMotionData.scenes[0].id
   private let trackWidth: CGFloat = 112
   private let longestBrandDuration = 1880.0
 
+  private var selectedScene: BrandMotionScene {
+    BrandMotionData.scenes.first { $0.id == selectedSceneID } ?? BrandMotionData.scenes[0]
+  }
+
   var body: some View {
-    BrandLabSection(number: "05", title: "モーション", status: "比較候補") {
+    BrandLabSection(number: "05", title: "モーション", status: "ギャラリー実装", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        ブランドの4シーンは時間と意味だけを比較します。ラボでは再生せず、\
+        ブランドの4シーンはLabで再生できます。本番UIには適用せず、\
         既存のA–Dは別画面で確認できます（A–Cは旧v1、Dは新シンボル）。保存・AI・録音の状態は動きに依存させません。
         """)
         .font(MemoraTypography.metadata)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+
+        Text("ギャラリー再生")
+          .font(.headline)
+        Picker("シーン", selection: $selectedSceneID) {
+          ForEach(BrandMotionData.scenes) { scene in
+            Text(scene.title).tag(scene.id)
+          }
+        }
+        .pickerStyle(.menu)
+        MemoraBrandMotionPlayer(scene: selectedScene)
+          .id(selectedScene.id)
+        Text("""
+        監査済みの96点輪郭とキーフレームを使ったギャラリー実装です。本番のAI進捗や保存状態には\
+        使いません。Reduce Motionでは終了フレームを表示し、画面が非アクティブの間は停止します。
+        """)
+        .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
 
