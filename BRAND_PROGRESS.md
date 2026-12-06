@@ -62,8 +62,9 @@ Updated 2026-12-06.
 
 - Baseline: `3ab72c86` (`backup/pre-brand-lab-2026-12-06`).
 - Lab: `ba0a166f` and `69b1d263`.
-- The production-adoption commit is created after this file is updated; see
-  `git log --oneline --all` for the exact SHA.
+- Production adoption: `562879d9` — Playful Assembly, 26pt inline mark and
+  66% app icon. The follow-up record commit is the tip of
+  `brand/design-lab-v22`.
 
 ## Build / test
 

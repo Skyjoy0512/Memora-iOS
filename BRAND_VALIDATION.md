@@ -7,7 +7,8 @@ remain open. This file records evidence, not approval.
 
 - Baseline: `3ab72c86a98c255fca9824433549ec629754164f`
   (`backup/pre-brand-lab-2026-12-06`).
-- Implementation commit: `ba0a166f` (Add the review-only brand design lab).
+- Implementation commits: `ba0a166f` (lab), `69b1d263` (validation record),
+  `562879d9` (production adoption).
 - Branch: `brand/design-lab-v22`.
 - iOS 27.2 SDK, Debug and Release simulator builds.
 - Simulator: Bitrig iPhone 18 Pro Max, iOS 27.2; light and dark appearance.

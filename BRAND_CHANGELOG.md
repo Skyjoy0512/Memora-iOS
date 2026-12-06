@@ -1,6 +1,6 @@
 # Brand Design Lab — changelog
 
-## 2026-12-06 — production adoption (branch `brand/design-lab-v22`)
+## 2026-12-06 — `562879d9` production adoption (branch `brand/design-lab-v22`)
 
 The person explicitly asked to apply the reviewed brand. The adopted scope is
 the selected direction, the 26pt inline mark and the recommended 66% icon.
