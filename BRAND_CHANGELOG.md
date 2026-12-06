@@ -34,7 +34,7 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
   retained v1 lab baseline.
 - All four design checks pass; Debug and Release builds succeed.
 
-### Paper palette and journal serif (2026-12-06)
+### Paper palette and journal serif (2026-12-06 — `30f5a747`)
 
 - `MemoraPalette` now carries the supplied Paper surfaces, warm ink and status
   colours. Secondary ink is `#6B685F` so it keeps 4.5:1 on the warm selection.
