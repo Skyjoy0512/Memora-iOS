@@ -103,13 +103,19 @@ class BrandLabAssetChecks(unittest.TestCase):
         for name, sha in expected.items():
             self.assertEqual(digest(folder / name), sha)
 
-        # The live AppIcon set still carries exactly those same two images.
+        # Production adopted the 66% studies; the old icon stays only here.
         appicon = ASSETS / "AppIcon.appiconset"
         contents = json.loads((appicon / "Contents.json").read_text())
         live = {image["filename"] for image in contents["images"]}
         self.assertEqual(live, set(expected))
+        adopted = {
+            "memora-appicon-light.png": PACK / "assets/icon-candidates/light-66.png",
+            "memora-appicon-dark.png": PACK / "assets/icon-candidates/dark-66.png",
+        }
+        for name, source in adopted.items():
+            self.assertEqual(digest(appicon / name), digest(source))
         for name, sha in expected.items():
-            self.assertEqual(digest(appicon / name), sha)
+            self.assertNotEqual(digest(appicon / name), sha)
 
     def test_lab_code_is_debug_only_and_not_wired_into_production(self):
         self.assertTrue(LAB_SOURCES, "brand lab sources are missing")
@@ -144,7 +150,7 @@ class BrandLabAssetChecks(unittest.TestCase):
                     with self.subTest(file=source, token=token):
                         self.assertNotIn(token, text)
 
-    def test_production_tokens_are_unchanged(self):
+    def test_production_tokens_follow_the_adoption(self):
         palette = (ROOT / "App/MemoraPalette.swift").read_text()
         for value in ("background = adaptive(light: 0xF8F8F8, dark: 0x212121)",
                       "secondaryBackground = adaptive(light: 0xF9F9F9, dark: 0x181818)",
@@ -157,8 +163,10 @@ class BrandLabAssetChecks(unittest.TestCase):
         self.assertEqual(properties["UILaunchScreen"]["UIColorName"], "MemoraLaunchBackground")
 
         brand_tokens = (ROOT / "App/MemoraBrandTokens.swift").read_text()
-        self.assertIn("inlineSymbolWidth: CGFloat = 30", brand_tokens)
-        self.assertIn("appIconSymbolOccupancy: CGFloat = 0.70", brand_tokens)
+        self.assertIn("symbolWidth: CGFloat = 100", brand_tokens)
+        self.assertIn("symbolHeight: CGFloat = 96", brand_tokens)
+        self.assertIn("inlineSymbolWidth: CGFloat = 26", brand_tokens)
+        self.assertIn("appIconSymbolOccupancy: CGFloat = 0.66", brand_tokens)
 
     def test_register_counts_and_holds_are_visible(self):
         catalog = (ROOT / "App/BrandLabCatalog.swift").read_text()

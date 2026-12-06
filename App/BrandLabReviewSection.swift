@@ -8,8 +8,8 @@ struct BrandLabReviewSection: View {
     BrandLabSection(number: "06", title: "確認ゲート", status: "未確認") {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        v2.2の8項目はすべて未承認・未完了です。このラボは比較の材料を表示するだけで、\
-        実機、Liquid Glass、フォント、描画性能、公開可否を確認したことにはなりません。
+        シンボルと66%アイコンは本番採用しましたが、v2.2の8項目のうち実機、Liquid Glass、\
+        フォント、描画性能、公開可否は未確認です。このラボは比較の材料を表示するだけです。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
@@ -27,10 +27,10 @@ struct BrandLabReviewSection: View {
         .memoraCard(fill: MemoraPalette.elevated)
 
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-          Label("この画面で変わるものはありません", icon: .lock)
+          Label("この画面自体は何も変更しません", icon: .lock)
             .font(.subheadline.weight(.semibold))
           Text("""
-          保存・設定・アセット・本番の配色や書体は変更しません。適用ボタンもありません。\
+          保存・設定・配色・書体はこの画面から変更しません。適用ボタンもありません。\
           採否はレビューの後、人が明示的に決めます。
           """)
           .font(MemoraTypography.caption)
@@ -42,7 +42,7 @@ struct BrandLabReviewSection: View {
         .memoraCard()
 
         Text("""
-        録音UIとLive Activityは現行維持（R01/R02）。本番移行と公開は保留（G01）です。
+        録音UIとLive Activityは現行維持（R01/R02）。シンボル・アイコン以外の移行と公開は保留（G01）です。
         """)
         .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)

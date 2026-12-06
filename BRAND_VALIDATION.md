@@ -14,6 +14,45 @@ remain open. This file records evidence, not approval.
 - Review pack: `docs/brand/memora-brand-v22/` (v2.2 subset; no archive or
   prototype HTML).
 
+## Production adoption — 2026-12-06
+
+The person asked to apply the reviewed brand. The approved scope is Playful
+Assembly, the 26pt inline mark and the 66% app icon. The comparison candidates
+and the maintained baselines are unchanged.
+
+| Check | Method | Result |
+|---|---|---|
+| Adopted symbol | `MemoraSymbol` SVG path-for-path equals the supplied v2.2 `color.svg`; 100×96 viewBox | passed |
+| Legacy baseline | Old v1 mark kept as `MemoraLegacySymbol`; old geometry in `MemoraLegacyBrandTokens` | passed |
+| App icon | `AppIcon` light/dark bytes equal the supplied 66% PNGs; 1024×1024 opaque RGB | passed |
+| Tokens | 100×96, 26pt inline, 72pt empty state, 66% occupancy | guarded |
+| Launch wiring | `UILaunchScreen.UIImageName` remains `MemoraSymbol`; the in-app launch view uses the same asset | wired |
+| Debug build | `bitrig build … -configuration Debug` | succeeded, 12 pre-existing warnings |
+| Release build | `bitrig build … -configuration Release` | succeeded, 12 pre-existing warnings |
+| Preview | `bitrig preview -platform iOS` | succeeded |
+| Ask AI empty state | production capture | [`production-askai-empty-dark.png`](docs/development/brand-lab/production-askai-empty-dark.png) |
+| Icon mask | Spotlight shows the 66% icon through the simulator's rounded mask | [`production-spotlight-icon.png`](docs/development/brand-lab/production-spotlight-icon.png) |
+| Lab refresh | adopted vs legacy labels, 26pt inline, adopted 66% icon | [`brand-lab-top-light.png`](docs/development/brand-lab/brand-lab-top-light.png), [`brand-lab-icons-light.png`](docs/development/brand-lab/brand-lab-icons-light.png) |
+| Guards | `test_sidebar_brand_assets.py`, `test_brand_lab_assets.py`, `test_design_tokens.py`, `check-motion-policy.py` | all passed |
+| Production frame | Palette, system sans, wordmark, tab bar, recording and Live Activity | unchanged |
+
+Findings:
+
+- The simulator's Spotlight result shows the 66% icon with a rounded mask; the
+  real home screen, tinted appearance and device-level mask remain unverified.
+- The launch screen shares the `MemoraSymbol` asset and was build-verified, but
+  the brief system launch frame was not captured.
+- The adopted mark is four-colour in both appearances; no separate dark artwork
+  is required by the supplied pack.
+- The 26pt inline mark changes the answer action and thinking rows from the
+  wide v1 silhouette to the square assembly; both were inspected in the lab
+  and the Ask AI empty state was inspected in production.
+
+## Review-phase results (before adoption)
+
+The table below records the lab validation completed before the person asked
+for production adoption. The adoption evidence is in the section above.
+
 ## Results
 
 | Check | Command / method | Result |
@@ -38,7 +77,7 @@ remain open. This file records evidence, not approval.
 | Dynamic Type | XXL (`extra_extra_large`) on the register | [`brand-lab-register-xxl-light.png`](docs/development/brand-lab/brand-lab-register-xxl-light.png) |
 | Reduce Motion | enabled; lab is static and the existing four-candidate screen opened on its static branch | inspected, no frame capture |
 | VoiceOver labels | AX tree inspection of images, cards, filters and decisions | labelled; no full VoiceOver walk |
-| Production untouched | `git diff` and the two brand guards | palette, AppIcon, launch screen, tab bar, recording and Live Activity unchanged |
+| Pre-adoption production | `git diff` and the two brand guards | palette, AppIcon, launch screen, tab bar, recording and Live Activity were unchanged at that point |
 
 Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/brand-lab/README.md).
 
@@ -48,19 +87,20 @@ Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/br
    this simulator; the serif comparison therefore does not settle F03. Real
    Newsreader / Noto Serif JP files, licensing and mixed-script testing remain
    open (GATE-03).
-2. The 60/66/72% icons are visible natively, but iOS home-screen masking,
-   actual rendered size and contrast composited with Liquid Glass were not
-   tested (GATE-01/GATE-02).
+2. The 66% icon is now adopted. Its simulator Spotlight mask was inspected;
+   the real home screen, tinted appearance, actual rendered size and contrast
+   composited with Liquid Glass remain untested (GATE-01/GATE-02).
 3. The lab adds no animation. The existing four-candidate thinking screen keeps
    its Reduce Motion branch; drawing cost, interruption and battery remain
    unverified (GATE-04).
-4. The candidate imagesets compile into the asset catalog in both
+4. The comparison imagesets compile into the asset catalog in both
    configurations because asset catalogs are not configuration-specific. The
-   lab code itself is `#if DEBUG`; the images are unreferenced in Release.
-   Removing the imagesets is part of the rollback.
-5. No production token, AppIcon, launch-screen name, tab bar, recording path or
-   Live Activity file changed. The only edited production file is the
-   DEBUG-only navigation row in `App/StateGalleryView.swift`.
+   lab code itself is `#if DEBUG`; the comparison images are unreferenced in
+   Release. The adopted `MemoraSymbol` and AppIcon are production references.
+5. The adoption changed the symbol, inline sizes, launch asset and AppIcon.
+   The palette, system sans, wordmark, tab bar, recording and Live Activity are
+   unchanged. The only production Swift files touched are the brand components
+   and the DEBUG-only gallery row.
 
 ## Not tested
 
@@ -73,6 +113,8 @@ Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/br
 
 ## Boundaries
 
-Compilation and screenshots are not approval. All eight gates remain
-未確認, 66% remains a preferred comparison, and G01 holds production migration
-and publication until the person explicitly decides.
+Compilation and screenshots are not approval. The symbol, 26pt inline mark and
+66% icon were adopted on the person's explicit instruction; the remaining
+comparison candidates stay in the lab, and publication remains held (G01).
+Real-device mask, Liquid Glass, fonts, motion cost and a full VoiceOver walk
+remain open.

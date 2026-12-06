@@ -1,27 +1,28 @@
 # Brand Design Lab — review captures
 
-Captured 2026-12-06 from the DEBUG build on the Bitrig iPhone 18 Pro Max
-simulator (iOS 27.2). The lab is review-only: no production token, app icon,
-launch screen, recording UI or Live Activity was changed.
+Captured 2026-12-06 on the Bitrig iPhone 18 Pro Max simulator (iOS 27.2).
+Playful Assembly, the 26pt inline mark and the 66% app icon were adopted into
+production that day. The palette, serif type, motion scenes and covers remain
+comparison candidates.
 
 | Image | Shows |
 |---|---|
-| `brand-lab-top-light.png` | Introduction, v1 vs Playful Assembly, optical sizes, monochrome tiles |
+| `brand-lab-top-light.png` | Post-adoption lab top: old v1 vs adopted Playful Assembly, sizes, monochrome tiles |
 | `brand-lab-top-dark.png` | The same screen in dark appearance |
-| `brand-lab-icons-light.png` | Monochrome 18/26pt, inline answer at 26pt, current icon |
-| `brand-lab-icon-occupancy-light.png` | v1 plus 60/66/72% icon studies in light and dark |
+| `brand-lab-icons-light.png` | Monochrome 18/26pt, adopted inline 26pt, old v1 icon, 60% and adopted 66% |
 | `brand-lab-palette-light.png` | Current canvas vs Paper candidate, swatches and sample controls |
 | `brand-lab-typography-light.png` | System sans vs system-serif stand-in at 17pt with both line rhythms |
 | `brand-lab-motion-light.png` | Four brand durations and functional timings |
-| `brand-lab-gates-light.png` | The eight review gates, all marked 未確認 |
-| `brand-lab-register-light.png` | Decision register at 30 items |
+| `brand-lab-register-light.png` | Decision register at 30 items (captured before the adoption banner was added) |
 | `brand-lab-register-held-light.png` | Register filtered to the three held decisions |
 | `brand-lab-register-xxl-light.png` | Register at XXL Dynamic Type |
+| `production-askai-empty-dark.png` | Production Ask AI empty state with the adopted 72pt mark |
+| `production-spotlight-icon.png` | The adopted 66% icon through the simulator's iOS mask in Spotlight |
 
 ## What the captures support
 
-- The supplied four-colour artwork, icon studies and wordmark can be compared
-  natively without altering production.
+- The supplied four-colour artwork, icon studies and wordmark are native and
+  production now uses the adopted symbol and 66% icon.
 - The warm Paper palette is visibly different from the live `#F8F8F8` canvas;
   the lab labels it 未承認 and offers no apply action.
 - The system serif changes the Latin sample but leaves Japanese glyphs on the
@@ -32,14 +33,13 @@ launch screen, recording UI or Live Activity was changed.
 
 ## What these captures do not prove
 
-- iOS home-screen icon masking, contrast composited with Liquid Glass, native
+- Real-device icon masking, contrast composited with Liquid Glass, native
   drawing cost, battery, IME, keyboard, VoiceOver order, real fonts, real
   records, purchase/cloud/privacy readiness, or publication.
-- 66% is a preferred comparison point only. No icon is adopted.
-- A still image cannot prove motion behaviour. Reduce Motion was enabled for a
-  pass and the lab itself has no animation; the existing four-candidate screen
-  was opened with its indicators on their static branch. No frame capture was
-  taken.
+- 66% is now the production icon, but only the simulator's mask was inspected.
+- A still image cannot prove motion behaviour. Production thinking stays
+  static; the legacy A–C candidates remain in the DEBUG comparison, D pulses
+  the adopted mark.
 
 ## Reproduce
 

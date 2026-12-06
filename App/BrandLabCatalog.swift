@@ -5,14 +5,14 @@ import SwiftUI
 /// changes a production token, and every entry stays unapproved.
 enum BrandLabCatalog {
   static let packVersion = "2.2"
-  static let baselineLabel = "v1（現行）"
+  static let baselineLabel = "旧v1（比較基準）"
 
   static let symbolSizes: [CGFloat] = [18, 24, 26, 28, 32, 48]
   static let inlineSymbolSizes: [CGFloat] = [24, 26, 28]
 
   static let symbolNote = """
-  4色4パスの原形をそのまま表示しています。24–28ptは回答横の比較範囲、26ptが見本です。\
-  16–20ptは実機で比較し、黄色と赤の接触、4色の分離を確認します。
+  4色4パスの原形を本番表示しています。回答横は26ptを採用。24/28ptと16–20ptは比較記録です。\
+  黄色と赤の接触、モノクロでの分離は実機で確認します。
   """
 
   struct IconCandidate: Identifiable {
@@ -29,8 +29,8 @@ enum BrandLabCatalog {
   ]
 
   static let iconNote = """
-  実輪郭の占有率による比較です。旧アイコンの実測は63.87%。66%は推奨比較点で、\
-  採用ではありません。iOSのマスクとホーム画面での見え方は未検証です。
+  実輪郭66%を本番アイコンに採用しました。60/72%は比較記録です。\
+  旧アイコンの実測は63.87%。iOSのマスクはシミュレータで確認し、実機は未検証です。
   """
 
   struct Swatches {

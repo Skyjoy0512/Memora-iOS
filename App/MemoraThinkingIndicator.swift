@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The Ask AI thinking mark. A motion candidate is shown only where it is
-/// compared; production keeps the approved static symbol until one is chosen.
+/// The Ask AI thinking mark. Playful Assembly is adopted; production keeps its
+/// static form. The legacy v1 motions remain only in the DEBUG comparison.
 struct MemoraThinkingIndicator: View {
   enum Motion: String, CaseIterable, Identifiable {
     case still
@@ -19,20 +19,20 @@ struct MemoraThinkingIndicator: View {
     var title: String {
       switch self {
       case .still: "静止（現行）"
-      case .formation: "A — Formation"
-      case .resonance: "B — Resonance"
-      case .continuity: "C — Continuity"
-      case .pulse: "D — Subtle Pulse"
+      case .formation: "A — Formation（旧v1）"
+      case .resonance: "B — Resonance（旧v1）"
+      case .continuity: "C — Continuity（旧v1）"
+      case .pulse: "D — Subtle Pulse（新シンボル）"
       }
     }
 
     var detail: String {
       switch self {
-      case .still: "承認前の現行表示。形を変えず、既存の状態行だけが動きます。"
-      case .formation: "開いた円弧が、同じ半径のまま閉じた円へ形成されます。"
-      case .resonance: "円弧と円が時間差で応答し、知識どうしの関係を示します。"
-      case .continuity: "同じ曲率を保ったまま線が伸縮し、形が継承されます。"
-      case .pulse: "形状はそのままに、線の濃淡だけが静かに変わります。"
+      case .still: "採用後の現行表示。形を変えず、既存の状態行だけが動きます。"
+      case .formation: "旧v1の開いた円弧が、同じ半径のまま閉じた円へ形成されます。"
+      case .resonance: "旧v1の円弧と円が時間差で応答します。新シンボルには適用しません。"
+      case .continuity: "旧v1の同じ曲率を保ったまま線が伸縮します。新シンボルには適用しません。"
+      case .pulse: "採用した形状はそのままに、線の濃淡だけが静かに変わります。"
       }
     }
   }
@@ -48,8 +48,17 @@ struct MemoraThinkingIndicator: View {
     isAnimating && !reduceMotion && scenePhase == .active
   }
 
+  private var usesLegacyGeometry: Bool {
+    switch motion {
+    case .formation, .resonance, .continuity: true
+    case .still, .pulse: false
+    }
+  }
+
   private var height: CGFloat {
-    MemoraBrandTokens.height(forWidth: width)
+    usesLegacyGeometry
+      ? MemoraLegacyBrandTokens.height(forWidth: width)
+      : MemoraBrandTokens.height(forWidth: width)
   }
 
   var body: some View {
@@ -75,8 +84,8 @@ private struct MemoraMotionIndicator: View {
 
   @State private var start = Date.now
 
-  private var scale: CGFloat { width / MemoraBrandTokens.symbolWidth }
-  private var height: CGFloat { MemoraBrandTokens.height(forWidth: width) }
+  private var scale: CGFloat { width / MemoraLegacyBrandTokens.symbolWidth }
+  private var height: CGFloat { MemoraLegacyBrandTokens.height(forWidth: width) }
 
   private var period: Double {
     switch motion {
@@ -105,7 +114,7 @@ private struct MemoraMotionIndicator: View {
     switch motion {
     case .resonance:
       let wave = MemoraThinkingMotion.ease(phase)
-      MemoraBrandArcShape(legLength: MemoraBrandTokens.verticalLength)
+      MemoraBrandArcShape(legLength: MemoraLegacyBrandTokens.verticalLength)
         .stroke(stroke, style: strokeStyle)
         .scaleEffect(CGFloat(1 - 0.04 * wave), anchor: Self.archAnchor)
         .opacity(1 - 0.45 * wave)
@@ -114,7 +123,7 @@ private struct MemoraMotionIndicator: View {
       MemoraBrandArcShape(legLength: CGFloat(20 + 12 * wave))
         .stroke(stroke, style: strokeStyle)
     default:
-      MemoraBrandArcShape(legLength: MemoraBrandTokens.verticalLength)
+      MemoraBrandArcShape(legLength: MemoraLegacyBrandTokens.verticalLength)
         .stroke(stroke, style: strokeStyle)
     }
   }
@@ -146,17 +155,17 @@ private struct MemoraMotionIndicator: View {
   }
 
   private var strokeStyle: StrokeStyle {
-    StrokeStyle(lineWidth: MemoraBrandTokens.strokeWidth * scale,
+    StrokeStyle(lineWidth: MemoraLegacyBrandTokens.strokeWidth * scale,
       lineCap: .butt, lineJoin: .miter)
   }
 
   private static let archAnchor = UnitPoint(
-    x: 35.5 / MemoraBrandTokens.symbolWidth,
-    y: 35.5 / MemoraBrandTokens.symbolHeight)
+    x: 35.5 / MemoraLegacyBrandTokens.symbolWidth,
+    y: 35.5 / MemoraLegacyBrandTokens.symbolHeight)
 
   private static let ringAnchor = UnitPoint(
-    x: 111.5 / MemoraBrandTokens.symbolWidth,
-    y: 35.5 / MemoraBrandTokens.symbolHeight)
+    x: 111.5 / MemoraLegacyBrandTokens.symbolWidth,
+    y: 35.5 / MemoraLegacyBrandTokens.symbolHeight)
 }
 
 /// Candidate D keeps the supplied artwork untouched and only changes its ink.
@@ -189,10 +198,11 @@ private enum MemoraThinkingMotion {
   }
 }
 
-/// The open arc with its two vertical legs. The legs grow downward from the
+/// The previous v1 open arc, kept for the DEBUG motion comparison only.
+/// The legs grow downward from the
 /// fixed arc ends, so the shared radius never changes.
 private struct MemoraBrandArcShape: Shape {
-  var legLength: CGFloat = MemoraBrandTokens.verticalLength
+  var legLength: CGFloat = MemoraLegacyBrandTokens.verticalLength
 
   var animatableData: CGFloat {
     get { legLength }
@@ -200,9 +210,9 @@ private struct MemoraBrandArcShape: Shape {
   }
 
   func path(in rect: CGRect) -> Path {
-    let scale = rect.width / MemoraBrandTokens.symbolWidth
+    let scale = rect.width / MemoraLegacyBrandTokens.symbolWidth
     let center = CGPoint(x: 35.5 * scale, y: 35.5 * scale)
-    let radius = MemoraBrandTokens.radius * scale
+    let radius = MemoraLegacyBrandTokens.radius * scale
     let arcY = 35.5 * scale
 
     var path = Path()
@@ -215,7 +225,8 @@ private struct MemoraBrandArcShape: Shape {
   }
 }
 
-/// The closed circle. An unfinished progress leaves the gap at the bottom,
+/// The previous v1 closed circle, kept for the DEBUG motion comparison only.
+/// An unfinished progress leaves the gap at the bottom,
 /// where the open arc's remembered form can close.
 private struct MemoraBrandRingShape: Shape {
   var progress: CGFloat = 1
@@ -226,9 +237,9 @@ private struct MemoraBrandRingShape: Shape {
   }
 
   func path(in rect: CGRect) -> Path {
-    let scale = rect.width / MemoraBrandTokens.symbolWidth
+    let scale = rect.width / MemoraLegacyBrandTokens.symbolWidth
     let center = CGPoint(x: 111.5 * scale, y: 35.5 * scale)
-    let radius = MemoraBrandTokens.radius * scale
+    let radius = MemoraLegacyBrandTokens.radius * scale
     let start = CGFloat.pi / 2
     let end = start + 2 * .pi * max(0, min(progress, 1))
 

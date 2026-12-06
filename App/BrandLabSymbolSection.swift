@@ -8,22 +8,22 @@ struct BrandLabSymbolSection: View {
   @State private var inlineWidth: CGFloat = 26
 
   var body: some View {
-    BrandLabSection(number: "01", title: "シンボル", status: "比較候補") {
+    BrandLabSection(number: "01", title: "シンボル", status: "本番採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         HStack(alignment: .top, spacing: MemoraSpacing.lg) {
-          artworkTile(title: "v1（現行）",
-            note: "147:71 · 承認済み") {
-            MemoraSymbol(width: 96)
+          artworkTile(title: "旧v1（比較基準）",
+            note: "147:71 · 旧デザイン") {
+            legacySymbol(width: 96)
           }
           artworkTile(title: "Playful Assembly",
-            note: "100:96 · 選択済み方向") {
+            note: "100:96 · 本番採用") {
             playfulSymbol(width: 78)
           }
         }
 
         Divider()
 
-        Text("サイズ")
+        Text("本番のサイズ")
           .font(.headline)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: MemoraSpacing.md)],
           alignment: .leading, spacing: MemoraSpacing.md) {
@@ -83,6 +83,16 @@ struct BrandLabSymbolSection: View {
     }
   }
 
+  private func legacySymbol(width: CGFloat) -> some View {
+    Image("MemoraLegacySymbol")
+      .renderingMode(.template)
+      .resizable()
+      .aspectRatio(contentMode: .fit)
+      .frame(width: width, height: width * 71 / 147)
+      .foregroundStyle(.primary)
+      .accessibilityLabel("旧v1シンボル")
+  }
+
   private func playfulSymbol(width: CGFloat) -> some View {
     Image("MemoraPlayfulSymbol")
       .renderingMode(.original)
@@ -140,7 +150,7 @@ struct BrandLabSymbolSection: View {
         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
       Text("\(Int(width))pt")
         .font(.caption.monospacedDigit())
-      Text(width == 26 ? "見本" : width <= 20 ? "実機比較" : "比較")
+      Text(width == 26 ? "回答横" : width <= 20 ? "小サイズ" : "比較")
         .font(.caption2)
         .foregroundStyle(width == 26 ? AnyShapeStyle(MemoraPalette.warning) : AnyShapeStyle(.tertiary))
     }

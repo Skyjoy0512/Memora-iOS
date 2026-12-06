@@ -1,21 +1,21 @@
 #if DEBUG
 import SwiftUI
 
-/// Places the approved icon beside the supplied 60/66/72 occupancy studies.
-/// The rounded corners are only a preview; iOS applies the real mask.
+/// Shows the old v1 icon beside the adopted 66% study and the remaining 60/72
+/// comparisons. The rounded corners are only a preview; iOS applies the mask.
 struct BrandLabIconSection: View {
   var body: some View {
-    BrandLabSection(number: "02", title: "アプリアイコン", status: "比較候補") {
+    BrandLabSection(number: "02", title: "アプリアイコン", status: "本番採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         HStack(spacing: MemoraSpacing.lg) {
           iconPreview(assetName: "MemoraCurrentAppIcon", scheme: .light,
-            accessibilityLabel: "現行アイコン、ライト")
+            accessibilityLabel: "旧v1アイコン、ライト")
           iconPreview(assetName: "MemoraCurrentAppIcon", scheme: .dark,
-            accessibilityLabel: "現行アイコン、ダーク")
+            accessibilityLabel: "旧v1アイコン、ダーク")
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-            Text("v1（現行）")
+            Text("旧v1（比較基準）")
               .font(.subheadline.weight(.semibold))
-            Text("シンボル70% · 承認済み")
+            Text("シンボル70% · 旧デザイン")
               .font(MemoraTypography.caption)
               .foregroundStyle(.secondary)
           }
@@ -45,15 +45,19 @@ struct BrandLabIconSection: View {
         Text("実輪郭 \(candidate.occupancy)%")
           .font(.subheadline.weight(.semibold))
         if candidate.isPreferredComparison {
-          BrandLabStatusPill(text: "推奨比較", emphasis: .candidate)
+          BrandLabStatusPill(text: "本番採用", emphasis: .neutral)
         }
         Spacer(minLength: 0)
       }
       HStack(spacing: MemoraSpacing.xl) {
         iconPreview(assetName: candidate.assetName, scheme: .light,
-          accessibilityLabel: "\(candidate.occupancy)パーセント、ライト")
+          accessibilityLabel: candidate.isPreferredComparison
+            ? "本番アイコン、ライト"
+            : "\(candidate.occupancy)パーセント、ライト")
         iconPreview(assetName: candidate.assetName, scheme: .dark,
-          accessibilityLabel: "\(candidate.occupancy)パーセント、ダーク")
+          accessibilityLabel: candidate.isPreferredComparison
+            ? "本番アイコン、ダーク"
+            : "\(candidate.occupancy)パーセント、ダーク")
       }
     }
   }

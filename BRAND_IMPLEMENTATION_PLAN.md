@@ -1,7 +1,8 @@
 # Memora Brand Design Lab — implementation plan
 
-Status: Phase 4 complete (2026-12-06); Phase 5 awaits the person's review.
-Branch `brand/design-lab-v22`. Restore point
+Status: Phase 6 complete (2026-12-06) — Playful Assembly, the 26pt inline mark
+and the 66% app icon are in production. Phase 5 continues for the remaining
+candidates. Branch `brand/design-lab-v22`. Restore point
 `backup/pre-brand-lab-2026-12-06` at `3ab72c86`.
 
 ## Objective
@@ -95,23 +96,51 @@ setting. Closing the screen leaves production untouched.
 ### Phase 5 — Review handoff
 
 - T5.1 Compare the rendered lab against v2.2 specs; record any visual gaps.
-- T5.2 Leave approval to the person. No candidate reaches production.
+- T5.2 Leave approval to the person. No candidate reaches production without
+  an explicit instruction.
+
+### Phase 6 — Production adoption (approved 2026-12-06)
+
+The person asked to apply the brand after reviewing the lab. The approved
+scope is the selected direction (B02), the 26pt inline mark (B03) and the
+recommended 66% icon (B04). The maintained baselines and the unverified
+candidates stay as they were.
+
+- T6.1 Replace `MemoraSymbol` with the supplied four-colour artwork; keep the
+  old v1 mark in `MemoraLegacySymbol` and the v1 docs for the lab baseline.
+- T6.2 Update `MemoraBrandTokens` to 100×96, 26pt inline, 72pt empty state,
+  66% icon occupancy. Move the old geometry to
+  `MemoraLegacyBrandTokens` for the DEBUG motion comparison.
+- T6.3 Replace `AppIcon.appiconset` light/dark with the supplied 66% PNGs;
+  keep the launch screen on `MemoraSymbol`.
+- T6.4 Update the lab labels, the adoption banner and the decision register
+  note; keep the palette, serif, motion and cover candidates unapplied.
+- T6.5 Update the v1 and lab guards for the new asset hashes, dimensions,
+  token values and icon adoption.
+- T6.6 Build Debug/Release, run the guards, preview, inspect the Ask AI empty
+  state, the Spotlight icon mask and the lab both appearances; record evidence.
 
 ## Acceptance
 
-- Production screens are pixel-unchanged (no production tokens touched).
+- The adopted surfaces — the Playful Assembly symbol, 26pt inline mark, 72pt
+  Ask AI empty state, 100pt launch mark and 66% light/dark app icons — are live
+  and use the supplied artwork without redrawing.
+- The comparison candidates — Paper palette, serif editorial type, brand
+  motion scenes and covers — remain labelled and unapplied.
+- The maintained baselines — `#F8F8F8` canvas, system sans, wordmark, tab bar,
+  recording and Live Activity — are unchanged.
 - The lab builds and opens on iPhone, in light and dark, at large text sizes.
-  All of the above are recorded; the only production edit is the DEBUG-only
-  gallery row.
 - All supplied artwork is byte-identical to the pack (or a direct raster with
   source hash recorded); no archive or prototype is bundled.
-- Review gates and decision IDs are visible and accurately labelled.
-- Build, asset checks, brand guard, checks and captured screenshots are recorded
-  in `BRAND_VALIDATION.md`.
-- Remaining acceptance is the person's review; this plan does not self-approve.
+- Review gates and decision IDs are visible and accurately labelled, with the
+  adoption noted separately.
+- Build, asset checks, brand guards, design/motion checks and captured
+  screenshots are recorded in `BRAND_VALIDATION.md`.
 
 ## Out of scope / holds
 
-Recording redesign, Live Activity redesign, production migration, publication,
-real font packaging, App Store icon replacement, Liquid Glass compositing
-verification, and any claim of device-level approval.
+Adopting the Paper palette, serif type, brand motion scenes or covers,
+recording / Live Activity redesign, publication, real font packaging, App Store
+listing artwork/submission, Liquid Glass compositing verification, and any
+claim of device-level approval. The symbol and 66% icon are adopted; the rest
+of the register remains a review record.

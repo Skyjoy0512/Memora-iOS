@@ -1,11 +1,16 @@
 # Brand design lab — decisions
 
-## BD-01: Review-only means comparison, not migration
+> 2026-12-06 update: after reviewing the lab, the person explicitly asked to
+> apply the brand. The adopted scope is Playful Assembly, the 26pt inline mark
+> and the 66% app icon. The lab itself still never writes or applies anything;
+> the production change was made as a separate, reviewed step.
 
-The supplied pack says design-review only and holds production migration and
-publication (`G01`). The lab therefore never writes a preference, swaps an
-asset, or offers an "apply" control. Every candidate carries `未承認` or
-`比較候補`. The approved v1 identity remains the production design of record.
+## BD-01: The lab compares; it does not migrate
+
+The lab never writes a preference, swaps an asset, or offers an "apply"
+control. Every unadopted candidate still carries `未承認` or `比較候補`.
+Production adoption happens only through an explicit instruction and a code
+change with its own commit, checks and rollback record.
 
 ## BD-02: DEBUG-only surface
 
@@ -29,12 +34,13 @@ by name. A separate `MemoraCurrentAppIcon` imageset carries the same approved
 light/dark 1024 PNGs (hashes match the v1 pack) so the lab can place the real
 baseline beside the 60/66/72 candidates. This does not change the AppIcon set.
 
-## BD-05: 66% is a preferred comparison, never an adoption
+## BD-05: 66% was the preferred comparison, then adopted
 
-`B04` and `v19-audit.md` say 66% is the preferred comparison point and that
-iOS masking was not validated. The lab labels it `推奨比較` with a note that
-the mask and home-screen result are unverified. All three candidates stay
-available.
+`B04` and `v19-audit.md` named 66% the preferred comparison point. On
+2026-12-06 the person asked to apply the reviewed brand, so the 66% light and
+dark studies became the production AppIcon. 60% and 72% remain comparison
+records in the lab. The simulator Spotlight mask was inspected; the real home
+screen, tinted appearance and device mask are still unverified.
 
 ## BD-06: No bundled fonts
 
@@ -89,5 +95,26 @@ leaves M01/M02/M03/M04 open for review.
 
 The screenshots under `docs/development/brand-lab/` record the rendered states
 at one simulator configuration. They do not prove device masking, Liquid Glass
-compositing, real fonts, motion cost or VoiceOver order. Each gate remains
-未確認 until the person reviews it.
+compositing, real fonts, motion cost or VoiceOver order. Each unadopted gate
+remains 未確認 until the person reviews it.
+
+## BD-14: Adopted scope
+
+Applied on 2026-12-06: the four-colour Playful Assembly symbol, 26pt inline
+mark, 72pt Ask AI empty state, 100pt launch mark and 66% light/dark app icons.
+Not applied: Paper palette, serif editorial type, brand motion scenes, compact
+covers, recording/Live Activity redesign and publication. The maintained
+baselines (`#F8F8F8`, system sans, wordmark, tab bar) are unchanged.
+
+## BD-15: The old mark is history, not a second production symbol
+
+The v1 arc/circle is retained only as `MemoraLegacySymbol` and
+`MemoraLegacyBrandTokens` for the DEBUG comparison. Production reads only the
+adopted asset. The legacy A–C motion candidates are labelled as v1 history and
+are not candidates for the new mark.
+
+## BD-16: Adoption is revertible as one unit
+
+The adoption is a normal commit. `BRAND_ROLLBACK.md` gives both `git revert`
+and the file-level restore from the v1 document set. No user data, store schema
+or settings are involved.

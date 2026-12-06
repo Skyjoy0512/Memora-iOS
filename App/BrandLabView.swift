@@ -53,16 +53,16 @@ private struct BrandLabIntroduction: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack(spacing: MemoraSpacing.sm) {
         BrandLabStatusPill(text: "v2.2", emphasis: .neutral)
-        BrandLabStatusPill(text: "デザインレビュー専用", emphasis: .candidate)
-        BrandLabStatusPill(text: "未承認", emphasis: .candidate)
+        BrandLabStatusPill(text: "一部本番採用", emphasis: .neutral)
+        BrandLabStatusPill(text: "比較候補あり", emphasis: .candidate)
       }
 
       Text("候補を見るための画面です")
         .font(.title2.weight(.semibold))
 
       Text("""
-      本番の配色・アイコン・書体・録音UI・Live Activityは変更していません。\
-      ここに並ぶのは比較用の表示だけで、適用・移行・公開は未承認です。\
+      2026年12月6日、Playful Assembly、回答横26pt、実輪郭66%のアプリアイコンを本番へ反映しました。\
+      配色・書体・モーション・カバーは比較候補のままで、録音UI・Live Activityは変更していません。\
       記録の読み込み、保存、外部通信は行いません。
       """)
       .font(MemoraTypography.metadata)
@@ -70,9 +70,9 @@ private struct BrandLabIntroduction: View {
       .fixedSize(horizontal: false, vertical: true)
 
       HStack(spacing: MemoraSpacing.sm) {
-        Label("v1 が現行", icon: .checkmarkCircle)
+        Label("シンボル・アイコンは採用", icon: .checkmarkCircle)
         Text("·")
-        Label("v2.2 は比較", icon: .circleDotted)
+        Label("配色・書体は比較", icon: .circleDotted)
       }
       .font(MemoraTypography.caption)
       .foregroundStyle(.tertiary)

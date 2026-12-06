@@ -1,5 +1,44 @@
 # Brand Design Lab — changelog
 
+## 2026-12-06 — production adoption (branch `brand/design-lab-v22`)
+
+The person explicitly asked to apply the reviewed brand. The adopted scope is
+the selected direction, the 26pt inline mark and the recommended 66% icon.
+
+### Changed
+
+- `MemoraSymbol` now uses the supplied four-colour Playful Assembly SVG
+  (`MemoraSymbol.imageset`) instead of the v1 arc/circle.
+- `MemoraBrandTokens`: 100×96 symbol, 26pt inline, 72pt Ask AI empty state,
+  66% icon occupancy.
+- `AppIcon.appiconset` light/dark replaced with the supplied 66% 1024px PNGs.
+- `MemoraThinkingIndicator`: production `.still` uses the adopted symbol; the
+  local 26pt thinking row follows. The legacy v1 A–C motion comparison remains
+  DEBUG-only and is labelled as history.
+- Lab copy, introduction, icon rows, motion link and review gates now reflect
+  the adoption; the register carries an adoption note.
+- `docs/BRANDING.md` rewritten for the adopted identity; the v1 document set
+  remains under `docs/brand/memora-brand-v1/` as history.
+
+### Added
+
+- `MemoraLegacySymbol.imageset` and `MemoraLegacyBrandTokens` for the lab's
+  v1 baseline.
+- Production captures: Ask AI empty state and the 66% icon in Spotlight.
+
+### Guards
+
+- `test_sidebar_brand_assets.py`: adopted symbol paths, 66% icon hashes, new
+  token values and the legacy geometry.
+- `test_brand_lab_assets.py`: production token values, adopted AppIcon and the
+  retained v1 lab baseline.
+- All four design checks pass; Debug and Release builds succeed.
+
+### Not adopted
+
+- Paper palette, serif editorial type, brand motion scenes, compact covers,
+  recording / Live Activity redesign, publication.
+
 ## 2026-12-06 — `ba0a166f` (branch `brand/design-lab-v22`)
 
 ### Added

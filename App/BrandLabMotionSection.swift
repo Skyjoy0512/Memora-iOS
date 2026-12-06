@@ -13,7 +13,7 @@ struct BrandLabMotionSection: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
         ブランドの4シーンは時間と意味だけを比較します。ラボでは再生せず、\
-        既存の4候補（A–D）は別画面で確認できます。保存・AI・録音の状態は動きに依存させません。
+        既存のA–Dは別画面で確認できます（A–Cは旧v1、Dは新シンボル）。保存・AI・録音の状態は動きに依存させません。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
@@ -66,9 +66,9 @@ struct BrandLabMotionSection: View {
         } label: {
           HStack(spacing: MemoraSpacing.md) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-              Text("既存の4候補を開く")
+              Text("モーション比較を開く")
                 .font(.headline)
-              Text("静止・Formation・Resonance・Continuity・Subtle Pulse")
+              Text("旧v1 A–C / 新シンボルD / 静止")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
             }
@@ -85,7 +85,7 @@ struct BrandLabMotionSection: View {
 
         Text("""
         ネイティブの描画負荷、割り込み、Reduce Motion、バッテリーは未検証です（GATE-04）。\
-        採用前のため、Ask AIの待機表示は現行の静止のままです。
+        採用後もAsk AIの待機表示は現行の静止のままです。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
