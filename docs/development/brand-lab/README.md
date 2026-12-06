@@ -20,7 +20,7 @@ covers remain comparison candidates.
 | `production-spotlight-icon.png` | The adopted 66% icon through the simulator's iOS mask in Spotlight |
 | `paper-library-light.png` | Production Files screen with the Paper palette |
 | `paper-journal-light.png` | Production Journal with the Paper palette and serif date heading |
-| `brand-lab-artwork-light.png` | The eight A01 compositions and a compact-cover sample |
+| `paper-projects-cover-light.png` | A production project row with the compact cover |
 
 The three register captures predate the adoption banner and closing-note update;
 the 30-item list, filter and XXL layout are unchanged.
@@ -30,7 +30,7 @@ the 30-item list, filter and XXL layout are unchanged.
 - The supplied four-colour artwork, icon studies and wordmark are native and
   production now uses the adopted symbol and 66% icon.
 - The Paper palette is now production; the lab keeps the old `#F8F8F8` canvas
-  as the v1 comparison baseline.
+  as the v1 comparison baseline. Project rows use the compact A01 cover.
 - The journal serif is production. The system serif is a stand-in; Newsreader /
   Noto Serif JP remain unbundled and unverified, so the real-font question is
   still open (GATE-03).

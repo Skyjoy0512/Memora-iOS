@@ -9,8 +9,8 @@ SwiftUI `Text`.
 The app canvas is the Paper palette: `#FCFBF8` / `#191917`, with `#F5F2EB` /
 `#232320` surfaces and warm ink. Functional UI, Ask AI and minutes stay on the
 system sans; journal headings and body use the system serif as a stand-in for
-the unbundled Newsreader / Noto Serif JP. Brand motion scenes and covers remain
-comparison candidates in the DEBUG Brand Design Lab. Recording and Live
+the unbundled Newsreader / Noto Serif JP. Brand motion scenes remain a comparison candidate in the DEBUG Brand Design Lab;
+the compact project cover is adopted. Recording and Live
 Activity are unchanged.
 
 ## Source of record
@@ -60,6 +60,7 @@ The previous v1 geometry (147×71, 32 radius, 7 stroke) lives in
 | Ask AI share card | Wordmark alone on the white card |
 | Launch screen and first frame | Symbol alone, 100pt wide, centred |
 | Home screen | Adopted 66% light and dark 1024×1024 app icons |
+| Project list rows | Compact cover from the eight A01 compositions, selected by a stable project UUID; full compositions remain review art |
 
 Journal headings and body use `MemoraTypography.editorialTitle` /
 `editorialBody`; Ask AI, minutes, controls and metadata stay on the system sans.

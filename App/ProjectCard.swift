@@ -14,10 +14,7 @@ struct ProjectCard: View {
       NavigationLink(value: LibraryRoute.space(space.id)) {
         VStack(alignment: .leading, spacing: 16) {
           HStack(alignment: .center, spacing: 12) {
-            Image(icon: space.icon, size: 20)
-              .frame(width: 44, height: 44)
-              .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.field))
-              .accessibilityHidden(true)
+            MemoraProjectCover(projectID: space.id, width: 64, height: 36)
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
               Text(space.name)
                 .font(.headline)

@@ -330,7 +330,9 @@ another day. Titles and event metadata wrap at accessibility text sizes. The
 daily recap follows the timeline and opens the daily summary.
 
 Library is the opening screen. Files/Projects, sort/filter, selection/share/move/delete and gallery mode
-remain. Titles lead, then kind/date/status and optional preview. Gallery groups
+remain. Project rows carry a 44×25 compact cover chosen from the eight A01
+compositions by a stable UUID; the cover is decorative and the title still
+leads. Titles lead, then kind/date/status and optional preview. Gallery groups
 use 16pt neutral contours. Search and list options sit beside Files/Projects.
 At accessibility sizes the list options also include search. Search and
 selection own the bottom edge when active.

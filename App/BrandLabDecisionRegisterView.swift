@@ -74,7 +74,7 @@ struct BrandLabDecisionRegisterView: View {
 
         Text("""
         G01: 反映したのはシンボル、回答横26pt、66%アイコン、Paper、ジャーナルserifです。\
-        モーション・カバー・録音UI・Live Activity・公開は保留のままです。\
+        ブランドモーション・録音UI・Live Activity・公開は保留のままです。\
         台帳の詳細は docs/brand/memora-brand-v22/DECISIONS.md にあります。
         """)
         .font(MemoraTypography.metadata)

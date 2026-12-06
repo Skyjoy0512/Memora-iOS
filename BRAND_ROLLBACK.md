@@ -62,6 +62,7 @@ lives on it. Never force-push `origin`.
 - `App/Assets.xcassets/MemoraArtwork01…08.imageset/`
 - `App/BrandLabCatalog.swift`
 - `App/BrandLabArtworkSection.swift`
+- `App/MemoraProjectCover.swift`
 - `App/BrandLabView.swift`
 - `App/BrandLabSymbolSection.swift`
 - `App/BrandLabIconSection.swift`
@@ -88,6 +89,7 @@ lives on it. Never force-push `origin`.
   `App/Assets.xcassets/MemoraLaunchBackground.colorset/`
 - `App/MemoraTypography.swift`, `App/HomeView.swift`,
   `App/JournalSummaryView.swift`, `App/RootTabGlassOverlay.swift`
+- `App/ProjectListRow.swift`, `App/ProjectCard.swift` (compact cover)
 - `App/BrandLab*` labels and tests
 - `docs/BRANDING.md`, `tools/checks/test_sidebar_brand_assets.py`,
   `tools/checks/test_brand_lab_assets.py`

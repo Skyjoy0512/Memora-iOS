@@ -103,8 +103,8 @@ remains 未確認 until the person reviews it.
 
 Applied on 2026-12-06: the four-colour Playful Assembly symbol, 26pt inline
 mark, 72pt Ask AI empty state, 100pt launch mark, 66% light/dark app icons, the
-Paper palette and the journal serif. Not applied: brand motion scenes, compact
-covers, recording/Live Activity redesign and publication. Functional UI, Ask
+Paper palette, the journal serif and the compact project cover. Not applied:
+brand motion scenes, recording/Live Activity redesign and publication. Functional UI, Ask
 AI and minutes stay on the system sans; the wordmark and tab-bar behavior are
 unchanged.
 
@@ -130,12 +130,13 @@ The tab lens remains the OS glass surface; its tint is warmed with the Paper
 selection at 0.70. It is not replaced with an opaque bar, and the frost is a
 separate layer behind the footer.
 
-## BD-20: Artwork stays a gallery candidate
+## BD-20: Compact cover, stable selection
 
-The eight supplied A01 compositions are shown in the lab with a compact-cover
-sample. They are not assigned to projects or production cards yet: the pack
-does not define a selection rule, and W03 says the cover is not forced. The
-artwork is available for the next review rather than silently mapped by ID.
+The eight supplied A01 compositions now back a compact cover in project rows.
+The composition is selected by FNV-1a over the project UUID, never by name or
+content, so it is stable across launches and does not expose private text. The
+list uses 44×25 and the larger project card 64×36. The full compositions stay
+review art; the cover is decorative and does not replace the title.
 
 ## BD-19: Adoption is revertible as one unit
 

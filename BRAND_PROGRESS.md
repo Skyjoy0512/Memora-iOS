@@ -40,13 +40,13 @@ Updated 2026-12-06.
   is warmed.
 - Journal headings and prose use the system serif (`editorialTitle` /
   `editorialBody`); Ask AI, minutes, controls and metadata stay sans.
-- The lab now shows all eight supplied artworks and a compact-cover sample;
-  production project cards are unchanged.
+- The lab shows all eight supplied artworks; the compact cover is adopted in
+  production project rows (44×25, stable UUID selection).
 
 ## Not started (needs the person)
 
-- Adopting or rejecting the brand motion scenes, compact covers or any
-  remaining decision ID. Paper and the journal serif are adopted.
+- Adopting or rejecting the brand motion scenes or any remaining decision ID.
+  Paper, the journal serif and the compact cover are adopted.
 - Real-device icon mask, Liquid Glass, font, motion-cost and full VoiceOver
   checks.
 - Recording / Live Activity changes (held).

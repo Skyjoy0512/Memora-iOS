@@ -1,8 +1,8 @@
 #if DEBUG
 import SwiftUI
 
-/// The eight fixed compositions from A01. They are cover/poster candidates, not
-/// a replacement for the symbol, and are not wired into production cards here.
+/// The eight fixed compositions from A01. The compact cover is used in project
+/// rows; the full compositions remain review/poster candidates.
 struct BrandLabArtworkSection: View {
   private struct Artwork: Identifiable {
     var id: Int { number }
@@ -23,11 +23,11 @@ struct BrandLabArtworkSection: View {
   ]
 
   var body: some View {
-    BrandLabSection(number: "06", title: "アートワーク", status: "比較候補") {
+    BrandLabSection(number: "06", title: "アートワーク", status: "一部採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
         A01の固定8構図です。用途・サイズで選ぶ比較用で、正式ロゴの代替ではありません。\\
-        Compact coverは初期比較案で、本番のプロジェクトカードにはまだ適用していません。
+        Compact coverはプロジェクト一覧に採用し、8構図は比較記録として残しています。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
@@ -40,10 +40,10 @@ struct BrandLabArtworkSection: View {
           }
         }
 
-        Text("Compact coverの表示例")
+        Text("Compact cover（プロジェクト一覧に採用）")
           .font(.headline)
         compactCoverSample
-        Text("カードの高さを増やさず、タイトルの左に短いカバーを置く案です。長いタイトルと文字拡大では未検証です。")
+        Text("プロジェクトIDの安定ハッシュから8構図を選び、一覧行のタイトル左に44×25で表示します。カードの高さは変えません。長いタイトルと文字拡大は未検証です。")
           .font(MemoraTypography.caption)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -65,7 +65,7 @@ struct BrandLabArtworkSection: View {
         .accessibilityLabel("アートワーク \(artwork.number)、\(artwork.title)")
       Text("\(String(format: "%02d", artwork.number)) \(artwork.title)")
         .font(.caption.weight(.medium))
-      Text("A01 · 比較候補")
+      Text("A01 · 比較記録")
         .font(.caption2)
         .foregroundStyle(.tertiary)
     }

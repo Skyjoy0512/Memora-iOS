@@ -46,7 +46,10 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 - The lab labels the old v1 palette as the comparison baseline and Paper as
   adopted; the serif sample shows the journal role.
 - The lab gained an artwork chapter with the eight supplied compositions and a
-  compact-cover sample (`a563122d`). Production project cards remain unchanged.
+  compact-cover sample (`a563122d`).
+- Project list rows now use a 44×25 compact cover chosen by FNV-1a over the
+  project UUID; the eight A01 compositions remain review art. Project cards
+  use a 64×36 version.
 
 ### Not adopted
 

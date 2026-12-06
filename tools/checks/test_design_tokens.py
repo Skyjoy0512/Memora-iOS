@@ -71,6 +71,16 @@ class DesignTokenChecks(unittest.TestCase):
         sidebar = (APP / "FileSidebarView.swift").read_text()
         for title in ("マーケットプレイス", "タスク", "資料", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
+        cover = (APP / "MemoraProjectCover.swift").read_text()
+        self.assertIn("2_166_136_261", cover)
+        self.assertIn("16_777_619", cover)
+        self.assertIn("MemoraArtwork%02d", cover)
+        self.assertNotIn(".hashValue", cover)
+        self.assertIn("MemoraProjectCover(projectID: space.id",
+                      (APP / "ProjectListRow.swift").read_text())
+        self.assertIn("MemoraProjectCover(projectID: space.id",
+                      (APP / "ProjectCard.swift").read_text())
+
         frost = (APP / "RootTabFrost.swift").read_text()
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
                          "tintGradient", "registerForTraitChanges"):
