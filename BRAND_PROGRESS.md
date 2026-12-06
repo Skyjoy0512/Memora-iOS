@@ -31,6 +31,10 @@ Updated 2026-12-06.
 - Production captures: Ask AI empty state and the 66% icon in Spotlight.
 - Lab captures refreshed for the adopted top and icon sections; palette, type
   and motion captures remain from the review phase.
+- Bottom tab chrome: a 140pt UIKit-blur frost fades from about 40pt above the
+  icon row to the canvas colour, so scrolling text cannot read through the
+  tabs. Reduce Transparency uses the canvas gradient. Debug/Release builds and
+  the design/motion checks pass (commit `52bb56ad`).
 
 ## Not started (needs the person)
 
@@ -63,8 +67,9 @@ Updated 2026-12-06.
 - Baseline: `3ab72c86` (`backup/pre-brand-lab-2026-12-06`).
 - Lab: `ba0a166f` and `69b1d263`.
 - Production adoption: `562879d9` — Playful Assembly, 26pt inline mark and
-  66% app icon. The follow-up record commit is the tip of
-  `brand/design-lab-v22`.
+  66% app icon.
+- Bottom tab frost: `52bb56ad` — 140pt UIKit blur/gradient behind the icon row
+  with a Reduce Transparency fallback. This is the branch tip.
 
 ## Build / test
 
