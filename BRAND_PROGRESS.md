@@ -77,8 +77,9 @@ Updated 2026-12-06.
   66% app icon.
 - Bottom tab frost: `52bb56ad` — 140pt UIKit blur/gradient behind the icon row
   with a Reduce Transparency fallback.
-- Paper palette and journal serif: `30f5a747` — the branch tip before this
-  record commit.
+- Paper palette and journal serif: `30f5a747`.
+- Artwork comparison gallery: `a563122d` — the branch tip before this record
+  commit.
 
 ## Build / test
 
