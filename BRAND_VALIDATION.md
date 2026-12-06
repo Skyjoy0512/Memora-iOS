@@ -133,7 +133,8 @@ Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/br
 ## Boundaries
 
 Compilation and screenshots are not approval. The symbol, 26pt inline mark and
-66% icon were adopted on the person's explicit instruction; the remaining
-comparison candidates stay in the lab, and publication remains held (G01).
-Real-device mask, Liquid Glass, fonts, motion cost and a full VoiceOver walk
-remain open.
+66% icon were adopted on the person's explicit instruction, and the person
+asked for the finished brand to be merged into `main` and pushed to GitHub on
+2026-12-06. The remaining comparison candidates stay in the lab, and publication
+remains held (G01). Real-device mask, Liquid Glass, fonts, motion cost and a
+full VoiceOver walk remain open.

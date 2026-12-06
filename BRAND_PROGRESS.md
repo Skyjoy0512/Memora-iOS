@@ -4,8 +4,8 @@ Updated 2026-12-06.
 
 ## Current
 
-- Phase: 6 — Production adoption complete
-- Task: final verification of the adopted symbol, 26pt inline mark and 66% icon
+- Phase: 6 — Production adoption complete and integrated into `main`
+- Task: the adopted brand is on `main` on both Bitrig and GitHub
 - Next: the person reviews the remaining comparison candidates; no other
   candidate is applied
 
@@ -13,7 +13,8 @@ Updated 2026-12-06.
 
 - Baseline restore point: tag `backup/pre-brand-lab-2026-12-06` at
   `3ab72c86a98c255fca9824433549ec629754164f`.
-- Branch `brand/design-lab-v22`.
+- Branch `brand/design-lab-v22`, fast-forwarded into `main` on 2026-12-06 and
+  pushed to Bitrig `origin/main` and GitHub `github/main` (`311a59f8`).
 - v2.2 pack reviewed; selected files copied to `docs/brand/memora-brand-v22/`
   (no `archive/`, no prototype HTML).
 - DEBUG Brand Design Lab implemented: symbol, icon, palette, type, motion,
@@ -54,9 +55,9 @@ Updated 2026-12-06.
 
 ## Not started (needs the person)
 
-- Adopting or rejecting the brand motion scenes for production (the gallery
-  player is implemented; production stays static) or any remaining decision ID.
-  Paper, the journal serif and the compact cover are adopted.
+- Adopting or rejecting Synthesis and Recomposition for production (the gallery
+  player is implemented; Assembly and Retrieval are adopted) or any remaining
+  decision ID. Paper, the journal serif and the compact cover are adopted.
 - Real-device icon mask, Liquid Glass, font, motion-cost and full VoiceOver
   checks.
 - Recording / Live Activity changes (held).
@@ -95,6 +96,7 @@ Updated 2026-12-06.
 - Production Assembly empty state: `2ffbede5`.
 - Retrieval source highlight: `70749ec7` — the branch tip before this record
   commit.
+- `main`: `311a59f8`, pushed to Bitrig `origin/main` and GitHub `github/main`.
 
 ## Build / test
 
