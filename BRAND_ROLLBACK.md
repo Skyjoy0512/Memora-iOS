@@ -65,6 +65,8 @@ lives on it. Never force-push `origin`.
 - `App/MemoraProjectCover.swift`
 - `App/MemoraBrandMotionData.swift`, `App/MemoraBrandMotionPlayer.swift`
 - `docs/brand/memora-brand-v22/motion/motion-reference.json`
+- `Widget Extension/MemoraWidgetBrand.swift`
+- `Widget Extension/Assets.xcassets/`
 - `App/BrandLabView.swift`
 - `App/BrandLabSymbolSection.swift`
 - `App/BrandLabIconSection.swift`
@@ -92,6 +94,9 @@ lives on it. Never force-push `origin`.
 - `App/MemoraTypography.swift`, `App/HomeView.swift`,
   `App/JournalSummaryView.swift`, `App/RootTabGlassOverlay.swift`
 - `App/ProjectListRow.swift`, `App/ProjectCard.swift` (compact cover)
+- `Widget Extension/MemoraTodayWidget.swift`,
+  `Widget Extension/MemoraAskAIWidget.swift`,
+  `Widget Extension/MemoraProjectWidget.swift` (widget brand)
 - `App/BrandLab*` labels and tests
 - `docs/BRANDING.md`, `tools/checks/test_sidebar_brand_assets.py`,
   `tools/checks/test_brand_lab_assets.py`

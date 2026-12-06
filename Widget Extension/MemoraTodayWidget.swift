@@ -4,7 +4,7 @@ import WidgetKit
 struct MemoraTodayWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "app.bitrig.memora.today", provider: TodayWidgetProvider()) { entry in
-      TodayWidgetContent(entry: entry).containerBackground(for: .widget) { Color(.systemBackground) }
+      TodayWidgetContent(entry: entry).containerBackground(for: .widget) { MemoraWidgetBrand.background }
         .widgetURL(MemoraAppLink.journal.url)
     }
     .configurationDisplayName("今日のMemora")
@@ -18,7 +18,13 @@ private struct TodayWidgetContent: View {
   var entry: TodayWidgetEntry
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(entry.date, format: .dateTime.month().day().weekday()).font(.caption).foregroundStyle(.secondary)
+      HStack(alignment: .top, spacing: 6) {
+        Text(entry.date, format: .dateTime.month().day().weekday())
+          .font(.caption)
+          .foregroundStyle(.secondary)
+        Spacer(minLength: 0)
+        MemoraWidgetMark(width: 22)
+      }
       if let snapshot = entry.snapshot {
         Text("未完了タスク").font(.subheadline)
         Text(snapshot.openTaskCount, format: .number).font(.largeTitle.weight(.semibold)).privacySensitive()

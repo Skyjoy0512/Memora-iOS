@@ -61,6 +61,7 @@ The previous v1 geometry (147×71, 32 radius, 7 stroke) lives in
 | Launch screen and first frame | Symbol alone, 100pt wide, centred |
 | Home screen | Adopted 66% light and dark 1024×1024 app icons |
 | Project list rows | Compact cover from the eight A01 compositions, selected by a stable project UUID; full compositions remain review art |
+| Today / Ask AI / Project widgets | Four-colour mark and Paper container background from a widget-target copy |
 
 Journal headings and body use `MemoraTypography.editorialTitle` /
 `editorialBody`; Ask AI, minutes, controls and metadata stay on the system sans.

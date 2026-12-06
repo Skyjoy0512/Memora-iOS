@@ -54,6 +54,8 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
   Synthesis and Recomposition. It uses the reviewed 96-point contours and
   keyframes, one-shot playback, scrubbing and Reduce Motion. Production is
   unchanged.
+- The Today, Ask AI and Project widgets use the adopted four-colour mark and
+  Paper background. Capture and the recording Live Activity are untouched.
 
 ### Not adopted
 

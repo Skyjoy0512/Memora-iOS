@@ -333,7 +333,9 @@ Library is the opening screen. Files/Projects, sort/filter, selection/share/move
 remain. Project rows carry a 44×25 compact cover chosen from the eight A01
 compositions by a stable UUID; the cover is decorative and the title still
 leads. Titles lead, then kind/date/status and optional preview. Gallery groups
-use 16pt neutral contours. Search and list options sit beside Files/Projects.
+use 16pt neutral contours. The Today, Ask AI and Project widgets carry the
+adopted mark and Paper background; capture and the recording Live Activity stay
+unchanged. Search and list options sit beside Files/Projects.
 At accessibility sizes the list options also include search. Search and
 selection own the bottom edge when active.
 Empty-query search shows its scope instead of the list behind it. Search counts

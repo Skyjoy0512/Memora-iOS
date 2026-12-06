@@ -46,6 +46,9 @@ Updated 2026-12-06.
   96-point contours and keyframes, with one-shot playback, scrubbing,
   Reduce Motion and scene-phase pausing. It remains DEBUG-only; production
   stays on the static symbol.
+- The Today, Ask AI and Project widgets now use a four-colour widget copy of
+  the adopted mark and the Paper background. Capture and the Live Activity are
+  unchanged.
 
 ## Not started (needs the person)
 

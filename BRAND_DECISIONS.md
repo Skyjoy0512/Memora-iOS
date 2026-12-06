@@ -130,6 +130,14 @@ The tab lens remains the OS glass surface; its tint is warmed with the Paper
 selection at 0.70. It is not replaced with an opaque bar, and the frost is a
 separate layer behind the footer.
 
+## BD-21: Widget brand without changing widget data
+
+Today, Ask AI and Project widgets use a widget-target copy of the adopted
+four-colour mark and the Paper container background. The widget does not link
+the app catalog, so the SVG is duplicated in `Widget Extension/Assets.xcassets`
+and the check compares it with the app's production copy. Capture and the
+recording Live Activity are unchanged; sharing/privacy behavior is untouched.
+
 ## BD-20: Compact cover, stable selection
 
 The eight supplied A01 compositions now back a compact cover in project rows.

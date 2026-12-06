@@ -81,6 +81,21 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("MemoraProjectCover(projectID: space.id",
                       (APP / "ProjectCard.swift").read_text())
 
+        widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
+        self.assertIn("MemoraWidgetSymbol", widget_brand)
+        self.assertIn("0xFC", widget_brand)
+        for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
+                     "MemoraProjectWidget.swift"):
+            widget = (ROOT / "Widget Extension" / name).read_text()
+            self.assertIn("MemoraWidgetMark", widget)
+            self.assertIn("MemoraWidgetBrand.background", widget)
+        for name in ("MemoraCaptureWidget.swift", "MemoraRecordingLiveActivity.swift"):
+            held = (ROOT / "Widget Extension" / name).read_text()
+            self.assertNotIn("MemoraWidgetMark", held)
+        self.assertEqual(
+            (ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg").read_bytes(),
+            (APP / "Assets.xcassets/MemoraSymbol.imageset/memora-symbol.svg").read_bytes())
+
         frost = (APP / "RootTabFrost.swift").read_text()
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
                          "tintGradient", "registerForTraitChanges"):

@@ -6,19 +6,26 @@ struct MemoraProjectWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "app.bitrig.memora.project", intent: MemoraProjectWidgetConfiguration.self, provider: ProjectWidgetProvider()) { entry in
       VStack(alignment: .leading, spacing: 8) {
+        HStack(alignment: .top, spacing: 6) {
+          if let project = entry.project {
+            Text(project.name).font(.headline).lineLimit(2).privacySensitive()
+          } else {
+            Label("プロジェクト", icon: .folder).font(.headline)
+          }
+          Spacer(minLength: 0)
+          MemoraWidgetMark(width: 22)
+        }
         if let project = entry.project {
-          Text(project.name).font(.headline).lineLimit(2).privacySensitive()
           Text("未完了タスク \(project.openTaskCount)件").font(.subheadline).privacySensitive()
           if let date = project.lastRecordAt { Text("最近の記録 \(date.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary).privacySensitive() }
         } else {
-          Label("プロジェクト", icon: .folder).font(.headline)
           Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "ウィジェットを編集してプロジェクトを選択")
             .font(.caption).foregroundStyle(.secondary)
         }
         Spacer(minLength: 0)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .containerBackground(for: .widget) { Color(.systemBackground) }
+      .containerBackground(for: .widget) { MemoraWidgetBrand.background }
       .widgetURL(entry.project.map { MemoraAppLink.project($0.id).url } ?? MemoraAppLink.projects.url)
     }
     .configurationDisplayName("プロジェクト")

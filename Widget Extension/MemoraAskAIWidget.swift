@@ -4,7 +4,7 @@ import WidgetKit
 struct MemoraAskAIWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "app.bitrig.memora.ask-ai", provider: AskAIWidgetProvider()) { _ in
-      AskAIWidgetContent().containerBackground(for: .widget) { Color(.systemBackground) }
+      AskAIWidgetContent().containerBackground(for: .widget) { MemoraWidgetBrand.background }
         .widgetURL(MemoraAppLink.askAI.url)
     }
     .configurationDisplayName("Ask AI")
@@ -22,7 +22,7 @@ private struct AskAIWidgetContent: View {
       Label("Ask AI", icon: .chatBubble)
     } else {
       VStack(alignment: .leading, spacing: 8) {
-        Image(icon: .chatBubble, size: 22).widgetAccentable()
+        MemoraWidgetMark(width: family == .accessoryRectangular ? 18 : 28)
         if family == .systemSmall || family == .systemMedium { Spacer(minLength: 0) }
         Text("Ask AI").font(.headline)
         if family != .accessoryRectangular { Text("Memoraに話しかける").font(.caption).foregroundStyle(.secondary) }
