@@ -40,6 +40,8 @@ Updated 2026-12-06.
   is warmed.
 - Journal headings and prose use the system serif (`editorialTitle` /
   `editorialBody`); Ask AI, minutes, controls and metadata stay sans.
+- The lab now shows all eight supplied artworks and a compact-cover sample;
+  production project cards are unchanged.
 
 ## Not started (needs the person)
 
@@ -82,7 +84,7 @@ Updated 2026-12-06.
 
 - Debug: succeeded (12 pre-existing warnings, none from the adoption).
 - Release: succeeded (same 12 warnings).
-- `test_brand_lab_assets.py`: 8 tests, OK.
+- `test_brand_lab_assets.py`: 9 tests, OK.
 - `test_sidebar_brand_assets.py`: 7 tests, OK.
 - `test_design_tokens.py`: 5 tests, OK.
 - `check-motion-policy.py`: passed.

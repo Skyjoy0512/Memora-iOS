@@ -41,6 +41,9 @@ class BrandLabAssetChecks(unittest.TestCase):
             "symbol/color.svg",
             "symbol/ink.svg",
             "symbol/ivory.svg",
+            *(f"artwork/{i:02d}-{name}.svg" for i, name in enumerate(
+                ("still-life", "archive", "fragment", "dialogue",
+                 "strata", "orbit", "monograph", "balance"), start=1)),
             *(f"icon-candidates/{theme}-{pct}.png"
               for pct in (60, 66, 72) for theme in ("light", "dark")),
         }
@@ -116,6 +119,18 @@ class BrandLabAssetChecks(unittest.TestCase):
             self.assertEqual(digest(appicon / name), digest(source))
         for name, sha in expected.items():
             self.assertNotEqual(digest(appicon / name), sha)
+
+    def test_artwork_assets_are_the_supplied_svgs(self):
+        names = ("still-life", "archive", "fragment", "dialogue",
+                 "strata", "orbit", "monograph", "balance")
+        for index, name in enumerate(names, start=1):
+            folder = ASSETS / f"MemoraArtwork{index:02d}.imageset"
+            contents = json.loads((folder / "Contents.json").read_text())
+            self.assertTrue(contents["properties"]["preserves-vector-representation"])
+            self.assertEqual(contents["properties"]["template-rendering-intent"], "original")
+            bundled = (folder / contents["images"][0]["filename"]).read_bytes()
+            source = (PACK / f"assets/artwork/{index:02d}-{name}.svg").read_bytes()
+            self.assertEqual(bundled, source, name)
 
     def test_lab_code_is_debug_only_and_not_wired_into_production(self):
         self.assertTrue(LAB_SOURCES, "brand lab sources are missing")

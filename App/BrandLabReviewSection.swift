@@ -5,7 +5,7 @@ import SwiftUI
 /// the screen exists so a review can be discussed without implying approval.
 struct BrandLabReviewSection: View {
   var body: some View {
-    BrandLabSection(number: "06", title: "確認ゲート", status: "未確認") {
+    BrandLabSection(number: "07", title: "確認ゲート", status: "未確認") {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
         シンボル、66%アイコン、Paperパレット、ジャーナルserifは本番採用しましたが、\

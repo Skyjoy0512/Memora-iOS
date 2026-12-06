@@ -130,6 +130,13 @@ The tab lens remains the OS glass surface; its tint is warmed with the Paper
 selection at 0.70. It is not replaced with an opaque bar, and the frost is a
 separate layer behind the footer.
 
+## BD-20: Artwork stays a gallery candidate
+
+The eight supplied A01 compositions are shown in the lab with a compact-cover
+sample. They are not assigned to projects or production cards yet: the pack
+does not define a selection rule, and W03 says the cover is not forced. The
+artwork is available for the next review rather than silently mapped by ID.
+
 ## BD-19: Adoption is revertible as one unit
 
 The adoption is a normal commit. `BRAND_ROLLBACK.md` gives both `git revert`

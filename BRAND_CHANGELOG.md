@@ -45,6 +45,8 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 - The tab lens tint is warmed slightly to match the Paper surfaces.
 - The lab labels the old v1 palette as the comparison baseline and Paper as
   adopted; the serif sample shows the journal role.
+- The lab gained an artwork chapter with the eight supplied compositions and a
+  compact-cover sample. Production project cards remain unchanged.
 
 ### Not adopted
 
@@ -76,7 +78,7 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 - Settings › 診断とプレビュー › 状態と復旧UIを確認 › ブランド・デザインラボ（v2.2比較）.
 - `tools/checks/test_brand_lab_assets.py`: artwork hashes, symbol geometry,
   icon dimensions, DEBUG-only wiring, production-token guards and register
-  counts (8 tests).
+  counts and artwork (9 tests).
 - `docs/development/brand-lab/`: light/dark, icon, palette, typography,
   motion, gates, register, filter and XXL captures with a README.
 - `BRAND_IMPLEMENTATION_PLAN.md`, `BRAND_PROGRESS.md`, `BRAND_CHANGELOG.md`,
@@ -86,7 +88,7 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
 
 - Debug and Release simulator builds succeeded.
 - Preview launched on the Bitrig iPhone 18 Pro Max simulator.
-- Brand-lab asset guard: 8 tests OK; approved v1 guard: 7 tests OK; design
+- Brand-lab asset guard: 9 tests OK; approved v1 guard: 7 tests OK; design
   token checks: 5 tests OK; motion policy: passed.
 - The register filter, light/dark appearance and XXL Dynamic Type were
   exercised in the simulator.

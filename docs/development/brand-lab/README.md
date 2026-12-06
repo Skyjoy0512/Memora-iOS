@@ -20,6 +20,7 @@ covers remain comparison candidates.
 | `production-spotlight-icon.png` | The adopted 66% icon through the simulator's iOS mask in Spotlight |
 | `paper-library-light.png` | Production Files screen with the Paper palette |
 | `paper-journal-light.png` | Production Journal with the Paper palette and serif date heading |
+| `brand-lab-artwork-light.png` | The eight A01 compositions and a compact-cover sample |
 
 The three register captures predate the adoption banner and closing-note update;
 the 30-item list, filter and XXL layout are unchanged.

@@ -14,6 +14,7 @@ struct BrandLabView: View {
         BrandLabPaletteSection()
         BrandLabTypeSection()
         BrandLabMotionSection()
+        BrandLabArtworkSection()
         BrandLabReviewSection()
         NavigationLink {
           BrandLabDecisionRegisterView()

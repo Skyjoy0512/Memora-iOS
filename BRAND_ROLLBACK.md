@@ -59,7 +59,9 @@ lives on it. Never force-push `origin`.
 - `App/Assets.xcassets/MemoraIconCandidate66.imageset/`
 - `App/Assets.xcassets/MemoraIconCandidate72.imageset/`
 - `App/Assets.xcassets/MemoraCurrentAppIcon.imageset/`
+- `App/Assets.xcassets/MemoraArtwork01…08.imageset/`
 - `App/BrandLabCatalog.swift`
+- `App/BrandLabArtworkSection.swift`
 - `App/BrandLabView.swift`
 - `App/BrandLabSymbolSection.swift`
 - `App/BrandLabIconSection.swift`

@@ -36,6 +36,7 @@ and the maintained baselines are unchanged.
 | Lab refresh | adopted vs legacy labels, 26pt inline, adopted 66% icon | [`brand-lab-top-light.png`](docs/development/brand-lab/brand-lab-top-light.png), [`brand-lab-icons-light.png`](docs/development/brand-lab/brand-lab-icons-light.png) |
 | Paper palette | `MemoraPalette` warm surfaces/status colours; `test_design_tokens.py` contrast | passed; [`paper-library-light.png`](docs/development/brand-lab/paper-library-light.png) |
 | Journal serif | `editorialTitle` / `editorialBody` on the Journal; Ask AI/minutes/controls stay sans | passed; [`paper-journal-light.png`](docs/development/brand-lab/paper-journal-light.png) |
+| Artwork gallery | Eight supplied SVGs in the lab plus a compact-cover sample; guards | 9 tests OK; [`brand-lab-artwork-light.png`](docs/development/brand-lab/brand-lab-artwork-light.png) |
 | Guards | `test_sidebar_brand_assets.py`, `test_brand_lab_assets.py`, `test_design_tokens.py`, `check-motion-policy.py` | all passed |
 | Production frame | Wordmark, tab bar, recording and Live Activity | unchanged |
 
@@ -67,7 +68,7 @@ for production adoption. The adoption evidence is in the section above.
 
 | Check | Command / method | Result |
 |---|---|---|
-| Asset hashes, symbol geometry, icon dimensions, DEBUG-only wiring, production tokens | `python3 -B tools/checks/test_brand_lab_assets.py` | 8 tests, OK |
+| Asset hashes, symbol geometry, icon dimensions, DEBUG-only wiring, production tokens | `python3 -B tools/checks/test_brand_lab_assets.py` | 9 tests, OK |
 | Approved v1 artwork and AppIcon guard | `python3 -B tools/checks/test_sidebar_brand_assets.py` | 7 tests, OK |
 | Design token contracts and contrast math | `python3 -B tools/checks/test_design_tokens.py` | 5 tests, OK |
 | Motion policy (Reduce Motion gates, no `repeatForever`) | `python3 -B tools/checks/check-motion-policy.py` | passed |
