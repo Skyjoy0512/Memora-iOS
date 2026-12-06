@@ -64,8 +64,9 @@ Updated 2026-12-06.
 
 ## Latest commit
 
-- `3ab72c86` baseline. The brand-lab commit is created after this file is
-  updated; see `git log --oneline --all` for the exact SHA.
+- `ba0a166f` — Add the review-only brand design lab (implementation, assets,
+  screenshots and validation).
+- Baseline: `3ab72c86` (`backup/pre-brand-lab-2026-12-06`).
 
 ## Build / test
 

@@ -1,6 +1,6 @@
 # Brand Design Lab — changelog
 
-## Unreleased (branch `brand/design-lab-v22`)
+## 2026-12-06 — `ba0a166f` (branch `brand/design-lab-v22`)
 
 ### Added
 
