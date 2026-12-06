@@ -67,6 +67,13 @@ class DesignTokenChecks(unittest.TestCase):
         sidebar = (APP / "FileSidebarView.swift").read_text()
         for title in ("マーケットプレイス", "タスク", "資料", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
+        frost = (APP / "RootTabFrost.swift").read_text()
+        for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
+                         "tintGradient", "registerForTraitChanges"):
+            self.assertIn(contract, frost)
+        self.assertIn("RootTabFrost()", root)
+        self.assertIn(".frame(height: 140)", root)
+
         capture = (APP / "CaptureFloatingButtons.swift").read_text()
         for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", "menus.transition(.identity)", ".memoraGlass(in: Circle()"):
             self.assertIn(contract, capture)

@@ -666,9 +666,13 @@ controls belong to a fixed trailing overlay, outside the composer's resizing
 layout. Remove their visual menus without animation while typing; do not shrink
 or fade native glass. Keep the presentation host mounted so a picker's keyboard
 cannot remove its importer. Preserve the editor identity as its trailing padding changes.
-Search/selection retain the bottom edge. Record, transcript, source, PDF and
-generated-document details show only the full-width Ask AI composer; the capture
-presentation host stays mounted with its visual plus hidden. Shared received
+Search/selection retain the bottom edge. Above the icon row a 140pt frost fades
+from clear to the canvas colour, covering the tab row and roughly 40pt above
+it, so scrolling text cannot read through the icons. It uses a UIKit blur with
+a gradient mask and falls back to the canvas colour under Reduce Transparency.
+Record, transcript, source, PDF and generated-document details show only the
+full-width Ask AI composer; the capture presentation host stays mounted with
+its visual plus hidden. Shared received
 items also hide creation.
 The Ask AI page likewise shows its full-width composer without the capture FAB.
 Marketplace keeps its existing presentation.

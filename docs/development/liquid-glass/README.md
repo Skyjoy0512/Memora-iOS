@@ -62,6 +62,21 @@ AはサンプルリストとSF Symbols、BはMemoraの画面とLucideなので�
 録画のデータは `recording-power` のテスト記録だけを使っている。会議本文、個人名、
 連絡先、APIキー、認証情報は含まない。
 
+## タブ背後のフロスト
+
+タブ列の約40pt上から下端まで、`RootTabFrost` がキャンバス色へフェードする。
+UIKitの `UIVisualEffectView` とグラデーションマスクを使い、`TabView` の内容に
+対して確実に前面へ合成する。フッターの測定高さは変えないため、スクロール余白と
+タブの位置は従来どおり。Reduce Transparencyではブラーを外し、キャンバス色の
+グラデーションにする。
+
+- [ライトモードのフロスト](tab-frost-light.png)
+- [Reduce Transparency](tab-frost-reduce-transparency.png)
+
+フロストの上端は、下端から140pt。08の要約失敗行など、タブ列の直後にある文字が
+アイコンの間から読めないことをシミュレーターで確認した。実機のLiquid Glass合成、
+Dynamic Type最大、VoiceOverでの読み順は未確認。
+
 ## Native Lens診断
 
 BitRigのビルトインプレビュー（Debug、Reference）で、アプリコンテナに保存された

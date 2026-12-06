@@ -411,35 +411,45 @@ struct RootTabView: View {
 
   private var bottomFooter: some View {
     @Bindable var model = model
-    return VStack(spacing: 0) {
-      bottomControls
+    return ZStack(alignment: .bottom) {
       if showsPrimaryTabs {
-        if usesReferenceNavigation {
-          #if DEBUG
-          ReferenceTabBar(
-            selection: $model.selectedTab,
-            isInteractive: canInteractWithRootTabs,
-            quickActions: availableRootTabQuickActions,
-            style: referenceStyle,
-            menu: referenceMenu,
-            onQuickAction: routeRootTabQuickAction,
-            onFrame: { referenceBarFrame = $0 }
-          )
-          #endif
-        } else {
-          RootTabBar(
-            selection: $model.selectedTab,
-            interaction: rootTabInteraction,
-            isInteractive: canInteractWithRootTabs,
-            quickActions: availableRootTabQuickActions,
-            onQuickAction: routeRootTabQuickAction
-          )
+        // The frost sits behind the footer's foreground, so it can rise above
+        // the icon row without changing the measured scroll clearance.
+        RootTabFrost()
+          .frame(height: 140)
+          .allowsHitTesting(false)
+          .ignoresSafeArea(edges: .bottom)
+      }
+      VStack(spacing: 0) {
+        bottomControls
+        if showsPrimaryTabs {
+          if usesReferenceNavigation {
+            #if DEBUG
+            ReferenceTabBar(
+              selection: $model.selectedTab,
+              isInteractive: canInteractWithRootTabs,
+              quickActions: availableRootTabQuickActions,
+              style: referenceStyle,
+              menu: referenceMenu,
+              onQuickAction: routeRootTabQuickAction,
+              onFrame: { referenceBarFrame = $0 }
+            )
+            #endif
+          } else {
+            RootTabBar(
+              selection: $model.selectedTab,
+              interaction: rootTabInteraction,
+              isInteractive: canInteractWithRootTabs,
+              quickActions: availableRootTabQuickActions,
+              onQuickAction: routeRootTabQuickAction
+            )
+          }
         }
       }
-    }
-    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-      if abs(model.bottomControlsHeight - height) > 0.5 {
-        model.bottomControlsHeight = height
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        if abs(model.bottomControlsHeight - height) > 0.5 {
+          model.bottomControlsHeight = height
+        }
       }
     }
     .allowsHitTesting(shouldShowComposer || showsPlaybackBar || showsPrimaryTabs)
