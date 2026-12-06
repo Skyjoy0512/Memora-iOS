@@ -33,8 +33,8 @@ struct BrandLabDecisionRegisterView: View {
           .fixedSize(horizontal: false, vertical: true)
 
           Text("""
-          2026年12月6日、B02のPlayful Assembly、回答横26pt、B04の実輪郭66%アイコンを本番へ反映しました。\
-          台帳の区分はパック時点の記録で、配色・書体・モーション・カバーは比較候補のままです。
+          2026年12月6日、B02のPlayful Assembly、回答横26pt、B04の実輪郭66%アイコン、\
+          Paperパレット、ジャーナル本文のserifを本番へ反映しました。台帳の区分はパック時点の記録です。
           """)
           .font(MemoraTypography.caption)
           .foregroundStyle(.secondary)
@@ -73,8 +73,8 @@ struct BrandLabDecisionRegisterView: View {
         }
 
         Text("""
-        G01: 今回反映したのはシンボル、回答横26pt、66%アイコンだけです。\
-        録音UI・Live Activity・公開は保留のままです。\
+        G01: 反映したのはシンボル、回答横26pt、66%アイコン、Paper、ジャーナルserifです。\
+        モーション・カバー・録音UI・Live Activity・公開は保留のままです。\
         台帳の詳細は docs/brand/memora-brand-v22/DECISIONS.md にあります。
         """)
         .font(MemoraTypography.metadata)

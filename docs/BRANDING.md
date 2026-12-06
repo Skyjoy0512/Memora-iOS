@@ -6,10 +6,12 @@ no screen redraws, retints or re-proportions the symbol. The wordmark stays the
 supplied outlined lower-case `memora` from v1 and is never rebuilt with
 SwiftUI `Text`.
 
-The app canvas stays `#F8F8F8` / `#212121`, UI and reading type stay on the
-system sans, and recording / Live Activity are unchanged. The warm Paper
-palette, serif editorial type, brand motion scenes and covers remain comparison
-candidates in the DEBUG Brand Design Lab.
+The app canvas is the Paper palette: `#FCFBF8` / `#191917`, with `#F5F2EB` /
+`#232320` surfaces and warm ink. Functional UI, Ask AI and minutes stay on the
+system sans; journal headings and body use the system serif as a stand-in for
+the unbundled Newsreader / Noto Serif JP. Brand motion scenes and covers remain
+comparison candidates in the DEBUG Brand Design Lab. Recording and Live
+Activity are unchanged.
 
 ## Source of record
 
@@ -35,7 +37,9 @@ The adopted symbol is four paths in a 100×96 viewBox:
 | orb | `#C76B51` |
 
 `MemoraBrandTokens` holds the 100×96 proportion, 26pt inline size, 72pt Ask AI
-empty-state size and 66% app-icon occupancy. The pack does not define a new
+empty-state size and 66% app-icon occupancy. `MemoraPalette` holds the adopted
+Paper surfaces, warm status colours and the secondary ink at `#6B685F`, six
+values darker than the pack so it keeps 4.5:1 on the warm selection surface. The pack does not define a new
 clear-space value, so layout padding owns the surrounding air. `MemoraSymbol`
 draws the supplied SVG from `MemoraSymbol.imageset` at the proportional height;
 it does not redraw the paths. `MemoraWordmark`
@@ -57,6 +61,8 @@ The previous v1 geometry (147×71, 32 radius, 7 stroke) lives in
 | Launch screen and first frame | Symbol alone, 100pt wide, centred |
 | Home screen | Adopted 66% light and dark 1024×1024 app icons |
 
+Journal headings and body use `MemoraTypography.editorialTitle` /
+`editorialBody`; Ask AI, minutes, controls and metadata stay on the system sans.
 The wordmark and symbol are not shown together. The sidebar is `memora`, not
 the symbol; Ask AI uses only the symbol. The Ask AI header does not repeat the
 app name: search is a 44pt glass control immediately left of history, the same
@@ -67,8 +73,8 @@ provider logos and unrelated artwork are unchanged.
 ## Launch
 
 `Project.json` sets `UILaunchScreen.UIImageName` to `MemoraSymbol` and its
-background to `MemoraLaunchBackground` (white in light, `#212121` in dark, the
-same as the app canvas). `MemoraLaunchView` continues the same symbol on the
+background to `MemoraLaunchBackground` (`#FCFBF8` in light, `#191917` in dark,
+the same as the app canvas). `MemoraLaunchView` continues the same symbol on the
 same background for the first frame and fades out in 0.32s. It never waits on
 a timer, does not receive touches, and disappears at once under Reduce Motion.
 The launch screen does not delay model loading or pending work.

@@ -34,10 +34,22 @@ the selected direction, the 26pt inline mark and the recommended 66% icon.
   retained v1 lab baseline.
 - All four design checks pass; Debug and Release builds succeed.
 
+### Paper palette and journal serif (2026-12-06)
+
+- `MemoraPalette` now carries the supplied Paper surfaces, warm ink and status
+  colours. Secondary ink is `#6B685F` so it keeps 4.5:1 on the warm selection.
+- `MemoraLaunchBackground` follows `#FCFBF8` / `#191917`, matching the canvas.
+- Journal headings and prose use `MemoraTypography.editorialTitle` /
+  `editorialBody` (system serif). Ask AI, minutes, controls and metadata stay
+  on system sans.
+- The tab lens tint is warmed slightly to match the Paper surfaces.
+- The lab labels the old v1 palette as the comparison baseline and Paper as
+  adopted; the serif sample shows the journal role.
+
 ### Not adopted
 
-- Paper palette, serif editorial type, brand motion scenes, compact covers,
-  recording / Live Activity redesign, publication.
+- Brand motion scenes, compact covers, recording / Live Activity redesign,
+  publication.
 
 ## 2026-12-06 — `ba0a166f` (branch `brand/design-lab-v22`)
 

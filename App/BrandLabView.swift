@@ -61,18 +61,18 @@ private struct BrandLabIntroduction: View {
         .font(.title2.weight(.semibold))
 
       Text("""
-      2026年12月6日、Playful Assembly、回答横26pt、実輪郭66%のアプリアイコンを本番へ反映しました。\
-      配色・書体・モーション・カバーは比較候補のままで、録音UI・Live Activityは変更していません。\
-      記録の読み込み、保存、外部通信は行いません。
+      2026年12月6日、Playful Assembly、回答横26pt、実輪郭66%のアプリアイコン、Paperパレット、\
+      ジャーナル本文のserifを本番へ反映しました。モーション・カバーは比較候補のままで、\
+      録音UI・Live Activityは変更していません。記録の読み込み、保存、外部通信は行いません。
       """)
       .font(MemoraTypography.metadata)
       .foregroundStyle(.secondary)
       .fixedSize(horizontal: false, vertical: true)
 
       HStack(spacing: MemoraSpacing.sm) {
-        Label("シンボル・アイコンは採用", icon: .checkmarkCircle)
+        Label("シンボル・Paper・ジャーナルserifは採用", icon: .checkmarkCircle)
         Text("·")
-        Label("配色・書体は比較", icon: .circleDotted)
+        Label("モーション・カバーは比較", icon: .circleDotted)
       }
       .font(MemoraTypography.caption)
       .foregroundStyle(.tertiary)

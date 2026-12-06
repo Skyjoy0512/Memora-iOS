@@ -48,12 +48,13 @@ The pack ships no font files; Newsreader and native iOS serif behaviour are
 unverified (`F03`, `GATE-03`). The typography comparison uses the system serif
 as a clearly labelled stand-in and keeps the real-font decision open.
 
-## BD-07: Palette is compared in isolation
+## BD-07: Paper palette was compared, then adopted
 
-The warm candidate must not auto-apply to the app (`F01`/`F02`). The lab draws
-a self-contained sample card in the candidate colours on a forced light/dark
-scheme. The production canvas stays `#F8F8F8` / `#212121`; `MemoraPalette` is
-not modified.
+The warm candidate was compared in isolation first. On 2026-12-06 it was
+adopted: `MemoraPalette` now carries the Paper surfaces and warm status
+colours. The lab keeps the old `#F8F8F8` canvas as the v1 comparison baseline.
+Secondary ink moved from `#716E65` to `#6B685F` so it keeps 4.5:1 on the warm
+selection; this is the only value changed from the supplied table.
 
 ## BD-08: Motion stays as it is in production
 
@@ -101,10 +102,11 @@ remains 未確認 until the person reviews it.
 ## BD-14: Adopted scope
 
 Applied on 2026-12-06: the four-colour Playful Assembly symbol, 26pt inline
-mark, 72pt Ask AI empty state, 100pt launch mark and 66% light/dark app icons.
-Not applied: Paper palette, serif editorial type, brand motion scenes, compact
-covers, recording/Live Activity redesign and publication. The maintained
-baselines (`#F8F8F8`, system sans, wordmark, tab bar) are unchanged.
+mark, 72pt Ask AI empty state, 100pt launch mark, 66% light/dark app icons, the
+Paper palette and the journal serif. Not applied: brand motion scenes, compact
+covers, recording/Live Activity redesign and publication. Functional UI, Ask
+AI and minutes stay on the system sans; the wordmark and tab-bar behavior are
+unchanged.
 
 ## BD-15: The old mark is history, not a second production symbol
 
@@ -113,7 +115,22 @@ The v1 arc/circle is retained only as `MemoraLegacySymbol` and
 adopted asset. The legacy A–C motion candidates are labelled as v1 history and
 are not candidates for the new mark.
 
-## BD-16: Adoption is revertible as one unit
+
+## BD-17: Journal serif, functional sans
+
+Journal headings and prose use `MemoraTypography.editorialTitle` /
+`editorialBody` with the system serif design. Ask AI, minutes, transcripts,
+controls, metadata and generated documents stay on the system sans. The pack
+ships no fonts, so Newsreader / Noto Serif JP remain a future licensing and
+packaging decision; the current choice is the iOS system serif stand-in.
+
+## BD-18: The lens keeps OS glass
+
+The tab lens remains the OS glass surface; its tint is warmed with the Paper
+selection at 0.70. It is not replaced with an opaque bar, and the frost is a
+separate layer behind the footer.
+
+## BD-19: Adoption is revertible as one unit
 
 The adoption is a normal commit. `BRAND_ROLLBACK.md` gives both `git revert`
 and the file-level restore from the v1 document set. No user data, store schema

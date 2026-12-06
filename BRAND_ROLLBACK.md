@@ -82,6 +82,10 @@ lives on it. Never force-push `origin`.
 - `App/MemoraBrandTokens.swift`, `App/MemoraLegacyBrandTokens.swift`
 - `App/MemoraSymbol.swift`, `App/MemoraThinkingIndicator.swift`,
   `App/MemoraThinkingMotionExampleView.swift`
+- `App/MemoraPalette.swift`, `App/MemoraBrandColor.swift`,
+  `App/Assets.xcassets/MemoraLaunchBackground.colorset/`
+- `App/MemoraTypography.swift`, `App/HomeView.swift`,
+  `App/JournalSummaryView.swift`, `App/RootTabGlassOverlay.swift`
 - `App/BrandLab*` labels and tests
 - `docs/BRANDING.md`, `tools/checks/test_sidebar_brand_assets.py`,
   `tools/checks/test_brand_lab_assets.py`
@@ -89,8 +93,9 @@ lives on it. Never force-push `origin`.
 
 ## Production safety
 
-The palette, system sans, wordmark, tab bar, recording, Live Activity and all
-data/store code are untouched by the adoption. Only the symbol, its inline
-sizes, the launch asset and the AppIcon changed. The lab code remains
+The adopted visual changes are the symbol, its inline sizes, the launch asset,
+the AppIcon, the Paper palette and the journal serif (plus the warm lens tint).
+The wordmark, functional sans, tab bar behavior, recording, Live Activity and
+all data/store code are untouched. The lab code remains
 `#if DEBUG`; the comparison imagesets are still bundled but unreferenced in
 Release.

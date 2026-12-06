@@ -1,9 +1,9 @@
 # Brand Design Lab — review captures
 
 Captured 2026-12-06 on the Bitrig iPhone 18 Pro Max simulator (iOS 27.2).
-Playful Assembly, the 26pt inline mark and the 66% app icon were adopted into
-production that day. The palette, serif type, motion scenes and covers remain
-comparison candidates.
+Playful Assembly, the 26pt inline mark, the 66% app icon, the Paper palette and
+the journal serif were adopted into production that day. Motion scenes and
+covers remain comparison candidates.
 
 | Image | Shows |
 |---|---|
@@ -18,6 +18,8 @@ comparison candidates.
 | `brand-lab-register-xxl-light.png` | Register at XXL Dynamic Type (pre-adoption capture) |
 | `production-askai-empty-dark.png` | Production Ask AI empty state with the adopted 72pt mark |
 | `production-spotlight-icon.png` | The adopted 66% icon through the simulator's iOS mask in Spotlight |
+| `paper-library-light.png` | Production Files screen with the Paper palette |
+| `paper-journal-light.png` | Production Journal with the Paper palette and serif date heading |
 
 The three register captures predate the adoption banner and closing-note update;
 the 30-item list, filter and XXL layout are unchanged.
@@ -26,11 +28,11 @@ the 30-item list, filter and XXL layout are unchanged.
 
 - The supplied four-colour artwork, icon studies and wordmark are native and
   production now uses the adopted symbol and 66% icon.
-- The warm Paper palette is visibly different from the live `#F8F8F8` canvas;
-  the lab labels it 未承認 and offers no apply action.
-- The system serif changes the Latin sample but leaves Japanese glyphs on the
-  environment fallback. Newsreader / Noto Serif JP remain unbundled and
-  unverified, so this capture does not settle F03.
+- The Paper palette is now production; the lab keeps the old `#F8F8F8` canvas
+  as the v1 comparison baseline.
+- The journal serif is production. The system serif is a stand-in; Newsreader /
+  Noto Serif JP remain unbundled and unverified, so the real-font question is
+  still open (GATE-03).
 - The register and gates are readable at XXL; the filter reduces the list from
   30 to 3 held decisions.
 
@@ -40,6 +42,8 @@ the 30-item list, filter and XXL layout are unchanged.
   drawing cost, battery, IME, keyboard, VoiceOver order, real fonts, real
   records, purchase/cloud/privacy readiness, or publication.
 - 66% is now the production icon, but only the simulator's mask was inspected.
+- The Paper contrast math passes; Liquid Glass compositing and real-device
+  appearance were not re-measured.
 - A still image cannot prove motion behaviour. Production thinking stays
   static; the legacy A–C candidates remain in the DEBUG comparison, D pulses
   the adopted mark.

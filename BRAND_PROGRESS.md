@@ -35,11 +35,16 @@ Updated 2026-12-06.
   icon row to the canvas colour, so scrolling text cannot read through the
   tabs. Reduce Transparency uses the canvas gradient. Debug/Release builds and
   the design/motion checks pass (commit `52bb56ad`).
+- Paper palette adopted across `MemoraPalette` and the launch background;
+  secondary ink `#6B685F` keeps 4.5:1 on the warm selection. The tab lens tint
+  is warmed.
+- Journal headings and prose use the system serif (`editorialTitle` /
+  `editorialBody`); Ask AI, minutes, controls and metadata stay sans.
 
 ## Not started (needs the person)
 
-- Adopting or rejecting the Paper palette, serif editorial type, brand motion
-  scenes, compact covers or any remaining decision ID.
+- Adopting or rejecting the brand motion scenes, compact covers or any
+  remaining decision ID. Paper and the journal serif are adopted.
 - Real-device icon mask, Liquid Glass, font, motion-cost and full VoiceOver
   checks.
 - Recording / Live Activity changes (held).
@@ -69,7 +74,9 @@ Updated 2026-12-06.
 - Production adoption: `562879d9` — Playful Assembly, 26pt inline mark and
   66% app icon.
 - Bottom tab frost: `52bb56ad` — 140pt UIKit blur/gradient behind the icon row
-  with a Reduce Transparency fallback. This is the branch tip.
+  with a Reduce Transparency fallback.
+- Paper palette and journal serif: the next commit after this file is updated;
+  see `git log --oneline --all` for the exact SHA.
 
 ## Build / test
 

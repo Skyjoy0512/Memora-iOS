@@ -5,7 +5,7 @@ import SwiftUI
 enum MemoraBrandColor {
   static let black = Color(red: 0x11 / 255, green: 0x11 / 255, blue: 0x11 / 255)
   static let white = Color.white
-  static let warmNeutral = Color(red: 0xF5 / 255, green: 0xF4 / 255, blue: 0xF0 / 255)
+  static let warmNeutral = Color(red: 0xF5 / 255, green: 0xF2 / 255, blue: 0xEB / 255)
 
   static let primary = Color(uiColor: UIColor { traits in
     traits.userInterfaceStyle == .dark

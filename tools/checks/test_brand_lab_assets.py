@@ -152,9 +152,9 @@ class BrandLabAssetChecks(unittest.TestCase):
 
     def test_production_tokens_follow_the_adoption(self):
         palette = (ROOT / "App/MemoraPalette.swift").read_text()
-        for value in ("background = adaptive(light: 0xF8F8F8, dark: 0x212121)",
-                      "secondaryBackground = adaptive(light: 0xF9F9F9, dark: 0x181818)",
-                      "card = adaptive(light: 0xF3F3F3, dark: 0x303030)"):
+        for value in ("background = adaptive(light: 0xFCFBF8, dark: 0x191917)",
+                      "secondaryBackground = adaptive(light: 0xF8F5EF, dark: 0x1E1E1B)",
+                      "card = adaptive(light: 0xF5F2EB, dark: 0x232320)"):
             self.assertIn(value, palette)
 
         project = json.loads((ROOT / "Project.json").read_text())

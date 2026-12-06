@@ -7,6 +7,11 @@ enum MemoraTypography {
   static let sectionHeading: Font = .title3.weight(.semibold)
   static let body: Font = .body
   static let readingBody: Font = .body
+  /// Editorial reading only: journal headings and prose. Functional surfaces
+  /// (Ask AI, minutes, controls) stay on the system sans above.
+  static let editorialTitle: Font = .system(.title2, design: .serif)
+  static let editorialBody: Font = .system(.body, design: .serif)
+  static let editorialLineSpacing: CGFloat = 8
   static let secondary: Font = .subheadline
   static let caption: Font = .caption
   static let metadata: Font = .footnote

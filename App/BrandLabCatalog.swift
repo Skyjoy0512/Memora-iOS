@@ -58,8 +58,8 @@ enum BrandLabCatalog {
   }
 
   static let currentPalette = Palette(
-    title: "現行",
-    detail: "アプリの基準色。変更しません。",
+    title: "旧v1（比較基準）",
+    detail: "Paper採用前の基準色。",
     light: Swatches(background: "F8F8F8", surface: "F3F3F3", elevated: "FFFFFF",
       ink: "0D0D0D", secondary: "5D5D5D", border: "E5E5E5", action: "0D0D0D",
       onAction: "FFFFFF", success: "00692A", warning: "923B0F", danger: "BA2623",
@@ -71,8 +71,8 @@ enum BrandLabCatalog {
     isCandidate: false)
 
   static let warmPalette = Palette(
-    title: "Paper（比較候補）",
-    detail: "LPはPaper候補。アプリへは自動適用しません。",
+    title: "Paper（本番採用）",
+    detail: "アプリの背景・面・文字に採用。",
     light: Swatches(background: "FCFBF8", surface: "F5F2EB", elevated: "FFFFFF",
       ink: "292822", secondary: "716E65", border: "DCD8CF", action: "292822",
       onAction: "FCFBF8", success: "466B48", warning: "805900", danger: "A04335",
@@ -81,13 +81,13 @@ enum BrandLabCatalog {
       ink: "EDEAE2", secondary: "B3B0A6", border: "45453F", action: "EDEAE2",
       onAction: "191917", success: "9BC79A", warning: "EBC670", danger: "F0A18E",
       controlBorder: "88857B"),
-    isCandidate: true)
+    isCandidate: false)
 
   static let paletteNote = """
-  文字色・状態色は3面×2テーマの36組すべてが4.5:1／3:1を満たす（v1.9監査）。\
-  装飾罫線は1.27–1.82で、操作境界には別に #8A867D（ライト）／#88857B（ダーク）を使います。\
-  黄色 #D8AC45 はPaper上2.05:1のため、小さい文字や唯一の状態表現に使いません。\
-  Liquid Glassとの合成は未検証です。
+  Paperは本番採用しました。文字色・状態色は3面×2テーマの36組すべてが4.5:1／3:1を満たす\
+  （v1.9監査）。装飾罫線は1.27–1.82で、操作境界には別に #8A867D（ライト）／#88857B（ダーク）を\
+  使います。黄色 #D8AC45 はPaper上2.05:1のため、小さい文字や唯一の状態表現に使いません。\
+  Liquid Glassとの合成は実機未検証です。
   """
 
   struct TypeSample: Identifiable {
@@ -103,9 +103,9 @@ enum BrandLabCatalog {
     TypeSample(id: "sans", title: "System sans（維持基準）",
       detail: "操作・AI・議事録。17pt / 1.75の比較基準。",
       usesSerif: false, lineSpacing: 6, isCandidate: false),
-    TypeSample(id: "serif", title: "Serif（編集本文の比較候補）",
+    TypeSample(id: "serif", title: "Serif（ジャーナル本文に採用）",
       detail: "iOSのserif代理。Newsreader・Noto Serif JPは未同梱・未検証。",
-      usesSerif: true, lineSpacing: 8, isCandidate: true),
+      usesSerif: true, lineSpacing: 8, isCandidate: false),
   ]
 
   static let typeSampleText = """

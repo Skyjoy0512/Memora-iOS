@@ -84,7 +84,7 @@ struct HomeView: View {
               if model.hasSampleContent { SampleNoticeRow() }
               dateLayout {
                 Text(MemoraFormat.monthTitle(selectedDate))
-                  .font(MemoraTypography.sectionHeading)
+                  .font(MemoraTypography.editorialTitle)
                   .fixedSize(horizontal: false, vertical: true)
                   .accessibilityAddTraits(.isHeader)
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }

@@ -14,10 +14,10 @@ struct BrandLabTypeSection: View {
   @ScaledMetric(relativeTo: .footnote) private var metadataSize: CGFloat = 12
 
   var body: some View {
-    BrandLabSection(number: "04", title: "タイポグラフィ", status: "比較候補") {
+    BrandLabSection(number: "04", title: "タイポグラフィ", status: "一部採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        操作・AI・議事録は system sans を維持し、編集本文だけ serif を比較します。\
+        操作・AI・議事録は system sans を維持し、ジャーナル本文だけ serif を採用しています。\
         サイズはCSS参考値をiOS ptで表示したもので、実装はDynamic Typeの意味づけを使います。
         """)
         .font(MemoraTypography.metadata)
@@ -28,7 +28,7 @@ struct BrandLabTypeSection: View {
           detail: "17pt / 1.75。回答・議事録・操作の基準。",
           design: .default, lineGap: sansLineGap, isCandidate: false)
 
-        typeCard(title: "編集本文 · Serif 代理", status: "比較候補",
+        typeCard(title: "ジャーナル本文 · Serif", status: "本番採用",
           detail: "17pt / 1.85。ジャーナルなど読ませる本文だけ。",
           design: .serif, lineGap: serifLineGap, isCandidate: true)
 

@@ -34,11 +34,20 @@ and the maintained baselines are unchanged.
 | Ask AI empty state | production capture | [`production-askai-empty-dark.png`](docs/development/brand-lab/production-askai-empty-dark.png) |
 | Icon mask | Spotlight shows the 66% icon through the simulator's rounded mask | [`production-spotlight-icon.png`](docs/development/brand-lab/production-spotlight-icon.png) |
 | Lab refresh | adopted vs legacy labels, 26pt inline, adopted 66% icon | [`brand-lab-top-light.png`](docs/development/brand-lab/brand-lab-top-light.png), [`brand-lab-icons-light.png`](docs/development/brand-lab/brand-lab-icons-light.png) |
+| Paper palette | `MemoraPalette` warm surfaces/status colours; `test_design_tokens.py` contrast | passed; [`paper-library-light.png`](docs/development/brand-lab/paper-library-light.png) |
+| Journal serif | `editorialTitle` / `editorialBody` on the Journal; Ask AI/minutes/controls stay sans | passed; [`paper-journal-light.png`](docs/development/brand-lab/paper-journal-light.png) |
 | Guards | `test_sidebar_brand_assets.py`, `test_brand_lab_assets.py`, `test_design_tokens.py`, `check-motion-policy.py` | all passed |
-| Production frame | Palette, system sans, wordmark, tab bar, recording and Live Activity | unchanged |
+| Production frame | Wordmark, tab bar, recording and Live Activity | unchanged |
 
 Findings:
 
+- The Paper palette is adopted; the secondary ink is `#6B685F`, six values
+  darker than the pack's `#716E65`, to keep 4.5:1 on the warm selection. The
+  36-combination contrast math passes; real-device Liquid Glass compositing is
+  still unverified.
+- The journal serif is the iOS system serif, not Newsreader / Noto Serif JP.
+  Japanese glyphs follow the system fallback; real font licensing and mixed
+  script remain open (GATE-03).
 - The simulator's Spotlight result shows the 66% icon with a rounded mask; the
   real home screen, tinted appearance and device-level mask remain unverified.
 - The launch screen shares the `MemoraSymbol` asset and was build-verified, but
@@ -79,6 +88,7 @@ for production adoption. The adoption evidence is in the section above.
 | Reduce Motion | enabled; lab is static and the existing four-candidate screen opened on its static branch | inspected, no frame capture |
 | VoiceOver labels | AX tree inspection of images, cards, filters and decisions | labelled; no full VoiceOver walk |
 | Pre-adoption production | `git diff` and the two brand guards | palette, AppIcon, launch screen, tab bar, recording and Live Activity were unchanged at that point |
+| Paper / serif adoption | `MemoraPalette`, launch background and journal type | adopted after this review table; see the section above |
 
 Full capture notes: [`docs/development/brand-lab/README.md`](docs/development/brand-lab/README.md).
 

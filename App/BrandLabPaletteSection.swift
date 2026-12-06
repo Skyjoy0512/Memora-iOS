@@ -1,13 +1,13 @@
 #if DEBUG
 import SwiftUI
 
-/// Compares the live app canvas with the supplied Paper candidate. The sample
-/// is self-contained; `MemoraPalette` is not read or changed here.
+/// Compares the previous v1 canvas with the adopted Paper palette. The sample
+/// is self-contained; production reads `MemoraPalette` directly.
 struct BrandLabPaletteSection: View {
   @State private var showsDark = false
 
   var body: some View {
-    BrandLabSection(number: "03", title: "配色", status: "比較候補") {
+    BrandLabSection(number: "03", title: "配色", status: "本番採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Picker("配色の表示", selection: $showsDark) {
           Text("ライト").tag(false)

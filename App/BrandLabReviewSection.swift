@@ -8,8 +8,8 @@ struct BrandLabReviewSection: View {
     BrandLabSection(number: "06", title: "確認ゲート", status: "未確認") {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        シンボルと66%アイコンは本番採用しましたが、v2.2の8項目のうち実機、Liquid Glass、\
-        フォント、描画性能、公開可否は未確認です。このラボは比較の材料を表示するだけです。
+        シンボル、66%アイコン、Paperパレット、ジャーナルserifは本番採用しましたが、\
+        実機、Liquid Glass、実フォント、描画性能、公開可否は未確認です。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)

@@ -176,18 +176,23 @@ and alert retain system sizing and focus behavior.
 
 | Color role | Light | Dark | Use |
 |---|---|---|---|
-| background | F8F8F8 | 212121 | reading/chat canvas |
-| secondaryBackground | F9F9F9 | 181818 | inset content/code |
-| card / elevated | F3F3F3 / FFFFFF | 303030 | content groups / candidate menu |
-| textPrimary / action | 0D0D0D | FFFFFF | primary text and solid actions |
-| textSecondary | 5D5D5D | AFAFAF | supporting text and metadata |
-| actionLabel | FFFFFF | 0D0D0D | text on solid action |
-| selection | EDEDED | 414141 | selected tab/row/field |
-| border | E5E5E5 | 353535 | subtle separators |
-| focus | 0169CC | 339CFF | native focus/link semantics |
-| danger | BA2623 | FF8583 | errors with explanatory text |
-| warning | 923B0F | FF9E6C | warnings with symbol and text |
-| success | 00692A | 66D492 | verified completion |
+| background | FCFBF8 | 191917 | Paper reading/chat canvas |
+| secondaryBackground | F8F5EF | 1E1E1B | inset content/code |
+| card / elevated | F5F2EB / FFFFFF | 232320 / 2D2D28 | content groups / candidate menu |
+| textPrimary / action | 292822 | EDEAE2 | primary text and solid actions |
+| textSecondary | 6B685F | B3B0A6 | supporting text and metadata |
+| actionLabel | FCFBF8 | 191917 | text on solid action |
+| selection | F0EADC | 353530 | selected tab/row/field |
+| border | DCD8CF | 45453F | subtle separators |
+| focus | 416DA5 | 8CB5EE | native focus/link semantics |
+| danger | A04335 | F0A18E | errors with explanatory text |
+| warning | 805900 | EBC670 | warnings with symbol and text |
+| success | 466B48 | 9BC79A | verified completion |
+
+Paper was adopted on 2026-12-06. Secondary ink is six values darker than the
+pack (`716E65` → `6B685F`) so it keeps 4.5:1 on the warm selection surface.
+Decorative borders stay light; essential control boundaries use the pack's
+`8A867D` / `88857B` values in Increase Contrast.
 
 Supporting text and borders strengthen in Increase Contrast. Essential
 explanations are never disabled text. Provider logos, calendar categories,
@@ -201,12 +206,16 @@ their system role. No decorative content gradient or manual elevation shadow in 
 | Section Heading | title3 | 20 / semibold |
 | Body | body | 17 / regular |
 | Reading Body | body | 17 / regular |
+| Editorial Journal | body (serif design) | 17 / regular |
 | Secondary | subheadline | 15 / regular |
 | Caption | caption | 12 / regular |
 | Metadata | footnote | 13 / regular |
 
 Every role follows Dynamic Type. SF uses the native Japanese fallback. Reading
-adds 6pt scaled line spacing and natural tracking. Paragraphs are 16pt apart.
+adds 6pt scaled line spacing and natural tracking. Journal headings and prose
+use the serif design (8pt scaled line spacing); Ask AI, minutes, controls and
+metadata stay sans. The pack ships no fonts, so this is the system serif
+stand-in until Newsreader / Noto Serif JP are licensed and bundled. Paragraphs are 16pt apart.
 Major headings have 16pt additional space above; minor headings 8pt. Bullets use
 a scaled 20pt marker column and hanging indentation; deep nesting is bounded on
 narrow screens. Reading and UIKit attributed editing share fonts and leading.
