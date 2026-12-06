@@ -1,0 +1,175 @@
+{
+  "version": "2.2",
+  "status": "design candidate registry only — not production config",
+  "baselineCommit": "f8362113785d805ef68333249df45862f655c442",
+  "brand": {
+    "geometry": "assets/geometry.json",
+    "wordmark": "assets/wordmark.svg",
+    "colors": {
+      "block": "#416DA5",
+      "fragment": "#668D67",
+      "peak": "#D8AC45",
+      "orb": "#C76B51"
+    },
+    "status": "selected direction; native sizing unapproved",
+    "motionReference": "motion/motion-reference.json"
+  },
+  "currentReference": {
+    "lightCanvas": "#F8F8F8",
+    "darkCanvas": "#212121",
+    "readingMaxPt": 680,
+    "composerMaxPt": 680,
+    "primaryTabs": [
+      "library",
+      "journal",
+      "askAI"
+    ],
+    "note": "prior code review; no full token re-audit"
+  },
+  "candidates": {
+    "warmPalette": {
+      "light": {
+        "background": "#FCFBF8",
+        "surface": "#F5F2EB",
+        "surfaceElevated": "#FFFFFF",
+        "ink": "#292822",
+        "secondary": "#716E65",
+        "border": "#DCD8CF",
+        "action": "#292822",
+        "onAction": "#FCFBF8",
+        "success": "#466B48",
+        "warning": "#805900",
+        "error": "#A04335",
+        "focus": "#416DA5",
+        "controlBorder": "#8A867D",
+        "borderRole": "decorative"
+      },
+      "dark": {
+        "background": "#191917",
+        "surface": "#232320",
+        "surfaceElevated": "#2D2D28",
+        "ink": "#EDEAE2",
+        "secondary": "#B3B0A6",
+        "border": "#45453F",
+        "action": "#EDEAE2",
+        "onAction": "#191917",
+        "success": "#9BC79A",
+        "warning": "#EBC670",
+        "error": "#F0A18E",
+        "focus": "#8CB5EE",
+        "controlBorder": "#88857B",
+        "borderRole": "decorative"
+      }
+    },
+    "websitePalette": {
+      "background": "#FCFBF8",
+      "canvas": "#F0EDE6",
+      "ink": "#292822",
+      "secondary": "#716E65",
+      "border": "#DCD8CF"
+    },
+    "fontRoles": {
+      "ui": "system sans",
+      "web": "Inter",
+      "editorialLatin": "Newsreader",
+      "editorialJapanese": "Noto Serif JP",
+      "status": "Inter and Noto CJK JP browser checked in v2.0; Newsreader and native iOS fonts unverified; fonts not bundled"
+    },
+    "nominalReading": {
+      "functional": {
+        "nominal": 17,
+        "lineHeight": 1.75
+      },
+      "editorial": {
+        "nominal": 17,
+        "lineHeight": 1.85
+      },
+      "note": "CSS px comparison; native semantic type scaling required"
+    },
+    "spacing": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64
+    ],
+    "radius": {
+      "control": 10,
+      "card": 16,
+      "composer": 24,
+      "sheet": 28,
+      "pill": 999
+    },
+    "hitTargetPt": 44,
+    "brandMotionMs": {
+      "assemble": 780,
+      "retrieve": 940,
+      "synthesize": 1680,
+      "reframe": 1880
+    },
+    "functionalMotionMs": {
+      "persistedRow": 220,
+      "sourceHighlight": [
+        180,
+        350
+      ],
+      "press": 100,
+      "tabSelection": 280,
+      "menu": 280,
+      "detailNavigation": [
+        280,
+        350
+      ],
+      "composerExpansion": [
+        180,
+        280
+      ],
+      "duplicate": 0,
+      "firstToken": 0,
+      "interruption": 0,
+      "note": "candidate; composer prototype changes immediately; actual native timing not approved"
+    },
+    "adaptiveWidthPt": [
+      760,
+      1180
+    ],
+    "screenComparison": {
+      "title": 26,
+      "section": 19,
+      "body": 16,
+      "metadata": 12,
+      "horizontalInset": 20,
+      "narrowInset": 16,
+      "rowGap": 12,
+      "sectionGap": [
+        16,
+        24
+      ],
+      "askAISymbolWidth": 26,
+      "unit": "CSS px comparison only"
+    },
+    "iconOccupancy": {
+      "actualSilhouetteWidthPercent": [
+        60,
+        66,
+        72
+      ],
+      "preferredComparison": 66,
+      "originalMeasured": 63.87,
+      "assetDirectory": "assets/icon-candidates",
+      "status": "unapproved"
+    }
+  },
+  "holds": [
+    "recording redesign",
+    "Live Activity redesign",
+    "production migration",
+    "publication"
+  ],
+  "precedence": "DECISIONS.md > MASTER_TOKENS.json (comparison values only) > scoped specifications > archived originals"
+}

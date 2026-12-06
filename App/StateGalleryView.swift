@@ -9,6 +9,7 @@ struct StateGalleryView: View {
       Section("表示（架空データ）") {
         NavigationLink("AI待機表示（状態遷移の確認）") { AIWaitingExampleView() }
         NavigationLink("ブランドのモーション（比較）") { MemoraThinkingMotionExampleView() }
+        NavigationLink("ブランド・デザインラボ（v2.2比較）") { BrandLabView() }
         NavigationLink("外部レコーダーの状態（表示確認）") { OmiPairingReviewView() }
         NavigationLink("デザインと保存の検証") { DesignSystemReviewView() }
         NavigationLink("OSSの部分移植（表示比較）") { AIMarkdownPolishExampleView() }

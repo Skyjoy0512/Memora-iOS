@@ -1,0 +1,77 @@
+#if DEBUG
+import SwiftUI
+
+/// Read-only list of the release review gates. Nothing here records a decision;
+/// the screen exists so a review can be discussed without implying approval.
+struct BrandLabReviewSection: View {
+  var body: some View {
+    BrandLabSection(number: "06", title: "確認ゲート", status: "未確認") {
+      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+        Text("""
+        v2.2の8項目はすべて未承認・未完了です。このラボは比較の材料を表示するだけで、\
+        実機、Liquid Glass、フォント、描画性能、公開可否を確認したことにはなりません。
+        """)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(BrandLabCatalog.reviewGates) { gate in
+            gateRow(gate)
+            if gate.id != BrandLabCatalog.reviewGates.last?.id {
+              Divider()
+            }
+          }
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .memoraCard(fill: MemoraPalette.elevated)
+
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          Label("この画面で変わるものはありません", icon: .lock)
+            .font(.subheadline.weight(.semibold))
+          Text("""
+          保存・設定・アセット・本番の配色や書体は変更しません。適用ボタンもありません。\
+          採否はレビューの後、人が明示的に決めます。
+          """)
+          .font(MemoraTypography.caption)
+          .foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MemoraSpacing.lg)
+        .memoraCard()
+
+        Text("""
+        録音UIとLive Activityは現行維持（R01/R02）。本番移行と公開は保留（G01）です。
+        """)
+        .font(MemoraTypography.caption)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private func gateRow(_ gate: BrandLabCatalog.ReviewGate) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        Text(gate.id)
+          .font(.caption.monospacedDigit().weight(.semibold))
+          .foregroundStyle(.secondary)
+        Text(gate.area)
+          .font(.subheadline.weight(.semibold))
+        Spacer(minLength: MemoraSpacing.sm)
+        BrandLabStatusPill(text: "未確認", emphasis: .candidate)
+      }
+      Text(gate.check)
+        .font(MemoraTypography.metadata)
+        .fixedSize(horizontal: false, vertical: true)
+      Text("判断 \(gate.decisions)")
+        .font(MemoraTypography.caption)
+        .foregroundStyle(.tertiary)
+    }
+    .padding(.vertical, MemoraSpacing.md)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("\(gate.id)、\(gate.area)、\(gate.check)。判断 \(gate.decisions)。未確認。")
+  }
+}
+#endif
