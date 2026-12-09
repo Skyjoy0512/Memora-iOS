@@ -22,7 +22,7 @@
 | --- | --- | --- |
 | 3 タブ再編 | 完了 | ホーム / ライブラリ / Ask AI。`RootTab` の旧 raw value を解決 |
 | `homePath` | 完了 | Home・Library・Ask AI が独立スタック |
-| Home 画面 | 完了 | 起動時の既定タブ。次の会議 / 録音中 / 最近・過去の議事録 / 空状態 |
+| Home 画面 | 完了 | 起動時の既定タブ。次の会議 / 録音中 / 最近・過去の議事録 / 検索 / 空状態 |
 | 共通行 `LibraryEntryRow` | 完了 | 種別アイコン・タイトル・日時・長さ・フォルダ・必要な状態だけ |
 | ジャーナル除外維持 | 完了 | データ・バックアップ・保管画面を維持 |
 | Liquid Glass タブ | 完了 | 既存レンズ・長押しメニュー・順序を維持 |
@@ -82,7 +82,7 @@
 | iOS Simulator ビルド | 完了 | 最終ビルド成功 |
 | SelfChecks | 完了 | Main navigation / Folder hierarchy / Destination icons / Library visibility ほか全件成功 |
 | 手動 UI 確認 | 完了 | フォルダ作成・追加・解除・削除、検索、ライト/ダーク、AX 文字サイズ |
-| E2E 更新 | 完了 | `root-tab-navigation` 10/10、`ia-folders` 2/2 成功 |
+| E2E 更新 | 完了 | `root-tab-navigation` 10/10、`ia-folders` 2/2、`design-accessibility` 3/3 成功 |
 | E2E 全体の移行 | 保留 | 旧「プロジェクト」前提の 19 ファイルは `tapTab` 互換のみ。新 IA の 2 ファイルは実行済み |
 | VoiceOver / Reduce Motion | 未着手 | アクセシビリティラベルは実装済みだが読み上げ確認は未実施 |
 | バックアップ往復 | 未着手 | 追加項目は任意のため旧形式と互換 |

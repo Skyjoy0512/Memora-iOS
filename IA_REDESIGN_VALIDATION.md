@@ -58,11 +58,14 @@ Settings › 診断とプレビュー › 計測と自己チェック で実行�
    - 「週次」→ フォルダ 1 件が表示。
 6. **会議詳細**: サンプル議事録で、タイトル・日時・長さ（12分）・参加者・
    保存先フォルダの行を確認。保存先行からフォルダ変更シートを開ける。
-7. **ライト / ダーク**: ライブラリ、フォルダ、議事録詳細を両方で確認。
-8. **Dynamic Type**: `accessibility_extra_large` で Home / Library / フォルダを確認。
+7. **Home 検索**: サイドメニューの検索要求で Home の検索欄が開き、議事録を絞り込める。
+8. **Home クイックアクション**: Home タブ長押しで 録音 / 音声取り込み / ノート が出る。
+9. **フォルダ AI の参照範囲表示**: チャットタブに「このフォルダとサブフォルダの
+   ファイルを参照します。」が出る。
+10. **ライト / ダーク**: ライブラリ、フォルダ、議事録詳細を両方で確認。
+11. **Dynamic Type**: `accessibility_extra_large` で Home / Library / フォルダを確認。
    Home の行に左右インセットを追加し、フォルダ行のメニューを AX サイズで隠した。
-9. **AI 参照範囲**: フォルダのチャットタブに「このフォルダとサブフォルダのファイルを
-   参照します。」が表示されることを確認（トグルの実効は未検証）。
+12. **AI 参照範囲**: 表示を確認（サブフォルダ参照トグルの実効は未検証）。
 
 スクリーンショット:
 
@@ -81,6 +84,7 @@ Settings › 診断とプレビュー › 計測と自己チェック で実行�
 | ファイル | 状態 |
 | --- | --- |
 | `tests/root-tab-navigation.e2e.ts` | 新 IA へ更新・実行済み（10/10 成功） |
+| `tests/design-accessibility.e2e.ts` | 実行済み（3/3 成功。サイドメニュー検索が Home でも動くことを含む） |
 | `tests/ia-folders.e2e.ts` | 新規追加・実行済み（2/2 成功） |
 | `tests/ui-helpers.ts` | `tapTab` にホーム追加、旧 `プロジェクト` はライブラリへ解決 |
 
@@ -99,6 +103,14 @@ MEMORA_E2E_APP_PATH=<bitrig build の Memora.app> \
 
 Test Files  2 passed (2)
 Tests       12 passed (12)
+```
+
+追加の回帰:
+
+```
+MEMORA_E2E_APP_PATH=<...> npx e2e run tests/design-accessibility.e2e.ts --reporter list
+✓ |ios| tests/design-accessibility.e2e.ts (3 tests) 72.40s
+Tests  3 passed (3)
 ```
 
 `ia-folders.e2e.ts` が確認したこと:

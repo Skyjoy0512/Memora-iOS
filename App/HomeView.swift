@@ -8,18 +8,41 @@ struct HomeView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var upcoming = UpcomingMeetingStore()
   @State private var renameTarget: Meeting?
   @State private var moveTarget: Meeting?
   @State private var shareTarget: Meeting?
+  @State private var query = ""
+  @State private var isSearching = false
   var onOpenSidebar: () -> Void
 
   var body: some View {
     @Bindable var model = model
-    let groups = minuteGroups
+    let groups = minuteGroups(for: filteredMeetings)
 
     return NavigationStack(path: $model.homePath) {
       List {
+        if isSearching && !CollectionSearch.hasQuery(query) {
+          CollectionSearchState(
+            title: "議事録を検索",
+            message: "タイトル、文字起こし、決定事項、タスクから探せます。",
+            isEmbedded: true
+          )
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+        } else if isSearching && groups.recent.isEmpty && groups.past.isEmpty {
+          CollectionSearchState(
+            title: "見つかりませんでした",
+            message: "別の語句を入力してください。",
+            clear: { query = "" },
+            clearTitle: "検索をやり直す",
+            isEmbedded: true
+          )
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+        } else {
+        if !isSearching {
         if model.isRecording {
           ActiveRecordingStrip()
             .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
@@ -44,7 +67,9 @@ struct HomeView: View {
             .listRowBackground(Color.clear)
         }
 
+        }
         minutesContent(groups)
+        }
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
@@ -54,6 +79,7 @@ struct HomeView: View {
       .navigationTitle("ホーム")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { homeToolbar }
+      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
       .navigationDestination(for: LibraryRoute.self) { route in
         LibraryDestinationView(route: route)
       }
@@ -67,8 +93,15 @@ struct HomeView: View {
         Task { await upcoming.refresh() }
       }
       .onChange(of: model.selectedTab) { _, tab in
-        guard tab == .home else { return }
+        guard tab == .home else {
+          isSearching = false
+          return
+        }
         Task { await upcoming.refresh() }
+      }
+      .onChange(of: model.sidebarSearchRequest) { _, request in
+        guard request != nil, model.selectedTab == .home, !model.isToolsPresented else { return }
+        isSearching = true
       }
       .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
         Task { await upcoming.refresh() }
@@ -102,6 +135,11 @@ struct HomeView: View {
     }
     ToolbarItem(placement: .topBarTrailing) {
       RecorderStatusToolbarButton(compactWhenDisconnected: true)
+    }
+    if !typeSize.isAccessibilitySize {
+      ToolbarItem(placement: .topBarTrailing) {
+        ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
+      }
     }
   }
 
@@ -232,9 +270,19 @@ struct HomeView: View {
 
   /// Recent means today and yesterday; everything older is past. The two lists
   /// never repeat a meeting.
-  private var minuteGroups: (recent: [MinuteGroup], past: [MinuteGroup]) {
-    let calendar = Calendar.current
+  private var filteredMeetings: [Meeting] {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     let meetings = model.meetings.sorted { $0.createdAt > $1.createdAt }
+    guard !trimmed.isEmpty else { return meetings }
+    return meetings.filter { meeting in
+      if model.searchText(for: meeting).localizedStandardContains(trimmed) { return true }
+      let folderNames = meeting.folderIDs.compactMap { model.space(id: $0)?.name }
+      return folderNames.contains { $0.localizedStandardContains(trimmed) }
+    }
+  }
+
+  private func minuteGroups(for meetings: [Meeting]) -> (recent: [MinuteGroup], past: [MinuteGroup]) {
+    let calendar = Calendar.current
     var recent: [MinuteGroup] = []
     var past: [MinuteGroup] = []
     for meeting in meetings {
