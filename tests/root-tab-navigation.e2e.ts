@@ -6,8 +6,8 @@ import { sql } from './sqlite-fixture-helpers';
 import { focusComposer, launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 const destinations = [
+  { name: 'ホーム', id: 'home' },
   { name: 'ライブラリ', id: 'files' },
-  { name: 'プロジェクト', id: 'projects' },
   { name: 'Ask AI', id: 'askAI' },
 ];
 const rootTabs = /^root\.tab\./;
@@ -49,28 +49,29 @@ test('bottom tabs keep three equally spaced destinations below the composer', { 
   }
 });
 
-test('bottom tabs preserve the project workspace and keep AI scope local to each destination', { timeout: 120_000 }, async ({ app, device, screen }) => {
+test('bottom tabs keep a folder workspace and its AI scope separate from Home', { timeout: 120_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: 'ライブラリの表示オプション' }).first());
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
   const title = 'ナビゲーション検証';
-  await screen.getByPlaceholder('例：新規アプリ').fill(title);
+  await screen.getByPlaceholder('例：開発定例会').fill(title);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   const input = screen.getByTestId('ai.composer.input');
-  await expect(input).toHaveValue('このプロジェクトに質問');
-  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
-  await app.screenshot('project-sources');
+  await expect(input).toHaveValue('このフォルダに質問');
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
+  await app.screenshot('folder-chat');
 
-  await tapTab(screen, 'ライブラリ');
+  await tapTab(screen, 'ホーム');
   await expect(screen.getByText(title, { exact: true })).toHaveCount(0);
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue('Memoraに話しかける');
-  await tapTab(screen, 'プロジェクト');
+  await tapTab(screen, 'ライブラリ');
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
-  await expect(input).toHaveValue('このプロジェクトに質問');
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await expect(input).toHaveValue('このフォルダに質問');
 });
 
 test('bottom tabs yield to the keyboard and restore the Ask AI draft on return', { timeout: 120_000 }, async ({ app, device, screen }) => {
@@ -95,7 +96,7 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
 
   await screen.tapAt({ x: 215, y: 130 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
-  await tapTab(screen, 'プロジェクト');
+  await tapTab(screen, 'ライブラリ');
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue(draft);
   await app.restart();
@@ -106,7 +107,7 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
 
 test('bottom tabs temporarily give Library search the full screen', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapControl(screen.getByRole('button', { name: 'ファイルを検索', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
   const query = screen.getByTestId('collection.search.input');
   await expect(query).toBeFocused();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
@@ -153,7 +154,7 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   await screen.tapAt({ x: 215, y: 130 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await expect(latest).not.toBeVisible();
-  await tapTab(screen, 'プロジェクト');
+  await tapTab(screen, 'ライブラリ');
   await tapTab(screen, 'Ask AI');
   await expect(latest).not.toBeVisible();
   await app.screenshot('ask-ai-reading-position');
@@ -162,7 +163,7 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
 test('dragging the tab lens commits one destination on release', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const library = screen.getByTestId('root.tab.files');
-  const projects = screen.getByTestId('root.tab.projects');
+  const home = screen.getByTestId('root.tab.home');
   const askAI = screen.getByTestId('root.tab.askAI');
   const start = await library.boundingBox();
   const finish = await askAI.boundingBox();
@@ -172,7 +173,7 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
 
   await screen.swipe({ from: leading, to: trailing, duration: 460 });
   await expect(askAI).toBeSelected();
-  await expect(projects).not.toBeSelected();
+  await expect(home).not.toBeSelected();
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
   await screen.swipe({ from: trailing, to: leading, duration: 180 });
   await expect(library).toBeSelected();
@@ -202,27 +203,27 @@ test('tab quick actions support cancellation and open the existing history sheet
 
 test('a short hold selects the tab without opening its menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  const projects = screen.getByTestId('root.tab.projects');
-  await projects.longPress({ duration: 300 });
-  await expect(projects).toBeSelected();
-  await expect(screen.getByTestId('quickTabAction.projectNew')).not.toBeVisible();
+  const home = screen.getByTestId('root.tab.home');
+  await home.longPress({ duration: 300 });
+  await expect(home).toBeSelected();
+  await expect(screen.getByTestId('quickTabAction.folderNew')).not.toBeVisible();
 });
 
 test('rapid taps settle on the last tab and leave no menu open', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const tab of ['projects', 'files', 'projects', 'files'] as const) {
+  for (const tab of ['home', 'files', 'home', 'files'] as const) {
     await tapControl(screen.getByTestId('root.tab.' + tab));
   }
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await expect(screen.getByTestId('quickTabAction.libraryRecord')).not.toBeVisible();
 });
 
-test('system links still select Projects, the journal archive and Ask AI', async ({ app, device, screen }) => {
+test('system links still select Library, the journal archive and Ask AI', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await device.openLink('memora://projects');
   let open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);
-  await expect(screen.getByTestId('root.tab.projects')).toBeSelected();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   // The journal is no longer a tab; an old link opens its stored entries in
   // the Library instead of failing or creating an empty destination.
   await device.openLink('memora://journal');

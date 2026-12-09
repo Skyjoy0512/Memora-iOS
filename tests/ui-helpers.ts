@@ -74,8 +74,10 @@ async function stableBounds(control: any) {
 }
 
 export async function tapTab(screen: any, name: string) {
-  const destination = name === 'ホーム' ? 'プロジェクト' : name;
-  const ids: Record<string, string> = { 'ライブラリ': 'files', 'プロジェクト': 'projects', 'Ask AI': 'askAI' };
+  // The middle tab used to be Projects. Its folder workspace now lives in the
+  // Library, so older tests that still ask for Projects land there.
+  const destination = name === 'プロジェクト' ? 'ライブラリ' : name;
+  const ids: Record<string, string> = { 'ホーム': 'home', 'ライブラリ': 'files', 'Ask AI': 'askAI' };
   const id = ids[destination];
   if (id) {
     const tab = screen.getByTestId(`root.tab.${id}`);
@@ -95,7 +97,7 @@ export async function tapTab(screen: any, name: string) {
   await tapControl(screen, screen.getByRole('button', { name: auxiliary, exact: true }));
 }
 
-// The Library's old segmented control is gone: projects own the middle tab.
+// The Library's old segmented control is gone; folders are the Library itself.
 export async function selectLibrarySection(screen: any, name: string) {
   if (name === 'プロジェクト') { await tapTab(screen, 'プロジェクト'); return; }
   if (name === 'ファイル' || name === 'ライブラリ') { await tapTab(screen, 'ライブラリ'); return; }

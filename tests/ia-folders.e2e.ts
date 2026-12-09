@@ -1,0 +1,121 @@
+import { afterEach, test } from '@e2e-dev/mobile';
+import { expect } from 'e2e';
+import { randomUUID } from 'node:crypto';
+import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
+
+afterEach(async ({ device }) => { await device.setAppearance('light'); });
+
+const options = (screen: any) =>
+  screen.getByRole('button', { name: 'ライブラリの表示オプション' }).first();
+
+async function createFolder(screen: any, name: string) {
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(name);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByText(name, { exact: true }).first()).toBeVisible();
+}
+
+/** Opens the folder menu on the Library root. */
+async function openFolderMenu(screen: any, name: string) {
+  await tapControl(screen.getByRole('button', { name: `${name}の操作`, exact: true }).first());
+}
+
+async function openFolder(screen: any, name: string) {
+  await tapControl(screen.getByRole('button', { name: new RegExp(`^${name}、`) }).first());
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+}
+
+function spacesIn(database: string): any[] {
+  const raw = sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';");
+  return raw ? JSON.parse(raw) : [];
+}
+
+function seedMeeting(database: string, title: string, spaceID: string) {
+  const createdAt = Date.now() / 1000 - 978307200;
+  const meeting = JSON.stringify([{
+    id: randomUUID(), title, createdAt, duration: 1800,
+    source: 'recording', status: { ready: {} },
+    summary: 'フォルダ検証の議事録です。', keyPoints: [], decisions: [],
+    openQuestions: [], transcript: [], spaceID,
+  }]);
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraMeetings',X'${Buffer.from(meeting).toString('hex')}',${createdAt});`);
+  return createdAt;
+}
+
+test('folders keep a subfolder across a restart and promote it when the parent is deleted', { timeout: 180_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'E2E親フォルダ-' + randomUUID().slice(0, 8);
+  await createFolder(screen, marker);
+
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill('定例会');
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
+
+  await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  await openFolder(screen, marker);
+  await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  await openFolderMenu(screen, marker);
+  await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
+  await expect(screen.getByText(marker, { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
+});
+
+test('one meeting can appear in two folders, and removing one link keeps the other', { timeout: 180_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const first = 'E2EフォルダA-' + randomUUID().slice(0, 8);
+  const second = 'E2EフォルダB-' + randomUUID().slice(0, 8);
+  await createFolder(screen, first);
+  await tapControl(screen.getByTestId('BackButton').first());
+  await createFolder(screen, second);
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(first, identity.bundleId, 'memoraSpaces');
+  const folderA = spacesIn(database).find((space: any) => space.name === first);
+  if (!folderA) throw new Error('The first folder was not saved');
+  const title = '複数所属の議事録-' + randomUUID().slice(0, 8);
+  seedMeeting(database, title, folderA.id);
+  await app.restart();
+
+  await tapTab(screen, 'ライブラリ');
+  await openFolder(screen, first);
+  const row = screen.getByRole('button', { name: new RegExp(`^${title}、`) });
+  await expect(row).toBeVisible();
+  await row.longPress({ duration: 800 });
+  await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: second, exact: true }));
+  await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
+
+  await tapControl(screen.getByTestId('BackButton').first());
+  await openFolder(screen, second);
+  const sharedRow = screen.getByRole('button', { name: new RegExp(`^${title}、`) });
+  await expect(sharedRow).toBeVisible();
+  await sharedRow.longPress({ duration: 800 });
+  await tapControl(screen.getByRole('button', { name: 'フォルダから外す', exact: true }));
+  await expect(screen.getByText(title, { exact: true })).toHaveCount(0);
+
+  await tapControl(screen.getByTestId('BackButton').first());
+  await openFolder(screen, first);
+  await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
+  const stored = readMeetings(database) ?? [];
+  expect(stored).toHaveLength(1);
+  expect(String(stored[0].spaceID).toLowerCase()).toBe(String(folderA.id).toLowerCase());
+
+  // Deleting the folder keeps the meeting, which becomes unfiled.
+  await tapControl(screen.getByTestId('BackButton').first());
+  await openFolderMenu(screen, first);
+  await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
+  await tapControl(screen.getByRole('button', { name: /^未分類、/ }).first());
+  await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
+});
