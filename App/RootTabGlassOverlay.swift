@@ -152,8 +152,8 @@ struct RootTabGlassOverlay: View {
 
   private func lensTint(for phase: RootTabInteraction.Phase) -> Double {
     switch phase {
-    case .dragging, .menuTracking, .menuPresented: 0.12
-    default: 0.55
+    case .dragging, .menuTracking, .menuPresented: 0.18
+    default: 0.70
     }
   }
 

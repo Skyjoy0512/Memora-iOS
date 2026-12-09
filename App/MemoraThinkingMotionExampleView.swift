@@ -1,9 +1,9 @@
 #if DEBUG
 import SwiftUI
 
-/// Compares the four candidate motion identities without touching the real
-/// conversation. Each row can be stopped on its own; the production thinking
-/// display stays static until one candidate is approved.
+/// Compares the motion identities without touching the real conversation.
+/// A–C render the previous v1 mark for history; D uses the adopted symbol.
+/// Production stays on the static adopted mark.
 struct MemoraThinkingMotionExampleView: View {
   @State private var playing = Set(MemoraThinkingIndicator.Motion.animatedCases)
 
@@ -14,7 +14,7 @@ struct MemoraThinkingMotionExampleView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-        Text("架空の表示比較です。記録の保存・外部通信は行いません。採用前のため、実際のAsk AIは現行の静止表示のままです。")
+        Text("架空の表示比較です。記録の保存・外部通信は行いません。Playful Assemblyは採用済みで、A–Cは旧v1形状の参考、Dは新シンボルの比較候補です。実際のAsk AIは静止表示のままです。")
           .font(.footnote)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)

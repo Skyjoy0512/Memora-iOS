@@ -4,7 +4,7 @@ struct JournalSummaryView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var typeSize
-  @ScaledMetric(relativeTo: .body) private var readingLineSpacing = MemoraTypography.readingLineSpacing
+  @ScaledMetric(relativeTo: .body) private var readingLineSpacing = MemoraTypography.editorialLineSpacing
   var date: Date
   @Binding var backdrops: JournalBackdropSelection
   var events: [JournalCalendarEvent] = []
@@ -39,11 +39,11 @@ struct JournalSummaryView: View {
               .frame(height: 112)
               .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card))
             Text(recap.heading)
-              .font(MemoraTypography.screenTitle)
+              .font(MemoraTypography.editorialTitle)
               .accessibilityAddTraits(.isHeader)
               .fixedSize(horizontal: false, vertical: true)
             Text(recap.narrative)
-              .font(.body)
+              .font(MemoraTypography.editorialBody)
               .lineSpacing(readingLineSpacing)
               .fixedSize(horizontal: false, vertical: true)
             if !recap.context.metrics.isEmpty {
@@ -169,7 +169,7 @@ struct JournalSummaryView: View {
         Text("決まったこと").font(MemoraTypography.sectionHeading).accessibilityAddTraits(.isHeader)
         ForEach(Array(decisions.enumerated()), id: \.offset) { _, decision in
           VStack(alignment: .leading, spacing: 6) {
-            Text(decision).font(MemoraTypography.readingBody).lineSpacing(readingLineSpacing).fixedSize(horizontal: false, vertical: true)
+            Text(decision).font(MemoraTypography.editorialBody).lineSpacing(readingLineSpacing).fixedSize(horizontal: false, vertical: true)
             ForEach(sources[decision] ?? []) { source in
               Button("記録を確認：\(source.title)", icon: .textBubble) {
                 InteractionFeedback.shared.send(.tap)
@@ -193,7 +193,7 @@ struct JournalSummaryView: View {
       VStack(alignment: .leading, spacing: 12) {
         Text(title).font(MemoraTypography.sectionHeading).accessibilityAddTraits(.isHeader)
         ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-          Text(value).font(MemoraTypography.readingBody).lineSpacing(readingLineSpacing).fixedSize(horizontal: false, vertical: true)
+          Text(value).font(MemoraTypography.editorialBody).lineSpacing(readingLineSpacing).fixedSize(horizontal: false, vertical: true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

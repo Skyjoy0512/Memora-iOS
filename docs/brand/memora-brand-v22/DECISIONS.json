@@ -1,0 +1,272 @@
+[
+  {
+    "id": "B01",
+    "group": "Identity",
+    "title": "現行ワードマーク",
+    "status": "baseline",
+    "source": "v1.6",
+    "rule": "原本SVGを保持。文字形を変更しない。",
+    "review": "Git blob a15a9767と一致。"
+  },
+  {
+    "id": "B02",
+    "group": "Identity",
+    "title": "Playful Assembly",
+    "status": "direction",
+    "source": "v0.9 / v1.5",
+    "rule": "4色4パスの原形を基準にする。",
+    "review": "ユーザー選択済みの方向性。用途別のサイズ・余白は未確定。"
+  },
+  {
+    "id": "B03",
+    "group": "Identity",
+    "title": "シンボルの光学サイズ",
+    "status": "candidate",
+    "source": "v1.9 / v2.1",
+    "rule": "24–28ptを回答横の比較範囲、26を見本。16–20ptは実機比較。",
+    "review": "18レンダリングで4色画素残存。黄赤の接触あり。輪郭を変更しない。"
+  },
+  {
+    "id": "B04",
+    "group": "Identity",
+    "title": "アプリアイコン",
+    "status": "candidate",
+    "source": "v1.9",
+    "rule": "実輪郭60/66/72%のライト・ダークを比較。66%を推奨比較点。",
+    "review": "旧実測63.87%。iOSマスク未検証。採用未承認。"
+  },
+  {
+    "id": "F01",
+    "group": "Foundation",
+    "title": "アプリ背景色",
+    "status": "baseline",
+    "source": "v1.0 / v1.7",
+    "rule": "現行 #F8F8F8（ライト）を参照基準として保持。",
+    "review": "暖色候補をアプリ全体へ自動適用しない。"
+  },
+  {
+    "id": "F02",
+    "group": "Foundation",
+    "title": "Paper / warm palette",
+    "status": "candidate",
+    "source": "v1.6 / v1.1",
+    "rule": "LPはPaper候補。アプリは比較のみ。",
+    "review": "LP背景とアプリの背景を別トークンにする。"
+  },
+  {
+    "id": "F03",
+    "group": "Foundation",
+    "title": "書体",
+    "status": "candidate",
+    "source": "v2.0 / v2.1",
+    "rule": "操作・AI・議事録はsystem sans、編集的な本文だけserif候補。",
+    "review": "Inter・Noto CJK JPのブラウザ描画は検証済み。NewsreaderとiOS実フォント未検証。"
+  },
+  {
+    "id": "F04",
+    "group": "Foundation",
+    "title": "余白と入力欄",
+    "status": "baseline",
+    "source": "v1.7 / v2.1",
+    "rule": "680pt読み幅・共通footer・44pt操作目標を保護。横20/狭幅16は比較候補。",
+    "review": "CSS値をそのままptに適用しない。"
+  },
+  {
+    "id": "F05",
+    "group": "Foundation",
+    "title": "ブランド色と状態色",
+    "status": "baseline",
+    "source": "v1.9 / v2.1",
+    "rule": "ブランド色と状態色を分離。装飾罫線と必須操作境界を分ける。",
+    "review": "暖色の操作境界候補 #8A867D / #88857B。黄色を小文字や唯一の状態表現にしない。"
+  },
+  {
+    "id": "M01",
+    "group": "Motion",
+    "title": "ブランドの4シーン",
+    "status": "candidate",
+    "source": "v1.5",
+    "rule": "Assembly 780 / Retrieval 940 / Synthesis 1680 / Reframe 1880ms。",
+    "review": "旧v0.7–0.9の長尺モーションを最新候補扱いしない。"
+  },
+  {
+    "id": "M02",
+    "group": "Motion",
+    "title": "AskAI待機",
+    "status": "candidate",
+    "source": "v1.5",
+    "rule": "静止を優先候補、処理文は事実を表示。",
+    "review": "旧shimmerや連続変形は比較対象。本文到着を遅延しない。"
+  },
+  {
+    "id": "M03",
+    "group": "Motion",
+    "title": "機能操作の時間",
+    "status": "candidate",
+    "source": "v2.0 / v2.1",
+    "rule": "保存確定後の行追加220ms候補。重複・本文到着・中断は即時。",
+    "review": "長文入力欄の伸縮180–280msは候補、試作は即時。速度連続性・ネイティブ未検証。"
+  },
+  {
+    "id": "M04",
+    "group": "Motion",
+    "title": "Reduce Motion",
+    "status": "baseline",
+    "source": "v1.5",
+    "rule": "処理や操作を止めず、視覚演出だけ抑える。",
+    "review": "非表示・中断時の停止を検証。"
+  },
+  {
+    "id": "A01",
+    "group": "Artwork",
+    "title": "固定8構図",
+    "status": "candidate",
+    "source": "v1.1 / v1.3",
+    "rule": "用途・サイズで選ぶ。Compact coverを初期比較案。",
+    "review": "正式ロゴの代替ではない。"
+  },
+  {
+    "id": "A02",
+    "group": "Artwork",
+    "title": "シード生成",
+    "status": "experimental",
+    "source": "v0.9",
+    "rule": "安定ID由来の構図を探索。",
+    "review": "ランダム量産より構図品質。機密本文を使わない。"
+  },
+  {
+    "id": "C01",
+    "group": "Content",
+    "title": "AI回答・生成UI",
+    "status": "baseline",
+    "source": "v1.2",
+    "rule": "既存Markdown / NativeAI / JSONRenderと操作制約を維持。",
+    "review": "新schemaやエンジンを前提にしない。"
+  },
+  {
+    "id": "C02",
+    "group": "Content",
+    "title": "組版・ポスター",
+    "status": "candidate",
+    "source": "v2.0 / v2.1",
+    "rule": "機能本文17/1.75、編集本文17/1.85の比較基準。引用は既存inlineと段落末尾案を比較。",
+    "review": "主張と出典の対応を保持。CSS px参考値。"
+  },
+  {
+    "id": "C03",
+    "group": "Content",
+    "title": "PPTXの業務テーマ",
+    "status": "baseline",
+    "source": "v1.2",
+    "rule": "既存白・黒・青・橙と企業テンプレートを保護。",
+    "review": "Memora Editorialは追加候補。"
+  },
+  {
+    "id": "C04",
+    "group": "Content",
+    "title": "人物グラフ",
+    "status": "experimental",
+    "source": "v1.2",
+    "rule": "出典付きの記録関係のみを検討。",
+    "review": "推測した親密度・性格を表示しない。"
+  },
+  {
+    "id": "W01",
+    "group": "Workspace",
+    "title": "参照資料の取り込み",
+    "status": "direction",
+    "source": "v1.3",
+    "rule": "保存後に一覧へ留まり、明示操作で開く。",
+    "review": "保存・抽出・要約・参照可否は独立。"
+  },
+  {
+    "id": "W02",
+    "group": "Workspace",
+    "title": "個人とチーム、5分類",
+    "status": "baseline",
+    "source": "v1.3",
+    "rule": "現行の分離・権限・記録/資料/参考資料/チャット/画像を保護。",
+    "review": "参照範囲をUIだけで認可しない。"
+  },
+  {
+    "id": "W03",
+    "group": "Workspace",
+    "title": "カバー表示",
+    "status": "candidate",
+    "source": "v1.3 / v2.1",
+    "rule": "Compact cover優先比較。既存カード・リスト選択を保護。",
+    "review": "強制しない。長いタイトルと文字拡大で評価。"
+  },
+  {
+    "id": "E01",
+    "group": "Experience",
+    "title": "設定・プラン",
+    "status": "baseline",
+    "source": "v1.4",
+    "rule": "購入・復元未接続、ローカル選択は購入ではない。",
+    "review": "価格は案、Proクラウド文字起こしを訴求しない。"
+  },
+  {
+    "id": "E02",
+    "group": "Experience",
+    "title": "ウィジェット",
+    "status": "candidate",
+    "source": "v1.4",
+    "rule": "既存4種＋Controlを基準にする。",
+    "review": "共有初期OFF。Face ID・チーム・復元中はスナップショット非表示。"
+  },
+  {
+    "id": "E03",
+    "group": "Experience",
+    "title": "ブランドLP",
+    "status": "candidate",
+    "source": "v1.6",
+    "rule": "抽象グラフィック・実ワードマーク・提供予定明記。",
+    "review": "公開前に実機・価格・プライバシー・フォントを確認。"
+  },
+  {
+    "id": "S01",
+    "group": "Adaptive",
+    "title": "ペイン構成",
+    "status": "candidate",
+    "source": "v1.7",
+    "rule": "760 / 1180幅を比較候補とする。",
+    "review": "Mac・iPad対応を実装済みと扱わない。"
+  },
+  {
+    "id": "S02",
+    "group": "Adaptive",
+    "title": "状態の連続性",
+    "status": "baseline",
+    "source": "v1.7",
+    "rule": "ID・範囲・下書き・引用元を保持。",
+    "review": "実機のIME・ウィンドウ・キーボードは未検証。"
+  },
+  {
+    "id": "R01",
+    "group": "Recording",
+    "title": "新しい録音UI",
+    "status": "hold",
+    "source": "v1.0 HOLD",
+    "rule": "v0.9波形・彫刻・タイル案は採用保留。",
+    "review": "現行の半シート、拡張、復旧、マーカー、メモ、文字起こしを維持。"
+  },
+  {
+    "id": "R02",
+    "group": "Recording",
+    "title": "Live Activity・音声データ",
+    "status": "hold",
+    "source": "v1.0 HOLD",
+    "rule": "現行を維持。新しいFFTや波形取得を追加しない。",
+    "review": "タイトル非表示は別判断。平滑化音量値を波形と誤認しない。"
+  },
+  {
+    "id": "G01",
+    "group": "Governance",
+    "title": "移行・公開",
+    "status": "hold",
+    "source": "v2.2",
+    "rule": "明示承認まで本番移行・公開をしない。",
+    "review": "旧BITRIG_IMPLEMENTATIONは履歴限定。録音・Live Activity保留を維持。"
+  }
+]

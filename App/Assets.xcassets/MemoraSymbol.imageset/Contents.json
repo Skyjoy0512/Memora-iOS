@@ -1,17 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "memora-symbol-light.svg",
-      "idiom" : "universal"
-    },
-    {
-      "appearances" : [
-        {
-          "appearance" : "luminosity",
-          "value" : "dark"
-        }
-      ],
-      "filename" : "memora-symbol-dark.svg",
+      "filename" : "memora-symbol.svg",
       "idiom" : "universal"
     }
   ],

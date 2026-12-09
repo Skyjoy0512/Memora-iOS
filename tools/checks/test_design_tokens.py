@@ -33,6 +33,10 @@ class DesignTokenChecks(unittest.TestCase):
         for role in ("display", "screenTitle", "sectionHeading", "body", "readingBody", "secondary", "caption", "metadata"):
             self.assertRegex(typography, rf"static let {role}: Font = \.")
         self.assertNotIn("system(size:", typography)
+        self.assertIn("editorialTitle: Font = .system(.title2, design: .serif)", typography)
+        self.assertIn("editorialBody: Font = .system(.body, design: .serif)", typography)
+        self.assertIn("MemoraTypography.editorialBody", (APP / "JournalSummaryView.swift").read_text())
+        self.assertIn("MemoraTypography.editorialTitle", (APP / "HomeView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "MarkdownBlockView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "InlineMarkdownEditor.swift").read_text())
 
@@ -67,6 +71,43 @@ class DesignTokenChecks(unittest.TestCase):
         sidebar = (APP / "FileSidebarView.swift").read_text()
         for title in ("マーケットプレイス", "タスク", "資料", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
+        cover = (APP / "MemoraProjectCover.swift").read_text()
+        self.assertIn("2_166_136_261", cover)
+        self.assertIn("16_777_619", cover)
+        self.assertIn("MemoraArtwork%02d", cover)
+        self.assertNotIn(".hashValue", cover)
+        self.assertIn("MemoraProjectCover(projectID: space.id",
+                      (APP / "ProjectListRow.swift").read_text())
+        self.assertIn("MemoraProjectCover(projectID: space.id",
+                      (APP / "ProjectCard.swift").read_text())
+
+        source_list = (APP / "AIInterfaceSourceList.swift").read_text()
+        for contract in ("accessibilityReduceMotion", "highlightedID",
+                         "Task.sleep(for: .milliseconds(180))"):
+            self.assertIn(contract, source_list)
+
+        widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
+        self.assertIn("MemoraWidgetSymbol", widget_brand)
+        self.assertIn("0xFC", widget_brand)
+        for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
+                     "MemoraProjectWidget.swift"):
+            widget = (ROOT / "Widget Extension" / name).read_text()
+            self.assertIn("MemoraWidgetMark", widget)
+            self.assertIn("MemoraWidgetBrand.background", widget)
+        for name in ("MemoraCaptureWidget.swift", "MemoraRecordingLiveActivity.swift"):
+            held = (ROOT / "Widget Extension" / name).read_text()
+            self.assertNotIn("MemoraWidgetMark", held)
+        self.assertEqual(
+            (ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg").read_bytes(),
+            (APP / "Assets.xcassets/MemoraSymbol.imageset/memora-symbol.svg").read_bytes())
+
+        frost = (APP / "RootTabFrost.swift").read_text()
+        for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
+                         "tintGradient", "registerForTraitChanges"):
+            self.assertIn(contract, frost)
+        self.assertIn("RootTabFrost()", root)
+        self.assertIn(".frame(height: 140)", root)
+
         capture = (APP / "CaptureFloatingButtons.swift").read_text()
         for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", "menus.transition(.identity)", ".memoraGlass(in: Circle()"):
             self.assertIn(contract, capture)

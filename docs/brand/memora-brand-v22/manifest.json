@@ -1,0 +1,457 @@
+{
+  "version": "2.2",
+  "archives": [
+    {
+      "version": 7,
+      "name": "Memora_Design_System_v07.zip",
+      "files": 31,
+      "sha256": "517737314c4669fe95c8ff6917395e6a52facb8bed94279ed72596b0e6363768"
+    },
+    {
+      "version": 8,
+      "name": "Memora_Design_System_v08.zip",
+      "files": 35,
+      "sha256": "12a9f02c7e4b4d819e03968e2226e32c90038846a4d0415c0b3e52c93e652a43"
+    },
+    {
+      "version": 9,
+      "name": "Memora_Design_System_v09.zip",
+      "files": 41,
+      "sha256": "f011088b361080a9a8162d838de70696697a78e52edd5e9a35b8ea9493f98712"
+    },
+    {
+      "version": 10,
+      "name": "Memora_Design_Migration_v10.zip",
+      "files": 50,
+      "sha256": "0564397d29f326568b01cf3bd4ae57a68a3dda911ab2db2eb679166a8fef00d7"
+    },
+    {
+      "version": 11,
+      "name": "Memora_Design_Studio_v11.zip",
+      "files": 16,
+      "sha256": "85e7e16be50fc52783ea3596e66d3b4775a95f7c06932ea2b929bddd6c872328"
+    },
+    {
+      "version": 12,
+      "name": "Memora_Content_Studio_v12.zip",
+      "files": 6,
+      "sha256": "c7e257fb5a8f7f08e0e754e1daf1ddcccabd87b9487f179d942ad39dad6d4795"
+    },
+    {
+      "version": 13,
+      "name": "Memora_Workspace_Studio_v13.zip",
+      "files": 9,
+      "sha256": "53b669903a64c57408b7dd7a062a6ec3cbee96758c4842425bbba229b35f8afa"
+    },
+    {
+      "version": 14,
+      "name": "Memora_Experience_Studio_v14.zip",
+      "files": 9,
+      "sha256": "87058d6badfb60913f628b4b6465fe65167a83c0671dd4dfdc7be05020da3b75"
+    },
+    {
+      "version": 15,
+      "name": "Memora_Motion_Studio_v15.zip",
+      "files": 12,
+      "sha256": "efa65b222ddfdae172c45a4d62f6581126218de769d16fe230ccb971703e0450"
+    },
+    {
+      "version": 16,
+      "name": "Memora_Brand_Website_v16.zip",
+      "files": 17,
+      "sha256": "0e69f59e6996e3dee43806cccc40f67f3743314f44c20472386ca1123995db7b"
+    },
+    {
+      "version": 17,
+      "name": "Memora_Adaptive_Studio_v17.zip",
+      "files": 9,
+      "sha256": "7664eb8d13a99e6768f5534c5cdb4dffcd80850937a5087dd4ab4d15b88ef08c"
+    },
+    {
+      "version": 18,
+      "name": "Memora_Master_Studio_v18.zip",
+      "files": 71,
+      "sha256": "eed126f66ae021a39b4fb30939e1c9dbed5c28c601187d536b91c6d09e96cc16"
+    },
+    {
+      "version": 19,
+      "name": "Memora_Quality_Audit_v19.zip",
+      "files": 22,
+      "sha256": "e0b759787b792becdf94b560423799242bfc4e83e9b1a24cf1652de57a7d77b3"
+    },
+    {
+      "version": 20,
+      "name": "Memora_Craft_Studio_v20.zip",
+      "files": 10,
+      "sha256": "744da85b5c7fafd0e56bf0f3dd10c5eb1e68b53a09f219bad2b1729b0d4934b6"
+    },
+    {
+      "version": 21,
+      "name": "Memora_Consistency_Studio_v21.zip",
+      "files": 10,
+      "sha256": "f93aa64e09253bf32b20bd773f31725305dc578303936b3644fe2792a0cd29f1"
+    }
+  ],
+  "assets": [
+    {
+      "name": "既存ワードマーク",
+      "file": "wordmark.svg",
+      "version": 16,
+      "status": "baseline",
+      "mime": "image/svg+xml",
+      "sha256": "60fffae5848400272b6bd0c8b0dd1403782fff41c6ab2d967829ca938200422c"
+    },
+    {
+      "name": "Playful Assembly",
+      "file": "symbol/color.svg",
+      "version": 9,
+      "status": "direction",
+      "mime": "image/svg+xml",
+      "sha256": "66dee1424f08d02acfae3e4f27bce17aacd03b65f233387627168188099440b0"
+    },
+    {
+      "name": "単色 / Ink",
+      "file": "symbol/ink.svg",
+      "version": 9,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "d3ca5563874f1003693407d6527d819349c237e2d43a49a915f2347462795dc5"
+    },
+    {
+      "name": "単色 / Ivory",
+      "file": "symbol/ivory.svg",
+      "version": 9,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "061139c351c694b4ea3090cf5f9026537421624ec12f98aef3abecd658ef73b5"
+    },
+    {
+      "name": "App Icon / light（旧版）",
+      "file": "app-icon/light.png",
+      "version": 9,
+      "status": "historical",
+      "mime": "image/png",
+      "sha256": "cb1e3bed819fdc919cce1fcd7a69f86b52e16685eeec23ec5df457a8c2f388d8"
+    },
+    {
+      "name": "App Icon / dark（旧版）",
+      "file": "app-icon/dark.png",
+      "version": 9,
+      "status": "historical",
+      "mime": "image/png",
+      "sha256": "e8896754e68c06c6fd13a1116a36044f1349106489047fa351083e7d22ff4a69"
+    },
+    {
+      "name": "App Icon / monochrome-light（旧版）",
+      "file": "app-icon/monochrome-light.png",
+      "version": 9,
+      "status": "historical",
+      "mime": "image/png",
+      "sha256": "499920d2f517247d4376c3f1d5c28eaa53d945039960fe92b3f8b8ed8fcff186"
+    },
+    {
+      "name": "App Icon / monochrome-dark（旧版）",
+      "file": "app-icon/monochrome-dark.png",
+      "version": 9,
+      "status": "historical",
+      "mime": "image/png",
+      "sha256": "5070b98e5e2140d266a4b785e98661244133b2910aa08011a3ff821f5ad99d43"
+    },
+    {
+      "name": "01-still-life",
+      "file": "artwork/01-still-life.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "3e39878c1b719352bfb9547632900341196b318bfcd4fed542cec0f72f2f30de"
+    },
+    {
+      "name": "02-archive",
+      "file": "artwork/02-archive.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "ca89d1fe25590415d3e74e5da27a53c39712e3023e7933a5346e89a3dffd94fd"
+    },
+    {
+      "name": "03-fragment",
+      "file": "artwork/03-fragment.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "ba7251cb38961cfe5110ebccedddba07c2fdd21d77cd2bfba2d75c0a90d4d5dd"
+    },
+    {
+      "name": "04-dialogue",
+      "file": "artwork/04-dialogue.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "4ab0f5acb9a06df7420a8b7aa2072ab55290732b741a093f790fcdeeb7f8e3a8"
+    },
+    {
+      "name": "05-strata",
+      "file": "artwork/05-strata.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "695c849ac878b13a4b5226becb7250aa1cc6d22194d15be020a47448b5ffcb3f"
+    },
+    {
+      "name": "06-orbit",
+      "file": "artwork/06-orbit.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "d41309d1013096da5dd53d7098ef17671e0398d8cf749d43a5a0136e798ebc2d"
+    },
+    {
+      "name": "07-monograph",
+      "file": "artwork/07-monograph.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "cfccdb49f9adcb3d85fd332f7d1c80164f5f628a76a244cb3dc4c74d1c49fad7"
+    },
+    {
+      "name": "08-balance",
+      "file": "artwork/08-balance.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "4281462f842e757b9dd2701b745fcd0cfa32ccc377a66b18ad019d35a8ca1cff"
+    },
+    {
+      "name": "Collect",
+      "file": "campaign/collect.svg",
+      "version": 16,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "255bb60f0d5a60488e3bd19d0ad23f586f8f374b5a12e14289a9df66363035c4"
+    },
+    {
+      "name": "Connect",
+      "file": "campaign/connect.svg",
+      "version": 16,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "f27ac5c28261d7d38e6905a14efdcdbfcf398bed7ec14ae33baddb852c50f066"
+    },
+    {
+      "name": "Become",
+      "file": "campaign/become.svg",
+      "version": 16,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "90906095ecc71482ec4e48568d3068229a9b7cedd0a7b030350b426cdb899a82"
+    },
+    {
+      "name": "brand-poster",
+      "file": "external/brand-poster.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "8dd98f3f989aeef6eadd5fff12aa0093ab70411069e44b1760e89c90049d384d"
+    },
+    {
+      "name": "social-editorial",
+      "file": "external/social-editorial.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "dd49e7ef0670994404357f9974856876601f81699b93a3e4245445858aacefe5"
+    },
+    {
+      "name": "hero-assembly",
+      "file": "external/hero-assembly.svg",
+      "version": 11,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "a06f6316f3b0efbe460aceb786ea9e7532ab5e1deffef27a24615551cc3464b9"
+    },
+    {
+      "name": "dark-60% / PNG",
+      "file": "icon-candidates/dark-60.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "d00c19e5a844cf81709d64c2854210a78197d69c3451c0fc64bc5f7d2174b122"
+    },
+    {
+      "name": "dark-60% / SVG",
+      "file": "icon-candidates/dark-60.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "9dbd00311580a87ae8bfe8ba7e9aaa4fa65b3977656a4ec52e7051da31ad8e3f"
+    },
+    {
+      "name": "dark-66% / PNG · 推奨比較",
+      "file": "icon-candidates/dark-66.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "9a0be5024f4793fc061f61c44c833ebdbd3c6adc21a024a1471ab4194555723f"
+    },
+    {
+      "name": "dark-66% / SVG · 推奨比較",
+      "file": "icon-candidates/dark-66.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "49b1a340cc276de312ba2389b2692e6244ca89cc64f19e5ff4d34d5a007642ce"
+    },
+    {
+      "name": "dark-72% / PNG",
+      "file": "icon-candidates/dark-72.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "3845427de7b8ea488423cb07f99be8e56a81eb47c3ee7ea0aaaf9470dfc493b5"
+    },
+    {
+      "name": "dark-72% / SVG",
+      "file": "icon-candidates/dark-72.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "ac8daf1914a4600405d6fc1267c60f5e2dcfbd427fb921129be43deca1b2004e"
+    },
+    {
+      "name": "light-60% / PNG",
+      "file": "icon-candidates/light-60.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "f957613e638899615c33f5d36fc9293f7e48cc5b4b95e6f18b39d17c78a8de54"
+    },
+    {
+      "name": "light-60% / SVG",
+      "file": "icon-candidates/light-60.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "8d5cff2153b9693a447a1e449eefd18afe523695ce45f32156ed3e3ff05c7008"
+    },
+    {
+      "name": "light-66% / PNG · 推奨比較",
+      "file": "icon-candidates/light-66.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "aa94a8490e3185accbc259716afc1f7e81bff7e4c46a8f869445ddde068410c6"
+    },
+    {
+      "name": "light-66% / SVG · 推奨比較",
+      "file": "icon-candidates/light-66.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "1ab54ae02a4d78ef23a636c971da8fa859dc8c53db53f2f92c626b7cd8b9e036"
+    },
+    {
+      "name": "light-72% / PNG",
+      "file": "icon-candidates/light-72.png",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/png",
+      "sha256": "a35743450d94987236afe797215c28d2ae1b5647cccf28483d7f7775fa4742bf"
+    },
+    {
+      "name": "light-72% / SVG",
+      "file": "icon-candidates/light-72.svg",
+      "version": 19,
+      "status": "candidate",
+      "mime": "image/svg+xml",
+      "sha256": "0308f2a1212e2a7f803b19abcaab591b9b26d4e4aab457b5f4144ea01fb001c5"
+    }
+  ],
+  "studios": [
+    {
+      "version": 7,
+      "title": "Identity & Foundation",
+      "description": "基礎素材・初期モーション",
+      "status": "historical"
+    },
+    {
+      "version": 8,
+      "title": "Editorial Lab",
+      "description": "組版・記憶の可視化",
+      "status": "historical"
+    },
+    {
+      "version": 9,
+      "title": "Sound & Form Lab",
+      "description": "録音は保留・アート生成実験",
+      "status": "hold"
+    },
+    {
+      "version": 11,
+      "title": "Design Studio",
+      "description": "基本UI・アート・配色比較",
+      "status": "candidate"
+    },
+    {
+      "version": 12,
+      "title": "Content Studio",
+      "description": "AI・議事録・成果物",
+      "status": "candidate"
+    },
+    {
+      "version": 13,
+      "title": "Workspace Studio",
+      "description": "資料・プロジェクト・チャット",
+      "status": "candidate"
+    },
+    {
+      "version": 14,
+      "title": "Experience Studio",
+      "description": "設定・料金・ウィジェット",
+      "status": "candidate"
+    },
+    {
+      "version": 15,
+      "title": "Motion Atlas",
+      "description": "最新の4シーン・補間",
+      "status": "candidate"
+    },
+    {
+      "version": 16,
+      "title": "Brand Website",
+      "description": "抽象アート・LP",
+      "status": "candidate"
+    },
+    {
+      "version": 17,
+      "title": "Adaptive Studio",
+      "description": "1–3ペイン・幅の比較",
+      "status": "candidate"
+    },
+    {
+      "version": 19,
+      "title": "Quality Audit",
+      "description": "輪郭・小サイズ・アイコン・コントラスト",
+      "status": "candidate"
+    },
+    {
+      "version": 20,
+      "title": "Craft Studio",
+      "description": "和英混植・入力欄・中断可能なモーション",
+      "status": "candidate"
+    },
+    {
+      "version": 21,
+      "title": "Consistency Studio",
+      "description": "主要8画面・配色・文字拡大比較",
+      "status": "candidate"
+    }
+  ],
+  "decisions": {
+    "baseline": 10,
+    "direction": 2,
+    "candidate": 13,
+    "experimental": 2,
+    "hold": 3
+  },
+  "gates": 8
+}
