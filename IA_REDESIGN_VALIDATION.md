@@ -127,16 +127,24 @@ Tests  1 passed (1)
 Tests  1 passed (1)
 ```
 
-合計: 16 件成功（root-tab 10、ia-folders 2、design-accessibility 3、
-project-chat-citation 1）。
+複数選択の一括移動と再起動後の維持（フォルダ詳細へ移行して実行）:
 
-### 新 IA と前提が合わず失敗した既存テスト
+```
+✓ |ios| tests/project-move-persistence.e2e.ts (1 test) 85.91s
+Tests  1 passed (1)
+```
 
-`tests/project-move-persistence.e2e.ts` は、シードした議事録が
-**ライブラリのルート一覧に並ぶ**ことを前提にしている。新 IA では議事録は Home
-と各フォルダにあり、ルートはフォルダ一覧なので、このテストは失敗する。
-アプリ側の不具合ではなく、テストの移行待ち。同様の前提を持つ
-`library-selection-layout` なども未移行。
+合計: 17 件成功（root-tab 10、ia-folders 2、design-accessibility 3、
+project-chat-citation 1、project-move-persistence 1）。
+
+### 新 IA と前提が合わず未移行の既存テスト
+
+`tests/library-selection-layout.e2e.ts` は、シードした議事録が
+**ライブラリのルート一覧にプレビュー付きで並ぶ**ことを前提にしている。
+新 IA では議事録は Home と各フォルダにあり、ルートはフォルダ一覧なので、
+このテストは移行が必要。アプリ側の不具合ではない。
+同様に、旧「プロジェクト」タブ前提のテストは `tapTab` の互換だけでは
+画面遷移が合わないものがある。
 
 `ia-folders.e2e.ts` が確認したこと:
 

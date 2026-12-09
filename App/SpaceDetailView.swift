@@ -63,7 +63,7 @@ struct SpaceDetailView: View {
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
       .onAppear { model.noteProjectUsed(space.id) }
-      .navigationTitle(space.name)
+      .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar { toolbar(space) }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,

@@ -42,6 +42,7 @@ test('bulk project move keeps the same records and survives a cold reopen', { ti
 
   await restartToLibrary(app, screen);
   await selectLibrarySection(screen, 'ファイル');
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + sourceProject.name + '、') }).first());
   const firstRow = screen.getByRole('button', { name: new RegExp('^' + firstTitle + '、') });
   const secondRow = screen.getByRole('button', { name: new RegExp('^' + secondTitle + '、') });
   await expect(firstRow).toBeVisible();
@@ -54,9 +55,9 @@ test('bulk project move keeps the same records and survives a cold reopen', { ti
   await expect(screen.getByText('2件を選択', { exact: true }).first()).toBeVisible();
 
   await tapControl(screen.getByRole('button', { name: '移動', exact: true }));
-  await expect(screen.getByText('2件の所属先を変更します。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('移動先のフォルダ', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: destinationProject.name, exact: true }));
-  await expect(screen.getByText('2件の所属先を変更します。', { exact: true })).not.toBeVisible();
+  await expect(screen.getByText('移動先のフォルダ', { exact: true })).not.toBeVisible();
 
   const movedMembership = [
     { id: first.id, spaceID: destinationProject.id },
@@ -67,6 +68,8 @@ test('bulk project move keeps the same records and survives a cold reopen', { ti
 
   const expectDestination = async () => {
     await selectLibrarySection(screen, 'プロジェクト');
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible()) await tapControl(back);
     const destinationRow = screen.getByRole('button', { name: new RegExp('^' + destinationProject.name + '、') }).first();
     await tapControl(destinationRow);
     await expect(screen.getByRole('button', { name: new RegExp('^' + firstTitle + '、') })).toBeVisible();
