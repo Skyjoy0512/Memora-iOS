@@ -4,27 +4,26 @@ import { launchMemora, openSettingsGallery, requireRootMenu, scrollToControl, ta
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-test('screen polish: Library is the default and leads Journal in the tab bar', async ({ app, device, screen }) => {
+test('screen polish: Library is the default and leads Projects in the tab bar', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   const library = screen.getByTestId('root.tab.files');
-  const journal = screen.getByTestId('root.tab.home');
-  await expect(library).toBeVisible();
-  await expect(journal).toBeVisible();
+  const projects = screen.getByTestId('root.tab.projects');
+  await expect(library).toBeSelected();
+  await expect(projects).toBeVisible();
   const libraryBox = await library.boundingBox();
-  const journalBox = await journal.boundingBox();
-  if (!libraryBox || !journalBox) throw new Error('root destinations have no frame');
-  expect(libraryBox.x).toBeLessThan(journalBox.x);
+  const projectsBox = await projects.boundingBox();
+  if (!libraryBox || !projectsBox) throw new Error('root destinations have no frame');
+  expect(libraryBox.x).toBeLessThan(projectsBox.x);
   await app.screenshot('library-first-tab-bar');
-  await tapControl(screen, journal);
-  await expect(journal).toBeSelected();
+  await tapControl(screen, projects);
+  await expect(projects).toBeSelected();
   await app.restart();
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
 });
 
 test('screen polish: Settings opens after the drawer closes on every main destination', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const destination of ['ジャーナル', 'Ask AI', 'ライブラリ', 'マーケットプレイス']) {
+  for (const destination of ['プロジェクト', 'Ask AI', 'ライブラリ', 'マーケットプレイス']) {
     await tapTab(screen, destination);
     await tapControl(screen, screen.getByLabel('メニュー').first());
     await tapControl(screen, screen.getByRole('button', { name: '設定', exact: true }).last());

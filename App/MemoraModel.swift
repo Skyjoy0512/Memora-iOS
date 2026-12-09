@@ -16,11 +16,10 @@ final class MemoraModel {
   @ObservationIgnored var aiWorkspaceGeneration = UUID() {
     didSet { invalidatePendingResidents(); SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected) }
   }
-  var homePath: [LibraryRoute] = []
+  /// The two collections keep their own stacks, so a workspace left open on
+  /// one screen never catches a capture or a push meant for the other.
+  var projectsPath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
-  var librarySection = LibrarySection.restored(from: UserDefaults.standard.string(forKey: "memora.library.section")) {
-    didSet { UserDefaults.standard.set(librarySection.rawValue, forKey: "memora.library.section") }
-  }
   var recentProjectIDs: [UUID] = (UserDefaults.standard.stringArray(forKey: "memora.projects.recentIDs") ?? []).compactMap(UUID.init(uuidString:))
   var isFileCreationPresented = false
   /// Teams the person belongs to, as the cloud reports them.
@@ -58,9 +57,6 @@ final class MemoraModel {
   var isAddTaskPresented = false
   /// A task to open for editing after its reminder was tapped.
   var pendingTaskEditID: UUID?
-  /// Shared by every create menu; Journal can supply the day being viewed.
-  var isLifeLogCreationPresented = false
-  var lifeLogCreationDate: Date?
   /// Shown when a `memora://` link points at a record this device does not
   /// have. It says what the link is and how to get the record back.
   var missingRecordNotice: MissingRecordNotice?

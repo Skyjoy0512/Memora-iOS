@@ -1,13 +1,12 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, openTasks, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 test('workflow polish: task planning, active filters and completion remain clear', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'ジャーナル');
-  await tapControl(screen, screen.getByLabel('すべてのタスクを見る'));
+  await openTasks(screen);
   await tapControl(screen, screen.getByRole('button', { name: 'タスクを追加', exact: true }).last());
   await screen.getByPlaceholder('すること').fill('Review proposal');
   await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
@@ -34,7 +33,7 @@ test('workflow polish: task planning, active filters and completion remain clear
   await app.screenshot('tasks-active-filters-dark');
   await tapControl(screen, screen.getByLabel('絞り込みを解除'));
   await expect(screen.getByTestId('tasks.activeFilters').first()).not.toBeVisible();
-  await tapControl(screen, screen.getByLabel('完了にする'));
+  await tapControl(screen, screen.getByRole('button', { name: /を完了にする$/ }));
   await tapControl(screen, screen.getByLabel('タスクを絞り込み'));
   await tapControl(screen, screen.getByRole('button', { name: '相手待ち', exact: true }));
   await expect(screen.getByText('条件に合うタスクはありません')).toBeVisible();
@@ -43,8 +42,7 @@ test('workflow polish: task planning, active filters and completion remain clear
   await expect(row).toBeVisible();
   await expect(screen.getByTestId(/^task.context\./)).not.toBeVisible();
   await app.restart();
-  await tapTab(screen, 'ジャーナル');
-  await tapControl(screen, screen.getByLabel('すべてのタスクを見る'));
+  await openTasks(screen);
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(row).toBeVisible();
 });

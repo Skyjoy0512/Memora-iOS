@@ -18,7 +18,8 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
-    AutoLocationLogger.shared.startIfEnabled()
+    // The Journal's automatic location logger is no longer started. Its stored
+    // entries and any log files already written are kept and still imported.
     model.summaryBackgroundScheduler.registerContinuedProcessing()
     // Must be registered before launch finishes, or the system drops the task.
     BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoraModel.residentRefreshTaskID, using: .main) { [model] task in

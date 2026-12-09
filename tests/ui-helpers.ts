@@ -74,8 +74,8 @@ async function stableBounds(control: any) {
 }
 
 export async function tapTab(screen: any, name: string) {
-  const destination = name === 'ホーム' ? 'ジャーナル' : name;
-  const ids: Record<string, string> = { 'ライブラリ': 'files', 'ジャーナル': 'home', 'Ask AI': 'askAI' };
+  const destination = name === 'ホーム' ? 'プロジェクト' : name;
+  const ids: Record<string, string> = { 'ライブラリ': 'files', 'プロジェクト': 'projects', 'Ask AI': 'askAI' };
   const id = ids[destination];
   if (id) {
     const tab = screen.getByTestId(`root.tab.${id}`);
@@ -95,16 +95,17 @@ export async function tapTab(screen: any, name: string) {
   await tapControl(screen, screen.getByRole('button', { name: auxiliary, exact: true }));
 }
 
-// At accessibility text sizes the Library's segmented control collapses into
-// a "表示と並べ替え" menu. Hiding that condition in the tests keeps the same
-// destination without changing the app.
+// The Library's old segmented control is gone: projects own the middle tab.
 export async function selectLibrarySection(screen: any, name: string) {
-  const direct = screen.getByRole('button', { name, exact: true });
-  const menu = screen.getByRole('button', { name: /ライブラリの表示/ }).first();
-  await expect.poll(async () => await direct.isVisible() || await menu.isVisible()).toBe(true);
-  if (await direct.isVisible()) { await tapControl(screen, direct); return; }
-  await tapControl(screen, menu);
-  await tapControl(screen, screen.getByRole('button', { name, exact: true }).last());
+  if (name === 'プロジェクト') { await tapTab(screen, 'プロジェクト'); return; }
+  if (name === 'ファイル' || name === 'ライブラリ') { await tapTab(screen, 'ライブラリ'); return; }
+  throw new Error(`Unknown library section: ${name}`);
+}
+
+export async function openTasks(screen: any) {
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen, screen.getByRole('button', { name: 'タスク', exact: true }).last());
+  await expect(screen.getByRole('button', { name: 'タスクを追加', exact: true }).last()).toBeVisible();
 }
 
 export async function openSidebarSearch(screen: any) {

@@ -8,6 +8,9 @@ struct ProjectSourceAddSheet: View {
   var projectID: UUID?
   /// Retains the old draft preference; both entry points use the same editor.
   var isMemo = false
+  /// Called after a successful save has closed this editor, so a surrounding
+  /// intake sheet can return to the project without a second tap.
+  var onSaved: (() -> Void)? = nil
   @State private var saveContext: LocalImportContext?
   @State private var hasLoadedDraft = false
   @State private var isDraftReady = false
@@ -20,6 +23,7 @@ struct ProjectSourceAddSheet: View {
   @State private var isImportingFiles = false
   @State private var isMovingRecords = false
   @State private var isSaving = false
+  @State private var didSave = false
   @State private var failure: String?
   @State private var importedSourceIDs: [UUID] = []
   @State private var activeDraftKey: String?
@@ -91,6 +95,11 @@ struct ProjectSourceAddSheet: View {
         if isDraftReady, saveContext?.isCurrent(in: model) == true { DraftStore.save(value, key: draftKey + ".title") }
       }
       .interactiveDismissDisabled(isSaving)
+      .onDisappear {
+        guard didSave else { return }
+        didSave = false
+        onSaved?()
+      }
       .fileImporter(isPresented: $isImportingFiles, allowedContentTypes: [.data], allowsMultipleSelection: true) { result in
         switch result {
         case .success(let urls):
@@ -359,7 +368,10 @@ struct ProjectSourceAddSheet: View {
     Task { @MainActor in
       defer { isSaving = false }
       do {
-        if try await operation() { if dismissOnSuccess { dismiss() } }
+        if try await operation() {
+          didSave = true
+          if dismissOnSuccess { dismiss() }
+        }
         else { failure = localFailure ?? "保存できませんでした。保存先を確認して再試行してください。" }
       } catch { failure = error.localizedDescription }
     }

@@ -17,7 +17,7 @@ parser.add_argument('--store-revision', help='Compile LocalStore from this Git r
 parser.add_argument('--layout', choices=['collection', 'records'], default='collection',
                     help='Compare whole-array writes with record-sized updates in an isolated database.')
 args = parser.parse_args()
-names = ['Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
+names = ['LibraryVisibility', 'Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
          'RecordingAudioPart', 'RecordingAudioManifest',
          'SpeakerIdentificationStatus', 'RecordPrivacy', 'SummarySensitivity', 'SummaryKnowledge', 'SummaryModeClassifier',
          'SummaryModeBreadcrumb', 'TemplateSummary',

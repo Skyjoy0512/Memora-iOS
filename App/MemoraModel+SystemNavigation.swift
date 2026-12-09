@@ -12,11 +12,14 @@ extension MemoraModel {
       selectedTab = .askAI
       composerFocusRequest = UUID()
     case .journal:
-      selectedTab = .home; homePath = []
+      // The journal left the main tabs. Its records stay readable in the
+      // archive, and no new journal entry is created from here.
+      selectedTab = .library
+      libraryPath = [.journalArchive]
     case .tasks:
-      selectedTab = .home; homePath = [.tasks]; systemTaskFilterToday = false
+      selectedTab = .library; libraryPath = [.tasks]; systemTaskFilterToday = false
     case .todayTasks:
-      selectedTab = .home; homePath = [.tasks]; systemTaskFilterToday = true
+      selectedTab = .library; libraryPath = [.tasks]; systemTaskFilterToday = true
     case .newMemo:
       selectedTab = .library; libraryPath = []
       sourceAddProjectID = nil

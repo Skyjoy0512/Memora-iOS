@@ -81,7 +81,7 @@ struct DocumentsView: View {
           Button("今週の週報を作る", icon: .calendarBadgeCheckmark) {
             switch model.makeWeeklyReview(containing: .now) {
             case .saved(let review):
-              model.libraryPath.append(.document(review.id))
+              model.push(.document(review.id))
             case .noContent:
               isEmptyWeekNoticePresented = true
             case .failed:

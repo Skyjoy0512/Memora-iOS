@@ -20,7 +20,7 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   const project = 'RealWeb-' + randomUUID().slice(0, 8);
 
   async function openReferences() {
-    await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }).last());
+    await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
   }
 
   await launchMemora(app, device, screen);
@@ -29,13 +29,13 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   await screen.getByPlaceholder('例：新規アプリ').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await openReferences();
-  await tapControl(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
   await expect(body).toBeFocused();
   await body.pressSequentially(target.href);
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
+  await screen.tapAt({ x: 215, y: 180 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
 

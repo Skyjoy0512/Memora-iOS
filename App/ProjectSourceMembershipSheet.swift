@@ -9,6 +9,8 @@ struct ProjectSourceMembershipSheet: View {
   @State private var workspaceID: String?
   @State private var workspaceGeneration: UUID?
   @State private var failure: String?
+  @State private var isCreatingProject = false
+  @State private var newProjectName = ""
 
   var body: some View {
     NavigationStack {
@@ -26,11 +28,12 @@ struct ProjectSourceMembershipSheet: View {
               Text(workspaceFailureMessage)
                 .font(MemoraTypography.secondary)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            } else if model.spaces.isEmpty {
-              Text("ローカルのプロジェクトがありません。プロジェクトを作成してから追加してください。")
-                .font(MemoraTypography.secondary)
-                .foregroundStyle(MemoraPalette.textSecondary)
             } else {
+              Button("新しいプロジェクトを作成", icon: .folderBadgePlus) {
+                newProjectName = ""
+                isCreatingProject = true
+              }
+              .disabled(!canEditMembership)
               ForEach(model.spaces) { project in
                 projectRow(project, source: source)
               }
@@ -57,6 +60,13 @@ struct ProjectSourceMembershipSheet: View {
         guard workspaceGeneration == nil else { return }
         workspaceID = model.currentTeamID
         workspaceGeneration = model.aiWorkspaceGeneration
+      }
+      .alert("新しいプロジェクト", isPresented: $isCreatingProject) {
+        TextField("プロジェクト名", text: $newProjectName)
+        Button("作成") { createProjectAndLink() }
+        Button("キャンセル", role: .cancel) {}
+      } message: {
+        Text("この資料を追加するプロジェクトを名前だけで作成します。")
       }
     }
     .presentationDetents([.medium, .large])
@@ -123,8 +133,30 @@ struct ProjectSourceMembershipSheet: View {
     .accessibilityHint(isMember ? "このプロジェクトの所属だけを外します。資料は削除しません。" : "このプロジェクトに追加します。")
   }
 
-  private func toggle(_ projectID: UUID) {
+  private func createProjectAndLink() {
     failure = nil
+    guard canEditMembership else {
+      failure = workspaceFailureMessage
+      InteractionFeedback.shared.send(.error)
+      return
+    }
+    let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty else {
+      failure = "プロジェクト名を入力してください。"
+      return
+    }
+    guard let projectID = model.createProjectAndLinkSource(name: name, sourceID: sourceID) else {
+      failure = model.persistenceFailureMessage?.isEmpty == false
+        ? model.persistenceFailureMessage
+        : "プロジェクトを作成できませんでした。保存先を確認して、もう一度お試しください。"
+      InteractionFeedback.shared.send(.error)
+      return
+    }
+    InteractionFeedback.shared.send(.success)
+    model.noteProjectUsed(projectID)
+  }
+
+  private func toggle(_ projectID: UUID) {    failure = nil
     guard let source = model.source(id: sourceID) else {
       failure = "資料が見つかりません。画面を開き直してください。"
       InteractionFeedback.shared.send(.error)

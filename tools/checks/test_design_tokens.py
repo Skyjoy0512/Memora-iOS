@@ -53,7 +53,7 @@ class DesignTokenChecks(unittest.TestCase):
 
     def test_root_navigation_and_native_capture_contracts(self):
         root = (APP / "RootTabView.swift").read_text()
-        for contract in ('rootTab(.library)', 'rootTab(.home)', 'rootTab(.askAI)', 'RootTabBar(', 'selection: $model.selectedTab'):
+        for contract in ('rootTab(.library)', 'rootTab(.projects)', 'rootTab(.askAI)', 'RootTabBar(', 'selection: $model.selectedTab'):
             self.assertIn(contract, root)
         tab_bar = (APP / "RootTabBar.swift").read_text()
         glass = (APP / "RootTabGlassOverlay.swift").read_text()

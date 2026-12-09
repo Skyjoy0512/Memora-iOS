@@ -14,7 +14,6 @@ enum CatalogPresentationChecks {
       let service = services.first { $0.id == id }!
       precondition(service.isImplemented && service.capabilities.count == 2 && service.toolNames.isEmpty)
     }
-    precondition(LibrarySection.projects.searchPrompt.contains("名"))
-    print("CatalogPresentationChecks: passed (Notion write-only, unavailable Drive, GitHub/Linear MCP read-only, named project search)")
+    print("CatalogPresentationChecks: passed (Notion write-only, unavailable Drive, GitHub/Linear MCP read-only)")
   }
 }

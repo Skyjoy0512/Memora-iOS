@@ -65,7 +65,7 @@ extension MemoraModel {
     let title = sourceURL.deletingPathExtension().lastPathComponent
     switch outcome {
     case .imported(let destination, let duration):
-      let meeting = Meeting(
+      var meeting = Meeting(
         id: UUID(),
         title: title.isEmpty ? "インポートした音声" : title,
         createdAt: .now,
@@ -80,6 +80,7 @@ extension MemoraModel {
         spaceID: ProjectFiling.existingProject(spaceID, in: spaces),
         audioURL: destination
       )
+      meeting.libraryVisibility = meeting.spaceID == nil ? .visible : .projectOnly
       let candidate = [meeting] + meetings
       guard context.isCurrent(in: self, allowsRemovedProject: true),
             persistMeetings(candidate) else {
@@ -292,7 +293,6 @@ extension MemoraModel {
       // missing record is explained instead of opening an empty screen.
       if meeting(id: id) != nil {
         selectedTab = .library
-        librarySection = .files
         libraryPath = [.meeting(id)]
       } else if trashedRecords.contains(where: { $0.meeting.id == id }) {
         missingRecordNotice = MissingRecordNotice(
@@ -309,7 +309,6 @@ extension MemoraModel {
     }
 
     selectedTab = .library
-    librarySection = .files
     libraryPath = []
     if url.host == "capture" {
       await startCapture()

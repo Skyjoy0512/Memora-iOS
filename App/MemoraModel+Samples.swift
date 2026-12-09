@@ -18,11 +18,10 @@ extension MemoraModel {
     persistTasks()
     persistPeople()
     persistAIHistory()
-    homePath = []
+    projectsPath = []
     libraryPath = []
     // Sample recordings remain directly reachable in the library.
     selectedTab = .library
-    librarySection = .files
   }
 
   /// Removes the display samples for good, without putting them in the trash.
@@ -66,7 +65,7 @@ extension MemoraModel {
     aiHistory = keptHistory
     documents = keptDocuments
     // A route left pointing at a removed sample would open an empty screen.
-    homePath.removeAll { route in
+    projectsPath.removeAll { route in
       if case .meeting(let id) = route { return SampleContent.isSample(meetingID: id) }
       if case .document(let id) = route { return ScreenReviewSamples.documentIDs.contains(id) }
       return false
@@ -118,7 +117,7 @@ extension MemoraModel {
     spaces = []
     persistMeetings()
     persistSpaces()
-    homePath = []
+    projectsPath = []
     libraryPath = []
   }
 

@@ -31,7 +31,7 @@ Path(sys.argv[1]).write_text(
 PY
 swiftc -D MEMORA_HOST_CHECKS \
   App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift \
-  App/RecordPrivacy.swift App/SummarySensitivity.swift App/ProjectSource.swift \
+  App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift \
   App/ProjectSourceText.swift App/ProjectSourceExtractionResult.swift \
   "$check_dir/ProjectSourcePreparation.swift" tools/checks/ReferenceSourceIntakeChecks.swift \
   -o "$check_dir/checks"

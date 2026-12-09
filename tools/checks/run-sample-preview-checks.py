@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 
 os.chdir(Path(__file__).resolve().parents[2])
-names = ['RecordingAudioPart', 'RecordingAudioManifest', 'Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
+names = ['RecordingAudioPart', 'RecordingAudioManifest', 'LibraryVisibility', 'Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
          'SpeakerIdentificationStatus', 'RecordPrivacy', 'SummarySensitivity', 'SummaryKnowledge', 'TemplateSummary',
          'SummarySection', 'SummaryEvidence', 'SummaryEvidenceLink', 'GeneratedSummaryEvidence',
          'SummaryLength', 'SummaryPreferences', 'SummaryProcessingMode', 'SummaryModeClassifier',

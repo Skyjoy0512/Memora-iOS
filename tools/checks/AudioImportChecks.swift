@@ -99,7 +99,9 @@ struct AudioImportChecks {
     precondition(model.meetings.isEmpty && model.projectSources.count == 1 && model.importErrorMessage == nil)
     let source = model.projectSources[0]
     precondition(source.kind == .audio)
-    guard case .projectSource(source.id)? = model.libraryPath.last else { preconditionFailure("Saved source was not opened") }
+    // Information import registers the source without opening it; the person
+    // stays on the screen where the file was added.
+    precondition(model.libraryPath.isEmpty, "Import navigated away from the current screen")
     precondition(!FileManager.default.fileExists(atPath: url.path))
     guard case .data(let stored) = model.store.readOutcome(MemoraModel.StorageKey.projectSources) else { preconditionFailure("Source was not persisted") }
     expect(try JSONDecoder().decode([ProjectSource].self, from: stored) == model.projectSources)

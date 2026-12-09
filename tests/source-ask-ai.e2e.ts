@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, scrollToControl, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
 
 // Uses the on-device model only. No provider key or network request is made.
 // If the model cannot run, the app must say so instead of inventing an answer.
@@ -11,28 +11,32 @@ test('a saved note is answered from its text with an openable citation and survi
   const title = '予算メモ ' + marker;
   const bodyText = 'この会議の予算は1200万円、担当は佐藤、期限は12月20日です。';
   async function openReferences() {
-      await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }).last());
+      await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
   }
   await selectLibrarySection(screen, 'プロジェクト');
   await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await openReferences();
-  await tapControl(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const titleField = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await titleField.fill(title);
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
+  await screen.tapAt({ x: 215, y: 180 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
+  await scrollToControl(screen, body);
   await tapControl(screen, body);
   await expect(body).toBeFocused();
   await body.pressSequentially(bodyText);
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
+  await screen.tapAt({ x: 215, y: 180 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
+  await scrollToControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、メモ') }).first()).toBeVisible({ timeout: 60_000 });
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title + '、メモ') }).first());
+  const noteDisclosure = screen.getByText('ノート本文', { exact: true }).first();
+  if (await noteDisclosure.isVisible()) await tapControl(noteDisclosure);
   await expect(screen.getByText(bodyText, { exact: true })).toBeVisible({ timeout: 60_000 });
   let sheetOpen = false;
   for (let attempt = 0; attempt < 3 && !sheetOpen; attempt++) {
@@ -65,7 +69,10 @@ test('a saved note is answered from its text with an openable citation and survi
   await openReferences();
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title + '、メモ') }).first());
   const restoredBody = screen.getByText(bodyText, { exact: true });
-  if (!(await restoredBody.isVisible())) await tapControl(screen.getByLabel('原文').first());
+  if (!(await restoredBody.isVisible())) {
+    const disclosure = screen.getByText('ノート本文', { exact: true }).first();
+    if (await disclosure.isVisible()) await tapControl(disclosure);
+  }
   await expect(restoredBody).toBeVisible({ timeout: 60_000 });
   await app.screenshot('source-ask-ai-restored');
 });

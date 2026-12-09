@@ -28,7 +28,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     switch self {
     case .files: "記録を追加"
     case .documents: "資料はまだありません"
-    case .sources: "参考資料はまだありません"
+    case .sources: "ソースはまだありません"
     case .chat: "チャットを始める"
     case .images: "写真はまだありません"
     }
@@ -58,7 +58,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     switch self {
     case .files: "録音を追加"
     case .documents: "AIに資料を作ってもらう"
-    case .sources: "参考資料を追加"
+    case .sources: "ソースを追加"
     case .chat: "新しいチャット"
     case .images: "記録を見る"
     }

@@ -1,11 +1,11 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openSidebarSearch, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, openSidebarSearch, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-async function journal(device: any, screen: any) {
-  await device.openLink('memora://journal');
+async function projects(device: any, screen: any) {
+  await device.openLink('memora://projects');
   const open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(screen, open);
   await expect(screen.getByLabel('メニュー')).toBeVisible();
@@ -20,9 +20,13 @@ async function expectTouchTarget(control: any) {
   }).toBe(true);
 }
 
-// The journal shows its dates in Japanese; a day row is named for the date.
-function dayName(date: Date) {
-  return new RegExp(`^${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}[日月火水木金土]曜日`);
+async function popToLibraryRoot(screen: any) {
+  const menu = screen.getByLabel('メニュー').first();
+  const back = screen.getByTestId('BackButton');
+  for (let depth = 0; depth < 3 && !await menu.isVisible(); depth++) {
+    if (!await back.isVisible()) break;
+    await tapControl(screen, back);
+  }
 }
 
 async function openTasks(screen: any) {
@@ -31,28 +35,20 @@ async function openTasks(screen: any) {
   // The drawer keeps covering the list while it slides away; a tap there
   // dismisses it instead of reaching the screen.
   await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
-  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'タスクを追加', exact: true }).last()).toBeVisible();
 }
 
-test('experience: journal, library and create menu remain coherent in both appearances', async ({ app, device, screen }) => {
+test('experience: projects, library and create menu remain coherent in both appearances', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
-    await journal(device, screen);
-    await expect(screen.getByRole('button', { name: dayName(new Date()) }).first()).toBeVisible();
-    await app.screenshot(`journal-${appearance}`);
+    await projects(device, screen);
+    await expect(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first()).toBeVisible();
+    await app.screenshot(`projects-${appearance}`);
     await tapTab(screen, 'ライブラリ');
-    await device.openLink('memora://projects');
-    await tapControl(screen, screen.getByRole('button', { name: 'ファイル', exact: true }).first());
-    await expect(screen.getByRole('button', { name: '録音する', exact: true }).first()).toBeVisible();
+    await expect(screen.getByTestId('root.tab.files')).toBeSelected();
     await app.screenshot(`library-${appearance}`);
-    await tapControl(screen, screen.getByRole('button', { name: '追加メニュー', exact: true }));
-    for (const title of ['録音する', '音声を取り込む', 'ノートを追加']) {
-      await expect(screen.getByRole('button', { name: title, exact: true })).toBeVisible();
-    }
-    await app.screenshot(`create-menu-${appearance}`);
-    await journal(device, screen);
   }
 });
 
@@ -71,6 +67,7 @@ test('experience: empty task action creates a task, completes it and keeps it af
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: /^E2E 操作を磨き込む、/ })).toBeVisible();
   await app.restart();
+  await requireRootMenu(app, screen);
   await openTasks(screen);
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: /^E2E 操作を磨き込む、/ })).toBeVisible();
@@ -108,7 +105,9 @@ test('experience: document action returns to Ask AI without clearing the draft',
   await device.openLink('memora://ask-ai');
   const input = await focusComposer(screen);
   await input.fill('次に相談する下書きを保持します');
-  await journal(device, screen);
+  await screen.tapAt({ x: 215, y: 180 });
+  await expect(screen.getByRole('keyboard')).not.toBeVisible();
+  await tapTab(screen, 'ライブラリ');
   await tapControl(screen, screen.getByLabel('メニュー'));
   await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: 'AIで資料を作る', exact: true }));
@@ -122,18 +121,19 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await tapControl(screen, screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill('E2E Source Count');
   await tapControl(screen, screen.getByRole('button', { name: '作成', exact: true }));
-  await tapControl(screen, screen.getByRole('button', { name: '参考資料', exact: true }).first());
-  await tapControl(screen, screen.getByLabel('参考資料を追加').first());
+  await tapControl(screen, screen.getByRole('button', { name: 'ソース', exact: true }).first());
+  await tapControl(screen, screen.getByLabel('ソースを追加').first());
+  await tapControl(screen, screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('E2ESourceCountEvidence');
-  const body = screen.getByTestId('source.content');
-  await scrollToControl(screen, body);
+  const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
-  await body.fill('端末内だけの検索検証メモ。');
+  await body.pressSequentially('端末内だけの検索検証メモ。');
+  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
+  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
   await scrollToControl(screen, screen.getByTestId('source.add'));
   await tapControl(screen.getByTestId('source.add'));
   await expect(body).not.toBeVisible();
-  await device.openLink('memora://projects');
-  await tapControl(screen, screen.getByRole('button', { name: 'ファイル', exact: true }).first());
+  await tapTab(screen, 'ライブラリ');
   await openSidebarSearch(screen);
   const fileSearch = screen.getByTestId('collection.search.input');
   await expect(fileSearch).toBeVisible();
@@ -146,19 +146,16 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await app.screenshot('source-search-count');
 });
 
-test('experience: selected day returns to today through a real 44-point action', async ({ app, device, screen }) => {
+test('experience: the journal is absent from the tabs and its archive stays in Settings', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await journal(device, screen);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  await tapControl(screen, screen.getByRole('button', { name: dayName(yesterday) }));
-  const today = screen.getByRole('button', { name: '今日に戻る', exact: true });
-  await expect(today).toBeVisible();
-  await expectTouchTarget(today);
-  await app.screenshot('journal-selected-day');
-  await tapControl(screen, today);
-  await expect(screen.getByRole('button', { name: dayName(new Date()), selected: true })).toBeVisible();
-  await expect(today).not.toBeVisible();
+  await expect(screen.getByTestId('root.tab.home')).toHaveCount(0);
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.journal'));
+  await expect(screen.getByText('保管された記録', { exact: true })).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  await expect(screen.getByText('保管された記録はありません', { exact: true })).toBeVisible();
+  await expect(screen.getByText(/新しい日記の作成と自動記録は終了しました/).first()).toBeVisible();
 });
 
 test('experience: capture menu offers its enabled entries without a header', async ({ app, device, screen }) => {
@@ -180,12 +177,14 @@ test('experience: task, people and document screens retain their working actions
   await openTasks(screen);
   await expect(screen.getByText('タスクはありません')).toBeVisible();
   await app.screenshot('tasks-empty');
-  await journal(device, screen);
+  await tapTab(screen, 'ライブラリ');
+  await popToLibraryRoot(screen);
   await tapControl(screen, screen.getByLabel('メニュー'));
   await tapControl(screen, screen.getByRole('button', { name: '人物', exact: true }));
   await expect(screen.getByRole('button', { name: '人を追加', exact: true })).toBeVisible();
   await app.screenshot('people-empty');
-  await journal(device, screen);
+  await tapTab(screen, 'ライブラリ');
+  await popToLibraryRoot(screen);
   await tapControl(screen, screen.getByLabel('メニュー'));
   await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
   await expect(screen.getByText('資料はまだありません')).toBeVisible();
@@ -196,34 +195,12 @@ test('experience: task, people and document screens retain their working actions
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
 });
 
-test('experience: journal creation keeps the selected date across restart and the system memo link opens the shared editor', async ({ app, device, screen }) => {
+test('experience: the system memo link opens the shared editor and keeps its draft', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await journal(device, screen);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const dayName = `^${yesterday.getFullYear()}/${yesterday.getMonth() + 1}/${yesterday.getDate()}[日月火水木金土]曜日、`;
-  const previousDay = screen.getByRole('button', { name: new RegExp(dayName) });
-  await tapControl(screen, previousDay);
-  await tapControl(screen, screen.getByRole('button', { name: '記録を追加', exact: true }).first());
-  const memo = screen.getByRole('button', { name: 'メモを追加', exact: true });
-  try { await expect(memo).toBeVisible({ timeout: 1_500 }); await tapControl(screen, memo); } catch {}
-  await screen.getByPlaceholder('メモのタイトル').fill('E2E 昨日の記録');
-  await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
-  const saved = screen.getByText('E2E 昨日の記録').first();
-  await scrollToControl(screen, saved);
-  await expect(saved).toBeVisible();
-  await app.screenshot('journal-selected-day-saved');
-  await app.restart();
-  await journal(device, screen);
-  await tapControl(screen, previousDay);
-  await scrollToControl(screen, saved);
-  await expect(saved).toBeVisible();
-
   await device.openLink('memora://new-memo');
   const memoTitle = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await expect(memoTitle).toBeVisible();
   await memoTitle.fill('E2E 外部から今日のメモ');
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
-  await journal(device, screen);
-  await expect(saved).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
 });

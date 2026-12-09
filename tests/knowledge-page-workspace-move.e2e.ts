@@ -2,11 +2,16 @@ import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
 
-async function createProject(screen: any, name: string) {
-  await tapTab(screen, 'ライブラリ');
+async function popToProjectsRoot(screen: any) {
+  await tapTab(screen, 'プロジェクト');
   const back = screen.getByTestId('BackButton');
+  // A project detail is one pop below the list; another tap during the pop
+  // animation would hit the list's own back target.
   if (await back.isVisible()) await tapControl(screen, back);
-  await selectLibrarySection(screen, 'プロジェクト');
+}
+
+async function createProject(screen: any, name: string) {
+  await popToProjectsRoot(screen);
   const create = screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first();
   if (await create.isVisible()) {
     await tapControl(screen, create);
@@ -16,13 +21,13 @@ async function createProject(screen: any, name: string) {
   }
   await screen.getByPlaceholder('例：新規アプリ').fill(name);
   await tapControl(screen, screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
 }
 
 async function openProject(screen: any, name: string) {
-  await selectLibrarySection(screen, 'プロジェクト');
+  await popToProjectsRoot(screen);
   await tapControl(screen, screen.getByRole('button', { name: new RegExp('^' + name) }).first());
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
 }
 
 test('a page moves between workspaces from its detail', { timeout: 240_000 }, async ({ app, device, screen }) => {
@@ -46,7 +51,10 @@ test('a page moves between workspaces from its detail', { timeout: 240_000 }, as
   await createProject(screen, targetProject);
   const back = screen.getByTestId('BackButton');
   if (await back.isVisible()) await tapControl(screen, back);
-  await selectLibrarySection(screen, 'ファイル');
+  // A page made inside the project belongs to that project, so it is opened
+  // from the workspace rather than the Library's ordinary list.
+  await openProject(screen, sourceProject);
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first());
 
   await tapControl(screen, screen.getByRole('button', { name: 'その他', exact: true }));

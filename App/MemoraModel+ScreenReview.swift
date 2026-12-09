@@ -37,7 +37,6 @@ extension MemoraModel {
     documents = nextDocuments
     aiHistory = nextHistory
     selectedTab = .library
-    librarySection = .files
     libraryPath = []
     return true
   }

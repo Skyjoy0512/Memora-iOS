@@ -38,7 +38,6 @@ struct RootTabView: View {
   @State private var onlineMeetingContext: LocalImportContext?
   @State private var shouldStartOnlineMeeting = false
   @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
-  @State private var journalQuickAction: RootTabQuickAction?
   @State private var isAskHistoryPresented = false
 
   var body: some View {
@@ -122,17 +121,13 @@ struct RootTabView: View {
       if phase == .active {
         model.invalidateAICalendarContext()
         model.importAutoLifeLogInbox()
-        model.prepareWeeklyReviewIfNeeded()
         Task { await model.refreshShareInbox() }
         Task { await model.runDueResidents() }
         model.scanInboxForAudio()
-        AutoLocationLogger.shared.startIfEnabled()
-        // A permission request left unanswered when the app went away is
-        // resolved here so the toggle does not hang.
-        AutoLocationLogger.shared.resolvePendingEnableOnActivation()
+        // Automatic location logging ended with the Journal. Records already
+        // written are still imported above; nothing new is collected.
       } else {
         pendingRootTabAction = nil
-        journalQuickAction = nil
         // Leaving the foreground while the "always" prompt is requested is what
         // shows the prompt really appeared.
         AutoLocationLogger.shared.handleSceneInactive()
@@ -145,7 +140,6 @@ struct RootTabView: View {
     }
     .onAppear {
       model.updateRecordingResources(isForeground: scenePhase == .active)
-      model.prepareWeeklyReviewIfNeeded()
       #if DEBUG
       print("""
       Memora navigation: \(navigationEngine.rawValue) — \(navigationEngine.detail); \
@@ -214,7 +208,6 @@ struct RootTabView: View {
     .onChange(of: model.aiWorkspaceGeneration) { _, _ in
       recordAIEdit = nil
       pendingRootTabAction = nil
-      journalQuickAction = nil
       isAskHistoryPresented = false
       dismissCaptureMenu()
       isCameraPresented = false
@@ -231,9 +224,6 @@ struct RootTabView: View {
     }
     .sheet(isPresented: $model.isFileCreationPresented) {
       FileCreationSheet()
-    }
-    .sheet(isPresented: $model.isLifeLogCreationPresented, onDismiss: { model.lifeLogCreationDate = nil }) {
-      LifeLogCreationSheet(date: model.lifeLogCreationDate ?? .now, eventDate: model.lifeLogCreationDate)
     }
     .sheet(isPresented: $model.isRecorderConnectionPresented) {
       NavigationStack {
@@ -351,8 +341,8 @@ struct RootTabView: View {
     @Bindable var model = model
     return TabView(selection: $model.selectedTab) {
       rootTab(.library) { LibraryView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
-      rootTab(.home) {
-        HomeView(quickAction: $journalQuickAction, onOpenSidebar: openSidebar)
+      rootTab(.projects) {
+        ProjectsRootView(onOpenSidebar: openSidebar)
           .scrollDismissesKeyboard(.immediately)
       }
       rootTab(.askAI) {
@@ -457,7 +447,7 @@ struct RootTabView: View {
       && !isCaptureMenuPresented && !isCaptureFileImporterPresented && !isCapturePhotosPresented && !isCameraPresented
       && !model.isCapturePresented && !model.isCaptureSourcePresented && !model.isOnlineMeetingCapturePresented
       && !model.isSourceAddPresented && model.sourceAddProjectID == nil && !model.isRecorderConnectionPresented
-      && !model.isFileCreationPresented && !model.isLifeLogCreationPresented && !model.isAddTaskPresented
+      && !model.isFileCreationPresented && !model.isAddTaskPresented
       && !model.isSettingsPresented && !model.isAuthPresented && !model.isPaywallPresented
       && !model.isTeamCreationPresented && !model.isTeamJoinPresented
       && !model.isCallSetupPresented && !model.isDialerPresented && model.activeCall == nil
@@ -525,7 +515,7 @@ struct RootTabView: View {
         .frame(maxWidth: MemoraSpacing.readingWidth)
         .overlay(alignment: .bottomTrailing) {
           CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
-            includesProjectCreation: model.selectedTab == .library && model.librarySection == .projects,
+            includesProjectCreation: model.selectedTab == .projects && model.projectsPath.isEmpty,
             onOpenCaptureMenu: presentCaptureMenu)
             .allowsHitTesting(showsCaptureButtons)
             .accessibilityHidden(!showsCaptureButtons)
@@ -576,8 +566,8 @@ struct RootTabView: View {
     guard !model.isToolsPresented, !model.isCaptureSourcePresented, !isCaptureMenuPresented,
           !model.isSearchActive else { return false }
     switch model.selectedTab {
-    case .home:
-      return model.homePath.isEmpty
+    case .projects:
+      return model.projectsPath.isEmpty
     case .library:
       return model.libraryPath.isEmpty
     case .askAI:
@@ -650,7 +640,7 @@ struct RootTabView: View {
 
   private func availableRootTabQuickActions(for tab: RootTab) -> [RootTabQuickAction] {
     let canWriteLocally = model.currentTeamID == nil && !model.isRestoring && !model.isStoreProtected
-    let isViewingSharedProject = model.libraryPath.contains {
+    let isViewingSharedProject = model.activeNavigationPath.contains {
       if case .sharedProject = $0 { return true }
       return false
     }
@@ -658,12 +648,12 @@ struct RootTabView: View {
       guard action.tab == tab else { return false }
       switch action {
       case .libraryRecord, .libraryFile, .libraryURL:
-        return canWriteLocally && !isViewingSharedProject && !model.isImporting && !isCaptureMediaImporting
-      case .libraryProject, .journalEvent, .journalWrite:
+        return canWriteLocally && !isViewingSharedProject && !model.isImporting
+      case .projectNew:
         return canWriteLocally
       case .askDeepResearch:
         return model.canPrepareDeepResearchInComposer
-      case .journalToday, .askNewChat, .askHistory:
+      case .askNewChat, .askHistory:
         return true
       }
     }
@@ -692,10 +682,8 @@ struct RootTabView: View {
       default: .link
       }
       routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
-    case .libraryProject:
+    case .projectNew:
       model.presentProjectCreation()
-    case .journalEvent, .journalWrite, .journalToday:
-      journalQuickAction = action
     case .askNewChat:
       model.startNewAIChat()
     case .askDeepResearch:
@@ -772,9 +760,7 @@ struct RootTabView: View {
   private func openWorkspaces() {
     selectFromSidebar {
       model.isToolsPresented = false
-      model.selectedTab = .library
-      model.librarySection = .projects
-      model.libraryPath = []
+      model.openProjects()
     }
   }
 
@@ -789,8 +775,8 @@ struct RootTabView: View {
   private func openTasks() {
     selectFromSidebar {
       model.isToolsPresented = false
-      model.selectedTab = .home
-      model.homePath = [.tasks]
+      model.selectedTab = .library
+      model.libraryPath = [.tasks]
     }
   }
 
@@ -811,6 +797,9 @@ struct RootTabView: View {
 
   private var shouldShowComposer: Bool {
     guard !model.isToolsPresented, !model.isInlineEditing, !isSearchCovering else { return false }
+    // The journal archive is a storage view; it does not offer an AI question
+    // about records that were excluded from the main flows.
+    if case .journalArchive = model.activeNavigationPath.last { return false }
     if case .projectChat(let id) = model.activeNavigationPath.last {
       guard let projectID = model.projectChat(id: id)?.projectID, model.space(id: projectID) != nil else { return false }
     }

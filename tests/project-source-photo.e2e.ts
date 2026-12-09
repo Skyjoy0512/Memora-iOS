@@ -12,7 +12,11 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
   await launchMemora(app, device, screen);
   const marker = 'photo-retry-' + randomUUID();
   const project = 'Photo-' + randomUUID().slice(0, 8);
-  const sourceAdd = screen.getByRole('button', { name: '参考資料を追加', exact: true }).first();
+  const sourceAdd = screen.getByRole('button', { name: 'ソースを追加', exact: true }).first();
+  async function openNoteEditor() {
+    await tapControl(sourceAdd);
+    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  }
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   const trigger = 'memora_photo_' + randomUUID().replaceAll('-', '');
   let database: string | undefined;
@@ -49,7 +53,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await screen.getByPlaceholder('例：新規アプリ').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await openReferences();
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await title.fill(marker);
     const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, body);
@@ -77,7 +81,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await openReferences();
     sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectSources.v2' BEGIN SELECT RAISE(ABORT, 'isolated photo failure'); END;`);
     triggerInstalled = true;
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await expect(title).toBeVisible({ timeout: 10_000 });
     await title.fill('Photo draft');
     const draftBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -117,7 +121,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     // A fresh form has no previous success label that could satisfy the next
     // assertion before the third transfer has actually completed.
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await pickSamePhoto();
     await expect(screen.getByRole('button', { name: /^写真、画像/ }).first()).toBeVisible({ timeout: 60_000 });
     expect(read()).toEqual(saved);

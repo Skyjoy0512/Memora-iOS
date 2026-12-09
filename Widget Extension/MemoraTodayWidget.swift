@@ -5,7 +5,7 @@ struct MemoraTodayWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "app.bitrig.memora.today", provider: TodayWidgetProvider()) { entry in
       TodayWidgetContent(entry: entry).containerBackground(for: .widget) { Color(.systemBackground) }
-        .widgetURL(MemoraAppLink.journal.url)
+        .widgetURL(MemoraAppLink.tasks.url)
     }
     .configurationDisplayName("今日のMemora")
     .description("共有を許可した件数と次の予定の時刻を確認します。")

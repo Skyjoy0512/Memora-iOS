@@ -6,6 +6,10 @@ struct DocumentSpacePickerSheet: View {
   @Environment(\.dismiss) private var dismiss
   var documentID: UUID
   @State private var moveFailed = false
+  @State private var isCreatingProject = false
+  @State private var newProjectName = ""
+  @State private var pendingDestination: UUID?
+  @State private var isChangeConfirmationPresented = false
 
   var body: some View {
     NavigationStack {
@@ -17,6 +21,10 @@ struct DocumentSpacePickerSheet: View {
           }
         }
         Section {
+          Button("新しいプロジェクトを作成", icon: .folderBadgePlus) {
+            newProjectName = ""
+            isCreatingProject = true
+          }
           row(title: "未分類", symbol: .tray, isSelected: currentSpaceID == nil) {
             move(to: nil)
           }
@@ -26,16 +34,32 @@ struct DocumentSpacePickerSheet: View {
             }
           }
         } footer: {
-          Text("ページの所属ワークスペースを変更します。移動後もライブラリから開けます。")
+          Text("ページの所属プロジェクトを変更します。プロジェクト内で作ったページは、未分類に戻すとライブラリに戻ります。")
         }
       }
-      .navigationTitle("ワークスペース")
+      .navigationTitle("プロジェクト")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
+    }
+    .confirmationDialog("所属するプロジェクトを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
+      Button("変更", role: .destructive) {
+        if let destination = pendingDestination { performMove(to: destination) }
+        pendingDestination = nil
+      }
+      Button("キャンセル", role: .cancel) { pendingDestination = nil }
+    } message: {
+      Text("このページは、いまのプロジェクトから外れて新しいプロジェクトに移ります。本文と変更履歴は削除されません。")
+    }
+    .alert("新しいプロジェクト", isPresented: $isCreatingProject) {
+      TextField("プロジェクト名", text: $newProjectName)
+      Button("作成") { createProjectAndMove() }
+      Button("キャンセル", role: .cancel) {}
+    } message: {
+      Text("このページを追加するプロジェクトを、名前だけで作成します。")
     }
     .presentationDetents([.medium, .large])
     .alert("移動できませんでした", isPresented: $moveFailed) {
@@ -50,10 +74,30 @@ struct DocumentSpacePickerSheet: View {
   }
 
   private func move(to spaceID: UUID?) {
+    if let current = currentSpaceID, let spaceID, current != spaceID {
+      pendingDestination = spaceID
+      isChangeConfirmationPresented = true
+      return
+    }
+    performMove(to: spaceID)
+  }
+
+  private func performMove(to spaceID: UUID?) {
     guard model.moveDocument(documentID, to: spaceID) else {
       moveFailed = true
       return
     }
+    dismiss()
+  }
+
+  private func createProjectAndMove() {
+    let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty, let projectID = model.addSpace(name: name),
+          model.moveDocument(documentID, to: projectID) else {
+      moveFailed = true
+      return
+    }
+    model.noteProjectUsed(projectID)
     dismiss()
   }
 

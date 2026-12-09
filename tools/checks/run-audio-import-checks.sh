@@ -23,7 +23,7 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/PDFSourcePartitionLease.swift App/PDFSourcePartitionStaging.swift App/PDFSourceCopyLease.swift App/PDFSourceCopyJournal.swift \
   App/PDFSourcePartitioning.swift App/SourceProcessingQueue.swift App/MemoraModel+PDFSourcePartition.swift App/MemoraModel+InformationSources.swift \
   App/ProjectSourceFiles.swift App/SourceIntake.swift App/ProjectSourceText.swift App/ProjectSourceTextReader.swift App/MemoraModel+ProjectSourceImport.swift App/MemoraModel+ProjectSourceStorage.swift App/MemoraModel+InformationImport.swift App/LocalImportContext.swift App/AudioInbox.swift App/MemoraModel+Import.swift App/MemoraModel+BackupRestoreAdmission.swift App/AIAttachmentFiles.swift App/AIAttachment.swift App/MissingRecordNotice.swift \
-  App/RecordingAudioPart.swift App/RecordingAudioManifest.swift App/Meeting.swift App/MeetingSource.swift App/MeetingStatus.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
+  App/RecordingAudioPart.swift App/RecordingAudioManifest.swift App/LibraryVisibility.swift App/Meeting.swift App/MeetingSource.swift App/MeetingStatus.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/RecordingMarker.swift App/ProjectFiling.swift tools/checks/ProjectSourceStorageFixture.swift \
   tools/checks/AudioImportFixtureServices.swift tools/checks/AudioImportChecks.swift "$check_dir/intake-failure.swift" -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

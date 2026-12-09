@@ -24,7 +24,7 @@ test('top-right audio picker cancellation preserves Library capture and native m
       await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
       await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
       await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
-      await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+      await expect(screen.getByTestId('root.tab.files')).toBeSelected();
     }
   } finally { await device.setAppearance('light'); }
 });

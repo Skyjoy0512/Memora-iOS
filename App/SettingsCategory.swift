@@ -27,7 +27,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case .plan: "プランと利用状況"
     case .recording: "録音と文字起こし"
     case .ai: "AIと要約"
-    case .journal: "ジャーナル"
+    case .journal: "ジャーナル（保管）"
     case .integrations: "連携"
     case .appearance: "表示と操作"
     case .privacy: "プライバシー"

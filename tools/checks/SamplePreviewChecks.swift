@@ -16,7 +16,7 @@ import SQLite3
     for key in otherKeys { try model.store.write(key, data: Data(("既存の" + key).utf8)) }
     precondition(model.openSummarizedAudioSample())
     precondition(model.meetings.count == 2 && model.meetings[1] == personal)
-    precondition(model.selectedTab == .library && model.librarySection == .files && model.libraryPath == [.meeting(SummarizedAudioSample.id)])
+    precondition(model.selectedTab == .library && model.libraryPath == [.meeting(SummarizedAudioSample.id)])
     precondition(model.meetings[0].audioURL == nil && model.meetings[0].rawAudioReference == nil)
     let reopened = LocalStore(fileURL: url); try reopened.prepare()
     guard case .data(let bytes) = reopened.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("sample not saved") }
@@ -31,9 +31,9 @@ import SQLite3
     precondition(model.openSummarizedAudioSample() && model.meetings == existing)
     for mode in 0..<3 {
       model.isRestoring = mode == 0; model.currentTeamID = mode == 1 ? "team" : nil; model.protected = mode == 2
-      model.selectedTab = .home; model.libraryPath = [.meeting(personal.id)]
+      model.selectedTab = .projects; model.libraryPath = [.meeting(personal.id)]
       precondition(!model.openSummarizedAudioSample() && model.meetings == existing)
-      precondition(model.selectedTab == .home && model.libraryPath == [.meeting(personal.id)])
+      precondition(model.selectedTab == .projects && model.libraryPath == [.meeting(personal.id)])
     }
     let failing = try MemoraModel(url: root.appendingPathComponent("rejected.sqlite"))
     failing.meetings = [personal]
@@ -42,7 +42,7 @@ import SQLite3
     precondition(sqlite3_open(failing.storeURL.path, &db) == SQLITE_OK)
     defer { sqlite3_close(db) }
     precondition(sqlite3_exec(db, "CREATE TRIGGER reject_sample BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", nil, nil, nil) == SQLITE_OK)
-    precondition(!failing.openSummarizedAudioSample() && failing.meetings == [personal] && failing.selectedTab == .home)
+    precondition(!failing.openSummarizedAudioSample() && failing.meetings == [personal] && failing.selectedTab == .projects)
     guard case .data(let unchanged) = failing.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("original lost") }
     let retained = try JSONDecoder().decode([Meeting].self, from: unchanged)
     precondition(retained == [personal])
@@ -57,12 +57,10 @@ import SQLite3
   var isRestoring = false
   var currentTeamID: String?
   var protected = false
-  var selectedTab = Destination.home
-  var librarySection = Section.projects
-  var libraryPath: [Route] = []
-  enum Destination { case home, library }
-  enum Section { case files, projects }
-  enum Route: Equatable { case meeting(UUID) }
+  var selectedTab = Destination.projects
+    var libraryPath: [Route] = []
+  enum Destination { case projects, library }
+    enum Route: Equatable { case meeting(UUID) }
   enum StorageKey { static let meetings = "memoraMeetings" }
   init(url: URL) throws { storeURL = url; store = LocalStore(fileURL: url); try store.prepare() }
   func isStoreWritable() -> Bool { !protected }

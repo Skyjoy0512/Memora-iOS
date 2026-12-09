@@ -8,7 +8,7 @@ export SWIFT_BACKTRACE=enable=no
 swiftc App/SummaryKnowledge.swift -D MEMORA_HOST_CHECKS -D MEMORA_SOURCE_IMPORT_CHECKS -D MEMORA_SHARE_PDF_CHECKS \
   App/CaptureIntent.swift App/CaptureOutcome.swift App/MemoraModel+CaptureCoordinator.swift \
   App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift Shared/MemoraIcon.swift \
-  App/RecordPrivacy.swift App/SummarySensitivity.swift App/ProjectSource.swift App/ProjectSourceText.swift \
+  App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/ProjectSourceText.swift \
   App/ProjectSourceFiles.swift App/ProjectSourceTextReader.swift App/LocalStore.swift App/MemoraSpace.swift \
   App/IdentifiableIndex.swift App/ProjectCitation.swift App/PersistenceFailurePresentation.swift \
   App/PDFSourcePartition.swift App/PDFSourcePartitionPart.swift App/PDFSourcePartitionSnapshot.swift \

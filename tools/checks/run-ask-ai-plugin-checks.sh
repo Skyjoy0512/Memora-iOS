@@ -22,7 +22,7 @@ swiftc Shared/MemoraIcon.swift App/AIJournalPrivacy.swift App/LifeLogKind.swift 
 "$check_dir/journal-privacy"
 
 swiftc Shared/MemoraIcon.swift App/RootTab.swift App/RootNavigation.swift App/LibraryRoute.swift \
-  App/LibrarySection.swift App/AIQueryScope.swift App/MemoraArtwork.swift \
+  App/AIQueryScope.swift App/MemoraArtwork.swift \
   tools/checks/RootNavigationChecks.swift -o "$check_dir/navigation"
 "$check_dir/navigation"
 

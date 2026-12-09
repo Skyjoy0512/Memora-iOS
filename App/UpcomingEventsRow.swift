@@ -55,7 +55,7 @@ struct UpcomingEventsRow: View {
         let generation = model.aiWorkspaceGeneration
         pendingAction = {
           guard model.aiWorkspaceGeneration == generation else { return }
-          model.libraryPath.append(.meeting(recordID))
+          model.push(.meeting(recordID))
         }
         chosenMeeting = nil
       })

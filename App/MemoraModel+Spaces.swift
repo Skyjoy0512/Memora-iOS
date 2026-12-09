@@ -60,6 +60,36 @@ extension MemoraModel {
     return space.id
   }
 
+  /// Creates a project and links an existing Library source in one commit, so
+  /// a failure cannot leave either half saved.
+  @discardableResult
+  func createProjectAndLinkSource(name: String, sourceID: UUID) -> UUID? {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty,
+          var source = source(id: sourceID) else { return nil }
+    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder")
+    var linked = source.additionalProjectIDs ?? []
+    guard linked.count < 32 else { return nil }
+    linked.append(space.id)
+    source.additionalProjectIDs = linked
+    source.updatedAt = .now
+    let candidateSpaces = [space] + spaces
+    var candidateSources = projectSources
+    if let index = candidateSources.firstIndex(where: { $0.id == source.id }) {
+      candidateSources[index] = source
+    } else {
+      candidateSources.insert(source, at: 0)
+    }
+    guard persistBatch({ [
+      (key: StorageKey.spaces, data: try RecordStore.encoded(candidateSpaces)),
+      (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources))
+    ] }) else { return nil }
+    spaces = candidateSpaces
+    projectSources = candidateSources
+    invalidateProjectEvidence([.source(source.id)])
+    return space.id
+  }
+
   @discardableResult
   func renameSpace(_ id: UUID, name: String) -> Bool {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -80,15 +110,26 @@ extension MemoraModel {
     var candidateMeetings = meetings
     for index in candidateMeetings.indices where candidateMeetings[index].spaceID == id {
       candidateMeetings[index].spaceID = nil
+      // Deleting a project returns its own recordings to the Library rather
+      // than leaving them stored but unreachable.
+      if candidateMeetings[index].isProjectOnlyInLibrary {
+        candidateMeetings[index].libraryVisibility = .visible
+      }
     }
     var candidateDocuments = documents
     for index in candidateDocuments.indices where candidateDocuments[index].spaceID == id {
       candidateDocuments[index].spaceID = nil
+      if candidateDocuments[index].isProjectOnlyInLibrary {
+        candidateDocuments[index].libraryVisibility = .visible
+      }
     }
     let candidateSources = projectSources.map { source in
       guard source.referencesProject(id) else { return source }
       var value = source
       value.removeProjectReference(id)
+      if !value.referencesAnyProject, value.isProjectOnlyInLibrary {
+        value.libraryVisibility = .visible
+      }
       return value
     }
     let candidateChats = projectChats.map { thread in

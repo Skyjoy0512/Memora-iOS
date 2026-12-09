@@ -32,9 +32,9 @@ enum RootNavigation {
     return isSelectingFiles && tab == .library && path.isEmpty
   }
 
-  static func path(tab: RootTab, home: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {
+  static func path(tab: RootTab, projects: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {
     switch tab {
-    case .home: home
+    case .projects: projects
     case .library: library
     case .askAI: []
     }

@@ -135,7 +135,7 @@ final class MemoraModel {
   var isRestoring = false
   var isStoreProtected = false
   var activeNavigationPath: [LibraryRoute] = []
-  var libraryPath: [LibraryRoute] = []
+  var projectsPath: [LibraryRoute] = []
   var selectedTab = RootTab.library
   var askAIConfiguration = MockConfiguration()
   var enabledAgentTools: [AgentTool] = []
@@ -171,7 +171,7 @@ final class MemoraModel {
   }
 }
 
-enum RootTab { case library }
+enum RootTab { case library, projects }
 enum LibraryRoute: Equatable { case projectChat(UUID) }
 enum AgentTool: String { case searchRecords = "search_records", readRecord = "read_record", listTasks = "list_tasks" }
 struct MockProject { var name: String }

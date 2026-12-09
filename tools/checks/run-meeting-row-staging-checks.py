@@ -14,7 +14,7 @@ def main():
     args = parser.parse_args()
     os.chdir(Path(__file__).resolve().parents[2])
     sources = [
-        "LocalStore", "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
+        "LocalStore", "LibraryVisibility", "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
         "RecordingAudioPart", "RecordingAudioManifest", "SpeakerIdentificationStatus", "RecordPrivacy",
         "SummarySensitivity", "SummaryKnowledge", "SummaryModeClassifier", "SummaryModeBreadcrumb",
         "TemplateSummary", "SummarySection", "SummaryEvidence", "SummaryEvidenceLink",

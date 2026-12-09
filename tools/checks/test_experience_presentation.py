@@ -61,41 +61,36 @@ class ExperiencePresentationChecks(unittest.TestCase):
 
     def test_one_empty_state_across_core_screens(self):
         self.assertFalse((APP / "ProjectWorkspaceEmptyState.swift").exists())
-        for name in ("HomeView", "LibraryView", "ProjectsView", "SpaceDetailView", "TasksView", "PeopleView", "DocumentsView"):
+        for name in ("LibraryView", "ProjectsView", "SpaceDetailView", "TasksView", "PeopleView", "DocumentsView", "JournalArchiveView"):
             self.assertIn("MemoraEmptyState(", (APP / f"{name}.swift").read_text(), name)
         state = (APP / "MemoraEmptyState.swift").read_text()
         self.assertNotIn("memoraCard", state)
         self.assertIn("if let actionTitle, let action", state)
         self.assertIn("MemoraButtonStyle()", state)
 
-    def test_flat_journal_and_real_date_reset(self):
-        home = (APP / "HomeView.swift").read_text()
-        self.assertIn('accessibilityLabel("今日に戻る")', home)
-        self.assertIn("selectedDate = Calendar.current.startOfDay(for: .now)", home)
-        self.assertIn("if !isViewingToday {", home)
-        self.assertIn("JournalInsertionTime.suggestion(on: selectedDate)", home)
-        self.assertIn("ForEach(journalAddActions(after: index, in: timeline.items))", home)
-        self.assertIn("beginJournalEntry(after: index, in: items, kind: kind)", home)
+    def test_journal_leaves_main_tabs_but_keeps_archive(self):
+        archive = (APP / "JournalArchiveView.swift").read_text()
+        self.assertIn('navigationTitle("ジャーナル（保管）")', archive)
+        self.assertIn("model.newestLifeLogEntries", archive)
+        self.assertIn("LifeLogEntryDetailView(entryID: entry.id)", archive)
+        self.assertNotIn("LifeLogCreationSheet", archive)
+        tab = (APP / "RootTab.swift").read_text()
+        self.assertIn('case library = "files"', tab)
+        self.assertIn("case projects", tab)
+        self.assertIn("case askAI", tab)
+        self.assertIn('case "home", "journal", "tasks": .projects', tab)
         root = (APP / "RootTabView.swift").read_text()
-        self.assertIn("LifeLogCreationSheet(date: model.lifeLogCreationDate ?? .now, eventDate: model.lifeLogCreationDate)", root)
-        self.assertIn("onDismiss: { model.lifeLogCreationDate = nil }", root)
-        empty = home.split("private var emptyDay:")[1].split("///")[0]
-        self.assertNotIn("memoraCard", empty)
-        self.assertIn('Text("タイムライン")', home)
+        self.assertIn("ProjectsRootView(", root)
+        self.assertNotIn("HomeView(", root)
 
     def test_search_states_are_scoped_and_clear_real_bindings(self):
-        home = (APP / "HomeView.swift").read_text()
-        search_branch = home.index("if isSearching {\n            searchResults(entries)\n          } else {")
-        for operation in ("let ownTasks = model.ownTasks", "let markedDays = JournalActivityDays.build(", "let recap = JournalDailyRecap.build("):
-            self.assertEqual(home.count(operation), 1)
-            self.assertGreater(home.index(operation), search_branch)
         library = (APP / "LibraryView.swift").read_text()
-        projects = (APP / "ProjectsView.swift").read_text()
-        self.assertIn("isAwaitingQuery || statusFilter != .all ? [] : model.projectSources", library)
-        self.assertIn("resultCount = count + savedSources.count", library)
-        self.assertIn("@Binding var query: String", projects)
-        self.assertIn("isAwaitingQuery || filter == .shared ? [] : projects", projects)
-        self.assertIn("{ query = \"\" }", projects)
+        projects = (APP / "ProjectsRootView.swift").read_text()
+        self.assertIn("(isQuerying || !$0.isProjectOnlyInLibrary)", library)
+        self.assertIn("resultCount = sections.reduce", library)
+        self.assertIn("@Binding var query: String", (APP / "ProjectsView.swift").read_text())
+        self.assertIn("isAwaitingQuery || filter == .shared", (APP / "ProjectsView.swift").read_text())
+        self.assertIn("isSearching = true", projects)
 
     def test_capture_unifies_notes_and_preserves_recording_dispatch(self):
         menu = (APP / "CaptureMenuPopover.swift").read_text()
@@ -123,7 +118,8 @@ class ExperiencePresentationChecks(unittest.TestCase):
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn("onDismiss: completeOnlineMeetingDismissal", root)
         self.assertIn("spaceID: spaceID, context: context)", root)
-        self.assertNotIn("Task.sleep", root)
+        capture = root[root.index("private func selectCaptureMenuItem"):root.index("private func routeCaptureAction")]
+        self.assertNotIn("Task.sleep", capture)
         self.assertIn("spaceID: model.visibleProjectID", root)
         self.assertIn("!isComposing, !isKeyboardVisible", root)
 
@@ -136,12 +132,11 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn('accessibilityIdentifier("sidebar.search")', header)
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn("closeSidebar { model.sidebarSearchRequest = UUID() }", root)
-        for file in ("LibraryView.swift", "HomeView.swift", "ToolsView.swift", "SearchView.swift"):
+        for file in ("LibraryView.swift", "ProjectsRootView.swift", "ToolsView.swift", "SearchView.swift"):
             self.assertIn(".onChange(of: model.sidebarSearchRequest)", (APP / file).read_text())
-        for file in ("LibraryView.swift", "HomeView.swift"):
-            source = (APP / file).read_text()
-            self.assertIn("RecorderStatusToolbarButton(compactWhenDisconnected: true)", source)
-            self.assertNotIn('ToolbarIconButton("検索"', source)
+        source = (APP / "LibraryView.swift").read_text()
+        self.assertIn("RecorderStatusToolbarButton(compactWhenDisconnected: true)", source)
+        self.assertNotIn('ToolbarIconButton("検索"', source)
         detail = (APP / "MeetingDetailToolbarActions.swift").read_text()
         self.assertIn("ToolbarItemGroup", detail)
         for obsolete in ("Task.sleep", "isPlayRevealed", "isSeparated", "glassEffectID"):

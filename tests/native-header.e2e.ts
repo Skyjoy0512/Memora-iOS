@@ -27,19 +27,17 @@ test('native header: recorder status opens the real hub and search lives in the 
   await expect(status).toBeVisible();
 });
 
-test('native header: journal sidebar search preserves its destination and flat content', async ({ app, device, screen }) => {
+test('native header: projects sidebar search preserves its destination', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'ジャーナル');
-  await expect(screen.getByTestId('recorder.toolbarStatus')).toBeVisible();
+  await tapTab(screen, 'プロジェクト');
   await openSidebarSearch(screen);
-  const query = screen.getByPlaceholder('ジャーナルを検索');
+  const query = screen.getByPlaceholder('プロジェクトを検索');
   await expect(query).toBeVisible();
-  await query.fill('存在しない記録の検索');
+  await query.fill('存在しないプロジェクトの検索');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
-  await app.screenshot('native-journal-sidebar-search');
+  await app.screenshot('native-projects-sidebar-search');
   await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
-  await expect(screen.getByTestId('recorder.toolbarStatus')).toBeVisible();
-  await expect(screen.getByLabel('追加メニュー', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
 test('native header: Ask AI sidebar search retains the existing chat actions', async ({ app, device, screen }) => {

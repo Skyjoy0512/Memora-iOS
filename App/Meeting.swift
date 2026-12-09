@@ -26,6 +26,9 @@ struct Meeting: Identifiable, Hashable, Codable {
   var openQuestions: [String]
   var transcript: [TranscriptSegment]
   var spaceID: UUID?
+  /// Set when the item was made inside a project, so the ordinary Library list
+  /// leaves it to that project. Missing on older records means visible.
+  var libraryVisibility: LibraryVisibility? = nil
   var audioURL: URL?
   /// Segment originals retained alongside the existing playable file.
   var originalAudioFileNames: [String] = []
@@ -67,6 +70,7 @@ extension Meeting {
     case openQuestions
     case transcript
     case spaceID
+    case libraryVisibility
     case audioURL
     case originalAudioFileNames
     case recordingAudioManifest
@@ -96,6 +100,7 @@ extension Meeting {
     openQuestions = try container.decode([String].self, forKey: .openQuestions)
     transcript = try container.decode([TranscriptSegment].self, forKey: .transcript)
     spaceID = try container.decodeIfPresent(UUID.self, forKey: .spaceID)
+    libraryVisibility = try container.decodeIfPresent(LibraryVisibility.self, forKey: .libraryVisibility)
     originalAudioFileNames = try container.decodeIfPresent([String].self, forKey: .originalAudioFileNames) ?? []
     recordingAudioManifest = try container.decodeIfPresent(RecordingAudioManifest.self, forKey: .recordingAudioManifest)
     notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
@@ -153,6 +158,7 @@ extension Meeting {
     try container.encode(openQuestions, forKey: .openQuestions)
     try container.encode(transcript, forKey: .transcript)
     try container.encodeIfPresent(spaceID, forKey: .spaceID)
+    try container.encodeIfPresent(libraryVisibility, forKey: .libraryVisibility)
     if !originalAudioFileNames.isEmpty {
       try container.encode(originalAudioFileNames, forKey: .originalAudioFileNames)
     }
@@ -237,4 +243,9 @@ extension Meeting {
     let preview = summaryPreview
     return preview.count > 240 ? String(preview.prefix(240)) : preview
   }
+}
+
+extension Meeting {
+  /// True only when the recording was started inside a project.
+  var isProjectOnlyInLibrary: Bool { LibraryVisibility.restored(from: libraryVisibility) == .projectOnly }
 }

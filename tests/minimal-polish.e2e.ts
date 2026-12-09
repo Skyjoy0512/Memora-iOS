@@ -10,7 +10,7 @@ test('minimal polish: sidebar switching keeps the conversation and settles on on
   await input.fill(draft);
   await screen.tapAt({ x: 220, y: 260 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
-  for (const destination of ['ツール', 'ライブラリ', 'ジャーナル', 'ツール', 'Ask AI']) {
+  for (const destination of ['ツール', 'ライブラリ', 'プロジェクト', 'ツール', 'Ask AI']) {
     await tapTab(screen, destination);
     await expect.poll(async () => {
       const box = await screen.getByLabel('メニュー').first().boundingBox();

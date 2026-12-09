@@ -18,6 +18,8 @@ enum LibraryRoute: Hashable {
   case document(UUID)
   case people
   case person(UUID)
+  /// The journal left the main tabs; this reads its stored entries.
+  case journalArchive
   /// A teammate's shared record, by `SharedRecord.id`.
   case sharedRecord(String)
   /// A teammate's shared project, by `SharedProject.id`.

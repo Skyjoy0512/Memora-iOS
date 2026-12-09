@@ -1,6 +1,8 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
+import { randomUUID } from 'node:crypto';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -12,14 +14,25 @@ async function openCollection(screen: any, name: string) {
 
 async function makeReview(app: any, device: any, screen: any) {
   await launchMemora(app, device, screen);
-  // A journal memo is what the weekly review counts; a note source is not.
-  await tapTab(screen, 'ジャーナル');
-  await tapControl(screen.getByRole('button', { name: '記録を追加', exact: true }).first());
-  const memoChoice = screen.getByRole('button', { name: 'メモを追加', exact: true });
-  if (await memoChoice.isVisible()) await tapControl(memoChoice);
-  await screen.getByPlaceholder('メモのタイトル').fill('Research meeting');
-  await screen.getByPlaceholder('ひとことや背景').fill('Discuss research direction.');
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+  // A meeting is what a weekly review counts now that the journal no longer
+  // creates entries. Seed one into the isolated store, then restart.
+  const marker = 'weekly-review-' + randomUUID();
+  await tapTab(screen, 'プロジェクト');
+  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
+  await screen.getByPlaceholder('例：新規アプリ').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成' }));
+  await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId, 'memoraSpaces');
+  const createdAt = Date.now() / 1000 - 978307200;
+  const meeting = JSON.stringify([{
+    id: randomUUID(), title: 'Research meeting', createdAt, duration: 1800,
+    source: 'recording', status: { ready: {} },
+    summary: 'Research direction discussed.', keyPoints: [], decisions: [],
+    openQuestions: [], transcript: [],
+  }]);
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraMeetings',X'${Buffer.from(meeting).toString('hex')}',${createdAt});`);
+  await app.restart();
   await openCollection(screen, '資料');
   await tapControl(screen, screen.getByLabel('資料の操作'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));

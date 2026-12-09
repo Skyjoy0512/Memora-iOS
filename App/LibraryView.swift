@@ -28,12 +28,11 @@ struct LibraryView: View {
   @State private var contentFilter = LibraryContentFilter.all
   @State private var pageEditTarget: MemoraDocument?
   @State private var pageCreationFailed = false
-  @AppStorage("memora.projects.listOrder") private var projectOrder = ProjectListOrder.name
-  @AppStorage("memora.projects.recentFirst") private var showsRecentProjects = false
-  @State private var projectFilter = ProjectListFilter.all
   @State private var renameTarget: Meeting?
   @State private var moveTarget: Meeting?
   @State private var shareTarget: Meeting?
+  @State private var membershipSourceID: UUID?
+  @State private var membershipDocumentID: UUID?
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -81,13 +80,6 @@ struct LibraryView: View {
     }
   }
 
-  private var librarySectionPicker: some View {
-    @Bindable var model = model
-    return MemoraTextTabBar(items: LibrarySection.allCases, selection: $model.librarySection,
-      horizontalPadding: typeSize.isAccessibilitySize ? MemoraSpacing.sm : MemoraSpacing.screen) { $0.title }
-        .accessibilityLabel("ライブラリの表示")
-  }
-
   private var fileViewOptionsMenu: some View {
     Menu {
       fileViewOptions
@@ -120,41 +112,16 @@ struct LibraryView: View {
       ForEach(FileListSort.allCases) { Text($0.label).tag($0) }
     }
     .pickerStyle(.menu)
+    Picker("種類", selection: $contentFilter) {
+      ForEach(LibraryContentFilter.allCases) { Text($0.title).tag($0) }
+    }
+    .pickerStyle(.menu)
     Picker("絞り込み", selection: $statusFilter) {
       ForEach(FileListFilter.allCases) { Text($0.label).tag($0) }
     }
     .pickerStyle(.menu)
     Divider()
     Button("選択", icon: .checkmarkCircle) { beginSelectionMode() }
-  }
-
-  private var projectViewOptionsMenu: some View {
-    Menu {
-      Button("プロジェクトを作成", icon: .folder, action: model.presentProjectCreation)
-        .disabled(model.isRestoring || model.isStoreProtected)
-      if typeSize.isAccessibilitySize {
-        Button("プロジェクトを検索", icon: .magnifyingglass) { isSearching = true }
-      }
-      Divider()
-      Picker("表示", selection: $projectFilter) {
-        ForEach(ProjectListFilter.allCases) { Text($0.title).tag($0) }
-      }
-      if projectFilter != .shared {
-        Picker("並べ替え", selection: $projectOrder) {
-          ForEach(ProjectListOrder.allCases) { Text($0.title).tag($0) }
-        }
-        Toggle("最近開いたものを先に", isOn: $showsRecentProjects)
-      }
-    } label: {
-      Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .tint(MemoraPalette.textPrimary)
-    .accessibilityLabel("プロジェクトの表示オプション")
-    .accessibilityValue(projectOrder.title)
   }
 
   var body: some View {
@@ -164,37 +131,23 @@ struct LibraryView: View {
       VStack(spacing: 0) {
         if !isSearching {
           HStack(spacing: 0) {
-            librarySectionPicker
+            Spacer(minLength: 0)
             if !typeSize.isAccessibilitySize {
-              MemoraIconButton(model.librarySection == .files ? "ファイルを検索" : "プロジェクトを検索",
-                icon: .magnifyingglass) { isSearching = true }
+              MemoraIconButton("ファイルを検索", icon: .magnifyingglass) { isSearching = true }
             }
-            if model.librarySection == .files {
-              fileViewOptionsMenu
-            } else {
-              projectViewOptionsMenu
-            }
+            fileViewOptionsMenu
           }
-          .padding(.top, MemoraSpacing.sm)
           .padding(.trailing, MemoraSpacing.md)
-          .padding(.bottom, MemoraSpacing.sm)
-          // Keep the list at the same origin when its native swipe commits.
+          .padding(.bottom, MemoraSpacing.xs)
           .disabled(isSelectionMode)
         }
-        Group {
-          if model.librarySection == .files {
-            filesPage
-          } else {
-            ProjectsView(query: $query, isSearching: isSearching, zoomNamespace: zoomNamespace,
-              order: projectOrder, recentFirst: showsRecentProjects, filter: $projectFilter)
-          }
-        }
+        filesPage
       }
       .memoraAppear()
       .background(MemoraPalette.background)
       .navigationTitle(isSelectionMode ? "\(selectedMeetingIDs.count)件を選択" : "")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: model.librarySection.searchPrompt,
+      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ファイルを検索",
         selection: isSelectionMode ? (selectedMeetingIDs.count, endSelection) : nil)
       .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in
         guard CollectionSearch.hasQuery(request.query), request.hasSources else { return }
@@ -328,6 +281,22 @@ struct LibraryView: View {
       .sheet(item: $pageEditTarget) { page in
         DocumentEditSheet(document: page)
       }
+      .sheet(isPresented: Binding(
+        get: { membershipSourceID != nil },
+        set: { if !$0 { membershipSourceID = nil } }
+      )) {
+        if let id = membershipSourceID {
+          ProjectSourceMembershipSheet(sourceID: id)
+        }
+      }
+      .sheet(isPresented: Binding(
+        get: { membershipDocumentID != nil },
+        set: { if !$0 { membershipDocumentID = nil } }
+      )) {
+        if let id = membershipDocumentID {
+          DocumentSpacePickerSheet(documentID: id)
+        }
+      }
       .alert("ページを作成できませんでした", isPresented: $pageCreationFailed) {
         Button("閉じる", role: .cancel) {}
       } message: {
@@ -355,14 +324,13 @@ struct LibraryView: View {
           await model.cloudSharing.refreshIfConfirmed()
         }
       }
-      .onChange(of: model.librarySection) { _, _ in
-        query = ""
-        isSearching = false
-        model.isSearchActive = false
-        endSelection()
-      }
       .onChange(of: model.selectedTab) { _, tab in
-        guard tab == .library else { return }
+        guard tab == .library else {
+          // A search belongs to the tab it was opened on.
+          isSearching = false
+          if isSelectionMode { endSelection() }
+          return
+        }
         Task { await upcoming.refresh() }
       }
       .onChange(of: model.sidebarSearchRequest) { _, request in
@@ -419,7 +387,7 @@ struct LibraryView: View {
   }
 
   private var photoSearchGeneration: UUID? {
-    guard isSearching, model.selectedTab == .library, model.librarySection == .files,
+    guard isSearching, model.selectedTab == .library,
           model.libraryPath.isEmpty, !model.isToolsPresented, !model.isRecording,
           !model.isRestoring, !model.isStoreProtected, model.currentTeamID == nil,
           scenePhase == .active else { return nil }
@@ -449,16 +417,20 @@ struct LibraryView: View {
   /// nothing to match, so the files stay out of the way.
   private var filesContent: LibraryFilesContent {
     let isAwaitingQuery = isSearching && !CollectionSearch.hasQuery(query)
+    let isQuerying = CollectionSearch.hasQuery(query)
     let sections = isAwaitingQuery || !contentFilter.showsRecords ? [] : fileSections
     let sharedRecords = contentFilter.showsSharedRecords ? model.cloudSharing.sharedRecords : []
     let hasCompletedSourceSearch = completedSourceRequest == sourceSearchRequest
-    let sourceCandidates = model.projectSources.filter { contentFilter.includes($0.kind) }
+    let sourceCandidates = model.projectSources.filter {
+      contentFilter.includes($0.kind) && (isQuerying || !$0.isProjectOnlyInLibrary)
+    }
     let savedSources = isAwaitingQuery || statusFilter != .all ? [] : sourceCandidates.filter {
       CollectionSearch.matches(query, fields: [$0.title, $0.summary ?? ""]) ||
         (hasCompletedSourceSearch && matchingSourceIDs.contains($0.id))
     }
-    let documents = isAwaitingQuery || statusFilter != .all ? [] : model.documents.filter {
-      contentFilter.includes($0) && CollectionSearch.matches(query, fields: [$0.title, $0.plainText])
+    let documents = isAwaitingQuery || statusFilter != .all ? [] : model.documents.filter { document in
+      contentFilter.includes(document) && (isQuerying || !document.isProjectOnlyInLibrary)
+        && CollectionSearch.matches(query, fields: [document.title, document.plainText])
     }
     let resultCount = sections.reduce(0) { $0 + $1.meetings.count }
       + savedSources.count + documents.count
@@ -482,9 +454,6 @@ struct LibraryView: View {
 
   private func filesListPage(_ content: LibraryFilesContent) -> some View {
     List {
-      contentFilterRow
-        .disabled(isSelectionMode)
-
       // Keep surrounding rows in place while the native swipe closes.
       if !isSearching {
         listHeaderRows
@@ -554,6 +523,11 @@ struct LibraryView: View {
                   .matchedTransitionSource(id: source.id, in: zoomNamespace)
               }
                 .disabled(isSelectionMode)
+                .contextMenu {
+                  Button("プロジェクトに追加", icon: .folder) {
+                    membershipSourceID = source.id
+                  }
+                }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                   bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
@@ -571,6 +545,11 @@ struct LibraryView: View {
                   .matchedTransitionSource(id: document.id, in: zoomNamespace)
               }
                 .disabled(isSelectionMode)
+                .contextMenu {
+                  Button(document.spaceID == nil ? "プロジェクトに追加" : "プロジェクトを変更", icon: .folder) {
+                    membershipDocumentID = document.id
+                  }
+                }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                   bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
@@ -614,9 +593,6 @@ struct LibraryView: View {
   private func filesGridPage(_ content: LibraryFilesContent) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        contentFilterRow
-          .disabled(isSelectionMode)
-
         if !isSearching {
           gridHeaderRows
 
@@ -775,10 +751,10 @@ struct LibraryView: View {
         }
       } else {
         Button("開く", icon: .arrowUpRightSquare) {
-          model.libraryPath.append(.meeting(meeting.id))
+          model.push(.meeting(meeting.id))
         }
         Button("名前を変更", icon: .pencil) { renameTarget = meeting }
-        Button("プロジェクトへ移動", icon: .folder) { moveTarget = meeting }
+        Button(meeting.spaceID == nil ? "プロジェクトに追加" : "プロジェクトを変更", icon: .folder) { moveTarget = meeting }
         Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
         Button("選択", icon: .checkmarkCircle) { beginSelection(with: meeting.id) }
         Button("削除", icon: .trash, role: .destructive) {
@@ -794,7 +770,7 @@ struct LibraryView: View {
 
   private func gridSharedRecord(_ record: SharedRecord) -> some View {
     Button {
-      model.libraryPath.append(.sharedRecord(record.id))
+      model.push(.sharedRecord(record.id))
     } label: {
       LibraryKnowledgeCard(item: .record(record.meeting, sharedBy: record.ownerName))
     }
@@ -811,6 +787,11 @@ struct LibraryView: View {
     .buttonStyle(.plain)
     .matchedTransitionSource(id: source.id, in: zoomNamespace)
     .disabled(isSelectionMode)
+    .contextMenu {
+      Button("プロジェクトに追加", icon: .folder) {
+        membershipSourceID = source.id
+      }
+    }
   }
 
   private func gridDocument(_ document: MemoraDocument) -> some View {
@@ -820,6 +801,11 @@ struct LibraryView: View {
     .buttonStyle(.plain)
     .matchedTransitionSource(id: document.id, in: zoomNamespace)
     .disabled(isSelectionMode)
+    .contextMenu {
+      Button(document.spaceID == nil ? "プロジェクトに追加" : "プロジェクトを変更", icon: .folder) {
+        membershipDocumentID = document.id
+      }
+    }
   }
 
   private var gridColumns: [GridItem] {
@@ -868,39 +854,6 @@ struct LibraryView: View {
     .listRowBackground(Color.clear)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("絞り込み中: \(statusFilter.label)")
-  }
-
-  private var contentFilterRow: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: MemoraSpacing.sm) {
-        ForEach(LibraryContentFilter.allCases) { filter in
-          Button {
-            guard !isSelectionMode else { return }
-            contentFilter = filter
-          } label: {
-            Text(filter.title)
-              .font(MemoraTypography.secondary.weight(.medium))
-              .foregroundStyle(contentFilter == filter ? MemoraPalette.background : MemoraPalette.textPrimary)
-              .padding(.horizontal, MemoraSpacing.md)
-              .frame(minHeight: MemoraSpacing.touchTarget)
-              .background(contentFilter == filter ? MemoraPalette.textPrimary : MemoraPalette.background,
-                in: Capsule())
-              .contentShape(Capsule())
-          }
-          .buttonStyle(.plain)
-          .disabled(isSelectionMode)
-          .accessibilityLabel(filter.title)
-          .accessibilityAddTraits(contentFilter == filter ? [.isSelected] : [])
-        }
-      }
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.vertical, MemoraSpacing.xs)
-    }
-    .listRowInsets(EdgeInsets())
-    .listRowSeparator(.hidden)
-    .listRowBackground(Color.clear)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("表示する内容")
   }
 
   private var filteredEmpty: some View {
@@ -958,10 +911,10 @@ struct LibraryView: View {
         }
       } else {
         Button("開く", icon: .arrowUpRightSquare) {
-          model.libraryPath.append(.meeting(meeting.id))
+          model.push(.meeting(meeting.id))
         }
         Button("名前を変更", icon: .pencil) { renameTarget = meeting }
-        Button("プロジェクトへ移動", icon: .folder) { moveTarget = meeting }
+        Button(meeting.spaceID == nil ? "プロジェクトに追加" : "プロジェクトを変更", icon: .folder) { moveTarget = meeting }
         Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
         Button("選択", icon: .checkmarkCircle) { beginSelection(with: meeting.id) }
         Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
@@ -980,7 +933,7 @@ struct LibraryView: View {
   /// would change it.
   private func sharedRow(_ record: SharedRecord) -> some View {
     Button {
-      model.libraryPath.append(.sharedRecord(record.id))
+      model.push(.sharedRecord(record.id))
     } label: {
       LibraryRecordRow(meeting: record.meeting, showsPreview: layout == .card,
         sharedBy: record.ownerName)
@@ -998,7 +951,7 @@ struct LibraryView: View {
       toggleSelection(meeting.id)
     } else {
       InteractionFeedback.shared.send(.tap)
-      model.libraryPath.append(.meeting(meeting.id))
+      model.push(.meeting(meeting.id))
     }
   }
 
@@ -1013,7 +966,7 @@ struct LibraryView: View {
       ) {
         shareSelectedWithTeam()
       }
-      selectionAction("移動", icon: .folder) { isBulkSpacePickerPresented = true }
+      selectionAction("プロジェクト", icon: .folder) { isBulkSpacePickerPresented = true }
       selectionAction("削除", icon: .trash, isDestructive: true) {
         isBulkDeleteConfirmPresented = true
       }
@@ -1156,8 +1109,9 @@ struct LibraryView: View {
   /// them; `List` draws lazily, so nothing is cut off behind a cap.
   private var matchingMeetings: [Meeting] {
     let records = model.meetings
-    var result = records.filter { statusFilter.matches($0.status) }
-    if CollectionSearch.hasQuery(query) {
+    let isQuerying = CollectionSearch.hasQuery(query)
+    var result = records.filter { (isQuerying || !$0.isProjectOnlyInLibrary) && statusFilter.matches($0.status) }
+    if isQuerying {
       let photoMatches = model.photoRecordIDs(matching: query)
       result = result.filter { meeting in
         photoMatches.contains(meeting.id) || CollectionSearch.matches(query, fields: [model.searchText(for: meeting)])

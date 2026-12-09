@@ -29,12 +29,19 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), document.hasValidRevisions,
           document.presentationPlan?.isValid(for: document.slides) ?? true, document.provenance?.isValid ?? true,
           document.provenance.map({ $0.workspaceID == currentTeamID }) ?? true else { return false }
+    // A document made inside a project stays in that project's workspace. A
+    // document without a project is an ordinary Library page. New items record
+    // this once; later moves keep the decision.
+    var stored = document
+    if stored.libraryVisibility == nil {
+      stored.libraryVisibility = stored.spaceID == nil ? .visible : .projectOnly
+    }
     var candidate = documents
-    candidate.insert(document, at: 0)
-    let stored = persistBatch {
+    candidate.insert(stored, at: 0)
+    let success = persistBatch {
       [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))]
     }
-    guard stored else { return false }
+    guard success else { return false }
     documents = candidate
     return true
   }
@@ -128,6 +135,9 @@ extension MemoraModel {
     guard documents[index].spaceID != spaceID else { return true }
     var candidate = documents
     candidate[index].spaceID = spaceID
+    if spaceID == nil, candidate[index].isProjectOnlyInLibrary {
+      candidate[index].libraryVisibility = .visible
+    }
     candidate[index].updatedAt = .now
     let stored = persistBatch { [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))] }
     guard stored else { return false }

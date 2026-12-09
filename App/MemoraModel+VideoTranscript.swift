@@ -13,6 +13,7 @@ extension MemoraModel {
     var record = Meeting(id: UUID(), title: source.title, createdAt: .now, duration: 0,
       source: .importFile, status: .waitingForSummary, summary: "", keyPoints: [], decisions: [],
       openQuestions: [], transcript: transcript, spaceID: source.projectID, audioURL: nil)
+    record.libraryVisibility = LibraryVisibility.restored(from: source.libraryVisibility)
     record.summaryUseCaseID = VideoSummaryTemplate.useCase.id
     record.privacy = source.privacy
     record.notes = "利用者が貼り付けた字幕・文字起こし。動画の全文・時刻・公開日は未確認。\n" + (source.originalURL?.absoluteString ?? "")

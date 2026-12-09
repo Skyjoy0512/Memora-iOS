@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, scrollToControl, tapControl, tapTab, selectLibrarySection } from './ui-helpers';
+import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 async function openDiagnostics(screen: any) {
   await tapControl(screen.getByLabel('メニュー').first());
@@ -12,13 +12,17 @@ async function openDiagnostics(screen: any) {
 
 async function addSamples(screen: any) {
   await openDiagnostics(screen);
-  await tapControl(screen.getByTestId('screenReview.samples.add'));
+  const add = screen.getByTestId('screenReview.samples.add');
+  await scrollToControl(screen, add);
+  await tapControl(add);
 }
 
 test('screen review samples persist without replacing existing content or duplicating states', { timeout: 300_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openDiagnostics(screen);
-  await tapControl(screen.getByTestId('summary.sample.open'));
+  const sample = screen.getByTestId('summary.sample.open');
+  await scrollToControl(screen, sample);
+  await tapControl(sample);
   await tapControl(screen.getByTestId('BackButton'));
   const original = screen.getByRole('button', { name: /^発売準備ミーティング（サンプル）、/ });
   await expect(original).toBeVisible();
@@ -31,6 +35,7 @@ test('screen review samples persist without replacing existing content or duplic
   await expect(first).toBeVisible();
   await expect(first).toHaveCount(1);
   await app.restart();
+  await requireRootMenu(app, screen);
   await expect(first).toBeVisible();
   await app.screenshot('screen-review-library');
 
@@ -44,8 +49,19 @@ test('screen review samples persist without replacing existing content or duplic
     const row = screen.getByRole('button', { name: new RegExp(`^${title}（サンプル）、`) });
     // The composer floats over the bottom of the list, so a row that reads as
     // visible there would take a tap meant for the tab row underneath it.
-    await scrollToControl(screen, row, { minimumY: 160, maximumY: 700 });
-    await tapControl(row);
+    await scrollToControl(screen, row, { minimumY: 220, maximumY: 700 });
+    const box = await row.boundingBox();
+    if (!box) throw new Error('sample row has no frame');
+    await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    try {
+      await expect(screen.getByText('記録', { exact: true }).first()).toBeVisible({ timeout: 3_000 });
+    } catch {
+      // A tap that lands while the list settles can be swallowed; the same row
+      // is still the intended destination.
+      const retry = await row.boundingBox();
+      if (!retry) throw new Error('sample row has no frame');
+      await screen.tapAt({ x: retry.x + retry.width / 2, y: retry.y + retry.height / 2 });
+    }
     await expect(screen.getByText('記録', { exact: true }).first()).toBeVisible();
     await expect(screen.getByText(title + '（サンプル）', { exact: true }).last()).toBeVisible();
     if (action === '準備しています') await expect(screen.getByTestId('ai.waitingStatus')).toBeVisible();
@@ -68,19 +84,26 @@ test('screen review samples persist without replacing existing content or duplic
   }
   await scrollToControl(screen, original);
   await expect(original).toBeVisible();
-  await tapTab(screen, 'ジャーナル');
-  const journalEntry = screen.getByRole('button', { name: /08 要約失敗（サンプル）/ });
+  // The journal's sample entry stays readable in the archive after its tab left.
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.journal'));
+  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  const journalEntry = screen.getByText(/08 要約失敗（サンプル）/).first();
+  await scrollToControl(screen, journalEntry);
   await expect(journalEntry).toBeVisible();
-  await app.screenshot('screen-review-journal');
-  await expect(screen.getByText('この間に記録を追加', { exact: true })).not.toBeVisible();
-  await tapTab(screen, 'ライブラリ');
-  await selectLibrarySection(screen, 'プロジェクト');
+  await app.screenshot('screen-review-journal-archive');
+  await tapControl(screen.getByTestId('BackButton'));
+  await tapControl(screen.getByTestId('BackButton'));
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+
+  await tapTab(screen, 'プロジェクト');
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
   await expect(screen.getByTestId('project.workspace.sections')).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
-  await app.screenshot('screen-review-project-records-first');
+  await app.screenshot('screen-review-project-sources');
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
   await expect(screen.getByText('チャットを始める', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '参考資料', exact: true }));
-  await expect(screen.getByRole('button', { name: '参考資料を追加', exact: true }).last()).toBeVisible();
 });

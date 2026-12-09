@@ -201,14 +201,6 @@ private struct RootTabGlyph: View {
       }
     }
     .frame(width: Self.size, height: Self.size)
-    .overlay(alignment: .top) {
-      if tab == .home, filled {
-        Capsule()
-          .fill(MemoraPalette.selection)
-          .frame(width: 12, height: 1.4)
-          .padding(.top, 7)
-      }
-    }
     .accessibilityHidden(true)
   }
 

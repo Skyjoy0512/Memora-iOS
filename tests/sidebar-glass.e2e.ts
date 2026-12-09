@@ -51,7 +51,7 @@ test('sidebar glass: create menu keeps the capture choices working', async ({ ap
     await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByLabel('追加メニュー')).toBeVisible();
   }
-  await tapTab(screen, 'ジャーナル');
+  await tapTab(screen, 'プロジェクト');
   await tap(screen, screen.getByLabel('追加メニュー'));
   await tap(screen, screen.getByRole('button', { name: 'ノートを追加', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();

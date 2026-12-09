@@ -23,11 +23,12 @@ struct FileSidebarView: View {
           SidebarRow(title: "マーケットプレイス", symbol: .bag, isSelected: model.isToolsPresented) {
             onOpenTools()
           }
+          SidebarRow(title: "プロジェクト", symbol: .rectangleStack,
+            isSelected: isWorkspacesSelected, action: onOpenWorkspaces)
+            .accessibilityIdentifier("sidebar.projects")
           VStack(spacing: 0) {
-            SidebarRow(title: "ワークスペース", symbol: .folder,
-              isSelected: isWorkspacesSelected, action: onOpenWorkspaces)
             SidebarRow(title: "タスク", symbol: .checkmarkSquare,
-              isSelected: isSelected(.home, route: .tasks), action: onOpenTasks)
+              isSelected: isSelected(.library, route: .tasks), action: onOpenTasks)
             SidebarRow(title: "資料", symbol: .docRichtext,
               isSelected: isSelected(.library, route: .documents), action: onOpenDocuments)
             SidebarRow(title: "人物", symbol: .person2,
@@ -52,12 +53,17 @@ struct FileSidebarView: View {
 
   private var searchDestinationTitle: String {
     if model.isToolsPresented { return "マーケットプレイス" }
-    if model.selectedTab == .library {
+    switch model.selectedTab {
+    case .projects:
+      return "プロジェクト"
+    case .library:
       if model.libraryPath == [.documents] { return "資料" }
       if model.libraryPath == [.people] { return "人物" }
-      return model.librarySection.title
+      if model.libraryPath == [.journalArchive] { return "ジャーナル（保管）" }
+      return "ライブラリ"
+    case .askAI:
+      return model.selectedTab.title
     }
-    return model.selectedTab.title
   }
 
   private func isSelected(_ tab: RootTab, route: LibraryRoute) -> Bool {
@@ -65,8 +71,7 @@ struct FileSidebarView: View {
   }
 
   private var isWorkspacesSelected: Bool {
-    !model.isToolsPresented && model.selectedTab == .library
-      && model.librarySection == .projects && model.libraryPath.isEmpty
+    !model.isToolsPresented && model.selectedTab == .projects && model.projectsPath.isEmpty
   }
 }
 

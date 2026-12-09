@@ -114,8 +114,8 @@ struct ProjectChatView: View {
     case .source(let id):
       if let source = model.source(id: id) {
         if source.kind == .pdf, let page = citation.page, page > 0 {
-          model.libraryPath.append(.projectPDF(id, page))
-        } else { model.libraryPath.append(.projectSource(id)) }
+          model.push(.projectPDF(id, page))
+        } else { model.push(.projectSource(id)) }
       } else { sourceMissing = true }
     case .meeting(let id):
       if let record = model.meeting(id: id) {
@@ -123,11 +123,11 @@ struct ProjectChatView: View {
           viewingPhoto = ProjectPhoto(name: photo.name, date: record.createdAt,
             recordID: id, recordTitle: record.displayTitle)
         } else if let time = ProjectCitationLocation.playbackTime(citation.time) {
-          model.libraryPath.append(.meetingCitation(id, time))
-        } else { model.libraryPath.append(.transcript(id)) }
+          model.push(.meetingCitation(id, time))
+        } else { model.push(.transcript(id)) }
       } else { sourceMissing = true }
     case .document(let id):
-      if model.document(id: id) != nil { model.libraryPath.append(.document(id)) } else { sourceMissing = true }
+      if model.document(id: id) != nil { model.push(.document(id)) } else { sourceMissing = true }
     case .task(let id):
       editingTask = model.tasks.first { $0.id == id }
       if editingTask == nil { sourceMissing = true }

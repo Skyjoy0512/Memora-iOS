@@ -332,7 +332,7 @@ struct ProjectSource {
   enum ProcessingStatus { case pending, processing, ready, unavailable, failed }
 }
 struct ProjectChatThread { var id: UUID; var projectID: UUID }
-enum RootTab { case library, home, askAI }
+enum RootTab { case library, projects, askAI }
 enum LibraryRoute: Equatable { case space(UUID), projectChat(UUID), projectSource(UUID) }
 enum AIEngine { case cloud, onDevice }
 struct LLMSelection: Equatable { var modelID: String }

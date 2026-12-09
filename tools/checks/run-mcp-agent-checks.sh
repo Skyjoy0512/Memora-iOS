@@ -10,7 +10,7 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/IntegrationProvider.swift App/IntegrationToolResult.swift App/IntegrationUsage.swift \
   App/ExternalToolFailure.swift App/GmailError.swift App/MCPClientError.swift App/MCPOAuthError.swift \
   App/MCPTool.swift App/MCPServerConfig.swift App/MCPOAuthSettings.swift App/MCPOAuthPolicy.swift \
-  App/MCPConnectionPolicy.swift App/ProjectSourceURL.swift App/ProjectSource.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
+  App/MCPConnectionPolicy.swift App/ProjectSourceURL.swift App/LibraryVisibility.swift App/ProjectSource.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   App/SemanticToolDiscovery.swift App/LocalStore.swift App/AIRecordFingerprint.swift \
   App/AgentConversationExecutionContext.swift App/MCPAgentExecutionContext.swift App/MCPResultAuthorization.swift App/MemoraModel+MCPResultAuthorization.swift App/MCPIntegrationProvider.swift \
   App/MemoraModel+MCP.swift App/MemoraModel+ToolExecution.swift App/MemoraModel+IntegrationSettings.swift tools/checks/IntegrationCalendarFixture.swift \

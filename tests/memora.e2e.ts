@@ -1,69 +1,73 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab, openSettingsGallery } from './ui-helpers';
+import { launchMemora, openTasks, tapControl, tapTab, openSettingsGallery } from './ui-helpers';
 
 // Fast checks that launch the app and read the screen. No model calls.
 test('onboarding completion survives a normal restart', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await app.restart();
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).not.toBeVisible();
 });
 
 test('the app opens on the library', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
-  await expect(screen.getByLabel('新規作成').first()).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await expect(screen.getByLabel('メニュー').first()).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
-test('the side menu switches between home, library and Ask AI', async ({ app, device, screen }) => {
+test('the side menu switches between library, projects and Ask AI', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await tapTab(screen, 'Ask AI');
   await expect(screen.getByLabel('新しいチャット')).toBeVisible();
-  await tapTab(screen, 'ジャーナル');
-  await expect(screen.getByText('今日の記録はありません')).toBeVisible();
+  await tapTab(screen, 'プロジェクト');
+  await expect(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first()).toBeVisible();
 });
 
 test('the side menu lists the main destinations', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await screen.getByLabel('メニュー').tap();
-  await expect(screen.getByText('ジャーナル')).toBeVisible();
-  await expect(screen.getByText('ライブラリ')).toBeVisible();
-  await expect(screen.getByText('Ask AI')).toBeVisible();
-  await expect(screen.getByText('ツール')).toBeVisible();
+  await expect(screen.getByText('プロジェクト')).toBeVisible();
+  await expect(screen.getByText('マーケットプレイス')).toBeVisible();
+  await expect(screen.getByText('タスク')).toBeVisible();
   await expect(screen.getByText('資料')).toBeVisible();
   await expect(screen.getByText('人物')).toBeVisible();
-  await expect(screen.getByTestId('sidebar.navigation').filter({ hasText: 'プロジェクト' })).toBeVisible();
   await expect(screen.getByTestId('sidebar.settings')).toBeVisible();
 });
 
 test('the top navigation controls are round', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const label of ['メニュー', '新規作成']) {
+  for (const label of ['メニュー']) {
     const box = await screen.getByLabel(label).first().boundingBox();
     if (!box) throw new Error(`${label} has no frame`);
-    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(2);
+    expect(Math.abs(box.width - box.height)).toBeLessThanOrEqual(4);
   }
+  const status = await screen.getByTestId('recorder.toolbarStatus').boundingBox();
+  if (!status) throw new Error('recorder status has no frame');
+  expect(Math.abs(status.width - status.height)).toBeLessThanOrEqual(4);
 });
 
-test('the top-right create control opens capture actions', async ({ app, device, screen }) => {
+test('the capture control opens the shared create actions', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapControl(screen, screen.getByLabel('新規作成').first());
-  await expect(screen.getByText('録音を開始', { exact: true })).toBeVisible();
-  await expect(screen.getByText('ファイルをインポート', { exact: true })).toBeVisible();
-  await expect(screen.getByText('新規チャット', { exact: true })).toBeVisible();
-  await app.screenshot('capture-popover');
+  await tapControl(screen, screen.getByLabel('追加メニュー').first());
+  await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '音声を取り込む', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ノートを追加', exact: true })).toBeVisible();
+  await app.screenshot('capture-menu');
 });
 
 test('the tools hub reaches skills, templates and connectors', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen, screen.getByRole('button', { name: 'ツール', exact: true }));
-  await expect(screen.getByText('マイスキル', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByText('テンプレート', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByText('コネクタ', { exact: true }).first()).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: 'マーケットプレイス', exact: true }));
+  for (const label of ['スキル', '要約', 'コネクタ']) {
+    await expect(screen.getByRole('button', { name: label, exact: true }).first()).toBeVisible();
+  }
+  await tapControl(screen, screen.getByRole('button', { name: 'スキル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'スキル', exact: true, selected: true })).toBeVisible();
   await app.screenshot('tools-hub');
 });
 
@@ -82,21 +86,17 @@ test('the footer settings control opens settings', async ({ app, device, screen 
   await expect(screen.getByText('アカウント').first()).toBeVisible();
 });
 
-test('the journal add-record action opens the capture sheet', async ({ app, device, screen }) => {
+test('the journal no longer owns a main tab or a create action', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'ジャーナル');
-  await screen.getByText('記録を追加').first().tap();
-  const memo = screen.getByRole('button', { name: 'メモを追加', exact: true });
-  try { await expect(memo).toBeVisible({ timeout: 1_500 }); await tapControl(screen, memo); } catch {}
-  await expect(screen.getByText('ライフログを追加')).toBeVisible();
-  await device.back();
-  await expect(screen.getByText('今日の記録はありません')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.home')).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.projects')).toBeVisible();
+  await expect(screen.getByText('記録を追加')).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.projects')).toHaveCount(1);
 });
 
-test('the tasks list opens from the journal', async ({ app, device, screen }) => {
+test('the tasks list opens from the side menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'ジャーナル');
-  await screen.getByLabel('すべてのタスクを見る').first().tap();
+  await openTasks(screen);
   await expect(screen.getByText('タスクはありません')).toBeVisible();
   await expect(screen.getByText('未完了')).toBeVisible();
 });

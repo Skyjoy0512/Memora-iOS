@@ -66,7 +66,7 @@ struct WebResearchDetailView: View {
                 defer { creatingArtifact = false }
                 do {
                   let id = try await model.saveResearchDocument(reportID)
-                  dismiss(); model.libraryPath.append(.document(id))
+                  dismiss(); model.push(.document(id))
                 } catch { artifactError = error.localizedDescription }
               }
             }.disabled(creatingArtifact)

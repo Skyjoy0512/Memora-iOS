@@ -11,6 +11,9 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   /// The slides of a `.slides` document. Empty for a written document.
   var slides: [DocumentSlide] = []
   var spaceID: UUID?
+  /// Set when the page was made inside a project. Missing on older pages means
+  /// visible in the Library.
+  var libraryVisibility: LibraryVisibility? = nil
   var createdAt = Date.now
   var updatedAt = Date.now
   /// Set on a weekly review: the first day of the week it covers.
@@ -140,4 +143,9 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
       return "# \(displayTitle)\n\n" + DocumentSlide.outline(of: slides)
     }
   }
+}
+
+extension MemoraDocument {
+  /// True for a page made inside a project.
+  var isProjectOnlyInLibrary: Bool { LibraryVisibility.restored(from: libraryVisibility) == .projectOnly }
 }

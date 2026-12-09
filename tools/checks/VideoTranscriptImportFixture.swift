@@ -17,8 +17,16 @@ import Foundation
   func space(id: UUID) -> MemoraSpace? { spaces.first { $0.id == id } }
   func isStoreWritable() -> Bool { !isStoreProtected }
   func invalidateProjectEvidence(_ targets: [ProjectCitation.Target]) {}
-  func persistBatch(_ build: () throws -> [(key: String, data: Data)]) -> Bool {
-    do { try store.applyBatch(writes: build(), removing: []); return true } catch { return false }
+  func persistBatch(meetings: [Meeting]? = nil,
+                    _ build: () throws -> [(key: String, data: Data)]) -> Bool {
+    do {
+      var writes = try build()
+      if let meetings {
+        writes.append((key: StorageKey.meetings, data: try RecordStore.encoded(meetings)))
+      }
+      try store.applyBatch(writes: writes, removing: [])
+      return true
+    } catch { return false }
   }
 }
 enum RecordStore { static func encoded<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) } }

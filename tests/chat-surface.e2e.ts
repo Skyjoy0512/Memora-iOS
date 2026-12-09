@@ -73,7 +73,7 @@ test('chat surface: composer controls stay separate and keep the draft after dis
   await dismissFromEmptyCanvas(screen);
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
   await app.screenshot('chat-draft-keyboard-dismissed');
-  await tapTab(screen, 'ジャーナル');
+  await tapTab(screen, 'プロジェクト');
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue('画面を行き来しても残しておく相談の下書き');
   await app.restart();

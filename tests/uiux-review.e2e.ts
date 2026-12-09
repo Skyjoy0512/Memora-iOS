@@ -1,13 +1,13 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, scrollToControl, tapControl, tapTab } from './ui-helpers';
 import { seedSummaryFixture } from './summary-fixture-helpers';
 import { sql } from './sqlite-fixture-helpers';
 import { randomUUID } from 'node:crypto';
 
 test('main destinations retain their own bottom controls and Settings stays reachable', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const destination of ['ライブラリ', 'ジャーナル', 'Ask AI', 'マーケットプレイス']) {
+  for (const destination of ['ライブラリ', 'プロジェクト', 'Ask AI', 'マーケットプレイス']) {
     await tapTab(screen, destination);
     const composer = screen.getByTestId('ai.composer.input');
     const capture = screen.getByRole('button', { name: '追加メニュー', exact: true });
@@ -57,7 +57,7 @@ test('catalog detail and add controls remain separate and search returns to the 
   await expect(row).toBeVisible();
 });
 
-test('document hierarchy, person details and contextual questions retain real content', { timeout: 180_000 }, async ({ app, device, screen }) => {
+test('document hierarchy and person details retain real content', { timeout: 180_000 }, async ({ app, device, screen }) => {
   const { database } = await seedSummaryFixture(app, device, screen);
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue('この記録に質問');
   await device.closeApp();
@@ -77,7 +77,6 @@ test('document hierarchy, person details and contextual questions retain real co
   await app.restart();
   const openExtra = async (label: string) => {
     await tapControl(screen.getByLabel('メニュー').first());
-    await tapControl(screen.getByTestId('sidebar.more'));
     await tapControl(screen.getByRole('button', { name: label, exact: true }));
   };
   await openExtra('資料');
@@ -90,9 +89,11 @@ test('document hierarchy, person details and contextual questions retain real co
   if (!titleBox || !previewBox) throw new Error('Document text has no frame');
   expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(previewBox.y);
   await app.screenshot('uiux-document-list');
+  await tapControl(screen.getByTestId('BackButton'));
   await openExtra('人物');
   await tapControl(screen.getByText(name, { exact: true }));
   await expect(screen.getByText('次回の打ち合わせで条件を確認する', { exact: true }).last()).toBeVisible();
-  await expect(screen.getByRole('button', { name: `「${name}」についてAIに聞く`, exact: true })).toBeVisible();
+  await expect(screen.getByText(name, { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('関連する記録はありません。記録を開いて参加者に追加できます。', { exact: true })).toBeVisible();
   await app.screenshot('uiux-person-detail');
 });

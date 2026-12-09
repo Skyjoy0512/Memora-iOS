@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix='memora-recording-finalization-', dir=os
     sources = [
         'Shared/MemoraIcon.swift', 'App/LocalStore.swift', 'App/AudioInbox.swift',
         'App/MemoraSpace.swift', 'App/RecordPrivacy.swift', 'App/SummarySensitivity.swift',
-        'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/Meeting.swift', 'App/MeetingSource.swift', 'App/MeetingStatus.swift',
+        'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/MeetingSource.swift', 'App/MeetingStatus.swift',
         'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift',
         'App/LifeLogEntry.swift', 'App/LifeLogKind.swift', 'App/LifeLogSource.swift', 'App/LifeLogOrigin.swift',
         'App/RecordingMarker.swift', 'App/RecordingAudioValidation.swift', 'App/ProjectFiling.swift',

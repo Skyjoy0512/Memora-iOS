@@ -7,6 +7,10 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
   /// The physical/source project that owns this record. Older sources use only
   /// this field, so it stays the canonical owner.
   var projectID: UUID?
+  /// Set when the source was captured inside a project. The ordinary Library
+  /// list leaves such a source to its project, while search and the project's
+  /// AI still reach it. Missing on older sources means visible.
+  var libraryVisibility: LibraryVisibility? = nil
   /// Additional projects that reference the same local source. Kept separately
   /// ordered from the canonical owner and omitted when empty.
   var additionalProjectIDs: [UUID]?
@@ -79,6 +83,11 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
     projectID == id || additionalProjectIDs?.contains(id) == true
   }
 
+  /// Whether any project, canonical or linked, holds this source.
+  var referencesAnyProject: Bool {
+    projectID != nil || additionalProjectIDs?.isEmpty == false
+  }
+
   /// Removes only this project's reference. Clearing the canonical owner never
   /// promotes a linked project, and no file or record is deleted.
   mutating func removeProjectReference(_ id: UUID) {
@@ -128,4 +137,9 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
       return updated
     }
   }
+}
+
+extension ProjectSource {
+  /// True for a source captured inside a project.
+  var isProjectOnlyInLibrary: Bool { LibraryVisibility.restored(from: libraryVisibility) == .projectOnly }
 }

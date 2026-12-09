@@ -9,7 +9,11 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   const marker = 'source-recovery-' + randomUUID();
   const project = 'SourceRecovery-' + randomUUID().slice(0, 8);
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
-  const sourceAdd = screen.getByRole('button', { name: '参考資料を追加', exact: true }).first();
+  const sourceAdd = screen.getByRole('button', { name: 'ソースを追加', exact: true }).first();
+  async function openNoteEditor() {
+    await tapControl(sourceAdd);
+    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  }
   const triggers = new Set<string>();
   let database: string | undefined;
   // A visible toolbar/row needs no drag. Pulling down at the top can dismiss
@@ -68,14 +72,14 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await screen.getByPlaceholder('例：新規アプリ').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await openReferences();
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await fillNote(marker, 'Isolated source database identity');
     await saveNote();
     await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、メモ') }).first()).toBeVisible({ timeout: 60_000 });
     const identity = await device.foregroundApp();
     if (identity.bundleId !== 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4') throw new Error('Unexpected app');
     database = isolatedDatabase(marker, identity.bundleId, 'memoraProjectSources.v2');
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await fillNote('Retained source draft', 'Body retained after actual SQLite failure');
     let recover = failSourceWrites();
     await saveNote();
@@ -85,7 +89,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     recover();
     // Closing/reopening and a process restart must retain both fields, not just body.
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
-    await reopenProject(); await tapControl(sourceAdd);
+    await reopenProject(); await openNoteEditor();
     await reveal(title); await expect(title).toHaveValue('Retained source draft');
     const restoredBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await reveal(restoredBody); await expect(restoredBody).toHaveValue('Body retained after actual SQLite failure');

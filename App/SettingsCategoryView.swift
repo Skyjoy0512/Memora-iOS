@@ -5,21 +5,15 @@ struct SettingsCategoryView: View {
   @Environment(MemoraModel.self) private var model
   @AppStorage("memora.transcriptionEngine") private var transcriptionEngine = TranscriptionEngine.automatic
   @AppStorage("memora.transcriptionLanguage") private var transcriptionLanguage = RecognitionLanguage.japanese
-  @AppStorage("memora.autoLifeLog.enabled") private var autoLifeLogEnabled = false
-  @AppStorage("memora.journal.showCalendarEvents") private var showCalendarEvents = false
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
   #if DEBUG
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   #endif
-  @State private var isLocationPermissionAlertPresented = false
-  @State private var isCalendarPermissionAlertPresented = false
   @State private var appLockError: String?
-  @State private var excludedPlaceCount = AutoLocationLogger.excludedPlaces.count
   @State private var isDeleteConfirmationPresented = false
   @State private var confirmsDemoReplacement = false
-  @Environment(\.openURL) private var openURL
   @State private var isSignOutConfirmationPresented = false
   @State private var isAccountDeletionPresented = false
   @State private var summarySampleFailure: String?
@@ -56,14 +50,10 @@ struct SettingsCategoryView: View {
         .memoraSettingsPage(category.title)
       }
     }
-      .onAppear { excludedPlaceCount = AutoLocationLogger.excludedPlaces.count }
       .onDisappear {
         // A permission request the person walked away from must not surface its
         // alert on another screen later.
         AutoLocationLogger.shared.discardPendingEnable()
-      }
-      .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
-        excludedPlaceCount = AutoLocationLogger.excludedPlaces.count
       }
       .sheet(isPresented: $isPlanPresented) {
         PaywallView()
@@ -116,27 +106,6 @@ struct SettingsCategoryView: View {
       } message: {
         Text(appLockError ?? "")
       }
-      .alert("位置情報を「常に」許可してください", isPresented: $isLocationPermissionAlertPresented) {
-        Button("設定を開く") {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            openURL(url)
-          }
-        }
-        Button("キャンセル", role: .cancel) {}
-      } message: {
-        Text("アプリを使っていない間の移動・滞在の記録には「常に」の許可が必要です。設定の位置情報から許可してください。")
-      }
-      .alert("カレンダーへのアクセスが必要です", isPresented: $isCalendarPermissionAlertPresented) {
-        Button("設定を開く") {
-          if let url = URL(string: UIApplication.openSettingsURLString) {
-            openURL(url)
-          }
-        }
-        Button("キャンセル", role: .cancel) {}
-      } message: {
-        Text("予定をジャーナルに表示するには、設定でカレンダーへのアクセスを許可してください。予定は表示のたびに読み込み、保存はしません。")
-      }
-
     .tint(MemoraPalette.textPrimary)
   }
 
@@ -356,42 +325,20 @@ struct SettingsCategoryView: View {
   private var journalSections: some View {
     Group {
         Section {
-          Toggle(isOn: autoLifeLogBinding) {
-            SettingsLabel("移動と滞在を自動で記録", icon: .locationFill)
-          }
-
           NavigationLink {
-            ExcludedPlacesView()
+            JournalArchiveView()
           } label: {
             LabeledContent {
-              Text(excludedPlaceCount == 0 ? "なし" : "\(excludedPlaceCount)件")
+              Text(model.lifeLogEntries.isEmpty ? "なし" : "\(model.lifeLogEntries.count)件")
             } label: {
-              SettingsLabel("記録しない場所", icon: .mappinSlashFill)
+              SettingsLabel("保管された記録", icon: .calendar)
             }
-          }
-
-          Toggle(isOn: calendarEventsBinding) {
-            SettingsLabel("カレンダーの予定を表示", icon: .calendarFill)
-          }
-
-          NavigationLink {
-            CalendarSelectionView()
-          } label: {
-            SettingsLabel("表示するカレンダー", icon: .calendarBadgeCheckmarkFill)
-          }
-          .disabled(!showCalendarEvents)
-          DisclosureGroup("記録のしくみ") {
-            Text("電池への影響を抑えるため、駅の判定はおおよそです。カレンダーの予定は保存せず、表示のたびに読み込みます。")
-              .font(MemoraTypography.secondary)
-              .foregroundStyle(MemoraPalette.textSecondary)
           }
         } header: {
           Text("ジャーナル")
         } footer: {
-          Text("場所の自動記録と位置情報の項目はAIへ送信しません。")
+          Text("ジャーナルはメインのタブから外れました。保存済みの記録はここで読めます。新しい日記の作成、移動履歴の自動記録、カレンダー表示は終了しています。記録は削除されず、バックアップと復元の対象です。")
         }
-
-
     }
   }
 
@@ -609,50 +556,5 @@ struct SettingsCategoryView: View {
     }
   }
 
-  /// Turning the toggle on asks for calendar access the first time; a refusal
-  /// puts it back and explains why.
-  private var calendarEventsBinding: Binding<Bool> {
-    Binding {
-      showCalendarEvents
-    } set: { enabled in
-      guard enabled else {
-        showCalendarEvents = false
-        return
-      }
-      Task {
-        let granted: Bool
-        if CalendarService.access == .granted {
-          granted = true
-        } else {
-          granted = await CalendarService.requestAccess()
-        }
-        if granted {
-          showCalendarEvents = true
-        } else {
-          showCalendarEvents = false
-          isCalendarPermissionAlertPresented = true
-        }
-      }
-    }
-  }
 
-  /// Turning the toggle on asks for permission; only "always" lets the background
-  /// monitoring run, so a refusal puts it back and explains why.
-  private var autoLifeLogBinding: Binding<Bool> {
-    Binding {
-      autoLifeLogEnabled
-    } set: { enabled in
-      if enabled {
-        AutoLocationLogger.shared.enable { granted in
-          autoLifeLogEnabled = granted
-          if !granted {
-            isLocationPermissionAlertPresented = true
-          }
-        }
-      } else {
-        autoLifeLogEnabled = false
-        AutoLocationLogger.shared.disable()
-      }
-    }
-  }
 }

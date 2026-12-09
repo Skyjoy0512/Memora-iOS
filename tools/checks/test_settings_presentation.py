@@ -21,11 +21,10 @@ class SettingsPresentationChecks(unittest.TestCase):
         keys = set(re.findall(r'@AppStorage\("([^"]+)"\)', leaf))
         self.assertEqual(keys, {
             "memora.transcriptionEngine", "memora.transcriptionLanguage",
-            "memora.autoLifeLog.enabled", "memora.journal.showCalendarEvents",
             "memora.appLock", "memora.appearance", "memora.haptics.enabled",
         })
         for guard in ("AppLockService.availabilityMessage()", "discardPendingEnable()",
-                      "CalendarService.requestAccess()", "model.deleteSampleContent()",
+                      "model.deleteSampleContent()",
                       "model.signOut()", "model.deleteAccount()", "model.hasTeamPlan"):
             self.assertIn(guard, leaf)
         self.assertIn("課金されません", leaf)

@@ -16,15 +16,21 @@ extension MemoraModel {
     // personal SQLite document, including after an asynchronous import returns.
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           source.projectID.map({ space(id: $0) != nil }) ?? true else { return false }
+    var value = source
+    // A source first stored inside a project is project-only; one captured in
+    // the Library is visible there. A later membership change keeps the choice.
+    if !projectSources.contains(where: { $0.id == source.id }), value.libraryVisibility == nil {
+      value.libraryVisibility = value.projectID == nil ? .visible : .projectOnly
+    }
     var candidate = projectSources
-    if let index = candidate.firstIndex(where: { $0.id == source.id }) { candidate[index] = source }
-    else { candidate.insert(source, at: 0) }
+    if let index = candidate.firstIndex(where: { $0.id == value.id }) { candidate[index] = value }
+    else { candidate.insert(value, at: 0) }
     let stored = removing.isEmpty
       ? persistNow(candidate, forKey: StorageKey.projectSources)
       : persistBatch({ [(key: StorageKey.projectSources, data: try JSONEncoder().encode(candidate))] }, removing: removing)
     guard stored else { return false }
     projectSources = candidate
-    invalidateProjectEvidence([.source(source.id)])
+    invalidateProjectEvidence([.source(value.id)])
     return true
   }
 

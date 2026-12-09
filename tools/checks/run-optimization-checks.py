@@ -32,7 +32,7 @@ checks = [
     ('JournalPerformanceChecks', ['TaskOwnership', 'TaskRelationships', 'MemoraTask', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], ['-O']),
     ('JournalActivityDaysChecks', ['JournalActivityDays', 'TaskOwnership', 'MemoraTask', 'TaskRelationships', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], []),
     ('RecordPrivacyChecks', ['RecordPrivacy', 'RecordAccessPolicy', 'SummarySensitivity'], []),
-    ('RootNavigationChecks', ['RootTab', 'RootNavigation', 'LibraryRoute', 'LibrarySection', 'AIQueryScope', 'MemoraArtwork'], []),
+    ('RootNavigationChecks', ['RootTab', 'RootNavigation', 'LibraryRoute', 'AIQueryScope', 'MemoraArtwork'], []),
     ('ProjectSourceFilesChecks', ['ProjectSourceFiles'], []),
     ('SourceLookupChecks', ['IdentifiableIndex'], ['-O']),
     ('StandaloneRecordPrivacyChecks', ['RecordPrivacy', 'RecordAccessPolicy', 'SummarySensitivity', 'AIJournalPrivacy', 'LifeLogKind', 'LifeLogOrigin', 'MemoraTask', 'TaskRelationships', 'TaskProgress'], []),

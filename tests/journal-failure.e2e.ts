@@ -1,100 +1,74 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, openSidebarSearch, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
-test('journal SQLite failures retain drafts and records, then recover through the UI', { timeout: 360_000 }, async ({ app, device, screen }) => {
+// The journal left the main tabs. Its stored entries stay readable, editable
+// and backed up, and an existing database survives the change.
+test('journal archive keeps stored entries after the main tab is removed', { timeout: 360_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  const marker = 'memora-journal-failure-' + randomUUID();
-  async function newMemo(title: string, detail: string) {
-    // The memo link now opens the note editor; the journal's own sheet is the
-    // one that writes a life-log entry.
-    await tapTab(screen, 'ジャーナル');
-    // A day without entries shows the add action directly; a populated day
-    // keeps it at the end of a lazy timeline.
-    const emptyDay = screen.getByRole('button', { name: /、記録なし$/ }).first();
-    await tapControl(screen, emptyDay);
-    await tapControl(screen.getByRole('button', { name: '記録を追加', exact: true }).first());
-    await expect(screen.getByText('ライフログを追加', { exact: true })).toBeVisible();
-    await screen.getByRole('textbox', { name: 'メモのタイトル', exact: true }).fill(title);
-    await screen.getByRole('textbox', { name: 'ひとことや背景', exact: true }).fill(detail);
-  }
-  async function saveMemo() {
-    await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
-    await expect(screen.getByText('ライフログを追加', { exact: true })).not.toBeVisible();
-  }
-  async function searchAndOpen(title: string) {
-    await tapTab(screen, 'ジャーナル');
-    await openSidebarSearch(screen);
-    await screen.getByPlaceholder('ジャーナルを検索').fill(title);
-    await tapControl(screen, screen.getByText(title, { exact: true }).first());
-    await expect(screen.getByLabel('その他')).toBeVisible();
-  }
-  await newMemo(marker, 'Isolated database identity');
-  await saveMemo();
+  const marker = 'memora-journal-archive-' + randomUUID();
+  await device.openLink('memora://projects');
+  const open = screen.getByRole('button', { name: '開く', exact: true });
+  if (await open.isVisible()) await tapControl(open);
+  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
+  await screen.getByPlaceholder('例：新規アプリ').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
   const identity = await device.foregroundApp();
-  if (identity.bundleId !== 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4') throw new Error('Unexpected application');
-  const database = isolatedDatabase(marker, identity.bundleId);
-  const triggers = new Set<string>();
-  function failWrites(key: 'memoraLifeLogEntries' | 'memoraLifeLogTrash') {
-    const name = 'memora_e2e_' + randomUUID().replaceAll('-', '');
-    sql(database, `CREATE TRIGGER ${name} BEFORE INSERT ON documents WHEN NEW.key='${key}' BEGIN SELECT RAISE(ABORT, 'isolated E2E journal failure'); END;`);
-    triggers.add(name);
-    return () => { sql(database, `DROP TRIGGER ${name};`); triggers.delete(name); };
-  }
-  try {
-    await newMemo('Retained journal draft', 'Draft survives the failed transaction');
-    let recover = failWrites('memoraLifeLogEntries');
-    await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
-    await expect(screen.getByText('保存できませんでした', { exact: true }).last()).toBeVisible();
-    await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
-    await expect(screen.getByRole('textbox', { name: 'メモのタイトル', exact: true })).toHaveValue('Retained journal draft');
-    await expect(screen.getByRole('textbox', { name: 'ひとことや背景', exact: true })).toHaveValue('Draft survives the failed transaction');
-    await app.screenshot('journal-create-failure-retains-input');
-    recover();
-    await saveMemo();
-    await app.restart();
-    await searchAndOpen('Retained journal draft');
-    await tapControl(screen, screen.getByLabel('その他'));
-    await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
-    await expect(screen.getByText('記録を編集', { exact: true })).toBeVisible();
-    await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('Recovered journal edit');
-    await screen.getByRole('textbox', { name: '本文', exact: true }).fill('Edit survives the failed transaction');
-    recover = failWrites('memoraLifeLogEntries');
-    await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
-    await expect(screen.getByText('保存できませんでした', { exact: true }).last()).toBeVisible();
-    await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
-    await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('Recovered journal edit');
-    await expect(screen.getByRole('textbox', { name: '本文', exact: true })).toHaveValue('Edit survives the failed transaction');
-    await app.screenshot('journal-edit-failure-retains-input');
-    recover();
-    await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
-    await expect(screen.getByText('記録を編集', { exact: true })).not.toBeVisible();
-    await app.restart();
-    await searchAndOpen('Recovered journal edit');
-    recover = failWrites('memoraLifeLogTrash');
-    await tapControl(screen, screen.getByLabel('その他'));
-    await tapControl(screen, screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByRole('group', { name: 'この記録を削除しますか？', exact: true })).toBeVisible();
-    await tapControl(screen, screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByText('削除できませんでした', { exact: true })).toBeVisible();
-    await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
-    await expect(screen.getByText('Edit survives the failed transaction', { exact: true }).last()).toBeVisible();
-    await expect(screen.getByLabel('その他')).toBeVisible();
-    await app.screenshot('journal-delete-failure-keeps-detail');
-    recover();
-    await tapControl(screen, screen.getByLabel('その他'));
-    await tapControl(screen, screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByRole('group', { name: 'この記録を削除しますか？', exact: true })).toBeVisible();
-    await tapControl(screen, screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByText('見つかりませんでした', { exact: true })).toBeVisible();
-    await app.restart();
-    await tapTab(screen, 'ジャーナル');
-    await openSidebarSearch(screen);
-    await screen.getByPlaceholder('ジャーナルを検索').fill('Recovered journal edit');
-    await expect(screen.getByText('見つかりませんでした', { exact: true })).toBeVisible();
-  } finally {
-    for (const name of triggers) sql(database, `DROP TRIGGER IF EXISTS ${name};`);
-  }
+  const database = isolatedDatabase(marker, identity.bundleId, 'memoraSpaces');
+
+  const entryID = randomUUID();
+  const createdAt = Date.now() / 1000 - 978307200;
+  const entryJSON = JSON.stringify([{
+    id: entryID,
+    createdAt,
+    title: 'Archive entry survives the journal tab',
+    summary: 'A stored journal entry is still readable after the tab is gone.',
+    source: 'iphone',
+  }]);
+  const hex = Buffer.from(entryJSON).toString('hex');
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraLifeLogEntries',X'${hex}',${createdAt});`);
+  await app.restart();
+
+  await expect(screen.getByTestId('root.tab.home')).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.projects')).toBeVisible();
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.journal'));
+  await expect(screen.getByText('保管された記録', { exact: true })).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  const entry = screen.getByText('Archive entry survives the journal tab', { exact: true });
+  await expect(entry).toBeVisible();
+  await tapControl(screen, entry);
+  await expect(screen.getByText('A stored journal entry is still readable after the tab is gone.', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
+  await app.screenshot('journal-archive-entry');
+
+  // The archive still edits existing entries; it never creates new ones.
+  await tapControl(screen.getByLabel('その他'));
+  await tapControl(screen.getByRole('button', { name: '編集', exact: true }));
+  const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
+  await expect(title).toHaveValue('Archive entry survives the journal tab');
+  await title.fill('Archive entry edited');
+  await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
+  await app.restart();
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.journal'));
+  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  await expect(screen.getByText('Archive entry edited', { exact: true })).toBeVisible();
+});
+
+test('the journal archive never offers new journal capture', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.journal'));
+  await expect(screen.getByText('移動と滞在を自動で記録', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('カレンダーの予定を表示', { exact: true })).toHaveCount(0);
+  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  await expect(screen.getByRole('button', { name: '記録を追加', exact: true })).toHaveCount(0);
 });

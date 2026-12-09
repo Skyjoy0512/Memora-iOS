@@ -37,17 +37,20 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
 ## Known regressions to avoid
 
 - **Navigation**: the app opens on Library. `RootTabBar` shows three icon-only
-  tabs in this order: Library, Journal, Ask AI. Use outlined Lucide glyphs and
+  tabs in this order: Library, Projects, Ask AI. Use outlined Lucide glyphs and
   their filled variants for selection. A single moving Liquid Glass lens marks
   the selection and clips the filled glyph at its edge; there is no outer bar
   capsule and no full-width material behind the row. Tap, drag, hold, and the
   long-press quick-action menu all use the same lens. Keep button names, stable
   IDs and the selected trait. The underlying `TabView` preserves the
-  navigation stacks and the active Ask AI conversation. Keep `RootTab` raw
-  values, restoration aliases and deep links compatible. The side menu holds
-  Marketplace, Tasks, Documents, People, scoped search and Settings. Keep the
-  wordmark static and secondary routes reachable with native back navigation.
-- **Create controls**: Library, Journal and project workspaces have Ask AI / plus.
+  independent Library, Projects and Ask AI stacks and the active Ask AI
+  conversation. Keep `RootTab` raw values, restoration aliases (`home`,
+  `journal` and `tasks` now mean Projects) and deep links compatible. The side
+  menu holds Marketplace, Projects, Tasks, Documents, People, scoped search and
+  Settings. Keep the wordmark static and secondary routes reachable with native
+  back navigation. The journal is not a tab: `memora://journal` and its App
+  Intent open the stored-entry archive in the Library.
+- **Create controls**: Library and project workspaces have Ask AI / plus.
   Other reading/management screens have only Ask AI; Marketplace has search.
   Attachments use a paperclip, capture/creation uses the separate plus.
   The plus opens `CaptureMenuSheet` with recording / audio import / online
@@ -60,17 +63,22 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   remove their visual menus without animation while composing, never shrink or
   fade the glass. Empty states reuse the full native dialog.
   The create menu and system memo link use ProjectSourceAddSheet in memo mode,
-  with drafts scoped to Library/project. Journal's dated entry editor remains separate.
+  with drafts scoped to Library/project.
   Note and URL save settle their drafts in the same transaction. Use DraftStore.read
   before enabling new-source editors; an unreadable draft must not be replaced by empty text.
-  Project creation stays in Projects' options menu and empty state; a project's
-  new chat stays in its options and chat empty state.
+  Project creation stays in the Projects tab's plus, options menu and empty
+  state; a project's new chat stays in its options and chat empty state.
 - **Files screen top chrome**: do not drive the navigation bar's visibility from
   a scroll-offset flag. Hiding and showing the bar from that state re-runs
   layout, which is read back as more scrolling and freezes the screen. The
-  Library tab lists records across all projects; projects are opened and
-  created in the Library's Projects segment (`ProjectsView`); both segments
-  share one `libraryPath`. Persist the selected `LibrarySection` as a setting.
+  Library lists what was captured there, grouped by date. Projects are not a
+  Library segment: they have their own tab, `projectsPath`, search state and
+  display options. Items captured inside a project (`LibraryVisibility.projectOnly`)
+  stay out of the ordinary Library list but remain searchable and available to
+  that project's AI. Items captured in the Library stay visible even after they
+  are added to a project. Deleting a project returns its project-only items to
+  the Library instead of orphaning them. Do not use library visibility as an
+  access rule; privacy still comes from `RecordPrivacy` and the workspace.
   Library records omit source icons and align titles, metadata and previews to
   the row's leading edge. Multiple selection puts its mark at the trailing edge
   of the metadata row. Reserve its space before selection. Keep the collection's
@@ -147,14 +155,23 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   options. Pending/recovery states use RecordProcessingStateView without cards.
   A sample suffix in the title replaces the separate sample tag.
 - **Project context**: capture uses `visibleProjectID` from the active navigation
-  path. Ask AI uses global scope on its tab, project scope on a project detail,
-  and record scope on a meeting/transcript. Shared projects remain read-only.
-- **Journal (Home)**: its date selector and timeline come first. Recap, weekly
-  review and health details follow; tasks/recent projects use their own collections.
-  Each time is shown once. A single bottom add row and row context/accessibility
-  actions preserve dated insertion. Keep the screen's own primary scroll view.
-- **Project workspace**: open on records with a visible Records / Chat /
-  Reference Sources switcher. Preserve stored ProjectWorkspaceTab raw values.
+  path, which is empty on the Projects list; a project detail is the only place
+  a new recording or source is filed there. Ask AI uses global scope on its tab,
+  project scope on a project detail, and record scope on a meeting/transcript.
+  Shared projects remain read-only.
+- **Journal archive**: the journal no longer has a main tab, a create action,
+  daily timeline, recap, health review, location logging or calendar display.
+  Its stored `LifeLogEntry` records are kept, backed up, restored and read in
+  Settings › ジャーナル（保管） (`JournalArchiveView`). Existing entries may still
+  be opened, edited and deleted there. Do not delete journal data or fold it
+  into Ask AI/projects without the person's explicit consent. Automatic
+  location collection stays off; previously written inbox records are still
+  imported and retained.
+- **Project workspace**: open on Chat with a visible Chat / 成果物 / ソース
+  switcher in that order. Sources is one unified, date-ordered list of
+  recordings, transcripts, web/YouTube, PDF, images, notes and files; do not
+  split it into large per-kind sections. Preserve stored `ProjectWorkspaceTab`
+  raw values, including the legacy records/images cases.
 
 ## Known gaps (not bugs to fix silently)
 

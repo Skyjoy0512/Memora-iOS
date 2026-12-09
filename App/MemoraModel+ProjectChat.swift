@@ -55,10 +55,10 @@ extension MemoraModel {
 
   func openProjectChat(_ id: UUID) {
     guard projectChat(id: id) != nil else { return }
-    selectedTab = .library
-    if libraryPath.last != .projectChat(id) {
-      if case .projectChat = libraryPath.last { libraryPath.removeLast() }
-      libraryPath.append(.projectChat(id))
+    selectedTab = .projects
+    if projectsPath.last != .projectChat(id) {
+      if case .projectChat = projectsPath.last { projectsPath.removeLast() }
+      projectsPath.append(.projectChat(id))
     }
   }
 

@@ -39,8 +39,13 @@ class LucideIconChecks(unittest.TestCase):
         for folder in ("App", "Shared", "Widget Extension", "Share Extension"):
             for path in (ROOT / folder).rglob("*.swift"):
                 source = re.sub(r'//[^\n]*', '', path.read_text())
+                relative = path.relative_to(ROOT).as_posix()
+                if relative.startswith("App/Reference/"):
+                    # Debug-only reference reproduction of the upstream tab bar;
+                    # it is never shipped or used by the app's interface.
+                    continue
                 with self.subTest(path=path.relative_to(ROOT)):
-                    if path.relative_to(ROOT).as_posix() == "App/AuthProviderButton.swift":
+                    if relative == "App/AuthProviderButton.swift":
                         # The user's explicit brand request uses Apple's sign-in mark only.
                         self.assertIn('Image(systemName: "apple.logo")', source)
                         source = source.replace('Image(systemName: "apple.logo")', 'AppleSignInBrand()')

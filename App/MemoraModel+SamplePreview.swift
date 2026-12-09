@@ -11,7 +11,6 @@ extension MemoraModel {
       meetings = candidate
     }
     selectedTab = .library
-    librarySection = .files
     libraryPath = [.meeting(SummarizedAudioSample.id)]
     return true
   }

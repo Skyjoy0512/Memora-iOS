@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, realpathSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
-export type FixtureDocumentKey = 'memoraLifeLogEntries' | 'memoraProjectSources.v2';
+export type FixtureDocumentKey = 'memoraLifeLogEntries' | 'memoraProjectSources.v2' | 'memoraDocuments' | 'memoraMeetings' | 'memoraSpaces';
 
 export function sql(database: string, statement: string) {
   return execFileSync('/usr/bin/sqlite3', ['-cmd', '.timeout 5000', database, statement],
@@ -14,7 +14,7 @@ export function sql(database: string, statement: string) {
 // simulator. A path must resolve inside that container; preview/device data is excluded.
 export function isolatedDatabase(marker: string, bundleID: string, key: FixtureDocumentKey = 'memoraLifeLogEntries') {
   if (!/^[a-zA-Z0-9-]+$/.test(marker)) throw new Error('Invalid fixture marker');
-  if (!['memoraLifeLogEntries', 'memoraProjectSources.v2'].includes(key)) throw new Error('Invalid fixture document');
+  if (!['memoraLifeLogEntries', 'memoraProjectSources.v2', 'memoraDocuments', 'memoraMeetings', 'memoraSpaces'].includes(key)) throw new Error('Invalid fixture document');
   const listing = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
   const matches: string[] = [];
   const target = process.env.MEMORA_E2E_SIMULATOR;

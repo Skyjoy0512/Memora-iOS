@@ -113,6 +113,7 @@ extension MemoraModel {
       spaceID: ProjectFiling.existingProject(draft.spaceID, in: spaces),
       audioURL: inspection.playbackURL
     )
+    meeting.libraryVisibility = meeting.spaceID == nil ? .visible : .projectOnly
     meeting.originalAudioFileNames = draft.audioManifest?.fileNames ?? []
     meeting.recordingAudioManifest = inspection.manifest
     meeting.notes = note

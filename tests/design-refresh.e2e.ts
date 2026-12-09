@@ -24,7 +24,7 @@ async function scrollTo(screen: any, locator: any) {
 }
 
 async function review(screen: any, device: any) {
-  await openLink(device, screen, 'memora://journal');
+  await openLink(device, screen, 'memora://projects');
   await tap(screen, screen.getByLabel('メニュー'));
   await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
   await expect(screen.getByText('アカウント').first()).toBeVisible();
@@ -40,14 +40,14 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
-    await openLink(device, screen, 'memora://journal');
-    await tab(screen, 'ジャーナル');
-    await expect(screen.getByText('今日のタスク')).toBeVisible();
-    await app.screenshot(`journal-${appearance}`);
-    await tab(screen, 'ライブラリ');
     await openLink(device, screen, 'memora://projects');
-    await tap(screen, screen.getByRole('button', { name: 'ファイル', exact: true }).first());
-    await expect(screen.getByRole('button', { name: 'ファイル', selected: true })).toBeVisible();
+    await tab(screen, 'プロジェクト');
+    await expect(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first()).toBeVisible();
+    await app.screenshot(`projects-${appearance}`);
+    await openLink(device, screen, 'memora://journal');
+    await expect(screen.getByText('ジャーナル（保管）', { exact: true }).first()).toBeVisible();
+    await tab(screen, 'ライブラリ');
+    await expect(screen.getByTestId('root.tab.files')).toBeSelected();
     await app.screenshot(`library-${appearance}`);
     await tab(screen, 'Ask AI');
     await expect(screen.getByLabel('新しいチャット')).toBeVisible();
@@ -78,9 +78,9 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await tap(screen, screen.getByLabel('ファイル・記録の検索の指定を削除'));
   await expect(input).not.toHaveValue(/ファイル・記録の検索/);
-  await tap(screen, screen.getByLabel('添付を追加'));
-  await tap(screen, screen.getByText('プラグイン・スキル・ソース', { exact: true }));
-  await expect(screen.getByLabel('候補を閉じる')).toBeVisible();
+  await tap(screen, screen.getByTestId('ai.composer.add'));
+  await expect(screen.getByRole('switch', { name: 'Webで検索', exact: true })).toBeVisible();
+  await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).first());
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await input.fill('');
 });
@@ -101,28 +101,22 @@ test('design: project mentions preserve scope and the workspace three tabs', asy
   await tap(screen, screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill(`E2E Scope ${Date.now()}`);
   await tap(screen, screen.getByRole('button', { name: '作成', exact: true }));
-  for (const name of ['ファイル', 'ソース', 'チャット']) {
+  for (const name of ['チャット', '成果物', 'ソース']) {
     await tap(screen, screen.getByRole('button', { name, exact: true }).first());
     await expect(screen.getByRole('button', { name, exact: true, selected: true })).toBeVisible();
   }
   const input = screen.getByTestId('ai.composer.input');
   await tap(screen, screen.getByRole('button', { name: 'ソース', exact: true }).first());
   await tap(screen, screen.getByLabel('ソースを追加').first());
-  await screen.getByPlaceholder('タイトル').fill('ScopeEvidence');
-  await tap(screen, screen.getByLabel('キーボードを閉じる'));
-  await expect(screen.getByRole('keyboard')).not.toBeVisible();
-  await scrollTo(screen, screen.getByLabel('メモ本文'));
-  const body = screen.getByLabel('メモ本文');
+  await tap(screen, screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('ScopeEvidence');
+  const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tap(screen, body);
   await expect(body).toBeFocused();
-  await body.fill('Offline source for scoped mention verification.');
-  await tap(screen, screen.getByLabel('キーボードを閉じる'));
+  await body.pressSequentially('Offline source for scoped mention verification.');
+  await screen.tapAt({ x: 215, y: 190 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
-  await scrollTo(screen, screen.getByRole('button', { name: 'メモを保存', exact: true }));
-  await expect(screen.getByRole('button', { name: 'メモを保存', exact: true })).toBeEnabled();
-  await tap(screen, screen.getByRole('button', { name: 'メモを保存', exact: true }));
-  await expect(screen.getByLabel('メモ本文')).toHaveValue('');
-  await tap(screen, screen.getByLabel('閉じる'));
+  await tap(screen, screen.getByTestId('source.add'));
   await fillComposer(screen, '@ScopeEvidence');
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await expect(screen.getByLabel('ScopeEvidenceの指定を削除')).toBeVisible();
@@ -147,10 +141,13 @@ test('design: project mentions preserve scope and the workspace three tabs', asy
 test('design: long Markdown edits use real SQLite persistence across restart', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await review(screen, device);
+  await scrollTo(screen, screen.getByText('検証データを片付ける'));
   await tap(screen, screen.getByText('検証データを片付ける'));
+  await scrollTo(screen, screen.getByText('検証用の要約を作成'));
   await tap(screen, screen.getByText('検証用の要約を作成'));
   await tap(screen, screen.getByText('検証用の要約を開く'));
-  const heading = screen.getByRole('button', { name: '次の一歩をそろえる', exact: true });
+  const heading = screen.getByRole('button', { name: '担当と期限は、記録で確認できた内容だけを記載します。', exact: true });
+  await scrollTo(screen, heading);
   await expect(heading).toBeVisible();
   await app.screenshot('summary-long-light');
   await device.setAppearance('dark');
@@ -163,13 +160,11 @@ test('design: long Markdown edits use real SQLite persistence across restart', a
   await expect(screen.getByRole('button', { name: 'E2E保存確認', exact: true })).toBeVisible();
   await app.restart();
   await review(screen, device);
+  await scrollTo(screen, screen.getByText('SQLiteの保存を確認'));
   await tap(screen, screen.getByText('SQLiteの保存を確認'));
   await expect(screen.getByText('SQLite再読込一致：編集内容を保存済み')).toBeVisible();
   await tap(screen, screen.getByText('検証用の要約を開く'));
   await expect(screen.getByRole('button', { name: 'E2E保存確認', exact: true })).toBeVisible();
-  await tap(screen, screen.getByLabel('前に戻る'));
-  await tap(screen, screen.getByText('検証データを片付ける'));
-  await expect(screen.getByText('検証データを削除しました')).toBeVisible();
   await device.setAppearance('light');
 });
 

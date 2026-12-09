@@ -6,7 +6,7 @@ struct SpaceDetailView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var spaceID: UUID
   var zoomNamespace: Namespace.ID?
-  @State private var selectedTab = ProjectWorkspaceTab.sources
+  @State private var selectedTab = ProjectWorkspaceTab.chat
   @State private var aiPrompt: ProjectAIPrompt?
   @State private var isRenaming = false
   @State private var isDeleting = false
@@ -17,7 +17,7 @@ struct SpaceDetailView: View {
   @State private var chatPendingDeletion: ProjectChatThread?
   @State private var isChatDeletionPresented = false
   @State private var isImportingAIHistory = false
-  @State private var isAddingFiles = false
+  @State private var isSourceIntakePresented = false
   @State private var createdPage: MemoraDocument?
   @State private var pageCreationFailed = false
 
@@ -41,10 +41,10 @@ struct SpaceDetailView: View {
       .toolbar {
         if selectedTab == .sources {
           ToolbarActionItem(usesSystemBackground: true) {
-            ToolbarIconButton("参考資料を追加", icon: .paperclip) {
-              model.sourceAddProjectID = spaceID
+            ToolbarIconButton("ソースを追加", icon: .paperclip) {
+              isSourceIntakePresented = true
             }
-            .accessibilityHint("このプロジェクトに保存します")
+            .accessibilityHint("録音・ファイル・リンク・写真・メモから選びます")
           }
         }
         if selectedTab == .documents {
@@ -71,7 +71,6 @@ struct SpaceDetailView: View {
                 isImportingAIHistory = true
               }
             }
-            Button("既存記録を移動", icon: .folder) { isAddingFiles = true }
             Button("AIに資料を作ってもらう", icon: .sparkles) {
               aiPrompt = ProjectAIPrompt(
                 id: "documents",
@@ -95,9 +94,8 @@ struct SpaceDetailView: View {
         }
       }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt)
-      .sheet(isPresented: $isAddingFiles) { ProjectFilePickerSheet(spaceID: spaceID) }
+      .sheet(isPresented: $isSourceIntakePresented) { ProjectSourceIntakeSheet(projectID: spaceID) }
       .sheet(isPresented: $isImportingAIHistory) { AIHistoryImportSheet(spaceID: spaceID) }
-      .interactionFeedback(.tap, trigger: isAddingFiles) { _, presented in presented }
       .sheet(item: $createdPage) { page in
         DocumentEditSheet(document: page)
       }
@@ -125,7 +123,7 @@ struct SpaceDetailView: View {
         }
         Button("キャンセル", role: .cancel) {}
       } message: {
-        Text("録音・資料・ソースとチャットは削除せず、所属を解除します。")
+        Text("録音・資料・ソース・チャットは削除しません。このプロジェクトだけの項目はライブラリに戻します。")
       }
       .onChange(of: canEditProjectChats) { _, canEdit in
         guard !canEdit else { return }
@@ -136,11 +134,11 @@ struct SpaceDetailView: View {
       .onChange(of: isSearching) { _, searching in
         ownsWorkspaceSearch = searching
       }
-      .onChange(of: model.libraryPath) { previousPath, currentPath in
+      .onChange(of: model.activeNavigationPath) { previousPath, currentPath in
         endWorkspaceSearchWhenLeavingRoute(from: previousPath, to: currentPath)
       }
       .onChange(of: model.selectedTab) { previousTab, _ in
-        guard previousTab == .library else { return }
+        guard previousTab == .projects else { return }
         endWorkspaceSearchWhenLeaving()
       }
       .onChange(of: model.sidebarSearchRequest) { _, request in
@@ -185,7 +183,6 @@ struct SpaceDetailView: View {
     let files = content.files
     let documents = content.documents
     let sources = content.sources
-    let photos = content.photos
     if isSearching && !CollectionSearch.hasQuery(query) {
       workspaceSearchState(title: searchScopeTitle, message: searchScopeMessage)
     } else {
@@ -224,49 +221,18 @@ struct SpaceDetailView: View {
           }
         }
       case .sources, .files, .images:
-        if isSearching && files.isEmpty && sources.isEmpty && photos.isEmpty {
+        let sourceItems = (files + sources).sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
+        if isSearching && sourceItems.isEmpty {
           workspaceNoResults
         } else {
           workspaceScroll {
-            if !isSearching || !files.isEmpty {
-              workspaceSectionHeader("記録", count: files.count)
-                .id("project.workspace.records")
-              if files.isEmpty {
-                workspaceEmptyContent(.files) {
-                  Task { await model.startCapture(spaceID: spaceID) }
-                }
-              } else {
-                ForEach(files) { item in
-                  ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
-                    .padding(.vertical, MemoraSpacing.sm)
-                    .id(item.id)
-                }
-              }
-            }
-            if !isSearching || !sources.isEmpty {
-              workspaceSectionHeader("参考資料", count: sources.count)
-                .id("project.workspace.sources")
-              if sources.isEmpty {
-                workspaceEmptyContent(.sources) { model.sourceAddProjectID = spaceID }
-              } else {
-                ForEach(sources) { item in
-                  ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
-                    .padding(.vertical, MemoraSpacing.sm)
-                    .id(item.id)
-                }
-              }
-            }
-            if !photos.isEmpty {
-              DisclosureGroup {
-                ProjectPhotoGrid(photos: photos)
+            if sourceItems.isEmpty {
+              workspaceEmptyContent(.sources) { isSourceIntakePresented = true }
+            } else {
+              ForEach(sourceItems) { item in
+                ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
                   .padding(.vertical, MemoraSpacing.sm)
-              } label: {
-                workspaceSectionHeader("写真", count: photos.count)
-              }
-              .id("project.workspace.photos")
-              .accessibilityIdentifier("project.workspace.photos")
-              .transaction { transaction in
-                if reduceMotion { transaction.disablesAnimations = true }
+                  .id(item.id)
               }
             }
           }
@@ -406,9 +372,9 @@ struct SpaceDetailView: View {
     CollectionSearch.matches(query, fields: [document.displayTitle, document.preview])
   }
 
-  /// This Workspace detail is the visible Library destination.
+  /// This Workspace detail is the visible Projects destination.
   private var isTopWorkspaceRoute: Bool {
-    model.selectedTab == .library && model.libraryPath.last == .space(spaceID)
+    model.selectedTab == .projects && model.projectsPath.last == .space(spaceID)
   }
 
   /// A search field belongs to the route that opened it. Leaving through a

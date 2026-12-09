@@ -375,7 +375,7 @@ struct QuickAIComposer: View {
               }
               if AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud,
                  !RecordAccessPolicy.allows(saved.privacy, purpose: .cloudAI) {
-                model.libraryPath.append(.projectSource(id))
+                model.push(.projectSource(id))
                 projectError = "添付は保存しました。外部AIへ送る場合は、ソース詳細のプライバシー設定で送信を許可してください。"
                 return
               }
@@ -404,7 +404,7 @@ struct QuickAIComposer: View {
         return
       } catch let failure as ProjectQuestionSourceFailure {
         guard context.isCurrent(in: model, scope: scope) else { return }
-        if case .cloudRestricted(let id) = failure { model.libraryPath.append(.projectSource(id)) }
+        if case .cloudRestricted(let id) = failure { model.push(.projectSource(id)) }
         projectError = failure.localizedDescription
       } catch {
         guard context.isCurrent(in: model, scope: scope) else { return }

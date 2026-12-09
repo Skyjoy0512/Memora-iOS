@@ -9,7 +9,7 @@ os.chdir(Path(__file__).resolve().parents[2])
 model = Path('App/MemoraModel.swift').read_text()
 for start, end in [('var meetings:', 'var spaces:'), ('var tasks:', 'var lifeLogEntries:'),
                    ('var lifeLogEntries:', 'private(set) var lifeLogDays'), ('var people:', 'private var meetingIndex'),
-                   ('var aiWorkspaceGeneration', 'var homePath:')]:
+                   ('var aiWorkspaceGeneration', 'var projectsPath:')]:
     assert 'invalidatePendingResidents()' in model[model.index(start):model.index(end)], start
 for start, end in [('var isRestoring =', 'var recordingElapsed'), ('var isStoreProtected =', 'var registeredLLMs'),
                    ('var disabledIntegrationIDs:', 'var mcpServers:')]:

@@ -16,7 +16,8 @@ test('interrupted source status recovers on launch without fetching content', { 
   await screen.getByPlaceholder('例：新規アプリ').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
-  await tapControl(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
   await expect(body).toBeFocused();

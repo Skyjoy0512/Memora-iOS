@@ -13,7 +13,8 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await screen.getByPlaceholder('例：新規アプリ').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '参考資料を追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await expect(screen.getByLabel('資料を追加', { exact: true }).first()).toBeVisible();
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await title.fill(marker);
@@ -39,6 +40,6 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue('このプロジェクトに質問');
   await app.screenshot('note-entry-restored');
   await tapControl(screen.getByTestId('BackButton'));
-  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await expect(screen.getByTestId('root.tab.projects')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
 });

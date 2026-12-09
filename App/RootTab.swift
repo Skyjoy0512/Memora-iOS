@@ -1,41 +1,27 @@
 enum RootTab: String, Hashable, CaseIterable, Identifiable {
-  // Library leads and the journal follows it; Ask AI stays third. The raw
-  // values are unchanged, so saved selections still resolve.
+  // Library gathers what was captured today; Projects is where knowledge is
+  // accumulated on purpose; Ask AI is the intelligence over both. Raw values
+  // for Library and Ask AI are unchanged, so a saved selection still resolves.
   case library = "files"
-  case home
+  case projects = "projects"
   case askAI
 
   var id: Self { self }
 
-  // The library keeps its old saved identifier. Older task/journal selections
-  // resolve to Home, where those features are still available.
+  // Older builds saved the journal and task destinations under Home. Both now
+  // belong to Projects, which owns the middle tab; an unknown value falls back
+  // to Library rather than opening nothing.
   static func restored(from value: String) -> Self {
     switch value {
-    case "tasks", "journal": .home
-    case "library", "projects": .library
+    case "home", "journal", "tasks": .projects
+    case "library": .library
     default: Self(rawValue: value) ?? .library
-    }
-  }
-
-  var artwork: MemoraArtwork? {
-    switch self {
-    case .home: .journalTab
-    case .askAI: .askAITab
-    case .library: nil
-    }
-  }
-
-  var filledArtwork: MemoraArtwork? {
-    switch self {
-    case .library: .folderSolid
-    case .askAI: .askAITabSolid
-    case .home: .journalTabSolid
     }
   }
 
   var title: String {
     switch self {
-    case .home: "ジャーナル"
+    case .projects: "プロジェクト"
     case .library: "ライブラリ"
     case .askAI: "Ask AI"
     }
@@ -43,7 +29,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
 
   var symbol: MemoraIcon {
     switch self {
-    case .home: .calendar
+    case .projects: .rectangleStack
     case .library: .folder
     case .askAI: .chatBubble
     }
@@ -51,7 +37,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
 
   var filledSymbol: MemoraIcon {
     switch self {
-    case .home: .calendarFill
+    case .projects: .rectangleStackFill
     case .library: .folderFill
     case .askAI: .chatBubbleFill
     }

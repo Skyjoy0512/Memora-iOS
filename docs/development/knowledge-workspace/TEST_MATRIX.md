@@ -40,3 +40,22 @@
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-workspace-move.e2e.ts`）で、ワークスペースAのページを詳細からBへ移動し、Bの成果物に表示されAから消えることを確認。未分類への移動と共有・保護時の拒否は未検証。
 - 専用iOS 27.2シミュレーターのE2E（`tests/knowledge-page-history.e2e.ts`）で、ページを2回編集して閉じ、変更履歴から最初の版を開いて復元し、詳細にその本文が戻ることを確認。履歴の上限20件・共有/保護時の拒否・復元競合は未検証。
 - ページ変更履歴の追加後、Artifact/CompanyPresentation、InlineCitation、BackupRestore、AskAIIntegrationScenario、Slide、DocumentPDFのホスト検証が通過。MemoraDocumentを直接コンパイルする検査へ `DocumentPageRevision.swift` を追加した。
+
+## 構造改修（2026-12-09）
+
+| ゲート | 確認内容 | 状態 |
+| --- | --- | --- |
+| ビルド | `bitrig build -destination generic/platform=iOS Simulator` | 成功（警告は既存の非推奨APIのみ） |
+| ホスト回帰 | ProjectSourceStorage、ReferenceSourceIntake、ProjectSourceImport、ProjectSourcePreparation、ProjectSourceWebRecovery、BackupRestore、ComposerLayout、Motion/Loading、Optimization、Ask AI統合 | すべて成功 |
+| 3タブ | `root-tab-navigation.e2e.ts` 10件 | 成功 |
+| ライブラリ／プロジェクト | `knowledge-library-visibility.e2e.ts` 2件（専用ソースの非表示・検索・削除復帰、ライブラリ由来ページの表示維持） | 成功 |
+| プロジェクト画面 | `workspace-journal.e2e.ts` 5件（3タブ、ダーク、ソース統合、一覧フィルター、取り込み入口） | 成功 |
+| ジャーナル保管 | `journal-failure.e2e.ts` 2件（既存記録の読込・編集・再起動、作成入口なし） | 成功（初回起動だけ再実行で通過） |
+| ページ移動 | `knowledge-page-workspace-move.e2e.ts` | 成功 |
+| ページ履歴／URLカード | `knowledge-page-history.e2e.ts`、`knowledge-page-url-card.e2e.ts` | 成功 |
+| プロジェクトAI | `source-ask-ai.e2e.ts`（オンデバイス、引用、再起動） | 成功 |
+| AI履歴取り込み | `knowledge-workspace-ai-import.e2e.ts` | 成功 |
+| 画面回帰 | `experience-polish.e2e.ts` 9件、`memora.e2e.ts` 14件、`design-refresh.e2e.ts` 6件、`workflow-polish.e2e.ts` 3件、`collection-polish.e2e.ts` 4件、`screen-review-samples.e2e.ts`、`native-header.e2e.ts`、`screen-polish.e2e.ts`、`uiux-review.e2e.ts` | 成功 |
+| スクリーンショット | ライブラリ、プロジェクト一覧、プロジェクトのチャット／ソース、設定のジャーナル保管 | `reports/screenshots/` |
+| 所属変更の確認 | 録音・ページが別プロジェクトにある場合の確認ダイアログ | 実装済み。E2Eは未実施（コードレビューで確認） |
+| 未検証 | 実機、VoiceOver、Dynamic Type、Reduce Motion、実LLM/実ネットワーク、多数データ性能 | 未実施（成功扱いにしない） |

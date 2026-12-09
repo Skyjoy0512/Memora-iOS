@@ -27,8 +27,8 @@ assert 'confirmationDialog' in capture
 for obsolete in ('matchedTransitionSource', 'navigationTransition', 'Task.sleep', '.popover('):
     assert obsolete not in capture
 assert 'if isVisible { menus.transition(.identity) }' in capture
-assert "navigationTransition" in (app / "HomeView.swift").read_text()
-assert "matchedTransitionSource" in (app / "HomeView.swift").read_text()
+assert "navigationTransition" in (app / "LibraryView.swift").read_text()
+assert "matchedTransitionSource" in (app / "LibraryView.swift").read_text()
 
 # Every animation that changes layout or journeys across a screen must be
 # gated by Reduce Motion. Shared press feedback is brief and the continuous

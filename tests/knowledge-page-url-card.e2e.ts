@@ -12,7 +12,7 @@ async function createProject(screen: any) {
   await tapControl(screen, screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill('E2E URL page');
   await tapControl(screen, screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
 }
 
 test('a URL-only page autosaves and reads back as a link card', { timeout: 240_000 }, async ({ app, device, screen }) => {

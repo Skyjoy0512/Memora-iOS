@@ -33,7 +33,7 @@ async function createProject(screen: any) {
   await tapControl(screen, screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
   await screen.getByPlaceholder('例：新規アプリ').fill('E2E 履歴の取り込み');
   await tapControl(screen, screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
 }
 
 test('an existing Ask AI exchange can be added to a workspace chat', { timeout: 240_000 }, async ({ app, device, screen }) => {

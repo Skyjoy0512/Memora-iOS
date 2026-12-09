@@ -16,7 +16,7 @@ async function createProject(screen: any, name: string) {
   }
   await screen.getByPlaceholder('例：新規アプリ').fill(name);
   await tapControl(screen, screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: 'ソース', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
 }
 
 test('a page keeps its previous version and can restore it', { timeout: 240_000 }, async ({ app, device, screen }) => {

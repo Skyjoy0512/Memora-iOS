@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='memora-cloud-share-', dir=os.environ.ge
     production.write_text('import Foundation\nimport CloudKit\nextension MemoraModel {\n' + methods +
                           '}\nextension CloudSharingService {\n' + methods_service + '}\n')
     binary = root / 'checks'
-    subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
+    subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
                     'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift',
                     'App/RecordingMarker.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift',
                     'App/MemoraTask.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',

@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='memora-webhooks-', dir=os.environ.get('
     # Replace only the network boundary for deterministic in-flight state changes.
     production.write_text(Path('App/MemoraModel+Webhooks.swift').read_text().replace('WebhookDelivery.send(', 'WebhookTransportFixture.send('))
     binary = root / 'checks'
-    subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
+    subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
                     'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift',
                     'App/RecordingMarker.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift',
                     'App/MemoraTask.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',

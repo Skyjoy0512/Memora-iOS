@@ -513,28 +513,30 @@ enum SelfChecks {
     group("Unassigned task scope", checkUnassignedTaskScope)
     group("Legacy photo retention", checkLegacyPhotoRetention)
     group("Speech final results", checkSpeechFinalResults)
+    group("Library visibility", checkLibraryVisibility)
     group("Main navigation") {
       let projectID = UUID()
       let meetingID = UUID()
       let projectPath: [LibraryRoute] = [.space(projectID)]
-      if RootTab.allCases != [.library, .home, .askAI]
-        || RootTab.restored(from: "files") != .library || RootTab.restored(from: "tasks") != .home
+      if RootTab.allCases != [.library, .projects, .askAI]
+        || RootTab.restored(from: "files") != .library || RootTab.restored(from: "tasks") != .projects
+        || RootTab.restored(from: "home") != .projects || RootTab.restored(from: "journal") != .projects
         || RootTab.restored(from: "") != .library || RootTab.restored(from: "unknown") != .library {
         report("main tabs or legacy identifiers changed")
       }
-      if LibrarySection.restored(from: nil) != .files || LibrarySection.restored(from: "projects") != .projects {
-        report("library segment did not restore safely")
-      }
-      let active = RootNavigation.path(tab: .library, home: [.tasks], library: projectPath)
+      let active = RootNavigation.path(tab: .projects, projects: projectPath, library: [.tasks])
       if active != projectPath || RootNavigation.projectID(in: active) != projectID {
         report("project navigation did not preserve the recording destination")
+      }
+      if RootNavigation.path(tab: .library, projects: projectPath, library: [.tasks]) != [.tasks] {
+        report("library and project stacks crossed")
       }
       if RootNavigation.projectID(in: [.sharedProject("team")]) != nil
         || RootNavigation.projectID(in: projectPath + [.meeting(meetingID)]) != nil {
         report("capture destination leaked outside an editable project detail")
       }
-      if RootNavigation.scope(tab: .library, path: active, detailMeetingID: meetingID) != .space(projectID)
-        || RootNavigation.scope(tab: .library, path: active + [.meeting(meetingID)], detailMeetingID: nil) != .file(meetingID)
+      if RootNavigation.scope(tab: .projects, path: active, detailMeetingID: meetingID) != .space(projectID)
+        || RootNavigation.scope(tab: .projects, path: active + [.meeting(meetingID)], detailMeetingID: nil) != .file(meetingID)
         || RootNavigation.scope(tab: .askAI, path: active, detailMeetingID: meetingID) != .global
         || RootNavigation.scope(tab: .askAI, path: [], detailMeetingID: meetingID, detailTab: .askAI) != .file(meetingID) {
         report("AI context leaked between global, project and record navigation")
@@ -544,7 +546,7 @@ enum SelfChecks {
       }
     }
     group("Destination icons") {
-      let expected: [RootTab: MemoraIcon] = [.library: .folder, .home: .calendar, .askAI: .chatBubble]
+      let expected: [RootTab: MemoraIcon] = [.library: .folder, .projects: .rectangleStack, .askAI: .chatBubble]
       for tab in RootTab.allCases {
         if tab.symbol != expected[tab] || UIImage(icon: tab.symbol) == nil || UIImage(icon: tab.filledSymbol) == nil {
           report("destination icon missing or replaced: \(tab.title)")
@@ -1195,6 +1197,62 @@ enum SelfChecks {
     if feedback.event?.kind != .error { report("failed action feedback was not distinguished") }
   }
 
+  /// Library visibility is a stored display choice, and old records that never
+  /// had one must stay visible rather than disappearing.
+  private static func checkLibraryVisibility() {
+    if LibraryVisibility.restored(from: nil) != .visible
+      || LibraryVisibility.restored(from: .projectOnly) != .projectOnly
+      || LibraryVisibility.restored(from: .visible) != .visible {
+      report("library visibility restored the wrong default")
+    }
+    var meeting = Meeting(
+      id: UUID(), title: "Visibility check", createdAt: .now, duration: 60,
+      source: .recording, status: .ready, summary: "", keyPoints: [],
+      decisions: [], openQuestions: [], transcript: [])
+    meeting.spaceID = UUID()
+    meeting.libraryVisibility = .projectOnly
+    do {
+      let encoded = try JSONEncoder().encode(meeting)
+      let decoded = try JSONDecoder().decode(Meeting.self, from: encoded)
+      if decoded.libraryVisibility != .projectOnly || !decoded.isProjectOnlyInLibrary {
+        report("project-only recording did not survive coding")
+      }
+      guard var object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] else {
+        report("recording encoding is not an object")
+        return
+      }
+      object.removeValue(forKey: "libraryVisibility")
+      let legacy = try JSONSerialization.data(withJSONObject: object)
+      let old = try JSONDecoder().decode(Meeting.self, from: legacy)
+      if old.libraryVisibility != nil || old.isProjectOnlyInLibrary {
+        report("an old recording changed its library visibility")
+      }
+    } catch {
+      report("library visibility coding: \(error.localizedDescription)")
+    }
+    var source = ProjectSource(kind: .note, title: "Visibility note")
+    source.projectID = UUID()
+    source.libraryVisibility = .projectOnly
+    do {
+      let decoded = try JSONDecoder().decode(ProjectSource.self, from: JSONEncoder().encode(source))
+      if decoded.libraryVisibility != .projectOnly || !decoded.isProjectOnlyInLibrary {
+        report("project-only source did not survive coding")
+      }
+    } catch {
+      report("source visibility coding: \(error.localizedDescription)")
+    }
+    var page = MemoraDocument(title: "Visibility page", kind: .document, spaceID: UUID(), isPage: true)
+    page.libraryVisibility = .projectOnly
+    do {
+      let decoded = try JSONDecoder().decode(MemoraDocument.self, from: JSONEncoder().encode(page))
+      if decoded.libraryVisibility != .projectOnly || !decoded.isProjectOnlyInLibrary {
+        report("project-only page did not survive coding")
+      }
+    } catch {
+      report("page visibility coding: \(error.localizedDescription)")
+    }
+  }
+
   private static func checkProjectFiling() {
     let first = MemoraSpace(id: UUID(), name: "First", symbol: "folder")
     let second = MemoraSpace(id: UUID(), name: "Second", symbol: "folder")
@@ -1225,6 +1283,27 @@ enum SelfChecks {
     if ProjectFiling.records(in: nil, from: returned).map(\.id) != [loose.id]
       || ProjectFiling.records(in: second.id, from: returned).map(\.id) != [filed.id] {
       report("moving one record changed other project records")
+    }
+    var projectOnly = loose
+    projectOnly.id = UUID()
+    projectOnly.spaceID = second.id
+    projectOnly.libraryVisibility = .projectOnly
+    guard let restored = ProjectFiling.moving([projectOnly.id], to: nil, meetings: [projectOnly], spaces: spaces) else {
+      report("project-only recording could not return to the library")
+      return
+    }
+    if restored.first?.libraryVisibility != .visible || restored.first?.isProjectOnlyInLibrary != false {
+      report("project-only recording stayed hidden after leaving every project")
+    }
+    var libraryRecord = loose
+    libraryRecord.id = UUID()
+    libraryRecord.libraryVisibility = .visible
+    guard let filedAgain = ProjectFiling.moving([libraryRecord.id], to: second.id, meetings: [libraryRecord], spaces: spaces) else {
+      report("library recording could not be filed")
+      return
+    }
+    if filedAgain.first?.libraryVisibility != .visible {
+      report("filing a library recording hid it from the library")
     }
     if ProjectFiling.moving([loose.id], to: UUID(), meetings: original, spaces: spaces) != nil
       || ProjectFiling.moving([loose.id, UUID()], to: first.id, meetings: original, spaces: spaces) != nil

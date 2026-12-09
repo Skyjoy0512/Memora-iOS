@@ -43,7 +43,6 @@ extension MemoraModel {
   private func openCaptureSource(_ id: UUID?, context: LocalImportContext) {
     guard let id, context.isCurrent(in: self), source(id: id)?.projectID == context.projectID else { return }
     selectedTab = .library
-    librarySection = .files
     libraryPath = [.projectSource(id)]
   }
 }

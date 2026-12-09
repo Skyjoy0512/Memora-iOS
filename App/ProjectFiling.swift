@@ -17,6 +17,11 @@ enum ProjectFiling {
       guard ids.contains(meeting.id) else { return meeting }
       var moved = meeting
       moved.spaceID = spaceID
+      // Moving a project-only recording out of every project returns it to the
+      // Library. Filing a Library recording under a project keeps it there.
+      if spaceID == nil, moved.isProjectOnlyInLibrary {
+        moved.libraryVisibility = .visible
+      }
       return moved
     }
   }

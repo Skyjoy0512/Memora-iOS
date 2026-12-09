@@ -12,7 +12,11 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   const project = 'Attach-' + randomUUID().slice(0, 8);
   const marker = 'AttachOrder-' + randomUUID().slice(0, 8);
   const titles = [marker + '-A', marker + '-B', marker + '-C'];
-  const sourceAdd = screen.getByRole('button', { name: '参考資料を追加', exact: true }).first();
+  const sourceAdd = screen.getByRole('button', { name: 'ソースを追加', exact: true }).first();
+  async function openNoteEditor() {
+    await tapControl(sourceAdd);
+    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  }
   const titleField = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
 
@@ -21,7 +25,7 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   }
 
   async function addNote(title: string, body: string) {
-    await tapControl(sourceAdd);
+    await openNoteEditor();
     await titleField.fill(title);
     const bodyField = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, bodyField);

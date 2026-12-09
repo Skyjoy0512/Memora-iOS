@@ -34,6 +34,11 @@ extension MemoraModel {
     // Repeating an unlink is a success without another write.
     guard source.referencesProject(projectID) else { return true }
     source.removeProjectReference(projectID)
+    // A project-only source let go by its last project returns to the Library
+    // instead of becoming an unreachable record.
+    if !source.referencesAnyProject, source.isProjectOnlyInLibrary {
+      source.libraryVisibility = .visible
+    }
     source.updatedAt = .now
     return storeProjectSource(source)
   }

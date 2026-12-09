@@ -69,7 +69,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await tapControl(screen.getByRole('button', { name: '再開', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音画面を閉じる', exact: true }));
-  await tapTab(screen, 'ジャーナル');
+  await tapTab(screen, 'プロジェクト');
   expect(draft().fileName).toBe(firstDraft.fileName);
   await tapTab(screen, 'Ask AI');
   expect(draft().fileName).toBe(firstDraft.fileName);

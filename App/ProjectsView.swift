@@ -167,7 +167,7 @@ struct ProjectsView: View {
       }
       Button("キャンセル", role: .cancel) { deleteTarget = nil }
     } message: {
-      Text("録音・資料・ソースとチャットは削除せず、所属を解除します。")
+      Text("録音・資料・ソース・チャットは削除しません。このプロジェクトだけの項目はライブラリに戻します。")
     }
     .task { await model.cloudSharing.refreshIfConfirmed() }
     .onChange(of: scenePhase) { _, phase in
