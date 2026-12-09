@@ -10,7 +10,7 @@ enum AIWebSearchIntent {
     guard !negations.contains(where: lowered.contains) else { return .none }
     let external = ["webで", "web検索", "ウェブ", "ネットで", "インターネット", "オンラインで", "search the web", "deep research", "ディープリサーチ"]
       .contains(where: lowered.contains)
-    let internalWords = ["録音", "文字起こし", "ジャーナル", "タスク", "会議", "プロジェクト", "資料", "人物", "日記", "保存した", "保存済み", "メモ", "メール", "gmail", "この記録", "自分の記録"]
+    let internalWords = ["録音", "文字起こし", "ジャーナル", "タスク", "会議", "プロジェクト", "フォルダ", "資料", "人物", "日記", "保存した", "保存済み", "メモ", "メール", "gmail", "この記録", "自分の記録"]
     if !requested && !external && internalWords.contains(where: lowered.contains) { return .none }
     let asks = ["検索して", "検索お願い", "検索してください", "検索をお願い", "調べて", "調べてください", "search for", "look up", "find online"]
     let follows = ["もっと詳しく", "詳しく調べて", "別の情報も検索して", "他の情報も調べて", "続けて検索して"]

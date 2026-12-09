@@ -45,7 +45,7 @@ struct DocumentsView: View {
     .overlay(alignment: .top) {
       if isSearching && documents.isEmpty {
         CollectionSearchState(title: isAwaitingQuery ? "資料を検索" : "見つかりません",
-          message: isAwaitingQuery ? "タイトル・本文・プロジェクト名から探せます。" : "タイトルや本文の一部で検索してください。",
+          message: isAwaitingQuery ? "タイトル・本文・フォルダ名から探せます。" : "タイトルや本文の一部で検索してください。",
           clear: isAwaitingQuery ? nil : { query = "" })
           .accessibilityIdentifier("documents.search.state")
       } else if model.documents.isEmpty {

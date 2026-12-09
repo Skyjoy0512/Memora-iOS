@@ -1,8 +1,8 @@
 import AppIntents
 
 struct OpenMemoraProjectIntent: OpenIntent {
-  static var title: LocalizedStringResource = "Memoraのプロジェクトを開く"
-  @Parameter(title: "プロジェクト") var target: MemoraProjectEntity
+  static var title: LocalizedStringResource = "Memoraのフォルダを開く"
+  @Parameter(title: "フォルダ") var target: MemoraProjectEntity
   @Dependency private var model: MemoraModel
   static var parameterSummary: some ParameterSummary { Summary("\(\.$target)を開く") }
 

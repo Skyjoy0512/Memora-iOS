@@ -47,8 +47,8 @@ struct ProjectSourceIntakeSheet: View {
 
     var detail: String {
       switch self {
-      case .library: "保存済みの記録や資料をこのプロジェクトに追加します。元の保存先には残ります。"
-      case .recording: "このiPhoneのマイクで録音し、このプロジェクトに保存します。"
+      case .library: "保存済みの記録や資料をこのフォルダに追加します。元の保存先には残ります。"
+      case .recording: "このiPhoneのマイクで録音し、このフォルダに保存します。"
       case .onlineMeeting: "スピーカーで再生する会議の音声を録音します。"
       case .link: "URLを保存し、本文を読み取ってAIが参照できるようにします。"
       case .files: "PDFや文書、音声などを取り込みます。"
@@ -66,7 +66,7 @@ struct ProjectSourceIntakeSheet: View {
     NavigationStack {
       MemoraList {
         Section {
-          Text(model.space(id: projectID)?.name ?? "プロジェクト")
+          Text(model.space(id: projectID)?.name ?? "フォルダ")
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
