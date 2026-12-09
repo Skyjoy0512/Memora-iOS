@@ -26,6 +26,9 @@ struct Meeting: Identifiable, Hashable, Codable {
   var openQuestions: [String]
   var transcript: [TranscriptSegment]
   var spaceID: UUID?
+  /// Further folders that show this same recording. `spaceID` stays the
+  /// original place; these are references, and the audio is never copied.
+  var additionalSpaceIDs: [UUID]? = nil
   /// Set when the item was made inside a project, so the ordinary Library list
   /// leaves it to that project. Missing on older records means visible.
   var libraryVisibility: LibraryVisibility? = nil
@@ -70,6 +73,7 @@ extension Meeting {
     case openQuestions
     case transcript
     case spaceID
+    case additionalSpaceIDs
     case libraryVisibility
     case audioURL
     case originalAudioFileNames
@@ -100,6 +104,7 @@ extension Meeting {
     openQuestions = try container.decode([String].self, forKey: .openQuestions)
     transcript = try container.decode([TranscriptSegment].self, forKey: .transcript)
     spaceID = try container.decodeIfPresent(UUID.self, forKey: .spaceID)
+    additionalSpaceIDs = try container.decodeIfPresent([UUID].self, forKey: .additionalSpaceIDs)
     libraryVisibility = try container.decodeIfPresent(LibraryVisibility.self, forKey: .libraryVisibility)
     originalAudioFileNames = try container.decodeIfPresent([String].self, forKey: .originalAudioFileNames) ?? []
     recordingAudioManifest = try container.decodeIfPresent(RecordingAudioManifest.self, forKey: .recordingAudioManifest)
@@ -158,6 +163,9 @@ extension Meeting {
     try container.encode(openQuestions, forKey: .openQuestions)
     try container.encode(transcript, forKey: .transcript)
     try container.encodeIfPresent(spaceID, forKey: .spaceID)
+    if let additionalSpaceIDs, !additionalSpaceIDs.isEmpty {
+      try container.encode(additionalSpaceIDs, forKey: .additionalSpaceIDs)
+    }
     try container.encodeIfPresent(libraryVisibility, forKey: .libraryVisibility)
     if !originalAudioFileNames.isEmpty {
       try container.encode(originalAudioFileNames, forKey: .originalAudioFileNames)

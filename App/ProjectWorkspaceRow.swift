@@ -16,7 +16,7 @@ struct ProjectWorkspaceRow: View {
     .buttonStyle(.plain)
     .contextMenu {
       if case .recording(let meeting) = item {
-        Button("プロジェクトへ移動", icon: .folder) { movingMeeting = meeting }
+        Button("フォルダへ移動", icon: .folder) { movingMeeting = meeting }
       }
     }
     .sheet(item: $movingMeeting) { meeting in

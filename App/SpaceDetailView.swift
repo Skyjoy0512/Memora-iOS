@@ -1,36 +1,63 @@
 import SwiftUI
 
+/// One folder: its own files and subfolders, the chat that reads them, and the
+/// artifacts made from them. Files opens first, because a folder is a place to
+/// look things up before it is a place to ask about them.
 struct SpaceDetailView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   var spaceID: UUID
   var zoomNamespace: Namespace.ID?
-  @State private var selectedTab = ProjectWorkspaceTab.chat
-  @State private var aiPrompt: ProjectAIPrompt?
-  @State private var isRenaming = false
-  @State private var isDeleting = false
+
+  @State private var selectedTab = ProjectWorkspaceTab.files
   @State private var query = ""
   @State private var isSearching = false
   @State private var ownsWorkspaceSearch = false
+  @State private var isFolderCreationPresented = false
+  @State private var renameFolderTarget: MemoraSpace?
+  @State private var moveFolderTarget: MemoraSpace?
+  @State private var deleteFolderTarget: MemoraSpace?
+  @State private var isAddFromLibraryPresented = false
+  @State private var isSourceIntakePresented = false
+  @State private var moveEntryTarget: FolderTarget?
+  @State private var shareTarget: Meeting?
+  @State private var isSelectionMode = false
+  @State private var selectedTargets: Set<FolderTarget> = []
+  @State private var matchingSourceIDs: Set<UUID> = []
+  @State private var completedSourceRequest: SourceSearchRequest?
+  @State private var bulkAction: BulkFolderAction?
+  @State private var isBulkDeleteConfirmPresented = false
+  @State private var isRenaming = false
+  @State private var isDeleting = false
+  @State private var isImportingAIHistory = false
+  @State private var aiPrompt: ProjectAIPrompt?
   @State private var renamingChat: ProjectChatThread?
   @State private var chatPendingDeletion: ProjectChatThread?
   @State private var isChatDeletionPresented = false
-  @State private var isImportingAIHistory = false
-  @State private var isSourceIntakePresented = false
   @State private var createdPage: MemoraDocument?
   @State private var pageCreationFailed = false
 
   var body: some View {
     if let space = model.space(id: spaceID) {
-      let content = workspaceCollections()
-
       VStack(spacing: 0) {
-        MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab, title: \.title, compact: true)
+        if let parentPath {
+          Text(parentPath)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MemoraSpacing.screen)
+            .padding(.top, MemoraSpacing.xs)
+            .accessibilityLabel("保存場所 \(parentPath)")
+        }
+        MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
+                            title: \.title, compact: true)
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.vertical, MemoraSpacing.sm)
-          .accessibilityIdentifier("project.workspace.sections")
-        workspaceContent(content)
+          .accessibilityIdentifier("folder.workspace.sections")
+        workspaceContent(space)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
@@ -38,63 +65,67 @@ struct SpaceDetailView: View {
       .onAppear { model.noteProjectUsed(space.id) }
       .navigationTitle(space.name)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        if selectedTab == .sources {
-          ToolbarActionItem(usesSystemBackground: true) {
-            ToolbarIconButton("ソースを追加", icon: .paperclip) {
-              isSourceIntakePresented = true
-            }
-            .accessibilityHint("録音・ファイル・リンク・写真・メモから選びます")
-          }
+      .toolbar { toolbar(space) }
+      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,
+        selection: isSelectionMode ? (selectedTargets.count, endSelection) : nil)
+      .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in
+        guard CollectionSearch.hasQuery(request.query), request.hasSources else { return }
+        guard completedSourceRequest != request else { return }
+        let matches = await model.matchingSourceIDs(query: request.query)
+        guard !Task.isCancelled, sourceSearchRequest == request else { return }
+        matchingSourceIDs = matches
+        completedSourceRequest = request
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if isSelectionMode { selectionBar }
+      }
+      .sheet(isPresented: $isFolderCreationPresented) {
+        FolderCreationSheet(parentID: spaceID)
+      }
+      .sheet(item: $renameFolderTarget) { folder in
+        RenameSpaceSheet(space: folder)
+      }
+      .sheet(item: $moveFolderTarget) { folder in
+        MoveFolderSheet(folder: folder)
+      }
+      .confirmationDialog(
+        "このフォルダを削除しますか？",
+        isPresented: Binding(
+          get: { deleteFolderTarget != nil },
+          set: { if !$0 { deleteFolderTarget = nil } }
+        ),
+        titleVisibility: .visible
+      ) {
+        Button("削除", role: .destructive) {
+          if let folder = deleteFolderTarget { model.deleteFolder(folder.id) }
+          deleteFolderTarget = nil
         }
-        if selectedTab == .documents {
-          ToolbarActionItem(usesSystemBackground: true) {
-            ToolbarIconButton("新しいページ", icon: .squareAndPencil) {
-              createPage()
-            }
-            .disabled(!canCreatePage)
-            .accessibilityHint("このプロジェクトに保存します")
-          }
-        }
-        ToolbarActionItem(usesSystemBackground: true) {
-          ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
-            .accessibilityHint(Text(searchPrompt))
-        }
-        ToolbarActionItem(usesSystemBackground: true) {
-          Menu {
-            Button("新しいチャット", icon: .squareAndPencil) {
-              if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
-            }
-            .disabled(model.isRestoring || model.isStoreProtected)
-            if canEditProjectChats {
-              Button("Ask AIの履歴から追加", icon: .clockArrowCirclepath) {
-                isImportingAIHistory = true
-              }
-            }
-            Button("AIに資料を作ってもらう", icon: .sparkles) {
-              aiPrompt = ProjectAIPrompt(
-                id: "documents",
-                question: "このプロジェクトの記録から資料を作って")
-            }
-            Button("未決事項を質問", icon: .sparkles) {
-              aiPrompt = ProjectAIPrompt(
-                id: "open-questions",
-                question: "このプロジェクトでまだ決まっていないことは？")
-            }
-            NavigationLink("関連タスク", value: LibraryRoute.projectTasks(spaceID))
-            Button("チームで共有", icon: .personBadgePlus) {
-              Task { await model.shareSpaceWithTeam(space.id) }
-            }
-            Divider()
-            Button("名前を変更", icon: .pencil) { isRenaming = true }
-            Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
-          } label: {
-            ToolbarActionLabel("その他", icon: .ellipsis)
-          }
+        Button("キャンセル", role: .cancel) { deleteFolderTarget = nil }
+      } message: {
+        Text("中の議事録・資料・成果物は削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
+      }
+      .sheet(isPresented: $isAddFromLibraryPresented) {
+        ProjectFilePickerSheet(spaceID: spaceID)
+      }
+      .sheet(isPresented: $isSourceIntakePresented) {
+        ProjectSourceIntakeSheet(projectID: spaceID)
+      }
+      .sheet(item: $moveEntryTarget) { target in
+        FolderPickerSheet(target: target, initialMode: .move)
+      }
+      .sheet(item: $shareTarget) { meeting in
+        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
+      }
+      .sheet(item: $bulkAction) { action in
+        FolderSelectionSheet(
+          title: action.title,
+          message: action == .move
+            ? "選んだファイルの保存先をこのフォルダへ変更します。"
+            : "選んだファイルをこのフォルダから外します。ファイルは削除しません。"
+        ) { destination in
+          applyBulk(action, destination: destination)
         }
       }
-      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt)
-      .sheet(isPresented: $isSourceIntakePresented) { ProjectSourceIntakeSheet(projectID: spaceID) }
       .sheet(isPresented: $isImportingAIHistory) { AIHistoryImportSheet(spaceID: spaceID) }
       .sheet(item: $createdPage) { page in
         DocumentEditSheet(document: page)
@@ -102,28 +133,38 @@ struct SpaceDetailView: View {
       .sheet(item: $aiPrompt) { prompt in
         AIQuestionView(scope: .space(space.id), askingQuestion: prompt.question)
       }
-      .sheet(isPresented: $isRenaming) { RenameSpaceSheet(space: space) }
       .sheet(item: $renamingChat) { thread in
         ProjectChatRenameSheet(thread: thread)
+      }
+      .confirmationDialog("選択した議事録を削除しますか？", isPresented: $isBulkDeleteConfirmPresented,
+                          titleVisibility: .visible) {
+        Button("削除", role: .destructive) {
+          model.deleteMeetings(selectedMeetingIDs)
+          endSelection()
+        }
+        Button("キャンセル", role: .cancel) {}
+      } message: {
+        Text("\(selectedMeetingIDs.count)件を「最近削除した項目」へ移動します。30日間は復元できます。資料と成果物は削除しません。")
+      }
+      .confirmationDialog("このチャットを削除しますか？", isPresented: $isChatDeletionPresented,
+                          titleVisibility: .visible) {
+        Button("削除", role: .destructive) { deletePendingChat(in: spaceID) }
+        Button("キャンセル", role: .cancel) { chatPendingDeletion = nil }
+      } message: {
+        Text("会話だけを削除します。ファイルやフォルダは削除しません。")
+      }
+      .confirmationDialog("このフォルダを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
+        Button("削除", role: .destructive) {
+          if model.deleteFolder(space.id) { dismiss() }
+        }
+        Button("キャンセル", role: .cancel) {}
+      } message: {
+        Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
       .alert("ページを保存できませんでした", isPresented: $pageCreationFailed) {
         Button("閉じる", role: .cancel) {}
       } message: {
         Text("保存先の状態を確認して、もう一度お試しください。")
-      }
-      .confirmationDialog("このチャットを削除しますか？", isPresented: $isChatDeletionPresented, titleVisibility: .visible) {
-        Button("削除", role: .destructive) { deletePendingChat(in: spaceID) }
-        Button("キャンセル", role: .cancel) { chatPendingDeletion = nil }
-      } message: {
-        Text("会話だけを削除します。ソースやプロジェクトは削除しません。")
-      }
-      .confirmationDialog("このプロジェクトを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          if model.deleteSpace(space.id) { dismiss() }
-        }
-        Button("キャンセル", role: .cancel) {}
-      } message: {
-        Text("録音・資料・ソース・チャットは削除しません。このプロジェクトだけの項目はライブラリに戻します。")
       }
       .onChange(of: canEditProjectChats) { _, canEdit in
         guard !canEdit else { return }
@@ -138,129 +179,131 @@ struct SpaceDetailView: View {
         endWorkspaceSearchWhenLeavingRoute(from: previousPath, to: currentPath)
       }
       .onChange(of: model.selectedTab) { previousTab, _ in
-        guard previousTab == .projects else { return }
+        guard previousTab == .library else { return }
         endWorkspaceSearchWhenLeaving()
       }
       .onChange(of: model.sidebarSearchRequest) { _, request in
         guard request != nil, isTopWorkspaceRoute, !model.isToolsPresented else { return }
         isSearching = true
       }
-      // A chat row pushes its own destination rather than a value route, so
-      // disappearance is the only signal that this detail is no longer on top.
       .onDisappear { endWorkspaceSearchWhenLeaving() }
     } else {
-      ContentUnavailableView("プロジェクトが見つかりません", icon: .folderBadgeQuestionmark)
+      ContentUnavailableView("フォルダが見つかりません", icon: .folderBadgeQuestionmark)
     }
   }
 
-  /// The filtered collections this workspace renders, derived once per redraw.
-  private func workspaceCollections() -> WorkspaceCollection {
-    let isFiltering = isSearching && CollectionSearch.hasQuery(query)
-    return WorkspaceCollection(
-      chats: model.projectChats
-        .filter { $0.projectID == spaceID }
-        .filter { !isFiltering || matchesChat($0, query: query) }
-        .sorted { $0.updatedAt > $1.updatedAt },
-      files: model.workspaceFiles(projectID: spaceID)
-        .filter { if case .recording = $0 { true } else { false } }
-        .filter { !isFiltering || matchesWorkspaceItem($0, query: query) },
-      documents: model.documents
-        .filter { $0.spaceID == spaceID }
-        .filter { !isFiltering || matchesDocument($0, query: query) }
-        .sorted { $0.updatedAt > $1.updatedAt },
-      sources: model.workspaceSources(projectID: spaceID)
-        .filter { !isFiltering || matchesWorkspaceItem($0, query: query) },
-      photos: model.projectPhotos(projectID: spaceID)
-        .filter { !isFiltering || CollectionSearch.matches(query, fields: [$0.recordTitle]) }
-    )
+  // MARK: - Toolbar
+
+  @ToolbarContentBuilder
+  private func toolbar(_ space: MemoraSpace) -> some ToolbarContent {
+    ToolbarActionItem(usesSystemBackground: true) {
+      Menu {
+        Button("サブフォルダを作成", icon: .folderBadgePlus) {
+          isFolderCreationPresented = true
+        }
+        .disabled(model.folderDepth(space.id) >= MemoraModel.maximumFolderDepth)
+        Button("ライブラリから追加", icon: .docOnDoc) { isAddFromLibraryPresented = true }
+          .disabled(!canEditFolder)
+        Button("録音", icon: .waveform) { startRecording() }
+          .disabled(!canEditFolder)
+        Button("ファイル・リンク・写真", icon: .paperclip) { isSourceIntakePresented = true }
+          .disabled(!canEditFolder)
+        Button("ノート", icon: .squareAndPencil) { createPage() }
+          .disabled(!canEditFolder)
+        Divider()
+        Button("新しいチャット", icon: .chatBubble) {
+          if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
+        }
+        .disabled(!canEditFolder)
+        Button("AIに資料を作ってもらう", icon: .sparkles) {
+          aiPrompt = ProjectAIPrompt(
+            id: "documents",
+            question: "このフォルダの記録から資料を作って")
+        }
+        Button("未決事項を質問", icon: .sparkles) {
+          aiPrompt = ProjectAIPrompt(
+            id: "open-questions",
+            question: "このフォルダでまだ決まっていないことは？")
+        }
+        Button("Ask AIの履歴から追加", icon: .clockArrowCirclepath) {
+          isImportingAIHistory = true
+        }
+        .disabled(!canEditProjectChats)
+      } label: {
+        ToolbarActionLabel("追加", icon: .plus)
+      }
+      .accessibilityHint("ファイル・フォルダ・チャットを追加します")
+    }
+
+    ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
+        .accessibilityHint(Text(searchPrompt))
+    }
+
+    ToolbarActionItem(usesSystemBackground: true) {
+      Menu {
+        Button(space.isFavorite == true ? "お気に入りを解除" : "お気に入り", icon: .starFill) {
+          model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
+        }
+        Button("名前を変更", icon: .pencil) { isRenaming = true }
+        Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
+        NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
+        NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
+        Button("チームで共有", icon: .personBadgePlus) {
+          Task { await model.shareSpaceWithTeam(space.id) }
+        }
+        if !isSelectionMode {
+          Button("選択", icon: .checkmarkCircle) { beginSelectionMode() }
+        }
+        Divider()
+        Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
+          .disabled(!canEditFolder)
+      } label: {
+        ToolbarActionLabel("その他", icon: .ellipsis)
+      }
+    }
   }
 
-  /// The selected tab's content. Search replaces the collection, and a search
-  /// with no query explains its scope rather than showing the list behind it.
+  // MARK: - Content
+
   @ViewBuilder
-  private func workspaceContent(_ content: WorkspaceCollection) -> some View {
-    let chats = content.chats
-    let files = content.files
-    let documents = content.documents
-    let sources = content.sources
+  private func workspaceContent(_ space: MemoraSpace) -> some View {
     if isSearching && !CollectionSearch.hasQuery(query) {
-      workspaceSearchState(title: searchScopeTitle, message: searchScopeMessage)
+      CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(MemoraPalette.background)
     } else {
       switch selectedTab {
+      case .files, .sources, .images:
+        filesTab(space)
       case .chat:
-        if chats.isEmpty {
-          if isSearching {
-            workspaceNoResults
-          } else {
-            workspaceEmpty(.chat) {
-              if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
-            }
-          }
-        } else {
-          workspaceScroll {
-            ForEach(chats) { thread in
-              workspaceChatRow(thread, in: spaceID)
-            }
-          }
-        }
+        chatTab(space)
       case .documents:
-        if documents.isEmpty {
-          if isSearching {
-            workspaceNoResults
-          } else {
-            workspaceEmpty(.documents, actionTitle: "新しいページ", actionIcon: .squareAndPencil) {
-              createPage()
-            }
-          }
-        } else {
-          workspaceScroll {
-            ForEach(documents) { document in
-              ProjectWorkspaceRow(item: .document(document), zoomNamespace: zoomNamespace)
-                .padding(.vertical, MemoraSpacing.sm)
-            }
-          }
-        }
-      case .sources, .files, .images:
-        let sourceItems = (files + sources).sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
-        if isSearching && sourceItems.isEmpty {
-          workspaceNoResults
-        } else {
-          workspaceScroll {
-            if sourceItems.isEmpty {
-              workspaceEmptyContent(.sources) { isSourceIntakePresented = true }
-            } else {
-              ForEach(sourceItems) { item in
-                ProjectWorkspaceRow(item: item, zoomNamespace: zoomNamespace)
-                  .padding(.vertical, MemoraSpacing.sm)
-                  .id(item.id)
-              }
-            }
-          }
-        }
+        documentsTab(space)
       }
     }
   }
 
-  private func workspaceChatRow(_ thread: ProjectChatThread, in projectID: UUID) -> some View {
-    ProjectChatRow(thread: thread)
-      .padding(.vertical, MemoraSpacing.sm)
-      .contextMenu {
-        if canEditProjectChats {
-          Button("名前を変更", icon: .pencil) {
-            beginRenamingChat(thread, in: projectID)
+  private func filesTab(_ space: MemoraSpace) -> some View {
+    let isQuerying = CollectionSearch.hasQuery(query)
+    let children = isQuerying ? [] : model.childFolders(of: space.id)
+    let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
+
+    return ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if isQuerying && entries.isEmpty {
+          workspaceNoResults
+            .padding(.top, MemoraSpacing.section)
+        } else if !isQuerying && children.isEmpty && entries.isEmpty {
+          workspaceEmpty(.files, actionTitle: "録音する", actionIcon: .waveform) { startRecording() }
+        } else {
+          ForEach(children) { folder in
+            subfolderRow(folder)
           }
-          Button("チャットを削除", icon: .trash, role: .destructive) {
-            beginDeletingChat(thread, in: projectID)
+          ForEach(entries) { entry in
+            entryRow(entry, in: space, isSearching: isQuerying)
           }
         }
-      }
-  }
-
-  /// One scrolling surface per section, with the same reading width as the composer.
-  private func workspaceScroll<Rows: View>(@ViewBuilder rows: () -> Rows) -> some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        rows()
       }
       .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
       .padding(.horizontal, MemoraSpacing.screen)
@@ -271,19 +314,192 @@ struct SpaceDetailView: View {
     .scrollIndicators(.visible)
   }
 
-  /// One section heading inside the consolidated Sources tab.
-  private func workspaceSectionHeader(_ title: LocalizedStringKey, count: Int) -> some View {
-    ProjectSectionHeader(title, count: count) { EmptyView() }
-      .padding(.top, MemoraSpacing.md)
-      .padding(.bottom, MemoraSpacing.xs)
+  private func chatTab(_ space: MemoraSpace) -> some View {
+    let isQuerying = CollectionSearch.hasQuery(query)
+    let chats = model.projectChats
+      .filter { $0.projectID == space.id }
+      .filter { !isQuerying || matchesChat($0, query: query) }
+      .sorted { $0.updatedAt > $1.updatedAt }
+    return ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if chats.isEmpty {
+          if isQuerying { workspaceNoResults }
+          else {
+            workspaceEmpty(.chat) {
+              if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
+            }
+          }
+        } else {
+          ForEach(chats) { thread in
+            ProjectChatRow(thread: thread)
+              .padding(.vertical, MemoraSpacing.sm)
+              .contextMenu {
+                if canEditProjectChats {
+                  Button("名前を変更", icon: .pencil) { beginRenamingChat(thread) }
+                  Button("チャットを削除", icon: .trash, role: .destructive) { beginDeletingChat(thread) }
+                }
+              }
+          }
+        }
+      }
+      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.top, MemoraSpacing.sm)
+      .padding(.bottom, model.bottomContentClearance)
+      .frame(maxWidth: .infinity)
+    }
   }
 
-  /// The shared empty state without a nested scroll view, for sections that
-  /// share the Sources scroll surface.
-  private func workspaceEmptyContent(_ tab: ProjectWorkspaceTab,
-                                     actionTitle: LocalizedStringKey? = nil,
-                                     actionIcon: MemoraIcon? = nil,
-                                     action: @escaping () -> Void) -> some View {
+  private func documentsTab(_ space: MemoraSpace) -> some View {
+    let isQuerying = CollectionSearch.hasQuery(query)
+    let documents = model.documents
+      .filter { document in
+        if isQuerying {
+          return document.folderIDs.contains { model.folder($0, isInside: space.id) }
+            && CollectionSearch.matches(query, fields: [document.displayTitle, document.preview])
+        }
+        return document.referencesFolder(space.id)
+      }
+      .sorted { $0.updatedAt > $1.updatedAt }
+    return ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if documents.isEmpty {
+          if isQuerying { workspaceNoResults }
+          else {
+            workspaceEmpty(.documents) {
+              aiPrompt = ProjectAIPrompt(
+                id: "documents",
+                question: "このフォルダの記録から資料を作って")
+            }
+          }
+        } else {
+          ForEach(documents) { document in
+            NavigationLink(value: LibraryRoute.document(document.id)) {
+              DocumentRow(document: document,
+                          spaceName: isQuerying ? documentSpaceName(document) : nil)
+                .padding(.vertical, MemoraSpacing.sm)
+            }
+            .buttonStyle(.plain)
+          }
+        }
+      }
+      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.top, MemoraSpacing.sm)
+      .padding(.bottom, model.bottomContentClearance)
+      .frame(maxWidth: .infinity)
+    }
+  }
+
+  private func subfolderRow(_ folder: MemoraSpace) -> some View {
+    let counts = model.folderEntryCounts()
+    let count = counts[folder.id] ?? 0
+    let childCount = model.childFolders(of: folder.id).count
+    return HStack(spacing: 0) {
+      NavigationLink(value: LibraryRoute.space(folder.id)) {
+        HStack(spacing: MemoraSpacing.md) {
+          MemoraProjectCover(projectID: folder.id, width: 44, height: 25)
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            Text(folder.name)
+              .font(MemoraTypography.body.weight(.medium))
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .lineLimit(2)
+            Text(folderDetail(count: count, childCount: childCount))
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          Image(icon: .chevronRight, size: 12)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .frame(minHeight: 56, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+
+      if !typeSize.isAccessibilitySize {
+        Menu {
+          Button("開く", icon: .folder) { model.push(.space(folder.id)) }
+          Button("サブフォルダを作成", icon: .folderBadgePlus) {
+            model.push(.space(folder.id))
+          }
+          Button("名前を変更", icon: .pencil) { renameFolderTarget = folder }
+          Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = folder }
+          let siblings = model.childFolders(of: folder.parentFolderID)
+          if let index = siblings.firstIndex(where: { $0.id == folder.id }) {
+            Button("上へ移動", icon: .chevronUp) { model.moveFolderOrder(folder.id, offset: -1) }
+              .disabled(index == 0)
+            Button("下へ移動", icon: .chevronDown) { model.moveFolderOrder(folder.id, offset: 1) }
+              .disabled(index == siblings.count - 1)
+          }
+          Button("削除", icon: .trash, role: .destructive) { deleteFolderTarget = folder }
+        } label: {
+          Image(icon: .ellipsis)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("\(folder.name)の操作")
+        .tint(MemoraPalette.textPrimary)
+      }
+    }
+  }
+
+  private func folderDetail(count: Int, childCount: Int) -> String {
+    var parts: [String] = []
+    if count > 0 { parts.append("\(count)件") }
+    if childCount > 0 { parts.append("フォルダ\(childCount)件") }
+    return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
+  }
+
+  private func entryRow(_ entry: LibraryEntry, in space: MemoraSpace, isSearching: Bool) -> some View {
+    let target = folderTarget(for: entry)
+    let selected = target.map { selectedTargets.contains($0) } ?? false
+    return Button {
+      if isSelectionMode {
+        if let target { toggleSelection(target) }
+      } else {
+        InteractionFeedback.shared.send(.tap)
+        model.push(entry.route)
+      }
+    } label: {
+      LibraryEntryRow(
+        entry: entry,
+        folderName: isSearching ? entryFolderName(entry) : nil,
+        reservesSelectionSpace: true,
+        isSelecting: isSelectionMode,
+        isSelected: selected
+      )
+    }
+    .buttonStyle(.plain)
+    .frame(minHeight: 56)
+    .padding(.vertical, MemoraSpacing.xs)
+    .contextMenu {
+      if isSelectionMode {
+        Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {
+          if let target { toggleSelection(target) }
+        }
+      } else {
+        Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
+        if let target {
+          Button("フォルダに追加", icon: .folder) { moveEntryTarget = target }
+          Button("フォルダから外す", icon: .tray) {
+            if target.remove(from: space.id, in: model) { }
+          }
+        }
+        if case .meeting(let meeting) = entry {
+          Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
+          Button("選択", icon: .checkmarkCircle) { beginSelectionMode(with: .meeting(meeting.id)) }
+          Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
+        }
+      }
+    }
+  }
+
+  private func workspaceEmpty(_ tab: ProjectWorkspaceTab,
+                              actionTitle: LocalizedStringKey? = nil,
+                              actionIcon: MemoraIcon? = nil,
+                              action: @escaping () -> Void) -> some View {
     MemoraEmptyState(
       icon: tab.emptyIcon,
       title: tab.emptyTitle,
@@ -292,55 +508,43 @@ struct SpaceDetailView: View {
       actionIcon: actionIcon ?? tab.emptyActionIcon,
       action: action
     )
-  }
-
-  private func workspaceEmpty(_ tab: ProjectWorkspaceTab,
-                              actionTitle: LocalizedStringKey? = nil,
-                              actionIcon: MemoraIcon? = nil,
-                              action: @escaping () -> Void) -> some View {
-    ScrollView {
-      workspaceEmptyContent(tab, actionTitle: actionTitle, actionIcon: actionIcon, action: action)
-        .padding(.top, MemoraSpacing.section)
-        .padding(.bottom, model.bottomContentClearance)
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-  }
-
-  /// Search guidance stays above the keyboard and replaces the collection.
-  private func workspaceSearchState(title: String, message: String,
-                                    clear: (() -> Void)? = nil) -> some View {
-    CollectionSearchState(title: title, message: message, clear: clear,
-      clearTitle: "検索をやり直す")
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(MemoraPalette.background)
+    .padding(.top, MemoraSpacing.section)
+    .padding(.bottom, MemoraSpacing.lg)
   }
 
   private var workspaceNoResults: some View {
-    workspaceSearchState(title: "見つかりませんでした",
-      message: "別の語句を入力してください。", clear: { query = "" })
+    CollectionSearchState(
+      title: "見つかりませんでした",
+      message: "別の語句を入力してください。",
+      clear: { query = "" },
+      clearTitle: "検索をやり直す",
+      isEmbedded: true
+    )
   }
+
+  // MARK: - Search helpers
 
   private var searchPrompt: String {
     switch selectedTab {
     case .chat: "チャット名を検索"
-    case .documents: "資料名を検索"
-    case .sources, .files, .images: "記録・参考資料を検索"
+    case .documents: "成果物を検索"
+    case .files, .sources, .images: "このフォルダを検索"
     }
   }
 
   private var searchScopeTitle: String {
     switch selectedTab {
     case .chat: "チャットを検索"
-    case .documents: "資料を検索"
-    case .sources, .files, .images: "記録と参考資料を検索"
+    case .documents: "成果物を検索"
+    case .files, .sources, .images: "このフォルダを検索"
     }
   }
 
   private var searchScopeMessage: String {
     switch selectedTab {
     case .chat: "チャット名と最後のメッセージから探せます。"
-    case .documents: "資料名と短いプレビューから探せます。"
-    case .sources, .files, .images: "記録と参考資料のタイトル、短いプレビューから探せます。"
+    case .documents: "成果物のタイトルと短いプレビューから探せます。"
+    case .files, .sources, .images: "このフォルダとサブフォルダの議事録・資料のタイトルと本文から探せます。"
     }
   }
 
@@ -348,74 +552,208 @@ struct SpaceDetailView: View {
     CollectionSearch.matches(query, fields: [thread.title, chatPreview(thread)])
   }
 
-  /// The same bounded preview the row shows, not a separate body index.
   private func chatPreview(_ thread: ProjectChatThread) -> String {
     if let text = thread.messages.last?.text.trimmingCharacters(in: .whitespacesAndNewlines),
        !text.isEmpty {
       return String(text.replacingOccurrences(of: "\n", with: " ").prefix(120))
     }
-    return thread.projectID == nil ? "保管した会話" : "まだメッセージはありません"
+    return "まだメッセージはありません"
   }
 
-  private func matchesWorkspaceItem(_ item: ProjectWorkspaceItem, query: String) -> Bool {
-    switch item {
-    case .source(let source):
-      return CollectionSearch.matches(query, fields: [source.title])
-    case .recording(let meeting):
-      return CollectionSearch.matches(query, fields: [meeting.displayTitle, meeting.shortSummaryPreview])
-    case .document(let document):
-      return matchesDocument(document, query: query)
+  private func isDocument(_ entry: LibraryEntry) -> Bool {
+    if case .document = entry { return true }
+    return false
+  }
+
+  private func folderTarget(for entry: LibraryEntry) -> FolderTarget? {
+    switch entry {
+    case .meeting(let meeting): .meeting(meeting.id)
+    case .document(let document): .document(document.id)
+    case .source(let source): .source(source.id)
     }
   }
 
-  private func matchesDocument(_ document: MemoraDocument, query: String) -> Bool {
-    CollectionSearch.matches(query, fields: [document.displayTitle, document.preview])
+  /// Local title and body matches plus the saved-source text index, limited to
+  /// this folder's subtree. A PDF's or web page's body is read only while a
+  /// query exists, using the index the app already keeps.
+  private func searchedEntries(in space: MemoraSpace) -> [LibraryEntry] {
+    var entries = model.libraryEntries(matching: query).filter { entry in
+      entry.folderIDs.contains { model.folder($0, isInside: space.id) }
+        && !isDocument(entry)
+    }
+    var seen = Set(entries.map(\.id))
+    if completedSourceRequest == sourceSearchRequest, !matchingSourceIDs.isEmpty {
+      for source in model.projectSources
+      where matchingSourceIDs.contains(source.id)
+        && source.folderIDs.contains(where: { model.folder($0, isInside: space.id) }) {
+        let entry = LibraryEntry.source(source)
+        if seen.insert(entry.id).inserted { entries.append(entry) }
+      }
+    }
+    return LibraryEntry.ordered(entries)
   }
 
-  /// This Workspace detail is the visible Projects destination.
-  private var isTopWorkspaceRoute: Bool {
-    model.selectedTab == .projects && model.projectsPath.last == .space(spaceID)
+  private var sourceSearchRequest: SourceSearchRequest {
+    SourceSearchRequest.make(query: query, sources: model.projectSources,
+      workspaceGeneration: model.aiWorkspaceGeneration)
   }
 
-  /// A search field belongs to the route that opened it. Leaving through a
-  /// value route closes only this view's search, so the source or chat detail
-  /// that was pushed still gets its own Ask AI composer.
-  private func endWorkspaceSearchWhenLeavingRoute(from previous: [LibraryRoute],
-                                                  to current: [LibraryRoute]) {
-    guard previous.last == .space(spaceID), current.last != .space(spaceID) else { return }
-    endWorkspaceSearchWhenLeaving()
+  private func entryFolderName(_ entry: LibraryEntry) -> String? {
+    guard let id = entry.folderIDs.first, let folder = model.space(id: id) else { return nil }
+    return folder.name
   }
 
-  /// The chat row pushes its own destination rather than a value route, so a
-  /// disappearance is also a genuine leave. The owner flag means only the
-  /// search this Workspace opened is reset, never a detail's own search.
-  private func endWorkspaceSearchWhenLeaving() {
-    guard ownsWorkspaceSearch || isSearching else { return }
+  private func documentSpaceName(_ document: MemoraDocument) -> String? {
+    guard let id = document.spaceID, let folder = model.space(id: id) else { return nil }
+    return folder.name
+  }
+
+  // MARK: - Selection
+
+  private func beginSelectionMode(with target: FolderTarget? = nil) {
     var transaction = Transaction(animation: nil)
     transaction.disablesAnimations = true
     withTransaction(transaction) {
-      ownsWorkspaceSearch = false
-      query = ""
-      isSearching = false
-      if model.isSearchActive { model.isSearchActive = false }
+      isSelectionMode = true
+      selectedTargets = target.map { [$0] } ?? []
+      model.isFileSelectionActive = true
     }
   }
 
-  private var canEditProjectChats: Bool {
+  private func toggleSelection(_ target: FolderTarget) {
+    InteractionFeedback.shared.send(.selection)
+    if selectedTargets.contains(target) { selectedTargets.remove(target) }
+    else { selectedTargets.insert(target) }
+  }
+
+  private func endSelection() {
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      isSelectionMode = false
+      selectedTargets = []
+      model.isFileSelectionActive = false
+    }
+  }
+
+  private var selectedMeetingIDs: Set<UUID> {
+    Set(selectedTargets.compactMap { target in
+      if case .meeting(let id) = target { return id }
+      return nil
+    })
+  }
+
+  private var selectionBar: some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      selectionAction("移動", icon: .arrowUpRightSquare, isEnabled: !selectedTargets.isEmpty) {
+        bulkAction = .move
+      }
+      selectionAction("フォルダから外す", icon: .tray, isEnabled: !selectedTargets.isEmpty) {
+        bulkAction = .remove
+      }
+      selectionAction("削除", icon: .trash, isDestructive: true,
+                     isEnabled: !selectedMeetingIDs.isEmpty && selectedMeetingIDs.count == selectedTargets.count) {
+        isBulkDeleteConfirmPresented = true
+      }
+    }
+    .padding(MemoraSpacing.sm)
+    .memoraGlass(in: Capsule())
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.sm)
+    .background(MemoraPalette.background, ignoresSafeAreaEdges: .bottom)
+    .transition(.move(edge: .bottom).combined(with: .opacity))
+  }
+
+  private func selectionAction(
+    _ title: String,
+    icon: MemoraIcon,
+    isDestructive: Bool = false,
+    isEnabled: Bool,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      VStack(spacing: MemoraSpacing.xs) {
+        Image(icon: icon, size: 19)
+        Text(title)
+          .font(.caption2.weight(.medium))
+          .lineLimit(1)
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity, minHeight: 48)
+      .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!isEnabled)
+    .accessibilityValue("\(selectedTargets.count)件を選択")
+  }
+
+  private func applyBulk(_ action: BulkFolderAction, destination: UUID?) {
+    guard !selectedTargets.isEmpty else { return }
+    for target in selectedTargets {
+      let succeeded: Bool
+      switch action {
+      case .move:
+        succeeded = target.move(to: destination, in: model)
+      case .remove:
+        guard let destination else { succeeded = true; break }
+        succeeded = target.remove(from: destination, in: model)
+      }
+      guard succeeded else {
+        InteractionFeedback.shared.send(.error)
+        return
+      }
+    }
+    InteractionFeedback.shared.send(.success)
+    endSelection()
+  }
+
+  // MARK: - Actions
+
+  private var canEditFolder: Bool {
     model.currentTeamID == nil && !model.isStoreProtected && !model.isRestoring
   }
 
-  private func beginRenamingChat(_ thread: ProjectChatThread, in projectID: UUID) {
-    guard canEditProjectChats, model.space(id: projectID) != nil,
+  private var canEditProjectChats: Bool { canEditFolder }
+
+  private var parentPath: String? {
+    let path = model.folderPath(spaceID).dropLast()
+    guard !path.isEmpty else { return nil }
+    return path.map(\.name).joined(separator: " / ")
+  }
+
+  /// This folder detail is the visible Library destination.
+  private var isTopWorkspaceRoute: Bool {
+    model.selectedTab == .library && model.libraryPath.last == .space(spaceID)
+  }
+
+  private func startRecording() {
+    guard let context = LocalImportContext(projectID: spaceID, in: model) else { return }
+    Task { await model.startCapture(spaceID: spaceID, context: context) }
+  }
+
+  private func createPage() {
+    guard let page = model.createPage(projectID: spaceID) else {
+      pageCreationFailed = true
+      return
+    }
+    createdPage = page
+  }
+
+  private func beginRenamingChat(_ thread: ProjectChatThread) {
+    guard canEditProjectChats, model.space(id: spaceID) != nil,
           let current = model.projectChat(id: thread.id),
-          current.projectID == projectID else { return }
+          current.projectID == spaceID else { return }
     renamingChat = current
   }
 
-  private func beginDeletingChat(_ thread: ProjectChatThread, in projectID: UUID) {
-    guard canEditProjectChats, model.space(id: projectID) != nil,
+  private func beginDeletingChat(_ thread: ProjectChatThread) {
+    guard canEditProjectChats, model.space(id: spaceID) != nil,
           let current = model.projectChat(id: thread.id),
-          current.projectID == projectID else { return }
+          current.projectID == spaceID else { return }
     chatPendingDeletion = current
     isChatDeletionPresented = true
   }
@@ -432,32 +770,44 @@ struct SpaceDetailView: View {
     chatPendingDeletion = nil
   }
 
-  private var canCreatePage: Bool {
-    model.currentTeamID == nil && !model.isStoreProtected
+  /// A search field belongs to the route that opened it. Leaving through a
+  /// value route closes only this view's search.
+  private func endWorkspaceSearchWhenLeavingRoute(from previous: [LibraryRoute],
+                                                  to current: [LibraryRoute]) {
+    guard previous.last == .space(spaceID), current.last != .space(spaceID) else { return }
+    endWorkspaceSearchWhenLeaving()
   }
 
-  private func createPage() {
-    guard let page = model.createPage(projectID: spaceID) else {
-      pageCreationFailed = true
-      return
+  private func endWorkspaceSearchWhenLeaving() {
+    guard ownsWorkspaceSearch || isSearching else { return }
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      ownsWorkspaceSearch = false
+      query = ""
+      isSearching = false
+      if model.isSearchActive { model.isSearchActive = false }
     }
-    createdPage = page
   }
-
 }
 
-/// One question the workspace hands to Ask AI, fixed before the sheet opens.
+/// The bulk actions a folder selection can start.
+enum BulkFolderAction: String, Identifiable {
+  case move
+  case remove
+
+  var id: String { rawValue }
+
+  var title: String {
+    switch self {
+    case .move: "移動先のフォルダ"
+    case .remove: "外すフォルダ"
+    }
+  }
+}
+
+/// One question the folder hands to Ask AI, fixed before the sheet opens.
 private struct ProjectAIPrompt: Identifiable {
   var id: String
   var question: String
-}
-
-/// The workspace's filtered collections, so the body derives search results
-/// once and every tab renders the same real values.
-private struct WorkspaceCollection {
-  var chats: [ProjectChatThread]
-  var files: [ProjectWorkspaceItem]
-  var documents: [MemoraDocument]
-  var sources: [ProjectWorkspaceItem]
-  var photos: [ProjectPhoto]
 }

@@ -11,6 +11,9 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   /// The slides of a `.slides` document. Empty for a written document.
   var slides: [DocumentSlide] = []
   var spaceID: UUID?
+  /// Further folders that show this same page or artifact. The body and any
+  /// exported file stay in one place; only the reference is added.
+  var additionalSpaceIDs: [UUID]? = nil
   /// Set when the page was made inside a project. Missing on older pages means
   /// visible in the Library.
   var libraryVisibility: LibraryVisibility? = nil

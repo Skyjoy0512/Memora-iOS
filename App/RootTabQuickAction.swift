@@ -1,14 +1,13 @@
 enum RootTabQuickAction: String, CaseIterable, Identifiable {
   case libraryRecord, libraryFile, libraryURL
-  case projectNew
+  case folderNew
   case askNewChat, askDeepResearch, askHistory
 
   var id: Self { self }
 
   var tab: RootTab {
     switch self {
-    case .libraryRecord, .libraryFile, .libraryURL: .library
-    case .projectNew: .projects
+    case .libraryRecord, .libraryFile, .libraryURL, .folderNew: .library
     case .askNewChat, .askDeepResearch, .askHistory: .askAI
     }
   }
@@ -18,7 +17,7 @@ enum RootTabQuickAction: String, CaseIterable, Identifiable {
     case .libraryRecord: "録音を開始"
     case .libraryFile: "ファイルを追加"
     case .libraryURL: "URLを追加"
-    case .projectNew: "新規プロジェクト"
+    case .folderNew: "新規フォルダ"
     case .askNewChat: "新規チャット"
     case .askDeepResearch: "Deep Research"
     case .askHistory: "チャット履歴"
@@ -30,7 +29,7 @@ enum RootTabQuickAction: String, CaseIterable, Identifiable {
     case .libraryRecord: .waveform
     case .libraryFile: .doc
     case .libraryURL: .link
-    case .projectNew: .folderBadgePlus
+    case .folderNew: .folderBadgePlus
     case .askNewChat: .squareAndPencil
     case .askDeepResearch: .magnifyingglass
     case .askHistory: .clockArrowCirclepath

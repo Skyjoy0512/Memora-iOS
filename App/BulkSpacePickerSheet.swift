@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Files several records under one project at once, or under none.
+/// Files several records under one folder at once, or under none.
 struct BulkSpacePickerSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -22,7 +22,7 @@ struct BulkSpacePickerSheet: View {
           }
         }
         Section {
-          Button("新しいプロジェクトを作成", icon: .folderBadgePlus) {
+          Button("新しいフォルダを作成", icon: .folderBadgePlus) {
             newProjectName = ""
             isCreatingProject = true
           }
@@ -30,37 +30,38 @@ struct BulkSpacePickerSheet: View {
             move(to: nil)
           }
 
-          ForEach(model.spaces) { space in
-            row(title: space.name, symbol: space.icon, isSelected: isCurrentDestination(space.id)) {
+          ForEach(flattenedFolders, id: \.id) { space in
+            row(title: space.name, symbol: space.icon, depth: model.folderDepth(space.id) - 1,
+                isSelected: isCurrentDestination(space.id)) {
               move(to: space.id)
             }
           }
         } footer: {
-          Text("\(meetingIDs.count)件の所属先を変更します。")
+          Text("\(meetingIDs.count)件の保存先フォルダを変更します。")
         }
       }
-      .navigationTitle(hasOtherProjectSelection ? "プロジェクトを変更" : "プロジェクトに追加")
+      .navigationTitle(hasOtherProjectSelection ? "フォルダを変更" : "フォルダに移動")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
         }
       }
-      .confirmationDialog("所属するプロジェクトを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
+      .confirmationDialog("保存先のフォルダを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
         Button("変更", role: .destructive) {
           if let destination = pendingDestination { performMove(to: destination) }
           pendingDestination = nil
         }
         Button("キャンセル", role: .cancel) { pendingDestination = nil }
       } message: {
-        Text("選んだ記録は、いまのプロジェクトから外れて新しいプロジェクトに移ります。記録とファイルは削除されません。")
+        Text("選んだ記録の保存先を新しいフォルダへ移します。記録とファイルは削除されません。")
       }
-      .alert("新しいプロジェクト", isPresented: $isCreatingProject) {
-        TextField("プロジェクト名", text: $newProjectName)
+      .alert("新しいフォルダ", isPresented: $isCreatingProject) {
+        TextField("フォルダ名", text: $newProjectName)
         Button("作成") { createProjectAndMove() }
         Button("キャンセル", role: .cancel) {}
       } message: {
-        Text("選んだ\(meetingIDs.count)件を追加するプロジェクトを、名前だけで作成します。")
+        Text("選んだ\(meetingIDs.count)件を移動するフォルダを、名前だけで作成します。")
       }
     }
     .presentationDetents([.medium, .large])
@@ -106,7 +107,7 @@ struct BulkSpacePickerSheet: View {
 
   private func createProjectAndMove() {
     let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !name.isEmpty, let projectID = model.addSpace(name: name),
+    guard !name.isEmpty, let projectID = model.addFolder(name: name, parentID: nil),
           model.moveMeetings(meetingIDs, to: projectID) else {
       InteractionFeedback.shared.send(.error)
       return
@@ -117,9 +118,23 @@ struct BulkSpacePickerSheet: View {
     dismiss()
   }
 
+  /// Flat tree order, so a subfolder reads as belonging to the folder above it.
+  private var flattenedFolders: [MemoraSpace] {
+    var result: [MemoraSpace] = []
+    func appendChildren(of parent: UUID?) {
+      for folder in model.childFolders(of: parent) {
+        result.append(folder)
+        appendChildren(of: folder.id)
+      }
+    }
+    appendChildren(of: nil)
+    return result
+  }
+
   private func row(
     title: String,
     symbol: MemoraIcon,
+    depth: Int = 0,
     isSelected: Bool,
     action: @escaping () -> Void
   ) -> some View {
@@ -139,6 +154,7 @@ struct BulkSpacePickerSheet: View {
             .foregroundStyle(.primary)
         }
       }
+      .padding(.leading, CGFloat(depth) * MemoraSpacing.lg)
       .frame(maxWidth: .infinity, minHeight: 44)
       .contentShape(Rectangle())
     }

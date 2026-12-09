@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Stable stored identifiers; the visible workspace keeps its own fixed order.
+/// Stable stored identifiers; the visible folder keeps one fixed order:
+/// Files, Chat, Artifacts. Legacy cases stay for restored values.
 enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   case files
   case documents
@@ -8,15 +9,13 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   case chat
   case images
 
-  /// The switcher shows these three tabs in this order. The remaining raw cases
-  /// stay for restored values and for the rows consolidated into Sources.
-  static let visibleOrder: [ProjectWorkspaceTab] = [.chat, .documents, .sources]
+  static let visibleOrder: [ProjectWorkspaceTab] = [.files, .chat, .documents]
 
   var id: String { rawValue }
 
   var title: String {
     switch self {
-    case .files: "記録"
+    case .files: "ファイル"
     case .documents: "成果物"
     case .sources: "ソース"
     case .chat: "チャット"
@@ -26,8 +25,8 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
 
   var emptyTitle: LocalizedStringKey {
     switch self {
-    case .files: "記録を追加"
-    case .documents: "資料はまだありません"
+    case .files: "ファイルはまだありません"
+    case .documents: "成果物はまだありません"
     case .sources: "ソースはまだありません"
     case .chat: "チャットを始める"
     case .images: "写真はまだありません"
@@ -36,17 +35,17 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
 
   var emptyDescription: LocalizedStringKey {
     switch self {
-    case .files: "録音や資料をこのプロジェクトにまとめると、ここから開けます。"
-    case .documents: "頼むと、このプロジェクトの記録から資料やスライドを作れます。"
+    case .files: "録音や資料をこのフォルダにまとめると、ここから開けます。"
+    case .documents: "頼むと、このフォルダの記録から資料やスライドを作れます。"
     case .sources: "リンク・ファイル・メモをまとめられます。"
-    case .chat: "このプロジェクトの記録をAIに聞けます。"
+    case .chat: "このフォルダの記録をAIに聞けます。"
     case .images: "記録のノートに写真を追加すると、ここにまとまります。"
     }
   }
 
   var emptyIcon: MemoraIcon {
     switch self {
-    case .files: .waveform
+    case .files: .folder
     case .documents: .docText
     case .sources: .link
     case .chat: .chatBubble
@@ -59,18 +58,18 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     case .files: "録音を追加"
     case .documents: "AIに資料を作ってもらう"
     case .sources: "ソースを追加"
-    case .chat: "新しいチャット"
-    case .images: "記録を見る"
+    case .chat: "チャットを始める"
+    case .images: "写真を追加"
     }
   }
 
   var emptyActionIcon: MemoraIcon {
     switch self {
     case .files: .waveform
-    case .documents: .docText
-    case .sources: .plus
+    case .documents: .sparkles
+    case .sources: .paperclip
     case .chat: .squareAndPencil
-    case .images: .waveform
+    case .images: .camera
     }
   }
 }

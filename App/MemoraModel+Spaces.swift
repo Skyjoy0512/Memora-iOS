@@ -102,61 +102,11 @@ extension MemoraModel {
     return true
   }
 
-  /// Removes a project. Its records are kept and become uncategorized.
+  /// Removes a folder. Every file it held stays: direct files move to the
+  /// parent folder, or become unfiled at the root, and subfolders move up too.
   @discardableResult
   func deleteSpace(_ id: UUID) -> Bool {
-    guard !isRestoring, currentTeamID == nil, isStoreWritable(), spaces.contains(where: { $0.id == id }) else { return false }
-    let candidateSpaces = spaces.filter { $0.id != id }
-    var candidateMeetings = meetings
-    for index in candidateMeetings.indices where candidateMeetings[index].spaceID == id {
-      candidateMeetings[index].spaceID = nil
-      // Deleting a project returns its own recordings to the Library rather
-      // than leaving them stored but unreachable.
-      if candidateMeetings[index].isProjectOnlyInLibrary {
-        candidateMeetings[index].libraryVisibility = .visible
-      }
-    }
-    var candidateDocuments = documents
-    for index in candidateDocuments.indices where candidateDocuments[index].spaceID == id {
-      candidateDocuments[index].spaceID = nil
-      if candidateDocuments[index].isProjectOnlyInLibrary {
-        candidateDocuments[index].libraryVisibility = .visible
-      }
-    }
-    let candidateSources = projectSources.map { source in
-      guard source.referencesProject(id) else { return source }
-      var value = source
-      value.removeProjectReference(id)
-      if !value.referencesAnyProject, value.isProjectOnlyInLibrary {
-        value.libraryVisibility = .visible
-      }
-      return value
-    }
-    let candidateChats = projectChats.map { thread in
-      var value = thread
-      if value.projectID == id {
-        value.projectID = nil
-        value.pendingMessageID = nil
-      }
-      return value
-    }
-    guard persistBatch(meetings: candidateMeetings, {
-      [
-        (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)),
-        (key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)),
-        (key: StorageKey.spaces, data: try RecordStore.encoded(candidateSpaces)),
-        (key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments))
-      ]
-    }) else { return false }
-    projectSources = candidateSources
-    Task { try? await ProjectSearchIndex.shared.remove(projectID: id) }
-    for thread in projectChats where thread.projectID == id { projectChatJobs[thread.id]?.cancel() }
-    projectChats = candidateChats
-    spaces = candidateSpaces
-    meetings = candidateMeetings
-    documents = candidateDocuments
-    meetingSearchTexts.removeAll()
-    return true
+    deleteFolder(id)
   }
 
   /// Files a record under a project, or takes it out of every project.
@@ -180,6 +130,9 @@ extension MemoraModel {
     for id in ids { meetingSearchTexts.removeValue(forKey: id) }
     invalidateProjectEvidence(ids.map(ProjectCitation.Target.meeting) + tasks.filter { $0.meetingID.map(ids.contains) == true }.map { .task($0.id) })
     meetings = candidate
+    if let spaceID, ids.count == 1, let id = ids.first {
+      prepareAutoFilingOffer(meetingID: id, folderID: spaceID)
+    }
     announce(spaceID.flatMap { space(id: $0)?.name }.map { "\($0)へ移動しました" } ?? "未分類へ移動しました")
     return true
   }

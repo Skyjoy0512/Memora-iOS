@@ -77,9 +77,20 @@ enum CalendarService {
         start: event.startDate,
         end: event.endDate,
         isOnline: hasMeetingLink(event),
-        calendarColor: event.calendar?.cgColor.map { Color(cgColor: $0) }
+        calendarColor: event.calendar?.cgColor.map { Color(cgColor: $0) },
+        attendees: attendeeNames(event)
       )
     }
+  }
+
+  /// Up to three names, enough to tell two meetings with the same title apart
+  /// without turning the card into an attendee list.
+  private static func attendeeNames(_ event: EKEvent) -> [String] {
+    (event.attendees ?? [])
+      .compactMap { $0.name?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+      .prefix(3)
+      .map { $0 }
   }
 
   private static let meetingHosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com", "webex.com"]
@@ -135,4 +146,46 @@ enum CalendarService {
         )
       }
   }
+
+  /// The stable identity of one calendar series. A recurring event's
+  /// `eventIdentifier` changes with every occurrence and with some edits, so it
+  /// cannot link next week's recording to this week's folder; the external
+  /// identifier is shared by the whole series and survives launches.
+  static func series(forEventID eventID: String) -> CalendarEventSeries? {
+    guard access == .granted, !eventID.isEmpty else { return nil }
+    let store = EKEventStore()
+    guard let event = store.event(withIdentifier: eventID) else { return nil }
+    guard let external = event.calendarItemExternalIdentifier?
+      .trimmingCharacters(in: .whitespacesAndNewlines), !external.isEmpty else { return nil }
+    return CalendarEventSeries(
+      externalIdentifier: external,
+      calendarIdentifier: event.calendar?.calendarIdentifier,
+      title: event.title ?? "会議",
+      isRecurring: event.hasRecurrenceRules,
+      recurrenceSummary: event.recurrenceRules?.first.flatMap(recurrenceSummary)
+    )
+  }
+
+  private static func recurrenceSummary(_ rule: EKRecurrenceRule) -> String? {
+    let interval = max(rule.interval, 1)
+    let unit: String
+    switch rule.frequency {
+    case .daily: unit = "日"
+    case .weekly: unit = "週"
+    case .monthly: unit = "か月"
+    case .yearly: unit = "年"
+    @unknown default: return nil
+    }
+    return interval == 1 ? "毎\(unit)" : "\(interval)\(unit)ごと"
+  }
 }
+
+/// What a calendar series is called when a rule needs to describe it.
+struct CalendarEventSeries: Equatable, Sendable {
+  var externalIdentifier: String
+  var calendarIdentifier: String?
+  var title: String
+  var isRecurring: Bool
+  var recurrenceSummary: String?
+}
+

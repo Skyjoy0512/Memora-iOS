@@ -216,7 +216,7 @@ struct MeetingDetailView: View {
                   isRemovingAudio = true
                 }
               }
-              Button("プロジェクト", icon: .folder) {
+              Button("フォルダ", icon: .folder) {
                 isChoosingSpace = true
               }
               Button("名前を変更", icon: .pencil) {
@@ -246,7 +246,7 @@ struct MeetingDetailView: View {
           AddPeopleSheet(meetingID: meeting.id)
         }
         .sheet(isPresented: $isChoosingSpace) {
-          SpacePickerSheet(meetingID: meeting.id)
+          FolderPickerSheet(target: .meeting(meeting.id), initialMode: .move)
         }
         .sheet(item: $sharePayload, onDismiss: cleanUpSharedFiles) { payload in
           ActivityView(items: payload.items)
@@ -504,7 +504,7 @@ struct MeetingDetailView: View {
 
       Text([MemoraFormat.meetingDate(meeting.createdAt), meeting.duration == 0
         ? String(localized: "時間不明", comment: "Audio duration could not be read")
-        : MemoraFormat.duration(meeting.duration), meeting.source.label].joined(separator: " · "))
+        : MemoraFormat.durationLabel(meeting.duration), meeting.source.label].joined(separator: " · "))
         .font(MemoraTypography.secondary)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
@@ -515,6 +515,8 @@ struct MeetingDetailView: View {
 
       if !model.participants(in: meeting.id).isEmpty { participantsRow(meeting) }
 
+      folderRow(meeting)
+
       if !meeting.hasAudioFiles, !SampleContent.isSample(meetingID: meeting.id) {
         Label("音声なし", icon: .waveformSlash)
           .font(.caption)
@@ -522,6 +524,41 @@ struct MeetingDetailView: View {
       }
     }
     .padding(.top, MemoraSpacing.sm)
+  }
+
+  /// The folder is part of the document, not a setting hidden in a menu. It
+  /// shows the whole path when the folder is nested, and one tap changes it.
+  private func folderRow(_ meeting: Meeting) -> some View {
+    let placements = meeting.folderIDs.compactMap { model.space(id: $0) }
+    let title = placements.first.map { model.folderLocationName($0.id) } ?? "未分類"
+    return Button {
+      isChoosingSpace = true
+    } label: {
+      HStack(spacing: MemoraSpacing.sm) {
+        Image(icon: .folder)
+          .frame(width: 24)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        VStack(alignment: .leading, spacing: 1) {
+          Text(title)
+            .font(MemoraTypography.metadata.weight(.medium))
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(2)
+          if placements.count > 1 {
+            Text("ほか\(placements.count - 1)件のフォルダにもあります")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+        }
+        Spacer(minLength: 0)
+        Image(icon: .chevronRight, size: 11)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("保存先 \(title)")
+    .accessibilityHint("保存先のフォルダを変更します")
   }
 
   @ViewBuilder

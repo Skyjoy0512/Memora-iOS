@@ -199,7 +199,7 @@ struct QuickAIComposer: View {
     case .file:
       "この記録に質問"
     case .space:
-      "このプロジェクトに質問"
+      "このフォルダに質問"
     case .global:
       // On Ask AI itself the hint follows the mode the switch is set to.
       if model.selectedTab == .askAI {
@@ -213,7 +213,7 @@ struct QuickAIComposer: View {
   private var contextHint: String {
     switch scope {
     case .file(let id): model.meeting(id: id).map { "「\($0.displayTitle)」について質問します" } ?? "この記録について質問します"
-    case .space(let id): model.space(id: id).map { "「\($0.name)」の記録や資料について質問します" } ?? "このプロジェクトについて質問します"
+    case .space(let id): model.space(id: id).map { "「\($0.name)」の記録や資料について質問します" } ?? "このフォルダについて質問します"
     case .global: usesWebSearch ? "Web検索を使って質問します" : "利用できる記録をもとに質問します"
     }
   }

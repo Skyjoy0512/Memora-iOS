@@ -24,4 +24,12 @@ enum LibraryRoute: Hashable {
   case sharedRecord(String)
   /// A teammate's shared project, by `SharedProject.id`.
   case sharedProject(String)
+  /// Files that are not in any folder.
+  case unfiled
+  /// Every file the person can read, regardless of folder.
+  case allFiles
+  /// Folders marked as favourites.
+  case favoriteFolders
+  /// The calendar filing rules saved for one folder.
+  case folderRules(UUID)
 }

@@ -4,6 +4,7 @@ import SwiftUI
 /// starts, and its title.
 struct UpcomingEventCard: View {
   var meeting: UpcomingMeeting
+  var destinationName: String?
   @ScaledMetric(relativeTo: .title2) private var dateTileWidth = 52.0
   @ScaledMetric(relativeTo: .title2) private var dateTileHeight = 56.0
 
@@ -27,6 +28,18 @@ struct UpcomingEventCard: View {
           .font(.headline)
           .foregroundStyle(.primary)
           .lineLimit(2)
+        if !meeting.attendees.isEmpty {
+          Text(meeting.attendees.joined(separator: "、"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
+        if let destinationName {
+          Label(destinationName, icon: .folder)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
       }
 
       Spacer(minLength: 0)

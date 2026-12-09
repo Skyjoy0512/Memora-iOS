@@ -515,38 +515,70 @@ enum SelfChecks {
     group("Speech final results", checkSpeechFinalResults)
     group("Library visibility", checkLibraryVisibility)
     group("Main navigation") {
-      let projectID = UUID()
+      let folderID = UUID()
       let meetingID = UUID()
-      let projectPath: [LibraryRoute] = [.space(projectID)]
-      if RootTab.allCases != [.library, .projects, .askAI]
-        || RootTab.restored(from: "files") != .library || RootTab.restored(from: "tasks") != .projects
-        || RootTab.restored(from: "home") != .projects || RootTab.restored(from: "journal") != .projects
-        || RootTab.restored(from: "") != .library || RootTab.restored(from: "unknown") != .library {
+      let folderPath: [LibraryRoute] = [.space(folderID)]
+      if RootTab.allCases != [.home, .library, .askAI]
+        || RootTab.restored(from: "files") != .library || RootTab.restored(from: "projects") != .library
+        || RootTab.restored(from: "tasks") != .home || RootTab.restored(from: "journal") != .home
+        || RootTab.restored(from: "") != .home || RootTab.restored(from: "unknown") != .home {
         report("main tabs or legacy identifiers changed")
       }
-      let active = RootNavigation.path(tab: .projects, projects: projectPath, library: [.tasks])
-      if active != projectPath || RootNavigation.projectID(in: active) != projectID {
-        report("project navigation did not preserve the recording destination")
+      let active = RootNavigation.path(tab: .library, home: [.meeting(meetingID)], library: folderPath)
+      if active != folderPath || RootNavigation.projectID(in: active) != folderID {
+        report("folder navigation did not preserve the recording destination")
       }
-      if RootNavigation.path(tab: .library, projects: projectPath, library: [.tasks]) != [.tasks] {
-        report("library and project stacks crossed")
+      if RootNavigation.path(tab: .home, home: [.meeting(meetingID)], library: folderPath) != [.meeting(meetingID)] {
+        report("home and library stacks crossed")
       }
       if RootNavigation.projectID(in: [.sharedProject("team")]) != nil
-        || RootNavigation.projectID(in: projectPath + [.meeting(meetingID)]) != nil {
-        report("capture destination leaked outside an editable project detail")
+        || RootNavigation.projectID(in: folderPath + [.meeting(meetingID)]) != nil {
+        report("capture destination leaked outside an editable folder detail")
       }
-      if RootNavigation.scope(tab: .projects, path: active, detailMeetingID: meetingID) != .space(projectID)
-        || RootNavigation.scope(tab: .projects, path: active + [.meeting(meetingID)], detailMeetingID: nil) != .file(meetingID)
+      if RootNavigation.scope(tab: .library, path: active, detailMeetingID: meetingID) != .space(folderID)
+        || RootNavigation.scope(tab: .library, path: active + [.meeting(meetingID)], detailMeetingID: nil) != .file(meetingID)
         || RootNavigation.scope(tab: .askAI, path: active, detailMeetingID: meetingID) != .global
         || RootNavigation.scope(tab: .askAI, path: [], detailMeetingID: meetingID, detailTab: .askAI) != .file(meetingID) {
-        report("AI context leaked between global, project and record navigation")
+        report("AI context leaked between global, folder and record navigation")
       }
-      if ProjectFiling.existingProject(projectID, in: []) != nil {
-        report("a deleted project remained a recording destination")
+      if ProjectFiling.existingProject(folderID, in: []) != nil {
+        report("a deleted folder remained a recording destination")
+      }
+    }
+    group("Folder hierarchy") {
+      let root = MemoraSpace(id: UUID(), name: "A", symbol: "folder")
+      var child = MemoraSpace(id: UUID(), name: "B", symbol: "folder")
+      child.parentFolderID = root.id
+      var grandchild = MemoraSpace(id: UUID(), name: "C", symbol: "folder")
+      grandchild.parentFolderID = child.id
+      let other = MemoraSpace(id: UUID(), name: "D", symbol: "folder")
+      let spaces = [root, child, grandchild, other]
+      if FolderHierarchy.depth(of: grandchild.id, in: spaces) != 3 {
+        report("folder depth was not counted from the root")
+      }
+      if FolderHierarchy.subtree(of: root.id, in: spaces) != [root.id, child.id, grandchild.id] {
+        report("folder subtree left out a child")
+      }
+      if FolderHierarchy.canMove(root.id, to: grandchild.id, in: spaces, maximumDepth: 5) {
+        report("a folder could be moved inside itself")
+      }
+      if !FolderHierarchy.canMove(child.id, to: other.id, in: spaces, maximumDepth: 5) {
+        report("a valid folder move was refused")
+      }
+      var chain = [MemoraSpace]()
+      var parent: UUID?
+      for index in 1...5 {
+        var folder = MemoraSpace(id: UUID(), name: "L\(index)", symbol: "folder")
+        folder.parentFolderID = parent
+        parent = folder.id
+        chain.append(folder)
+      }
+      if FolderHierarchy.canMove(other.id, to: chain.last?.id, in: chain + [other], maximumDepth: 5) {
+        report("folder depth limit was not enforced")
       }
     }
     group("Destination icons") {
-      let expected: [RootTab: MemoraIcon] = [.library: .folder, .projects: .rectangleStack, .askAI: .chatBubble]
+      let expected: [RootTab: MemoraIcon] = [.home: .house, .library: .folder, .askAI: .chatBubble]
       for tab in RootTab.allCases {
         if tab.symbol != expected[tab] || UIImage(icon: tab.symbol) == nil || UIImage(icon: tab.filledSymbol) == nil {
           report("destination icon missing or replaced: \(tab.title)")

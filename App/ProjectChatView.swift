@@ -18,7 +18,7 @@ struct ProjectChatView: View {
             if let projectID = thread.projectID, let project = model.space(id: projectID) {
               Text(project.name).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             } else {
-              Text("プロジェクトの所属を解除した会話です。履歴の閲覧はできます。")
+              Text("フォルダの所属を解除した会話です。履歴の閲覧はできます。")
                 .font(MemoraTypography.secondary).foregroundStyle(.secondary)
             }
             ForEach(thread.messages) { message in
@@ -94,7 +94,7 @@ struct ProjectChatView: View {
       .alert("元のソースが見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
       .confirmationDialog("このチャットを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
         Button("削除", role: .destructive) { if model.deleteProjectChat(threadID) { dismiss() } }
-      } message: { Text("会話だけを削除します。ソースやプロジェクトは削除しません。") }
+      } message: { Text("会話だけを削除します。ファイルやフォルダは削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { ContentUnavailableView("チャットが見つかりません", icon: .chatBubble) }
   }

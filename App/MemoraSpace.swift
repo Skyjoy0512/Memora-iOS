@@ -4,6 +4,13 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   var id: UUID
   var name: String
   var symbol: String
+  /// The folder above this one. Missing on older projects, so they read as
+  /// top-level folders.
+  var parentFolderID: UUID? = nil
+  /// Where the person put this folder among its siblings.
+  var sortOrder: Int? = nil
+  /// Kept in the folder row for one-tap access from the Library root.
+  var isFavorite: Bool? = nil
   /// Optional so projects saved before workspace organization still decode.
   var pinnedAt: Date? = nil
   var archivedAt: Date? = nil

@@ -54,11 +54,25 @@ extension MemoraModel {
 #endif
 
   func openProjectChat(_ id: UUID) {
-    guard projectChat(id: id) != nil else { return }
-    selectedTab = .projects
-    if projectsPath.last != .projectChat(id) {
-      if case .projectChat = projectsPath.last { projectsPath.removeLast() }
-      projectsPath.append(.projectChat(id))
+    guard let thread = projectChat(id: id) else { return }
+    isSearchActive = false
+    // A chat belongs to the folder that was open. Keep that folder beneath it
+    // so back returns there, whichever tab the folder was read in.
+    let base: LibraryRoute = thread.projectID.map(LibraryRoute.space) ?? .projectChats(nil)
+    switch selectedTab {
+    case .home:
+      if case .space(let spaceID) = homePath.last, spaceID == thread.projectID {
+        homePath.append(.projectChat(id))
+      } else {
+        homePath = [base, .projectChat(id)]
+      }
+    case .library, .askAI:
+      selectedTab = .library
+      if case .space(let spaceID) = libraryPath.last, spaceID == thread.projectID {
+        libraryPath.append(.projectChat(id))
+      } else {
+        libraryPath = [base, .projectChat(id)]
+      }
     }
   }
 

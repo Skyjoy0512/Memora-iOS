@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Renames a project.
+/// Renames a folder.
 struct RenameSpaceSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -18,7 +18,7 @@ struct RenameSpaceSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        TextField("プロジェクト名", text: $name)
+        TextField("フォルダ名", text: $name)
           .focused($isFocused)
           .submitLabel(.done)
           .onSubmit(save)
@@ -42,10 +42,10 @@ struct RenameSpaceSheet: View {
       .alert("変更を破棄しますか？", isPresented: $confirmsDiscard) {
         Button("編集を続ける", role: .cancel) {}
         Button("変更を破棄", role: .destructive) { dismiss() }
-      } message: { Text("保存前の名前の変更だけを破棄します。プロジェクト内の記録は変更しません。") }
+      } message: { Text("保存前の名前の変更だけを破棄します。フォルダ内のファイルは変更しません。") }
       .alert("名前を変更できませんでした", isPresented: $saveError) {
         Button("閉じる", role: .cancel) {}
-      } message: { Text("プロジェクトや保存先の状態を確認してください。入力した名前は画面に残っています。") }
+      } message: { Text("フォルダや保存先の状態を確認してください。入力した名前は画面に残っています。") }
     }
     .presentationDetents([.medium])
   }

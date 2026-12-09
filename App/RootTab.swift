@@ -1,27 +1,28 @@
 enum RootTab: String, Hashable, CaseIterable, Identifiable {
-  // Library gathers what was captured today; Projects is where knowledge is
-  // accumulated on purpose; Ask AI is the intelligence over both. Raw values
-  // for Library and Ask AI are unchanged, so a saved selection still resolves.
+  // Home is what needs attention today: the next meetings and the minutes they
+  // leave behind. Library holds everything that has accumulated. Ask AI reads
+  // across both. Library keeps the older "files" raw value so a saved
+  // selection from before the folder redesign still resolves.
+  case home
   case library = "files"
-  case projects = "projects"
   case askAI
 
   var id: Self { self }
 
-  // Older builds saved the journal and task destinations under Home. Both now
-  // belong to Projects, which owns the middle tab; an unknown value falls back
-  // to Library rather than opening nothing.
+  // The middle tab used to be Projects, and before that Home meant the journal.
+  // Both lead to the Library now; an unknown value opens Home rather than
+  // nothing.
   static func restored(from value: String) -> Self {
     switch value {
-    case "home", "journal", "tasks": .projects
-    case "library": .library
-    default: Self(rawValue: value) ?? .library
+    case "projects", "library": .library
+    case "journal", "tasks": .home
+    default: Self(rawValue: value) ?? .home
     }
   }
 
   var title: String {
     switch self {
-    case .projects: "プロジェクト"
+    case .home: "ホーム"
     case .library: "ライブラリ"
     case .askAI: "Ask AI"
     }
@@ -29,7 +30,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
 
   var symbol: MemoraIcon {
     switch self {
-    case .projects: .rectangleStack
+    case .home: .house
     case .library: .folder
     case .askAI: .chatBubble
     }
@@ -37,7 +38,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
 
   var filledSymbol: MemoraIcon {
     switch self {
-    case .projects: .rectangleStackFill
+    case .home: .houseFill
     case .library: .folderFill
     case .askAI: .chatBubbleFill
     }

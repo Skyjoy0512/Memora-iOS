@@ -135,6 +135,7 @@ extension MemoraModel {
     guard documents[index].spaceID != spaceID else { return true }
     var candidate = documents
     candidate[index].spaceID = spaceID
+    candidate[index].additionalSpaceIDs = nil
     if spaceID == nil, candidate[index].isProjectOnlyInLibrary {
       candidate[index].libraryVisibility = .visible
     }

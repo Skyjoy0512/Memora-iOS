@@ -72,7 +72,9 @@ extension MemoraModel {
       recordingErrorMessage = "保存先のプロジェクトが見つかりません。開き直してください。"
       return
     }
-    let destinationID = spaceID ?? event.flatMap { recurringProjectID(forEventID: $0.id) }
+    let destinationID = spaceID ?? event.flatMap {
+      autoFilingFolder(forEventID: $0.id) ?? recurringProjectID(forEventID: $0.id)
+    }
     defer { isPreparingCapture = false }
     guard let destinationContext = LocalImportContext(projectID: destinationID, in: self) else { return }
 

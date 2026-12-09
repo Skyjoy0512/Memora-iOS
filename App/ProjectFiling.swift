@@ -17,6 +17,9 @@ enum ProjectFiling {
       guard ids.contains(meeting.id) else { return meeting }
       var moved = meeting
       moved.spaceID = spaceID
+      // Moving a file puts it in the chosen folder only. Extra references were
+      // explicit links, and a move is the person asking for one location.
+      moved.additionalSpaceIDs = nil
       // Moving a project-only recording out of every project returns it to the
       // Library. Filing a Library recording under a project keeps it there.
       if spaceID == nil, moved.isProjectOnlyInLibrary {

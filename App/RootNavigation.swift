@@ -1,12 +1,13 @@
 import Foundation
 
 enum RootNavigation {
-  /// Collections and project workspaces can switch tabs in place. Reading and
+  /// Collections and folder workspaces can switch tabs in place. Reading and
   /// editing routes give the bottom edge to their contextual controls.
   static func showsPrimaryTabs(in path: [LibraryRoute]) -> Bool {
     switch path.last {
     case nil, .space, .sharedProject, .tasks, .documents, .people, .allMeetings,
-      .projectTasks, .projectSources, .projectChats:
+      .projectTasks, .projectSources, .projectChats, .unfiled, .allFiles, .favoriteFolders,
+      .folderRules:
       return true
     default:
       return false
@@ -16,8 +17,10 @@ enum RootNavigation {
   static func offersCapture(tab: RootTab, path: [LibraryRoute]) -> Bool {
     guard tab != .askAI else { return false }
     switch path.last {
-    case nil, .space, .projectSources, .projectChats: return true
-    default: return false
+    case nil, .space, .projectSources, .projectChats, .unfiled, .allFiles, .favoriteFolders:
+      return true
+    default:
+      return false
     }
   }
 
@@ -25,16 +28,18 @@ enum RootNavigation {
     guard tab != .askAI else { return false }
     if isSearching {
       switch path.last {
-      case nil, .projectSources, .projectChats, .people, .documents: return true
-      default: break
+      case nil, .projectSources, .projectChats, .people, .documents, .allFiles, .unfiled:
+        return true
+      default:
+        break
       }
     }
     return isSelectingFiles && tab == .library && path.isEmpty
   }
 
-  static func path(tab: RootTab, projects: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {
+  static func path(tab: RootTab, home: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {
     switch tab {
-    case .projects: projects
+    case .home: home
     case .library: library
     case .askAI: []
     }
@@ -45,6 +50,7 @@ enum RootNavigation {
     case .space(let id): id
     case .projectTasks(let id): id
     case .projectSources(let id), .projectChats(let id): id
+    case .folderRules(let id): id
     default: nil
     }
   }

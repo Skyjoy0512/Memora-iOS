@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Files a page under a local workspace, or under none.
+/// Files a page under a folder, or under none.
 struct DocumentSpacePickerSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -21,23 +21,24 @@ struct DocumentSpacePickerSheet: View {
           }
         }
         Section {
-          Button("新しいプロジェクトを作成", icon: .folderBadgePlus) {
+          Button("新しいフォルダを作成", icon: .folderBadgePlus) {
             newProjectName = ""
             isCreatingProject = true
           }
           row(title: "未分類", symbol: .tray, isSelected: currentSpaceID == nil) {
             move(to: nil)
           }
-          ForEach(model.spaces) { space in
-            row(title: space.name, symbol: space.icon, isSelected: currentSpaceID == space.id) {
+          ForEach(flattenedFolders, id: \.id) { space in
+            row(title: space.name, symbol: space.icon, depth: model.folderDepth(space.id) - 1,
+                isSelected: currentSpaceID == space.id) {
               move(to: space.id)
             }
           }
         } footer: {
-          Text("ページの所属プロジェクトを変更します。プロジェクト内で作ったページは、未分類に戻すとライブラリに戻ります。")
+          Text("ページの保存先フォルダを変更します。未分類に戻してもページと変更履歴は残ります。")
         }
       }
-      .navigationTitle("プロジェクト")
+      .navigationTitle("フォルダ")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -45,21 +46,21 @@ struct DocumentSpacePickerSheet: View {
         }
       }
     }
-    .confirmationDialog("所属するプロジェクトを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
+    .confirmationDialog("保存先のフォルダを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
       Button("変更", role: .destructive) {
         if let destination = pendingDestination { performMove(to: destination) }
         pendingDestination = nil
       }
       Button("キャンセル", role: .cancel) { pendingDestination = nil }
     } message: {
-      Text("このページは、いまのプロジェクトから外れて新しいプロジェクトに移ります。本文と変更履歴は削除されません。")
+      Text("このページの保存先を新しいフォルダへ移します。本文と変更履歴は削除されません。")
     }
-    .alert("新しいプロジェクト", isPresented: $isCreatingProject) {
-      TextField("プロジェクト名", text: $newProjectName)
+    .alert("新しいフォルダ", isPresented: $isCreatingProject) {
+      TextField("フォルダ名", text: $newProjectName)
       Button("作成") { createProjectAndMove() }
       Button("キャンセル", role: .cancel) {}
     } message: {
-      Text("このページを追加するプロジェクトを、名前だけで作成します。")
+      Text("このページを移動するフォルダを、名前だけで作成します。")
     }
     .presentationDetents([.medium, .large])
     .alert("移動できませんでした", isPresented: $moveFailed) {
@@ -92,7 +93,7 @@ struct DocumentSpacePickerSheet: View {
 
   private func createProjectAndMove() {
     let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !name.isEmpty, let projectID = model.addSpace(name: name),
+    guard !name.isEmpty, let projectID = model.addFolder(name: name, parentID: nil),
           model.moveDocument(documentID, to: projectID) else {
       moveFailed = true
       return
@@ -101,7 +102,19 @@ struct DocumentSpacePickerSheet: View {
     dismiss()
   }
 
-  private func row(title: String, symbol: MemoraIcon, isSelected: Bool,
+  private var flattenedFolders: [MemoraSpace] {
+    var result: [MemoraSpace] = []
+    func appendChildren(of parent: UUID?) {
+      for folder in model.childFolders(of: parent) {
+        result.append(folder)
+        appendChildren(of: folder.id)
+      }
+    }
+    appendChildren(of: nil)
+    return result
+  }
+
+  private func row(title: String, symbol: MemoraIcon, depth: Int = 0, isSelected: Bool,
                    action: @escaping () -> Void) -> some View {
     Button(action: action) {
       HStack(spacing: 12) {
@@ -116,6 +129,7 @@ struct DocumentSpacePickerSheet: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
+      .padding(.leading, CGFloat(depth) * MemoraSpacing.lg)
       .frame(minHeight: MemoraSpacing.touchTarget)
       .contentShape(Rectangle())
       .accessibilityElement(children: .combine)

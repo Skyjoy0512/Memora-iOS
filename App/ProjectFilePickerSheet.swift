@@ -1,15 +1,14 @@
 import SwiftUI
 
-/// Adds existing Library items to a project without copying them. A recording
-/// or page moves its single project; a saved source gains a project reference.
-/// Library items stay in the Library after they are added.
+/// Adds existing Library items to a folder without copying them. A meeting,
+/// page or source that already lives in another folder keeps that placement and
+/// gains a reference here; nothing is moved or duplicated.
 struct ProjectFilePickerSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   var spaceID: UUID
   @State private var selected: Set<Selection> = []
   @State private var query = ""
-  @State private var pendingSelection: Set<Selection>?
 
   private enum Selection: Hashable {
     case meeting(UUID)
@@ -25,13 +24,13 @@ struct ProjectFilePickerSheet: View {
 
   var body: some View {
     let meetings = model.meetings.filter {
-      $0.spaceID != spaceID && !$0.isProjectOnlyInLibrary
+      !$0.referencesFolder(spaceID)
     }.filter { matches(query, title: $0.displayTitle) }
     let sources = model.projectSources.filter {
-      !$0.referencesProject(spaceID) && !$0.isProjectOnlyInLibrary
+      !$0.referencesProject(spaceID)
     }.filter { matches(query, title: $0.title, detail: $0.summary ?? "") }
     let documents = model.documents.filter {
-      $0.spaceID != spaceID && !$0.isProjectOnlyInLibrary
+      !$0.referencesFolder(spaceID)
     }.filter { matches(query, title: $0.displayTitle, detail: $0.preview) }
     let availableIDs = Set(meetings.map { Selection.meeting($0.id) })
       .union(sources.map { Selection.source($0.id) })
@@ -47,29 +46,29 @@ struct ProjectFilePickerSheet: View {
           }
         }
         if !meetings.isEmpty {
-          Section("録音と資料") {
+          Section("議事録") {
             ForEach(meetings) { meeting in
               row(.meeting(meeting.id), title: meeting.displayTitle,
-                  detail: meeting.spaceID.flatMap { model.space(id: $0)?.name } ?? "未分類",
-                  icon: .waveform, isSelected: selected.contains(.meeting(meeting.id)))
+                  detail: meetingLocation(meeting.spaceID), icon: .docText,
+                  isSelected: selected.contains(.meeting(meeting.id)))
             }
           }
         }
         if !sources.isEmpty {
-          Section("参考資料") {
+          Section("資料") {
             ForEach(sources) { source in
               row(.source(source.id), title: source.title,
-                  detail: source.kindLabel, icon: source.icon,
+                  detail: sourceLocation(source), icon: source.icon,
                   isSelected: selected.contains(.source(source.id)))
             }
           }
         }
         if !documents.isEmpty {
-          Section("ページ") {
+          Section("成果物") {
             ForEach(documents) { document in
               row(.document(document.id), title: document.displayTitle,
-                  detail: document.spaceID.flatMap { model.space(id: $0)?.name } ?? "未分類",
-                  icon: .docText, isSelected: selected.contains(.document(document.id)))
+                  detail: documentLocation(document), icon: .docText,
+                  isSelected: selected.contains(.document(document.id)))
             }
           }
         }
@@ -79,35 +78,40 @@ struct ProjectFilePickerSheet: View {
           ContentUnavailableView(query.isEmpty ? "追加できる項目がありません" : "見つかりませんでした",
             icon: .folder,
             description: Text(query.isEmpty
-              ? "このプロジェクトにまだ入っていないライブラリの項目がここに表示されます。"
+              ? "このフォルダにまだ入っていないライブラリの項目がここに表示されます。"
               : "別の語句で検索してください。"))
         }
       }
       .searchable(text: $query, prompt: "タイトル・本文で検索")
       .navigationTitle("ライブラリから追加")
       .navigationBarTitleDisplayMode(.inline)
-      .confirmationDialog("所属するプロジェクトを変更しますか？", isPresented: Binding(
-        get: { pendingSelection != nil },
-        set: { if !$0 { pendingSelection = nil } }
-      ), titleVisibility: .visible) {
-        Button("変更", role: .destructive) {
-          if let pending = pendingSelection { add(pending) }
-          pendingSelection = nil
-        }
-        Button("キャンセル", role: .cancel) { pendingSelection = nil }
-      } message: {
-        Text("すでに別のプロジェクトにある記録は、その所属を新しいプロジェクトへ変更します。記録とファイルは削除されません。")
-      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("追加（\(visibleSelection.count)件）") { requestAdd(visibleSelection) }
+          Button("追加（\(visibleSelection.count)件）") { add(visibleSelection) }
             .disabled(visibleSelection.isEmpty || model.space(id: spaceID) == nil || model.isRestoring)
         }
       }
     }
+  }
+
+  private func meetingLocation(_ id: UUID?) -> String {
+    guard let id, let folder = model.space(id: id) else { return "未分類" }
+    return folder.name
+  }
+
+  private func sourceLocation(_ source: ProjectSource) -> String {
+    guard let id = source.projectID, let folder = model.space(id: id) else {
+      return source.kindLabel
+    }
+    return "\(source.kindLabel) · \(folder.name)"
+  }
+
+  private func documentLocation(_ document: MemoraDocument) -> String {
+    guard let id = document.spaceID, let folder = model.space(id: id) else { return "未分類" }
+    return folder.name
   }
 
   private func row(_ selection: Selection, title: String, detail: String,
@@ -136,34 +140,12 @@ struct ProjectFilePickerSheet: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    .accessibilityHint(isSelected ? "追加する項目から外します" : "このプロジェクトに追加します")
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityHint(isSelected ? "追加する項目から外します" : "このフォルダに追加します")
   }
 
   private func matches(_ query: String, title: String, detail: String = "") -> Bool {
     query.isEmpty || title.localizedStandardContains(query) || detail.localizedStandardContains(query)
-  }
-
-  /// Filing a record that already belongs to another project changes its one
-  /// project, so the screen asks first instead of moving it silently.
-  private func requestAdd(_ selection: Set<Selection>) {
-    let changesProject = selection.contains { item in
-      switch item {
-      case .meeting(let id):
-        guard let current = model.meeting(id: id)?.spaceID else { return false }
-        return current != spaceID
-      case .document(let id):
-        guard let current = model.document(id: id)?.spaceID else { return false }
-        return current != spaceID
-      case .source:
-        return false
-      }
-    }
-    if changesProject {
-      pendingSelection = selection
-      return
-    }
-    add(selection)
   }
 
   private func add(_ selection: Set<Selection>) {
@@ -171,9 +153,9 @@ struct ProjectFilePickerSheet: View {
     for item in selection {
       let succeeded: Bool
       switch item {
-      case .meeting(let id): succeeded = model.moveMeetings([id], to: spaceID)
+      case .meeting(let id): succeeded = model.linkMeeting(id, toFolder: spaceID)
       case .source(let id): succeeded = model.linkProjectSource(id, to: spaceID)
-      case .document(let id): succeeded = model.moveDocument(id, to: spaceID)
+      case .document(let id): succeeded = model.linkDocument(id, toFolder: spaceID)
       }
       guard succeeded else {
         InteractionFeedback.shared.send(.error)

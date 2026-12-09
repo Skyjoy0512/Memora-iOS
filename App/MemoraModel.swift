@@ -16,9 +16,10 @@ final class MemoraModel {
   @ObservationIgnored var aiWorkspaceGeneration = UUID() {
     didSet { invalidatePendingResidents(); SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected) }
   }
-  /// The two collections keep their own stacks, so a workspace left open on
-  /// one screen never catches a capture or a push meant for the other.
-  var projectsPath: [LibraryRoute] = []
+  /// Home, Library and Ask AI keep their own stacks, so a meeting or folder
+  /// left open on one screen never catches a capture or a push meant for
+  /// another.
+  var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
   var recentProjectIDs: [UUID] = (UserDefaults.standard.stringArray(forKey: "memora.projects.recentIDs") ?? []).compactMap(UUID.init(uuidString:))
   var isFileCreationPresented = false
@@ -102,12 +103,18 @@ final class MemoraModel {
   var spaces: [MemoraSpace] {
     didSet {
       spaceIndex.invalidate()
+      folderSubtreeCache.removeAll()
       refreshSampleContentFlag()
       invalidatePendingCloudShare()
     }
   }
   /// Documents and slides made from the records, newest first.
   var documents: [MemoraDocument] = []
+  /// Calendar series that file their recordings into one folder. A rule is a
+  /// reference to the folder; deleting the folder removes its rules.
+  var autoFilingRules: [MeetingAutoFilingRule] = []
+  /// The optional "next time too?" question, asked once after filing.
+  var pendingAutoFilingOffer: AutoFilingOffer?
   /// What is known about the stored photos: sizes, their record, and the words
   /// read from them on this device. Rebuilt from the files, never the reverse.
   var mediaIndexEntries: [MediaIndexEntry] = []
@@ -214,6 +221,8 @@ final class MemoraModel {
   @ObservationIgnored var taskIndex = IdentifiableIndex<MemoraTask>()
   @ObservationIgnored var projectSourceIndex = IdentifiableIndex<ProjectSource>()
   @ObservationIgnored var meetingSearchTexts: [UUID: String] = [:]
+  /// Each folder's subtree, dropped whenever a folder moves or is removed.
+  @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
   /// The tool registry is rebuilt from the same inputs over and over during one
   /// agent turn, so the last one is kept until those inputs change.
   @ObservationIgnored var cachedToolRegistryInputs: ToolRegistryInputs?
@@ -753,6 +762,7 @@ final class MemoraModel {
     mediaIndexEntries = Array(load([MediaIndexEntry].self, forKey: MediaIndexEntry.storageKey,
       fallback: []).prefix(MediaIndexEntry.maximumEntries))
     projectSources = load([ProjectSource].self, forKey: StorageKey.projectSources, fallback: [])
+    autoFilingRules = load([MeetingAutoFilingRule].self, forKey: StorageKey.autoFilingRules, fallback: [])
     projectChats = load([ProjectChatThread].self, forKey: StorageKey.projectChats, fallback: [])
     webResearchReports = load([WebResearchReport].self, forKey: "memora.webResearch.v1", fallback: [])
     integrationUsage = load([IntegrationUsage].self, forKey: "memora.integrations.usage.v1", fallback: [])
@@ -979,7 +989,7 @@ final class MemoraModel {
     var byPerson: [UUID: [Int]] = [:]
     for position in positions {
       let meeting = meetings[position]
-      if let spaceID = meeting.spaceID {
+      for spaceID in meeting.folderIDs {
         bySpace[spaceID, default: []].append(position)
       }
       for personID in meeting.participantIDs ?? [] {

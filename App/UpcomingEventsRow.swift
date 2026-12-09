@@ -5,7 +5,7 @@ import SwiftUI
 struct UpcomingEventsRow: View {
   var meetings: [UpcomingMeeting]
   var onRecordInPerson: (UpcomingMeeting, LocalImportContext) -> Void
-  var onRecordOnline: (UpcomingMeeting) -> Void
+  var onRecordOnline: (UpcomingMeeting, UUID?) -> Void
 
   @Environment(MemoraModel.self) private var model
   @State private var chosenMeeting: UpcomingMeeting?
@@ -13,7 +13,7 @@ struct UpcomingEventsRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text("次のイベント")
+      Text("今後の会議予定")
         .font(.title3.bold())
         .accessibilityAddTraits(.isHeader)
 
@@ -23,7 +23,7 @@ struct UpcomingEventsRow: View {
             Button {
               chosenMeeting = meeting
             } label: {
-              UpcomingEventCard(meeting: meeting)
+              UpcomingEventCard(meeting: meeting, destinationName: destinationName(for: meeting))
             }
             .buttonStyle(.plain)
             .accessibilityHint("録音方法を選びます")
@@ -37,8 +37,8 @@ struct UpcomingEventsRow: View {
     }
     .padding(.horizontal, ProjectLayout.horizontalInset)
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
-      RecordingMethodSheet(meeting: meeting, onChoose: { method in
-        let context = LocalImportContext(in: model)
+      RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in
+        let context = LocalImportContext(projectID: folderID, in: model)
         pendingAction = {
           guard let context, context.isCurrent(in: model) else {
             model.recordingErrorMessage = "この保存先では録音できません。画面を開き直してください。"
@@ -47,7 +47,7 @@ struct UpcomingEventsRow: View {
           switch method {
           case .inPerson: onRecordInPerson(meeting, context)
           case .online:
-            if FeatureFlags.isOnlineMeetingCaptureEnabled { onRecordOnline(meeting) }
+            if FeatureFlags.isOnlineMeetingCaptureEnabled { onRecordOnline(meeting, folderID) }
           }
         }
         chosenMeeting = nil
@@ -60,6 +60,13 @@ struct UpcomingEventsRow: View {
         chosenMeeting = nil
       })
     }
+  }
+
+  /// The folder the recording will land in, so the card says where it will go
+  /// before the person taps. A matching rule wins; otherwise it stays unfiled.
+  private func destinationName(for meeting: UpcomingMeeting) -> String? {
+    guard let id = model.autoFilingFolder(forEventID: meeting.id) else { return nil }
+    return model.space(id: id)?.name
   }
 
   private func finishDismissal() {

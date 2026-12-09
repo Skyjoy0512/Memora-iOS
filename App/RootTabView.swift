@@ -225,6 +225,9 @@ struct RootTabView: View {
     .sheet(isPresented: $model.isFileCreationPresented) {
       FileCreationSheet()
     }
+    .sheet(item: $model.pendingAutoFilingOffer) { offer in
+      AutoFilingOfferSheet(offer: offer)
+    }
     .sheet(isPresented: $model.isRecorderConnectionPresented) {
       NavigationStack {
         ExternalRecorderSettingsView()
@@ -340,11 +343,8 @@ struct RootTabView: View {
   private var tabSurface: some View {
     @Bindable var model = model
     return TabView(selection: $model.selectedTab) {
+      rootTab(.home) { HomeView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
       rootTab(.library) { LibraryView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
-      rootTab(.projects) {
-        ProjectsRootView(onOpenSidebar: openSidebar)
-          .scrollDismissesKeyboard(.immediately)
-      }
       rootTab(.askAI) {
         SearchView(isHistoryPresented: $isAskHistoryPresented, isComposing: isComposing, onOpenSidebar: openSidebar)
       }
@@ -525,7 +525,7 @@ struct RootTabView: View {
         .frame(maxWidth: MemoraSpacing.readingWidth)
         .overlay(alignment: .bottomTrailing) {
           CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
-            includesProjectCreation: model.selectedTab == .projects && model.projectsPath.isEmpty,
+            includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
             onOpenCaptureMenu: presentCaptureMenu)
             .allowsHitTesting(showsCaptureButtons)
             .accessibilityHidden(!showsCaptureButtons)
@@ -576,10 +576,8 @@ struct RootTabView: View {
     guard !model.isToolsPresented, !model.isCaptureSourcePresented, !isCaptureMenuPresented,
           !model.isSearchActive else { return false }
     switch model.selectedTab {
-    case .projects:
-      return model.projectsPath.isEmpty
-    case .library:
-      return model.libraryPath.isEmpty
+    case .home, .library:
+      return model.activeNavigationPath.isEmpty
     case .askAI:
       return true
     }
@@ -659,7 +657,7 @@ struct RootTabView: View {
       switch action {
       case .libraryRecord, .libraryFile, .libraryURL:
         return canWriteLocally && !isViewingSharedProject && !model.isImporting
-      case .projectNew:
+      case .folderNew:
         return canWriteLocally
       case .askDeepResearch:
         return model.canPrepareDeepResearchInComposer
@@ -692,7 +690,7 @@ struct RootTabView: View {
       default: .link
       }
       routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
-    case .projectNew:
+    case .folderNew:
       model.presentProjectCreation()
     case .askNewChat:
       model.startNewAIChat()

@@ -2,15 +2,15 @@ import Foundation
 
 extension MemoraModel {
   var activeNavigationPath: [LibraryRoute] {
-    RootNavigation.path(tab: selectedTab, projects: projectsPath, library: libraryPath)
+    RootNavigation.path(tab: selectedTab, home: homePath, library: libraryPath)
   }
 
-  /// Pushes a route on the stack the person is looking at. A route opened from
-  /// a project stays in Projects; one opened from the Library stays there.
+  /// Pushes a route on the stack the person is looking at. A folder opened from
+  /// Home opens in Home's own stack; one opened from the Library stays there.
   func push(_ route: LibraryRoute) {
     switch selectedTab {
-    case .projects:
-      projectsPath.append(route)
+    case .home:
+      homePath.append(route)
     case .library:
       libraryPath.append(route)
     case .askAI:
@@ -20,24 +20,32 @@ extension MemoraModel {
     }
   }
 
+  /// The Library lists folders at its root; this opens that list.
   func openProjects() {
     isSearchActive = false
-    selectedTab = .projects
-    projectsPath = []
+    selectedTab = .library
+    libraryPath = []
   }
 
+  /// Opens a folder in the Library, or from wherever the person already is when
+  /// that is Home, so a meeting opened from Home returns to Home.
   func openProject(_ id: UUID) {
     guard space(id: id) != nil else { return }
     isSearchActive = false
-    selectedTab = .projects
-    projectsPath = [.space(id)]
+    switch selectedTab {
+    case .home:
+      homePath = [.space(id)]
+    default:
+      selectedTab = .library
+      libraryPath = [.space(id)]
+    }
     noteProjectUsed(id)
   }
 
   func openSharedProject(_ id: String) {
     isSearchActive = false
-    selectedTab = .projects
-    projectsPath = [.sharedProject(id)]
+    selectedTab = .library
+    libraryPath = [.sharedProject(id)]
   }
 
   func openTask(_ id: UUID) {
@@ -49,12 +57,9 @@ extension MemoraModel {
 
   func openSavedMeeting(_ id: UUID) {
     isSearchActive = false
-    if let projectID = meeting(id: id)?.spaceID, space(id: projectID) != nil {
-      openProject(projectID)
-      projectsPath.append(.meeting(id))
-    } else {
-      selectedTab = .library
-      libraryPath = [.meeting(id)]
-    }
+    // A saved meeting is a minute first; Home is where minutes are read, and
+    // its detail links back to the folder it is filed in.
+    selectedTab = .home
+    homePath = [.meeting(id)]
   }
 }

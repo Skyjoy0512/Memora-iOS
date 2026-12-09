@@ -14,6 +14,20 @@ enum MemoraFormat {
     return String(format: "%02d:%02d", minutes, seconds)
   }
 
+  /// A recording length as a list reads it: minutes, or hours and minutes.
+  /// The transport keeps `duration`'s clock form.
+  static func durationLabel(_ interval: TimeInterval) -> String {
+    let totalSeconds = max(0, Int(interval))
+    if totalSeconds < 60 { return "1分未満" }
+    let totalMinutes = totalSeconds / 60
+    let hours = totalMinutes / 60
+    let minutes = totalMinutes % 60
+    if hours > 0 {
+      return minutes > 0 ? "\(hours)時間\(minutes)分" : "\(hours)時間"
+    }
+    return "\(minutes)分"
+  }
+
   static func relativeDate(_ date: Date) -> String {
     relativeFormatter.localizedString(for: date, relativeTo: .now)
   }

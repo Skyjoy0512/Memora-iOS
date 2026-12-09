@@ -7,20 +7,25 @@ extension MemoraModel {
 
   func projectEvidenceAllowed(_ target: ProjectCitation.Target, projectID: UUID, cloud: Bool) -> Bool {
     guard currentTeamID == nil, !isRestoring, !isStoreProtected, space(id: projectID) != nil else { return false }
+    let scope = descendantFolderIDs(of: projectID)
     switch target {
     case .source(let id):
-      guard let value = source(id: id), value.referencesProject(projectID), value.canProvideText else { return false }
+      guard let value = source(id: id),
+            value.folderIDs.contains(where: scope.contains),
+            value.canProvideText else { return false }
       return !cloud || RecordAccessPolicy.allows(value.privacy, purpose: .cloudAI)
     case .meeting(let id):
-      guard let value = meeting(id: id), value.spaceID == projectID else { return false }
+      guard let value = meeting(id: id),
+            value.folderIDs.contains(where: scope.contains) else { return false }
       return !cloud || allowsRecordAccess(id, purpose: .cloudAI)
     case .document(let id):
       // Existing documents have no external-send permission. They remain local
       // evidence until a document-specific permission is explicitly provided.
-      return !cloud && document(id: id)?.spaceID == projectID
+      return !cloud && document(id: id)?.folderIDs.contains(where: scope.contains) == true
     case .task(let id):
       guard let task = self.task(id: id),
-            let recordID = task.meetingID, meeting(id: recordID)?.spaceID == projectID else { return false }
+            let recordID = task.meetingID,
+            meeting(id: recordID)?.folderIDs.contains(where: scope.contains) == true else { return false }
       return !cloud || allowsTaskAccess(task, purpose: .cloudAI)
     }
   }
@@ -77,7 +82,10 @@ extension MemoraModel {
     guard !Task.isCancelled, !isRestoring, !isStoreProtected, space(id: projectID) != nil else { return empty }
     var inputs: [ProjectEvidenceInput] = []
     var allowed: Set<ProjectCitation.Target> = []
-    let records = meetings.filter { $0.spaceID == projectID }
+    // A folder's chat reads its own files and everything below it, which is how
+    // a parent folder can answer across its regular meetings.
+    let scope = descendantFolderIDs(of: projectID)
+    let records = meetings.filter { $0.folderIDs.contains(where: scope.contains) }
     for record in records where (onlyTarget == nil || onlyTarget == .meeting(record.id))
       && (selectedTargets?.contains(.meeting(record.id)) ?? true)
       && projectEvidenceAllowed(.meeting(record.id), projectID: projectID, cloud: cloud) {
@@ -101,7 +109,7 @@ extension MemoraModel {
       inputs.append(ProjectEvidenceInput(target: target, title: "タスク · \(task.title)", blocks: [ProjectSourceText(text: text)]))
     }
     if !cloud {
-      for document in documents where document.spaceID == projectID {
+      for document in documents where document.folderIDs.contains(where: scope.contains) {
         let target = ProjectCitation.Target.document(document.id)
         guard onlyTarget == nil || onlyTarget == target else { continue }
         guard selectedTargets?.contains(target) ?? true else { continue }
@@ -109,7 +117,9 @@ extension MemoraModel {
         inputs.append(ProjectEvidenceInput(target: target, title: document.displayTitle, blocks: [ProjectSourceText(text: document.plainText)]))
       }
     }
-    let sources = projectSources.filter { $0.referencesProject(projectID) && $0.canProvideText }
+    let sources = projectSources.filter {
+      $0.folderIDs.contains(where: scope.contains) && $0.canProvideText
+    }
     for source in sources {
       let target = ProjectCitation.Target.source(source.id)
       guard onlyTarget == nil || onlyTarget == target else { continue }
