@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 @Observable
 final class MemoraModel {
   @ObservationIgnored let localStore = LocalStore.shared
-  var selectedTab = RootTab.library {
+  var selectedTab = RootTab.home {
     didSet { didChangeTab(from: oldValue) }
   }
   @ObservationIgnored var conversationPersistenceReady = false
