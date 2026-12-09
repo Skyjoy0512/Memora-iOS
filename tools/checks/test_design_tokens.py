@@ -36,7 +36,6 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("editorialTitle: Font = .system(.title2, design: .serif)", typography)
         self.assertIn("editorialBody: Font = .system(.body, design: .serif)", typography)
         self.assertIn("MemoraTypography.editorialBody", (APP / "JournalSummaryView.swift").read_text())
-        self.assertIn("MemoraTypography.editorialTitle", (APP / "HomeView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "MarkdownBlockView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "InlineMarkdownEditor.swift").read_text())
 

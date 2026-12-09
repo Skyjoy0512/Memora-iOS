@@ -28,7 +28,7 @@ struct BrandLabView: View {
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: MemoraSpacing.md)
-            Image(icon: .chevronRight)
+            Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
               .font(.footnote)
               .foregroundStyle(.tertiary)
           }

@@ -212,7 +212,11 @@ struct ProjectsView: View {
     return HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: 0) {
       NavigationLink(value: LibraryRoute.space(space.id)) {
         HStack(alignment: typeSize.isAccessibilitySize ? .top : .center, spacing: MemoraSpacing.md) {
-          MemoraInterfaceIcon(icon: space.icon)
+          MemoraProjectCover(
+            projectID: space.id,
+            width: typeSize.isAccessibilitySize ? 64 : 44,
+            height: typeSize.isAccessibilitySize ? 36 : 25
+          )
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
             Text(space.name)
               .font(.body.weight(.medium))

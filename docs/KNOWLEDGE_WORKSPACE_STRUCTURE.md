@@ -16,6 +16,13 @@
 - ソースは録音・文字起こし・Web・YouTube・PDF・画像・メモ・文書を1つの日付順リストに統合する。
 - タブバーは既存の Liquid Glass、レンズ、長押しクイックメニューをそのまま使う。
 
+## 1.1 ブランド
+
+`main` のブランド統合（Paper パレット、Playful Assembly、コンパクトプロジェクトカバー、
+Assembly / Retrieval モーション、ウィジェットのマーク）をマージして維持する。プロジェクト行は
+`MemoraProjectCover` の 44×25（大きな文字では 64×36）を使い、プロジェクト UUID から
+安定して選ぶ。汎用のフォルダアイコンで置き換えない。
+
 ## 2. ライブラリ表示と所属
 
 `LibraryVisibility` を `ProjectSource`・`Meeting`・`MemoraDocument` に任意で保存する。

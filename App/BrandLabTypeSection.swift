@@ -115,7 +115,7 @@ struct BrandLabTypeSection: View {
           .font(.subheadline)
           .foregroundStyle(.secondary)
         Spacer(minLength: 0)
-        Image(icon: .chevronRight)
+        Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
           .font(.caption)
           .foregroundStyle(.tertiary)
       }

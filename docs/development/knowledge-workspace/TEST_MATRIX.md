@@ -59,3 +59,11 @@
 | スクリーンショット | ライブラリ、プロジェクト一覧、プロジェクトのチャット／ソース、設定のジャーナル保管 | `reports/screenshots/` |
 | 所属変更の確認 | 録音・ページが別プロジェクトにある場合の確認ダイアログ | 実装済み。E2Eは未実施（コードレビューで確認） |
 | 未検証 | 実機、VoiceOver、Dynamic Type、Reduce Motion、実LLM/実ネットワーク、多数データ性能 | 未実施（成功扱いにしない） |
+
+## ブランド復元（2026-12-09）
+
+- `main` のブランド統合を `feat/knowledge-workspace` へマージ。
+- プロジェクト一覧の `MemoraProjectCover`、Paper パレット、Assembly / Retrieval、ウィジェットのマークを復元。
+- `run-design-refresh-checks.sh` 通過。
+- `root-tab-navigation.e2e.ts` 10件通過。
+- simulator でプロジェクト一覧のブランドカバー（MemoraArtwork02）表示を確認。

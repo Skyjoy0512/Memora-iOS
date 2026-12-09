@@ -53,3 +53,8 @@
 - ビルド、ProjectSourceStorage、ReferenceSourceIntake、ProjectSourceImport/Preparation、
   WebRecovery、BackupRestore、ComposerLayout、Motion/Loading、Optimization、Ask AI統合の
   ホスト検証が通過。E2Eは3タブ・プロジェクト・アーカイブ向けに更新（実行は別端末）。
+- ブランド復元（2026-12-09）。作業ブランチが main のブランド統合より前から分岐していたため、
+  `main` をマージして Paper パレット、コンパクトプロジェクトカバー（MemoraArtwork01–08）、
+  Assembly/Retrieval モーション、ウィジェットのブランド、Ask AI 空状態のシンボルを復元した。
+  プロジェクト一覧の行は汎用フォルダアイコンではなく、UUID から安定して選ばれる 44×25 の
+  ブランドカバーを使う。デザインホスト検証と3タブE2Eを再実行して通過。

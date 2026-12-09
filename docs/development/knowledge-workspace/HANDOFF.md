@@ -10,3 +10,5 @@
 - 未実行: 更新したE2E一式（3タブ、アーカイブ、所属可視性、プロジェクト変更確認）、
   実機/シミュレータのスクリーンショット、VoiceOver・Dynamic Type・Reduce Motion、
   実LLM/実ネットワーク。`ProjectFilePickerSheet` の複数種別追加と削除復元のE2Eは追加が必要。
+- main のブランド統合をマージ済み。プロジェクト一覧は `MemoraProjectCover` を使用。
+  ブランドラボのアイコン検査を現行の `Image(icon:size:)` に修正した。

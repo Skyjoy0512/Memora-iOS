@@ -9,6 +9,13 @@
 - 表示と権限の分離: `LibraryVisibility` を追加し、通常一覧の表示だけを制御。
 - 取り込み: プロジェクトの「ソースを追加」に統合。登録後の自動遷移を停止。
 
+## ブランド復元
+
+作業ブランチが `main` のブランド統合より前から分岐していたため、`main` をマージした。
+Paper パレット、コンパクトプロジェクトカバー、Assembly / Retrieval モーション、
+ウィジェットのマークを復元し、プロジェクト一覧を `MemoraProjectCover` に接続した。
+ブランドラボのアイコン指定も `Image(icon:size:)` に修正した。
+
 ## データ
 
 - `Meeting.libraryVisibility`、`MemoraDocument.libraryVisibility`、`ProjectSource.libraryVisibility` は任意項目。
