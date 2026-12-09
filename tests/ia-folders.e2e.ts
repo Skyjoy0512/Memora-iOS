@@ -6,8 +6,7 @@ import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-const options = (screen: any) =>
-  screen.getByRole('button', { name: 'ライブラリの表示オプション' }).first();
+const options = (screen: any) => screen.getByTestId('library.options');
 
 async function createFolder(screen: any, name: string) {
   await tapControl(options(screen));
@@ -19,7 +18,7 @@ async function createFolder(screen: any, name: string) {
 
 /** Opens the folder menu on the Library root. */
 async function openFolderMenu(screen: any, name: string) {
-  await tapControl(screen.getByRole('button', { name: `${name}の操作`, exact: true }).first());
+  await tapControl(screen.getByLabel(`${name}の操作`).first());
 }
 
 async function openFolder(screen: any, name: string) {
@@ -72,8 +71,8 @@ test('folders keep a subfolder across a restart and promote it when the parent i
 test('one meeting can appear in two folders, and removing one link keeps the other', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
-  const first = 'E2EフォルダA-' + randomUUID().slice(0, 8);
-  const second = 'E2EフォルダB-' + randomUUID().slice(0, 8);
+  const first = 'E2E-A-' + randomUUID().slice(0, 8);
+  const second = 'E2E-B-' + randomUUID().slice(0, 8);
   await createFolder(screen, first);
   await tapControl(screen.getByTestId('BackButton').first());
   await createFolder(screen, second);

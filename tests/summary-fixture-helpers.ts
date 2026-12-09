@@ -44,7 +44,7 @@ export async function seedSummaryFixture(app: any, device: any, screen: any,
   writeMeetings(database, [fixture]);
   await app.restart();
   await requireRootMenu(app, screen);
-  await tapTab(screen, 'ライブラリ');
+  await tapTab(screen, 'ホーム');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   return { database, identity, fixture, title, summary, raw, marker };
 }

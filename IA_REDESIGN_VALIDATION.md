@@ -80,13 +80,42 @@ Settings › 診断とプレビュー › 計測と自己チェック で実行�
 
 | ファイル | 状態 |
 | --- | --- |
-| `tests/root-tab-navigation.e2e.ts` | 新 IA へ更新（未実行） |
-| `tests/ia-folders.e2e.ts` | 新規追加（未実行） |
+| `tests/root-tab-navigation.e2e.ts` | 新 IA へ更新・実行済み（10/10 成功） |
+| `tests/ia-folders.e2e.ts` | 新規追加・実行済み（2/2 成功） |
 | `tests/ui-helpers.ts` | `tapTab` にホーム追加、旧 `プロジェクト` はライブラリへ解決 |
 
-**実行していない。** 実行には simulator と
-`DEEPSEEK_API_KEY` / `MEMORA_E2E_APP_PATH` の設定が必要で、このセッションでは
-E2E ランナーを起動していない。成功としては扱わない。
+実行:
+
+```
+MEMORA_E2E_APP_PATH=<bitrig build の Memora.app> \
+  npx e2e run tests/root-tab-navigation.e2e.ts tests/ia-folders.e2e.ts --reporter list
+```
+
+結果:
+
+```
+✓ |ios| tests/ia-folders.e2e.ts (2 tests) 116.02s
+✓ |ios| tests/root-tab-navigation.e2e.ts (10 tests) 240.21s
+
+Test Files  2 passed (2)
+Tests       12 passed (12)
+```
+
+`ia-folders.e2e.ts` が確認したこと:
+
+- ルートフォルダ作成 → サブフォルダ作成 → アプリ再起動 → 階層が残る。
+- 親フォルダ削除後、サブフォルダがルートへ移動し、議事録が未分類に残る。
+- 1 つの議事録をフォルダ A から フォルダ B へ「追加」しても A に残る。
+- B から「フォルダから外す」と A に残り、SQLite 上の議事録は 1 件のまま。
+- フォルダ A を削除しても議事録は消えず、未分類から開ける。
+
+`root-tab-navigation.e2e.ts` が確認したこと:
+
+- 3 タブの等間隔・44pt タップ領域・ライト/ダーク・選択状態。
+- フォルダ作成後の `ファイル / チャット / 成果物`、フォルダ単位の AI 入力欄。
+- タブごとの下書き保持、検索がタブバーと composer を隠すこと。
+- タブのドラッグ、長押しクイックアクション（Home の録音 / 音声 / ノート）、
+  連打の収束、`memora://projects` / `memora://journal` / `memora://ask-ai`。
 
 ### Unit / Integration
 
@@ -101,4 +130,5 @@ E2E ランナーを起動していない。成功としては扱わない。
 - VoiceOver の読み上げ順、Reduce Motion の見た目。
 - Bluetooth レコーダー、Live Activity、Widget の実機確認。
 - 1,000 件規模でのフォルダ件数・検索の性能計測。
-- 旧 `プロジェクト` 前提 E2E 19 ファイルの移行。
+- 旧 `プロジェクト` 前提 E2E 19 ファイルの移行（`tapTab` の互換のみ。
+  `root-tab-navigation` と `ia-folders` 以外は未実行）。

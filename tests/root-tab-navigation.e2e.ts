@@ -52,7 +52,7 @@ test('bottom tabs keep three equally spaced destinations below the composer', { 
 test('bottom tabs keep a folder workspace and its AI scope separate from Home', { timeout: 120_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
-  await tapControl(screen.getByRole('button', { name: 'ライブラリの表示オプション' }).first());
+  await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
   const title = 'ナビゲーション検証';
   await screen.getByPlaceholder('例：開発定例会').fill(title);
@@ -107,7 +107,8 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
 
 test('bottom tabs temporarily give Library search the full screen', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const query = screen.getByTestId('collection.search.input');
   await expect(query).toBeFocused();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
@@ -181,6 +182,7 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
 
 test('tab quick actions support cancellation and open the existing history sheet', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
   const library = screen.getByTestId('root.tab.files');
   const askAI = screen.getByTestId('root.tab.askAI');
   const history = screen.getByTestId('quickTabAction.askHistory');
