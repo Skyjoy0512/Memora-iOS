@@ -90,6 +90,7 @@ struct LibraryView: View {
           .buttonStyle(.plain)
           .tint(MemoraPalette.textPrimary)
           .accessibilityLabel("ライブラリの表示オプション")
+          .accessibilityIdentifier("library.options")
         }
       }
       .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in

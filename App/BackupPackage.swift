@@ -30,6 +30,9 @@ enum BackupPackage {
     var documents: [MemoraDocument]?
     var projectSources: [ProjectSource]? = nil
     var projectChats: [ProjectChatThread]? = nil
+    /// Calendar series that file themselves into a folder. Optional, so a
+    /// package written before folders had rules still restores.
+    var autoFilingRules: [MeetingAutoFilingRule]? = nil
     var webResearchReports: [WebResearchReport]? = nil
     var customSkills: [MemoraSkill]? = nil
     var skillSelections: [SkillSelection]? = nil
@@ -124,6 +127,7 @@ enum BackupPackage {
     documents: [MemoraDocument] = [],
     projectSources: [ProjectSource] = [],
     projectChats: [ProjectChatThread] = [],
+    autoFilingRules: [MeetingAutoFilingRule] = [],
     webResearchReports: [WebResearchReport] = [],
     customSkills: [MemoraSkill] = [],
     skillSelections: [SkillSelection] = [],
@@ -195,6 +199,7 @@ enum BackupPackage {
       documents: documents,
       projectSources: projectSources,
       projectChats: projectChats,
+      autoFilingRules: autoFilingRules,
       webResearchReports: webResearchReports,
       customSkills: customSkills,
       skillSelections: skillSelections,

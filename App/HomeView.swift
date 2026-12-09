@@ -103,6 +103,10 @@ struct HomeView: View {
         guard request != nil, model.selectedTab == .home, !model.isToolsPresented else { return }
         isSearching = true
       }
+      .onChange(of: isSearching) { _, searching in
+        guard model.selectedTab == .home else { return }
+        model.isSearchActive = searching
+      }
       .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
         Task { await upcoming.refresh() }
       }

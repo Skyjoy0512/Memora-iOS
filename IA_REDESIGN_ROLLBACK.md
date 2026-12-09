@@ -33,10 +33,10 @@ git branch -D feat/ia-redesign
 
 | 保存先 | 追加項目 | 旧ビルドでの扱い |
 | --- | --- | --- |
-| `MemoraSpace` JSON | `parentFolderID`, `sortOrder`, `isFavorite` | 無視。全フォルダがフラットに見える |
+| `MemoraSpace` JSON | `parentFolderID`, `sortOrder`, `isFavorite`, `includesSubfoldersInAI` | 無視。全フォルダがフラットに見える |
 | `Meeting` | `additionalSpaceIDs` | 無視。主所属 (`spaceID`) のみ見える |
 | `MemoraDocument` | `additionalSpaceIDs` | 無視。主所属のみ見える |
-| 自動分類ルール | 新規キー `memoraAutoFilingRules.v1` | 未知キーとして無視 |
+| 自動分類ルール | 新規キー `memoraAutoFilingRules.v1`。バックアップの `autoFilingRules`（任意）にも含む | 未知キーとして無視。旧ビルドで復元するとルールだけ失われる |
 
 旧ビルドへ戻すと、追加フォルダ参照と自動分類ルールは **表示されない** が、
 元のファイル・議事録・主所属は失われない。

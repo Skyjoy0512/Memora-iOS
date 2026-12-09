@@ -82,7 +82,7 @@
 | iOS Simulator ビルド | 完了 | 最終ビルド成功 |
 | SelfChecks | 完了 | Main navigation / Folder hierarchy / Destination icons / Library visibility ほか全件成功 |
 | 手動 UI 確認 | 完了 | フォルダ作成・追加・解除・削除、検索、ライト/ダーク、AX 文字サイズ |
-| E2E 更新 | 完了 | `root-tab-navigation` 10/10、`ia-folders` 2/2、`design-accessibility` 3/3 成功 |
+| E2E 更新 | 完了 | `root-tab-navigation` 10/10、`ia-folders` 2/2、`design-accessibility` 3/3（計 15 件）成功 |
 | E2E 全体の移行 | 保留 | 旧「プロジェクト」前提の 19 ファイルは `tapTab` 互換のみ。新 IA の 2 ファイルは実行済み |
 | VoiceOver / Reduce Motion | 未着手 | アクセシビリティラベルは実装済みだが読み上げ確認は未実施 |
 | バックアップ往復 | 未着手 | 追加項目は任意のため旧形式と互換 |
@@ -107,4 +107,5 @@
 - 2026-12-09: Simulator で主要シナリオとダーク / AX 文字サイズを確認。
   SelfChecks 全件成功。E2E は更新・追加したが未実行。
 - 2026-12-10: フォルダ AI のサブフォルダ参照トグル、Home のクイックアクション、
-  ライブラリのページ作成を追加。E2E 12 件を実行し全て成功。
+  ライブラリのページ作成、Home 検索を追加。自動分類ルールをバックアップへ含めた。
+  E2E 15 件を実行し全て成功。

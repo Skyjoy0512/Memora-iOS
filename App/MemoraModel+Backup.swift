@@ -33,6 +33,7 @@ extension MemoraModel {
       && mailDrafts.isEmpty
       && projectSources.isEmpty
       && projectChats.isEmpty
+      && autoFilingRules.isEmpty
       && customSkills.isEmpty
       && webResearchReports.isEmpty
       && tasks.isEmpty
@@ -90,6 +91,7 @@ extension MemoraModel {
     let documents = self.documents
     let projectSources = self.projectSources
     let projectChats = self.projectChats
+    let autoFilingRules = self.autoFilingRules
     let webResearchReports = self.webResearchReports
     let customSkills = self.customSkills
     let skillSelections = skillLastSelectedAt.map { SkillSelection(skillID: $0.key, selectedAt: $0.value) }
@@ -107,6 +109,7 @@ extension MemoraModel {
         documents: documents,
         projectSources: projectSources,
         projectChats: projectChats,
+        autoFilingRules: autoFilingRules,
         webResearchReports: webResearchReports,
         customSkills: customSkills,
         skillSelections: skillSelections,
@@ -409,6 +412,7 @@ extension MemoraModel {
           (key: StorageKey.documents, data: try RecordStore.encoded(manifest.documents ?? [])),
           (key: StorageKey.projectSources, data: try RecordStore.encoded(manifest.projectSources ?? [])),
           (key: StorageKey.projectChats, data: try RecordStore.encoded(restoredProjectChats)),
+          (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(manifest.autoFilingRules ?? [])),
           (key: "memora.webResearch.v1", data: try RecordStore.encoded(manifest.webResearchReports ?? [])),
           (key: StorageKey.customSkills, data: try RecordStore.encoded(manifest.customSkills ?? [])),
           (key: StorageKey.skillUsage, data: try RecordStore.encoded(manifest.skillSelections ?? []))
@@ -430,6 +434,7 @@ extension MemoraModel {
       documents = manifest.documents ?? []
       projectSources = manifest.projectSources ?? []
       projectChats = restoredProjectChats
+      autoFilingRules = manifest.autoFilingRules ?? []
       webResearchReports = manifest.webResearchReports ?? []
       customSkills = manifest.customSkills ?? []
       skillLastSelectedAt = Dictionary((manifest.skillSelections ?? []).map { ($0.skillID, $0.selectedAt) }, uniquingKeysWith: max)

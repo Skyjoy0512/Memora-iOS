@@ -111,7 +111,7 @@ struct SpaceDetailView: View {
         ProjectSourceIntakeSheet(projectID: spaceID)
       }
       .sheet(item: $moveEntryTarget) { target in
-        FolderPickerSheet(target: target, initialMode: .move)
+        FolderPickerSheet(target: target, initialMode: .add)
       }
       .sheet(item: $shareTarget) { meeting in
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}

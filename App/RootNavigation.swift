@@ -26,6 +26,7 @@ enum RootNavigation {
 
   static func searchCoversScreen(tab: RootTab, path: [LibraryRoute], isSearching: Bool, isSelectingFiles: Bool) -> Bool {
     guard tab != .askAI else { return false }
+    if isSearching, tab == .home, path.isEmpty { return true }
     if isSearching {
       switch path.last {
       case nil, .projectSources, .projectChats, .people, .documents, .allFiles, .unfiled:

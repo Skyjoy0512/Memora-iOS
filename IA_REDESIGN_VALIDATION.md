@@ -113,6 +113,15 @@ MEMORA_E2E_APP_PATH=<...> npx e2e run tests/design-accessibility.e2e.ts --report
 Tests  3 passed (3)
 ```
 
+Home 検索のタブ / composer 非表示を入れた後、同ファイルの検索テストを再実行し成功:
+
+```
+✓ design: toolbar search clears without dismissing input and cancels back to tabs 29.25s
+Tests  1 passed (1)
+```
+
+合計: 15 件成功（root-tab 10、ia-folders 2、design-accessibility 3）。
+
 `ia-folders.e2e.ts` が確認したこと:
 
 - ルートフォルダ作成 → サブフォルダ作成 → アプリ再起動 → 階層が残る。
