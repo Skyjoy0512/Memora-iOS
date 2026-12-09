@@ -8,46 +8,94 @@
 
 ## 環境
 
-- Xcode / iOS 27.2 SDK
-- Bitrig 組み込みビルド（`bitrig build` / `bitrig preview` / `bitrig test`）
-- Simulator: `generic/platform=iOS Simulator`
-
-## Phase 0
-
-### ベースライン
-
-```
-$ git rev-parse HEAD
-7958aff19ade2d0a5380807253dd2f326877f445
-$ git status --porcelain
-（出力なし）
-$ bitrig build -destination 'generic/platform=iOS Simulator'
-（結果は下の「ビルド履歴」に追記）
-```
+- iOS 27.2 SDK / Bitrig 組み込み iPhone 18 Pro Max シミュレータ
+- `bitrig build` / `bitrig preview` / `bitrig test`
+- 基準コミット: `7958aff19ade2d0a5380807253dd2f326877f445`
 
 ## ビルド履歴
 
-| 日時 | コマンド | 結果 | ログ |
-| --- | --- | --- | --- |
-| 2026-12-09 | `bitrig build -destination 'generic/platform=iOS Simulator'`（基準コミット） | 成功 | `/tmp/ia-baseline-build.json` |
+| 日時 | コマンド | 結果 |
+| --- | --- | --- |
+| 2026-12-09 | `bitrig build -destination 'generic/platform=iOS Simulator'`（基準） | **BUILD SUCCEEDED** |
+| 2026-12-09 | 同上（タブ再編・Home・フォルダ・検索・自動分類） | **BUILD SUCCEEDED**（最終。警告 13 件は既存の deprecation 等） |
 
-## SelfChecks
+ログ: `/Users/ken/Library/Bitrig/Users/23515/Builds/a8e58691-1b31-4bb3-8c2f-f9dec163a2ea/logs/`
 
-未実行。`App/SelfChecks.swift` の Main navigation / Destination icons は
-タブ再編後に期待値を更新してから実行する。
+## SelfChecks（アプリ内）
 
-## E2E
+Settings › 診断とプレビュー › 計測と自己チェック で実行し、画面で確認。
 
-未実行。既存の E2E は `tests/*.e2e.ts` にあり、`e2e.config.ts` の設定に従う。
-実行したシナリオだけをここへ追記する。
+| チェック | 結果 |
+| --- | --- |
+| Main navigation（タブ順・旧 raw value・独立スタック・AI scope） | 成功 |
+| Folder hierarchy（深さ・subtree・循環拒否・深さ上限） | 成功 |
+| Destination icons（house / folder / chat） | 成功 |
+| Library visibility | 成功 |
+| Project filing | 成功 |
+| 既存チェック一式（表示・要約・音声・保存・人物・ジャーナル等） | 成功 |
 
-## 手動確認（Simulator）
+スクリーンショット: `docs/ia-redesign/self-checks.png`
+（`Folder hierarchy` / `Main navigation` / `Destination icons` が緑で表示）
 
-未実施。実装完了後にスクリーンショットを取得し、ライト / ダーク、
-Dynamic Type、Reduce Motion の順で確認する。
+## Simulator で実行した手動シナリオ
 
-## 既知の未検証項目
+1. **フォルダ作成**: ライブラリ › 表示オプション › 新しいフォルダ → 作成。
+   作成後にフォルダ詳細が開き、`ファイル` タブが選択されることを確認。
+2. **サブフォルダ**: フォルダ › 追加 › サブフォルダを作成 → 「週次定例」。
+   シートに「あと3階層まで」と表示されることを確認。
+3. **複数所属**:
+   - 「KWPreview1205」の PDF と Web を「開発定例会」に追加。
+   - 「開発定例会」で Web を長押し › フォルダから外す。
+   - 「KWPreview1205」に PDF と Web が残り、`すべてのファイル` が 6 件のまま
+     （複製されていない）ことを確認。
+4. **フォルダ削除の安全側**: ルートの「開発定例会」を削除。
+   - サブフォルダ「週次定例」がルートへ移動。
+   - 中の Web は未分類へ移動。
+   - `すべてのファイル` の件数が変わらないことを確認。
+5. **検索**:
+   - 「Example」→ Web 2 件が `フォルダ名つき` で表示。
+   - 「週次」→ フォルダ 1 件が表示。
+6. **会議詳細**: サンプル議事録で、タイトル・日時・長さ（12分）・参加者・
+   保存先フォルダの行を確認。保存先行からフォルダ変更シートを開ける。
+7. **ライト / ダーク**: ライブラリ、フォルダ、議事録詳細を両方で確認。
+8. **Dynamic Type**: `accessibility_extra_large` で Home / Library / フォルダを確認。
+   Home の行に左右インセットを追加し、フォルダ行のメニューを AX サイズで隠した。
 
-- 実機の Bluetooth レコーダー連携
-- 実カレンダーでの定期イベント識別（EventKit の外部識別子の実データ確認）
-- チーム共有の受信側表示
+スクリーンショット:
+
+| 画面 | ファイル |
+| --- | --- |
+| Home（ライト） | `docs/ia-redesign/home-light.png` |
+| Library（ライト） | `docs/ia-redesign/library-light.png` |
+| フォルダ ファイルタブ（ライト） | `docs/ia-redesign/folder-files-light.png` |
+| 議事録詳細（ライト） | `docs/ia-redesign/meeting-detail-light.png` |
+| SelfChecks | `docs/ia-redesign/self-checks.png` |
+
+## 自動テスト
+
+### E2E
+
+| ファイル | 状態 |
+| --- | --- |
+| `tests/root-tab-navigation.e2e.ts` | 新 IA へ更新（未実行） |
+| `tests/ia-folders.e2e.ts` | 新規追加（未実行） |
+| `tests/ui-helpers.ts` | `tapTab` にホーム追加、旧 `プロジェクト` はライブラリへ解決 |
+
+**実行していない。** 実行には simulator と
+`DEEPSEEK_API_KEY` / `MEMORA_E2E_APP_PATH` の設定が必要で、このセッションでは
+E2E ランナーを起動していない。成功としては扱わない。
+
+### Unit / Integration
+
+専用のテストターゲットはない。`App/SelfChecks.swift` がビルド内で実行され、
+上記の結果を残す。
+
+## 未検証
+
+- 録音 → 文字起こし → 要約 → Home 表示 → 議事録閲覧の実時間 E2E。
+- 実カレンダーの定期イベントでの自動分類（EventKit の外部識別子）。
+- バックアップ書き出し → 復元の往復。
+- VoiceOver の読み上げ順、Reduce Motion の見た目。
+- Bluetooth レコーダー、Live Activity、Widget の実機確認。
+- 1,000 件規模でのフォルダ件数・検索の性能計測。
+- 旧 `プロジェクト` 前提 E2E 19 ファイルの移行。
