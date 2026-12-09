@@ -249,6 +249,10 @@ struct SpaceDetailView: View {
         Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
         NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
         NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
+        Toggle("サブフォルダもAIで参照", isOn: Binding(
+          get: { space.includesSubfoldersInAI != false },
+          set: { model.setFolderIncludesSubfoldersInAI(space.id, $0) }
+        ))
         Button("チームで共有", icon: .personBadgePlus) {
           Task { await model.shareSpaceWithTeam(space.id) }
         }
@@ -322,6 +326,12 @@ struct SpaceDetailView: View {
       .sorted { $0.updatedAt > $1.updatedAt }
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
+        Text(space.includesSubfoldersInAI == false
+          ? "このフォルダのファイルだけを参照します。"
+          : "このフォルダとサブフォルダのファイルを参照します。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .padding(.bottom, MemoraSpacing.sm)
         if chats.isEmpty {
           if isQuerying { workspaceNoResults }
           else {

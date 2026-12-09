@@ -1,4 +1,5 @@
 enum RootTabQuickAction: String, CaseIterable, Identifiable {
+  case homeRecord, homeImportAudio, homeNote
   case libraryRecord, libraryFile, libraryURL
   case folderNew
   case askNewChat, askDeepResearch, askHistory
@@ -7,6 +8,7 @@ enum RootTabQuickAction: String, CaseIterable, Identifiable {
 
   var tab: RootTab {
     switch self {
+    case .homeRecord, .homeImportAudio, .homeNote: .home
     case .libraryRecord, .libraryFile, .libraryURL, .folderNew: .library
     case .askNewChat, .askDeepResearch, .askHistory: .askAI
     }
@@ -14,6 +16,9 @@ enum RootTabQuickAction: String, CaseIterable, Identifiable {
 
   var title: String {
     switch self {
+    case .homeRecord: "録音を開始"
+    case .homeImportAudio: "音声を取り込む"
+    case .homeNote: "ノートを作成"
     case .libraryRecord: "録音を開始"
     case .libraryFile: "ファイルを追加"
     case .libraryURL: "URLを追加"
@@ -26,6 +31,9 @@ enum RootTabQuickAction: String, CaseIterable, Identifiable {
 
   var icon: MemoraIcon {
     switch self {
+    case .homeRecord: .waveform
+    case .homeImportAudio: .waveformBadgePlus
+    case .homeNote: .squareAndPencil
     case .libraryRecord: .waveform
     case .libraryFile: .doc
     case .libraryURL: .link

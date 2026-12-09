@@ -11,6 +11,9 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   var sortOrder: Int? = nil
   /// Kept in the folder row for one-tap access from the Library root.
   var isFavorite: Bool? = nil
+  /// Whether the folder's chat reads its subfolders too. Missing means yes,
+  /// which is the useful default for a parent folder.
+  var includesSubfoldersInAI: Bool? = nil
   /// Optional so projects saved before workspace organization still decode.
   var pinnedAt: Date? = nil
   var archivedAt: Date? = nil

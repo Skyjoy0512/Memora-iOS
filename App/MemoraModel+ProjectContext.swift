@@ -7,7 +7,7 @@ extension MemoraModel {
 
   func projectEvidenceAllowed(_ target: ProjectCitation.Target, projectID: UUID, cloud: Bool) -> Bool {
     guard currentTeamID == nil, !isRestoring, !isStoreProtected, space(id: projectID) != nil else { return false }
-    let scope = descendantFolderIDs(of: projectID)
+    let scope = aiEvidenceFolderIDs(for: projectID)
     switch target {
     case .source(let id):
       guard let value = source(id: id),
@@ -84,7 +84,7 @@ extension MemoraModel {
     var allowed: Set<ProjectCitation.Target> = []
     // A folder's chat reads its own files and everything below it, which is how
     // a parent folder can answer across its regular meetings.
-    let scope = descendantFolderIDs(of: projectID)
+    let scope = aiEvidenceFolderIDs(for: projectID)
     let records = meetings.filter { $0.folderIDs.contains(where: scope.contains) }
     for record in records where (onlyTarget == nil || onlyTarget == .meeting(record.id))
       && (selectedTargets?.contains(.meeting(record.id)) ?? true)

@@ -19,6 +19,8 @@ struct LibraryView: View {
   @State private var shareTarget: Meeting?
   @State private var matchingSourceIDs: Set<UUID> = []
   @State private var completedSourceRequest: SourceSearchRequest?
+  @State private var pageEditTarget: MemoraDocument?
+  @State private var pageCreationFailed = false
   @State private var isReadingPhotoText = false
   var onOpenSidebar: () -> Void
 
@@ -67,6 +69,8 @@ struct LibraryView: View {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
             Button("新しいフォルダ", icon: .folderBadgePlus) { presentFolderCreation(parentID: nil) }
+              .disabled(model.isRestoring || model.isStoreProtected)
+            Button("新しいページ", icon: .docText) { createNewPage() }
               .disabled(model.isRestoring || model.isStoreProtected)
             Button("すべてのファイル", icon: .docOnDoc) {
               model.isSearchActive = false
@@ -139,6 +143,14 @@ struct LibraryView: View {
       }
       .sheet(item: $shareTarget) { meeting in
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
+      }
+      .sheet(item: $pageEditTarget) { page in
+        DocumentEditSheet(document: page)
+      }
+      .alert("ページを作成できませんでした", isPresented: $pageCreationFailed) {
+        Button("閉じる", role: .cancel) {}
+      } message: {
+        Text("保存先の状態を確認して、もう一度お試しください。")
       }
       .onChange(of: model.selectedTab) { _, tab in
         guard tab != .library else { return }
@@ -394,6 +406,14 @@ struct LibraryView: View {
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
+  }
+
+  private func createNewPage() {
+    guard let page = model.createPage(projectID: nil) else {
+      pageCreationFailed = true
+      return
+    }
+    pageEditTarget = page
   }
 
   private func presentFolderCreation(parentID: UUID?) {

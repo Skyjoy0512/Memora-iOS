@@ -655,6 +655,8 @@ struct RootTabView: View {
     return RootTabQuickAction.allCases.filter { action in
       guard action.tab == tab else { return false }
       switch action {
+      case .homeRecord, .homeImportAudio, .homeNote:
+        return canWriteLocally && !isViewingSharedProject && !model.isImporting
       case .libraryRecord, .libraryFile, .libraryURL:
         return canWriteLocally && !isViewingSharedProject && !model.isImporting
       case .folderNew:
@@ -683,6 +685,13 @@ struct RootTabView: View {
     guard canInteractWithRootTabs, model.selectedTab == action.tab, !model.isToolsPresented,
           availableRootTabQuickActions(for: action.tab).contains(action) else { return }
     switch action {
+    case .homeRecord, .homeImportAudio, .homeNote:
+      let captureAction: CaptureSheetAction = switch action {
+      case .homeRecord: .recording
+      case .homeImportAudio: .importAudio
+      default: .newNote
+      }
+      routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
     case .libraryRecord, .libraryFile, .libraryURL:
       let captureAction: CaptureSheetAction = switch action {
       case .libraryRecord: .recording

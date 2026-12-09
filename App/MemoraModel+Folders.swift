@@ -58,6 +58,27 @@ extension MemoraModel {
     return cache
   }
 
+  /// The folders a folder's AI reads. A folder can narrow this to itself when a
+  /// parent holds unrelated material.
+  func aiEvidenceFolderIDs(for folderID: UUID) -> Set<UUID> {
+    guard space(id: folderID)?.includesSubfoldersInAI != false else { return [folderID] }
+    return descendantFolderIDs(of: folderID)
+  }
+
+  @discardableResult
+  func setFolderIncludesSubfoldersInAI(_ id: UUID, _ includes: Bool) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = spaces.firstIndex(where: { $0.id == id }),
+          spaces[index].includesSubfoldersInAI != includes else {
+      return spaces.contains(where: { $0.id == id })
+    }
+    var candidate = spaces
+    candidate[index].includesSubfoldersInAI = includes
+    guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
+    spaces = candidate
+    return true
+  }
+
   /// True when `folderID` is inside `ancestorID`'s subtree, including itself.
   func folder(_ folderID: UUID, isInside ancestorID: UUID) -> Bool {
     folderID == ancestorID || descendantFolderIDs(of: ancestorID).contains(folderID)
