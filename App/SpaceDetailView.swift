@@ -55,7 +55,7 @@ struct SpaceDetailView: View {
         MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
                             title: \.title, compact: true)
           .padding(.horizontal, MemoraSpacing.screen)
-          .padding(.vertical, MemoraSpacing.sm)
+          .padding(.vertical, MemoraSpacing.md)
           .accessibilityIdentifier("folder.workspace.sections")
         workspaceContent(space)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -482,8 +482,8 @@ struct SpaceDetailView: View {
       )
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 56)
-    .padding(.vertical, MemoraSpacing.xs)
+    .frame(minHeight: 60)
+    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       if isSelectionMode {
         Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {

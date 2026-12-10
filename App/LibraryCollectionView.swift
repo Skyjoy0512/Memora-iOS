@@ -97,8 +97,8 @@ struct LibraryCollectionView: View {
       LibraryEntryRow(entry: entry, folderName: folderName(entry))
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 56)
-    .padding(.vertical, MemoraSpacing.xs)
+    .frame(minHeight: 60)
+    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(entry) {

@@ -17,7 +17,7 @@ struct LibraryEntryRow: View {
   var body: some View {
     let layout = typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
-      : AnyLayout(HStackLayout(alignment: .center, spacing: MemoraSpacing.md))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
     layout {
       Image(icon: entry.icon, size: 18)
         .frame(width: ProjectLayout.iconSide, height: 24)

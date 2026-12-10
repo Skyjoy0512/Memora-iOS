@@ -190,20 +190,22 @@ struct LibraryView: View {
     return Group {
       if !roots.isEmpty {
         sectionHeading("フォルダ", detail: roots.count > 0 ? "\(roots.count)件" : nil)
-        LazyVStack(spacing: 0) {
+        LazyVGrid(columns: folderColumns, alignment: .leading, spacing: MemoraSpacing.md) {
           ForEach(roots) { folder in
-            folderRow(folder, counts: counts)
+            folderCard(folder, counts: counts)
           }
         }
+        .padding(.top, MemoraSpacing.xs)
       }
 
       if !favorites.isEmpty, favorites.map(\.id) != roots.map(\.id) {
         sectionHeading("お気に入り")
-        LazyVStack(spacing: 0) {
+        LazyVGrid(columns: folderColumns, alignment: .leading, spacing: MemoraSpacing.md) {
           ForEach(favorites) { folder in
-            folderRow(folder, counts: counts)
+            folderCard(folder, counts: counts)
           }
         }
+        .padding(.top, MemoraSpacing.xs)
       }
 
       sectionHeading(roots.isEmpty ? "ライブラリ" : "ほかの見方")
@@ -266,7 +268,7 @@ struct LibraryView: View {
             NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
               LibraryEntryRow(entry: .meeting(record.meeting), folderName: nil,
                               sharedBy: record.ownerName)
-                .padding(.vertical, MemoraSpacing.xs)
+                .padding(.vertical, MemoraSpacing.sm)
             }
             .buttonStyle(.plain)
             .accessibilityHint("共有された記録を閲覧のみで開きます")
@@ -291,10 +293,80 @@ struct LibraryView: View {
 
   private func sectionHeading(_ title: String, detail: String? = nil) -> some View {
     MemoraSectionHeading(title: title, detail: detail)
-      .padding(.top, MemoraSpacing.md)
-      .padding(.bottom, MemoraSpacing.xxs)
+      .padding(.top, MemoraSpacing.xl)
+      .padding(.bottom, MemoraSpacing.sm)
   }
 
+  private var folderColumns: [GridItem] {
+    let count = typeSize.isAccessibilitySize ? 1 : 2
+    return Array(repeating: GridItem(.flexible(), spacing: MemoraSpacing.md, alignment: .top),
+                 count: count)
+  }
+
+  /// A root folder reads as a space, not a row. The cover keeps the brand’s
+  /// stable per-folder artwork, and the card leaves room for the name to wrap.
+  private func folderCard(_ folder: MemoraSpace, counts: [UUID: Int]) -> some View {
+    let count = counts[folder.id] ?? 0
+    let childCount = model.childFolders(of: folder.id).count
+    return NavigationLink(value: LibraryRoute.space(folder.id)) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+        HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          MemoraProjectCover(
+            projectID: folder.id,
+            width: typeSize.isAccessibilitySize ? 72 : 60,
+            height: typeSize.isAccessibilitySize ? 40 : 34
+          )
+          Spacer(minLength: 0)
+          if folder.isFavorite == true {
+            Image(icon: .starFill, size: 12)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityHidden(true)
+          }
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(folder.name)
+            .font(MemoraTypography.body.weight(.semibold))
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(folderDetail(count: count, childCount: childCount, isFavorite: false))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      .padding(MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 0 : 150,
+             alignment: .topLeading)
+      .background(MemoraPalette.card,
+                  in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
+          .strokeBorder(MemoraPalette.border, lineWidth: 1)
+      }
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .combine)
+    .accessibilityHint("フォルダを開きます")
+    .contextMenu { folderActions(folder) }
+    .overlay(alignment: .topTrailing) {
+      if !typeSize.isAccessibilitySize {
+        Menu { folderActions(folder) } label: {
+          Image(icon: .ellipsis)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("\(folder.name)の操作")
+        .tint(MemoraPalette.textPrimary)
+        .padding(MemoraSpacing.xs)
+      }
+    }
+  }
+
+  /// The compact form, kept for search results and the archive disclosure.
   private func folderRow(_ folder: MemoraSpace, counts: [UUID: Int]) -> some View {
     let count = counts[folder.id] ?? 0
     let childCount = model.childFolders(of: folder.id).count
@@ -402,7 +474,8 @@ struct LibraryView: View {
           .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
       }
-      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -575,7 +648,8 @@ struct LibraryView: View {
       LibraryEntryRow(entry: entry, folderName: entryFolderName(entry))
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 56)
+    .frame(minHeight: 60)
+    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(for: entry) {

@@ -179,8 +179,8 @@ struct HomeView: View {
       .font(MemoraTypography.body.weight(.semibold))
       .foregroundStyle(MemoraPalette.textPrimary)
       .accessibilityAddTraits(.isHeader)
-      .listRowInsets(EdgeInsets(top: MemoraSpacing.lg, leading: ProjectLayout.horizontalInset,
-                                bottom: MemoraSpacing.xs, trailing: ProjectLayout.horizontalInset))
+      .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
+                                bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
   }
@@ -211,8 +211,8 @@ struct HomeView: View {
       LibraryEntryRow(entry: entry, folderName: primaryFolderName(meeting))
     }
     .buttonStyle(.plain)
-    .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: ProjectLayout.horizontalInset,
-                              bottom: MemoraSpacing.xs, trailing: ProjectLayout.horizontalInset))
+    .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
+                              bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.visible, edges: .bottom)
     .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     .listRowBackground(Color.clear)
