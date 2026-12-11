@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The wearable that records meetings, shown with its own picture so the
-/// device is recognizable before it is paired. Tapping opens the recorder hub
-/// that already owns pairing, battery and audio import.
+/// The wearable that records meetings, drawn as an outline so it sits with the
+/// rest of the app's line iconography instead of reading as a product advert.
+/// Tapping opens the recorder hub that owns pairing, battery and audio import.
 struct HomeDeviceRow: View {
   @Environment(MemoraModel.self) private var model
 
@@ -15,10 +15,11 @@ struct HomeDeviceRow: View {
       model.isRecorderConnectionPresented = true
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image("omi-pendant")
+        Image("omi-pendant-line")
           .resizable()
           .scaledToFit()
           .frame(width: 76, height: 80)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
 
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {

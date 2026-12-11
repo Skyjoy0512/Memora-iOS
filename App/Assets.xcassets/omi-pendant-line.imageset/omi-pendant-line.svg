@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 212" role="img" aria-label="Omi pendant outline">
+  <g fill="none" stroke="#000000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 1 C30 25 58 48 91 61"/>
+    <path d="M186 1 C170 25 142 48 109 61"/>
+    <path d="M95.5 59 L95.5 78 C95.5 84 104.5 84 104.5 78 L104.5 59"/>
+    <path d="M99 63 L99 78 C99 80.5 101 80.5 101 78 L101 63"/>
+    <circle cx="100" cy="146" r="56"/>
+    <circle cx="100" cy="146" r="47"/>
+    <circle cx="100" cy="146" r="36"/>
+    <circle cx="100" cy="146" r="4.6" stroke-width="2"/>
+    <circle cx="100" cy="146" r="1.6" fill="#000000" stroke="none"/>
+  </g>
+</svg>
