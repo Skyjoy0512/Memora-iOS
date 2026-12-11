@@ -27,6 +27,7 @@
 | Hero遷移 | 完了 | カードから詳細へ `matchedTransitionSource` + `.navigationTransition(.zoom)` |
 | ジャーナル除外維持 | 完了 | データ・バックアップ・保管画面を維持 |
 | Liquid Glass タブ | 完了 | 既存レンズ・長押しメニュー・順序を維持 |
+| サイドバー | 完了 | サイドバーだけがスライドするオーバーレイへ変更。全画面の移動・角丸マスク・影を廃止 |
 | タブ別クイックアクション | 完了 | Home は 録音 / 音声取り込み / ノート、Library は録音 / ファイル / URL / フォルダ |
 
 ## Phase 2 — Library & Folder System

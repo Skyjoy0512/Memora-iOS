@@ -26,24 +26,8 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
       let progress = width > 0 ? offset / width : 0
 
       ZStack(alignment: .leading) {
-        // Always in the hierarchy so a programmatic open and a drag animate the
-        // same way; `progress` alone decides whether it is seen or interactive.
-        sidebar()
-          .frame(width: width)
-          .frame(maxHeight: .infinity, alignment: .top)
-          // Keep the mounted panel outside the viewport while closed so
-          // hosting views cannot expose controls at their old positions.
-          .offset(x: -(1 - progress) * width)
-          .opacity(progress)
-          .allowsHitTesting(isOpen)
-          .accessibilityElement(children: .contain)
-          .accessibilityAddTraits(.isModal)
-          .accessibilityAction(.escape) { setOpen(false) }
-          .accessibilityHidden(!isOpen)
-
         content()
           .frame(width: proxy.size.width, height: proxy.size.height)
-          .compositingGroup()
           .overlay(alignment: .top) {
             // Keep scrolling text out of the status-bar strip, including the
             // part of the presenting screen visible above a sheet.
@@ -56,12 +40,11 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
           .accessibilityHidden(isOpen)
           .overlay {
             if isOpen || progress > 0 {
-              // A light wash, not a blur: the pushed-aside screen stays readable
-              // behind the drawer. It also catches the tap or drag that closes it.
+              // The wash sits over the whole screen; the sidebar is drawn above
+              // it, so only the uncovered part is dimmed and catches a close tap.
               Button { setOpen(false) } label: {
                 Rectangle()
-                  .fill(MemoraPalette.background.opacity(0.45))
-                  .frame(width: max(0, proxy.size.width - offset))
+                  .fill(MemoraPalette.background.opacity(0.4))
                   .contentShape(Rectangle())
               }
               .buttonStyle(.plain)
@@ -69,16 +52,27 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
               .accessibilityHidden(!isOpen)
               .gesture(closeDrag(width: width))
               .allowsHitTesting(isOpen)
-              .frame(maxWidth: .infinity, alignment: .leading)
             }
           }
-          // Clip the closing overlay too, so it cannot fill the rounded corners.
-          .mask {
-            RoundedRectangle(cornerRadius: 56 * progress, style: .continuous)
-              .ignoresSafeArea(.container)
+
+        // The panel is above the content and only slides itself. Translating
+        // the whole tab surface cost a full-screen render on every frame, which
+        // made the drawer feel heavy.
+        sidebar()
+          .frame(width: width)
+          .frame(maxHeight: .infinity, alignment: .top)
+          .offset(x: -(1 - progress) * width)
+          .overlay(alignment: .trailing) {
+            Rectangle()
+              .fill(MemoraPalette.border.opacity(0.6))
+              .frame(width: 0.5)
+              .accessibilityHidden(true)
           }
-          .modifier(SidebarSlideEffect(offset: offset, onClosed: onCloseAnimationCompleted))
-          .shadow(color: .black.opacity(0.08 * progress), radius: 8, x: -4)
+          .allowsHitTesting(isOpen)
+          .accessibilityElement(children: .contain)
+          .accessibilityAddTraits(.isModal)
+          .accessibilityAction(.escape) { setOpen(false) }
+          .accessibilityHidden(!isOpen)
 
         if isEnabled && !isOpen {
           // Narrow enough to stay out of the way of content taps, matching the
@@ -94,15 +88,12 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
       .frame(width: proxy.size.width, height: proxy.size.height)
     }
     .background {
-      (isOpen ? MemoraPalette.secondaryBackground : MemoraPalette.background)
+      MemoraPalette.secondaryBackground
         .ignoresSafeArea(.container)
     }
     .onChange(of: isEnabled) { _, enabled in
       guard !enabled, isOpen else { return }
       setOpen(false)
-    }
-    .onChange(of: isOpen) { _, open in
-      if !open && reduceMotion { onCloseAnimationCompleted() }
     }
   }
 
@@ -149,9 +140,12 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   }
 
   private func slide(to open: Bool) {
-    withAnimation(reduceMotion ? nil : MemoraMotion.drawer) {
+    withAnimation(reduceMotion ? nil : MemoraMotion.drawer,
+                  completionCriteria: .logicallyComplete) {
       dragTranslation = 0
       isOpen = open
+    } completion: {
+      if !open { onCloseAnimationCompleted() }
     }
   }
 }

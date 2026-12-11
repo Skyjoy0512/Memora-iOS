@@ -92,9 +92,6 @@ struct RootTabView: View {
     .onChange(of: model.registeredLLMs.revision) { _, _ in
       model.interruptPendingSummaries(requiresUserRetry: true)
     }
-    .onChange(of: isSidebarOpen) { _, open in
-      if open { model.composerDismissRequests += 1 }
-    }
     .onChange(of: model.selectedTab) { _, tab in
       recordAIEdit = nil
       closeSidebar()
@@ -725,6 +722,9 @@ struct RootTabView: View {
   private func openSidebar() {
     guard canRevealSidebar || model.isToolsPresented else { return }
     pendingSidebarAction = nil
+    // Let a focused composer start yielding the keyboard before the drawer
+    // moves, so its layout change does not fight the slide.
+    model.composerDismissRequests += 1
     setSidebar(open: true)
   }
 
