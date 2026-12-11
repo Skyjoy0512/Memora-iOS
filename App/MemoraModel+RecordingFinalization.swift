@@ -88,7 +88,9 @@ extension MemoraModel {
     meeting.notes = recordingNote
     meeting.recordingMarkers = RecordingMarker.validated(recordingMarkers, duration: duration)
     meeting.calendarEventID = captureEvent?.id
+    meeting.calendarSeriesID = captureSeriesID
     captureEvent = nil
+    captureSeriesID = nil
     meetings.insert(meeting, at: 0)
     lifeLogEntries.insert(
       LifeLogEntry(

@@ -110,6 +110,7 @@ extension MemoraModel {
     recordingPausedDuration = 0
     recordingElapsed = 0
     captureEvent = event
+    captureSeriesID = event.flatMap { CalendarService.series(forEventID: $0.id)?.externalIdentifier }
     recordingSpaceID = destinationID
     recordingTitle = event?.title ?? ""
     recordingNote = ""
@@ -228,6 +229,7 @@ extension MemoraModel {
     recordingTitle = ""
     recordingNote = ""
     captureEvent = nil
+    captureSeriesID = nil
     pendingMeetingNavigationID = meetingID
     isCapturePresented = false
     if let record = meeting(id: meetingID), case .transcribing = record.status {
@@ -286,6 +288,7 @@ extension MemoraModel {
     retryPendingMediaDeletions(onlyIDs: Set(additions.map(\.id)))
     isCapturePresented = false
     captureEvent = nil
+    captureSeriesID = nil
     recordingInterruptionMessage = nil
     resetRecordingClock()
     await endLiveActivity()

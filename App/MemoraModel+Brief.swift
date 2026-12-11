@@ -3,36 +3,40 @@ import Foundation
 // Recurring business meetings: what earlier occurrences left open, and filing
 // a new recording where the last one went.
 extension MemoraModel {
-  /// Earlier records of the same meeting, newest first: those recorded from
-  /// the same calendar series, or whose title matches once dates and numbers
-  /// are set aside ("週次定例 10/2" and "週次定例 10/9").
-  func earlierRecords(ofEventID eventID: String?, title: String) -> [Meeting] {
+  /// The title with dates, numbers, brackets and spaces removed, so the
+  /// occurrences of one meeting series compare equal ("週次定例 12/1" and
+  /// "週次定例 12/8").
+  static func seriesKey(_ title: String) -> String {
+    MeetingSeriesKey.normalized(title)
+  }
+
+  /// Earlier records of the same meeting, newest first. A stored calendar series
+  /// is the strongest link; without one, the occurrence identifier is used, and
+  /// a title comparison only counts when the two records share a folder (or the
+  /// caller has no folder context) so two unrelated meetings called 定例 are
+  /// not mistaken for one series.
+  func earlierRecords(seriesID: String?, eventID: String?, title: String, folderID: UUID? = nil) -> [Meeting] {
     let key = Self.seriesKey(title)
     return meetings
       .filter { meeting in
+        if let seriesID, meeting.calendarSeriesID == seriesID { return true }
         if let eventID, meeting.calendarEventID == eventID { return true }
         // A generic two-character title (会議, 面談) is too common to tell
         // one series from another.
-        return key.count >= 3 && Self.seriesKey(meeting.displayTitle) == key
+        guard key.count >= 3, Self.seriesKey(meeting.displayTitle) == key else { return false }
+        guard let folderID else { return true }
+        return meeting.folderIDs.contains(folderID)
       }
       .sorted { $0.createdAt > $1.createdAt }
   }
 
-  /// A title with dates, numbers, brackets and spaces removed, so the
-  /// occurrences of one meeting series compare equal.
-  static func seriesKey(_ title: String) -> String {
-    let ignored = CharacterSet.decimalDigits
-      .union(.whitespacesAndNewlines)
-      .union(.punctuationCharacters)
-      .union(.symbols)
-      .union(CharacterSet(charactersIn: "第回月日年（）【】「」"))
-    return String(String.UnicodeScalarView(title.lowercased().unicodeScalars.filter { !ignored.contains($0) }))
-  }
-
   /// What is still open going into an upcoming event, or nil when nothing
   /// earlier is known.
-  func meetingBrief(for event: UpcomingMeeting) -> MeetingBrief? {
-    let records = earlierRecords(ofEventID: event.id, title: event.title)
+  func meetingBrief(for event: UpcomingMeeting, folderID: UUID? = nil,
+                    seriesID: String? = nil) -> MeetingBrief? {
+    let resolvedSeries = seriesID ?? CalendarService.series(forEventID: event.id)?.externalIdentifier
+    let records = earlierRecords(seriesID: resolvedSeries, eventID: event.id,
+                                 title: event.title, folderID: folderID)
     guard let last = records.first else { return nil }
     let recordIDs = Set(records.map(\.id))
     let openTasks = tasks
@@ -47,13 +51,17 @@ extension MemoraModel {
     )
   }
 
-  /// The project a new recording of this event belongs in: the one its last
-  /// filed occurrence of the same calendar series went to, if that project
+  /// The folder a new recording of this event belongs in: the one its last
+  /// filed occurrence of the same calendar series went to, if that folder
   /// still exists. Only the series counts here, never a title that merely
-  /// looks alike, so nothing is filed into the wrong project.
+  /// looks alike, so nothing is filed into the wrong folder.
   func recurringProjectID(forEventID eventID: String) -> UUID? {
-    meetings
-      .filter { $0.calendarEventID == eventID }
+    let seriesID = CalendarService.series(forEventID: eventID)?.externalIdentifier
+    return meetings
+      .filter { meeting in
+        if let seriesID, meeting.calendarSeriesID == seriesID { return true }
+        return meeting.calendarEventID == eventID
+      }
       .sorted { $0.createdAt > $1.createdAt }
       .lazy
       .compactMap(\.spaceID)

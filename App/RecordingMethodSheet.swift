@@ -12,10 +12,13 @@ struct RecordingMethodSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var destinationFolderID: UUID?
   @State private var initializedDestination = false
+  /// Resolved once, so redrawing the sheet does not query EventKit again.
+  @State private var seriesID: String?
 
   var body: some View {
     // What earlier meetings of this series left open, gathered once.
-    let brief = model.meetingBrief(for: meeting)
+    let brief = model.meetingBrief(for: meeting, folderID: destinationFolderID,
+                                    seriesID: seriesID)
 
     NavigationStack {
       ScrollView {
@@ -64,6 +67,9 @@ struct RecordingMethodSheet: View {
     .presentationDetents(brief == nil ? [.medium, .large] : [.medium, .large])
     .presentationDragIndicator(.visible)
     .task {
+      if seriesID == nil {
+        seriesID = CalendarService.series(forEventID: meeting.id)?.externalIdentifier
+      }
       guard !initializedDestination else { return }
       destinationFolderID = model.autoFilingFolder(forEventID: meeting.id)
       initializedDestination = true

@@ -49,6 +49,10 @@ struct Meeting: Identifiable, Hashable, Codable {
   var photoFileNames: [String]? = nil
   /// The calendar event the recording was started from, when it was.
   var calendarEventID: String? = nil
+  /// The recurring series that event belonged to. Shared by every occurrence,
+  /// unlike `calendarEventID`, so earlier meetings of one series are found even
+  /// after the calendar reissues an occurrence identifier.
+  var calendarSeriesID: String? = nil
   /// Photos older records held inline, kept until they are written to files.
   /// Decoding never writes to the app's folders, so reading a backup is free of
   /// side effects; `materializeLegacyPhotos()` does the writing afterwards.
@@ -86,6 +90,7 @@ extension Meeting {
     case participantIDs
     case photoFileNames
     case calendarEventID
+    case calendarSeriesID
     /// Legacy: photos used to be stored inline in the record.
     case photoData
   }
@@ -116,6 +121,7 @@ extension Meeting {
       duration: duration == 0 ? nil : duration)
     participantIDs = try container.decodeIfPresent([UUID].self, forKey: .participantIDs)
     calendarEventID = try container.decodeIfPresent(String.self, forKey: .calendarEventID)
+    calendarSeriesID = try container.decodeIfPresent(String.self, forKey: .calendarSeriesID)
     summaryUseCaseID = try container.decodeIfPresent(String.self, forKey: .summaryUseCaseID)
     summaryVersions = try container.decodeIfPresent([TemplateSummary].self, forKey: .summaryVersions) ?? []
     activeSummaryVersionID = try container.decodeIfPresent(UUID.self, forKey: .activeSummaryVersionID)
@@ -175,6 +181,7 @@ extension Meeting {
     if !recordingMarkers.isEmpty { try container.encode(recordingMarkers, forKey: .recordingMarkers) }
     try container.encodeIfPresent(participantIDs, forKey: .participantIDs)
     try container.encodeIfPresent(calendarEventID, forKey: .calendarEventID)
+    try container.encodeIfPresent(calendarSeriesID, forKey: .calendarSeriesID)
     try container.encodeIfPresent(summaryUseCaseID, forKey: .summaryUseCaseID)
     if !summaryVersions.isEmpty { try container.encode(summaryVersions, forKey: .summaryVersions) }
     try container.encodeIfPresent(activeSummaryVersionID, forKey: .activeSummaryVersionID)

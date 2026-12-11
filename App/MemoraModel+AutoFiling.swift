@@ -12,35 +12,60 @@ extension MemoraModel {
     return autoFilingRules.first { $0.matches(seriesKey: key) }
   }
 
+  /// Which rule, if any, owns a recording from this calendar event. An
+  /// identifier change or two rules claiming the same series is reported to
+  /// the caller as a candidate, never acted on by itself.
+  func autoFilingMatch(for series: MeetingSeriesIdentity) -> MeetingSeriesMatch {
+    MeetingSeriesResolver.resolve(series, in: autoFilingRules)
+  }
+
   /// The folder a recording started from this calendar event belongs in. A rule
-  /// whose folder was deleted never files anything.
+  /// whose folder was deleted, that was paused, or that only looks like the
+  /// series under a changed identifier never files anything.
   func autoFilingFolder(forEventID eventID: String) -> UUID? {
+    // An existing rule keeps filing even if the calendar no longer reports the
+    // occurrence as recurring; only creating a new rule requires recurrence.
     guard let series = CalendarService.series(forEventID: eventID) else { return nil }
-    guard let rule = autoFilingRule(forSeriesKey: series.externalIdentifier),
-          rule.isEnabled, space(id: rule.folderID) != nil else { return nil }
+    let identity = MeetingSeriesIdentity(
+      externalIdentifier: series.externalIdentifier,
+      calendarIdentifier: series.calendarIdentifier,
+      title: series.title,
+      recurrenceSummary: series.recurrenceSummary,
+      isRecurring: series.isRecurring
+    )
+    guard case .exact(let rule) = autoFilingMatch(for: identity),
+          rule.isEnabled, rule.isRecurring != false, space(id: rule.folderID) != nil else { return nil }
     return rule.folderID
   }
 
   /// Adds or replaces the rule for one series. A folder can hold several series;
-  /// each series points at one folder.
+  /// each series points at one folder. Accepting a series again under a new
+  /// identifier updates the rule that described it, instead of leaving a stale
+  /// duplicate that might claim the next recording.
   @discardableResult
   func saveAutoFilingRule(folderID: UUID, series: CalendarEventSeries, title: String) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
-          space(id: folderID) != nil, !series.externalIdentifier.isEmpty else { return false }
-    var candidate = autoFilingRules.filter { $0.seriesKey != series.externalIdentifier }
-    candidate.insert(
-      MeetingAutoFilingRule(
-        folderID: folderID,
-        seriesKey: series.externalIdentifier,
-        calendarIdentifier: series.calendarIdentifier,
-        title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? series.title : title,
-        recurrenceSummary: series.recurrenceSummary
-      ),
-      at: 0
-    )
+          space(id: folderID) != nil, !series.externalIdentifier.isEmpty,
+          series.isRecurring else { return false }
+    let rule = MeetingAutoFilingRule(folderID: folderID, series: series, title: title)
+    var candidate = autoFilingRules.filter {
+      $0.seriesKey != series.externalIdentifier && $0.id != replacingRuleID(for: rule)
+    }
+    candidate.insert(rule, at: 0)
     guard persistNow(candidate, forKey: StorageKey.autoFilingRules) else { return false }
     autoFilingRules = candidate
     return true
+  }
+
+  /// The one rule this series would replace: the same identifier, or the same
+  /// calendar, title and recurrence under an older identifier.
+  private func replacingRuleID(for rule: MeetingAutoFilingRule) -> UUID? {
+    if let existing = autoFilingRules.first(where: { $0.matches(seriesKey: rule.seriesKey) }) {
+      return existing.id
+    }
+    guard let fingerprint = rule.fingerprint else { return nil }
+    let sameSeries = autoFilingRules.filter { $0.fingerprint == fingerprint }
+    return sameSeries.count == 1 ? sameSeries[0].id : nil
   }
 
   @discardableResult
@@ -79,14 +104,24 @@ extension MemoraModel {
   }
 
   /// Offers the rule once, and only when the calendar still identifies the
-  /// series. If the event cannot be read, nothing is asked and nothing is saved.
+  /// series as recurring. If the event cannot be read, nothing is asked and
+  /// nothing is saved.
   func prepareAutoFilingOffer(meetingID: UUID, folderID: UUID) {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           let meeting = meeting(id: meetingID),
           let eventID = meeting.calendarEventID,
           let folder = space(id: folderID),
           let series = CalendarService.series(forEventID: eventID),
-          autoFilingRule(forSeriesKey: series.externalIdentifier) == nil else { return }
+          series.isRecurring else { return }
+    let identity = MeetingSeriesIdentity(
+      externalIdentifier: series.externalIdentifier,
+      calendarIdentifier: series.calendarIdentifier,
+      title: series.title,
+      recurrenceSummary: series.recurrenceSummary,
+      isRecurring: series.isRecurring
+    )
+    let match = autoFilingMatch(for: identity)
+    if case .exact(let rule) = match, rule.folderID == folderID { return }
     let offer = AutoFilingOffer(
       meetingID: meetingID,
       folderID: folderID,
@@ -94,7 +129,8 @@ extension MemoraModel {
       title: meeting.displayTitle,
       seriesKey: series.externalIdentifier,
       calendarIdentifier: series.calendarIdentifier,
-      recurrenceSummary: series.recurrenceSummary
+      recurrenceSummary: series.recurrenceSummary,
+      replacesExistingRule: match.rule != nil
     )
     // The same meeting moved again replaces the pending question rather than
     // stacking one behind another.
@@ -110,7 +146,7 @@ extension MemoraModel {
         externalIdentifier: offer.seriesKey,
         calendarIdentifier: offer.calendarIdentifier,
         title: offer.title,
-        isRecurring: offer.recurrenceSummary != nil,
+        isRecurring: true,
         recurrenceSummary: offer.recurrenceSummary
       ),
       title: offer.title
