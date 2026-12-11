@@ -1,0 +1,124 @@
+# Intelligence Layer — progress
+
+Updated: 2026-12-12 (session 1)
+
+## Current state
+
+| Phase | Task | State |
+| --- | --- | --- |
+| 0 | 0.1 Bring `AGENTS.md` and design notes to Home / Library / Ask AI | Verified (inspection) |
+| 0 | 0.2 One folder-removal rule for meeting, document and source | Verified (host check) |
+| 0 | 0.3 Auto-filing identity, duplicates and identifier changes | Verified (host check); real calendar Not Verified |
+| 0 | 0.4 Home history page and cached order | Verified (host check); timing Not Measured |
+| 0 | 0.5 Knowledge invalidation on revision change | Verified (host check); Ask AI gate Not Wired |
+| 0 | 0.6 E2E navigation helpers already target Home / Library | Verified (inspection); suites Not Run |
+| 1 | Knowledge models, evidence, events, relationships, jobs | Implemented |
+| 1 | Row-per-record SQLite store and batch commit | Implemented |
+| 1 | Evidence validation against originals and revisions | Implemented / Verified |
+| 1 | Permission composition | Implemented / Verified |
+| 1 | Idempotent extraction jobs and retry limits | Implemented / Verified |
+| 1 | Backup/restore of knowledge (no jobs, no auto-resume) | Verified (host package round trip) |
+| 1 | Folder knowledge overview UI | Implemented / build verified; visual review pending |
+| 2 | Local extraction from summary, decisions, questions, points | Implemented / Verified |
+| 2 | Reconcile, propose, resolve, reopen, confirm, reject, correct | Implemented / Verified |
+| 2 | Model (Level 2) extraction with strict schema | Not Started |
+| 2 | Conflict review UI | Not Started |
+| 3 | Meeting Brief | Already existed before this work |
+| 3 | Brief from knowledge, comparison, follow-up, Moment, audio citation | Not Started |
+| 4 | Decision Ledger, Open Questions page, Person context, Timeline | Not Started |
+| 4 | Living Document, Onboarding Brief | Not Started |
+| 5 | Folder Agent, Weekly Intelligence, Proactive Recall, Research Watch | Not Started |
+| 6 | Live Context, connections, semantic search, filing, templates, inbox, pack, freshness | Not Started |
+| 7 | Integration E2E, AI evaluation, performance, accessibility sweep | Not Started |
+
+## Changed files (this session)
+
+Phase 0:
+
+- `AGENTS.md`
+- `App/FolderReferences.swift` (new), `App/MemoraModel+Folders.swift`,
+  `App/MemoraModel+FolderMembership.swift`, `App/MemoraModel+ProjectSourceMutations.swift`,
+  `App/ProjectSource.swift`
+- `App/MeetingSeriesIdentity.swift` (new), `App/MeetingAutoFilingRule.swift`,
+  `App/MemoraModel+AutoFiling.swift`, `App/MemoraModel+Brief.swift`,
+  `App/CalendarEventSeries.swift` (new), `App/CalendarService.swift`,
+  `App/Meeting.swift`, `App/MemoraModel+Capture.swift`,
+  `App/MemoraModel+RecordingFinalization.swift`, `App/RecordingMethodSheet.swift`
+- `App/HomeMinutes.swift` (new), `App/HomeView.swift`, `App/MemoraModel.swift`,
+  `App/MemoraModel+Meetings.swift`
+
+Intelligence Layer:
+
+- `App/KnowledgeKind.swift`, `KnowledgeStatus.swift`, `KnowledgeOrigin.swift`,
+  `KnowledgeReviewState.swift`, `KnowledgeSourceType.swift`, `KnowledgeLayer.swift`,
+  `KnowledgeHash.swift`, `KnowledgeEvidence.swift`, `KnowledgeItem.swift`,
+  `KnowledgeEvent.swift`, `KnowledgeRelationship.swift`, `KnowledgeCandidate.swift`,
+  `KnowledgeSnapshot.swift`, `KnowledgeExtractionJob.swift`, `KnowledgeProjection.swift`,
+  `KnowledgeStore.swift`, `KnowledgeAccessPolicy.swift`, `KnowledgeEvidenceValidator.swift`,
+  `KnowledgeSourceRevision.swift`, `KnowledgeReconciler.swift`,
+  `KnowledgeInvalidation.swift`, `MeetingKnowledgeExtractor.swift`
+- `App/MemoraModel+Knowledge.swift`
+- `App/KnowledgeOverviewRow.swift`, `KnowledgeOverviewView.swift`,
+  `KnowledgeItemDetailView.swift`, `KnowledgeEvidenceRow.swift`,
+  `KnowledgeCorrectionSheet.swift`, `SpaceDetailView.swift`
+- `App/MemoraModel+SummaryGeneration.swift`, `MemoraModel+SummaryHistory.swift`,
+  `MemoraModel+SummaryKnowledge.swift`, `MemoraModel+Trash.swift`
+- `App/BackupPackage.swift`, `App/BackupRestoreTransaction.swift`,
+  `App/MemoraModel+Backup.swift`
+
+Checks:
+
+- `tools/checks/FolderReferenceChecks.swift`, `FolderModelStubs.swift`
+- `tools/checks/MeetingSeriesIdentityChecks.swift`
+- `tools/checks/HomeMinutesChecks.swift`
+- `tools/checks/KnowledgeCoreChecks.swift`, `run-knowledge-core-checks.sh`
+- `tools/checks/MeetingKnowledgeExtractorChecks.swift`, `MeetingKnowledgeStubs.swift`
+- `tools/checks/BackupRestoreChecks.swift` (knowledge round trip)
+- `tools/checks/run-next-generation-checks.sh`
+
+## Tests
+
+See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
+
+- Host: folder references, series identity, Home grouping, knowledge core,
+  extractor, backup knowledge round trip: **passed**.
+- iOS Simulator Debug build: **passed** with the knowledge UI; a final build
+  after the last behaviour fixes is recorded in validation.
+- Release build, full quality suite, E2E, real LLM, real calendar, device:
+  **not run**.
+
+## Known issues / limitations
+
+- Local extraction cannot identify a plain decision's subject, so a changed
+  sentence without summary topics becomes a new item, not a change proposal.
+- Level 2 extraction is absent; `KnowledgeEvidenceValidator` and job plumbing
+  are ready for it.
+- The knowledge overview and item detail are new and not yet UI-verified.
+- Knowledge is not yet read by Ask AI, Meeting Brief, Person context or agents.
+- Team workspace extraction is refused by design.
+- A backup restores knowledge, but a package without `knowledge.json` has none;
+  re-extraction is not scheduled automatically after restore.
+
+## Next work (in order)
+
+1. Run the knowledge backup/restore host check and the next-generation suite;
+   fix anything it finds.
+2. Build Debug and Release for iOS Simulator; capture screenshots of the folder
+   overview, item detail and correction sheet in light/dark at large text.
+3. Wire `KnowledgeProjection` into the Meeting Brief (same series) without an
+   LLM call, and add the audio citation row using the stored evidence time.
+4. Add the strict Level 2 extraction contract and a mock-LLM test; keep it off
+   until its precision is measured.
+5. Build the Decision Ledger and Open Questions views on the existing item,
+   event and relationship data.
+6. Only then start Folder Agent on top of `ResidentAgent`.
+
+## Resume
+
+- Branch: `feat/intelligence-layer`
+- Backup tag: `backup/pre-intelligence-layer`
+- Baseline commit: `cf65070b`
+- Run `bash tools/checks/run-knowledge-core-checks.sh` first; it compiles the
+  layer without the app.
+- `bash tools/checks/run-next-generation-checks.sh` includes the new checks.
+- Build with `bitrig build -destination generic/platform=iOS\ Simulator`.

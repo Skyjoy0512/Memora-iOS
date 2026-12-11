@@ -1,0 +1,189 @@
+# Intelligence Layer — validation
+
+Environment for every result below unless stated otherwise:
+
+- macOS 27.2 (26B123), Xcode with the iOS 27.2 SDK
+- Project deployment target iOS 26.0, iPhone app
+- Host checks: `swiftc` command-line binaries on this Mac
+- iOS builds: `bitrig build`, no real device attached
+- Date: 2026-12-12
+
+A build or a host check proves only what it names. Nothing here is a claim
+about a real calendar, a real model, a real recording session or a device.
+
+## Baseline (before changes)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Debug build | `bitrig build -destination generic/platform=iOS\ Simulator` | **succeeded** at `cf65070b` |
+| Full quality suite | not run in this session | Not Run |
+| UI E2E | not run in this session | Not Run |
+
+## Phase 0
+
+### Folder removal
+
+```sh
+swiftc App/FolderReferences.swift App/LibraryMembership.swift \
+  tools/checks/FolderModelStubs.swift tools/checks/FolderReferenceChecks.swift \
+  -o /tmp/folder-references && /tmp/folder-references
+```
+
+**Passed.** Covers parent fallback, promotion of another reference, no
+duplicate reference, unfiled only when nothing remains, the project-only
+visibility rule, and the same rule for meetings, documents and sources.
+
+### Calendar series identity
+
+```sh
+swiftc App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift \
+  App/MeetingSeriesIdentity.swift tools/checks/MeetingSeriesIdentityChecks.swift \
+  -o /tmp/meeting-series && /tmp/meeting-series
+```
+
+**Passed.** Covers exact series, a rule from another calendar, duplicate rules
+in different folders (ambiguous), identifier change as a candidate, recurrence
+change as a different series, one-off events without a fingerprint, title-key
+normalisation, legacy decoding.
+
+**Not verified:** real EventKit identifiers, a calendar re-sync, or two live
+calendars with the same meeting title. These need a device and a real account.
+
+### Home history page
+
+```sh
+swiftc App/HomeMinutes.swift tools/checks/HomeMinutesChecks.swift \
+  -o /tmp/home-minutes && /tmp/home-minutes
+```
+
+**Passed.** Recent first, bounded past page, “more” signal, full scan when
+searching, empty input, weekly boundary.
+
+**Not measured:** render or scroll timing with 100 / 1,000 / 10,000 records.
+
+## Intelligence Layer
+
+### Core rules
+
+```sh
+bash tools/checks/run-knowledge-core-checks.sh
+```
+
+**Passed.** Covers:
+
+- quote containment and whitespace handling; short quotes refused;
+  paraphrase refused;
+- time range inside a recording and a segment; page bounds; malformed evidence;
+- an extracted item without evidence refused; a person's own note allowed;
+  length and duplicate-id bounds;
+- snapshot repair: missing evidence marks `disputed`, unsupported events and
+  orphan relationships dropped, duplicate jobs resolved to the newest;
+- first extraction creates an active item and an `established` event;
+- a repeated value is `reaffirmed` without a new item;
+- a changed value becomes a `proposed` item with `supersedes`/`contradicts`
+  while the old item stays active;
+- confirming the proposal supersedes the old item;
+- rejecting a candidate remembers the rejection and does not re-offer it
+  unchanged; a different value is still allowed;
+- a person's correction is protected from a later automatic rewrite;
+- a literal restatement resolves an open question; the same question reopens it;
+  an unrelated decision does not;
+- projection counts a shared item once, excludes rejected/historical items,
+  and counts only recent events;
+- a changed revision marks dependent items `disputed`; a deletion removes only
+  single-source items and keeps remaining evidence;
+- permission composition denies a mixed-privacy item for cloud purposes,
+  denies missing privacy, allows on-device reading, and refuses a rejected item;
+- job keys are stable, a running job recovers after its lease, a succeeded job
+  never runs again, and failures stop at the retry limit.
+
+### Local extraction
+
+```sh
+bash tools/checks/run-knowledge-core-checks.sh   # also compiles the extractor check
+```
+
+**Passed.** Covers decisions, open questions and key points from a record;
+summary facts bound to their real segment with audio start/end; topic-based
+subject keys; a quote that is not in the source refused; an action not turned
+into knowledge (tasks remain the task list); an empty record producing nothing;
+duplicate lines producing one candidate; a summary sentence used as evidence
+only when it is in the record.
+
+### Backup round trip
+
+```sh
+bash tools/checks/run-backup-restore-checks.sh
+```
+
+**Passed.** The check writes a package with one confirmed knowledge item and
+its evidence, reads it back with `BackupPackage.readKnowledge`, and asserts the
+confirmed review state survives. The same run verifies the existing record,
+media, legacy and rollback paths.
+
+**Not covered by this check:** the model-level restore of a real app container,
+and a backup made before this branch (no `knowledge.json`). A restore that
+includes knowledge was not exercised in the simulator.
+
+### Next-generation suite
+
+```sh
+bash tools/checks/run-next-generation-checks.sh
+```
+
+**Not Run in this session.** It includes the folder, series, Home and knowledge
+checks plus the existing domain suites. The runner refuses to start a suite if
+the source tree changes while it prepares, so run it from a clean tree.
+
+## iOS builds
+
+| Configuration | Result |
+| --- | --- |
+| Debug, iOS Simulator | **Passed** with the knowledge UI (`08:29:55` log). A later build after the final model/backup edits is recorded below once it completes. |
+| Release, iOS Simulator | Not Run |
+| Device | Not Run |
+
+## UI
+
+Not Run. The folder knowledge row, overview sheet, item detail, evidence row
+and correction sheet are new. They have not been captured in light/dark, at
+large Dynamic Type, with VoiceOver, Reduce Motion, Reduce Transparency, or on a
+narrow screen. Do not record them as visually verified.
+
+Planned captures:
+
+1. Folder with at least one decision and one review candidate.
+2. Knowledge overview, light and dark.
+3. Item detail with a transcript evidence row showing a real time.
+4. Correction sheet with the keyboard open.
+5. Overview at accessibility text size.
+6. VoiceOver reading order of the entry row and an evidence row.
+
+## AI quality
+
+Not Run. There is no model extraction path in this branch, so there is no
+extraction precision/recall measurement to report. The local extractor is
+deterministic and is covered above. Do not describe its fixtures as an LLM
+evaluation.
+
+## Performance
+
+Not Measured. No Instruments trace, no 100/1,000/10,000 record dataset, no
+SQLite size, no memory peak. The only performance work verified is logical:
+Home groups a bounded page, searching scans everything, and the record order is
+cached until the collection changes.
+
+## Security and privacy
+
+Host checks cover composition rules and the refusal of unsupported evidence.
+Not verified end to end: an actual cloud request, a mid-extraction privacy
+change, a workspace switch during extraction, or a restore with a revoked
+permission. The extraction path is on-device and makes no network call.
+
+## Real device items still open
+
+- EventKit series identity across a re-sync and two calendars.
+- Recording, transcription and summary timing with extraction queued.
+- Long recording and battery with the knowledge load and one extraction.
+- Backup/restore of a real container, then a relaunch.
+- VoiceOver and Japanese IME in the new knowledge screens.
