@@ -213,6 +213,36 @@ extension MemoraModel {
 
   // MARK: - Reading and review
 
+  /// Builds knowledge for records that predate the layer. This is an explicit
+  /// action, never a launch-time sweep: only the folder the person asked for is
+  /// read, on this device, one record at a time.
+  @discardableResult
+  func buildKnowledge(forFolder folderID: UUID) -> Int {
+    guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil, !isRestoring else { return 0 }
+    let folderIDs = aiEvidenceFolderIDs(for: folderID)
+    var queued = 0
+    for record in meetings where record.status == .ready
+      && record.folderIDs.contains(where: folderIDs.contains)
+      && !record.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      let revision = KnowledgeSourceRevision.meeting(record)
+      if knowledgeJobs.contains(where: {
+        $0.sourceID == record.id && $0.sourceRevision == revision && $0.state == .succeeded
+      }) { continue }
+      scheduleKnowledgeExtraction(meetingID: record.id)
+      queued += 1
+    }
+    return queued
+  }
+
+  /// Whether the folder has any record old enough to extract from.
+  func canBuildKnowledge(forFolder folderID: UUID) -> Bool {
+    let folderIDs = aiEvidenceFolderIDs(for: folderID)
+    return meetings.contains { record in
+      record.status == .ready && record.folderIDs.contains(where: folderIDs.contains)
+        && !record.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+  }
+
   func knowledgeItems(inFolderIDs folderIDs: Set<UUID>) -> [KnowledgeItem] {
     let sourceIDs = Set(meetings.filter { !Set($0.folderIDs).isDisjoint(with: folderIDs) }.map(\.id))
     guard !sourceIDs.isEmpty else { return [] }

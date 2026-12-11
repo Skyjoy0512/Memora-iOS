@@ -8,6 +8,7 @@ struct KnowledgeOverviewView: View {
   @Environment(\.dismiss) private var dismiss
   var folderID: UUID
   @State private var selectedItem: KnowledgeItem?
+  @State private var buildRequested = false
 
   var body: some View {
     let items = model.knowledgeItems(inFolderIDs: model.aiEvidenceFolderIDs(for: folderID))
@@ -20,10 +21,22 @@ struct KnowledgeOverviewView: View {
     NavigationStack {
       List {
         if items.isEmpty {
+          let canBuild = model.canBuildKnowledge(forFolder: folderID)
           MemoraEmptyState(
             icon: .brain,
             title: "まだ知識はありません",
-            message: "会議を録音して要約ができると、決定事項や未解決事項がここにまとまります。"
+            message: buildRequested
+              ? "記録から知識を作成しています。完了するとここに表示されます。"
+              : "会議を録音して要約ができると、決定事項や未解決事項がここにまとまります。",
+            actionTitle: canBuild && !buildRequested ? "このフォルダの記録から作成" : nil,
+            actionIcon: .sparkles,
+            action: canBuild && !buildRequested ? {
+              let count = model.buildKnowledge(forFolder: folderID)
+              if count > 0 {
+                buildRequested = true
+                InteractionFeedback.shared.send(.success)
+              }
+            } : nil
           )
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)

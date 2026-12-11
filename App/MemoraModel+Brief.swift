@@ -42,12 +42,22 @@ extension MemoraModel {
     let openTasks = tasks
       .filter { task in !task.isCompleted && task.meetingID.map(recordIDs.contains) == true }
       .prefix(8)
+    let sourceIDs = Set(records.map(\.id))
+    let current = knowledgeItems
+      .filter { item in item.isCurrent && !Set(item.sourceIDs).isDisjoint(with: sourceIDs) }
+      .sorted { $0.effectiveAt > $1.effectiveAt }
+    let currentDecisions = current.filter { $0.kind == .decision }.prefix(4).map(\.currentValue)
+    let currentOpenQuestions = current
+      .filter { $0.kind == .openQuestion && $0.status == .unresolved }
+      .prefix(5).map(\.currentValue)
     return MeetingBrief(
       lastMeeting: last,
       recordCount: records.count,
       openTasks: Array(openTasks),
       openQuestions: Array(last.openQuestions.prefix(5)),
-      decisions: Array(last.decisions.prefix(4))
+      decisions: Array(last.decisions.prefix(4)),
+      currentDecisions: Array(currentDecisions),
+      currentOpenQuestions: Array(currentOpenQuestions)
     )
   }
 

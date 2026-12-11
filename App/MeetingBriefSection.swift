@@ -72,6 +72,26 @@ struct MeetingBriefSection: View {
           }
         }
       }
+
+      // Knowledge adds the cross-meeting state, without repeating the last
+      // meeting's own lines.
+      let known = Set(brief.decisions + brief.openQuestions)
+      let decisions = brief.currentDecisions.filter { !known.contains($0) }
+      if !decisions.isEmpty {
+        group("いま有効な決定", count: decisions.count) {
+          ForEach(decisions.indices, id: \.self) { index in
+            bullet(decisions[index])
+          }
+        }
+      }
+      let questions = brief.currentOpenQuestions.filter { !known.contains($0) }
+      if !questions.isEmpty {
+        group("まだ開いていること", count: questions.count) {
+          ForEach(questions.indices, id: \.self) { index in
+            bullet(questions[index])
+          }
+        }
+      }
     }
   }
 

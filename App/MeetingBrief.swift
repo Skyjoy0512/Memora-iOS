@@ -13,8 +13,13 @@ struct MeetingBrief {
   var openQuestions: [String]
   /// What the last meeting decided.
   var decisions: [String]
+  /// Decisions the knowledge layer still holds as current for this series.
+  var currentDecisions: [String] = []
+  /// Questions the layer still holds as unresolved for this series.
+  var currentOpenQuestions: [String] = []
 
   var isEmpty: Bool {
     openTasks.isEmpty && openQuestions.isEmpty && decisions.isEmpty
+      && currentDecisions.isEmpty && currentOpenQuestions.isEmpty
   }
 }
