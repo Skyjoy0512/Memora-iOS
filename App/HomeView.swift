@@ -15,12 +15,16 @@ struct HomeView: View {
   @State private var shareTarget: Meeting?
   @State private var query = ""
   @State private var isSearching = false
+  /// How much of the older history Home shows before the person asks for more.
+  /// The whole archive stays one tap away under すべての議事録.
+  @State private var visiblePastCount = HomeMinutes.pageSize
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
   var body: some View {
     @Bindable var model = model
-    let groups = minuteGroups(for: filteredMeetings)
+    let groups = HomeMinutes.groups(filteredMeetings,
+                                    pastLimit: isSearching ? nil : visiblePastCount)
 
     return NavigationStack(path: $model.homePath) {
       List {
@@ -149,7 +153,7 @@ struct HomeView: View {
   }
 
   @ViewBuilder
-  private func minutesContent(_ groups: (recent: [MinuteGroup], past: [MinuteGroup])) -> some View {
+  private func minutesContent(_ groups: HomeMinutes.Groups) -> some View {
     if groups.recent.isEmpty && groups.past.isEmpty {
       homeEmptyState
         .listRowSeparator(.hidden)
@@ -164,6 +168,9 @@ struct HomeView: View {
       if !groups.past.isEmpty {
         heading("過去の議事録")
         minuteSections(groups.past)
+        if groups.hasMorePast, !isSearching {
+          pastHistoryLink
+        }
       }
       allMinutesLink
     }
@@ -211,7 +218,7 @@ struct HomeView: View {
       .listRowBackground(Color.clear)
   }
 
-  private func minuteSections(_ sections: [MinuteGroup]) -> some View {
+  private func minuteSections(_ sections: [HomeMinuteGroup]) -> some View {
     ForEach(sections) { section in
       Section {
         ForEach(section.meetings) { meeting in
@@ -260,6 +267,30 @@ struct HomeView: View {
     }
   }
 
+  /// The next page of older records. Home stays fast without hiding the
+  /// archive: this is bounded by the page size and すべての議事録 remains.
+  private var pastHistoryLink: some View {
+    Button {
+      visiblePastCount += HomeMinutes.pageSize
+    } label: {
+      HStack(spacing: MemoraSpacing.sm) {
+        Text("過去の議事録をさらに表示")
+          .font(MemoraTypography.secondary.weight(.medium))
+        Spacer(minLength: 0)
+        Image(icon: .chevronDown, size: 12)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
+                              bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
+  }
+
   private var allMinutesLink: some View {
     NavigationLink(value: LibraryRoute.allMeetings) {
       HStack(spacing: MemoraSpacing.sm) {
@@ -298,11 +329,11 @@ struct HomeView: View {
     return folder.name
   }
 
-  /// Recent means today and yesterday; everything older is past. The two lists
-  /// never repeat a meeting.
+  /// Every record newest first, filtered only while searching. The array is
+  /// cached until the collection changes, so Home does not sort on each render.
   private var filteredMeetings: [Meeting] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    let meetings = model.meetings.sorted { $0.createdAt > $1.createdAt }
+    let meetings = model.meetingsNewestFirst
     guard !trimmed.isEmpty else { return meetings }
     return meetings.filter { meeting in
       if model.searchText(for: meeting).localizedStandardContains(trimmed) { return true }
@@ -311,41 +342,4 @@ struct HomeView: View {
     }
   }
 
-  private func minuteGroups(for meetings: [Meeting]) -> (recent: [MinuteGroup], past: [MinuteGroup]) {
-    let calendar = Calendar.current
-    var recent: [MinuteGroup] = []
-    var past: [MinuteGroup] = []
-    for meeting in meetings {
-      let isRecent = calendar.isDateInToday(meeting.createdAt) || calendar.isDateInYesterday(meeting.createdAt)
-      let title = groupTitle(for: meeting.createdAt, calendar: calendar)
-      if isRecent {
-        append(meeting, to: &recent, title: title)
-      } else {
-        append(meeting, to: &past, title: title)
-      }
-    }
-    return (recent, past)
-  }
-
-  private func append(_ meeting: Meeting, to groups: inout [MinuteGroup], title: String) {
-    if let index = groups.firstIndex(where: { $0.title == title }) {
-      groups[index].meetings.append(meeting)
-    } else {
-      groups.append(MinuteGroup(title: title, meetings: [meeting]))
-    }
-  }
-
-  private func groupTitle(for date: Date, calendar: Calendar) -> String {
-    if calendar.isDateInToday(date) { return "今日" }
-    if calendar.isDateInYesterday(date) { return "昨日" }
-    if calendar.isDate(date, equalTo: .now, toGranularity: .weekOfYear) { return "今週" }
-    return "それ以前"
-  }
-}
-
-/// One date heading on Home.
-private struct MinuteGroup: Identifiable {
-  var id: String { title }
-  var title: String
-  var meetings: [Meeting]
 }
