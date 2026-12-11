@@ -52,6 +52,12 @@ struct HomeView: View {
             .listRowBackground(Color.clear)
         }
 
+        HomeDeviceRow()
+          .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
+                                    bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+
         // No placeholder card is left behind when no meeting is coming up.
         if !upcoming.meetings.isEmpty {
           upcomingRow

@@ -58,6 +58,15 @@ struct OmiPairingView: View {
     switch manager.state {
     case .idle, .remembered:
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+        // The pendant identifies what is being paired before the first scan.
+        // Its chain fades into the sheet, so the image needs no card around it.
+        Image("omi-pendant")
+          .resizable()
+          .scaledToFit()
+          .frame(maxWidth: 210)
+          .frame(maxWidth: .infinity)
+          .padding(.top, -MemoraSpacing.lg)
+          .accessibilityHidden(true)
         Text("Omiの電源を入れて、iPhoneの近くに置きます。")
           .font(.headline)
         Button {
