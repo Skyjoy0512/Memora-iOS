@@ -43,15 +43,16 @@ extension MemoraModel {
     return storeProjectSource(source)
   }
 
-  /// Removes one project reference. Removing the canonical owner leaves the
-  /// source unfiled for that project rather than promoting a linked project.
+  /// Removes one project reference. Removing the canonical owner promotes a
+  /// linked folder, so the source never looks unfiled while it still belongs
+  /// somewhere.
   @discardableResult
   func unlinkProjectSource(_ id: UUID, from projectID: UUID) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           space(id: projectID) != nil, var source = source(id: id) else { return false }
     // Repeating an unlink is a success without another write.
     guard source.referencesProject(projectID) else { return true }
-    source.removeProjectReference(projectID)
+    source.removeFolderReference(projectID)
     // A project-only source let go by its last project returns to the Library
     // instead of becoming an unreachable record.
     if !source.referencesAnyProject, source.isProjectOnlyInLibrary {

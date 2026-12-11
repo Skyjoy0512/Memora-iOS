@@ -88,15 +88,6 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
     projectID != nil || additionalProjectIDs?.isEmpty == false
   }
 
-  /// Removes only this project's reference. Clearing the canonical owner never
-  /// promotes a linked project, and no file or record is deleted.
-  mutating func removeProjectReference(_ id: UUID) {
-    if projectID == id { projectID = nil }
-    guard var ids = additionalProjectIDs else { return }
-    ids.removeAll { $0 == id }
-    additionalProjectIDs = ids.isEmpty ? nil : ids
-  }
-
   // A summary finishing does not change the original passages sent to Ask AI.
   // Moves, privacy edits and replacement originals must still revoke the read.
   func hasSameReadableEvidence(as other: Self) -> Bool {

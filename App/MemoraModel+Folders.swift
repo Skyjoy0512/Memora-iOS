@@ -252,13 +252,11 @@ extension MemoraModel {
     for index in candidateDocuments.indices {
       candidateDocuments[index].removeFolderReference(id, fallback: parentID)
     }
-    let candidateSources = projectSources.map { source in
+    let candidateSources = projectSources.map { source -> ProjectSource in
       guard source.referencesProject(id) else { return source }
       var value = source
-      value.removeProjectReference(id)
-      if !value.referencesAnyProject, value.isProjectOnlyInLibrary {
-        value.libraryVisibility = .visible
-      }
+      value.removeFolderReference(id, fallback: parentID)
+      value.updatedAt = .now
       return value
     }
     let candidateChats = projectChats.map { thread in
@@ -321,49 +319,5 @@ extension MemoraModel {
   /// How tall the deepest branch under a folder is, counting the folder.
   func folderSubtreeHeight(_ id: UUID) -> Int {
     FolderHierarchy.subtreeHeight(of: id, in: spaces)
-  }
-}
-
-private extension Meeting {
-  mutating func removeFolderReference(_ id: UUID, fallback: UUID?) {
-    var references = additionalSpaceIDs ?? []
-    references.removeAll { $0 == id }
-    if spaceID == id {
-      if let fallback, fallback != id {
-        spaceID = fallback
-        references.removeAll { $0 == fallback }
-      } else if let promoted = references.first {
-        spaceID = promoted
-        references.removeAll { $0 == promoted }
-      } else {
-        spaceID = nil
-      }
-    }
-    additionalSpaceIDs = references.isEmpty ? nil : references
-    if !isFiledInAnyFolder, isProjectOnlyInLibrary {
-      libraryVisibility = .visible
-    }
-  }
-}
-
-private extension MemoraDocument {
-  mutating func removeFolderReference(_ id: UUID, fallback: UUID?) {
-    var references = additionalSpaceIDs ?? []
-    references.removeAll { $0 == id }
-    if spaceID == id {
-      if let fallback, fallback != id {
-        spaceID = fallback
-        references.removeAll { $0 == fallback }
-      } else if let promoted = references.first {
-        spaceID = promoted
-        references.removeAll { $0 == promoted }
-      } else {
-        spaceID = nil
-      }
-    }
-    additionalSpaceIDs = references.isEmpty ? nil : references
-    if !isFiledInAnyFolder, isProjectOnlyInLibrary {
-      libraryVisibility = .visible
-    }
   }
 }

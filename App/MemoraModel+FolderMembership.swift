@@ -105,38 +105,12 @@ extension Meeting {
   /// Removes exactly one folder reference. Unlike deleting a folder, this keeps
   /// the other references and never touches the file.
   mutating func removeFolderMembership(_ id: UUID) {
-    var references = additionalSpaceIDs ?? []
-    references.removeAll { $0 == id }
-    if spaceID == id {
-      if let promoted = references.first {
-        spaceID = promoted
-        references.removeAll { $0 == promoted }
-      } else {
-        spaceID = nil
-      }
-    }
-    additionalSpaceIDs = references.isEmpty ? nil : references
-    if !isFiledInAnyFolder, isProjectOnlyInLibrary {
-      libraryVisibility = .visible
-    }
+    removeFolderReference(id)
   }
 }
 
 extension MemoraDocument {
   mutating func removeFolderMembership(_ id: UUID) {
-    var references = additionalSpaceIDs ?? []
-    references.removeAll { $0 == id }
-    if spaceID == id {
-      if let promoted = references.first {
-        spaceID = promoted
-        references.removeAll { $0 == promoted }
-      } else {
-        spaceID = nil
-      }
-    }
-    additionalSpaceIDs = references.isEmpty ? nil : references
-    if !isFiledInAnyFolder, isProjectOnlyInLibrary {
-      libraryVisibility = .visible
-    }
+    removeFolderReference(id)
   }
 }
