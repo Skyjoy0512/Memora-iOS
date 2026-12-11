@@ -13,6 +13,15 @@ swiftc App/JournalInsertionTime.swift tools/checks/JournalInsertionTimeChecks.sw
 "$check_dir/journal-insertion"
 swiftc App/CalendarEventEditPolicy.swift tools/checks/CalendarEventEditPolicyChecks.swift -o "$check_dir/calendar-edit-policy"
 "$check_dir/calendar-edit-policy"
+swiftc App/FolderReferences.swift App/LibraryMembership.swift tools/checks/FolderModelStubs.swift \
+  tools/checks/FolderReferenceChecks.swift -o "$check_dir/folder-references"
+"$check_dir/folder-references"
+swiftc App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift \
+  tools/checks/MeetingSeriesIdentityChecks.swift -o "$check_dir/meeting-series"
+"$check_dir/meeting-series"
+bash tools/checks/run-knowledge-core-checks.sh
+swiftc App/HomeMinutes.swift tools/checks/HomeMinutesChecks.swift -o "$check_dir/home-minutes"
+"$check_dir/home-minutes"
 swiftc App/PersistenceFailurePresentation.swift tools/checks/PersistenceFailurePresentationChecks.swift -o "$check_dir/persistence-presentation"
 "$check_dir/persistence-presentation"
 swiftc -D MEMORA_HOST_CHECKS App/AIMemory.swift App/AIMemory+Editing.swift App/MemoryRetrievalItem.swift App/MemoryRetrievalOrchestrator.swift tools/checks/MemoryRetrievalChecks.swift -lsqlite3 -o "$check_dir/memory"
