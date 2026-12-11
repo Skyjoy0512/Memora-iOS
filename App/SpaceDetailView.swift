@@ -22,6 +22,7 @@ struct SpaceDetailView: View {
   @State private var isAddFromLibraryPresented = false
   @State private var isSourceIntakePresented = false
   @State private var moveEntryTarget: FolderTarget?
+  @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
   @State private var isSelectionMode = false
   @State private var selectedTargets: Set<FolderTarget> = []
@@ -112,6 +113,9 @@ struct SpaceDetailView: View {
       }
       .sheet(item: $moveEntryTarget) { target in
         FolderPickerSheet(target: target, initialMode: .add)
+      }
+      .sheet(item: $relocateEntryTarget) { target in
+        FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
@@ -501,6 +505,7 @@ struct SpaceDetailView: View {
         Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
         if let target {
           Button("フォルダに追加", icon: .folder) { moveEntryTarget = target }
+          Button("フォルダへ移動", icon: .arrowUpRightSquare) { relocateEntryTarget = target }
           Button("フォルダから外す", icon: .tray) {
             if target.remove(from: space.id, in: model) { }
           }

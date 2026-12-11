@@ -23,7 +23,7 @@ async function openFolderMenu(screen: any, name: string) {
 
 async function openFolder(screen: any, name: string) {
   await tapControl(screen.getByRole('button', { name: new RegExp(`^${name}、`) }).first());
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true }).first()).toBeVisible();
 }
 
 function spacesIn(database: string): any[] {
@@ -117,4 +117,55 @@ test('one meeting can appear in two folders, and removing one link keeps the oth
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await tapControl(screen.getByRole('button', { name: /^未分類、/ }).first());
   await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
+});
+
+test('folder search includes descendant folders and stays inside the folder it was opened in', { timeout: 180_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const rootName = 'E2E-Search-' + randomUUID().slice(0, 8);
+  await createFolder(screen, rootName);
+
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill('定例会');
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(rootName, identity.bundleId, 'memoraSpaces');
+  const spaces = spacesIn(database);
+  const root = spaces.find((space: any) => space.name === rootName);
+  if (!root) throw new Error('The search folder was not saved');
+  const child = spaces.find((space: any) =>
+    space.parentFolderID && String(space.parentFolderID).toLowerCase() === String(root.id).toLowerCase());
+  if (!child) throw new Error('The subfolder was not saved');
+
+  const marker = '階層検索-' + randomUUID().slice(0, 8);
+  const title = '親からも子からも見つかる議事録 ' + marker;
+  seedMeeting(database, title, child.id);
+  await app.restart();
+
+  await tapTab(screen, 'ライブラリ');
+  const result = () => screen.getByRole('button', { name: new RegExp(`^${title}`) });
+
+  // Library-wide search finds it.
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
+  await screen.getByTestId('collection.search.input').fill(marker);
+  await expect(result()).toBeVisible();
+  await tapControl(screen.getByTestId('collection.search.cancel'));
+
+  // The parent folder includes its subfolder in search.
+  await openFolder(screen, rootName);
+  await tapControl(screen.getByRole('button', { name: '検索', exact: true }).first());
+  await screen.getByTestId('collection.search.input').fill(marker);
+  await expect(result()).toBeVisible();
+  await tapControl(screen.getByTestId('collection.search.cancel'));
+
+  // The subfolder finds its own file.
+  await openFolder(screen, '定例会');
+  await tapControl(screen.getByRole('button', { name: '検索', exact: true }).first());
+  await screen.getByTestId('collection.search.input').fill(marker);
+  await expect(result()).toBeVisible();
+  await app.screenshot('folder-search-descendants');
 });

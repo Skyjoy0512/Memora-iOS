@@ -25,6 +25,24 @@ extension MemoraModel {
     return storeProjectSource(source)
   }
 
+  /// Moves a source so its canonical owner is the chosen folder. A move is a
+  /// placement change, not an extra reference: other folder links are dropped,
+  /// while the source and its files stay where they are.
+  @discardableResult
+  func moveProjectSource(_ id: UUID, to projectID: UUID?) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          projectID.map({ space(id: $0) != nil }) ?? true,
+          var source = source(id: id) else { return false }
+    guard source.projectID != projectID || source.additionalProjectIDs?.isEmpty == false else { return true }
+    source.projectID = projectID
+    source.additionalProjectIDs = nil
+    if projectID == nil, source.isProjectOnlyInLibrary {
+      source.libraryVisibility = .visible
+    }
+    source.updatedAt = .now
+    return storeProjectSource(source)
+  }
+
   /// Removes one project reference. Removing the canonical owner leaves the
   /// source unfiled for that project rather than promoting a linked project.
   @discardableResult

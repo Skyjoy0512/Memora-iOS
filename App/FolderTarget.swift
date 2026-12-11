@@ -75,9 +75,7 @@ extension FolderTarget {
     switch self {
     case .meeting(let id): return model.moveMeetings([id], to: folderID)
     case .document(let id): return model.moveDocument(id, to: folderID)
-    case .source(let id):
-      guard let folderID else { return false }
-      return model.linkProjectSource(id, to: folderID)
+    case .source(let id): return model.moveProjectSource(id, to: folderID)
     }
   }
 }

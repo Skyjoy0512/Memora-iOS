@@ -86,7 +86,12 @@ Settings › 診断とプレビュー › 計測と自己チェック で実行�
     角丸と影が付きながらサイドバーが現れる元の動きを確認。`compositingGroup`、
     フレームごとの影の不透明度、閉じるオーバーレイの幅計算を削って軽量化した。
     サイドバーの「タスク」から閉じた後にタスク画面へ遷移できることも確認。
-19. **Hero遷移（フラット行）**: フラット行から議事録詳細を開く様子を再録画し、
+19. **ソースの移動**: 「KWPreview1205」のWeb資料を「画面確認（サンプル）」へ
+    「フォルダへ移動」で移動。件数が 4→3 / 10→11 に変わり、元のフォルダから
+    消えて移動先に現れることを確認。
+20. **検索の期間フィルター**: 「Example」で2件表示後、期間を「今日」にすると
+    0件（12/5の資料は今日ではない）、「すべて」に戻すと再表示されることを確認。
+21. **Hero遷移（フラット行）**: フラット行から議事録詳細を開く様子を再録画し、
     0.80〜1.10秒で白い面が行から拡大して詳細が現れることを確認。
     証跡: `docs/ia-redesign/hero-transition.png`。
 
@@ -157,8 +162,15 @@ Tests  1 passed (1)
 Tests  1 passed (1)
 ```
 
-合計: 17 件成功（root-tab 10、ia-folders 2、design-accessibility 3、
-project-chat-citation 1、project-move-persistence 1）。
+階層検索（新規）:
+
+```
+✓ |ios| test: folder search includes descendant folders and stays inside the folder it was opened in
+```
+
+合計: 18 件成功（root-tab 10、ia-folders 3、design-accessibility 3、
+project-chat-citation 1、project-move-persistence 1）。最新ビルドでは
+root-tab 10 と ia-folders 3 を再実行して成功。
 
 ### 新 IA と前提が合わず未移行の既存テスト
 

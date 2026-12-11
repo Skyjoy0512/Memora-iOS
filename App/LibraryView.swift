@@ -12,12 +12,14 @@ struct LibraryView: View {
   @State private var query = ""
   @State private var isSearching = false
   @State private var kindFilter = LibraryKindFilter.all
+  @State private var dateFilter = LibraryDateFilter.all
   @State private var isFolderCreationPresented = false
   @State private var folderCreationParentID: UUID?
   @State private var renameTarget: MemoraSpace?
   @State private var moveTarget: MemoraSpace?
   @State private var deleteTarget: MemoraSpace?
   @State private var moveEntryTarget: FolderTarget?
+  @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
   @State private var matchingSourceIDs: Set<UUID> = []
   @State private var completedSourceRequest: SourceSearchRequest?
@@ -83,6 +85,9 @@ struct LibraryView: View {
             Picker("種類", selection: $kindFilter) {
               ForEach(LibraryKindFilter.allCases) { Text($0.title).tag($0) }
             }
+            Picker("期間", selection: $dateFilter) {
+              ForEach(LibraryDateFilter.allCases) { Text($0.title).tag($0) }
+            }
           } label: {
             Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
               .foregroundStyle(MemoraPalette.textPrimary)
@@ -142,6 +147,9 @@ struct LibraryView: View {
         Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
       .sheet(item: $moveEntryTarget) { target in
+        FolderPickerSheet(target: target, initialMode: .add)
+      }
+      .sheet(item: $relocateEntryTarget) { target in
         FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
@@ -438,6 +446,31 @@ struct LibraryView: View {
     let isSearchingSourceText = CollectionSearch.hasQuery(query)
       && completedSourceRequest != sourceSearchRequest && !model.projectSources.isEmpty
 
+    HStack(spacing: MemoraSpacing.lg) {
+      Menu {
+        Picker("種類", selection: $kindFilter) {
+          ForEach(LibraryKindFilter.allCases) { Text($0.title).tag($0) }
+        }
+      } label: {
+        Label(kindFilter == .all ? "種類" : kindFilter.title, icon: .docOnDoc)
+      }
+      .accessibilityLabel("検索の種類")
+
+      Menu {
+        Picker("期間", selection: $dateFilter) {
+          ForEach(LibraryDateFilter.allCases) { Text($0.title).tag($0) }
+        }
+      } label: {
+        Label(dateFilter == .all ? "期間" : dateFilter.title, icon: .calendar)
+      }
+      .accessibilityLabel("検索の期間")
+
+      Spacer(minLength: 0)
+    }
+    .font(MemoraTypography.secondary)
+    .foregroundStyle(MemoraPalette.textPrimary)
+    .padding(.bottom, MemoraSpacing.xs)
+
     if !folders.isEmpty {
       sectionHeading("フォルダ", detail: "\(folders.count)件")
       LazyVStack(spacing: 0) {
@@ -571,7 +604,9 @@ struct LibraryView: View {
       }
     }
 
-    return LibraryEntry.ordered(entries.filter { kindFilter.includes($0) })
+    return LibraryEntry.ordered(entries.filter {
+      kindFilter.includes($0) && dateFilter.includes($0.date)
+    })
   }
 
   private func searchEntryRow(_ entry: LibraryEntry) -> some View {
@@ -587,6 +622,7 @@ struct LibraryView: View {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(for: entry) {
         Button("フォルダに追加", icon: .folder) { moveEntryTarget = target }
+        Button("フォルダへ移動", icon: .arrowUpRightSquare) { relocateEntryTarget = target }
       }
       if case .meeting(let meeting) = entry {
         Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }

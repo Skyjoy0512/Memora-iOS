@@ -36,6 +36,7 @@ struct LibraryCollectionView: View {
   var zoomNamespace: Namespace.ID? = nil
   @State private var kindFilter = LibraryKindFilter.all
   @State private var moveTarget: FolderTarget?
+  @State private var relocateTarget: FolderTarget?
   @State private var shareTarget: Meeting?
 
   var body: some View {
@@ -80,6 +81,9 @@ struct LibraryCollectionView: View {
     .sheet(item: $moveTarget) { target in
       FolderPickerSheet(target: target, initialMode: .add)
     }
+    .sheet(item: $relocateTarget) { target in
+      FolderPickerSheet(target: target, initialMode: .move)
+    }
     .sheet(item: $shareTarget) { meeting in
       ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
     }
@@ -107,6 +111,7 @@ struct LibraryCollectionView: View {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(entry) {
         Button("フォルダに追加", icon: .folder) { moveTarget = target }
+        Button("フォルダへ移動", icon: .arrowUpRightSquare) { relocateTarget = target }
       }
       if case .meeting(let meeting) = entry {
         Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
