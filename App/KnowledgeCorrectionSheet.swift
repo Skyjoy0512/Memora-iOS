@@ -1,0 +1,65 @@
+import SwiftUI
+
+/// Correcting a piece of knowledge keeps its evidence and its history; it marks
+/// the value as the person's own so a later pass only proposes a change.
+struct KnowledgeCorrectionSheet: View {
+  @Environment(MemoraModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  var item: KnowledgeItem
+  @State private var text: String
+  @State private var isSaving = false
+  @State private var failure: String?
+
+  init(item: KnowledgeItem) {
+    self.item = item
+    _text = State(initialValue: item.currentValue)
+  }
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        Section {
+          TextEditor(text: $text)
+            .font(MemoraTypography.body)
+            .frame(minHeight: 180)
+            .accessibilityLabel("知識の内容")
+        } footer: {
+          Text("記録そのものは変更しません。この知識の内容だけを直します。")
+            .font(MemoraTypography.metadata)
+        }
+      }
+      .navigationTitle("内容を修正")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("キャンセル") { dismiss() }
+            .disabled(isSaving)
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("保存") { save() }
+            .disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+      }
+      .alert("変更できませんでした", isPresented: Binding(
+        get: { failure != nil }, set: { if !$0 { failure = nil } }
+      )) {
+        Button("閉じる", role: .cancel) { failure = nil }
+      } message: {
+        Text(failure ?? "")
+      }
+      .interactiveDismissDisabled(isSaving)
+    }
+  }
+
+  private func save() {
+    guard !isSaving else { return }
+    let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !value.isEmpty else { return }
+    isSaving = true
+    Task {
+      let stored = await model.correctKnowledge(item.id, value: value)
+      isSaving = false
+      if stored { dismiss() } else { failure = "保存できませんでした。空き容量を確認してください。" }
+    }
+  }
+}

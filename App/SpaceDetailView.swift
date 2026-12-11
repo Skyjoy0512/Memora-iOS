@@ -37,6 +37,7 @@ struct SpaceDetailView: View {
   @State private var renamingChat: ProjectChatThread?
   @State private var chatPendingDeletion: ProjectChatThread?
   @State private var isChatDeletionPresented = false
+  @State private var isKnowledgeOverviewPresented = false
   @State private var createdPage: MemoraDocument?
   @State private var pageCreationFailed = false
 
@@ -52,6 +53,15 @@ struct SpaceDetailView: View {
             .padding(.horizontal, MemoraSpacing.screen)
             .padding(.top, MemoraSpacing.xs)
             .accessibilityLabel("保存場所 \(parentPath)")
+        }
+        if !isSearching, !isSelectionMode, model.isKnowledgeLoaded, !model.knowledgeItems.isEmpty {
+          let projection = model.knowledgeProjection(forFolder: spaceID)
+          if !projection.isEmpty {
+            KnowledgeOverviewRow(projection: projection) {
+              isKnowledgeOverviewPresented = true
+            }
+            .padding(.top, MemoraSpacing.xs)
+          }
         }
         MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
                             title: \.title, compact: true)
@@ -79,6 +89,9 @@ struct SpaceDetailView: View {
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if isSelectionMode { selectionBar }
+      }
+      .sheet(isPresented: $isKnowledgeOverviewPresented) {
+        KnowledgeOverviewView(folderID: spaceID)
       }
       .sheet(isPresented: $isFolderCreationPresented) {
         FolderCreationSheet(parentID: spaceID)
