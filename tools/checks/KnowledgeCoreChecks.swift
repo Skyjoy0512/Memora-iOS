@@ -1,0 +1,429 @@
+import Foundation
+
+/// The rules the Intelligence Layer must never bend: a claim needs a real
+/// source, an automatic pass never replaces a confirmed value, a changed
+/// original stops being current, and permissions are composed, not chosen.
+@main
+struct KnowledgeCoreChecks {
+  static func main() {
+    checkEvidenceRules()
+    checkItems()
+    checkSnapshot()
+    checkReconciliation()
+    checkResolution()
+    checkReview()
+    checkProjection()
+    checkInvalidation()
+    checkAccessPolicy()
+    checkJobs()
+    print("KnowledgeCoreChecks: passed (evidence, review/state separation, updates as proposals, resolve/reopen, rejection, projection, invalidation, composed permissions, idempotent jobs)")
+  }
+
+  // MARK: - Fixtures
+
+  static let sourceA = UUID()
+  static let sourceB = UUID()
+  static let segmentID = UUID()
+
+  static func evidence(source: UUID = sourceA, segment: UUID? = nil, excerpt: String = "予算は500万円で承認",
+                       revision: String = "r1") -> KnowledgeEvidence {
+    KnowledgeEvidence(
+      sourceType: .meeting, sourceID: source, transcriptSegmentID: segment,
+      audioStartTime: segment == nil ? nil : 10, audioEndTime: segment == nil ? nil : 20,
+      excerpt: excerpt, sourceFingerprint: revision, sourceRevision: revision,
+      recordedAt: Date(timeIntervalSince1970: 1_800_000_000),
+      extractionVersion: KnowledgeLayer.extractionVersion)
+  }
+
+  static func candidate(kind: KnowledgeKind, key: String, value: String,
+                        status: KnowledgeStatus = .active, evidence: [KnowledgeEvidence]? = nil,
+                        at: Date = Date(timeIntervalSince1970: 1_800_000_000)) -> KnowledgeCandidate {
+    KnowledgeCandidate(
+      kind: kind, subjectKey: key, subject: String(value.prefix(60)), value: value,
+      status: status, origin: .summaryExtraction, effectiveAt: at,
+      evidence: evidence ?? [Self.evidence(excerpt: value)])
+  }
+
+  static func item(kind: KnowledgeKind = .decision, key: String = "topic:予算:decision",
+                   value: String = "予算は500万円で承認", status: KnowledgeStatus = .active,
+                   review: KnowledgeReviewState = .unreviewed,
+                   origin: KnowledgeOrigin = .summaryExtraction,
+                   evidenceIDs: [UUID], sourceIDs: [UUID] = [sourceA]) -> KnowledgeItem {
+    KnowledgeItem(
+      kind: kind, subjectKey: key, subject: String(value.prefix(60)), currentValue: value,
+      status: status, reviewState: review, origin: origin,
+      createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+      updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
+      effectiveAt: Date(timeIntervalSince1970: 1_800_000_000),
+      evidenceIDs: evidenceIDs, sourceIDs: sourceIDs)
+  }
+
+  // MARK: - Evidence
+
+  static func checkEvidenceRules() {
+    precondition(KnowledgeEvidenceRule.normalized(" 予算は\n500万円 ") == "予算は500万円")
+    precondition(KnowledgeEvidenceRule.excerptOccurs("予算は 500万円", in: "本日、予算は500万円で承認しました。"))
+    precondition(!KnowledgeEvidenceRule.excerptOccurs("予算", in: "本日、予算は500万円で承認しました。"),
+                 "a two-character quote matched everything")
+    precondition(!KnowledgeEvidenceRule.excerptOccurs("予算は800万円", in: "本日、予算は500万円で承認しました。"),
+                 "a paraphrase was accepted as a quote")
+    precondition(KnowledgeEvidenceRule.timeRangeIsValid(
+      start: 12, end: 18, segmentStart: 10, segmentEnd: 20, duration: 60))
+    precondition(!KnowledgeEvidenceRule.timeRangeIsValid(
+      start: 25, end: 30, segmentStart: 10, segmentEnd: 20, duration: 60),
+      "a quote outside its segment was accepted")
+    precondition(!KnowledgeEvidenceRule.timeRangeIsValid(
+      start: 10, end: 70, segmentStart: nil, segmentEnd: nil, duration: 60),
+      "a quote beyond the recording was accepted")
+    precondition(!KnowledgeEvidenceRule.pageIsValid(3, pageCount: 2))
+
+    var malformed = evidence()
+    malformed.audioStartTime = 5
+    malformed.audioEndTime = 4
+    precondition(!malformed.isWellFormed)
+    var wrongType = evidence(segment: segmentID)
+    wrongType.sourceType = .source
+    precondition(!wrongType.isWellFormed, "a page source claimed a transcript segment")
+  }
+
+  // MARK: - Items
+
+  static func checkItems() {
+    var untraced = item(evidenceIDs: [], sourceIDs: [sourceA])
+    precondition(untraced.validated() == nil, "an extracted claim without evidence survived")
+    untraced.origin = .userEdit
+    precondition(untraced.validated() != nil, "a person's own note required a citation")
+
+    var duplicateIDs = item(evidenceIDs: [UUID(), UUID()])
+    duplicateIDs.evidenceIDs = [duplicateIDs.evidenceIDs[0], duplicateIDs.evidenceIDs[0]]
+    precondition(duplicateIDs.validated()?.evidenceIDs.count == 1)
+
+    var empty = item(evidenceIDs: [UUID()])
+    empty.currentValue = "   "
+    precondition(empty.validated() == nil)
+    var huge = item(evidenceIDs: [UUID()])
+    huge.currentValue = String(repeating: "長", count: KnowledgeItem.maximumValueLength + 1)
+    precondition(huge.validated() == nil)
+
+    let confirmed = item(review: .confirmed, evidenceIDs: [UUID()])
+    precondition(confirmed.isProtectedFromAutomaticRewrite)
+    let corrected = item(origin: .userEdit, evidenceIDs: [UUID()])
+    precondition(corrected.isProtectedFromAutomaticRewrite)
+    precondition(item(status: .superseded, evidenceIDs: [UUID()]).isCurrent == false)
+  }
+
+  // MARK: - Snapshot
+
+  static func checkSnapshot() {
+    let goodEvidence = evidence()
+    let missing = UUID()
+    let orphan = item(evidenceIDs: [missing])
+    let supported = item(evidenceIDs: [goodEvidence.id])
+    let event = KnowledgeEvent(knowledgeItemID: supported.id, eventType: .established,
+                               newValue: supported.currentValue,
+                               effectiveAt: Date(timeIntervalSince1970: 1_800_000_000),
+                               evidenceIDs: [goodEvidence.id], origin: .summaryExtraction)
+    let unsupportedEvent = KnowledgeEvent(knowledgeItemID: supported.id, eventType: .established,
+                                          newValue: "x", effectiveAt: .now, evidenceIDs: [],
+                                          origin: .summaryExtraction)
+    let relation = KnowledgeRelationship(fromID: supported.id, toID: UUID(),
+                                         relationshipType: .relatedTo, evidenceIDs: [goodEvidence.id])
+    let jobOld = KnowledgeExtractionJob(sourceType: .meeting, sourceID: sourceA, sourceRevision: "r1",
+                                        extractionVersion: 1, state: .succeeded,
+                                        requestedAt: Date(timeIntervalSince1970: 100))
+    var jobNew = jobOld
+    jobNew.state = .succeeded
+    jobNew.requestedAt = Date(timeIntervalSince1970: 200)
+    let snapshot = KnowledgeSnapshot(
+      items: [orphan, supported], evidence: [goodEvidence], events: [event, unsupportedEvent],
+      relationships: [relation], jobs: [jobOld, jobNew]).sanitized()
+    precondition(snapshot.items.count == 2)
+    precondition(snapshot.items.first(where: { $0.id == orphan.id })?.status == .disputed,
+                 "an item without evidence stayed current")
+    precondition(snapshot.events == [event], "an unsupported event survived")
+    precondition(snapshot.relationships.isEmpty, "a relationship to a missing item survived")
+    precondition(snapshot.jobs == [jobNew], "duplicate jobs were kept")
+  }
+
+  // MARK: - Reconciliation
+
+  static func checkReconciliation() {
+    let first = candidate(kind: .decision, key: "topic:予算:decision",
+                          value: "予算は500万円で承認", at: Date(timeIntervalSince1970: 1_800_000_000))
+    let created = KnowledgeReconciler.plan(candidates: [first], existing: [])
+    precondition(created.items.count == 1)
+    let firstItem = created.items[0]
+    precondition(firstItem.status == .active && firstItem.reviewState == .unreviewed)
+    precondition(created.events.count == 1 && created.events[0].eventType == .established)
+    precondition(firstItem.eventIDs == [created.events[0].id])
+    precondition(created.evidence.count == 1)
+
+    // Repeating the same assertion at a later meeting is a reaffirmation.
+    let repeated = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は500万円で承認",
+                             at: Date(timeIntervalSince1970: 1_800_600_000))],
+      existing: created.items)
+    precondition(repeated.items.isEmpty, "the same decision was created twice")
+    precondition(repeated.updatedItems.count == 1 && repeated.updatedItems[0].revision == 2)
+    precondition(repeated.events.count == 1 && repeated.events[0].eventType == .reaffirmed)
+
+    // A disputed item comes back when the new revision says the same thing.
+    var disputed = created.items[0]
+    disputed.status = .disputed
+    let restored = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は500万円で承認",
+                             at: Date(timeIntervalSince1970: 1_800_900_000))],
+      existing: [disputed])
+    precondition(restored.updatedItems.first?.status == .active,
+                 "a disputed item stayed disputed after the same value was re-extracted")
+
+    // A meeting imported later but describing an earlier moment is history, not
+    // a proposal to revert the newer answer.
+    let backfilled = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は400万円で承認",
+                             at: Date(timeIntervalSince1970: 1_799_000_000))],
+      existing: created.items)
+    precondition(backfilled.items.first?.status == .superseded)
+    precondition(backfilled.relationships.contains {
+      $0.fromID == firstItem.id && $0.toID == backfilled.items[0].id && $0.relationshipType == .supersedes
+    }, "an older importer did not become history")
+
+    // A new value is a proposal, and the old item stays current.
+    let changed = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は800万円に増額",
+                             at: Date(timeIntervalSince1970: 1_801_200_000))],
+      existing: created.items)
+    precondition(changed.items.count == 1)
+    let proposal = changed.items[0]
+    precondition(proposal.status == .proposed)
+    precondition(changed.updatedItems.isEmpty, "an unreviewed value was replaced automatically")
+    precondition(changed.relationships.contains { $0.relationshipType == .supersedes && $0.fromID == proposal.id })
+    precondition(changed.events.contains { $0.eventType == .contradicted && $0.knowledgeItemID == proposal.id })
+    precondition(proposal.eventIDs.count == 1)
+
+    // The current answer is still the old one until the proposal is confirmed.
+    let snapshot = KnowledgeSnapshot(items: created.items + changed.items,
+                                     evidence: created.evidence + changed.evidence,
+                                     events: created.events + changed.events,
+                                     relationships: changed.relationships, jobs: [])
+    let current = snapshot.items.filter { $0.isCurrent && $0.subjectKey == "topic:予算:decision" }
+    precondition(current.count == 2)
+    precondition(current.first(where: { $0.status == .active })?.currentValue == "予算は500万円で承認")
+
+    let confirmed = KnowledgeReconciler.confirm(itemID: proposal.id, in: snapshot)
+    precondition(confirmed.updatedItems.contains(where: {
+      $0.id == proposal.id && $0.reviewState == .confirmed && $0.status == .active
+    }), "a confirmed proposal did not become the current value")
+    precondition(confirmed.updatedItems.contains(where: { $0.id == firstItem.id && $0.status == .superseded }),
+                 "confirming the change did not retire the old value")
+    precondition(confirmed.events.contains { $0.knowledgeItemID == firstItem.id && $0.eventType == .updated })
+
+    // A rejected candidate is not offered again unchanged.
+    let rejected = KnowledgeReconciler.reject(itemID: changed.items[0].id,
+                                              in: KnowledgeSnapshot(items: created.items + changed.items,
+                                                                    evidence: created.evidence + changed.evidence,
+                                                                    events: created.events + changed.events,
+                                                                    relationships: changed.relationships, jobs: []))
+    precondition(rejected.updatedItems.first?.reviewState == .rejected)
+    var afterRejection = KnowledgeSnapshot(items: created.items + changed.items,
+                                           evidence: created.evidence + changed.evidence,
+                                           events: created.events + changed.events,
+                                           relationships: changed.relationships, jobs: [])
+    afterRejection.items = afterRejection.items.map { $0.id == changed.items[0].id ? rejected.updatedItems[0] : $0 }
+    let repeatedAfterRejection = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は800万円に増額",
+                             at: Date(timeIntervalSince1970: 1_801_200_000))],
+      existing: afterRejection.items)
+    precondition(repeatedAfterRejection.items.isEmpty, "a rejected candidate was offered again")
+
+    // A different value is new information and may be proposed.
+    let differentAfterRejection = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は900万円に増額")],
+      existing: afterRejection.items)
+    precondition(differentAfterRejection.items.count == 1)
+
+    // A person's correction is protected from a later automatic rewrite.
+    let corrected = KnowledgeReconciler.correct(itemID: firstItem.id, value: "予算は520万円で承認",
+                                                subject: nil, in: KnowledgeSnapshot(items: created.items))
+    precondition(corrected.updatedItems[0].origin == .userEdit && corrected.updatedItems[0].reviewState == .confirmed)
+    let rewrite = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は500万円で承認")],
+      existing: corrected.updatedItems)
+    precondition(rewrite.updatedItems.isEmpty, "an automatic pass rewrote a corrected value")
+    precondition(rewrite.items.count == 1 && rewrite.items[0].status == .proposed,
+                 "a corrected value was not protected from automatic replacement")
+    precondition(corrected.updatedItems[0].currentValue == "予算は520万円で承認")
+  }
+
+  // MARK: - Resolution and reopening
+
+  static func checkResolution() {
+    let questionValue = "API仕様の詳細を確認する"
+    let question = item(kind: .openQuestion, key: "question:" + KnowledgeSubjectKey.normalized(questionValue),
+                        value: questionValue, status: .unresolved, evidenceIDs: [UUID()])
+    let answer = candidate(kind: .decision, key: "topic:api:decision",
+                           value: "API仕様の詳細を確認する。次回までに回答する")
+    let plan = KnowledgeReconciler.plan(candidates: [answer], existing: [question])
+    precondition(plan.updatedItems.count == 1)
+    precondition(plan.updatedItems[0].status == .resolved)
+    precondition(plan.events.contains { $0.eventType == .resolved && $0.knowledgeItemID == question.id })
+    precondition(plan.relationships.contains { $0.relationshipType == .resolves && $0.toID == question.id })
+
+    // The same question raised again after it was answered reopens it.
+    let reopened = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .openQuestion,
+                             key: "question:" + KnowledgeSubjectKey.normalized(questionValue),
+                             value: questionValue, status: .unresolved)],
+      existing: plan.updatedItems)
+    precondition(reopened.updatedItems.count == 1 && reopened.updatedItems[0].status == .unresolved)
+    precondition(reopened.events.contains { $0.eventType == .reopened })
+
+    // A question that is merely mentioned in a different sentence is not answered.
+    let unrelated = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:other:decision", value: "別の話題を決定した")],
+      existing: [question])
+    precondition(unrelated.updatedItems.isEmpty, "an unrelated decision resolved a question")
+  }
+
+  // MARK: - Review
+
+  static func checkReview() {
+    let evidenceRow = evidence()
+    let pending = item(review: .unreviewed, evidenceIDs: [evidenceRow.id])
+    let confirmed = KnowledgeReconciler.confirm(itemID: pending.id,
+                                                in: KnowledgeSnapshot(items: [pending], evidence: [evidenceRow]))
+    precondition(confirmed.updatedItems.first?.reviewState == .confirmed)
+    precondition(confirmed.events.first?.eventType == .reviewed)
+    let resolvedQuestion = item(kind: .openQuestion, key: "question:x", value: "確認する",
+                                status: .resolved, evidenceIDs: [evidenceRow.id])
+    precondition(KnowledgeReconciler.confirm(itemID: resolvedQuestion.id,
+                                             in: KnowledgeSnapshot(items: [resolvedQuestion],
+                                                                   evidence: [evidenceRow])).updatedItems.isEmpty,
+                 "a resolved question was confirmed as a current value")
+  }
+
+  // MARK: - Projection
+
+  static func checkProjection() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let shared = item(evidenceIDs: [UUID()], sourceIDs: [sourceA, sourceB])
+    let open = item(kind: .openQuestion, key: "question:1", value: "確認する",
+                    status: .unresolved, evidenceIDs: [UUID()], sourceIDs: [sourceA])
+    let rejected = item(review: .rejected, evidenceIDs: [UUID()], sourceIDs: [sourceA])
+    let historical = item(status: .superseded, evidenceIDs: [UUID()], sourceIDs: [sourceA])
+    let oldEvent = KnowledgeEvent(knowledgeItemID: shared.id, eventType: .established,
+                                  newValue: shared.currentValue,
+                                  effectiveAt: now.addingTimeInterval(-8 * 24 * 3600),
+                                  evidenceIDs: shared.evidenceIDs, origin: .summaryExtraction)
+    let recentEvent = KnowledgeEvent(knowledgeItemID: shared.id, eventType: .updated,
+                                     newValue: shared.currentValue, effectiveAt: now.addingTimeInterval(-3600),
+                                     evidenceIDs: shared.evidenceIDs, origin: .userEdit)
+    let projection = KnowledgeProjection.make(items: [shared, open, rejected, historical],
+                                              events: [oldEvent, recentEvent],
+                                              sourceIDs: [sourceA], now: now)
+    precondition(projection.decisionCount == 1, "a shared decision was counted twice or a rejected one counted")
+    precondition(projection.openQuestionCount == 1)
+    precondition(projection.reviewCandidateCount == 2, "rejected or historical items became review candidates")
+    precondition(projection.recentChangeCount == 1, "an old event counted as recent")
+    precondition(projection.compactLabel == "意思決定1件・未解決1件・確認候補2件")
+    precondition(KnowledgeProjection.make(items: [shared], events: [], sourceIDs: [UUID()]).isEmpty)
+  }
+
+  // MARK: - Invalidation
+
+  static func checkInvalidation() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let oldEvidence = evidence(revision: "r1")
+    let otherEvidence = evidence(source: sourceB, excerpt: "別の根拠", revision: "r1")
+    let single = item(evidenceIDs: [oldEvidence.id], sourceIDs: [sourceA])
+    let mixed = item(evidenceIDs: [oldEvidence.id, otherEvidence.id], sourceIDs: [sourceA, sourceB])
+    let authored = item(origin: .userEdit, evidenceIDs: [oldEvidence.id], sourceIDs: [sourceA])
+    let snapshot = KnowledgeSnapshot(items: [single, mixed, authored],
+                                     evidence: [oldEvidence, otherEvidence], events: [], relationships: [])
+    let changed = KnowledgeInvalidation.sourceChanged(sourceID: sourceA, currentRevision: "r2",
+                                                      snapshot: snapshot, now: now)
+    precondition(changed.updatedItems.count == 3)
+    precondition(changed.updatedItems.allSatisfy { $0.status == .disputed })
+    precondition(changed.events.contains { $0.eventType == .contradicted })
+
+    let deleted = KnowledgeInvalidation.sourceDeleted(sourceID: sourceA, snapshot: snapshot, now: now)
+    precondition(deleted.removedItemIDs == [single.id], "a single-source item survived its original")
+    precondition(Set(deleted.removedEvidenceIDs) == [oldEvidence.id])
+    let mixedUpdate = deleted.updatedItems.first { $0.id == mixed.id }
+    precondition(mixedUpdate?.evidenceIDs == [otherEvidence.id] && mixedUpdate?.sourceIDs == [sourceB],
+                 "a shared item lost its remaining evidence or kept the deleted one")
+    let authoredUpdate = deleted.updatedItems.first { $0.id == authored.id }
+    precondition(authoredUpdate != nil && authoredUpdate?.evidenceIDs.isEmpty == true,
+                 "a person's own note was deleted with its citation")
+
+    // A revision that did not change does not mark anything.
+    let unchanged = KnowledgeInvalidation.sourceChanged(sourceID: sourceA, currentRevision: "r1",
+                                                        snapshot: snapshot, now: now)
+    precondition(unchanged.updatedItems.isEmpty)
+  }
+
+  // MARK: - Permissions
+
+  static func checkAccessPolicy() {
+    let evidenceA = evidence(source: sourceA)
+    let evidenceB = evidence(source: sourceB, excerpt: "別の根拠")
+    let shared = item(evidenceIDs: [evidenceA.id, evidenceB.id], sourceIDs: [sourceA, sourceB])
+    let general = RecordPrivacy(classification: .general, allowsCloudAI: true,
+                                allowsAutomaticAgentAccess: true, allowsAutomaticWebhook: true)
+    let restricted = RecordPrivacy(classification: .sensitive)
+
+    func allows(_ purpose: RecordAccessPolicy.Purpose, _ map: [UUID: RecordPrivacy]) -> Bool {
+      KnowledgeAccessPolicy.allows(shared, evidence: [evidenceA, evidenceB], purpose: purpose) { map[$0.sourceID] }
+    }
+    precondition(allows(.cloudAI, [sourceA: general, sourceB: general]))
+    precondition(!allows(.cloudAI, [sourceA: general, sourceB: restricted]),
+                 "a restricted source was bypassed by a general one")
+    precondition(!allows(.automaticAgent, [sourceA: general, sourceB: restricted]))
+    precondition(!allows(.cloudAI, [sourceA: general]), "missing evidence privacy was treated as permission")
+    precondition(allows(.onDeviceAI, [sourceA: general, sourceB: restricted]),
+                 "on-device reading was denied")
+    var rejected = shared
+    rejected.reviewState = .rejected
+    precondition(!KnowledgeAccessPolicy.allows(rejected, evidence: [evidenceA], purpose: .onDeviceAI) { _ in general })
+  }
+
+  // MARK: - Jobs
+
+  static func checkJobs() {
+    var job = KnowledgeExtractionJob(sourceType: .meeting, sourceID: sourceA,
+                                     sourceRevision: "r1", extractionVersion: 1)
+    let key = job.key
+    precondition(!key.isEmpty && key == job.key)
+    precondition(job.canStart(at: .now))
+    let attempt = UUID()
+    precondition(job.start(attemptID: attempt, at: Date(timeIntervalSince1970: 1_800_000_000)))
+    precondition(job.state == .running && job.retryCount == 1 && job.attemptID == attempt)
+    precondition(!job.canStart(at: Date(timeIntervalSince1970: 1_800_000_100)))
+    precondition(job.canStart(at: Date(timeIntervalSince1970: 1_800_000_000 + 16 * 60)),
+                 "an interrupted job never recovered")
+    job.succeed(at: Date(timeIntervalSince1970: 1_800_000_000))
+    precondition(job.state == .succeeded && !job.canStart(at: .now))
+    precondition(job.key == key, "the job key changed with its state")
+
+    var failing = KnowledgeExtractionJob(sourceType: .meeting, sourceID: sourceA,
+                                         sourceRevision: "r2", extractionVersion: 1)
+    failing.start()
+    failing.fail(.storage)
+    precondition(failing.canStart(at: .now))
+    failing.start()
+    failing.fail(.storage)
+    precondition(!failing.canStart(at: .now), "a failed job retried without a limit")
+
+    let otherRevision = KnowledgeExtractionJob(sourceType: .meeting, sourceID: sourceA,
+                                               sourceRevision: "r3", extractionVersion: 1)
+    precondition(otherRevision.key != key)
+    precondition(otherRevision.supersedes(job))
+
+    let encoded = try? JSONEncoder().encode(job)
+    if let encoded, let decoded = try? JSONDecoder().decode(KnowledgeExtractionJob.self, from: encoded) {
+      precondition(decoded == job)
+    } else {
+      preconditionFailure("a job did not survive encoding")
+    }
+  }
+}

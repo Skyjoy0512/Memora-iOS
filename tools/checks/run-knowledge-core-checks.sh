@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+check_root=${MEMORA_CHECK_ROOT:-${TMPDIR:-/tmp}}
+check_dir=$(mktemp -d "$check_root/memora-knowledge-core.XXXXXX")
+trap 'rm -rf "$check_dir"' EXIT
+swiftc \
+  App/SummarySensitivity.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift \
+  App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift \
+  App/KnowledgeExtractionJob.swift App/KnowledgeReconciler.swift App/KnowledgeProjection.swift \
+  App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift \
+  tools/checks/KnowledgeCoreChecks.swift -o "$check_dir/knowledge-core"
+"$check_dir/knowledge-core"
+swiftc App/SummaryKnowledge.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
+  App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift \
+  App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeCandidate.swift \
+  App/MeetingKnowledgeExtractor.swift tools/checks/MeetingKnowledgeStubs.swift tools/checks/MeetingKnowledgeExtractorChecks.swift \
+  -o "$check_dir/meeting-knowledge"
+"$check_dir/meeting-knowledge"

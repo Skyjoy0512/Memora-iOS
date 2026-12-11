@@ -1,0 +1,304 @@
+import Foundation
+
+/// Compares new assertions with what is already known. The important rule is
+/// that an automatic pass never makes a new statement current by itself: a
+/// changed value becomes a proposal linked to the old one, and only a person's
+/// confirmation supersedes it. A rejection is remembered so the same candidate
+/// is not offered again unchanged.
+enum KnowledgeReconciler {
+  struct Plan: Equatable {
+    var items: [KnowledgeItem] = []
+    var evidence: [KnowledgeEvidence] = []
+    var events: [KnowledgeEvent] = []
+    var relationships: [KnowledgeRelationship] = []
+    /// Existing items whose state moved (resolved, reopened, superseded).
+    var updatedItems: [KnowledgeItem] = []
+  }
+
+  /// `existing` must already be limited to the same scope (the same folder or
+  /// the same calendar series); the reconciler never widens it.
+  static func plan(candidates: [KnowledgeCandidate], existing: [KnowledgeItem],
+                   now: Date = .now, maximumNewItems: Int = 200) -> Plan {
+    var plan = Plan()
+    var mutableExisting = existing
+    var newItems: [KnowledgeItem] = []
+
+    func appendEvent(_ item: inout KnowledgeItem, _ event: KnowledgeEvent) {
+      plan.events.append(event)
+      item.eventIDs.append(event.id)
+    }
+
+    for candidate in candidates {
+      guard newItems.count < maximumNewItems,
+            !candidate.subjectKey.isEmpty,
+            candidate.value.count <= KnowledgeItem.maximumValueLength,
+            candidate.evidence.allSatisfy(\.isWellFormed) else { continue }
+      let value = KnowledgeEvidenceRule.normalized(candidate.value)
+      let sameSubject = mutableExisting.filter {
+        $0.subjectKey == candidate.subjectKey && $0.kind == candidate.kind
+      }
+      let rejectedSame = sameSubject.contains {
+        $0.reviewState == .rejected && KnowledgeEvidenceRule.normalized($0.currentValue) == value
+      }
+      if rejectedSame { continue }
+
+      let current = sameSubject
+        .filter { $0.isCurrent }
+        .max { $0.effectiveAt < $1.effectiveAt }
+
+      if let current {
+        if KnowledgeEvidenceRule.normalized(current.currentValue) == value {
+          // Repeating a known assertion is not a new item. It is recorded as a
+          // reaffirmation so a later search can see the topic was raised again.
+          if current.status != .unresolved, candidate.kind == .openQuestion {
+            continue
+          }
+          var updated = current
+          updated.status = candidate.status
+          updated.effectiveAt = max(updated.effectiveAt, candidate.effectiveAt)
+          updated.revision += 1
+          updated.updatedAt = now
+          appendEvent(&updated, KnowledgeEvent(
+            knowledgeItemID: updated.id, eventType: .reaffirmed,
+            previousValue: updated.currentValue, newValue: updated.currentValue,
+            effectiveAt: candidate.effectiveAt, observedAt: now,
+            evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
+            sourceRevision: candidate.evidence.first?.sourceRevision,
+            revision: updated.revision))
+          replace(updated, in: &mutableExisting)
+          plan.evidence.append(contentsOf: candidate.evidence)
+          continue
+        }
+        // A meeting imported later may describe an older moment. It must not
+        // become a proposal to revert the newer answer; it is kept as history.
+        if candidate.effectiveAt < current.effectiveAt {
+          var historical = makeItem(candidate, status: .superseded, now: now)
+          let event = makeEvent(for: historical, candidate: candidate, now: now)
+          historical.eventIDs = [event.id]
+          newItems.append(historical)
+          plan.evidence.append(contentsOf: candidate.evidence)
+          plan.relationships.append(KnowledgeRelationship(
+            fromID: current.id, toID: historical.id, relationshipType: .supersedes,
+            evidenceIDs: candidate.evidence.map(\.id)))
+          plan.events.append(event)
+          continue
+        }
+        // A different value is a proposal, not a replacement.
+        var proposal = makeItem(candidate, status: .proposed, now: now)
+        proposal.reviewState = .unreviewed
+        newItems.append(proposal)
+        plan.evidence.append(contentsOf: candidate.evidence)
+        let relationship = KnowledgeRelationship(
+          fromID: proposal.id, toID: current.id, relationshipType: .supersedes,
+          evidenceIDs: candidate.evidence.map(\.id), reviewState: .unreviewed)
+        plan.relationships.append(relationship)
+        plan.relationships.append(KnowledgeRelationship(
+          fromID: current.id, toID: proposal.id, relationshipType: .contradicts,
+          evidenceIDs: candidate.evidence.map(\.id), reviewState: .unreviewed))
+        let event = KnowledgeEvent(
+          knowledgeItemID: proposal.id, eventType: .contradicted,
+          previousValue: current.currentValue, newValue: proposal.currentValue,
+          effectiveAt: candidate.effectiveAt, observedAt: now,
+          evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
+          sourceRevision: candidate.evidence.first?.sourceRevision,
+          revision: proposal.revision)
+        proposal.eventIDs.append(event.id)
+        newItems[newItems.count - 1] = proposal
+        plan.events.append(event)
+        continue
+      }
+
+      // A resolved question raised again is reopened rather than duplicated.
+      if candidate.kind == .openQuestion,
+         let resolved = sameSubject.filter({ $0.status == .resolved }).max(by: { $0.effectiveAt < $1.effectiveAt }) {
+        var updated = resolved
+        updated.status = .unresolved
+        updated.updatedAt = now
+        updated.effectiveAt = candidate.effectiveAt
+        updated.revision += 1
+        appendEvent(&updated, KnowledgeEvent(
+          knowledgeItemID: updated.id, eventType: .reopened,
+          previousValue: resolved.currentValue, newValue: candidate.value,
+          effectiveAt: candidate.effectiveAt, observedAt: now,
+          evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
+          sourceRevision: candidate.evidence.first?.sourceRevision,
+          revision: updated.revision))
+        replace(updated, in: &mutableExisting)
+        plan.evidence.append(contentsOf: candidate.evidence)
+        continue
+      }
+
+      // A statement that answers an open question in the same scope resolves
+      // it, but only when it literally contains the question.
+      if candidate.kind != .openQuestion {
+        let question = mutableExisting.first { item in
+          item.kind == .openQuestion && item.isCurrent && item.status == .unresolved
+            && item.currentValue.count >= 8
+            && KnowledgeEvidenceRule.normalized(candidate.value).localizedStandardContains(
+              KnowledgeEvidenceRule.normalized(item.currentValue))
+        }
+        if let question {
+          var updated = question
+          updated.status = .resolved
+          updated.updatedAt = now
+          updated.revision += 1
+          appendEvent(&updated, KnowledgeEvent(
+            knowledgeItemID: updated.id, eventType: .resolved,
+            previousValue: question.currentValue, newValue: nil,
+            effectiveAt: candidate.effectiveAt, observedAt: now,
+            evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
+            sourceRevision: candidate.evidence.first?.sourceRevision,
+            revision: updated.revision))
+          replace(updated, in: &mutableExisting)
+          var item = makeItem(candidate, status: candidate.status, now: now)
+          let event = makeEvent(for: item, candidate: candidate, now: now)
+          item.eventIDs.append(event.id)
+          newItems.append(item)
+          plan.evidence.append(contentsOf: candidate.evidence)
+          plan.relationships.append(KnowledgeRelationship(
+            fromID: item.id, toID: question.id, relationshipType: .resolves,
+            evidenceIDs: candidate.evidence.map(\.id)))
+          plan.events.append(event)
+          continue
+        }
+      }
+
+      var item = makeItem(candidate, status: candidate.status, now: now)
+      let event = makeEvent(for: item, candidate: candidate, now: now)
+      item.eventIDs = [event.id]
+      newItems.append(item)
+      plan.evidence.append(contentsOf: candidate.evidence)
+      plan.events.append(event)
+    }
+    plan.items = newItems
+    plan.updatedItems = mutableExisting.filter { updated in
+      existing.contains { $0.id == updated.id && $0 != updated }
+    }
+    return plan
+  }
+
+  /// Marks a person's confirmation. A proposal that supersedes a current item
+  /// moves that older item out of the current answer in the same transaction.
+  static func confirm(itemID: UUID, in snapshot: KnowledgeSnapshot, now: Date = .now) -> Plan {
+    guard var item = snapshot.item(itemID), item.status.canBeConfirmed else { return Plan() }
+    var plan = Plan()
+    item.reviewState = .confirmed
+    if item.status == .proposed || item.status == .disputed {
+      item.status = .active
+    }
+    item.updatedAt = now
+    item.revision += 1
+    let confirmation = KnowledgeEvent(
+      knowledgeItemID: item.id, eventType: .reviewed, previousValue: item.currentValue,
+      newValue: item.currentValue, effectiveAt: now, observedAt: now,
+      evidenceIDs: item.evidenceIDs, origin: .userEdit, reviewState: .confirmed)
+    item.eventIDs.append(confirmation.id)
+    plan.events.append(confirmation)
+
+    let superseded = snapshot.relationships.filter {
+      $0.fromID == item.id && $0.relationshipType == .supersedes && $0.reviewState != .rejected
+    }
+    for relationship in superseded {
+      guard var old = snapshot.item(relationship.toID), old.isCurrent else { continue }
+      old.status = .superseded
+      old.updatedAt = now
+      old.revision += 1
+      let event = KnowledgeEvent(
+        knowledgeItemID: old.id, eventType: .updated,
+        previousValue: old.currentValue, newValue: item.currentValue,
+        effectiveAt: item.effectiveAt, observedAt: now,
+        evidenceIDs: relationship.evidenceIDs, origin: .userEdit, reviewState: .confirmed)
+      old.eventIDs.append(event.id)
+      plan.events.append(event)
+      plan.updatedItems.append(old)
+    }
+    plan.updatedItems.append(item)
+    return plan
+  }
+
+  /// A rejection is kept so the same candidate is not offered again unchanged.
+  static func reject(itemID: UUID, in snapshot: KnowledgeSnapshot, now: Date = .now) -> Plan {
+    guard var item = snapshot.item(itemID), item.reviewState == .unreviewed else { return Plan() }
+    var plan = Plan()
+    item.reviewState = .rejected
+    item.updatedAt = now
+    item.revision += 1
+    let event = KnowledgeEvent(
+      knowledgeItemID: item.id, eventType: .rejected, previousValue: item.currentValue,
+      newValue: nil, effectiveAt: now, observedAt: now, evidenceIDs: item.evidenceIDs,
+      origin: .userEdit, reviewState: .rejected)
+    item.eventIDs.append(event.id)
+    plan.events.append(event)
+    plan.updatedItems = [item]
+    return plan
+  }
+
+  /// A person's correction. The item keeps its history and becomes protected
+  /// from later automatic rewrites.
+  static func correct(itemID: UUID, value: String, subject: String?, in snapshot: KnowledgeSnapshot,
+                      now: Date = .now) -> Plan {
+    let corrected = KnowledgeEvidenceRule.normalized(value)
+    guard var item = snapshot.item(itemID), !corrected.isEmpty,
+          corrected.count <= KnowledgeItem.maximumValueLength else { return Plan() }
+    var plan = Plan()
+    item.currentValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let subject, !subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      item.subject = String(subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        .prefix(KnowledgeItem.maximumSubjectLength))
+    }
+    item.origin = .userEdit
+    item.reviewState = .confirmed
+    if item.status == .proposed || item.status == .disputed {
+      item.status = .active
+    }
+    item.updatedAt = now
+    item.revision += 1
+    let event = KnowledgeEvent(
+      knowledgeItemID: item.id, eventType: .corrected, previousValue: snapshot.item(itemID)?.currentValue,
+      newValue: item.currentValue, effectiveAt: now, observedAt: now,
+      evidenceIDs: item.evidenceIDs, origin: .userEdit, reviewState: .confirmed)
+    item.eventIDs.append(event.id)
+    plan.events.append(event)
+    plan.updatedItems = [item]
+    return plan
+  }
+
+  private static func makeItem(_ candidate: KnowledgeCandidate, status: KnowledgeStatus, now: Date) -> KnowledgeItem {
+    KnowledgeItem(
+      kind: candidate.kind,
+      subjectKey: candidate.subjectKey,
+      subject: candidate.subject,
+      currentValue: candidate.value,
+      status: status,
+      reviewState: .unreviewed,
+      origin: candidate.origin,
+      createdAt: now,
+      updatedAt: now,
+      effectiveAt: candidate.effectiveAt,
+      evidenceIDs: candidate.evidence.map(\.id),
+      relatedPersonIDs: candidate.relatedPersonIDs,
+      relatedTaskIDs: candidate.relatedTaskIDs,
+      sourceIDs: candidate.sourceIDs)
+  }
+
+  private static func makeEvent(for item: KnowledgeItem, candidate: KnowledgeCandidate, now: Date) -> KnowledgeEvent {
+    KnowledgeEvent(
+      knowledgeItemID: item.id,
+      eventType: item.status == .proposed ? .proposed : .established,
+      newValue: item.currentValue,
+      effectiveAt: candidate.effectiveAt,
+      observedAt: now,
+      evidenceIDs: candidate.evidence.map(\.id),
+      origin: candidate.origin,
+      sourceRevision: candidate.evidence.first?.sourceRevision,
+      revision: item.revision)
+  }
+
+  private static func replace(_ item: KnowledgeItem, in items: inout [KnowledgeItem]) {
+    if let index = items.firstIndex(where: { $0.id == item.id }) {
+      items[index] = item
+    } else {
+      items.append(item)
+    }
+  }
+}
