@@ -36,20 +36,24 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
 
 ## Known regressions to avoid
 
-- **Navigation**: the app opens on Library. `RootTabBar` shows three icon-only
-  tabs in this order: Library, Projects, Ask AI. Use outlined Lucide glyphs and
-  their filled variants for selection. A single moving Liquid Glass lens marks
-  the selection and clips the filled glyph at its edge; there is no outer bar
-  capsule and no full-width material behind the row. Tap, drag, hold, and the
-  long-press quick-action menu all use the same lens. Keep button names, stable
-  IDs and the selected trait. The underlying `TabView` preserves the
-  independent Library, Projects and Ask AI stacks and the active Ask AI
-  conversation. Keep `RootTab` raw values, restoration aliases (`home`,
-  `journal` and `tasks` now mean Projects) and deep links compatible. The side
-  menu holds Marketplace, Projects, Tasks, Documents, People, scoped search and
-  Settings. Keep the wordmark static and secondary routes reachable with native
-  back navigation. The journal is not a tab: `memora://journal` and its App
-  Intent open the stored-entry archive in the Library.
+- **Navigation**: the app opens on Home. `RootTabBar` shows three icon-only
+  tabs in this order: Home, Library, Ask AI (`RootTab`: ホーム / ライブラリ /
+  Ask AI). This is the current information architecture; do not restore a
+  separate Projects tab, a middle library segment or a Journal tab. Use
+  outlined Lucide glyphs and their filled variants for selection. A single
+  moving Liquid Glass lens marks the selection and clips the filled glyph at
+  its edge; there is no outer bar capsule and no full-width material behind
+  the row. Tap, drag, hold, and the long-press quick-action menu all use the
+  same lens. Keep button names, stable IDs and the selected trait. The
+  underlying `TabView` preserves the independent Home, Library and Ask AI
+  stacks and the active Ask AI conversation. Keep `RootTab` raw values and
+  restoration aliases compatible: `files`/`library` become Library,
+  `projects` now means Library, `journal`/`tasks` mean Home. The side menu
+  holds Marketplace, Library, Tasks, Documents, People, scoped search and
+  Settings. Keep the wordmark static and secondary routes reachable with
+  native back navigation. The journal is not a tab: `memora://journal` and its
+  App Intent open the stored-entry archive (`JournalArchiveView`) from the
+  Library.
 - **Create controls**: Library and project workspaces have Ask AI / plus.
   Other reading/management screens have only Ask AI; Marketplace has search.
   Attachments use a paperclip, capture/creation uses the separate plus.
@@ -66,18 +70,19 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   with drafts scoped to Library/project.
   Note and URL save settle their drafts in the same transaction. Use DraftStore.read
   before enabling new-source editors; an unreadable draft must not be replaced by empty text.
-  Project creation stays in the Projects tab's plus, options menu and empty
-  state; a project's new chat stays in its options and chat empty state.
+  Project creation stays in the Library's options menu and empty
+  state; a folder's new chat stays in its options and chat empty state.
 - **Files screen top chrome**: do not drive the navigation bar's visibility from
   a scroll-offset flag. Hiding and showing the bar from that state re-runs
   layout, which is read back as more scrolling and freezes the screen. The
-  Library lists what was captured there, grouped by date. Projects are not a
-  Library segment: they have their own tab, `projectsPath`, search state and
-  display options. Items captured inside a project (`LibraryVisibility.projectOnly`)
-  stay out of the ordinary Library list but remain searchable and available to
-  that project's AI. Items captured in the Library stay visible even after they
-  are added to a project. Deleting a project returns its project-only items to
-  the Library instead of orphaning them. Do not use library visibility as an
+  Library is a folder browser: folders, favorites, unfiled and shared shortcuts,
+  and the files inside a folder. Search lists matching files across the library.
+  There is no separate Projects list or library segment.
+  Items captured inside a folder (`LibraryVisibility.projectOnly`) stay out of
+  the ordinary Library list but remain searchable and available to that
+  folder's AI. Items captured in the Library stay visible even after they are
+  added to a folder. Deleting a folder returns its folder-only items to the
+  Library instead of orphaning them. Do not use library visibility as an
   access rule; privacy still comes from `RecordPrivacy` and the workspace.
   Library records omit source icons and align titles, metadata and previews to
   the row's leading edge. Multiple selection puts its mark at the trailing edge
@@ -104,11 +109,12 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   Streaming answers animate only their bounded arriving tail; never reanimate
   settled history or add per-row reveal to the Library list.
 - **Search**: the side menu's Search action searches the current destination.
-  Files and Journal open `ToolbarSearchField`; Marketplace focuses its bottom
-  search capsule. Ask AI opens its existing
-  conversation search sheet. The former root search toolbar slot belongs to
-  `RecorderStatusToolbarButton`, which opens the existing recorder hub. Battery
-  values come only from the connected recorder, never the phone or a fixture.
+  Home, Library, Documents, People and the journal archive open
+  `ToolbarSearchField`; Marketplace focuses its bottom search capsule. Ask AI
+  opens its existing conversation search sheet. The former root search toolbar
+  slot belongs to `RecorderStatusToolbarButton`, which opens the existing
+  recorder hub. Battery values come only from the connected recorder, never
+  the phone or a fixture.
   While the toolbar field is open (`isSearchActive`), the composer hides and the screen shows only results,
   never the list behind them. Do not bring back an always-visible `.searchable`
   drawer. Picking files on Files (`isFileSelectionActive`) hides the composer
@@ -140,8 +146,9 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   the focused composer in the same workspace/conversation. Keep the expanded
   editor stable while its attachment or model sheet is presented; keyboard
   transitions must not compete with composer or parent layout springs.
-- **Tasks**: `TasksView` lives inside Home's NavigationStack (`.tasks` route),
-  including notification navigation. Keep creation, editing and source links reachable.
+- **Tasks**: `TasksView` lives inside the Library's NavigationStack (`.tasks`
+  route), reached from the side menu, including notification navigation. Keep
+  creation, editing and source links reachable.
 - **Shared presentation**: record rows reuse LibraryRecordRow and document rows
   reuse DocumentRow. Native Form sections handle preferences/editing. Article
   screens show their type in navigation and the real title once in the body.
@@ -154,24 +161,56 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   Participants are an editable text row; summary history/regeneration live in
   options. Pending/recovery states use RecordProcessingStateView without cards.
   A sample suffix in the title replaces the separate sample tag.
-- **Project context**: capture uses `visibleProjectID` from the active navigation
-  path, which is empty on the Projects list; a project detail is the only place
+- **Folder context**: capture uses `visibleProjectID` from the active navigation
+  path, which is empty on the Library list; a folder detail is the only place
   a new recording or source is filed there. Ask AI uses global scope on its tab,
-  project scope on a project detail, and record scope on a meeting/transcript.
-  Shared projects remain read-only.
+  folder scope on a folder detail, and record scope on a meeting/transcript.
+  Shared folders remain read-only.
 - **Journal archive**: the journal no longer has a main tab, a create action,
   daily timeline, recap, health review, location logging or calendar display.
   Its stored `LifeLogEntry` records are kept, backed up, restored and read in
-  Settings › ジャーナル（保管） (`JournalArchiveView`). Existing entries may still
-  be opened, edited and deleted there. Do not delete journal data or fold it
-  into Ask AI/projects without the person's explicit consent. Automatic
-  location collection stays off; previously written inbox records are still
-  imported and retained.
-- **Project workspace**: open on Chat with a visible Chat / 成果物 / ソース
-  switcher in that order. Sources is one unified, date-ordered list of
-  recordings, transcripts, web/YouTube, PDF, images, notes and files; do not
-  split it into large per-kind sections. Preserve stored `ProjectWorkspaceTab`
-  raw values, including the legacy records/images cases.
+  `JournalArchiveView`, opened by `memora://journal` and its App Intent from
+  the Library. Existing entries may still be opened, edited and deleted there.
+  Do not delete journal data or fold it into Ask AI/folders without the
+  person's explicit consent. Automatic location collection stays off;
+  previously written inbox records are still imported and retained.
+- **Folder workspace**: open on Files with a visible ファイル / チャット / 成果物
+  switcher in that order (`ProjectWorkspaceTab.visibleOrder`). Sources stay one
+  unified, date-ordered list of recordings, transcripts, web/YouTube, PDF,
+  images, notes and files behind its tab when shown; do not split it into
+  large per-kind sections. Preserve stored `ProjectWorkspaceTab` raw values
+  (`sources`, `images`) for restored selections.
+
+## Intelligence Layer (knowledge)
+
+The originals (`Meeting`, `ProjectSource`, `MemoraDocument`, `MemoraTask`,
+`Person`) stay the only source of truth. Derived knowledge is stored as rows
+under `memoraKnowledge.v1.*` (`KnowledgeItem`, `KnowledgeEvidence`,
+`KnowledgeEvent`, `KnowledgeRelationship`, `KnowledgeExtractionJob`) and is
+never a second copy of a transcript, page or audio.
+
+- Never store a derived claim without evidence that resolves to a real
+  original, segment, quote, time or page. `KnowledgeEvidenceValidator` decides;
+  do not add a second validator.
+- Keep `KnowledgeStatus` (business state) and `KnowledgeReviewState` (the
+  person's view) separate. An automatic pass may propose a changed value; it
+  may not supersede a current one. A confirmed or user-authored value is
+  protected.
+- Extraction runs after the summary is stored, one job at a time. It must not
+  delay or fail recording, transcription or summary. Home rendering makes no
+  LLM call.
+- Folder moves and renames do not re-extract. Transcript, summary, document
+  body and source replacement do (`KnowledgeSourceRevision`).
+- Deleting an original removes only knowledge it alone supported; a shared item
+  keeps its remaining evidence.
+- Derived data inherits the strictest privacy of its evidence
+  (`KnowledgeAccessPolicy`). Do not bypass it with a model or a prompt.
+- The folder overview uses `KnowledgeProjection`; do not add a second
+  aggregation path or duplicate items per folder.
+- `Knowledge` is not a main tab. It is a compact folder line, a detail/sheet,
+  and later context for Meeting Brief and Ask AI.
+- Backup carries `knowledge.json`; jobs are not restored, and no external
+  permission resumes from a package.
 
 ## Known gaps (not bugs to fix silently)
 
@@ -293,6 +332,11 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   compact disclosure, retained after completion; ordinary answers need no fake
   steps. Show recorded tool events/results only, never private `reasoning` or an
   invented count/progress stage. Ask AI 2.0 follows `docs/ASK_AI_2_IMPLEMENTATION.md`.
+- The Intelligence Layer currently has no model extraction and is not read by
+  Ask AI, Meeting Brief, Person context or agents. Its folder overview and item
+  detail are on-device only. Do not claim an LLM extraction quality score; there
+  is no model path to score. See `INTELLIGENCE_PLAN.md` and
+  `INTELLIGENCE_VALIDATION.md`.
 - The same rule (only what really happened) governs the other AI pieces:
   `WorkingStatus`/`PixelLoader` time long processing from its real start
   (`ProcessingService.startedAt`); answers cite
@@ -453,8 +497,8 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   Apple's native `apple.logo` is limited to the sign-in button. Device calendar is
   EventKit and must not use Google Calendar branding. Interface glyphs remain Lucide.
 - Settings has one entry point: the gear at the bottom right of the side menu
-  (`FileSidebarView` footer). The sidebar wordmark is static; projects live in
-  Library's Projects segment, Documents / People / Tasks have visible sidebar
+  (`FileSidebarView` footer). The sidebar wordmark is static; folders live in
+  the Library, Documents / People / Tasks have visible sidebar
   rows, and recorder / account / plans remain reachable in Settings.
   Dark mode is a toggle in Settings › 表示と操作, not in the side menu. The editable
   profile picture remains at the top of Settings. The root has topic links only

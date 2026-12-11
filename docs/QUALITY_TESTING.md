@@ -1,5 +1,16 @@
 # 品質チェック
 
+## 2026-12-12のIntelligence Layer検証
+
+`bash tools/checks/run-knowledge-core-checks.sh` は本番の知識モデル・照合・
+無効化・権限合成・ジョブ冪等性・ローカル抽出を実行する。`run-next-generation-checks.sh`
+にはフォルダ削除規則、カレンダー系列の識別、ホームの履歴ページ、知識コアを含めた。
+`run-backup-restore-checks.sh` は知識入りバックアップの往復を確認する。
+
+これはホスト検証であり、実LLM抽出、実カレンダー、UI、実機、性能測定ではない。
+知識抽出のモデル経路は未接続のため、抽出精度の評価値は存在しない。
+詳細と未検証境界は `INTELLIGENCE_VALIDATION.md` に記録する。
+
 ## 2026-10-27の追加検証
 
 6 suiteを維持しskipなしで全pass。[実際のhost結果](comprehensive-improvement/host-suites-20261027.json)。
