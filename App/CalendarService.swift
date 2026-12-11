@@ -83,6 +83,40 @@ enum CalendarService {
     }
   }
 
+  /// Recurring series in the coming weeks, one row per series rather than one
+  /// per occurrence. Used when a folder adopts a regular meeting manually.
+  static func recurringSeries(limit: Int = 20, withinDays days: Int = 60) -> [UpcomingCalendarSeries] {
+    guard access == .granted else { return [] }
+    let store = EKEventStore()
+    let now = Date()
+    guard let end = Calendar.current.date(byAdding: .day, value: days, to: now) else { return [] }
+    let predicate = store.predicateForEvents(withStart: now, end: end, calendars: nil)
+    let events = store.events(matching: predicate)
+      .filter { !$0.isAllDay && $0.hasRecurrenceRules }
+      .sorted { $0.startDate < $1.startDate }
+
+    var seen: Set<String> = []
+    var result: [UpcomingCalendarSeries] = []
+    for event in events {
+      guard let external = event.calendarItemExternalIdentifier?
+        .trimmingCharacters(in: .whitespacesAndNewlines), !external.isEmpty,
+        !seen.contains(external) else { continue }
+      seen.insert(external)
+      result.append(
+        UpcomingCalendarSeries(
+          id: external,
+          title: event.title ?? "会議",
+          nextStart: event.startDate,
+          recurrenceSummary: event.recurrenceRules?.first.flatMap(recurrenceSummary),
+          calendarIdentifier: event.calendar?.calendarIdentifier,
+          externalIdentifier: external
+        )
+      )
+      if result.count >= limit { break }
+    }
+    return result
+  }
+
   /// Up to three names, enough to tell two meetings with the same title apart
   /// without turning the card into an attendee list.
   private static func attendeeNames(_ event: EKEvent) -> [String] {

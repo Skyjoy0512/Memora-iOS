@@ -7,6 +7,7 @@ struct FolderRulesView: View {
   @Environment(MemoraModel.self) private var model
   var folderID: UUID
   @State private var deleteTarget: MeetingAutoFilingRule?
+  @State private var isAddingSeries = false
 
   var body: some View {
     let rules = model.filingRules(inFolder: folderID)
@@ -16,8 +17,12 @@ struct FolderRulesView: View {
           MemoraEmptyState(
             icon: .calendar,
             title: "自動追加はまだありません",
-            message: "定例会の議事録をフォルダに移動すると、次回以降も自動で追加するか確認できます。"
-          )
+            message: "カレンダーの定例会を選ぶか、定例会の議事録をこのフォルダに移動すると、次回以降も自動で追加できます。",
+            actionTitle: "カレンダーから追加",
+            actionIcon: .calendarBadgePlus
+          ) {
+            isAddingSeries = true
+          }
           .padding(.top, MemoraSpacing.section)
         } else {
           Text("このフォルダに保存される定例会")
@@ -43,6 +48,17 @@ struct FolderRulesView: View {
     .background(MemoraPalette.background)
     .navigationTitle("自動追加ルール")
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarIconButton("定例会を追加", icon: .calendarBadgePlus) {
+          isAddingSeries = true
+        }
+        .accessibilityHint("カレンダーの定例会から選びます")
+      }
+    }
+    .sheet(isPresented: $isAddingSeries) {
+      AutoFilingSeriesPickerSheet(folderID: folderID)
+    }
     .confirmationDialog(
       "この自動追加を解除しますか？",
       isPresented: Binding(
