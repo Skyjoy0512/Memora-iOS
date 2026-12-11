@@ -34,9 +34,9 @@ struct LibraryDestinationView: View {
     case .journalArchive: JournalArchiveView()
     case .sharedRecord(let id): SharedRecordView(recordID: id)
     case .sharedProject(let id): SharedProjectView(projectID: id)
-    case .unfiled: LibraryCollectionView(scope: .unfiled)
-    case .allFiles: LibraryCollectionView(scope: .all)
-    case .favoriteFolders: FavoriteFoldersView()
+    case .unfiled: LibraryCollectionView(scope: .unfiled, zoomNamespace: zoomNamespace)
+    case .allFiles: LibraryCollectionView(scope: .all, zoomNamespace: zoomNamespace)
+    case .favoriteFolders: FavoriteFoldersView(zoomNamespace: zoomNamespace)
     case .folderRules(let id): FolderRulesView(folderID: id)
     }
   }

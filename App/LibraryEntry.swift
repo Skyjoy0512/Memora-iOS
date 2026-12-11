@@ -56,6 +56,16 @@ enum LibraryEntry: Identifiable {
     }
   }
 
+  /// The identity a hero transition uses. It matches the route's identifier,
+  /// so a card can grow into the screen it opens.
+  var transitionID: AnyHashable {
+    switch self {
+    case .meeting(let value): AnyHashable(value.id)
+    case .source(let value): AnyHashable(value.id)
+    case .document(let value): AnyHashable(value.id)
+    }
+  }
+
   var folderIDs: [UUID] {
     switch self {
     case .meeting(let value): value.folderIDs

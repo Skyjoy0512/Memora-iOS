@@ -33,6 +33,7 @@ struct LibraryCollectionView: View {
 
   @Environment(MemoraModel.self) private var model
   var scope: Scope
+  var zoomNamespace: Namespace.ID? = nil
   @State private var kindFilter = LibraryKindFilter.all
   @State private var moveTarget: FolderTarget?
   @State private var shareTarget: Meeting?
@@ -40,7 +41,7 @@ struct LibraryCollectionView: View {
   var body: some View {
     let entries = filteredEntries
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
+      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
         if entries.isEmpty {
           MemoraEmptyState(
             icon: .docOnDoc,
@@ -94,11 +95,14 @@ struct LibraryCollectionView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(entry.route)
     } label: {
-      LibraryEntryRow(entry: entry, folderName: folderName(entry))
+      let card = LibraryEntryCard(entry: entry, folderName: folderName(entry))
+      if let zoomNamespace {
+        card.matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+      } else {
+        card
+      }
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 60)
-    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(entry) {

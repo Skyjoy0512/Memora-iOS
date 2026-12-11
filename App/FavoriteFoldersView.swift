@@ -4,6 +4,7 @@ import SwiftUI
 /// selecting one opens the folder itself.
 struct FavoriteFoldersView: View {
   @Environment(MemoraModel.self) private var model
+  var zoomNamespace: Namespace.ID? = nil
 
   var body: some View {
     let folders = model.favoriteFolders
@@ -35,6 +36,7 @@ struct FavoriteFoldersView: View {
               }
               .frame(minHeight: 56, alignment: .leading)
               .contentShape(Rectangle())
+              .matchedTransitionSourceIfAvailable(id: AnyHashable(folder.id), in: zoomNamespace)
             }
             .buttonStyle(.plain)
             .contextMenu {

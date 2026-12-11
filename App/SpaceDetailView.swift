@@ -294,7 +294,7 @@ struct SpaceDetailView: View {
     let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
 
     return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
+      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
         if isQuerying && entries.isEmpty {
           workspaceNoResults
             .padding(.top, MemoraSpacing.section)
@@ -372,7 +372,7 @@ struct SpaceDetailView: View {
       }
       .sorted { $0.updatedAt > $1.updatedAt }
     return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
+      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
         if documents.isEmpty {
           if isQuerying { workspaceNoResults }
           else {
@@ -385,9 +385,14 @@ struct SpaceDetailView: View {
         } else {
           ForEach(documents) { document in
             NavigationLink(value: LibraryRoute.document(document.id)) {
-              DocumentRow(document: document,
-                          spaceName: isQuerying ? documentSpaceName(document) : nil)
-                .padding(.vertical, MemoraSpacing.sm)
+              let card = LibraryEntryCard(
+                entry: .document(document),
+                folderName: isQuerying ? documentSpaceName(document) : nil)
+              if let zoomNamespace {
+                card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
+              } else {
+                card
+              }
             }
             .buttonStyle(.plain)
           }
@@ -424,8 +429,10 @@ struct SpaceDetailView: View {
         }
         .frame(minHeight: 56, alignment: .leading)
         .contentShape(Rectangle())
+        .matchedTransitionSourceIfAvailable(id: AnyHashable(folder.id), in: zoomNamespace)
       }
       .buttonStyle(.plain)
+      .padding(.vertical, MemoraSpacing.xs)
 
       if !typeSize.isAccessibilitySize {
         Menu {
@@ -473,17 +480,18 @@ struct SpaceDetailView: View {
         model.push(entry.route)
       }
     } label: {
-      LibraryEntryRow(
+      let card = LibraryEntryCard(
         entry: entry,
         folderName: isSearching ? entryFolderName(entry) : nil,
-        reservesSelectionSpace: true,
         isSelecting: isSelectionMode,
-        isSelected: selected
-      )
+        isSelected: selected)
+      if let zoomNamespace {
+        card.matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+      } else {
+        card
+      }
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 60)
-    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       if isSelectionMode {
         Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {

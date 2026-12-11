@@ -7,6 +7,8 @@ struct LibraryView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Namespace private var zoomNamespace
   @State private var query = ""
   @State private var isSearching = false
   @State private var kindFilter = LibraryKindFilter.all
@@ -110,7 +112,7 @@ struct LibraryView: View {
         if !Task.isCancelled, photoSearchGeneration == generation { isReadingPhotoText = false }
       }
       .navigationDestination(for: LibraryRoute.self) { route in
-        LibraryDestinationView(route: route)
+        destinationView(route)
       }
       .sheet(isPresented: $isFolderCreationPresented) {
         FolderCreationSheet(parentID: folderCreationParentID) { id in
@@ -182,6 +184,8 @@ struct LibraryView: View {
     let counts = model.folderEntryCounts()
     let roots = model.rootFolders
     let favorites = model.favoriteFolders
+    let rootIDs = Set(roots.map(\.id))
+    let favoriteExtras = favorites.filter { !rootIDs.contains($0.id) }
     let unfiledCount = model.unfiledEntries().count
     let allCount = model.allLibraryEntries().count
     let archived = model.archivedFolders()
@@ -198,10 +202,10 @@ struct LibraryView: View {
         .padding(.top, MemoraSpacing.xs)
       }
 
-      if !favorites.isEmpty, favorites.map(\.id) != roots.map(\.id) {
+      if !favoriteExtras.isEmpty {
         sectionHeading("お気に入り")
         LazyVGrid(columns: folderColumns, alignment: .leading, spacing: MemoraSpacing.md) {
-          ForEach(favorites) { folder in
+          ForEach(favoriteExtras) { folder in
             folderCard(folder, counts: counts)
           }
         }
@@ -263,12 +267,12 @@ struct LibraryView: View {
 
       if !model.cloudSharing.sharedRecords.isEmpty {
         sectionHeading("チームから共有された議事録")
-        LazyVStack(spacing: 0) {
+        LazyVStack(spacing: MemoraSpacing.md) {
           ForEach(model.cloudSharing.sharedRecords) { record in
             NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
-              LibraryEntryRow(entry: .meeting(record.meeting), folderName: nil,
-                              sharedBy: record.ownerName)
-                .padding(.vertical, MemoraSpacing.sm)
+              LibraryEntryCard(entry: .meeting(record.meeting), folderName: nil,
+                               sharedBy: record.ownerName)
+                .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
             }
             .buttonStyle(.plain)
             .accessibilityHint("共有された記録を閲覧のみで開きます")
@@ -346,6 +350,7 @@ struct LibraryView: View {
           .strokeBorder(MemoraPalette.border, lineWidth: 1)
       }
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
@@ -396,6 +401,7 @@ struct LibraryView: View {
         .foregroundStyle(MemoraPalette.textPrimary)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .contentShape(Rectangle())
+        .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
       }
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
@@ -482,6 +488,31 @@ struct LibraryView: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// A card grows into the screen it opens. Reduce Motion keeps the ordinary
+  /// push instead of the zoom.
+  @ViewBuilder
+  private func destinationView(_ route: LibraryRoute) -> some View {
+    if reduceMotion {
+      LibraryDestinationView(route: route, zoomNamespace: nil)
+    } else if let key = transitionKey(for: route) {
+      LibraryDestinationView(route: route, zoomNamespace: zoomNamespace)
+        .navigationTransition(.zoom(sourceID: key, in: zoomNamespace))
+    } else {
+      LibraryDestinationView(route: route, zoomNamespace: zoomNamespace)
+    }
+  }
+
+  private func transitionKey(for route: LibraryRoute) -> AnyHashable? {
+    switch route {
+    case .meeting(let id), .document(let id), .projectSource(let id), .space(let id):
+      AnyHashable(id)
+    case .sharedRecord(let id), .sharedProject(let id):
+      AnyHashable(id)
+    default:
+      nil
+    }
+  }
+
   private func createNewPage() {
     guard let page = model.createPage(projectID: nil) else {
       pageCreationFailed = true
@@ -515,7 +546,7 @@ struct LibraryView: View {
 
     if !entries.isEmpty || isReadingPhotoText || isSearchingSourceText {
       sectionHeading("ファイル", detail: entries.isEmpty ? nil : "\(entries.count)件")
-      LazyVStack(spacing: 0) {
+      LazyVStack(spacing: MemoraSpacing.md) {
         ForEach(entries) { entry in
           searchEntryRow(entry)
         }
@@ -556,12 +587,12 @@ struct LibraryView: View {
     let sharedRecords = matchingSharedRecords
     if !sharedRecords.isEmpty {
       sectionHeading("チームから共有", detail: "\(sharedRecords.count)件")
-      LazyVStack(spacing: 0) {
+      LazyVStack(spacing: MemoraSpacing.md) {
         ForEach(sharedRecords) { record in
           NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
-            LibraryEntryRow(entry: .meeting(record.meeting), folderName: nil,
-                            sharedBy: record.ownerName)
-              .padding(.vertical, MemoraSpacing.xs)
+            LibraryEntryCard(entry: .meeting(record.meeting), folderName: nil,
+                             sharedBy: record.ownerName)
+              .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
           }
           .buttonStyle(.plain)
         }
@@ -645,11 +676,10 @@ struct LibraryView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(entry.route)
     } label: {
-      LibraryEntryRow(entry: entry, folderName: entryFolderName(entry))
+      LibraryEntryCard(entry: entry, folderName: entryFolderName(entry))
+        .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)
-    .frame(minHeight: 60)
-    .padding(.vertical, MemoraSpacing.sm)
     .contextMenu {
       Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
       if let target = folderTarget(for: entry) {

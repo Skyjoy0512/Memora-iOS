@@ -15,6 +15,7 @@ struct HomeView: View {
   @State private var shareTarget: Meeting?
   @State private var query = ""
   @State private var isSearching = false
+  @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
   var body: some View {
@@ -81,7 +82,7 @@ struct HomeView: View {
       .toolbar { homeToolbar }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
       .navigationDestination(for: LibraryRoute.self) { route in
-        LibraryDestinationView(route: route)
+        destinationView(route)
       }
       .refreshable {
         await model.refresh()
@@ -168,6 +169,31 @@ struct HomeView: View {
     }
   }
 
+  /// The detail grows out of the card it was opened from. Reduce Motion keeps
+  /// the ordinary push instead.
+  @ViewBuilder
+  private func destinationView(_ route: LibraryRoute) -> some View {
+    if reduceMotion {
+      LibraryDestinationView(route: route)
+    } else if let key = transitionKey(for: route) {
+      LibraryDestinationView(route: route, zoomNamespace: zoomNamespace)
+        .navigationTransition(.zoom(sourceID: key, in: zoomNamespace))
+    } else {
+      LibraryDestinationView(route: route)
+    }
+  }
+
+  private func transitionKey(for route: LibraryRoute) -> AnyHashable? {
+    switch route {
+    case .meeting(let id), .document(let id), .projectSource(let id), .space(let id):
+      AnyHashable(id)
+    case .sharedRecord(let id), .sharedProject(let id):
+      AnyHashable(id)
+    default:
+      nil
+    }
+  }
+
   private func recordOnline(_ meeting: UpcomingMeeting, folderID: UUID?) {
     model.onlineMeetingCaptureSpaceID = folderID
     model.onlineMeetingCaptureEvent = meeting
@@ -208,13 +234,13 @@ struct HomeView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(.meeting(meeting.id))
     } label: {
-      LibraryEntryRow(entry: entry, folderName: primaryFolderName(meeting))
+      LibraryEntryCard(entry: entry, folderName: primaryFolderName(meeting))
+        .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)
-    .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
-                              bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
-    .listRowSeparator(.visible, edges: .bottom)
-    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+    .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: ProjectLayout.horizontalInset,
+                              bottom: MemoraSpacing.xs, trailing: ProjectLayout.horizontalInset))
+    .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
       Button(role: .destructive) {
