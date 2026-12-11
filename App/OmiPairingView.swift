@@ -58,14 +58,14 @@ struct OmiPairingView: View {
     switch manager.state {
     case .idle, .remembered:
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-        // The pendant identifies what is being paired before the first scan.
-        // Its chain fades into the sheet, so the image needs no card around it.
-        Image("omi-pendant")
+        // The outline identifies what is being paired without putting a
+        // product photo inside the app's line-icon language.
+        Image("omi-pendant-line")
           .resizable()
           .scaledToFit()
-          .frame(maxWidth: 210)
+          .frame(maxWidth: 190)
           .frame(maxWidth: .infinity)
-          .padding(.top, -MemoraSpacing.lg)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
         Text("Omiの電源を入れて、iPhoneの近くに置きます。")
           .font(.headline)

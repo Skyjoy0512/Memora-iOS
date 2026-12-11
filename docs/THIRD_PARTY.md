@@ -163,10 +163,3 @@ and `JSONRenderLicenses.txt`. The latter is readable from Settings' open-source
 licenses. Upstream: https://github.com/vercel-labs/json-render (Apache-2.0).
 This integration does not import the monorepo's separate framework/platform,
 3D, video, email, PDF or server adapters.
-
-## Omi のデバイス画像
-
-`App/Assets.xcassets/omi-pendant.imageset` は Based Hardware の Omi 製品ページ
-（https://www.omi.me）の製品画像から、背景を透明にし、チェーン上部をフェードさせた
-もの。接続するデバイスの識別にだけ使い、広告や紹介には使わない。
-アプリを配布する前に、提供元の利用許諾を確認する（未確認）。
