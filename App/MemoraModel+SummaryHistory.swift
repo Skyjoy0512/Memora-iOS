@@ -18,6 +18,7 @@ extension MemoraModel {
       meeting.status = .ready
     }) else { return false }
     announce("要約を復元しました。タスク・原音声・文字起こしは変更していません。")
+    knowledgeSourceChanged(meetingID: meetingID)
     return true
   }
 }

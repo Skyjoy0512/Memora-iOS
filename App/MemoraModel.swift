@@ -80,6 +80,7 @@ final class MemoraModel {
         // it is for a stored change, so both of them read the record as it is
         // now rather than as it was.
         meetingIndex.invalidate()
+        sortedMeetingCache = nil
         invalidatePendingWebhookDeliveries()
         invalidatePendingCloudShare()
         return
@@ -87,6 +88,7 @@ final class MemoraModel {
       invalidateSummaryArtifacts(previous: oldValue)
       MemoryRetrievalOrchestrator.invalidate()
       meetingIndex.invalidate()
+      sortedMeetingCache = nil
       // Only entries for records that are gone are dropped here; a record that
       // changed is invalidated at the update site, so one edit no longer throws
       // away every other record's cached search text.
@@ -110,6 +112,17 @@ final class MemoraModel {
   }
   /// Documents and slides made from the records, newest first.
   var documents: [MemoraDocument] = []
+  /// Knowledge derived from the records. Loaded after launch, never on the
+  /// first frame; the originals stay in their own stores.
+  var knowledgeItems: [KnowledgeItem] = []
+  var knowledgeEvidence: [KnowledgeEvidence] = []
+  var knowledgeEvents: [KnowledgeEvent] = []
+  var knowledgeRelationships: [KnowledgeRelationship] = []
+  var knowledgeJobs: [KnowledgeExtractionJob] = []
+  @ObservationIgnored var isKnowledgeLoaded = false
+  @ObservationIgnored var knowledgeUnreadableRows = 0
+  @ObservationIgnored var knowledgeExtractionIsRunning = false
+  @ObservationIgnored var pendingKnowledgeMeetingIDs: [UUID] = []
   /// Calendar series that file their recordings into one folder. A rule is a
   /// reference to the folder; deleting the folder removes its rules.
   var autoFilingRules: [MeetingAutoFilingRule] = []
@@ -221,6 +234,9 @@ final class MemoraModel {
   @ObservationIgnored var taskIndex = IdentifiableIndex<MemoraTask>()
   @ObservationIgnored var projectSourceIndex = IdentifiableIndex<ProjectSource>()
   @ObservationIgnored var meetingSearchTexts: [UUID: String] = [:]
+  /// The records newest first, built when the collection changes rather than
+  /// on every Home render. Dropped by `meetings`'s observer.
+  @ObservationIgnored var sortedMeetingCache: [Meeting]?
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
   /// The tool registry is rebuilt from the same inputs over and over during one
@@ -375,6 +391,10 @@ final class MemoraModel {
   /// as soon as the record is saved or discarded, so only that record keeps
   /// the link and no later recording is attached to the wrong event.
   var captureEvent: UpcomingMeeting?
+  /// The recurring series behind `captureEvent`, read from the calendar while
+  /// the destination is resolved. Stored on the record so a later occurrence
+  /// finds its earlier meetings without depending on the occurrence identifier.
+  var captureSeriesID: String?
   var recordingSpaceID: UUID?
   var projectFilingNotice: String?
   var onlineMeetingCaptureSpaceID: UUID?
@@ -881,6 +901,10 @@ final class MemoraModel {
     // A recording that was cut off by a stop is recovered as its own record,
     // never re-recorded.
     Task { await recoverRecordingDraft() }
+
+    // The knowledge rows are read after the first screen, not during launch.
+    // Derived data never delays a record from opening.
+    Task { await loadKnowledge() }
 
     // Nothing is recording at launch, so no Live Activity should still be up.
     Task { await endStaleLiveActivities() }

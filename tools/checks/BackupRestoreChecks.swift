@@ -120,8 +120,23 @@ struct BackupRestoreChecks {
     let history = AIConversationEntry(id: UUID(), question: "前回の提案書", answer: "保存しました", scopeLabel: "すべて", createdAt: now, episode: episode)
     var skill = MemoraSkill.breadthSkills[0]
     skill.id = "custom-" + UUID().uuidString
-    let package = try BackupPackage.write(meetings: [meeting], spaces: [project], tasks: [], lifeLogEntries: [], people: [person], aiHistory: [history], aiMemories: [memory], mailDrafts: [draft], companyTemplates: [template, powerpointTemplate], documents: [document], projectSources: [source, attachment], customSkills: [skill], into: input)
+    let knowledgeEvidence = KnowledgeEvidence(
+      sourceType: .meeting, sourceID: meeting.id, excerpt: "予算は500万円",
+      sourceFingerprint: "r1", sourceRevision: "r1", recordedAt: now,
+      extractionVersion: KnowledgeLayer.extractionVersion)
+    var knowledgeItem = KnowledgeItem(
+      kind: .decision, subjectKey: "topic:予算:decision", subject: "予算",
+      currentValue: "予算は500万円", status: .active, reviewState: .confirmed,
+      origin: .summaryExtraction, createdAt: now, updatedAt: now,
+      effectiveAt: now, evidenceIDs: [knowledgeEvidence.id], sourceIDs: [meeting.id])
+    knowledgeItem.revision = 3
+    let knowledge = KnowledgeSnapshot(items: [knowledgeItem], evidence: [knowledgeEvidence])
+    let package = try BackupPackage.write(meetings: [meeting], spaces: [project], tasks: [], lifeLogEntries: [], people: [person], aiHistory: [history], aiMemories: [memory], mailDrafts: [draft], companyTemplates: [template, powerpointTemplate], documents: [document], projectSources: [source, attachment], customSkills: [skill], knowledge: knowledge, into: input)
     let summaryRoundtrip = try BackupPackage.read(from: package).meetings[0]
+    let knowledgeRoundtrip = try BackupPackage.readKnowledge(from: package)
+    precondition(knowledgeRoundtrip == knowledge.sanitized(),
+      "knowledge and its confirmation must survive the backup")
+    precondition(knowledgeRoundtrip.items.first?.reviewState == .confirmed)
     precondition(summaryRoundtrip.summaryVersions == meeting.summaryVersions)
     precondition(summaryRoundtrip.activeSummaryVersionID == version.id)
     precondition(summaryRoundtrip.summaryVersions[0].sourceFingerprint == SummaryEvidence.fingerprint([segment]))

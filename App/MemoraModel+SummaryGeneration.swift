@@ -258,6 +258,9 @@ extension MemoraModel {
         self.runResidentsAfterMeeting(id)
         self.offerPlusIfNeeded()
         self.announce(added > 0 ? "要約ができました。タスクを\(added)件追加しました。" : "要約ができました。")
+        // Knowledge comes after the record is readable. It never delays or
+        // fails the summary.
+        self.knowledgeSourceChanged(meetingID: id)
       case .failure(.cancelled):
         diagnostics.record(.cancelled)
         // Cancelled without a newer request taking over: leave the record able

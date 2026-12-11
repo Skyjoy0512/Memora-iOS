@@ -95,6 +95,10 @@ extension MemoraModel {
     let webResearchReports = self.webResearchReports
     let customSkills = self.customSkills
     let skillSelections = skillLastSelectedAt.map { SkillSelection(skillID: $0.key, selectedAt: $0.value) }
+    var knowledge = knowledgeSnapshot.sanitized()
+    // Jobs describe this device's queue, not the person's knowledge. A package
+    // never restarts an extraction or an external permission.
+    knowledge.jobs = []
     return try await Task.detached(priority: .userInitiated) {
       try BackupPackage.write(
         meetings: meetings,
@@ -113,6 +117,7 @@ extension MemoraModel {
         webResearchReports: webResearchReports,
         customSkills: customSkills,
         skillSelections: skillSelections,
+        knowledge: knowledge,
         into: FileManager.default.temporaryDirectory
       )
     }.value
@@ -388,7 +393,7 @@ extension MemoraModel {
 
     let generation = aiWorkspaceGeneration
     let workspace = currentTeamID
-    try await BackupRestoreTransaction.restore(from: packageURL) { manifest in
+    try await BackupRestoreTransaction.restore(from: packageURL) { manifest, knowledge in
       guard self.aiWorkspaceGeneration == generation, self.currentTeamID == workspace else {
         throw CancellationError()
       }
@@ -399,7 +404,10 @@ extension MemoraModel {
       // just created are taken back, so the device is left as it was.
       let restoredHistory = manifest.aiHistory.map(\.withoutCloudReplayAuthorization)
       let restoredProjectChats = (manifest.projectChats ?? []).map(\.withoutCloudReplayAuthorization)
-      let stored = persistBatch(meetings: manifest.meetings) {
+      let knowledgeSnapshot = knowledge.sanitized()
+      let existingKnowledgeKeys = try KnowledgeStore.storedKeys()
+      let knowledgeRows = try KnowledgeStore.encodedRows(knowledgeSnapshot)
+      let stored = persistBatch(meetings: manifest.meetings, {
         [
           (key: StorageKey.spaces, data: try RecordStore.encoded(manifest.spaces)),
           (key: StorageKey.tasks, data: try RecordStore.encoded(manifest.tasks)),
@@ -416,8 +424,8 @@ extension MemoraModel {
           (key: "memora.webResearch.v1", data: try RecordStore.encoded(manifest.webResearchReports ?? [])),
           (key: StorageKey.customSkills, data: try RecordStore.encoded(manifest.customSkills ?? [])),
           (key: StorageKey.skillUsage, data: try RecordStore.encoded(manifest.skillSelections ?? []))
-        ]
-      }
+        ] + knowledgeRows
+      }, removing: existingKnowledgeKeys)
       guard stored else {
         throw BackupPackage.BackupError.storeWriteFailed
       }
@@ -438,6 +446,7 @@ extension MemoraModel {
       webResearchReports = manifest.webResearchReports ?? []
       customSkills = manifest.customSkills ?? []
       skillLastSelectedAt = Dictionary((manifest.skillSelections ?? []).map { ($0.skillID, $0.selectedAt) }, uniquingKeysWith: max)
+      installKnowledge(from: knowledgeSnapshot)
     }
   }
 }

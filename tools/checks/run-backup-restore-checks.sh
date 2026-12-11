@@ -22,7 +22,7 @@ swiftc App/TemplateSummary.swift App/SummarySection.swift App/SummaryEvidence.sw
   App/ProjectSource.swift App/ProjectSourceURL.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   App/WebResearchReport.swift App/WebResearchSource.swift App/ResearchPlan.swift \
   App/MemoraSkill.swift App/MemoraSkill+Business.swift App/MemoraSkill+Workflows.swift App/MemoraSkill+Breadth.swift App/MemoraSkillMarkdown.swift App/SkillSelection.swift \
-  App/BackupPackage.swift App/BackupPackageFile.swift App/ProjectWorkspaceBackup.swift App/BackupRestoreTransaction.swift \
+  App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift App/KnowledgeRelationship.swift App/KnowledgeSnapshot.swift App/KnowledgeExtractionJob.swift App/BackupPackage.swift App/BackupPackageFile.swift App/ProjectWorkspaceBackup.swift App/BackupRestoreTransaction.swift \
   App/Person.swift App/RecordAccessPolicy.swift App/TeamShareError.swift \
   tools/checks/BackupRestoreChecks.swift tools/checks/TeamSharePackageChecks.swift "$check_dir/TeamShareProduction.swift" -o "$check_dir/backup"
 "$check_dir/backup"

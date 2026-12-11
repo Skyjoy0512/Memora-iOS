@@ -31,9 +31,11 @@ extension MemoraModel {
     replacement.modelInfo = "本人による抽出情報の編集"
     replacement.knowledge = knowledge
     replacement.reconciledUserEdits = true
-    return updateMeeting(meetingID) {
+    let stored = updateMeeting(meetingID) {
       $0.summaryVersions.append(replacement)
       $0.activeSummaryVersionID = replacement.id
     }
+    if stored { knowledgeSourceChanged(meetingID: meetingID) }
+    return stored
   }
 }

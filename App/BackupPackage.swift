@@ -8,9 +8,11 @@ import Foundation
 /// restore is verified in a staging area first and only then moved into place.
 enum BackupPackage {
   static let manifestName = "manifest.json"
+  static let knowledgeName = "knowledge.json"
   static let mediaFolderName = "media"
   static let currentVersion = 3
   static let maximumManifestBytes = 64 * 1024 * 1024
+  static let maximumKnowledgeBytes = 64 * 1024 * 1024
 
   struct Manifest: Codable {
     var version: Int
@@ -46,6 +48,8 @@ enum BackupPackage {
     case notEmpty
     case unreadable
     case manifestTooLarge
+    /// The derived knowledge file is larger than a package may carry.
+    case knowledgeTooLarge
     case unsupportedVersion(Int)
     case duplicateIdentifiers
     /// A record points at a file name that is not a plain file name.
@@ -79,6 +83,8 @@ enum BackupPackage {
         "バックアップを読み込めませんでした。フォルダとファイルを確認してください。"
       case .manifestTooLarge:
         "バックアップの記録情報が大きすぎるため処理できません（上限64 MB）。"
+      case .knowledgeTooLarge:
+        "バックアップの知識情報が大きすぎるため処理できません（上限64 MB）。"
       case .unsupportedVersion(let version):
         "このバックアップは対応していない版です（版\(version)）。"
       case .duplicateIdentifiers:
@@ -131,6 +137,7 @@ enum BackupPackage {
     webResearchReports: [WebResearchReport] = [],
     customSkills: [MemoraSkill] = [],
     skillSelections: [SkillSelection] = [],
+    knowledge: KnowledgeSnapshot = KnowledgeSnapshot(),
     into directory: URL
   ) throws -> URL {
     guard documents.allSatisfy(\.hasValidRevisions) else { throw BackupError.unreadable }
@@ -207,6 +214,19 @@ enum BackupPackage {
       photoFileNames: photoNames
     )
 
+    if !knowledge.isEmpty {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+      do {
+        let data = try encoder.encode(knowledge.sanitized())
+        guard data.count <= maximumKnowledgeBytes else { throw BackupError.knowledgeTooLarge }
+        try data.write(to: packageURL.appendingPathComponent(knowledgeName), options: .atomic)
+      } catch {
+        try? FileManager.default.removeItem(at: packageURL)
+        throw error
+      }
+    }
+
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
     do {
@@ -222,6 +242,27 @@ enum BackupPackage {
     }
 
     return packageURL
+  }
+
+  /// Reads the derived knowledge a package carries. It is a separate file so a
+  /// large layer never inflates the manifest older builds read. A package
+  /// without one simply has no knowledge yet.
+  static func readKnowledge(from packageURL: URL) throws -> KnowledgeSnapshot {
+    let url = packageURL.appendingPathComponent(knowledgeName)
+    guard FileManager.default.fileExists(atPath: url.path) else { return KnowledgeSnapshot() }
+    let data: Data
+    do {
+      data = try BackupPackageFile.read(knowledgeName, in: packageURL, maximumBytes: maximumKnowledgeBytes)
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      throw BackupError.unreadable
+    }
+    guard var snapshot = try? JSONDecoder().decode(KnowledgeSnapshot.self, from: data) else {
+      throw BackupError.unreadable
+    }
+    snapshot.jobs = []
+    return snapshot.sanitized()
   }
 
   /// Reads and validates a package: identifiers, file names, and every file each

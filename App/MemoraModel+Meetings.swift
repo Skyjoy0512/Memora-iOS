@@ -1,6 +1,16 @@
 import Foundation
 
 extension MemoraModel {
+  /// Every record, newest first. The sort is kept until the collection changes,
+  /// so opening Home does not sort the whole archive on each render. Screens
+  /// that show a page of history also stop scanning once they have enough.
+  var meetingsNewestFirst: [Meeting] {
+    if let sortedMeetingCache { return sortedMeetingCache }
+    let sorted = meetings.sorted { $0.createdAt > $1.createdAt }
+    sortedMeetingCache = sorted
+    return sorted
+  }
+
   func renameMeeting(_ id: UUID, title: String) {
     let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
@@ -16,11 +26,14 @@ extension MemoraModel {
 
   @discardableResult
   func updateMeetingSummary(_ id: UUID, summary: String) async -> Bool {
-    await commitMeetingChange(id) { $0.summary = summary }
+    let stored = await commitMeetingChange(id) { $0.summary = summary }
+    if stored { knowledgeSourceChanged(meetingID: id) }
+    return stored
   }
 
   func updateMeetingList(_ id: UUID, _ keyPath: WritableKeyPath<Meeting, [String]>, items: [String]) {
-    updateMeeting(id) { $0[keyPath: keyPath] = items }
+    guard updateMeeting(id, change: { $0[keyPath: keyPath] = items }) else { return }
+    knowledgeSourceChanged(meetingID: id)
   }
 
   /// Corrects a speaker name. With `appliesToAllSegments` (the default from the
@@ -41,7 +54,7 @@ extension MemoraModel {
     let original = meetings[meetingIndex].transcript[segmentIndex].speaker
     let originalID = meetings[meetingIndex].transcript[segmentIndex].speakerID
     let canGroup = originalID != nil || meetings[meetingIndex].transcript[segmentIndex].speakerIsCertain
-    return await commitMeetingChange(meetingID) { record in
+    let stored = await commitMeetingChange(meetingID) { record in
       for index in record.transcript.indices {
         let sameSpeaker = originalID.map { record.transcript[index].speakerID == $0 }
           ?? (record.transcript[index].speaker == original)
@@ -52,6 +65,8 @@ extension MemoraModel {
         }
       }
     }
+    if stored { knowledgeSourceChanged(meetingID: meetingID) }
+    return stored
   }
 
   /// Corrects the body of one transcript segment, leaving the speaker as is.
@@ -59,9 +74,11 @@ extension MemoraModel {
   func updateTranscriptSegment(meetingID: UUID, segmentID: UUID, text: String) async -> Bool {
     guard let meetingIndex = meetings.firstIndex(where: { $0.id == meetingID }),
           let segmentIndex = meetings[meetingIndex].transcript.firstIndex(where: { $0.id == segmentID }) else { return false }
-    return await commitMeetingChange(meetingID) {
+    let stored = await commitMeetingChange(meetingID) {
       $0.transcript[segmentIndex].text = text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
+    if stored { knowledgeSourceChanged(meetingID: meetingID) }
+    return stored
   }
 
   @discardableResult

@@ -49,6 +49,7 @@ extension MemoraModel {
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
     trashedRecords = candidateTrash
+    Task { [weak self] in await self?.removeKnowledge(forMeeting: id) }
 
     let trashID = candidateTrash[0].id
     scheduleUndo(
@@ -110,6 +111,9 @@ extension MemoraModel {
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
     trashedRecords = candidateTrash
+    Task { [weak self] in
+      for meeting in removed { await self?.removeKnowledge(forMeeting: meeting.id) }
+    }
 
     let trashIDs = candidateTrash.prefix(removed.count).map(\.id)
     scheduleUndo(
@@ -180,6 +184,7 @@ extension MemoraModel {
     meetings = candidateMeetings
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
+    for record in ordered { scheduleKnowledgeExtraction(meetingID: record.meeting.id) }
     return true
   }
 
