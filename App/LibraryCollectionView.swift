@@ -41,7 +41,7 @@ struct LibraryCollectionView: View {
   var body: some View {
     let entries = filteredEntries
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      LazyVStack(alignment: .leading, spacing: 0) {
         if entries.isEmpty {
           MemoraEmptyState(
             icon: .docOnDoc,
@@ -95,7 +95,7 @@ struct LibraryCollectionView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(entry.route)
     } label: {
-      let card = LibraryEntryCard(entry: entry, folderName: folderName(entry))
+      let card = LibraryFileRow(entry: entry, folderName: folderName(entry))
       if let zoomNamespace {
         card.matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
       } else {

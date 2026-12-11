@@ -234,12 +234,12 @@ struct HomeView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(.meeting(meeting.id))
     } label: {
-      LibraryEntryCard(entry: entry, folderName: primaryFolderName(meeting))
+      LibraryFileRow(entry: entry, folderName: primaryFolderName(meeting))
         .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)
-    .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: ProjectLayout.horizontalInset,
-                              bottom: MemoraSpacing.xs, trailing: ProjectLayout.horizontalInset))
+    .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
+                              bottom: 0, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {

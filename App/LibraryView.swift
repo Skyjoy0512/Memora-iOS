@@ -194,22 +194,20 @@ struct LibraryView: View {
     return Group {
       if !roots.isEmpty {
         sectionHeading("フォルダ", detail: roots.count > 0 ? "\(roots.count)件" : nil)
-        LazyVGrid(columns: folderColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+        LazyVStack(spacing: 0) {
           ForEach(roots) { folder in
-            folderCard(folder, counts: counts)
+            folderRow(folder, counts: counts)
           }
         }
-        .padding(.top, MemoraSpacing.xs)
       }
 
       if !favoriteExtras.isEmpty {
         sectionHeading("お気に入り")
-        LazyVGrid(columns: folderColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+        LazyVStack(spacing: 0) {
           ForEach(favoriteExtras) { folder in
-            folderCard(folder, counts: counts)
+            folderRow(folder, counts: counts)
           }
         }
-        .padding(.top, MemoraSpacing.xs)
       }
 
       sectionHeading(roots.isEmpty ? "ライブラリ" : "ほかの見方")
@@ -267,10 +265,10 @@ struct LibraryView: View {
 
       if !model.cloudSharing.sharedRecords.isEmpty {
         sectionHeading("チームから共有された議事録")
-        LazyVStack(spacing: MemoraSpacing.md) {
+        LazyVStack(spacing: 0) {
           ForEach(model.cloudSharing.sharedRecords) { record in
             NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
-              LibraryEntryCard(entry: .meeting(record.meeting), folderName: nil,
+              LibraryFileRow(entry: .meeting(record.meeting), folderName: nil,
                                sharedBy: record.ownerName)
                 .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
             }
@@ -301,77 +299,16 @@ struct LibraryView: View {
       .padding(.bottom, MemoraSpacing.sm)
   }
 
-  private var folderColumns: [GridItem] {
-    let count = typeSize.isAccessibilitySize ? 1 : 2
-    return Array(repeating: GridItem(.flexible(), spacing: MemoraSpacing.md, alignment: .top),
-                 count: count)
-  }
-
-  /// A root folder reads as a space, not a row. The cover keeps the brand’s
-  /// stable per-folder artwork, and the card leaves room for the name to wrap.
-  private func folderCard(_ folder: MemoraSpace, counts: [UUID: Int]) -> some View {
-    let count = counts[folder.id] ?? 0
-    let childCount = model.childFolders(of: folder.id).count
-    return NavigationLink(value: LibraryRoute.space(folder.id)) {
-      LibraryFolderCard(folder: folder, count: count, childCount: childCount)
-        .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
-    }
-    .buttonStyle(.plain)
-    .accessibilityHint("フォルダを開きます")
-    .contextMenu { folderActions(folder) }
-    .overlay(alignment: .topTrailing) {
-      if !typeSize.isAccessibilitySize {
-        Menu { folderActions(folder) } label: {
-          Image(icon: .ellipsis)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(width: 32, height: 32)
-            .background(MemoraPalette.background.opacity(0.9), in: Circle())
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .accessibilityLabel("\(folder.name)の操作")
-        .tint(MemoraPalette.textPrimary)
-        .padding(.horizontal, MemoraSpacing.xs)
-        .padding(.vertical, MemoraSpacing.xs)
-      }
-    }
-  }
-
-  /// The compact form, kept for search results and the archive disclosure.
+  /// One flat folder row, used at the root and in search results.
   private func folderRow(_ folder: MemoraSpace, counts: [UUID: Int]) -> some View {
     let count = counts[folder.id] ?? 0
     let childCount = model.childFolders(of: folder.id).count
     return HStack(spacing: 0) {
       NavigationLink(value: LibraryRoute.space(folder.id)) {
-        HStack(spacing: MemoraSpacing.md) {
-          MemoraProjectCover(
-            projectID: folder.id,
-            width: typeSize.isAccessibilitySize ? 64 : 44,
-            height: typeSize.isAccessibilitySize ? 36 : 25
-          )
-          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-            Text(folder.name)
-              .font(MemoraTypography.body.weight(.medium))
-              .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-              .fixedSize(horizontal: false, vertical: true)
-            Text(folderDetail(count: count, childCount: childCount, isFavorite: folder.isFavorite == true))
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          Image(icon: .chevronRight, size: 12)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .accessibilityHidden(true)
-        }
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .contentShape(Rectangle())
-        .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+        LibraryFolderRow(folder: folder, count: count, childCount: childCount)
+          .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
       }
       .buttonStyle(.plain)
-      .accessibilityElement(children: .combine)
-      .accessibilityHint("フォルダを開きます")
       .contextMenu { folderActions(folder) }
 
       if !typeSize.isAccessibilitySize {
@@ -512,7 +449,7 @@ struct LibraryView: View {
 
     if !entries.isEmpty || isReadingPhotoText || isSearchingSourceText {
       sectionHeading("ファイル", detail: entries.isEmpty ? nil : "\(entries.count)件")
-      LazyVStack(spacing: MemoraSpacing.md) {
+      LazyVStack(spacing: 0) {
         ForEach(entries) { entry in
           searchEntryRow(entry)
         }
@@ -553,10 +490,10 @@ struct LibraryView: View {
     let sharedRecords = matchingSharedRecords
     if !sharedRecords.isEmpty {
       sectionHeading("チームから共有", detail: "\(sharedRecords.count)件")
-      LazyVStack(spacing: MemoraSpacing.md) {
+      LazyVStack(spacing: 0) {
         ForEach(sharedRecords) { record in
           NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
-            LibraryEntryCard(entry: .meeting(record.meeting), folderName: nil,
+            LibraryFileRow(entry: .meeting(record.meeting), folderName: nil,
                              sharedBy: record.ownerName)
               .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
           }
@@ -642,7 +579,7 @@ struct LibraryView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(entry.route)
     } label: {
-      LibraryEntryCard(entry: entry, folderName: entryFolderName(entry))
+      LibraryFileRow(entry: entry, folderName: entryFolderName(entry))
         .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)

@@ -294,7 +294,7 @@ struct SpaceDetailView: View {
     let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
 
     return ScrollView {
-      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      LazyVStack(alignment: .leading, spacing: 0) {
         if isQuerying && entries.isEmpty {
           workspaceNoResults
             .padding(.top, MemoraSpacing.section)
@@ -372,7 +372,7 @@ struct SpaceDetailView: View {
       }
       .sorted { $0.updatedAt > $1.updatedAt }
     return ScrollView {
-      LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      LazyVStack(alignment: .leading, spacing: 0) {
         if documents.isEmpty {
           if isQuerying { workspaceNoResults }
           else {
@@ -385,7 +385,7 @@ struct SpaceDetailView: View {
         } else {
           ForEach(documents) { document in
             NavigationLink(value: LibraryRoute.document(document.id)) {
-              let card = LibraryEntryCard(
+              let card = LibraryFileRow(
                 entry: .document(document),
                 folderName: isQuerying ? documentSpaceName(document) : nil)
               if let zoomNamespace {
@@ -480,7 +480,7 @@ struct SpaceDetailView: View {
         model.push(entry.route)
       }
     } label: {
-      let card = LibraryEntryCard(
+      let card = LibraryFileRow(
         entry: entry,
         folderName: isSearching ? entryFolderName(entry) : nil,
         isSelecting: isSelectionMode,

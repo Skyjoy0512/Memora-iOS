@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A file in the Library, a folder or Home. It reads as one sheet of paper:
-/// a quiet type mark, a large title, and the facts that identify the record.
-struct LibraryEntryCard: View {
+/// A file in the Library, a folder or Home. It is a flat row, not a box: the
+/// title carries the hierarchy, and the canvas is the only background.
+struct LibraryFileRow: View {
   var entry: LibraryEntry
   var folderName: String?
   var isSelecting = false
@@ -10,17 +10,16 @@ struct LibraryEntryCard: View {
   var sharedBy: String?
 
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
-      Image(icon: entry.icon, size: 20)
+      Image(icon: entry.icon, size: 18)
         .foregroundStyle(MemoraPalette.textSecondary)
         .frame(width: 24, height: 24)
         .padding(.top, 3)
         .accessibilityHidden(true)
 
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 5) {
         Text(entry.title)
           .font(.system(.title3, design: .default).weight(.semibold))
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
@@ -51,19 +50,9 @@ struct LibraryEntryCard: View {
           .accessibilityHidden(true)
       }
     }
-    .padding(.horizontal, MemoraSpacing.lg)
-    .padding(.vertical, MemoraSpacing.md)
-    .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
-    .background(MemoraPalette.card,
-                in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
-        .strokeBorder(MemoraPalette.border.opacity(colorScheme == .dark ? 0.8 : 0.5),
-                      lineWidth: 0.5)
-    }
-    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.035),
-            radius: 8, y: 3)
-    .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .padding(.vertical, MemoraSpacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     .accessibilityValue(isSelecting ? (isSelected ? "選択済み" : "未選択") : "")
