@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The file card used by Home, a folder's file list and the Library's search
-/// results. The title leads, the type is a quiet tile, and the card itself
-/// gives each file room to breathe.
+/// A file in the Library, a folder or Home. It reads as one sheet of paper:
+/// a quiet type mark, a large title, and the facts that identify the record.
 struct LibraryEntryCard: View {
   var entry: LibraryEntry
   var folderName: String?
@@ -11,23 +10,23 @@ struct LibraryEntryCard: View {
   var sharedBy: String?
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Image(icon: entry.icon, size: 20)
         .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(width: 38, height: 38)
-        .background(MemoraPalette.selection,
-                    in: RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
+        .frame(width: 24, height: 24)
+        .padding(.top, 3)
         .accessibilityHidden(true)
 
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      VStack(alignment: .leading, spacing: 6) {
         Text(entry.title)
-          .font(.title3.weight(.semibold))
+          .font(.system(.title3, design: .default).weight(.semibold))
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .fixedSize(horizontal: false, vertical: true)
         Text(metadata)
-          .font(MemoraTypography.secondary)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
           .fixedSize(horizontal: false, vertical: true)
@@ -43,18 +42,27 @@ struct LibraryEntryCard: View {
       if isSelecting {
         Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
           .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
-          .padding(.top, MemoraSpacing.xxs)
+          .padding(.top, 4)
+          .accessibilityHidden(true)
+      } else {
+        Image(icon: .chevronRight, size: 11)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .padding(.top, 5)
           .accessibilityHidden(true)
       }
     }
-    .padding(MemoraSpacing.lg)
-    .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
     .background(MemoraPalette.card,
                 in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
-        .strokeBorder(MemoraPalette.border, lineWidth: 1)
+        .strokeBorder(MemoraPalette.border.opacity(colorScheme == .dark ? 0.8 : 0.5),
+                      lineWidth: 0.5)
     }
+    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.035),
+            radius: 8, y: 3)
     .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

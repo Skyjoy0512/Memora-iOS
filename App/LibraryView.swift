@@ -313,60 +313,26 @@ struct LibraryView: View {
     let count = counts[folder.id] ?? 0
     let childCount = model.childFolders(of: folder.id).count
     return NavigationLink(value: LibraryRoute.space(folder.id)) {
-      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-        HStack(alignment: .top, spacing: MemoraSpacing.sm) {
-          MemoraProjectCover(
-            projectID: folder.id,
-            width: typeSize.isAccessibilitySize ? 72 : 60,
-            height: typeSize.isAccessibilitySize ? 40 : 34
-          )
-          Spacer(minLength: 0)
-          if folder.isFavorite == true {
-            Image(icon: .starFill, size: 12)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .accessibilityHidden(true)
-          }
-        }
-        Spacer(minLength: MemoraSpacing.sm)
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(folder.name)
-            .font(MemoraTypography.body.weight(.semibold))
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
-            .fixedSize(horizontal: false, vertical: true)
-          Text(folderDetail(count: count, childCount: childCount, isFavorite: false))
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      }
-      .padding(MemoraSpacing.lg)
-      .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 0 : 150,
-             alignment: .topLeading)
-      .background(MemoraPalette.card,
-                  in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
-          .strokeBorder(MemoraPalette.border, lineWidth: 1)
-      }
-      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-      .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+      LibraryFolderCard(folder: folder, count: count, childCount: childCount)
+        .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
     }
     .buttonStyle(.plain)
-    .accessibilityElement(children: .combine)
     .accessibilityHint("フォルダを開きます")
     .contextMenu { folderActions(folder) }
     .overlay(alignment: .topTrailing) {
       if !typeSize.isAccessibilitySize {
         Menu { folderActions(folder) } label: {
           Image(icon: .ellipsis)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: 32, height: 32)
+            .background(MemoraPalette.background.opacity(0.9), in: Circle())
+            .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
         .accessibilityLabel("\(folder.name)の操作")
         .tint(MemoraPalette.textPrimary)
-        .padding(MemoraSpacing.xs)
+        .padding(.horizontal, MemoraSpacing.xs)
+        .padding(.vertical, MemoraSpacing.xs)
       }
     }
   }

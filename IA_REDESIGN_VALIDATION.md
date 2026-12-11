@@ -77,6 +77,9 @@ Settings › 診断とプレビュー › 計測と自己チェック で実行�
 16. **カード・遷移後のE2E**: `root-tab-navigation` 10件、`design-accessibility` 3件、
     `ia-folders` 2件、`project-move-persistence` 1件、`project-chat-citation` 1件の
     計17件を再実行し、全て成功。
+17. **カードの見た目調整**: 内側のタイルを廃止し、薄い影と細い境界線、シェブロンに変更。
+    フォルダカードはカバーを横幅いっぱいの帯にした。ライト / ダーク / AX サイズを確認。
+    調整後に `ia-folders` 2件を再実行し成功。
 
 スクリーンショット:
 
