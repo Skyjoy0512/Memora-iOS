@@ -21,7 +21,7 @@ struct LibraryFileRow: View {
 
       VStack(alignment: .leading, spacing: 5) {
         Text(entry.title)
-          .font(.system(.title3, design: .default).weight(.semibold))
+          .font(.headline)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .fixedSize(horizontal: false, vertical: true)
         Text(metadata)
