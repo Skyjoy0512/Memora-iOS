@@ -145,10 +145,12 @@ the source tree changes while it prepares, so run it from a clean tree.
 
 ## UI
 
-Not Run. The folder knowledge row, overview sheet, item detail, evidence row
-and correction sheet are new. They have not been captured in light/dark, at
-large Dynamic Type, with VoiceOver, Reduce Motion, Reduce Transparency, or on a
-narrow screen. Do not record them as visually verified.
+Not Run. The folder knowledge row, overview sheet, item detail, evidence row,
+correction sheet and the “このフォルダの記録から作成” action are new. They
+have not been captured in light/dark, at large Dynamic Type, with VoiceOver,
+Reduce Motion, Reduce Transparency, or on a narrow screen. Do not record them
+as visually verified. The meeting brief's new knowledge groups have not been
+seen with real data.
 
 Planned captures:
 

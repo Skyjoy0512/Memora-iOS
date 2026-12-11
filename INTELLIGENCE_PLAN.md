@@ -84,6 +84,11 @@ the originals. The layer adds no second copy of a transcript or a page.
     reopen a resolved question, confirm/reject/correct, remember a rejection.
   - `KnowledgeInvalidation`: a changed revision marks dependent items disputed;
     a deleted original removes only what it alone supported.
+  - A folder can build knowledge from its existing records on an explicit tap
+    (`buildKnowledge(forFolder:)`) — no launch-time sweep.
+  - The meeting brief adds the current decisions and open questions the layer
+    holds for the same series, without repeating the last meeting's lines and
+    without an LLM call.
 
 ## Not implemented / deferred
 

@@ -140,6 +140,11 @@ future callers use, not a permission that is currently exercised in the UI.
 One extraction runs at a time. Recording, transcription and summary keep their
 existing priority; extraction never runs during a recording start.
 
+Records that predate the layer are not swept at launch. `KnowledgeOverviewView`
+offers “このフォルダの記録から作成”, which queues only that folder's ready
+records through `buildKnowledge(forFolder:)`; it is a person's action, on-device,
+with the same job idempotency.
+
 ## Migration
 
 - No schema change to the originals except the optional `Meeting.calendarSeriesID`
