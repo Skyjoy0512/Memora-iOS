@@ -11,7 +11,7 @@ Updated: 2026-12-12 (session 1)
 | 0 | 0.3 Auto-filing identity, duplicates and identifier changes | Verified (host check); real calendar Not Verified |
 | 0 | 0.4 Home history page and cached order | Verified (host check); timing Not Measured |
 | 0 | 0.5 Knowledge invalidation on revision change | Verified (host check); Ask AI gate Not Wired |
-| 0 | 0.6 E2E navigation helpers already target Home / Library | Verified (inspection); suites Not Run |
+| 0 | 0.6 Navigation checks migrated to Home / Library / Ask AI | Verified (host check); UI E2E Not Run |
 | 1 | Knowledge models, evidence, events, relationships, jobs | Implemented |
 | 1 | Row-per-record SQLite store and batch commit | Implemented |
 | 1 | Evidence validation against originals and revisions | Implemented / Verified |
@@ -84,8 +84,12 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
   extractor, backup knowledge round trip: **passed**.
 - iOS Simulator Debug build: **passed** with the knowledge UI; a final build
   after the last behaviour fixes is recorded in validation.
-- Release build, full quality suite, E2E, real LLM, real calendar, device:
-  **not run**.
+- Next-generation suite: **partial**, all checks through the project/search/
+  cloud/agent/MCP portion passed; it stops at a pre-existing
+  `ArtifactOperationsChecks` failure that also fails at the baseline commit.
+  The non-artifact tail (cloud session, intelligent UI, OpenUI, branch
+  integration) passed separately.
+- Release build, UI E2E, real LLM, real calendar, device: **not run**.
 
 ## Known issues / limitations
 

@@ -61,6 +61,23 @@ searching, empty input, weekly boundary.
 
 **Not measured:** render or scroll timing with 100 / 1,000 / 10,000 records.
 
+### Navigation contracts
+
+`tools/checks/RootNavigationChecks.swift` still asserted the old
+Library / Projects / Ask AI tabs and did not compile. It now asserts
+Home / Library / Ask AI, the legacy identifiers (`files`/`library` → Library,
+`projects` → Library, `journal`/`tasks` → Home, unknown/empty → Home), isolated
+Home and Library stacks, capture destinations, search coverage and AI scopes.
+
+```sh
+swiftc Shared/MemoraIcon.swift App/RootTab.swift App/RootNavigation.swift \
+  App/LibraryRoute.swift App/AIQueryScope.swift App/MemoraArtwork.swift \
+  tools/checks/RootNavigationChecks.swift -o /tmp/navigation && /tmp/navigation
+```
+
+**Passed.** This is a host navigation contract, not a UI E2E; no tab was tapped
+on a simulator.
+
 ## Intelligence Layer
 
 ### Core rules
@@ -131,15 +148,41 @@ includes knowledge was not exercised in the simulator.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-**Not Run in this session.** It includes the folder, series, Home and knowledge
-checks plus the existing domain suites. The runner refuses to start a suite if
-the source tree changes while it prepares, so run it from a clean tree.
+**Partially Run / blocked.** It includes the folder, series, Home, knowledge,
+navigation, project-source, search, Office, cloud, agent, MCP, Gmail, Notion
+and integration checks. All checks before the artifact lifecycle passed,
+including `FolderReferenceChecks`, `MeetingSeriesIdentityChecks`,
+`KnowledgeCoreChecks`, `MeetingKnowledgeExtractorChecks`, `HomeMinutesChecks`
+and `RootNavigationChecks`.
+
+The run stops at `ArtifactOperationsChecks`:
+`operations/ArtifactOperationsChecks.swift:44` fails
+`precondition(model.addDocument(document))` in the company-append case. The
+same check fails at the baseline commit `cf65070b` in an isolated worktree, so
+this is pre-existing in this environment and not attributed to this branch. It
+also blocks the artifact/office checks that follow in the script. No artifact
+feature was changed here.
+
+The non-artifact tail was run separately and passed:
+
+```sh
+bash tools/checks/run-cloud-session-checks.sh
+bash tools/checks/run-intelligent-ui-checks.sh
+bash tools/checks/run-openui-native-polish-checks.sh
+bash tools/checks/run-branch-integration-checks.sh
+```
+
+Results: `CloudSessionChecks`, `IntelligentUIStreamingChecks`,
+`AgentActivitySummaryChecks`, `JSONRenderChecks`, `OpenUINativePolishChecks`,
+`OpenUINativePolishViewTypeCheck`, `ReadabilityGuide` and
+`BranchIntegrationChecks` passed. These use mocks for network/model/OS
+boundaries; they are not real API, device or visual verification.
 
 ## iOS builds
 
 | Configuration | Result |
 | --- | --- |
-| Debug, iOS Simulator | **Passed** with the knowledge UI (`08:29:55` log). A later build after the final model/backup edits is recorded below once it completes. |
+| Debug, iOS Simulator | **Passed** with the final source (`09:05:59` log; commit `db0a671d` plus the check-only changes). |
 | Release, iOS Simulator | Not Run |
 | Device | Not Run |
 
