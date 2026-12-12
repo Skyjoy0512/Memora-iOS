@@ -6,7 +6,7 @@ trap 'rm -rf "$check_dir"' EXIT
 sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryProcessingMode.swift
   App/SummaryTemplate.swift App/SummaryMarketTemplate.swift App/SummaryTemplateChoice.swift App/SummaryTemplateCategory.swift
   App/SummarySensitivity.swift App/SummaryLength.swift App/SummaryPreferences.swift App/VideoSummaryTemplate.swift App/SummaryUseCase.swift
-  App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/MemoraFormat.swift
+  App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift App/MemoraFormat.swift
   App/SummarySection.swift App/SummaryEvidence.swift App/SummaryEvidenceLink.swift App/GeneratedSummaryEvidence.swift
   App/TemplateSummary.swift App/SummaryModeClassifier.swift App/SummaryModeBreadcrumb.swift App/Meeting+SummaryContent.swift App/LibraryVisibility.swift App/Meeting.swift App/MeetingStatus.swift App/MeetingSource.swift
   App/SummaryContentProjection.swift App/Meeting+Privacy.swift App/SummaryTemplateCatalog.swift App/SummaryTemplateCatalog+Workflows.swift
@@ -14,7 +14,7 @@ sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryProcessin
   App/RecordPrivacy.swift App/RecordingMarker.swift App/RecordingAudioManifest.swift App/RecordingAudioPart.swift
   App/SummaryPreviewCache.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift
   App/SummaryActionItem.swift App/MeetingSummary.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift)
-swiftc "${sources[@]}" App/SummarySourceSegmentID.swift tools/checks/AdaptiveSummaryKnowledgeChecks.swift -o "$check_dir/knowledge"
+swiftc "${sources[@]}" tools/checks/AdaptiveSummaryKnowledgeChecks.swift -o "$check_dir/knowledge"
 "$check_dir/knowledge"
 swiftc "${sources[@]}" App/LocalStore.swift App/MemoraModel+Meetings.swift tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+SummaryKnowledge.swift App/MemoraModel+SummaryHistory.swift \
   tools/checks/SummaryKnowledgeEditChecks.swift -lsqlite3 -o "$check_dir/knowledge-edit"

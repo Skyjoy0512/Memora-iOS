@@ -15,7 +15,7 @@ swiftc Shared/MemoraIcon.swift App/AIEngine.swift App/MemoraIntelligence.swift A
   App/LLMProvider.swift App/LLMModelOption.swift App/SummaryTemplate.swift App/SummaryMarketTemplate.swift \
   App/SummaryProcessingMode.swift App/SummaryTemplateCategory.swift App/SummaryTemplateChoice.swift App/SummaryPreferences.swift \
   App/SummaryLength.swift App/SummarySensitivity.swift App/PendingSummaryJob.swift App/SummarySubmissionIntent.swift \
-  App/SummarySourceSegmentID.swift tools/checks/BackgroundSummaryJobChecks.swift -o "$check_dir/check"
+  tools/checks/BackgroundSummaryJobChecks.swift -o "$check_dir/check"
 "$check_dir/check"
 swiftc App/SummaryKnowledge.swift \
   Shared/MemoraIcon.swift App/AIEngine.swift App/MemoraIntelligence.swift App/LLMSelection.swift \
@@ -24,7 +24,7 @@ swiftc App/SummaryKnowledge.swift \
   App/SummaryLength.swift App/SummarySensitivity.swift App/PendingSummaryJob.swift App/SummarySubmissionIntent.swift \
   App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/MeetingStatus.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift App/AIAnswerFailure.swift \
-  App/MeetingSummary.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/GeneratedSummaryEvidence.swift \
+  App/MeetingSummary.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift App/GeneratedSummaryEvidence.swift \
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift \
   App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift App/TaskOwnership.swift \
   App/ActionSpeakerMatch.swift App/ActionTaskOwner.swift \
