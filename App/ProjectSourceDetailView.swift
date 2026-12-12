@@ -22,6 +22,7 @@ struct ProjectSourceDetailView: View {
   @State private var showsSummary = false
   @State private var textLoader = ProjectSourceTextLoader()
   @State private var textRetry = 0
+  @State private var hidesFilingSuggestions = false
   @Namespace private var attachmentZoom
 
   var body: some View {
@@ -41,6 +42,12 @@ struct ProjectSourceDetailView: View {
             header(source)
             readingActions(source: source, extracted: extracted)
             if let sourceActionFailure { Text(sourceActionFailure).font(.footnote).foregroundStyle(.secondary) }
+            if !hidesFilingSuggestions {
+              let filing = model.sourceFilingSuggestions(for: sourceID)
+              if !filing.isEmpty {
+                filingCard(source: source, suggestions: filing)
+              }
+            }
             if let page = source.resumePage, source.kind == .pdf {
               Button("ページ\(page)から読み取りを続ける", icon: .arrowClockwise) {
                 model.resumeProjectSource(sourceID)
@@ -197,6 +204,62 @@ struct ProjectSourceDetailView: View {
       } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { ContentUnavailableView("資料が見つかりません", icon: .docQuestionmark) }
+  }
+
+  /// A lexical hint, not a classification. The person taps a folder; nothing
+  /// is moved automatically, and an unfiled source becomes filed only then.
+  private func filingCard(source: ProjectSource, suggestions: [SourceFilingSuggestion]) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      HStack(alignment: .firstTextBaseline) {
+        Label("この資料の置き場所", icon: .folder)
+          .font(.headline)
+        Spacer(minLength: 8)
+        Button("あとで") {
+          hidesFilingSuggestions = true
+        }
+        .font(.caption)
+        .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      ForEach(suggestions) { suggestion in
+        Button {
+          let succeeded = source.projectID == nil
+            ? model.moveProjectSource(sourceID, to: suggestion.folderID)
+            : model.linkProjectSource(sourceID, to: suggestion.folderID)
+          if succeeded {
+            hidesFilingSuggestions = true
+            InteractionFeedback.shared.send(.success)
+          } else {
+            sourceActionFailure = "フォルダに追加できませんでした。"
+          }
+        } label: {
+          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(model.folderLocationName(suggestion.folderID))
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text("共通する語: \(suggestion.reason)")
+                .font(.caption)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Image(icon: .plus, size: 13)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(model.folderLocationName(suggestion.folderID))に追加")
+        .accessibilityHint("この資料をそのフォルダに追加します")
+      }
+      Text("自動では移動しません。選んだときだけ追加します。")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+    }
+    .padding(MemoraSpacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCard()
   }
 
   private func header(_ source: ProjectSource) -> some View {

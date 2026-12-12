@@ -225,6 +225,19 @@ Verified by build and `ResidentLimitsChecks` (pass). **Not run:** a live cloud
 model executing the folder agent, and a simulator capture of the editor's
 folder picker (it needs Settings navigation).
 
+### Source filing suggestions
+
+`SourceFilingSuggestionChecks` **passed**: the folder sharing content words is
+suggested first, an unrelated budget folder is not suggested, a generic meeting
+folder produces nothing, a short source produces nothing, the caller's excluded
+current folder is not offered, and the limit is honoured. The suggestion is a
+lexical hint with the shared words as its reason; no model and no automatic
+filing.
+
+The source detail shows up to two suggestions; tapping moves an unfiled source
+or adds a second folder reference. It is build-verified. **Not captured:** the
+card in the simulator (it needs navigation to a source detail).
+
 ## Builds
 
 | Configuration | Result |

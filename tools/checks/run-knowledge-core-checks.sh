@@ -38,6 +38,9 @@ swiftc -O App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swi
   App/KnowledgeScope.swift App/KnowledgeProjection.swift App/KnowledgeContext.swift \
   App/MeetingKnowledgeDiff.swift App/LivingDocumentBuilder.swift \
   tools/checks/KnowledgeScaleChecks.swift -o "$check_dir/knowledge-scale"
+swiftc App/SourceFilingSuggestion.swift tools/checks/SourceFilingSuggestionChecks.swift \
+  -o "$check_dir/source-filing"
+"$check_dir/source-filing"
 "$check_dir/knowledge-scale"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeAudioCitation.swift tools/checks/KnowledgeAudioCitationChecks.swift \

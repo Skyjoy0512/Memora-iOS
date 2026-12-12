@@ -142,6 +142,21 @@ right boundary.
 **Cost:** the agent sees only the folder, so a cross-folder answer needs the
 global Ask AI. That is the intended scope of a folder agent.
 
+## 9.3 Filing is a lexical hint, never an automatic classification
+
+A source suggestion compares the source's title, summary and metadata with the
+folder's record titles/summaries and current knowledge. It needs at least three
+shared content words and a score of five; generic meeting words are ignored,
+and the shared words are shown as the reason. Tapping moves an unfiled source or
+adds a second folder reference.
+
+**Why:** an automatic move would be irreversible in the person's mental model
+and could file a confidential document into a project they did not choose. A
+hint with a reason is cheap to ignore and easy to check.
+
+**Cost:** a source without a summary or with unusual wording gets no
+suggestion. That is better than a confident wrong one.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge
