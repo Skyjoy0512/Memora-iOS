@@ -58,14 +58,6 @@ enum MarketplaceItem: Identifiable {
     }
   }
 
-  var colors: [Color] {
-    switch self {
-    case .skill: [Color(red: 0.14, green: 0.32, blue: 0.63), Color(red: 0.36, green: 0.49, blue: 0.80)]
-    case .template: [Color(red: 0.49, green: 0.24, blue: 0.43), Color(red: 0.73, green: 0.42, blue: 0.48)]
-    case .service: [Color(red: 0.13, green: 0.39, blue: 0.38), Color(red: 0.29, green: 0.56, blue: 0.52)]
-    }
-  }
-
   @ViewBuilder var destination: some View {
     switch self {
     case .skill(let value): SkillDetailView(skillID: value.id)

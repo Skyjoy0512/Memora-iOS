@@ -56,7 +56,7 @@ class DesignTokenChecks(unittest.TestCase):
 
     def test_root_navigation_and_native_capture_contracts(self):
         root = (APP / "RootTabView.swift").read_text()
-        for contract in ('rootTab(.library)', 'rootTab(.projects)', 'rootTab(.askAI)', 'RootTabBar(', 'selection: $model.selectedTab'):
+        for contract in ('rootTab(.library)', 'rootTab(.home)', 'rootTab(.askAI)', 'RootTabBar(', 'selection: $model.selectedTab'):
             self.assertIn(contract, root)
         tab_bar = (APP / "RootTabBar.swift").read_text()
         glass = (APP / "RootTabGlassOverlay.swift").read_text()
@@ -73,7 +73,7 @@ class DesignTokenChecks(unittest.TestCase):
         cover = (APP / "MemoraProjectCover.swift").read_text()
         self.assertIn("2_166_136_261", cover)
         self.assertIn("16_777_619", cover)
-        self.assertIn("MemoraArtwork%02d", cover)
+        self.assertIn("MemoraMonoCover%02d", cover)
         self.assertNotIn(".hashValue", cover)
         self.assertIn("MemoraProjectCover(projectID: space.id",
                       (APP / "ProjectListRow.swift").read_text())
@@ -87,7 +87,7 @@ class DesignTokenChecks(unittest.TestCase):
 
         widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
         self.assertIn("MemoraWidgetSymbol", widget_brand)
-        self.assertIn("0xFC", widget_brand)
+        self.assertIn("0xF8", widget_brand)
         for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
                      "MemoraProjectWidget.swift"):
             widget = (ROOT / "Widget Extension" / name).read_text()
@@ -96,9 +96,13 @@ class DesignTokenChecks(unittest.TestCase):
         for name in ("MemoraCaptureWidget.swift", "MemoraRecordingLiveActivity.swift"):
             held = (ROOT / "Widget Extension" / name).read_text()
             self.assertNotIn("MemoraWidgetMark", held)
-        self.assertEqual(
-            (ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg").read_bytes(),
-            (APP / "Assets.xcassets/MemoraSymbol.imageset/memora-symbol.svg").read_bytes())
+        widget_symbol = (
+            ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg"
+        ).read_text()
+        self.assertIn('viewBox="0 0 428 160"', widget_symbol)
+        self.assertIn('<circle cx="80" cy="80" r="80"/>', widget_symbol)
+        self.assertIn('<rect x="183" y="0" width="210" height="68"/>', widget_symbol)
+        self.assertIn('<rect x="183" y="92" width="245" height="68"/>', widget_symbol)
 
         frost = (APP / "RootTabFrost.swift").read_text()
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
