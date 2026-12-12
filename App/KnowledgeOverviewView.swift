@@ -75,6 +75,25 @@ struct KnowledgeOverviewView: View {
             Button("未解決事項の履歴", icon: .questionmarkBubble) {
               ledgerRequest = LedgerRequest(kind: .openQuestion)
             }
+            Divider()
+            Button("現在の状況を資料にする", icon: .docText) {
+              if let document = model.saveLivingDocument(forFolder: folderID, mode: .overview) {
+                dismiss()
+                model.push(.document(document.id))
+              }
+            }
+            Button("引き継ぎ資料を作成", icon: .person) {
+              if let document = model.saveLivingDocument(forFolder: folderID, mode: .onboarding) {
+                dismiss()
+                model.push(.document(document.id))
+              }
+            }
+            Button("今週の変化を資料にする", icon: .calendar) {
+              if let document = model.saveLivingDocument(forFolder: folderID, mode: .weekly) {
+                dismiss()
+                model.push(.document(document.id))
+              }
+            }
             if model.canBuildKnowledge(forFolder: folderID) {
               Divider()
               Button("記録から知識を作成", icon: .sparkles) {

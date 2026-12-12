@@ -460,6 +460,44 @@ extension MemoraModel {
     KnowledgeScopeBuilder.series(seriesID, meetings: meetings, workspaceID: currentTeamID)
   }
 
+  /// Creates a document from the folder's current knowledge. It never replaces
+  /// an existing document: a new one is stored, so a document the person edited
+  /// keeps its own revisions and is not silently overwritten.
+  @discardableResult
+  func saveLivingDocument(forFolder folderID: UUID, mode: LivingDocumentMode) -> MemoraDocument? {
+    guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil, !isRestoring,
+          let space = space(id: folderID) else { return nil }
+    let scope = knowledgeScope(forFolder: folderID)
+    let items = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
+    guard !items.isEmpty else { return nil }
+    var recordTitles: [UUID: String] = [:]
+    for id in scope.sourceIDs {
+      if let meeting = meeting(id: id) { recordTitles[id] = meeting.displayTitle }
+    }
+    var peopleNames: [UUID: String] = [:]
+    for item in items {
+      for id in item.relatedPersonIDs {
+        if let person = person(id: id) { peopleNames[id] = person.name }
+      }
+    }
+    let relatedTasks = tasks.filter { task in
+      !task.isCompleted && task.meetingID.map(scope.sourceIDs.contains) == true
+    }
+    let draft = LivingDocumentBuilder.make(
+      mode: mode, folderName: space.name, items: items, events: knowledgeEvents,
+      evidence: knowledgeEvidence, recordTitles: recordTitles, peopleNames: peopleNames,
+      tasks: relatedTasks.map {
+        MeetingKnowledgeTask(id: $0.id, title: $0.title,
+                             assignee: $0.assignee, due: $0.dueDate)
+      })
+    guard !draft.isEmpty else { return nil }
+    let document = MemoraDocument(
+      title: draft.title, kind: .document, markdown: draft.markdown,
+      spaceID: folderID, sourceRecordIDs: draft.sourceIDs)
+    guard addDocument(document) else { return nil }
+    return document
+  }
+
   /// How this record differs from the one immediately before it in the same
   /// series or folder. Without an earlier record there is nothing to compare,
   /// so the diff is empty rather than claiming everything is new.

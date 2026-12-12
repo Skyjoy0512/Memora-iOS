@@ -24,6 +24,12 @@ swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swif
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
   App/KnowledgeCandidate.swift App/MeetingKnowledgeDiff.swift tools/checks/KnowledgeDiffChecks.swift -o "$check_dir/knowledge-diff"
 "$check_dir/knowledge-diff"
+swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeCandidate.swift App/MeetingKnowledgeDiff.swift App/LivingDocumentBuilder.swift \
+  tools/checks/LivingDocumentChecks.swift -o "$check_dir/living-document"
+"$check_dir/living-document"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeAudioCitation.swift tools/checks/KnowledgeAudioCitationChecks.swift \
   -o "$check_dir/audio-citation"

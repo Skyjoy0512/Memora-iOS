@@ -36,6 +36,10 @@ extension MemoraModel {
       memory.journalEntries = memory.journalEntries.filter { policy.personJournalIDs.contains($0.id) }
       memory.nameMatchedJournalEntries = []
       memory.decisions = memory.decisions.filter { policy.recordIDs.contains($0.meetingID) }
+      memory.knowledge = memory.knowledge.filter {
+        $0.meetingID.map { policy.recordIDs.contains($0) } ?? false
+      }
+      memory.statements = memory.statements.filter { policy.recordIDs.contains($0.meetingID) }
     }
     if let purpose {
       memory.meetings = memory.meetings.filter { allowsRecordAccess($0.id, purpose: purpose) }
@@ -46,6 +50,8 @@ extension MemoraModel {
       memory.nameMatchedJournalEntries = memory.nameMatchedJournalEntries.filter { allowsJournalAccess($0, purpose: purpose) }
       let ids = Set(memory.meetings.map(\.id))
       memory.decisions = memory.decisions.filter { ids.contains($0.meetingID) }
+      memory.knowledge = memory.knowledge.filter { $0.meetingID.map(ids.contains) ?? false }
+      memory.statements = memory.statements.filter { ids.contains($0.meetingID) }
       if purpose != .onDeviceAI {
         recordCloudReads([.person(person.id)] + memory.meetings.map { .meeting($0.id) }
           + (memory.assignedTasks + memory.sharedTasks + memory.nameMatchedTasks).map { .task($0.id) }
@@ -79,6 +85,21 @@ extension MemoraModel {
     if !memory.decisions.isEmpty {
       parts.append("## 関連する会議の決定（本人の発言・合意とは断定しない）\n" + memory.decisions.prefix(taskLimit).map {
         "- \($0.text)（\($0.meetingTitle)、\(Self.agentDate($0.date))） " + AnswerSourceCitation.marker(for: .record(.meeting($0.meetingID)))
+      }.joined(separator: "\n"))
+    }
+    if !memory.knowledge.isEmpty {
+      parts.append("## 参加した会議の知識（本人が決めたとは限らない）\n" + memory.knowledge.prefix(taskLimit).map { line in
+        var text = "- \(line.kind.label)「\(line.subject)」: \(line.value)"
+        if let meetingID = line.meetingID {
+          text += " " + AnswerSourceCitation.marker(for: .record(.meeting(meetingID)))
+        }
+        return text
+      }.joined(separator: "\n"))
+    }
+    if !memory.statements.isEmpty {
+      parts.append("## 確認できた本人の発言\n" + memory.statements.prefix(compact ? 4 : 10).map { line in
+        "- 「\(line.text)」（\(line.meetingTitle)、\(Self.agentDate(line.date))） "
+          + AnswerSourceCitation.marker(for: .record(.meeting(line.meetingID)))
       }.joined(separator: "\n"))
     }
     if !memory.meetings.isEmpty {

@@ -191,6 +191,38 @@ extension MemoraModel {
       ? entries.filter { $0.personIDs.isEmpty && PersonIdentity.normalized($0.title + " " + $0.summary).contains(normalizedName) }
       : []
 
+    // Participation is not speech. Knowledge lines are labelled as coming from
+    // the meetings they attended; a statement needs a certain speaker.
+    var knowledge: [PersonMemory.KnowledgeLine] = []
+    var seenKnowledge: Set<UUID> = []
+    for item in knowledgeItems where item.isCurrent
+      && item.relatedPersonIDs.contains(personID)
+      && seenKnowledge.insert(item.id).inserted {
+      let evidence = knowledgeEvidence.first { row in
+        item.evidenceIDs.contains(row.id) && relatedIDs.contains(row.sourceID)
+      }
+      knowledge.append(PersonMemory.KnowledgeLine(
+        id: item.id, kind: item.kind, subject: item.subject,
+        value: item.currentValue, status: item.status, date: item.effectiveAt,
+        meetingID: evidence?.sourceID, audioStartTime: evidence?.audioStartTime))
+      if knowledge.count >= 16 { break }
+    }
+    knowledge.sort { $0.date > $1.date }
+
+    var statements: [PersonMemory.Statement] = []
+    for meeting in related.prefix(20) {
+      for segment in meeting.transcript where
+        segment.speakerID == personID.uuidString
+        || (segment.speakerIsCertain && uniqueName
+            && PersonIdentity.normalized(segment.speaker) == normalizedName) {
+        statements.append(PersonMemory.Statement(
+          meetingID: meeting.id, meetingTitle: meeting.displayTitle,
+          date: meeting.createdAt, text: segment.text, start: segment.timestamp))
+        if statements.count >= 12 { break }
+      }
+      if statements.count >= 12 { break }
+    }
+
     return PersonMemory(
       person: person,
       meetings: related,
@@ -199,7 +231,9 @@ extension MemoraModel {
       decisions: Array(decisions),
       journalEntries: Array(journal.prefix(20)),
       nameMatchedTasks: nameMatched,
-      nameMatchedJournalEntries: Array(nameMatchedJournal.prefix(20))
+      nameMatchedJournalEntries: Array(nameMatchedJournal.prefix(20)),
+      knowledge: knowledge,
+      statements: statements
     )
   }
 

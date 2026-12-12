@@ -11,6 +11,30 @@ struct PersonMemory {
     var text: String
   }
 
+  /// A decision or open question from a meeting this person attended. It is
+  /// evidence of participation, not of what the person said or agreed to.
+  struct KnowledgeLine: Hashable, Identifiable {
+    var id: UUID
+    var kind: KnowledgeKind
+    var subject: String
+    var value: String
+    var status: KnowledgeStatus
+    var date: Date
+    var meetingID: UUID?
+    var audioStartTime: TimeInterval?
+  }
+
+  /// A transcript line whose speaker is known to be this person. An uncertain
+  /// speaker name is not attributed.
+  struct Statement: Hashable, Identifiable {
+    var id: UUID { meetingID }
+    var meetingID: UUID
+    var meetingTitle: String
+    var date: Date
+    var text: String
+    var start: TimeInterval
+  }
+
   var person: Person
   /// Newest first.
   var meetings: [Meeting]
@@ -24,6 +48,10 @@ struct PersonMemory {
   var journalEntries: [LifeLogEntry]
   var nameMatchedTasks: [MemoraTask] = []
   var nameMatchedJournalEntries: [LifeLogEntry] = []
+  /// Current knowledge from meetings they attended, newest first.
+  var knowledge: [KnowledgeLine] = []
+  /// Their own lines, only where the speaker is certain.
+  var statements: [Statement] = []
 
   var conversationSummary: PersonConversationSummary {
     PersonConversationSummary(topics: meetings.prefix(30).map { meeting in

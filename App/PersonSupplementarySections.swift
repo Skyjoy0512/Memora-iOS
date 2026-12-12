@@ -67,6 +67,40 @@ struct PersonSupplementarySections: View {
         }
       }
     }
+    if !memory.knowledge.isEmpty {
+      Section {
+        DisclosureGroup("参加した会議で決まったこと（\(memory.knowledge.count)）") {
+          Text("参加した記録から抽出した内容です。本人が決めた・同意したとは限りません。")
+            .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+          ForEach(memory.knowledge) { line in
+            if let meetingID = line.meetingID {
+              NavigationLink(value: LibraryRoute.meetingCitation(meetingID, line.audioStartTime ?? 0)) {
+                knowledgeRow(line)
+              }
+            } else {
+              knowledgeRow(line)
+            }
+          }
+        }
+      }
+    }
+    if !memory.statements.isEmpty {
+      Section {
+        DisclosureGroup("確認できた本人の発言（\(memory.statements.count)）") {
+          ForEach(memory.statements) { line in
+            NavigationLink(value: LibraryRoute.meetingCitation(line.meetingID, line.start)) {
+              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                Text(line.text)
+                  .font(MemoraTypography.secondary)
+                  .fixedSize(horizontal: false, vertical: true)
+                Text("\(line.meetingTitle) · \(MemoraFormat.documentDate(line.date))")
+                  .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+              }
+            }
+          }
+        }
+      }
+    }
     if !memory.journalEntries.isEmpty {
       Section {
         DisclosureGroup("関連付けたジャーナル") {
@@ -91,6 +125,24 @@ struct PersonSupplementarySections: View {
           Text("関連付けるには、ジャーナルの編集で人物を選んでください。")
             .font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
+      }
+    }
+  }
+
+  private func knowledgeRow(_ line: PersonMemory.KnowledgeLine) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text("\(line.kind.label)「\(line.subject)」")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(.secondary)
+      Text(line.value)
+        .font(MemoraTypography.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      if line.status == .proposed {
+        Text("まだ確定していません")
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+      } else if line.status == .unresolved {
+        Text("未解決")
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
     }
   }

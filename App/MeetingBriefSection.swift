@@ -92,6 +92,38 @@ struct MeetingBriefSection: View {
           }
         }
       }
+
+      if !brief.recentChanges.isEmpty {
+        VStack(alignment: .leading, spacing: 8) {
+          Text("前回からの変化 \(brief.recentChanges.count)")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+          ForEach(brief.recentChanges.indices, id: \.self) { index in
+            let change = brief.recentChanges[index]
+            VStack(alignment: .leading, spacing: 2) {
+              Text(change.subject)
+                .font(.footnote.weight(.medium))
+              Text(change.value)
+                .font(.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+              if let previous = change.previousValue, !previous.isEmpty {
+                Text("以前: \(previous)")
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+              if let reason = change.reason, !reason.isEmpty {
+                Text("理由: \(reason)")
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+          }
+        }
+        .accessibilityElement(children: .contain)
+      }
     }
   }
 

@@ -17,9 +17,18 @@ struct MeetingBrief {
   var currentDecisions: [String] = []
   /// Questions the layer still holds as unresolved for this series.
   var currentOpenQuestions: [String] = []
+  /// Knowledge that moved since the last record of this series.
+  var recentChanges: [Change] = []
+
+  struct Change: Equatable {
+    var subject: String
+    var value: String
+    var previousValue: String?
+    var reason: String?
+  }
 
   var isEmpty: Bool {
     openTasks.isEmpty && openQuestions.isEmpty && decisions.isEmpty
-      && currentDecisions.isEmpty && currentOpenQuestions.isEmpty
+      && currentDecisions.isEmpty && currentOpenQuestions.isEmpty && recentChanges.isEmpty
   }
 }

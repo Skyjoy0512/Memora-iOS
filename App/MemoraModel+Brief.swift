@@ -42,14 +42,26 @@ extension MemoraModel {
     let openTasks = tasks
       .filter { task in !task.isCompleted && task.meetingID.map(recordIDs.contains) == true }
       .prefix(8)
-    let sourceIDs = Set(records.map(\.id))
-    let current = knowledgeItems
-      .filter { item in item.isCurrent && !Set(item.sourceIDs).isDisjoint(with: sourceIDs) }
+    let scope = KnowledgeScope(kind: .series, identifier: "brief:" + last.id.uuidString,
+                               sourceIDs: Set(records.map(\.id)), workspaceID: currentTeamID)
+    let current = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
+      .filter(\.isCurrent)
       .sorted { $0.effectiveAt > $1.effectiveAt }
-    let currentDecisions = current.filter { $0.kind == .decision }.prefix(4).map(\.currentValue)
+    // A proposal is not a decision yet; it is offered with the changes.
+    let currentDecisions = current
+      .filter { $0.kind == .decision || $0.kind == .commitment }
+      .filter { $0.status != .proposed }
+      .prefix(4).map(\.currentValue)
     let currentOpenQuestions = current
       .filter { $0.kind == .openQuestion && $0.status == .unresolved }
       .prefix(5).map(\.currentValue)
+    let recentChanges = KnowledgeContextBuilder.lines(
+      items: current, events: knowledgeEvents, evidence: knowledgeEvidence,
+      questionWords: [])
+      .filter { $0.role == .change && $0.date > last.createdAt }
+      .prefix(4)
+      .map { MeetingBrief.Change(subject: $0.subject, value: $0.value,
+                                 previousValue: $0.previousValue, reason: $0.reason) }
     return MeetingBrief(
       lastMeeting: last,
       recordCount: records.count,
@@ -57,7 +69,8 @@ extension MemoraModel {
       openQuestions: Array(last.openQuestions.prefix(5)),
       decisions: Array(last.decisions.prefix(4)),
       currentDecisions: Array(currentDecisions),
-      currentOpenQuestions: Array(currentOpenQuestions)
+      currentOpenQuestions: Array(currentOpenQuestions),
+      recentChanges: Array(recentChanges)
     )
   }
 
