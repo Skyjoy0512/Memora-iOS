@@ -27,17 +27,27 @@ Read, in this order:
 
 ## What is safe to continue
 
-- Phase 3.4: let document/slide creation call the same knowledge context before
-  writing, without changing the Office templates. Source-backed knowledge is
-  read by the folder views and documents but not yet by the grounded answer
-  block (it needs a source citation in the answer's allowed set).
-- Phase 6.1: a folder-bound resident agent. Add an optional folder id to
-  `ResidentAgent`, filter its tools with the existing scope, and reuse
-  `read_knowledge`; do not add a second agent runtime.
-- Phase 6.2 / 6.4: proactive cards and research watch, both behind explicit
-  targets and the existing permission cards.
-- Phase 7.1: hybrid search on top of the existing FTS5/BM25 and
-  `KnowledgeContextBuilder`, with a measured comparison.
+Everything below the phase list that is not marked "not started" has landed on
+this branch. The last full `run-next-generation-checks.sh` run exited 0.
+
+- Phase 3.4: let Office document/slide creation call the shared context pack
+  before writing. The pack already serves Ask AI, briefs, living documents and
+  the folder agent; the Office artifact prompt still composes from records.
+- Phase 6.3: scheduled weekly intelligence. The weekly document and weekly
+  review exist; a background schedule is deliberately not added, because iOS
+  chooses the time and an automatic folder document would need a new consent
+  decision.
+- Phase 7.5: Live Context. Recording stability and recovery are covered, but
+  live contextual surfacing is a new surface and should not be added silently.
+- Phase 9.2: simulate the app exiting in the middle of a source extraction job
+  (terminate, relaunch, verify one job resumes and the audio/source remains).
+
+## Latest commits
+
+- `8a920321` manual research watch
+- `c2cc1b29` knowledge-assisted project search
+- `1eb5061f` one shared context pack
+- `767825fa` weekly review call, artifact check compile fix, write-queue check
 
 ## Do not do without a new decision
 
