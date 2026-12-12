@@ -157,6 +157,19 @@ hint with a reason is cheap to ignore and easy to check.
 **Cost:** a source without a summary or with unusual wording gets no
 suggestion. That is better than a confident wrong one.
 
+## 9.4 Proactive recall is a suggestion, not a notification
+
+When a proposal or a recent change exists, the empty Ask AI screen shows one
+timely suggestion above the usual ones. It stages a draft. No push
+notification, badge or extra card is added.
+
+**Why:** a change in a folder is not urgent enough to interrupt, and a stream
+of cards would train the person to ignore them. The folder row and the
+knowledge overview already carry the counts.
+
+**Cost:** a person who never opens Ask AI sees the change only in the folder.
+That is acceptable for the current scope.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge

@@ -6,7 +6,10 @@ struct AgentPromptSuggestionsView: View {
   var isComposing = false
 
   var body: some View {
-    let suggestions = model.agentPromptSuggestions
+    let baseline = model.agentPromptSuggestions
+    let suggestions = model.hasRecentKnowledgeChanges
+      ? [AgentPromptSuggestion.knowledge] + baseline
+      : baseline
     let showsSuggestions = !isComposing && model.composerDraft.isEmpty && model.composerAttachment == nil
     GeometryReader { proxy in
       let bottomInset = model.bottomContentClearance
@@ -22,7 +25,11 @@ struct AgentPromptSuggestionsView: View {
               ForEach(suggestions.prefix(3)) { suggestion in
                 AgentPromptSuggestionRow(suggestion: suggestion) {
                   InteractionFeedback.shared.send(.selection)
-                  if !model.selectAgentSuggestion(suggestion), suggestion.sendsOnSelection {
+                  if suggestion.kind == .knowledge {
+                    if !model.selectKnowledgeSuggestion() {
+                      refusal = model.aiRequestRefusalMessage
+                    }
+                  } else if !model.selectAgentSuggestion(suggestion), suggestion.sendsOnSelection {
                     refusal = model.aiRequestRefusalMessage
                   }
                 }

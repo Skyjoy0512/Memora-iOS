@@ -238,6 +238,18 @@ The source detail shows up to two suggestions; tapping moves an unfiled source
 or adds a second folder reference. It is build-verified. **Not captured:** the
 card in the simulator (it needs navigation to a source detail).
 
+### Proactive suggestion in Ask AI
+
+The empty Ask AI screen adds one suggestion while the layer holds a pending
+proposal or an update/resolution/reopen in the last two weeks. It appears
+before the existing suggestions, stages a draft, and never sends by itself.
+Only items the personal workspace can read are counted.
+
+`AgentSuggestionChecks` (in `run-composer-layout-checks.sh`) **passed** for the
+suggestion's shape: kind, draft-only behavior, non-empty prompt and title. The
+condition itself (`hasRecentKnowledgeChanges`) is model logic verified by build;
+it is not a UI capture or a live model run.
+
 ## Builds
 
 | Configuration | Result |

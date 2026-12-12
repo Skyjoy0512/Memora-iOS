@@ -293,6 +293,33 @@ extension MemoraModel {
     return diff
   }
 
+  /// Whether the layer holds a change worth pointing out on the empty Ask AI
+  /// screen: a pending proposal, or an update/resolution/reopen in the last two
+  /// weeks. Only items the current workspace can read count.
+  var hasRecentKnowledgeChanges: Bool {
+    guard isKnowledgeLoaded, !knowledgeLoadFailed else { return false }
+    let readable = readableKnowledge(knowledgeItems, purpose: .onDeviceAI)
+    guard !readable.isEmpty else { return false }
+    if readable.contains(where: { $0.isCurrent && $0.status == .proposed }) { return true }
+    let ids = Set(readable.map(\.id))
+    let cutoff = Date.now.addingTimeInterval(-14 * 24 * 60 * 60)
+    return knowledgeEvents.contains { event in
+      event.effectiveAt >= cutoff && ids.contains(event.knowledgeItemID)
+        && [.contradicted, .updated, .resolved, .reopened].contains(event.eventType)
+    }
+  }
+
+  /// Stages the knowledge suggestion in the composer. It never sends.
+  @discardableResult
+  func selectKnowledgeSuggestion() -> Bool {
+    guard aiMessages.isEmpty, !isAIChatResponding,
+          composerDraft.isEmpty, composerAttachment == nil,
+          hasRecentKnowledgeChanges else { return false }
+    composerDraft = AgentPromptSuggestion.knowledge.prompt
+    composerFocusRequest = UUID()
+    return true
+  }
+
   /// The scope an Ask AI request reads. A file question sees only that record, a
   /// folder question only that folder, and a global question only the records
   /// already permitted for the request.

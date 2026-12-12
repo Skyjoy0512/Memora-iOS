@@ -82,7 +82,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | Task | State | Evidence |
 | --- | --- | --- |
 | 6.1 Folder Agent | Implemented (build-verified) | `ResidentAgent.folderID` with a required-folder フォルダの番人 preset. A per-message policy limits records, sources, tasks and knowledge to the folder subtree; the journal and other folders are excluded. No live model run. |
-| 6.2 Proactive Recall | Not Started | |
+| 6.2 Proactive Recall | Partial / Implemented | pre-meeting brief, folder knowledge row, Ask AI knowledge block, source filing suggestions, and a change-aware Ask AI suggestion shown only while a proposal or recent change exists. It stages a draft; no notifications or extra cards. |
 | 6.3 Weekly Intelligence | On demand Implemented | `LivingDocumentMode.weekly` from the folder knowledge menu; scheduled run Not Started |
 | 6.4 Research Watch | Not Started | |
 

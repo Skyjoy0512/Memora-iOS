@@ -76,6 +76,13 @@ struct AgentSuggestionChecks {
     precondition((bounded[0].sourceTitle?.count ?? 0) <= 100)
     precondition(AgentPromptSuggestion.make(recordTitle: "orphan").allSatisfy { $0.sourceTitle == nil })
     precondition(AgentPromptSuggestion.make(recordID: permitted.id, recordTitle: "  \n ").allSatisfy { $0.sourceRecordID == nil })
-    print("Agent suggestions: production dispatch/staging, privacy, workspace, samples, stale sources and draft protection passed")
+
+    // The knowledge suggestion is a draft-only prompt, never an auto-send.
+    let knowledge = AgentPromptSuggestion.knowledge
+    precondition(knowledge.kind == .knowledge)
+    precondition(!knowledge.sendsOnSelection)
+    precondition(!knowledge.prompt.isEmpty)
+    precondition(String(localized: knowledge.title) == "決定の変更を確認する")
+    print("Agent suggestions: production dispatch/staging, privacy, workspace, samples, stale sources, draft protection and the knowledge suggestion passed")
   }
 }

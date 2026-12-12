@@ -3,7 +3,7 @@ import Foundation
 /// Suggested requests can reference permitted sources without granting tool access.
 struct AgentPromptSuggestion: Identifiable, Equatable {
   enum Kind: String {
-    case tasks, mail, document, priorities
+    case tasks, mail, document, priorities, knowledge
   }
 
   var kind: Kind
@@ -19,6 +19,7 @@ struct AgentPromptSuggestion: Identifiable, Equatable {
     case .mail: "フォローアップメールを下書き"
     case .document: "記録を資料にまとめる"
     case .priorities: "未完了タスクの次の一歩を決める"
+    case .knowledge: "決定の変更を確認する"
     }
   }
 
@@ -29,8 +30,13 @@ struct AgentPromptSuggestion: Identifiable, Equatable {
     case .mail: "\(subject)をもとにフォローアップメールを下書きして。宛先は推測せず、本文と宛先を確認させて。送信はしないで。"
     case .document: "\(subject)の要点と出典を整理して、レポートの構成を作って。資料を保存する前に内容を確認させて。"
     case .priorities: "未完了タスク\(sourceTitle.map { "「\($0)」" } ?? "")について、関連する記録と期限から次の一歩を提案して。変更する前に確認させて。"
+    case .knowledge: "確認待ちの決定変更と未解決事項を、根拠とともに整理して。現在の値と変更候補を分けて説明して。"
     }
   }
+
+  /// A timely suggestion shown only while the layer holds a proposal or a
+  /// recent change. It stages a draft; it never sends by itself.
+  static var knowledge: Self { Self(kind: .knowledge) }
 
   static func make(recordID: UUID? = nil, recordTitle: String? = nil,
                    taskID: UUID? = nil, taskTitle: String? = nil) -> [Self] {

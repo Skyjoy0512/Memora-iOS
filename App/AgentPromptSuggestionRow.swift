@@ -9,6 +9,7 @@ struct AgentPromptSuggestionRow: View {
     case .tasks, .priorities: .checkmarkSquare
     case .mail: .envelope
     case .document: .docRichtext
+    case .knowledge: .brain
     }
   }
 
