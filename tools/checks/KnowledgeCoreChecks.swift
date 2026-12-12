@@ -166,6 +166,9 @@ struct KnowledgeCoreChecks {
     precondition(repeated.items.isEmpty, "the same decision was created twice")
     precondition(repeated.updatedItems.count == 1 && repeated.updatedItems[0].revision == 2)
     precondition(repeated.events.count == 1 && repeated.events[0].eventType == .reaffirmed)
+    precondition(repeated.updatedItems[0].evidenceIDs == repeated.evidence.map(\.id),
+                 "the reaffirmation cited an older revision")
+    precondition(repeated.updatedItems[0].sourceIDs == repeated.evidence.map(\.sourceID))
 
     // A disputed item comes back when the new revision says the same thing.
     var disputed = created.items[0]
@@ -200,6 +203,14 @@ struct KnowledgeCoreChecks {
     precondition(changed.relationships.contains { $0.relationshipType == .supersedes && $0.fromID == proposal.id })
     precondition(changed.events.contains { $0.eventType == .contradicted && $0.knowledgeItemID == proposal.id })
     precondition(proposal.eventIDs.count == 1)
+
+    // Repeating a proposal at a later meeting does not confirm it.
+    let proposalRepeated = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は800万円に増額",
+                             at: Date(timeIntervalSince1970: 1_801_300_000))],
+      existing: [proposal])
+    precondition(proposalRepeated.updatedItems.first?.status == .proposed,
+                 "a repeated proposal became current without review")
 
     // The current answer is still the old one until the proposal is confirmed.
     let snapshot = KnowledgeSnapshot(items: created.items + changed.items,

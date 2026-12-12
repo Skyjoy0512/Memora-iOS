@@ -54,8 +54,15 @@ enum KnowledgeReconciler {
             continue
           }
           var updated = current
-          updated.status = candidate.status
+          // A disputed value recovers when the new revision says the same
+          // thing. A proposal stays a proposal: repeating it at another
+          // meeting is not the person's confirmation.
+          if updated.status == .disputed { updated.status = candidate.status }
           updated.effectiveAt = max(updated.effectiveAt, candidate.effectiveAt)
+          // The latest evidence supports the current revision; the old ids
+          // remain in the event history.
+          updated.evidenceIDs = Array(candidate.evidence.map(\.id).prefix(32))
+          updated.sourceIDs = candidate.sourceIDs
           updated.revision += 1
           updated.updatedAt = now
           appendEvent(&updated, KnowledgeEvent(
