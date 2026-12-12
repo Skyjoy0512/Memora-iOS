@@ -98,6 +98,22 @@ names, a changed fingerprint or revision is refused, a page beyond the document
 is refused, a source citation cannot carry an audio time, and a summary-only
 source is not treated as an original passage.
 
+`KnowledgeRevisionProcessChecks` **passed**: the meeting and source revisions
+are computed in two separate processes and compared byte for byte. It caught a
+real bug: `JSONEncoder` key order varies between launches, so a stored job's
+revision stopped matching after a restart and the job failed as
+`sourceChanged`. The revision now encodes the summary knowledge with sorted
+keys.
+
+Runtime pipeline (simulator, fixture): a pending source job was stored for a
+two-page PDF-like source. On launch the app resumed it, read the passages,
+accepted the decision and the fact whose quotes resolved, refused a third quote
+that was not in the passage, and stored the knowledge. The job is `succeeded`
+and the folder row reports `意思決定1件・確認候補2件`. The fixture was removed
+after the capture.
+
+![Source knowledge](intelligence/completion-source-knowledge.png)
+
 The source storage, import, preparation, web-recovery, audio-import and summary
 checks compile the production source paths without the Intelligence Layer; a
 shared no-op hook (`ProjectSourceKnowledgeHookStub`) keeps those fixtures

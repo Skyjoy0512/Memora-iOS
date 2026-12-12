@@ -47,7 +47,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | 2.3 Strict candidate schema | Verified | `KnowledgeLevel2Checks`: unknown kind/person/segment dropped, model cannot supply an identity |
 | 2.4 Evidence rules | Verified | quote in original, segment bounds, page refused on a meeting, paraphrase refused, summary-only text not treated as a transcript quote |
 | 2.5 Semantic change detection | Verified | `KnowledgeCoreChecks.checkSemanticChanges`: named previous value becomes a proposal, ambiguity is not merged, a named question resolves only by exact previous value |
-| 2.6 Sources beyond meetings | Verified (local) | `ProjectSourceKnowledgeExtractor`: PDF/document/note summary facts and notes' own lists, page-bound evidence; web/YouTube/audio/video/image contribute facts, never project decisions; `ProjectSourceKnowledgeChecks`, `SourceEvidenceValidationChecks`; Level 2 for sources Not Started |
+| 2.6 Sources beyond meetings | Verified (local + simulator) | `ProjectSourceKnowledgeExtractor`: PDF/document/note summary facts and notes' own lists, page-bound evidence; web/YouTube/audio/video/image contribute facts, never project decisions; host checks plus a resumed pending job in the simulator; Level 2 for sources Not Started |
 | 2.7 Cost control | Implemented | 1 call per extraction, 20 calls per launch, 24k input cap, 4k output cap, 40 claims, 2 retries; usage recorded on the job. Real token counts not measured. |
 
 ## Phase 3 — Ask AI
@@ -111,7 +111,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | Task | State | Evidence |
 | --- | --- | --- |
 | 9.1 Existing tests restored | Verified with the known flake | 227 combined check lines pass, then the known provenance compile-order flake (the same scripts pass alone); PDF partition fixture repaired; backup check includes the Level 2 usage type; source fixtures stub the knowledge hooks |
-| 9.2 Concurrency and recovery tests | Partial | store conflict, job states, protected value, scope. App-exit-mid-extraction not simulated. |
+| 9.2 Concurrency and recovery tests | Partial | store conflict, job states, protected value, scope, revisions stable across processes, pending source job resumed at launch. App-exit-mid-extraction not simulated. |
 | 9.3 AI quality evaluation | Verified (deterministic) | fixed `knowledge-evaluation.json`: precision 1.0, recall 1.0, evidence 1.0, proposals 1/1, duplicates 0, overwrites 0, scope leaks 0, unauthorised sends 0; no real-model run |
 | 9.4 Performance | Partial | layer selection measured at 100/1,000/10,000 items (69.67 ms worst at 10k); app launch, scroll and extraction not measured |
 | 9.5 Builds and screenshots | Verified | Debug and Release pass; folder and diff captured light/dark/accessibility-medium |

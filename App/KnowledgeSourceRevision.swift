@@ -29,9 +29,19 @@ enum KnowledgeSourceRevision {
     }
     if let knowledge = meeting.summaryVersions
       .first(where: { $0.id == meeting.activeSummaryVersionID })?.knowledge {
-      parts.append(String(data: (try? JSONEncoder().encode(knowledge)) ?? Data(), encoding: .utf8) ?? "")
+      parts.append(encodedKnowledge(knowledge))
     }
     return parts
+  }
+
+  /// `JSONEncoder` does not guarantee key order, and the order differs between
+  /// launches. Hashing its raw output made a stored revision stop matching the
+  /// same record after a restart, so a job looked stale. Sorting the keys makes
+  /// the revision stable without changing which fields it covers.
+  static func encodedKnowledge(_ knowledge: SummaryKnowledge) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys]
+    return String(data: (try? encoder.encode(knowledge)) ?? Data(), encoding: .utf8) ?? ""
   }
 
   /// A document's revision is its stored body, slides and page history.
@@ -62,8 +72,7 @@ enum KnowledgeSourceRevision {
       String(source.pageCount ?? -1), source.summary ?? ""
     ]
     if let knowledge = source.summaryKnowledge {
-      parts.append(String(data: (try? JSONEncoder().encode(knowledge)) ?? Data(),
-                          encoding: .utf8) ?? "")
+      parts.append(encodedKnowledge(knowledge))
     }
     return digest(parts)
   }

@@ -87,6 +87,10 @@ Branch: `feat/intelligence-completion`, based on
 - A summary list line and the same structured fact produced two knowledge items
   under different keys; the extractor now keeps one per kind and value with the
   topic identity.
+- A stored revision was not stable across launches: the summary knowledge was
+  hashed through a `JSONEncoder` whose key order changes between processes, so a
+  job could fail as `sourceChanged` after a restart. The revision now sorts
+  keys, and a two-process check guards it.
 - The PDF partition fixture expected a pre-store source with no visibility;
   the store correctly makes a project source project-only. Repaired.
 
@@ -140,7 +144,8 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   and `run-branch-integration-checks.sh` **passed when run individually**.
 - Debug and Release iOS Simulator builds: **passed**.
 - Simulator: folder knowledge row and meeting diff (light, dark,
-  accessibility-medium) captured and inspected.
+  accessibility-medium) captured and inspected; a pending source job resumed
+  at launch, extracted, and showed `意思決定1件・確認候補2件` in its folder.
 
 Not run: a real recording/transcription, a real model, a real calendar, a
 device, VoiceOver, Japanese IME, a narrow iPhone.
@@ -183,6 +188,7 @@ These are construction and host-check guarantees, not a model score.
 - `intelligence/completion-meeting-diff.png`
 - `intelligence/completion-meeting-diff-dark.png`
 - `intelligence/completion-meeting-diff-large-text.png`
+- `intelligence/completion-source-knowledge.png`
 
 Fixture data (two records, real local extractor) was removed from the simulator
 after capture; the app is back to its empty state.

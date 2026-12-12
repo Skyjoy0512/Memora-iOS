@@ -61,5 +61,14 @@ swiftc App/MeetingKnowledgeSource.swift App/KnowledgeEvidence.swift App/Knowledg
   App/KnowledgeSourceType.swift App/SummaryKnowledge.swift App/ProjectSourceText.swift App/KnowledgeLayer.swift \
   tools/checks/MeetingKnowledgeStubs.swift tools/checks/SeedKnowledgeStubs.swift \
   tools/checks/SourceEvidenceValidationChecks.swift -o "$check_dir/source-evidence"
+swiftc App/SummaryKnowledge.swift App/ProjectSourceText.swift App/SummarySourceSegmentID.swift \
+  App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeSourceRevision.swift tools/checks/MeetingKnowledgeStubs.swift \
+  tools/checks/SeedKnowledgeStubs.swift tools/checks/KnowledgeRevisionProcessChecks.swift \
+  -o "$check_dir/knowledge-revision"
+"$check_dir/knowledge-revision" > "$check_dir/revision-1"
+"$check_dir/knowledge-revision" > "$check_dir/revision-2"
+cmp "$check_dir/revision-1" "$check_dir/revision-2"
+echo "KnowledgeRevisionProcessChecks: passed (revisions stable across processes)"
 "$check_dir/source-evidence"
 "$check_dir/knowledge-level2"
