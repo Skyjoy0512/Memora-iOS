@@ -9,6 +9,8 @@ struct AIPluginExecutionPolicy: Equatable {
   var templateIDs: Set<UUID> = []
   var personTaskIDs: Set<UUID> = []
   var personJournalIDs: Set<UUID> = []
+  /// A folder-bound agent reads only this subtree.
+  var folderID: UUID?
 
   func includesTask(id: UUID, meetingID: UUID?) -> Bool {
     !limitsRecordReads || personTaskIDs.contains(id) || meetingID.map(recordIDs.contains) == true

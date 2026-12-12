@@ -201,6 +201,26 @@ Verified by build and `ProjectLongitudinalChecks` (pass), plus the project
 mention/design checks. **Not run:** a live cloud model calling the tool, and a
 folder-bound resident agent instance.
 
+### Folder-bound resident agent
+
+- `ResidentAgent.folderID` is optional and missing on older agents, which keep
+  reading all records.
+- The フォルダの番人 preset cannot be saved without a folder. The editor offers
+  all folders and explains the scope.
+- A run sets an `AIPluginExecutionPolicy` for its own message with the folder,
+  the folder's meeting and source ids, and the read tools. The policy is per
+  message, so two residents running at once cannot widen each other, and a
+  global chat is unaffected.
+- `automaticRecordTool` filters records by the folder subtree, excludes the
+  journal, and `readKnowledgeTool` uses the same subtree. `read_person` is
+  refused by the policy's record limits; reading a source outside the folder is
+  refused by the id check.
+- A deleted folder invalidates a queued or running request.
+
+Verified by build and `ResidentLimitsChecks` (pass). **Not run:** a live cloud
+model executing the folder agent, and a simulator capture of the editor's
+folder picker (it needs Settings navigation).
+
 ## Builds
 
 | Configuration | Result |

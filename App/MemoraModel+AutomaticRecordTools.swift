@@ -19,13 +19,19 @@ extension MemoraModel {
       || personPolicy.personID.map({ !allowsPersonAccess($0, purpose: purpose) }) == true {
       return AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true)
     }
+    // A folder-bound resident reads only that subtree. The policy is set for
+    // the resident's own message, so a concurrent global chat is unaffected.
+    let folderScope = agentPluginPolicies[messageID]?.folderID.map { aiEvidenceFolderIDs(for: $0) }
     let permitted = Self.meetings(in: scope, from: meetings)
+      .filter { meeting in
+        folderScope.map { ids in meeting.folderIDs.contains(where: ids.contains) } ?? true
+      }
       .filter { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose)
         && (readPolicy == nil || readPolicy?.recordIDs.contains($0.id) == true) }
     let permittedTasks = self.permittedTasks(for: purpose, scope: scope).filter { task in
       readPolicy?.includesTask(id: task.id, meetingID: task.meetingID) ?? true
     }
-    let entries = scope == .all ? lifeLogEntries.filter {
+    let entries = scope == .all && folderScope == nil ? lifeLogEntries.filter {
       allowsJournalAccess($0, purpose: purpose) && (readPolicy == nil || (readPolicy?.personID != nil && readPolicy?.personJournalIDs.contains($0.id) == true))
     } : []
     var lines: [String] = []

@@ -18,6 +18,11 @@ struct ResidentAgentEditor: View {
   private var canSave: Bool {
     !agent.name.trimmingCharacters(in: .whitespaces).isEmpty
       && !agent.instructions.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && (!isFolderSentinel || agent.folderID.map { model.space(id: $0) != nil } == true)
+  }
+
+  private var isFolderSentinel: Bool {
+    agent.id == ResidentAgentCatalog.folderPresetID
   }
 
   var body: some View {
@@ -41,6 +46,24 @@ struct ResidentAgentEditor: View {
         Section {
           TextField("名前（例: 朝のブリーフ）", text: $agent.name)
           TextField("役割（例: 一日の始まりに要点を伝える）", text: $agent.role, axis: .vertical)
+        }
+
+        Section {
+          Picker("対象", selection: $agent.folderID) {
+            Text("すべての記録").tag(UUID?.none)
+            if let folderID = agent.folderID, model.space(id: folderID) == nil {
+              Text("削除されたフォルダ").tag(Optional(folderID))
+            }
+            ForEach(model.spaces.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) { space in
+              Text(model.folderLocationName(space.id)).tag(Optional(space.id))
+            }
+          }
+        } header: {
+          Text("対象フォルダ")
+        } footer: {
+          Text(isFolderSentinel
+            ? "このひな形は対象フォルダが必須です。そのフォルダ（サブフォルダを含む）の記録と知識だけを読みます。"
+            : "選ぶと、そのフォルダ（サブフォルダを含む）の記録と知識だけを読みます。ジャーナルや他のフォルダは対象外です。")
         }
 
         Section {

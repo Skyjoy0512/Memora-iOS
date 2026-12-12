@@ -2,6 +2,9 @@ import Foundation
 
 /// The resident agents offered to start from.
 enum ResidentAgentCatalog {
+  /// The preset that must be bound to a folder before it can be saved.
+  static let folderPresetID = UUID(uuidString: "6F1D0C3E-2E5B-4C4E-9E0A-0D7A1B0F5A05")!
+
   static let presets: [ResidentAgent] = [
     ResidentAgent(
       id: UUID(uuidString: "6F1D0C3E-2E5B-4C4E-9E0A-0D7A1B0F5A01")!,
@@ -33,6 +36,14 @@ enum ResidentAgentCatalog {
       role: "会議に関係するメールの見落としを防ぐ",
       instructions: "直近のメールから、会議の相手や案件に関係するものを探し、返信や対応が必要そうなものを挙げる。Gmailが連携されていなければ、そう伝えるだけにする。",
       symbol: .envelopeOpen,
+      trigger: .dailyMorning
+    ),
+    ResidentAgent(
+      id: folderPresetID,
+      name: "フォルダの番人",
+      role: "ひとつのフォルダの変化を見守る",
+      instructions: "対象フォルダの最近の会議と資料を読み、新しい決定、変わった方針、未解決のままの事項、止まっているタスクを確認する。前回から変化した点だけを短く伝え、次に確認すべきことを提案する。",
+      symbol: .folder,
       trigger: .dailyMorning
     )
   ]

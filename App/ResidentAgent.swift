@@ -17,4 +17,7 @@ struct ResidentAgent: Identifiable, Hashable, Codable {
   var usesMemory = true
   var lastRunAt: Date?
   var executionLimits: ResidentExecutionLimits?
+  /// When set, the agent reads only this folder (and its subtree) and its
+  /// knowledge. Missing on agents saved by earlier builds means all records.
+  var folderID: UUID?
 }

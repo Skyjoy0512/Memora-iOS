@@ -512,6 +512,10 @@ extension MemoraModel {
       return AgentToolOutcome(text: "知識はまだ準備できていません。記録はそのまま読めます。", isError: true)
     }
     let permitted = Self.meetings(in: queryScope, from: meetings)
+      .filter { meeting in
+        guard let folderID = agentPluginPolicies[messageID]?.folderID else { return true }
+        return meeting.folderIDs.contains(where: aiEvidenceFolderIDs(for: folderID).contains)
+      }
       .filter { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose) }
     let scope = KnowledgeScope(kind: .global, identifier: "agent",
                                sourceIDs: Set(permitted.map(\.id)),

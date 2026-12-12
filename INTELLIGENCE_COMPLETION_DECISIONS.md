@@ -128,6 +128,20 @@ the record; a mistaken rejection should not need the extraction to be rebuilt.
 **Cost:** a restored candidate is offered once more; the person can reject it
 again.
 
+## 9.2 A folder-bound agent is scoped per message, not by a global mode
+
+A run sets an `AIPluginExecutionPolicy` carrying the folder and its meeting and
+source ids for that message only. The record tools filter by the folder
+subtree, the journal is excluded, and knowledge uses the same subtree. A
+deleted folder invalidates the request.
+
+**Why:** a global "current folder" would leak into a concurrent chat or a
+second resident. The policy already exists for person-scoped chats and is the
+right boundary.
+
+**Cost:** the agent sees only the folder, so a cross-folder answer needs the
+global Ask AI. That is the intended scope of a folder agent.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge

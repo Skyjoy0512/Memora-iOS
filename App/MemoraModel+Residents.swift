@@ -82,7 +82,8 @@ extension MemoraModel {
           Set(AgentTool.residentTools.filter { enabledAgentTools.contains($0) }.map(\.rawValue)) == request.readToolNames,
           let stored = residentAgents.first(where: { $0.id == request.agent.id }),
           !request.automatic || stored.isEnabled,
-          request.meetingID.map({ allowsRecordAccess($0, purpose: .automaticAgent) }) ?? true else { return false }
+          request.meetingID.map({ allowsRecordAccess($0, purpose: .automaticAgent) }) ?? true,
+          request.agent.folderID.map({ space(id: $0) != nil }) ?? true else { return false }
     return true
   }
 
@@ -161,6 +162,16 @@ extension MemoraModel {
     placeholder.residentAgentID = agent.id
     placeholder.residentSymbol = agent.symbol
     aiMessages.append(placeholder)
+    // A folder-bound agent may read only that subtree. The policy is per
+    // message, so two residents running at once cannot widen each other.
+    if let folderID = agent.folderID, space(id: folderID) != nil {
+      let scope = aiEvidenceFolderIDs(for: folderID)
+      var recordIDs = Set(meetings.filter { $0.folderIDs.contains(where: scope.contains) }.map(\.id))
+      recordIDs.formUnion(projectSources.filter { $0.folderIDs.contains(where: scope.contains) }.map(\.id))
+      agentPluginPolicies[placeholder.id] = AIPluginExecutionPolicy(
+        pluginIDs: [], toolIDs: Set(readTools.map { "memora:" + $0.rawValue }),
+        recordIDs: recordIDs, limitsRecordReads: true, folderID: folderID)
+    }
 
     session.addUserMessage(residentOpening(agent, meetingID: request.meetingID))
     let result = await runResidentTurns(session: session, messageID: placeholder.id, limits: limits, request: request)
@@ -232,6 +243,12 @@ extension MemoraModel {
       parts.append("""
       終わった会議: 「\(meeting.displayTitle)」（id: \(meetingID.uuidString)）
       read_record でこの会議を読んでから作業してください。
+      """)
+    }
+    if let folderID = agent.folderID, let folder = space(id: folderID) {
+      parts.append("""
+      対象フォルダ: 「\(folder.name)」
+      このフォルダ（とサブフォルダ）の記録と知識だけを読んでください。他のフォルダやジャーナルは対象外です。
       """)
     }
     let now = Date.now.formatted(date: .complete, time: .shortened)
