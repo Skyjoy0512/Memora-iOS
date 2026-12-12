@@ -11,6 +11,7 @@ struct ProjectSource {
   var extractedTextReference: String?
   var pageCount: Int?
   var summary: String?
+  var summaryKnowledge: SummaryKnowledge?
   var processingStatus: ProcessingStatus = .ready
 
   enum Kind: String { case pdf }

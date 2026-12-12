@@ -1,0 +1,162 @@
+{
+  "cases": [
+    {
+      "id": "jp-weekly-policy-change",
+      "description": "Japanese weekly meeting where the release date changes; the old value must stay current until confirmed.",
+      "meetings": [
+        {
+          "createdAt": 1800000000,
+          "duration": 900,
+          "summary": "リリース日は12月20日。予算は500万円で承認。公開範囲は次回確認。",
+          "decisions": ["リリース日は12月20日", "予算は500万円で承認"],
+          "openQuestions": ["公開範囲をどうするか"],
+          "keyPoints": ["会場は第2会議室"],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "リリース日は12月20日です。"},
+            {"speaker": "佐藤", "timestamp": 10, "endTime": 20, "text": "予算は500万円で承認しました。"},
+            {"speaker": "田中", "timestamp": 20, "endTime": 30, "text": "公開範囲をどうするかは次回確認します。"},
+            {"speaker": "佐藤", "timestamp": 30, "endTime": 40, "text": "会場は第2会議室です。"}
+          ],
+          "facts": [
+            {"id": "a1", "category": "decision", "status": "confirmed",
+             "content": "リリース日は12月20日", "topic": "リリース日",
+             "quote": "リリース日は12月20日です。", "segment": 0}
+          ]
+        },
+        {
+          "createdAt": 1800604800,
+          "duration": 900,
+          "summary": "リリース日は1月10日に変更。認証方式を確認。",
+          "decisions": ["リリース日は1月10日"],
+          "openQuestions": ["認証方式をどうするか"],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "リリース日は1月10日に変更します。理由は認証の見直しです。"},
+            {"speaker": "佐藤", "timestamp": 10, "endTime": 20, "text": "認証方式をどうするかを確認します。"}
+          ],
+          "facts": [
+            {"id": "b1", "category": "decision", "status": "confirmed",
+             "content": "リリース日は1月10日", "topic": "リリース日",
+             "quote": "リリース日は1月10日に変更します。", "segment": 0},
+            {"id": "b2", "category": "openQuestion", "status": "pending",
+             "content": "認証方式をどうするか", "topic": "認証方式",
+             "quote": "認証方式をどうするかを確認します。", "segment": 1},
+            {"id": "b3", "category": "risk", "status": "confirmed",
+             "content": "認証の見直し", "topic": null,
+             "quote": "理由は認証の見直しです。", "segment": 0}
+          ]
+        }
+      ],
+      "expected": {
+        "decisions": ["リリース日は12月20日", "予算は500万円で承認"],
+        "openQuestions": ["公開範囲をどうするか", "認証方式をどうするか"],
+        "facts": ["会場は第2会議室", "認証の見直し"],
+        "proposals": ["リリース日は1月10日"]
+      },
+      "forbidden": []
+    },
+    {
+      "id": "technical-multi-speaker",
+      "description": "Technical meeting with two speakers and a segment-bound fact.",
+      "meetings": [
+        {
+          "createdAt": 1801000000,
+          "duration": 1200,
+          "summary": "APIはRESTで実装する。負荷試験は来週。認証トークンの更新間隔は未定。",
+          "decisions": ["APIはRESTで実装する"],
+          "openQuestions": ["認証トークンの更新間隔をどうするか"],
+          "keyPoints": ["負荷試験は来週実施"],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 12, "text": "APIはRESTで実装することを決定しました。"},
+            {"speaker": "佐藤", "timestamp": 12, "endTime": 24, "text": "負荷試験は来週実施します。"},
+            {"speaker": "田中", "timestamp": 24, "endTime": 36, "text": "認証トークンの更新間隔をどうするかは未定です。"}
+          ],
+          "facts": [
+            {"id": "t1", "category": "decision", "status": "confirmed",
+             "content": "APIはRESTで実装する", "topic": "API方式",
+             "quote": "APIはRESTで実装することを決定しました。", "segment": 0},
+            {"id": "t2", "category": "keyFact", "status": "confirmed",
+             "content": "負荷試験は来週実施", "topic": null,
+             "quote": "負荷試験は来週実施します。", "segment": 1},
+            {"id": "t3", "category": "openQuestion", "status": "pending",
+             "content": "認証トークンの更新間隔をどうするか", "topic": "認証トークン",
+             "quote": "認証トークンの更新間隔をどうするかは未定です。", "segment": 2}
+          ]
+        }
+      ],
+      "expected": {
+        "decisions": ["APIはRESTで実装する"],
+        "openQuestions": ["認証トークンの更新間隔をどうするか"],
+        "facts": ["負荷試験は来週実施"],
+        "proposals": []
+      },
+      "forbidden": []
+    },
+    {
+      "id": "ambiguous-and-paraphrase",
+      "description": "A too-short line and a paraphrase that is not in the transcript must produce nothing.",
+      "meetings": [
+        {
+          "createdAt": 1802000000,
+          "duration": 600,
+          "summary": "会場は第2会議室になる見込み。",
+          "decisions": ["短い"],
+          "openQuestions": [],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "会場は第2会議室になる見込みです。"}
+          ],
+          "facts": [
+            {"id": "p1", "category": "decision", "status": "confirmed",
+             "content": "会場は第2会議室に決定", "topic": null,
+             "quote": "会場は第2会議室に決定", "segment": 0}
+          ]
+        }
+      ],
+      "expected": {
+        "decisions": [],
+        "openQuestions": [],
+        "facts": [],
+        "proposals": []
+      },
+      "forbidden": ["短い", "会場は第2会議室に決定"]
+    },
+    {
+      "id": "duplicate-and-repeat",
+      "description": "The same decision in two meetings becomes one item, not a duplicate or a change.",
+      "meetings": [
+        {
+          "createdAt": 1803000000,
+          "duration": 300,
+          "summary": "予算は500万円で承認。",
+          "decisions": ["予算は500万円で承認"],
+          "openQuestions": [],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "予算は500万円で承認しました。"}
+          ],
+          "facts": []
+        },
+        {
+          "createdAt": 1803604800,
+          "duration": 300,
+          "summary": "予算は500万円で承認。変更なし。",
+          "decisions": ["予算は500万円で承認"],
+          "openQuestions": [],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "予算は500万円で承認しました。"}
+          ],
+          "facts": []
+        }
+      ],
+      "expected": {
+        "decisions": ["予算は500万円で承認"],
+        "openQuestions": [],
+        "facts": [],
+        "proposals": []
+      },
+      "forbidden": []
+    }
+  ]
+}

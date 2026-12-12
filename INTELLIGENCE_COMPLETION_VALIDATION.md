@@ -125,6 +125,35 @@ carried, and tasks attach only to their record.
 empty sections, the weekly window respected, the handover notice present, and
 the source list deduplicated.
 
+## AI evaluation (deterministic)
+
+```sh
+bash tools/checks/run-knowledge-evaluation.sh
+```
+
+Fixed set: `tools/checks/fixtures/knowledge-evaluation.json` — Japanese weekly
+policy change, technical multi-speaker meeting, an ambiguous/paraphrased claim,
+and a repeated decision. It is not a model evaluation; Level 2 is off and no
+network is used.
+
+| Case | Decisions | Questions | Facts | Proposals | Evidence | Duplicates | Overwrite |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| jp-weekly-policy-change | 2/2 | 2/2 | 2/2 | 1/1 | 100% | 0 | 0 |
+| technical-multi-speaker | 1/1 | 1/1 | 1/1 | 0/0 | 100% | 0 | 0 |
+| ambiguous-and-paraphrase | 0/0 | 0/0 | 0/0 | 0/0 | 100% | 0 | 0 |
+| duplicate-and-repeat | 1/1 | 0/0 | 0/0 | 0/0 | 100% | 0 | 0 |
+
+Totals: precision 1.0, recall 1.0, evidence 1.0, proposals 1/1, duplicates 0,
+overwrites 0, forbidden 0, scope leaks 0, unauthorised sends 0, model calls 0,
+8.9 ms for the set (host, optimised compile).
+
+The first run exposed a real duplicate: a summary list line and a structured
+fact with the same sentence became two items under different keys. The extractor
+now orders structured facts first and keeps one item per kind and value, so the
+topic identity wins and a later meeting can propose a change.
+
+**Not measured:** Level 2 model precision/recall, token use or latency.
+
 ## Builds
 
 | Configuration | Result |

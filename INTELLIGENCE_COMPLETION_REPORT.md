@@ -84,6 +84,9 @@ Branch: `feat/intelligence-completion`, based on
 - The diff printed the same sentence twice when subject and value matched.
 - The agent tool schema and `PersonMemory` had taken fixture-breaking
   dependencies on knowledge enums.
+- A summary list line and the same structured fact produced two knowledge items
+  under different keys; the extractor now keeps one per kind and value with the
+  topic identity.
 - The PDF partition fixture expected a pre-store source with no visibility;
   the store correctly makes a project source project-only. Repaired.
 
@@ -158,8 +161,13 @@ folder index, bounded store) are not quantified as app speed-up.
 
 ## 8. AI quality
 
-Only deterministic and mock evaluation. Level 2 is off and has not been run
-against a model, so there is no precision, recall, token or latency figure.
+A fixed deterministic set (`tools/checks/fixtures/knowledge-evaluation.json`)
+measures the local extractor and source extractor. Latest run: precision 1.0,
+recall 1.0, evidence 1.0, proposals 1/1, duplicates 0, overwrites 0, scope
+leaks 0, unauthorised sends 0, 0 model calls, 8.9 ms for the set on the host.
+This is not a model evaluation: Level 2 is off and no network was used, so
+there is no precision, recall, token or latency figure for a model.
+
 Fabricated evidence, unauthorised sends and silent overwrites have **zero
 tolerance** enforced by tests:
 

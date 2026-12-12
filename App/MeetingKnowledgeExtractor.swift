@@ -46,13 +46,26 @@ enum MeetingKnowledgeExtractor {
                          now: Date = .now) -> [KnowledgeCandidate] {
     var candidates: [KnowledgeCandidate] = []
     var seen: Set<String> = []
+    var seenValues: Set<String> = []
     let searchable = normalizedSearchableText ?? KnowledgeEvidenceRule.normalized(source.searchableText)
 
     func add(_ candidate: KnowledgeCandidate) {
       guard candidates.count < maximumCandidates else { return }
       let key = candidate.subjectKey + "\u{1F}" + candidate.normalizedValue + "\u{1F}" + candidate.kind.rawValue
       guard seen.insert(key).inserted else { return }
+      // The same sentence can arrive from a summary list and from a structured
+      // fact with a topic key. Keep one item; the structured fact carries the
+      // identity that lets a later meeting propose a change.
+      let identity = candidate.kind.rawValue + "\u{1F}" + candidate.normalizedValue
+      guard seenValues.insert(identity).inserted else { return }
       candidates.append(candidate)
+    }
+
+    // Structured facts first so their topic identity wins over a list line
+    // that repeats the same sentence.
+    if let knowledge = source.activeSummaryKnowledge {
+      addSummaryKnowledge(knowledge, source: source, revision: revision,
+                          searchable: searchable, add: add)
     }
 
     func plainEvidence(_ text: String) -> KnowledgeEvidence? {
@@ -111,10 +124,6 @@ enum MeetingKnowledgeExtractor {
         relatedPersonIDs: source.participantIDs ?? []))
     }
 
-    if let knowledge = source.activeSummaryKnowledge {
-      addSummaryKnowledge(knowledge, source: source, revision: revision,
-                          searchable: searchable, add: add)
-    }
     return candidates
   }
 
