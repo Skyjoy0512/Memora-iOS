@@ -16,12 +16,14 @@ struct KnowledgeEvent: Identifiable, Hashable, Codable, Sendable {
   var reviewState: KnowledgeReviewState
   var sourceRevision: String?
   var revision: Int
+  /// Why the value moved, when the original said so.
+  var reason: String?
 
   init(id: UUID = UUID(), knowledgeItemID: UUID, eventType: KnowledgeEventType,
        previousValue: String? = nil, newValue: String? = nil,
        effectiveAt: Date, observedAt: Date = .now, evidenceIDs: [UUID] = [],
        origin: KnowledgeOrigin, reviewState: KnowledgeReviewState = .unreviewed,
-       sourceRevision: String? = nil, revision: Int = 1) {
+       sourceRevision: String? = nil, revision: Int = 1, reason: String? = nil) {
     self.id = id
     self.knowledgeItemID = knowledgeItemID
     self.eventType = eventType
@@ -34,6 +36,7 @@ struct KnowledgeEvent: Identifiable, Hashable, Codable, Sendable {
     self.reviewState = reviewState
     self.sourceRevision = sourceRevision
     self.revision = revision
+    self.reason = reason
   }
 
   var isValid: Bool {

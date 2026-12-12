@@ -566,6 +566,12 @@ struct MeetingDetailView: View {
     // Offered only when the records give a reason; otherwise nothing shows.
     let suggestions = model.projectSuggestions(for: meeting)
     let hasTasks = !model.tasks(forMeeting: meeting.id).isEmpty
+    let diff = model.meetingKnowledgeDiff(for: meeting)
+    if !diff.isEmpty {
+      MeetingKnowledgeDiffSection(diff: diff) { sourceID, time in
+        model.push(.meetingCitation(sourceID, time ?? 0))
+      }
+    }
     if !suggestions.isEmpty {
       ProjectSuggestionCard(meeting: meeting, suggestions: suggestions)
         .transition(.opacity)

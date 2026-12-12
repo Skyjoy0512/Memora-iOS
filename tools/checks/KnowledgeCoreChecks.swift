@@ -10,6 +10,7 @@ struct KnowledgeCoreChecks {
     checkItems()
     checkSnapshot()
     checkReconciliation()
+    checkSemanticChanges()
     checkResolution()
     checkReview()
     checkProjection()
@@ -321,6 +322,53 @@ struct KnowledgeCoreChecks {
                                      origin: .userEdit)
     precondition(unrelated.allows(unsupported, evidenceByID: [:]),
                  "a person's own review note was hidden")
+  }
+
+  // MARK: - Semantic changes
+
+  static func checkSemanticChanges() {
+    let at = Date(timeIntervalSince1970: 1_800_000_000)
+    let old = item(kind: .decision, key: "l2:decision:リリース日", value: "リリースは12月20日",
+                   evidenceIDs: [UUID()])
+    let changed = KnowledgeCandidate(
+      kind: .decision, subjectKey: "l2:decision:リリース予定", subject: "リリース予定",
+      value: "リリースは1月10日に変更", status: .active, origin: .transcriptExtraction,
+      effectiveAt: at, evidence: [evidence(excerpt: "リリースは1月10日に変更")],
+      change: KnowledgeCandidate.Change(relation: .supersedes,
+                                        previousValue: "リリースは12月20日",
+                                        reason: "認証の見直し"))
+    let plan = KnowledgeReconciler.plan(candidates: [changed], existing: [old])
+    precondition(plan.items.count == 1 && plan.items[0].status == .proposed,
+                 "a named previous value did not become a change proposal")
+    precondition(plan.updatedItems.isEmpty, "the old value was replaced without confirmation")
+    precondition(plan.events.contains { $0.eventType == .contradicted && $0.reason == "認証の見直し" },
+                 "the change reason was lost")
+
+    // Two items with the same value cannot be told apart, so the new statement
+    // stays a separate item and no old value is touched.
+    let twinA = item(kind: .decision, key: "a", value: "リリースは12月20日", evidenceIDs: [UUID()])
+    let twinB = item(kind: .decision, key: "b", value: "リリースは12月20日", evidenceIDs: [UUID()])
+    let ambiguous = KnowledgeReconciler.plan(candidates: [changed], existing: [twinA, twinB])
+    precondition(ambiguous.items.count == 1 && ambiguous.items[0].status == .active,
+                 "an ambiguous previous value was merged")
+    precondition(ambiguous.updatedItems.isEmpty)
+
+    // A semantic answer may close a question it names verbatim even when the
+    // answer sentence does not contain the question.
+    let questionValue = "API仕様の詳細を確認する"
+    let question = item(kind: .openQuestion,
+                        key: "question:" + KnowledgeSubjectKey.normalized(questionValue),
+                        value: questionValue, status: .unresolved, evidenceIDs: [UUID()])
+    let answer = KnowledgeCandidate(
+      kind: .decision, subjectKey: "l2:decision:API仕様", subject: "API仕様",
+      value: "API仕様はRESTで確定", status: .active, origin: .transcriptExtraction,
+      effectiveAt: at, evidence: [evidence(excerpt: "API仕様はRESTで確定")],
+      change: KnowledgeCandidate.Change(relation: .resolves, previousValue: questionValue))
+    let resolved = KnowledgeReconciler.plan(candidates: [answer], existing: [question])
+    precondition(resolved.updatedItems.count == 1 && resolved.updatedItems[0].status == .resolved,
+                 "a named question was not resolved")
+    precondition(resolved.events.contains { $0.eventType == .resolved && $0.newValue == answer.value })
+    precondition(resolved.relationships.contains { $0.relationshipType == .resolves })
   }
 
   // MARK: - Resolution and reopening

@@ -10,10 +10,20 @@ swiftc \
   App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
   App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift \
-  App/KnowledgeExtractionJob.swift App/KnowledgeReconciler.swift App/KnowledgeProjection.swift \
+  App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift App/KnowledgeReconciler.swift App/KnowledgeProjection.swift \
   App/KnowledgeScope.swift App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift App/KnowledgeLedger.swift \
   tools/checks/KnowledgeCoreChecks.swift -o "$check_dir/knowledge-core"
 "$check_dir/knowledge-core"
+swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeContext.swift tools/checks/KnowledgeContextChecks.swift -o "$check_dir/knowledge-context"
+"$check_dir/knowledge-context"
+swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeCandidate.swift App/MeetingKnowledgeDiff.swift tools/checks/KnowledgeDiffChecks.swift -o "$check_dir/knowledge-diff"
+"$check_dir/knowledge-diff"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeAudioCitation.swift tools/checks/KnowledgeAudioCitationChecks.swift \
   -o "$check_dir/audio-citation"
@@ -21,7 +31,7 @@ swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/Pro
 swiftc App/SummaryKnowledge.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
   App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeCandidate.swift \
-  App/MeetingKnowledgeSource.swift App/MeetingKnowledgeExtractor.swift \
-  tools/checks/MeetingKnowledgeStubs.swift tools/checks/MeetingKnowledgeExtractorChecks.swift \
-  -o "$check_dir/meeting-knowledge"
-"$check_dir/meeting-knowledge"
+  App/KnowledgeItem.swift App/KnowledgeClaimSchema.swift App/KnowledgeLevel2Extractor.swift \
+  App/MeetingKnowledgeSource.swift tools/checks/MeetingKnowledgeStubs.swift \
+  tools/checks/KnowledgeLevel2Checks.swift -o "$check_dir/knowledge-level2"
+"$check_dir/knowledge-level2"

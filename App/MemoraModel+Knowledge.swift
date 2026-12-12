@@ -185,7 +185,7 @@ extension MemoraModel {
     // request the next launch can recognise instead of an invisible gap.
     guard await persistJob(job) else { return }
 
-    let candidates = await Task.detached(priority: .utility) {
+    var candidates = await Task.detached(priority: .utility) {
       // An imported summary or an older record may only have the document, so
       // reuse the existing parser rather than a second summary parser.
       let parsed = SummaryResponseParser.parse(source.summary)
@@ -198,13 +198,6 @@ extension MemoraModel {
           ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.keyPoints) : source.keyPoints)
       return MeetingKnowledgeExtractor.candidates(for: source, revision: revision, lists: lists)
     }.value
-
-    guard !candidates.isEmpty else {
-      var skipped = job
-      skipped.skip()
-      _ = await persistJob(skipped)
-      return
-    }
 
     // The record is re-read after the suspension above; an edit or a deletion
     // during it must not be stored under the old revision.
@@ -225,6 +218,30 @@ extension MemoraModel {
     let searchable = await Task.detached(priority: .utility) {
       KnowledgeEvidenceRule.normalized(currentSource.searchableText)
     }.value
+
+    // Level 2 adds what the lists cannot: a differently worded change, an
+    // answer that closes an old question, and the reason a value moved. It is
+    // held back by a feature flag and a privacy check, and it never replaces
+    // the deterministic pass.
+    var usage: KnowledgeLevel2Usage?
+    if FeatureFlags.isKnowledgeLevel2Enabled, KnowledgeLevel2Extractor.canRun(on: currentSource) {
+      let earlier = KnowledgeScopeBuilder.extraction(meeting: current, meetings: meetings,
+                                                      workspaceID: currentTeamID)
+      let known = scopeOwnedValues(earlier)
+      let level2 = await level2Knowledge(source: currentSource, meetingID: meetingID,
+                                         revision: revision, knownValues: known,
+                                         level1: candidates)
+      candidates.append(contentsOf: level2.candidates)
+      usage = level2.usage
+    }
+
+    guard !candidates.isEmpty else {
+      var skipped = job
+      skipped.level2 = usage
+      skipped.skip()
+      _ = await persistJob(skipped)
+      return
+    }
 
     let finished = await performKnowledgeWrite { [weak self] in
       guard let self else { return false }
@@ -271,6 +288,7 @@ extension MemoraModel {
       batch.events = plan.events
       batch.relationships = plan.relationships
       var completed = job
+      completed.level2 = usage
       completed.succeed()
       batch.jobs = [completed]
       guard await self.writeKnowledgeBatchDirect(batch) else { return false }
@@ -284,6 +302,69 @@ extension MemoraModel {
     await Task.detached(priority: .utility) {
       KnowledgeSourceRevision.digest(parts)
     }.value
+  }
+
+  /// Current values in the extraction scope, given to Level 2 as "already
+  /// known" so it looks for what the local pass missed.
+  private func scopeOwnedValues(_ scope: KnowledgeScope) -> [String] {
+    scope.ownedItems(from: knowledgeItems).filter(\.isCurrent).map(\.currentValue)
+  }
+
+  /// One bounded semantic request per extraction. It refuses to run when the
+  /// record is not allowed to leave the device, when no cloud model is chosen,
+  /// when the transcript is too short to hold a change, or when this launch has
+  /// already spent its calls. A failure returns nothing and leaves Level 1 in
+  /// place.
+  private func level2Knowledge(
+    source: MeetingKnowledgeSource, meetingID: UUID, revision: String,
+    knownValues: [String], level1: [KnowledgeCandidate]
+  ) async -> (candidates: [KnowledgeCandidate], usage: KnowledgeLevel2Usage?) {
+    guard FeatureFlags.isKnowledgeLevel2Enabled,
+          KnowledgeLevel2Extractor.canRun(on: source),
+          knowledgeLevel2CallsThisLaunch < 20,
+          !isRestoring, currentTeamID == nil,
+          let record = meeting(id: meetingID),
+          RecordAccessPolicy.allows(record.effectivePrivacy, purpose: .cloudAI) else {
+      return ([], nil)
+    }
+    let configuration = askAIConfiguration
+    guard configuration.engine == .cloud, !configuration.llm.modelID.isEmpty,
+          KeychainStore.string(forKey: configuration.llm.keychainAccount)?.isEmpty == false else {
+      return ([], nil)
+    }
+    var participants: [UUID: String] = [:]
+    for id in record.participantIDs ?? [] {
+      if let person = person(id: id) { participants[id] = person.name }
+    }
+    let input = KnowledgeLevel2Extractor.Input(
+      source: source, revision: revision,
+      knownValues: Array((knownValues + level1.map(\.value)).prefix(60)),
+      participants: participants)
+    let prompt = KnowledgeLevel2Extractor.prompt(for: input)
+    knowledgeLevel2CallsThisLaunch += 1
+    let result = await CloudAIService.complete(
+      system: prompt.system, user: prompt.user, llm: configuration.llm,
+      maximumOutputTokens: KnowledgeLevel2Extractor.maximumOutputTokens,
+      authorize: { [weak self] in
+        guard let self, let live = self.meeting(id: meetingID) else { return false }
+        return self.currentTeamID == nil && !self.isRestoring
+          && RecordAccessPolicy.allows(live.effectivePrivacy, purpose: .cloudAI)
+      })
+    guard let text = result.text, let document = KnowledgeClaimParser.parse(text) else {
+      return ([], nil)
+    }
+    // A privacy change during the request discards the answer rather than
+    // storing knowledge derived from a record the person restricted.
+    guard let live = meeting(id: meetingID),
+          RecordAccessPolicy.allows(live.effectivePrivacy, purpose: .cloudAI) else {
+      return ([], nil)
+    }
+    let claims = KnowledgeLevel2Extractor.candidates(from: document, input: input)
+    let usage = KnowledgeLevel2Usage(modelID: configuration.llm.modelID,
+                                     inputCharacters: prompt.system.count + prompt.user.count,
+                                     outputCharacters: text.count,
+                                     claimCount: claims.count, at: .now)
+    return (claims, usage)
   }
 
   /// Publishes only what the transaction stored, so a screen opened right after
@@ -377,6 +458,105 @@ extension MemoraModel {
 
   func knowledgeScope(forSeries seriesID: String) -> KnowledgeScope {
     KnowledgeScopeBuilder.series(seriesID, meetings: meetings, workspaceID: currentTeamID)
+  }
+
+  /// How this record differs from the one immediately before it in the same
+  /// series or folder. Without an earlier record there is nothing to compare,
+  /// so the diff is empty rather than claiming everything is new.
+  func meetingKnowledgeDiff(for meeting: Meeting) -> MeetingKnowledgeDiff {
+    let previous = earlierRecords(seriesID: meeting.calendarSeriesID,
+                                  eventID: meeting.calendarEventID,
+                                  title: meeting.displayTitle,
+                                  folderID: meeting.folderIDs.first)
+      .filter { $0.id != meeting.id && $0.createdAt < meeting.createdAt }
+      .first
+    guard let previous else { return MeetingKnowledgeDiff() }
+    var diff = MeetingKnowledgeDiffBuilder.diff(
+      currentSourceIDs: [meeting.id], previousSourceIDs: [previous.id],
+      items: knowledgeItems, events: knowledgeEvents, evidence: knowledgeEvidence)
+    let newTasks = tasks.filter { $0.meetingID == meeting.id }.map {
+      MeetingKnowledgeTask(id: $0.id, title: $0.title, assignee: $0.assignee, due: $0.dueDate)
+    }
+    diff.changes.append(contentsOf: MeetingKnowledgeDiffBuilder.taskChanges(
+      newTasks, currentMeetingID: meeting.id))
+    return diff
+  }
+
+  /// The scope an Ask AI request reads. A file question sees only that record, a
+  /// folder question only that folder, and a global question only the records
+  /// already permitted for the request.
+  func knowledgeScope(for queryScope: AIQueryScope, allowedMeetings: [Meeting]) -> KnowledgeScope {
+    switch queryScope {
+    case .file(let id):
+      KnowledgeScopeBuilder.source(id, workspaceID: currentTeamID)
+    case .space(let id):
+      knowledgeScope(forFolder: id)
+    case .global:
+      KnowledgeScopeBuilder.global(meetings: allowedMeetings, sources: projectSources,
+                                  workspaceID: currentTeamID)
+    }
+  }
+
+  /// Appends the knowledge block to the context and numbers its citations
+  /// against the records already included. Returns the scope and items used so
+  /// the caller can re-check both immediately before the request leaves.
+  func appendKnowledgeContext(to built: inout AIRequestContent, question: String,
+                              queryScope: AIQueryScope, allowedMeetings: [Meeting],
+                              purpose: RecordAccessPolicy.Purpose,
+                              characterLimit: Int) -> (scope: KnowledgeScope, itemIDs: Set<UUID>) {
+    guard characterLimit > 200, isKnowledgeLoaded, !knowledgeItems.isEmpty else {
+      return (.none, [])
+    }
+    let scope = knowledgeScope(for: queryScope, allowedMeetings: allowedMeetings)
+    let readable = readableKnowledge(knowledgeItems, scope: scope, purpose: purpose)
+    guard !readable.isEmpty else { return (scope, []) }
+    let words = Set(Self.questionWords(in: question))
+    let lines = KnowledgeContextBuilder.lines(items: readable, events: knowledgeEvents,
+                                              evidence: knowledgeEvidence, questionWords: words)
+    guard !lines.isEmpty else { return (scope, []) }
+
+    var numberBySource: [UUID: Int] = [:]
+    for (index, source) in built.sources.enumerated() {
+      numberBySource[source.meetingID] = index + 1
+    }
+    var nextNumber = built.sources.count + 1
+    var added: [AIChatSource] = []
+    var used: Set<UUID> = []
+    var rendered: [String] = []
+    var itemIDs: Set<UUID> = []
+
+    for line in lines {
+      var marker: String?
+      for evidence in line.evidence {
+        if let number = numberBySource[evidence.sourceID] {
+          marker = "【資料\(number)】"
+          break
+        }
+        guard let record = meeting(id: evidence.sourceID) else { continue }
+        numberBySource[evidence.sourceID] = nextNumber
+        nextNumber += 1
+        marker = "【資料\(numberBySource[evidence.sourceID]!)】"
+        added.append(AIChatSource(
+          meetingID: record.id, title: record.displayTitle,
+          excerpts: [AIChatSource.Excerpt(text: evidence.excerpt,
+                                          start: max(0, evidence.audioStartTime ?? 0))]))
+        break
+      }
+      guard marker != nil else { continue }
+      rendered.append(KnowledgeContextBuilder.renderLine(line, citation: marker))
+      if let item = knowledgeItems.first(where: {
+        $0.subject == line.subject && $0.currentValue == line.value
+      }) { itemIDs.insert(item.id) }
+    }
+    guard !rendered.isEmpty else { return (scope, []) }
+
+    let block = "\n\n" + KnowledgeContextBuilder.header + "\n" + rendered.joined(separator: "\n")
+    // A block that does not fit the remaining budget is not sent at all rather
+    // than truncating the records that were already selected.
+    guard block.count <= characterLimit else { return (scope, []) }
+    built.context += block
+    built.sources += added
+    return (scope, itemIDs)
   }
 
   /// Builds knowledge for records that predate the layer. This is an explicit
@@ -496,6 +676,93 @@ extension MemoraModel {
   func knowledgeStillReadable(_ items: [KnowledgeItem], scope: KnowledgeScope? = nil,
                               purpose: RecordAccessPolicy.Purpose) -> [KnowledgeItem] {
     readableKnowledge(items, scope: scope, purpose: purpose)
+  }
+
+  /// The agent's window into the layer. It reads only within the request's
+  /// scope and only what still allows the purpose, keeps a proposal labelled as
+  /// a proposal, and cites the original each line came from.
+  func readKnowledgeTool(_ call: AgentToolCall, messageID: UUID,
+                         scope queryScope: AIChatScope,
+                         purpose: RecordAccessPolicy.Purpose,
+                         compact: Bool) -> AgentToolOutcome {
+    guard isKnowledgeLoaded, !knowledgeLoadFailed else {
+      return AgentToolOutcome(text: "知識はまだ準備できていません。記録はそのまま読めます。", isError: true)
+    }
+    let permitted = Self.meetings(in: queryScope, from: meetings)
+      .filter { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose) }
+    let scope = KnowledgeScope(kind: .global, identifier: "agent",
+                               sourceIDs: Set(permitted.map(\.id)),
+                               workspaceID: currentTeamID)
+    var items = readableKnowledge(knowledgeItems, scope: scope, purpose: purpose)
+    let kindValue = call.string("kind")
+    if let kind = KnowledgeKind(rawValue: kindValue) {
+      items = items.filter { $0.kind == kind }
+    }
+    let terms = Self.questionWords(in: call.string("query"))
+    func score(_ item: KnowledgeItem) -> Int {
+      guard !terms.isEmpty else { return 0 }
+      let text = item.subject + " " + item.currentValue
+      return terms.reduce(0) { $0 + (text.localizedCaseInsensitiveContains($1) ? 1 : 0) }
+    }
+    let visible = items.filter(\.isCurrent)
+      .sorted { lhs, rhs in
+        let left = score(lhs), right = score(rhs)
+        if left != right { return left > right }
+        return lhs.effectiveAt > rhs.effectiveAt
+      }
+      .prefix(compact ? 8 : 20)
+
+    var lines: [String] = []
+    var references: [RecordPrivacyTarget] = []
+    var seenReferences: Set<RecordPrivacyTarget> = []
+    for item in visible {
+      let evidence = knowledgeEvidence.first { row in
+        item.evidenceIDs.contains(row.id) && row.sourceType == .meeting
+          && permitted.contains(where: { $0.id == row.sourceID })
+      }
+      var line: String
+      switch item.status {
+      case .proposed:
+        line = "id=\(item.id) 変更候補「\(item.subject)」: \(item.currentValue)（まだ確定していません）"
+      case .unresolved:
+        line = "id=\(item.id) 未解決「\(item.subject)」: \(item.currentValue)"
+      case .disputed:
+        line = "id=\(item.id) 要確認「\(item.subject)」: \(item.currentValue)"
+      default:
+        line = "id=\(item.id) \(item.kind.label)「\(item.subject)」: \(item.currentValue)"
+      }
+      if let evidence {
+        line += " " + AnswerSourceCitation.marker(for: .record(.meeting(evidence.sourceID)))
+        let target = RecordPrivacyTarget.meeting(evidence.sourceID)
+        if seenReferences.insert(target).inserted { references.append(target) }
+      }
+      lines.append(line)
+    }
+    if call.bool("include_history"), !compact {
+      let ids = Set(visible.map(\.id))
+      let events = knowledgeEvents.filter { ids.contains($0.knowledgeItemID) }
+        .sorted { $0.effectiveAt > $1.effectiveAt }
+        .prefix(12)
+      for event in events where event.previousValue != nil {
+        var line = "履歴 \(event.eventType.label): \(event.previousValue ?? "") → \(event.newValue ?? "")"
+        if let reason = event.reason, !reason.isEmpty { line += "（理由: \(reason)）" }
+        lines.append(line)
+      }
+    }
+
+    let step = beginAgentStep(AgentStep(icon: .brain, title: "知識を確認"), on: messageID)
+    if purpose == .onDeviceAI {
+      recordArtifactReads(references, messageID: messageID)
+      markCloudProvenanceIncomplete(messageID)
+    } else {
+      recordCloudReads(references, messageID: messageID)
+    }
+    finishAgentStep(step, on: messageID, state: .done, detail: "根拠のある項目のみ")
+    guard !lines.isEmpty else {
+      return AgentToolOutcome(text: "この範囲に該当する知識はまだありません。", isError: false)
+    }
+    return AgentToolOutcome(text: String(lines.joined(separator: "\n")
+      .prefix(compact ? 4_000 : 16_000)))
   }
 
   @discardableResult

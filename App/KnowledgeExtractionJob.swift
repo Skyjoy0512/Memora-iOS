@@ -16,6 +16,8 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
   var startedAt: Date?
   var completedAt: Date?
   var failureCategory: KnowledgeFailureCategory?
+  /// The semantic pass that ran after the local one, when it ran.
+  var level2: KnowledgeLevel2Usage?
 
   static let maximumRetries = 2
   /// How long a running job may stay without a result before a relaunch treats
@@ -27,7 +29,8 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
        sourceRevision: String, extractionVersion: Int,
        state: KnowledgeExtractionState = .pending, retryCount: Int = 0,
        requestedAt: Date = .now, attemptID: UUID? = nil, startedAt: Date? = nil,
-       completedAt: Date? = nil, failureCategory: KnowledgeFailureCategory? = nil) {
+       completedAt: Date? = nil, failureCategory: KnowledgeFailureCategory? = nil,
+       level2: KnowledgeLevel2Usage? = nil) {
     self.id = id
     self.sourceType = sourceType
     self.sourceID = sourceID
@@ -40,6 +43,7 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
     self.startedAt = startedAt
     self.completedAt = completedAt
     self.failureCategory = failureCategory
+    self.level2 = level2
   }
 
   /// The stable storage key. Hashing keeps the key bounded and means a revision

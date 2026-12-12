@@ -136,6 +136,8 @@ final class MemoraModel {
   @ObservationIgnored let knowledgeWriteQueue = KnowledgeWriteQueue()
   @ObservationIgnored var knowledgeExtractionIsRunning = false
   @ObservationIgnored var pendingKnowledgeMeetingIDs: [UUID] = []
+  /// Bounds the semantic pass per launch even when many records finish at once.
+  @ObservationIgnored var knowledgeLevel2CallsThisLaunch = 0
   /// Calendar series that file their recordings into one folder. A rule is a
   /// reference to the folder; deleting the folder removes its rules.
   var autoFilingRules: [MeetingAutoFilingRule] = []

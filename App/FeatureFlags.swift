@@ -12,6 +12,11 @@ enum FeatureFlags {
 
   static let isOnlineMeetingCaptureEnabled = false
 
+  /// Level 2 (semantic) knowledge extraction is built and measured, but stays
+  /// off until its precision is reviewed on the fixed evaluation set. Level 1
+  /// remains the only automatic producer while this is false.
+  static let isKnowledgeLevel2Enabled = false
+
   #if DEBUG && MEMORA_ENABLE_CHATGPT_SIGN_IN
   static let isChatGPTSignInEnabled = true
   #else

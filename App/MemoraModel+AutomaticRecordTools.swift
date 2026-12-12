@@ -7,7 +7,7 @@ extension MemoraModel {
     guard let tool = call.tool else {
       return purpose == .automaticAgent ? AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true) : nil
     }
-    guard [.searchRecords, .readRecord, .listProjects, .listTasks, .readPerson, .reviewPeriod].contains(tool) else {
+    guard [.searchRecords, .readRecord, .listProjects, .listTasks, .readPerson, .readKnowledge, .reviewPeriod].contains(tool) else {
       return nil
     }
     guard currentTeamID == nil, !isRestoring, !isStoreProtected else {
@@ -81,6 +81,9 @@ extension MemoraModel {
         .map { "id=\($0.id) \($0.title) \($0.detail) / 担当: \($0.assignee ?? "未定") / 期限: \($0.dueDate?.formatted(date: .numeric, time: .omitted) ?? "未定") / \($0.statusLabel) " + AnswerSourceCitation.marker(for: .record(.task($0.id))) }
     case .readPerson:
       return readPersonTool(call, messageID: messageID, compact: false, purpose: purpose)
+    case .readKnowledge:
+      return readKnowledgeTool(call, messageID: messageID, scope: scope,
+                               purpose: purpose, compact: false)
     case .reviewPeriod:
       guard let period = ReviewPeriod.parse(start: call.string("start_date"), end: call.string("end_date")) else {
         return AgentToolOutcome(text: "start_date/end_dateをYYYY-MM-DDで指定してください。期間は最大366日です。", isError: true)

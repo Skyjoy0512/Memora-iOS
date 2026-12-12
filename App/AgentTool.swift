@@ -10,6 +10,7 @@ enum AgentTool: String, CaseIterable {
   case reviewPeriod = "review_period"
   case updateTasks = "update_tasks"
   case readPerson = "read_person"
+  case readKnowledge = "read_knowledge"
   case createDocument = "create_document"
   case createSlides = "create_slides"
   case addTasks = "add_tasks"
@@ -55,14 +56,14 @@ enum AgentTool: String, CaseIterable {
   /// long-form writers (slides) and the rarer organising tools stay with the
   /// cloud models.
   static let onDeviceTools: [AgentTool] = [
-    .searchRecords, .readRecord, .readPerson, .listTasks, .reviewPeriod, .readCalendar, .addTasks, .createDocument,
+    .searchRecords, .readRecord, .readPerson, .readKnowledge, .listTasks, .reviewPeriod, .readCalendar, .addTasks, .createDocument,
     .createProject, .addJournalMemo, .createCalendarEvent, .draftEmail, .searchEmail, .readEmail, .searchWeb, .deepResearch
   ]
 
   /// True for tools that change the person's data.
   var needsApproval: Bool {
     switch self {
-    case .searchRecords, .readRecord, .readPerson, .listProjects, .listTasks, .reviewPeriod, .searchEmail, .readEmail, .readCalendar, .askUser: false
+    case .searchRecords, .readRecord, .readPerson, .readKnowledge, .listProjects, .listTasks, .reviewPeriod, .searchEmail, .readEmail, .readCalendar, .askUser: false
     default: true
     }
   }
@@ -76,6 +77,7 @@ enum AgentTool: String, CaseIterable {
     case .listTasks, .addTasks, .updateTasks: .checklist
     case .reviewPeriod, .readCalendar: .calendar
     case .readPerson: .person
+    case .readKnowledge: .brain
     case .createDocument: .docRichtext
     case .createSlides: .rectangleOnRectangleAngled
     case .createProject: .folderBadgePlus
@@ -111,6 +113,8 @@ enum AgentTool: String, CaseIterable {
       "指定したタスクの取り組む日・進み具合・完了状態をまとめて変更する。変更前後を表示して承認を待つ。期限・担当・本文は変更しない。"
     case .readPerson:
       "人物に関連する会議・人物を指定した担当タスク・名前のみ一致する未確認タスクを返す。担当の指定は発言や約束の確定ではない。会議全体の決定と本人の合意を区別する。確認済みperson_idを優先し、その場合nameは空文字でもよい。両方が空なら人物候補の一覧。"
+    case .readKnowledge:
+      "記録から抽出した現在の意思決定・未解決事項・変更候補と変更履歴を返す。現在の値と過去の値を区別し、変更候補は確定として扱わない。根拠のない項目は返らない。"
     case .createDocument:
       "Markdownの資料を作成して保存する（利用者の承認後に実行）。見出し・箇条書き・表で構成する。"
     case .createSlides:
@@ -193,6 +197,13 @@ enum AgentTool: String, CaseIterable {
       return schema
     case .readPerson:
       return object(["name": string("人の名前。曖昧なら候補を確認する。確認済みperson_idがあれば空文字でもよい。両方が空なら候補一覧"), "person_id": string("確認済みの人物UUID。名前より優先")], required: ["name"])
+    case .readKnowledge:
+      return object([
+        "query": string("絞り込む言葉。空なら新しい順"),
+        "kind": ["type": "string", "enum": KnowledgeKind.allCases.map(\.rawValue),
+                 "description": "decision / openQuestion / fact / risk / requirement / constraint / issue / commitment / proposal から選ぶ（任意）"],
+        "include_history": ["type": "boolean", "description": "変更履歴も返すか（既定は返さない）"]
+      ], required: [])
     case .createDocument:
       return object([
         "title": string("資料のタイトル"),

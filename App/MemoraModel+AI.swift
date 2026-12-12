@@ -393,7 +393,14 @@ extension MemoraModel {
         && permittedTasks.allSatisfy { task in
           self.task(id: task.id) == task && (!cloud || allowsTaskAccess(task, purpose: .cloudAI))
         }
+        && (knowledgeItemIDs.isEmpty || knowledgeContentRevision == knowledgeRevisionUsed)
     }
+
+    var knowledgeScopeUsed: KnowledgeScope = .none
+    var knowledgeItemIDs: Set<UUID> = []
+    // A knowledge change during the request must stop it rather than let an
+    // answer describe a value the person already replaced.
+    let knowledgeRevisionUsed = knowledgeContentRevision
 
     func buildContent(limit: Int) -> AIRequestContent {
       var built = Self.requestContent(for: effectiveRequest, scopeLabel: scopeLabel,
@@ -406,6 +413,13 @@ extension MemoraModel {
         built.context += "\n参考資料（原文から検索した抜粋）:\n" + sourcePack.text
       }
       built.context += photoContext
+      let knowledge = appendKnowledgeContext(
+        to: &built, question: effectiveRequest.effectiveQuestion,
+        queryScope: effectiveRequest.scope, allowedMeetings: permitted,
+        purpose: cloud ? .cloudAI : .onDeviceAI,
+        characterLimit: max(0, limit - built.context.count))
+      knowledgeScopeUsed = knowledge.scope
+      knowledgeItemIDs = knowledge.itemIDs
       return built
     }
 
@@ -452,6 +466,14 @@ extension MemoraModel {
     }
     if let attachment = effectiveRequest.attachment { onAttachmentReady?(attachment) }
     onContextReady?(content.sources)
+    // Permission is checked again on the exact items the prompt names, after
+    // the context callback, so a record restricted in between is never sent.
+    if cloud, !knowledgeItemIDs.isEmpty {
+      let used = knowledgeItems.filter { knowledgeItemIDs.contains($0.id) }
+      guard readableKnowledge(used, scope: knowledgeScopeUsed, purpose: .cloudAI).count == used.count else {
+        return outcome(.failure(.contextChanged))
+      }
+    }
     // The context callback can also change the model before the first network request.
     guard !Task.isCancelled, contextAvailable() else {
       return outcome(.failure(Task.isCancelled ? .cancelled : .contextChanged))

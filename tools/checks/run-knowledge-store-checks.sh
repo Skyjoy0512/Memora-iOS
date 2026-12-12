@@ -10,6 +10,6 @@ swiftc \
   App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeItem.swift \
   App/KnowledgeEvent.swift App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift \
-  App/KnowledgeSnapshot.swift App/KnowledgeExtractionJob.swift App/KnowledgeStore.swift \
+  App/KnowledgeSnapshot.swift App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift App/KnowledgeStore.swift \
   tools/checks/KnowledgeStoreChecks.swift -o "$check_dir/knowledge-store"
 "$check_dir/knowledge-store"

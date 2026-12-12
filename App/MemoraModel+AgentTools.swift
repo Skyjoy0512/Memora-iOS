@@ -86,6 +86,9 @@ extension MemoraModel {
       return await updateTasksTool(call, messageID: messageID, scope: scope)
     case .readPerson:
       return readPersonTool(call, messageID: messageID, compact: compact)
+    case .readKnowledge:
+      return readKnowledgeTool(call, messageID: messageID, scope: scope,
+                               purpose: compact ? .onDeviceAI : .cloudAI, compact: compact)
     case .createDocument, .createSlides:
       return await createDocumentTool(call, tool: tool, messageID: messageID)
     case .addTasks:

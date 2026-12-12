@@ -34,8 +34,21 @@ enum KnowledgeReconciler {
             candidate.value.count <= KnowledgeItem.maximumValueLength,
             candidate.evidence.allSatisfy(\.isWellFormed) else { continue }
       let value = KnowledgeEvidenceRule.normalized(candidate.value)
-      let sameSubject = mutableExisting.filter {
+      var sameSubject = mutableExisting.filter {
         $0.subjectKey == candidate.subjectKey && $0.kind == candidate.kind
+      }
+      // Level 2 can name the previous value instead of the topic. A quoted
+      // previous value that resolves to exactly one current item of the same
+      // kind is a safe link; two matches stay ambiguous and are never merged.
+      if sameSubject.isEmpty, let previous = candidate.change?.previousValue {
+        let normalizedPrevious = KnowledgeEvidenceRule.normalized(previous)
+        if normalizedPrevious.count >= 8 {
+          let matched = mutableExisting.filter {
+            $0.kind == candidate.kind && $0.isCurrent
+              && KnowledgeEvidenceRule.normalized($0.currentValue) == normalizedPrevious
+          }
+          if matched.count == 1 { sameSubject = matched }
+        }
       }
       let rejectedSame = sameSubject.contains {
         $0.reviewState == .rejected && KnowledgeEvidenceRule.normalized($0.currentValue) == value
@@ -126,7 +139,7 @@ enum KnowledgeReconciler {
           effectiveAt: candidate.effectiveAt, observedAt: now,
           evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
           sourceRevision: candidate.evidence.first?.sourceRevision,
-          revision: proposal.revision)
+          revision: proposal.revision, reason: candidate.change?.reason)
         proposal.eventIDs.append(event.id)
         newItems[newItems.count - 1] = proposal
         plan.events.append(event)
@@ -154,9 +167,21 @@ enum KnowledgeReconciler {
       }
 
       // A statement that answers an open question in the same scope resolves
-      // it, but only when it literally contains the question.
+      // it when the extractor names the question verbatim, or when the answer
+      // literally contains it.
       if candidate.kind != .openQuestion {
-        let question = mutableExisting.first { item in
+        let named = candidate.change?.relation == .resolves
+          ? candidate.change?.previousValue.map(KnowledgeEvidenceRule.normalized) : nil
+        let semantic = named.flatMap { target -> KnowledgeItem? in
+          guard target.count >= 8 else { return nil }
+          let matched = mutableExisting.filter {
+            $0.kind == .openQuestion && $0.isCurrent && $0.status == .unresolved
+              && !$0.isProtectedFromAutomaticRewrite
+              && KnowledgeEvidenceRule.normalized($0.currentValue) == target
+          }
+          return matched.count == 1 ? matched[0] : nil
+        }
+        let question = semantic ?? mutableExisting.first { item in
           item.kind == .openQuestion && item.isCurrent && item.status == .unresolved
             && !item.isProtectedFromAutomaticRewrite
             && item.currentValue.count >= 8
@@ -170,11 +195,11 @@ enum KnowledgeReconciler {
           updated.revision += 1
           appendEvent(&updated, KnowledgeEvent(
             knowledgeItemID: updated.id, eventType: .resolved,
-            previousValue: question.currentValue, newValue: nil,
+            previousValue: question.currentValue, newValue: candidate.value,
             effectiveAt: candidate.effectiveAt, observedAt: now,
             evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
             sourceRevision: candidate.evidence.first?.sourceRevision,
-            revision: updated.revision))
+            revision: updated.revision, reason: candidate.change?.reason))
           replace(updated, in: &mutableExisting)
           var item = makeItem(candidate, status: candidate.status, now: now)
           let event = makeEvent(for: item, candidate: candidate, now: now)
@@ -317,7 +342,8 @@ enum KnowledgeReconciler {
       evidenceIDs: candidate.evidence.map(\.id),
       origin: candidate.origin,
       sourceRevision: candidate.evidence.first?.sourceRevision,
-      revision: item.revision)
+      revision: item.revision,
+      reason: candidate.change?.reason)
   }
 
   private static func replace(_ item: KnowledgeItem, in items: inout [KnowledgeItem]) {
