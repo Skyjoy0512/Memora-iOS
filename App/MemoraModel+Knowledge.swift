@@ -41,10 +41,10 @@ extension MemoraModel {
     publishKnowledge(loaded.snapshot, unreadable: loaded.unreadableRows,
                      truncated: loaded.truncatedRows, generation: loaded.generation)
     isKnowledgeLoaded = true
-    let deferred = pendingKnowledgeMeetingIDs
-    pendingKnowledgeMeetingIDs = []
-    for id in deferred {
-      enqueueKnowledgeExtraction(sourceType: .meeting, sourceID: id)
+    let deferred = pendingKnowledgeWork
+    pendingKnowledgeWork = []
+    for work in deferred {
+      enqueueKnowledgeExtraction(sourceType: work.sourceType, sourceID: work.sourceID)
     }
     await pruneKnowledgeJobs()
     resumeInterruptedKnowledgeJobs()
@@ -52,7 +52,7 @@ extension MemoraModel {
 
   /// Replaces the in-memory layer from storage. Called after a refused commit,
   /// where the pen was already lifted: it never runs inside the write queue.
-  private func reloadKnowledgeDirect() async {
+  func reloadKnowledgeDirect() async {
     let loaded: KnowledgeStore.Load?
     do {
       loaded = try await Task.detached(priority: .utility) {
@@ -91,7 +91,9 @@ extension MemoraModel {
     let now = Date.now
     var seen: Set<String> = []
     for job in knowledgeJobs {
-      guard job.sourceType == .meeting, meeting(id: job.sourceID) != nil else { continue }
+      guard knowledgeOriginalExists(sourceType: job.sourceType, sourceID: job.sourceID) else {
+        continue
+      }
       switch job.state {
       case .running:
         guard job.canStart(at: now) else { continue }
@@ -101,15 +103,26 @@ extension MemoraModel {
         continue
       }
       guard seen.insert(job.key).inserted else { continue }
-      enqueueKnowledgeExtraction(sourceType: .meeting, sourceID: job.sourceID)
+      enqueueKnowledgeExtraction(sourceType: job.sourceType, sourceID: job.sourceID)
+    }
+  }
+
+  private func knowledgeOriginalExists(sourceType: KnowledgeSourceType, sourceID: UUID) -> Bool {
+    switch sourceType {
+    case .meeting: meeting(id: sourceID) != nil
+    case .source: source(id: sourceID) != nil
+    case .document: documents.contains { $0.id == sourceID }
+    case .task, .person: false
     }
   }
 
   /// Drops the history a person would no longer consult and every request for a
   /// record that no longer exists. Runs after load; never removes live work.
   func pruneKnowledgeJobs() async {
-    let validIDs = Set(meetings.map(\.id))
-    let plan = KnowledgeStore.prune(knowledgeJobs, validMeetingIDs: validIDs)
+    let validMeetings = Set(meetings.map(\.id))
+    let validSources = Set(projectSources.map(\.id))
+    let plan = KnowledgeStore.prune(knowledgeJobs, validMeetingIDs: validMeetings,
+                                    validSourceIDs: validSources)
     guard !plan.removedKeys.isEmpty else { return }
     let removed = Set(plan.removedKeys)
     var batch = KnowledgeStore.Batch()
@@ -125,16 +138,28 @@ extension MemoraModel {
   /// A site that changed what extraction reads asks for a re-read. It only
   /// queues work; the summary, transcript or record has already been saved.
   func knowledgeSourceChanged(meetingID: UUID) {
+    knowledgeSourceChanged(sourceType: .meeting, sourceID: meetingID)
+  }
+
+  /// A source's text or fingerprint changed, or its summary became ready. A
+  /// summary change does not alter the revision, so this is also the way to
+  /// queue the first extraction after a summary is stored.
+  func knowledgeSourceChanged(sourceID: UUID) {
+    knowledgeSourceChanged(sourceType: .source, sourceID: sourceID)
+  }
+
+  private func knowledgeSourceChanged(sourceType: KnowledgeSourceType, sourceID: UUID) {
     guard currentTeamID == nil, !isRestoring else { return }
     guard isKnowledgeLoaded else {
       // A summary can finish while the layer is still loading. Keep it for the
       // end of the load instead of silently skipping the record.
-      if !pendingKnowledgeMeetingIDs.contains(meetingID) {
-        pendingKnowledgeMeetingIDs.append(meetingID)
+      let work = KnowledgeWork(sourceType: sourceType, sourceID: sourceID)
+      if !pendingKnowledgeWork.contains(work) {
+        pendingKnowledgeWork.append(work)
       }
       return
     }
-    Task { await invalidateKnowledge(forMeeting: meetingID) }
+    Task { await invalidateKnowledge(sourceType: sourceType, sourceID: sourceID) }
   }
 
   func scheduleKnowledgeExtraction(meetingID: UUID) {
@@ -143,306 +168,32 @@ extension MemoraModel {
     enqueueKnowledgeExtraction(sourceType: .meeting, sourceID: meetingID)
   }
 
+  func scheduleKnowledgeExtraction(sourceID: UUID) {
+    guard currentTeamID == nil, !isRestoring else { return }
+    // A note can be saved before the layer loads; keep it for the end of the
+    // load instead of dropping the request.
+    guard isKnowledgeLoaded else {
+      let work = KnowledgeWork(sourceType: .source, sourceID: sourceID)
+      if !pendingKnowledgeWork.contains(work) { pendingKnowledgeWork.append(work) }
+      return
+    }
+    guard isStoreWritable(), let source = source(id: sourceID) else { return }
+    guard source.summaryKnowledge != nil || source.kind == .note else { return }
+    enqueueKnowledgeExtraction(sourceType: .source, sourceID: sourceID)
+  }
+
   private func enqueueKnowledgeExtraction(sourceType: KnowledgeSourceType, sourceID: UUID) {
-    guard sourceType == .meeting else { return }
-    guard !pendingKnowledgeMeetingIDs.contains(sourceID) else { return }
-    pendingKnowledgeMeetingIDs.append(sourceID)
+    let work = KnowledgeWork(sourceType: sourceType, sourceID: sourceID)
+    guard !pendingKnowledgeWork.contains(work) else { return }
+    pendingKnowledgeWork.append(work)
     guard !knowledgeExtractionIsRunning else { return }
     knowledgeExtractionIsRunning = true
     Task { @MainActor in
       defer { knowledgeExtractionIsRunning = false }
-      while let next = pendingKnowledgeMeetingIDs.first {
-        pendingKnowledgeMeetingIDs.removeFirst()
-        await extractKnowledge(meetingID: next)
+      while let next = pendingKnowledgeWork.first {
+        pendingKnowledgeWork.removeFirst()
+        await extractKnowledge(next)
       }
-    }
-  }
-
-  // MARK: - Extraction
-
-  /// One original at a time, as the initial implementation: recording,
-  /// transcription and summary keep their room. Parsing, hashing, candidate
-  /// building and evidence checks run off the main actor; only the plan against
-  /// the current rows, the commit and the publish run on it.
-  private func extractKnowledge(meetingID: UUID) async {
-    guard isKnowledgeLoaded, currentTeamID == nil, !isRestoring, isStoreWritable(),
-          let meeting = meeting(id: meetingID), meeting.status == .ready else { return }
-    let now = Date.now
-    let version = KnowledgeLayer.extractionVersion
-    let parts = KnowledgeSourceRevision.parts(for: meeting)
-    let revision = await digest(parts)
-    let source = MeetingKnowledgeSource(meeting: meeting)
-
-    var job = knowledgeJobs.first {
-      $0.matches(sourceType: .meeting, sourceID: meetingID, sourceRevision: revision,
-                 extractionVersion: version)
-    }
-      ?? KnowledgeExtractionJob(sourceType: .meeting, sourceID: meetingID,
-                                sourceRevision: revision, extractionVersion: version, requestedAt: now)
-    guard job.state != .succeeded, job.canStart(at: now) else { return }
-    guard job.start(at: now) else { return }
-    // The running state is durable before any work starts, so a stop leaves a
-    // request the next launch can recognise instead of an invisible gap.
-    guard await persistJob(job) else { return }
-
-    var candidates = await Task.detached(priority: .utility) {
-      // An imported summary or an older record may only have the document, so
-      // reuse the existing parser rather than a second summary parser.
-      let parsed = SummaryResponseParser.parse(source.summary)
-      let lists = MeetingKnowledgeExtractor.SummaryLists(
-        decisions: source.decisions.isEmpty
-          ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.decisions) : source.decisions,
-        openQuestions: source.openQuestions.isEmpty
-          ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.openQuestions) : source.openQuestions,
-        keyPoints: source.keyPoints.isEmpty
-          ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.keyPoints) : source.keyPoints)
-      return MeetingKnowledgeExtractor.candidates(for: source, revision: revision, lists: lists)
-    }.value
-
-    // The record is re-read after the suspension above; an edit or a deletion
-    // during it must not be stored under the old revision.
-    guard let current = self.meeting(id: meetingID), current.status == .ready else {
-      var cancelled = job
-      cancelled.cancel(.sourceMissing)
-      _ = await persistJob(cancelled)
-      return
-    }
-    let currentParts = KnowledgeSourceRevision.parts(for: current)
-    guard await digest(currentParts) == revision else {
-      var changed = job
-      changed.fail(.sourceChanged)
-      _ = await persistJob(changed)
-      return
-    }
-    let currentSource = MeetingKnowledgeSource(meeting: current)
-    let searchable = await Task.detached(priority: .utility) {
-      KnowledgeEvidenceRule.normalized(currentSource.searchableText)
-    }.value
-
-    // Level 2 adds what the lists cannot: a differently worded change, an
-    // answer that closes an old question, and the reason a value moved. It is
-    // held back by a feature flag and a privacy check, and it never replaces
-    // the deterministic pass.
-    var usage: KnowledgeLevel2Usage?
-    if FeatureFlags.isKnowledgeLevel2Enabled, KnowledgeLevel2Extractor.canRun(on: currentSource) {
-      let earlier = KnowledgeScopeBuilder.extraction(meeting: current, meetings: meetings,
-                                                      workspaceID: currentTeamID)
-      let known = scopeOwnedValues(earlier)
-      let level2 = await level2Knowledge(source: currentSource, meetingID: meetingID,
-                                         revision: revision, knownValues: known,
-                                         level1: candidates)
-      candidates.append(contentsOf: level2.candidates)
-      usage = level2.usage
-    }
-
-    guard !candidates.isEmpty else {
-      var skipped = job
-      skipped.level2 = usage
-      skipped.skip()
-      _ = await persistJob(skipped)
-      return
-    }
-
-    let finished = await performKnowledgeWrite { [weak self] in
-      guard let self else { return false }
-      // Re-check what the commit is about to write under: workspace, store and
-      // the original itself. A permission change during extraction cancels this
-      // run rather than storing a claim about a record the person protected.
-      guard self.currentTeamID == nil, !self.isRestoring, self.isStoreWritable(),
-            let fresh = self.meeting(id: meetingID), fresh.status == .ready else {
-        var cancelled = job
-        cancelled.cancel(.cancelled)
-        return await self.persistJobDirect(cancelled)
-      }
-      let validator = KnowledgeEvidenceValidator(
-        meeting: { [weak self] id in self?.meeting(id: id) },
-        source: { [weak self] id in self?.source(id: id) },
-        document: { [weak self] id in self?.documents.first { $0.id == id } })
-      // Every evidence row is bound to the original it quotes; a candidate that
-      // could not be traced never reaches storage. This is the same validator a
-      // model extractor must pass.
-      let allValid = candidates.allSatisfy { candidate in
-        candidate.evidence.allSatisfy { evidence in
-          evidence.sourceID == fresh.id && evidence.sourceRevision == revision
-            && validator.validate(evidence, revision: revision, in: currentSource,
-                                  normalizedSearchableText: searchable)
-        }
-      }
-      guard allValid else {
-        var failed = job
-        failed.fail(.invalidOutput)
-        return await self.persistJobDirect(failed)
-      }
-
-      let scope = KnowledgeScopeBuilder.extraction(meeting: fresh, meetings: self.meetings,
-                                                    workspaceID: self.currentTeamID)
-      let existing = scope.ownedItems(from: self.knowledgeItems)
-      let plan = KnowledgeReconciler.plan(candidates: candidates, existing: existing, now: now)
-
-      var batch = KnowledgeStore.Batch()
-      batch.evidence = plan.evidence
-      batch.items = plan.items
-      for item in plan.updatedItems where !batch.items.contains(where: { $0.id == item.id }) {
-        batch.items.append(item)
-      }
-      batch.events = plan.events
-      batch.relationships = plan.relationships
-      var completed = job
-      completed.level2 = usage
-      completed.succeed()
-      batch.jobs = [completed]
-      guard await self.writeKnowledgeBatchDirect(batch) else { return false }
-      self.publish(plan, job: completed)
-      return true
-    }
-    _ = finished
-  }
-
-  private func digest(_ parts: [String]) async -> String {
-    await Task.detached(priority: .utility) {
-      KnowledgeSourceRevision.digest(parts)
-    }.value
-  }
-
-  /// Current values in the extraction scope, given to Level 2 as "already
-  /// known" so it looks for what the local pass missed.
-  private func scopeOwnedValues(_ scope: KnowledgeScope) -> [String] {
-    scope.ownedItems(from: knowledgeItems).filter(\.isCurrent).map(\.currentValue)
-  }
-
-  /// One bounded semantic request per extraction. It refuses to run when the
-  /// record is not allowed to leave the device, when no cloud model is chosen,
-  /// when the transcript is too short to hold a change, or when this launch has
-  /// already spent its calls. A failure returns nothing and leaves Level 1 in
-  /// place.
-  private func level2Knowledge(
-    source: MeetingKnowledgeSource, meetingID: UUID, revision: String,
-    knownValues: [String], level1: [KnowledgeCandidate]
-  ) async -> (candidates: [KnowledgeCandidate], usage: KnowledgeLevel2Usage?) {
-    guard FeatureFlags.isKnowledgeLevel2Enabled,
-          KnowledgeLevel2Extractor.canRun(on: source),
-          knowledgeLevel2CallsThisLaunch < 20,
-          !isRestoring, currentTeamID == nil,
-          let record = meeting(id: meetingID),
-          RecordAccessPolicy.allows(record.effectivePrivacy, purpose: .cloudAI) else {
-      return ([], nil)
-    }
-    let configuration = askAIConfiguration
-    guard configuration.engine == .cloud, !configuration.llm.modelID.isEmpty,
-          KeychainStore.string(forKey: configuration.llm.keychainAccount)?.isEmpty == false else {
-      return ([], nil)
-    }
-    var participants: [UUID: String] = [:]
-    for id in record.participantIDs ?? [] {
-      if let person = person(id: id) { participants[id] = person.name }
-    }
-    let input = KnowledgeLevel2Extractor.Input(
-      source: source, revision: revision,
-      knownValues: Array((knownValues + level1.map(\.value)).prefix(60)),
-      participants: participants)
-    let prompt = KnowledgeLevel2Extractor.prompt(for: input)
-    knowledgeLevel2CallsThisLaunch += 1
-    let result = await CloudAIService.complete(
-      system: prompt.system, user: prompt.user, llm: configuration.llm,
-      maximumOutputTokens: KnowledgeLevel2Extractor.maximumOutputTokens,
-      authorize: { [weak self] in
-        guard let self, let live = self.meeting(id: meetingID) else { return false }
-        return self.currentTeamID == nil && !self.isRestoring
-          && RecordAccessPolicy.allows(live.effectivePrivacy, purpose: .cloudAI)
-      })
-    guard let text = result.text, let document = KnowledgeClaimParser.parse(text) else {
-      return ([], nil)
-    }
-    // A privacy change during the request discards the answer rather than
-    // storing knowledge derived from a record the person restricted.
-    guard let live = meeting(id: meetingID),
-          RecordAccessPolicy.allows(live.effectivePrivacy, purpose: .cloudAI) else {
-      return ([], nil)
-    }
-    let claims = KnowledgeLevel2Extractor.candidates(from: document, input: input)
-    let usage = KnowledgeLevel2Usage(modelID: configuration.llm.modelID,
-                                     inputCharacters: prompt.system.count + prompt.user.count,
-                                     outputCharacters: text.count,
-                                     claimCount: claims.count, at: .now)
-    return (claims, usage)
-  }
-
-  /// Publishes only what the transaction stored, so a screen opened right after
-  /// the summary sees the new knowledge without a relaunch.
-  private func publish(_ plan: KnowledgeReconciler.Plan, job: KnowledgeExtractionJob) {
-    for item in plan.items {
-      if let index = knowledgeItems.firstIndex(where: { $0.id == item.id }) {
-        knowledgeItems[index] = item
-      } else {
-        knowledgeItems.append(item)
-      }
-    }
-    for item in plan.updatedItems {
-      if let index = knowledgeItems.firstIndex(where: { $0.id == item.id }) {
-        knowledgeItems[index] = item
-      } else {
-        knowledgeItems.append(item)
-      }
-    }
-    let knownEvidence = Set(knowledgeEvidence.map(\.id))
-    knowledgeEvidence.append(contentsOf: plan.evidence.filter { !knownEvidence.contains($0.id) })
-    let knownEvents = Set(knowledgeEvents.map(\.id))
-    knowledgeEvents.append(contentsOf: plan.events.filter { !knownEvents.contains($0.id) })
-    let knownRelationships = Set(knowledgeRelationships.map(\.id))
-    knowledgeRelationships.append(contentsOf: plan.relationships.filter {
-      !knownRelationships.contains($0.id)
-    })
-    jobsUpdated(job)
-    knowledgeContentRevision += 1
-    knowledgeIndexRevision = -1
-  }
-
-  // MARK: - Write plumbing
-
-  private func performKnowledgeWrite<T: Sendable>(
-    _ operation: @escaping @MainActor @Sendable () async -> T
-  ) async -> T {
-    await knowledgeWriteQueue.run(operation)
-  }
-
-  /// Writes one batch against the generation this model last saw. A refused
-  /// commit reloads the layer and reports failure; it never forces a write over
-  /// newer rows.
-  private func writeKnowledgeBatchDirect(_ batch: KnowledgeStore.Batch) async -> Bool {
-    guard !batch.isEmpty else { return true }
-    let generation = knowledgeGeneration
-    do {
-      let next = try await KnowledgeStore.commitAsync(batch, generation: generation)
-      knowledgeGeneration = next
-      return true
-    } catch KnowledgeStore.Failure.conflict {
-      await reloadKnowledgeDirect()
-      return false
-    } catch {
-      return false
-    }
-  }
-
-  private func persistJob(_ job: KnowledgeExtractionJob) async -> Bool {
-    await performKnowledgeWrite { [weak self] in
-      guard let self else { return false }
-      return await self.persistJobDirect(job)
-    }
-  }
-
-  private func persistJobDirect(_ job: KnowledgeExtractionJob) async -> Bool {
-    var batch = KnowledgeStore.Batch()
-    batch.jobs = [job]
-    guard await writeKnowledgeBatchDirect(batch) else { return false }
-    jobsUpdated(job)
-    return true
-  }
-
-  private func jobsUpdated(_ job: KnowledgeExtractionJob) {
-    if let index = knowledgeJobs.firstIndex(where: { $0.key == job.key }) {
-      knowledgeJobs[index] = job
-    } else {
-      knowledgeJobs.append(job)
     }
   }
 
@@ -473,6 +224,7 @@ extension MemoraModel {
     var recordTitles: [UUID: String] = [:]
     for id in scope.sourceIDs {
       if let meeting = meeting(id: id) { recordTitles[id] = meeting.displayTitle }
+      else if let source = source(id: id) { recordTitles[id] = source.title }
     }
     var peopleNames: [UUID: String] = [:]
     for item in items {
@@ -632,15 +384,30 @@ extension MemoraModel {
       scheduleKnowledgeExtraction(meetingID: record.id)
       queued += 1
     }
+    for source in projectSources where source.folderIDs.contains(where: folderIDs.contains)
+      && (source.summaryKnowledge != nil || source.kind == .note)
+      && source.extractedTextReference != nil {
+      let revision = KnowledgeSourceRevision.source(source)
+      if knowledgeJobs.contains(where: {
+        $0.sourceType == .source && $0.sourceID == source.id && $0.sourceRevision == revision
+          && $0.extractionVersion == KnowledgeLayer.extractionVersion && $0.state == .succeeded
+      }) { continue }
+      scheduleKnowledgeExtraction(sourceID: source.id)
+      queued += 1
+    }
     return queued
   }
 
-  /// Whether the folder has any record old enough to extract from.
+  /// Whether the folder has any record or source old enough to extract from.
   func canBuildKnowledge(forFolder folderID: UUID) -> Bool {
     let folderIDs = aiEvidenceFolderIDs(for: folderID)
     return meetings.contains { record in
       record.status == .ready && record.folderIDs.contains(where: folderIDs.contains)
         && !record.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    } || projectSources.contains { source in
+      source.folderIDs.contains(where: folderIDs.contains)
+        && (source.summaryKnowledge != nil || source.kind == .note)
+        && source.extractedTextReference != nil
     }
   }
 
@@ -880,13 +647,32 @@ extension MemoraModel {
   /// been extracted. Called only at sites that really changed what extraction
   /// read, never for a folder move or a rename.
   func invalidateKnowledge(forMeeting meetingID: UUID) async {
-    guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil,
-          let meeting = meeting(id: meetingID) else { return }
-    let parts = KnowledgeSourceRevision.parts(for: meeting)
-    let revision = await digest(parts)
+    guard let meeting = meeting(id: meetingID) else { return }
+    let revision = await digest(KnowledgeSourceRevision.parts(for: meeting))
+    await invalidateKnowledge(sourceType: .meeting, sourceID: meetingID, revision: revision)
+  }
+
+  func invalidateKnowledge(sourceType: KnowledgeSourceType, sourceID: UUID) async {
+    guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil else { return }
+    let revision: String
+    switch sourceType {
+    case .meeting:
+      guard let meeting = meeting(id: sourceID) else { return }
+      revision = await digest(KnowledgeSourceRevision.parts(for: meeting))
+    case .source:
+      guard let source = source(id: sourceID) else { return }
+      revision = KnowledgeSourceRevision.source(source)
+    case .document, .task, .person:
+      return
+    }
+    await invalidateKnowledge(sourceType: sourceType, sourceID: sourceID, revision: revision)
+  }
+
+  private func invalidateKnowledge(sourceType: KnowledgeSourceType, sourceID: UUID,
+                                   revision: String) async {
     let invalidated = await performKnowledgeWrite { [weak self] in
       guard let self else { return false }
-      let plan = KnowledgeInvalidation.sourceChanged(sourceID: meetingID,
+      let plan = KnowledgeInvalidation.sourceChanged(sourceID: sourceID,
                                                      currentRevision: revision,
                                                      snapshot: self.knowledgeSnapshot)
       guard !plan.updatedItems.isEmpty || !plan.events.isEmpty else { return true }
@@ -904,18 +690,37 @@ extension MemoraModel {
       self.knowledgeIndexRevision = -1
       return true
     }
-    if invalidated {
-      scheduleKnowledgeExtraction(meetingID: meetingID)
+    guard invalidated else { return }
+    switch sourceType {
+    case .meeting:
+      scheduleKnowledgeExtraction(meetingID: sourceID)
+    case .source:
+      scheduleKnowledgeExtraction(sourceID: sourceID)
+    case .document, .task, .person:
+      break
     }
   }
 
   /// Called from the delete path after the record is gone, so no knowledge is
   /// left pointing at a missing original and no queued request survives it.
   func removeKnowledge(forMeeting meetingID: UUID) async {
+    await removeKnowledge(sourceID: meetingID)
+  }
+
+  func removeKnowledge(forSource sourceID: UUID) async {
+    await removeKnowledge(sourceID: sourceID)
+  }
+
+  private func removeKnowledge(sourceID: UUID) async {
+    // A deletion can happen before the layer has loaded. Read it first rather
+    // than leaving rows that point at an original that no longer exists.
+    if !isKnowledgeLoaded {
+      await loadKnowledge()
+    }
     guard isKnowledgeLoaded else { return }
     _ = await performKnowledgeWrite { [weak self] in
       guard let self else { return false }
-      let plan = KnowledgeInvalidation.sourceDeleted(sourceID: meetingID,
+      let plan = KnowledgeInvalidation.sourceDeleted(sourceID: sourceID,
                                                      snapshot: self.knowledgeSnapshot)
       var batch = KnowledgeStore.Batch()
       batch.items = plan.updatedItems

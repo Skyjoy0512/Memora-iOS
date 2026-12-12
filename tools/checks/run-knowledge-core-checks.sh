@@ -49,4 +49,17 @@ swiftc App/SummaryKnowledge.swift App/KnowledgeLayer.swift App/KnowledgeKind.swi
   App/KnowledgeItem.swift App/KnowledgeClaimSchema.swift App/KnowledgeLevel2Extractor.swift \
   App/MeetingKnowledgeSource.swift tools/checks/MeetingKnowledgeStubs.swift \
   tools/checks/KnowledgeLevel2Checks.swift -o "$check_dir/knowledge-level2"
+swiftc App/SummaryKnowledge.swift App/ProjectSourceText.swift \
+  App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeCandidate.swift \
+  App/SummarySourceSegmentID.swift App/SummaryKnowledgeMapping.swift \
+  App/ProjectSourceKnowledgeExtractor.swift tools/checks/ProjectSourceKnowledgeChecks.swift \
+  -o "$check_dir/project-source-knowledge"
+"$check_dir/project-source-knowledge"
+swiftc App/MeetingKnowledgeSource.swift App/KnowledgeEvidence.swift App/KnowledgeEvidenceValidator.swift \
+  App/KnowledgeSourceType.swift App/SummaryKnowledge.swift App/ProjectSourceText.swift App/KnowledgeLayer.swift \
+  tools/checks/MeetingKnowledgeStubs.swift tools/checks/SeedKnowledgeStubs.swift \
+  tools/checks/SourceEvidenceValidationChecks.swift -o "$check_dir/source-evidence"
+"$check_dir/source-evidence"
 "$check_dir/knowledge-level2"

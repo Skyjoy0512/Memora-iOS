@@ -39,7 +39,7 @@ extension MemoraModel {
     knowledgeEvents = []
     knowledgeRelationships = []
     knowledgeJobs = []
-    pendingKnowledgeMeetingIDs = []
+    pendingKnowledgeWork = []
     isKnowledgeLoaded = false
     knowledgeLoadFailed = false
     guard currentTeamID == nil else { return }

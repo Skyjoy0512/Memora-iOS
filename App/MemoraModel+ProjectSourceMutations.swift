@@ -78,6 +78,7 @@ extension MemoraModel {
     projectSources = remaining
     invalidateProjectEvidence([.source(id)])
     discardSourceExtraction(for: source)
+    Task { [weak self] in await self?.removeKnowledge(forSource: id) }
     let workspace = currentTeamID, generation = aiWorkspaceGeneration
     Task {
       guard workspace == currentTeamID, generation == aiWorkspaceGeneration else { return }

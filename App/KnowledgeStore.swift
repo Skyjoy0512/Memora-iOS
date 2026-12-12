@@ -235,12 +235,18 @@ enum KnowledgeStore {
   /// job past the age bound is dropped. A job for a record that no longer exists
   /// is dropped whatever its state.
   static func prune(_ jobs: [KnowledgeExtractionJob], now: Date = .now,
-                    validMeetingIDs: Set<UUID>? = nil) -> JobPrunePlan {
+                    validMeetingIDs: Set<UUID>? = nil,
+                    validSourceIDs: Set<UUID>? = nil) -> JobPrunePlan {
     var plan = JobPrunePlan()
     var groups: [String: [KnowledgeExtractionJob]] = [:]
     for job in jobs {
       if job.sourceType == .meeting, let validMeetingIDs,
          !validMeetingIDs.contains(job.sourceID) {
+        plan.removedKeys.append(job.key)
+        continue
+      }
+      if job.sourceType == .source, let validSourceIDs,
+         !validSourceIDs.contains(job.sourceID) {
         plan.removedKeys.append(job.key)
         continue
       }

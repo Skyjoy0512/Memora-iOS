@@ -113,7 +113,9 @@ struct KnowledgeItemDetailView: View {
         } else {
           ForEach(evidence) { row in
             let time = playableTime(for: row)
-            let onOpen: (() -> Void)? = time.map { start in { open(row.sourceID, at: start) } }
+            let onOpen: (() -> Void)? = time.map { start in
+              { open(row.sourceID, at: start) }
+            } ?? sourceOpen(row)
             KnowledgeEvidenceRow(evidence: row, sourceTitle: sourceTitle(row), onOpen: onOpen)
           }
         }
@@ -161,6 +163,17 @@ struct KnowledgeItemDetailView: View {
       storedStart: evidence.audioStartTime,
       hasAudio: record.hasTranscriptionAudio,
       duration: record.duration)
+  }
+
+  /// A source citation opens the imported source; its passage is on the page
+  /// the row already shows.
+  private func sourceOpen(_ evidence: KnowledgeEvidence) -> (() -> Void)? {
+    guard evidence.sourceType == .source,
+          model.source(id: evidence.sourceID) != nil else { return nil }
+    return {
+      dismiss()
+      model.push(.projectSource(evidence.sourceID))
+    }
   }
 
   private func open(_ meetingID: UUID, at time: TimeInterval) {

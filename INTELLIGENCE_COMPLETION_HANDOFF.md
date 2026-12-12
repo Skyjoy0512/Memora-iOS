@@ -27,12 +27,10 @@ Read, in this order:
 
 ## What is safe to continue
 
-- Phase 2.6: extract from `ProjectSource` / `MemoraDocument`. The store,
-  evidence validator (`source`, `document`) and scopes already accept them;
-  only a producer and its page/quote checks are missing. Keep one knowledge
-  store and keep web facts out of project decisions by scoping the source.
 - Phase 3.4: let document/slide creation call the same knowledge context before
-  writing, without changing the Office templates.
+  writing, without changing the Office templates. Source-backed knowledge is
+  read by the folder views and documents but not yet by the grounded answer
+  block (it needs a source citation in the answer's allowed set).
 - Phase 6.1: a folder-bound resident agent. Add an optional folder id to
   `ResidentAgent`, filter its tools with the existing scope, and reuse
   `read_knowledge`; do not add a second agent runtime.

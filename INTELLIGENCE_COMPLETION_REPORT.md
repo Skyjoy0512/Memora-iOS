@@ -40,6 +40,9 @@ Branch: `feat/intelligence-completion`, based on
 - Extraction work runs off the main actor, the record text is normalised once,
   folder reads use an index, the store is bounded and reports truncation, and a
   read failure is shown instead of an empty layer.
+- Imported sources now produce knowledge: a PDF, document or note summary's
+  facts are bound to the page they quote; a note's own explicit lists are read;
+  a web page or video can add facts and risks but never a project decision.
 
 **Phase 2 — Level 2**
 
@@ -121,7 +124,8 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   document, scale at 100/1,000/10,000, audio citation, Level 2).
 - `run-knowledge-store-checks.sh`: **passed** (real SQLite; job states,
   atomic success, stale generation, corrupt row, pruning, restore rows).
-- `run-backup-restore-checks.sh`: **passed** (knowledge round trip included).
+- `run-backup-restore-checks.sh`: **passed** (knowledge round trip included;
+  the check now compiles the Level 2 usage type too).
 - `run-next-generation-checks.sh`: **137 checks passed**, then stopped on the
   known long-run `LibraryVisibility` compile-order flake in a provenance
   variant. That script and the three remaining variants plus
@@ -173,8 +177,8 @@ after capture; the app is back to its empty state.
 ## 10. Remaining issues
 
 - Level 2 is off and unmeasured against a real model.
-- Extraction still reads meetings only; PDF, web, YouTube, Office and notes are
-  not producers yet.
+- Source extraction needs a stored source summary or a note's explicit lists;
+  a PDF without a summary yields nothing rather than guessing.
 - A truly shared item is read-only in both folders, so a change may need a
   confirmation once per folder.
 - Folder Agent, Proactive Recall, Research Watch, hybrid search, intelligent

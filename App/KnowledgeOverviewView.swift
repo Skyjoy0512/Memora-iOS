@@ -37,7 +37,7 @@ struct KnowledgeOverviewView: View {
               ? "記録はそのまま残っています。アプリを開き直すと再び読み込みます。"
               : buildRequested
                 ? "記録から知識を作成しています。完了するとここに表示されます。"
-                : "会議を録音して要約ができると、決定事項や未解決事項がここにまとまります。",
+                : "会議を録音したり資料を追加して要約ができると、決定事項や未解決事項がここにまとまります。",
             actionTitle: canBuild && !buildRequested ? "このフォルダの記録から作成" : nil,
             actionIcon: .sparkles,
             action: canBuild && !buildRequested ? {

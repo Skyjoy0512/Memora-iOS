@@ -90,6 +90,26 @@ struct KnowledgeEvidenceValidator {
       segmentStart: nil, segmentEnd: nil, duration: duration)
   }
 
+  /// A source's evidence is checked against the passages that were read, not
+  /// only against its fingerprint: the quote must occur on the page it names.
+  func validate(_ evidence: KnowledgeEvidence, revision: String?,
+                source: ProjectSource, blocks: [ProjectSourceText]) -> Bool {
+    guard evidence.isWellFormed, evidence.sourceType == .source,
+          evidence.sourceID == source.id,
+          evidence.transcriptSegmentID == nil,
+          evidence.audioStartTime == nil, evidence.audioEndTime == nil,
+          source.canProvideText || source.summary?.isEmpty == false,
+          KnowledgeEvidenceRule.pageIsValid(evidence.page, pageCount: source.pageCount) else {
+      return false
+    }
+    if let revision, evidence.sourceRevision != revision { return false }
+    if let fingerprint = evidence.sourceFingerprint, fingerprint != source.contentFingerprint {
+      return false
+    }
+    let pages = blocks.filter { evidence.page == nil || $0.page == evidence.page }
+    return pages.contains { KnowledgeEvidenceRule.excerptOccurs(evidence.excerpt, in: $0.text) }
+  }
+
   private func validateSource(_ evidence: KnowledgeEvidence) -> Bool {
     guard let source = source(evidence.sourceID),
           source.canProvideText || source.summary?.isEmpty == false,

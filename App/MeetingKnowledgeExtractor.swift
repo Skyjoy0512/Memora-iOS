@@ -127,16 +127,15 @@ enum MeetingKnowledgeExtractor {
     var topics: [String: String] = [:]
     for topic in knowledge.topics { topics[topic.id] = topic.title }
     for fact in knowledge.facts {
-      guard let kind = kind(for: fact.category),
-            let status = status(for: fact.status) else { continue }
+      guard let kind = SummaryKnowledgeMapping.kind(for: fact.category),
+            let status = SummaryKnowledgeMapping.status(for: fact.status) else { continue }
       let value = fact.content.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !value.isEmpty else { continue }
       let evidence = factEvidence(fact, source: source, revision: revision, searchable: searchable)
       guard !evidence.isEmpty else { continue }
       let topic = fact.relatedTopicID.flatMap { topics[$0] }
       let subject = topic ?? subjectText(value)
-      let subjectKey = topic.map { "topic:" + KnowledgeSubjectKey.normalized($0) + ":" + kind.rawValue }
-        ?? kind.rawValue + ":" + KnowledgeSubjectKey.normalized(value)
+      let subjectKey = SummaryKnowledgeMapping.subjectKey(kind: kind, topic: topic, value: value)
       add(KnowledgeCandidate(
         kind: kind,
         subjectKey: subjectKey,
@@ -184,32 +183,6 @@ enum MeetingKnowledgeExtractor {
         extractionVersion: KnowledgeLayer.extractionVersion))
     }
     return evidence
-  }
-
-  private static func kind(for category: SummaryKnowledge.Category) -> KnowledgeKind? {
-    switch category {
-    case .decision, .agreement: .decision
-    case .proposal, .alternative: .proposal
-    case .openQuestion, .disagreement: .openQuestion
-    case .issue: .issue
-    case .risk: .risk
-    case .constraint, .dependency: .constraint
-    case .rejectedOption: .proposal
-    case .keyFact, .number, .date, .overview, .background, .purpose, .rationale, .entity: .fact
-    // Actions, owners and due dates belong to tasks; duplicating them here
-    // would create a second task list.
-    case .action, .owner, .due: nil
-    }
-  }
-
-  private static func status(for status: SummaryKnowledge.Status) -> KnowledgeStatus? {
-    switch status {
-    case .confirmed: .active
-    case .proposed: .proposed
-    case .pending: .unresolved
-    case .uncertain: .disputed
-    case .notMentioned, .notApplicable: nil
-    }
   }
 
   private static func subjectText(_ text: String) -> String {

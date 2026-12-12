@@ -6,11 +6,19 @@ import Foundation
 struct ProjectSource {
   var id: UUID
   var kind: Kind = .pdf
+  var title: String = ""
   var contentFingerprint: String?
   var extractedTextReference: String?
   var pageCount: Int?
+  var summary: String?
+  var processingStatus: ProcessingStatus = .ready
 
   enum Kind: String { case pdf }
+  enum ProcessingStatus: String { case ready, unavailable, pending }
+
+  var canProvideText: Bool {
+    processingStatus == .ready && extractedTextReference != nil
+  }
 }
 
 struct MemoraDocument {

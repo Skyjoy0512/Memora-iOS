@@ -140,11 +140,22 @@ struct KnowledgeStoreChecks {
     _ = live.start()
     let missing = KnowledgeExtractionJob(sourceType: .meeting, sourceID: UUID(),
                                          sourceRevision: "gone", extractionVersion: 1)
-    let plan = KnowledgeStore.prune([old, live, missing], now: now,
-                                    validMeetingIDs: [source, live.sourceID])
+    let validSource = UUID()
+    let validSourceJob = KnowledgeExtractionJob(sourceType: .source, sourceID: validSource,
+                                                sourceRevision: "r1", extractionVersion: 1)
+    let deletedSourceJob = KnowledgeExtractionJob(sourceType: .source, sourceID: UUID(),
+                                                  sourceRevision: "r1", extractionVersion: 1)
+    let plan = KnowledgeStore.prune([old, live, missing, validSourceJob, deletedSourceJob],
+                                    now: now,
+                                    validMeetingIDs: [source, live.sourceID],
+                                    validSourceIDs: [validSource])
     precondition(plan.removedKeys.contains(old.key), "an expired job was kept")
     precondition(plan.removedKeys.contains(missing.key), "a job for a deleted record was kept")
+    precondition(plan.removedKeys.contains(deletedSourceJob.key),
+                 "a job for a deleted source was kept")
     precondition(plan.kept.contains { $0.key == live.key }, "a running job was pruned")
+    precondition(plan.kept.contains { $0.key == validSourceJob.key },
+                 "a live source job was pruned")
   }
 
   static func checkRestoreRows(_ store: LocalStore) throws {

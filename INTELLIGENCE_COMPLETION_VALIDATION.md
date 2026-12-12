@@ -79,6 +79,25 @@ bash tools/checks/run-knowledge-core-checks.sh
 **Not run:** a real cloud model. There is no token count, latency or
 precision/recall measurement for Level 2, and the flag stays off.
 
+### Imported sources
+
+`ProjectSourceKnowledgeChecks` **passed**:
+
+- a PDF summary decision, fact and risk become candidates with the passage's
+  page and revision;
+- a quote that is not in the passage, a short quote and a fact without a
+  reference are refused;
+- a web article keeps facts and risks but cannot state a decision or open
+  question;
+- a note's own explicit decisions and questions are quoted from the note;
+- a missing note line is refused, duplicates become one candidate, and no
+  passages means no candidates.
+
+`SourceEvidenceValidationChecks` **passed**: the quote must be on the page it
+names, a changed fingerprint or revision is refused, a page beyond the document
+is refused, a source citation cannot carry an audio time, and a summary-only
+source is not treated as an original passage.
+
 ## Phase 3 host checks
 
 `KnowledgeContextChecks` **passed**:

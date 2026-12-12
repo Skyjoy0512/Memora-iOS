@@ -47,7 +47,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | 2.3 Strict candidate schema | Verified | `KnowledgeLevel2Checks`: unknown kind/person/segment dropped, model cannot supply an identity |
 | 2.4 Evidence rules | Verified | quote in original, segment bounds, page refused on a meeting, paraphrase refused, summary-only text not treated as a transcript quote |
 | 2.5 Semantic change detection | Verified | `KnowledgeCoreChecks.checkSemanticChanges`: named previous value becomes a proposal, ambiguity is not merged, a named question resolves only by exact previous value |
-| 2.6 Sources beyond meetings | Not Started | meetings only; the store and validator already accept `.source` and `.document` |
+| 2.6 Sources beyond meetings | Verified (local) | `ProjectSourceKnowledgeExtractor`: PDF/document/note summary facts and notes' own lists, page-bound evidence; web/YouTube contribute facts, never project decisions; `ProjectSourceKnowledgeChecks`, `SourceEvidenceValidationChecks` |
 | 2.7 Cost control | Implemented | 1 call per extraction, 20 calls per launch, 24k input cap, 4k output cap, 40 claims, 2 retries; usage recorded on the job. Real token counts not measured. |
 
 ## Phase 3 — Ask AI
@@ -110,7 +110,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 9.1 Existing tests restored | Verified with the known flake | 137 combined checks passed, the provenance step flaked and passed alone; all remaining scripts passed |
+| 9.1 Existing tests restored | Verified with the known flake | 137 combined checks passed, the provenance step flaked and passed alone; all remaining scripts passed; the backup check now includes the Level 2 usage type |
 | 9.2 Concurrency and recovery tests | Partial | store conflict, job states, protected value, scope. App-exit-mid-extraction not simulated. |
 | 9.3 AI quality evaluation | Partial | deterministic rules and a mock Level 2 check; no real-model precision/recall run |
 | 9.4 Performance | Partial | layer selection measured at 100/1,000/10,000 items (69.67 ms worst at 10k); app launch, scroll and extraction not measured |

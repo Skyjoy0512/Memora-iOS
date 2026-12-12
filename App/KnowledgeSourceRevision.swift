@@ -52,13 +52,20 @@ enum KnowledgeSourceRevision {
 
   /// A source is read through its extracted text reference and fingerprint, so
   /// a re-fetch or a replaced original changes the revision while a folder move
-  /// does not.
+  /// does not. Its summary is part of the revision too: the summary supplies
+  /// the structured facts extraction reads, and a summary arriving after a
+  /// skipped extraction must produce a new request.
   static func source(_ source: ProjectSource) -> String {
-    digest([
+    var parts = [
       "source", source.id.uuidString, source.kind.rawValue,
       source.contentFingerprint ?? "", source.extractedTextReference ?? "",
-      String(source.pageCount ?? -1)
-    ])
+      String(source.pageCount ?? -1), source.summary ?? ""
+    ]
+    if let knowledge = source.summaryKnowledge {
+      parts.append(String(data: (try? JSONEncoder().encode(knowledge)) ?? Data(),
+                          encoding: .utf8) ?? "")
+    }
+    return digest(parts)
   }
 
   static func digest(_ parts: [String]) -> String {

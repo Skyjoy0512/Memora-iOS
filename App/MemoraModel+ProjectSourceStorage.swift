@@ -22,6 +22,7 @@ extension MemoraModel {
     if !projectSources.contains(where: { $0.id == source.id }), value.libraryVisibility == nil {
       value.libraryVisibility = value.projectID == nil ? .visible : .projectOnly
     }
+    let previous = projectSources.first { $0.id == value.id }
     var candidate = projectSources
     if let index = candidate.firstIndex(where: { $0.id == value.id }) { candidate[index] = value }
     else { candidate.insert(value, at: 0) }
@@ -31,6 +32,12 @@ extension MemoraModel {
     guard stored else { return false }
     projectSources = candidate
     invalidateProjectEvidence([.source(value.id)])
+    // A changed passage, fingerprint or summary changes what extraction read.
+    // A folder move and a privacy edit do not, and must not re-extract.
+    if let previous,
+       KnowledgeSourceRevision.source(previous) != KnowledgeSourceRevision.source(value) {
+      knowledgeSourceChanged(sourceID: value.id)
+    }
     return true
   }
 
@@ -63,6 +70,8 @@ extension MemoraModel {
     guard storeProjectSource(note, presentsErrorsLocally: presentsErrorsLocally, removing: removing) else {
       await ProjectSourceFiles.shared.remove([name]); return nil
     }
+    // A note's own headings may already hold decisions or questions.
+    scheduleKnowledgeExtraction(sourceID: note.id)
     return note.id
   }
 
