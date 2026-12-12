@@ -43,7 +43,9 @@ import SQLite3
     precondition(result.id == edited.id && result.slides == edited.slides && !result.hasOutdatedArtifact)
     precondition(result.contentRevision == edited.contentRevision && result.artifactHistory?.first?.fileReference == oldName)
     precondition(result.artifactHistory?.first?.contentRevision == 0 && result.artifactHistory?.first?.companyTemplateVersion == 3)
-    precondition(model.document(id: unrelated.id) == unrelated)
+    var expectedUnrelated = unrelated
+    expectedUnrelated.libraryVisibility = .visible
+    precondition(model.document(id: unrelated.id) == expectedUnrelated)
     let reloaded = try stored(model)
     precondition(reloaded == model.documents)
     let currentBytes = try Data(contentsOf: ProjectSourceFiles.resolve(result.artifactFileReference!)!)

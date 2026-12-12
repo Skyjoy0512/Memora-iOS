@@ -11,8 +11,11 @@ import Foundation
     let name = try await ProjectSourceFiles.shared.write(bytes, extension: "pptx")
     let template = CompanyTemplate(name: "会社書式", format: .pptx, fileReference: name, analysis: try CompanyTemplateEngine.analyze(bytes, format: .pptx))
     model.companyTemplates = [template]
-    let document = MemoraDocument(title: "追加資料", kind: .slides, slides: [.init(title: "判断を共有する", bullets: [], composition: .init(layout: .b01, subtitle: "架空データ"))], companyTemplateID: template.id)
+    var document = MemoraDocument(title: "追加資料", kind: .slides, slides: [.init(title: "判断を共有する", bullets: [], composition: .init(layout: .b01, subtitle: "架空データ"))], companyTemplateID: template.id)
     precondition(model.addDocument(document))
+    // addDocument records the visibility a new document is stored with; use the
+    // stored form so the request and every comparison below share one value.
+    document = model.document(id: document.id)!
     let request = try model.companyPresentationPreviewRequest(for: document)
     let before = try saved(model)
     let preview = try await model.loadCompanyPresentationPreview(request)
