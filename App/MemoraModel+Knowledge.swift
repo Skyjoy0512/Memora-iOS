@@ -509,9 +509,21 @@ extension MemoraModel {
       .filter { $0.id != meeting.id && $0.createdAt < meeting.createdAt }
       .first
     guard let previous else { return MeetingKnowledgeDiff() }
+    // The comparison is limited to the series' own originals; passing the whole
+    // layer would let a carried question from another folder appear.
+    let scopeRecords = earlierRecords(seriesID: meeting.calendarSeriesID,
+                                      eventID: meeting.calendarEventID,
+                                      title: meeting.displayTitle,
+                                      folderID: meeting.folderIDs.first)
+      .filter { $0.id == meeting.id || $0.createdAt < meeting.createdAt }
+    let sourceIDs = Set(scopeRecords.map(\.id))
+    let scope = KnowledgeScope(kind: .series, identifier: "diff:" + meeting.id.uuidString,
+                               sourceIDs: sourceIDs, workspaceID: currentTeamID)
+    let items = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
     var diff = MeetingKnowledgeDiffBuilder.diff(
       currentSourceIDs: [meeting.id], previousSourceIDs: [previous.id],
-      items: knowledgeItems, events: knowledgeEvents, evidence: knowledgeEvidence)
+      currentDate: meeting.createdAt, previousDate: previous.createdAt,
+      items: items, events: knowledgeEvents, evidence: knowledgeEvidence)
     let newTasks = tasks.filter { $0.meetingID == meeting.id }.map {
       MeetingKnowledgeTask(id: $0.id, title: $0.title, assignee: $0.assignee, due: $0.dueDate)
     }
@@ -559,7 +571,6 @@ extension MemoraModel {
     }
     var nextNumber = built.sources.count + 1
     var added: [AIChatSource] = []
-    var used: Set<UUID> = []
     var rendered: [String] = []
     var itemIDs: Set<UUID> = []
 
@@ -582,9 +593,7 @@ extension MemoraModel {
       }
       guard marker != nil else { continue }
       rendered.append(KnowledgeContextBuilder.renderLine(line, citation: marker))
-      if let item = knowledgeItems.first(where: {
-        $0.subject == line.subject && $0.currentValue == line.value
-      }) { itemIDs.insert(item.id) }
+      if let itemID = line.itemID { itemIDs.insert(itemID) }
     }
     guard !rendered.isEmpty else { return (scope, []) }
 

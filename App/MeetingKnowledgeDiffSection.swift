@@ -55,10 +55,12 @@ struct MeetingKnowledgeDiffSection: View {
         .frame(width: 18, height: 20, alignment: .center)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
-        Text(change.subject)
-          .font(.footnote.weight(.medium))
-          .foregroundStyle(.primary)
-          .lineLimit(2)
+        if change.subject != change.value {
+          Text(change.subject)
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.primary)
+            .lineLimit(2)
+        }
         Text(change.value)
           .font(.footnote)
           .foregroundStyle(.primary)

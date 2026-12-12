@@ -174,7 +174,7 @@ struct FixtureProfile { var name: String; var displayName: String { name } }
 enum SummaryResponseParser { static func taskKey(_ value: String) -> String { value } }
 #if !CLOUD_SESSION_CHECKS
 enum AgentTool: String {
-  case readPerson = "read_person", searchRecords = "search_records", readRecord = "read_record"
+  case readPerson = "read_person", readKnowledge = "read_knowledge", searchRecords = "search_records", readRecord = "read_record"
   case listProjects = "list_projects", listTasks = "list_tasks", reviewPeriod = "review_period"
   case fixtureUnsupported
   case draftEmail = "draft_email"
@@ -183,6 +183,14 @@ enum AgentTool: String {
 }
 extension AgentToolCall { var tool: AgentTool? { AgentTool(rawValue: name) } }
 #endif
+extension MemoraModel {
+  /// The fixture has no knowledge layer; the production method is replaced by
+  /// this empty answer so the record tools compile unchanged.
+  func readKnowledgeTool(_ call: AgentToolCall, messageID: UUID, scope: AIChatScope,
+                         purpose: RecordAccessPolicy.Purpose, compact: Bool) -> AgentToolOutcome {
+    AgentToolOutcome(text: "知識はこの確認では使いません。", isError: false)
+  }
+}
 struct FixtureMessage {
   #if PERSON_PROVENANCE_CHECKS
   var id = UUID()

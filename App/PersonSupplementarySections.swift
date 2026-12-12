@@ -131,16 +131,16 @@ struct PersonSupplementarySections: View {
 
   private func knowledgeRow(_ line: PersonMemory.KnowledgeLine) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      Text("\(line.kind.label)「\(line.subject)」")
+      Text("\(line.kindLabel)「\(line.subject)」")
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
       Text(line.value)
         .font(MemoraTypography.secondary)
         .fixedSize(horizontal: false, vertical: true)
-      if line.status == .proposed {
+      if line.isProposal {
         Text("まだ確定していません")
           .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-      } else if line.status == .unresolved {
+      } else if line.isUnresolved {
         Text("未解決")
           .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }

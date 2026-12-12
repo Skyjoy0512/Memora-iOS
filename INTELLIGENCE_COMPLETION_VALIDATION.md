@@ -1,0 +1,206 @@
+# Intelligence Layer completion — validation
+
+Environment unless stated otherwise:
+
+- macOS 27.2, Xcode with the iOS 27.2 SDK
+- Deployment target iOS 26.0, iPhone app
+- Host checks: `swiftc` binaries on this Mac
+- Builds: `bitrig build`, iOS Simulator, no device attached
+- Date: 2026-12-12
+
+A build or a host check proves only what it names. Nothing here is a claim about
+a real model, a real calendar, a real recording session or a device.
+
+## Baseline
+
+| Check | Result |
+| --- | --- |
+| `git merge-base --is-ancestor feat/intelligence-layer HEAD` | passed (`79d389b7`) |
+| `git merge-base --is-ancestor feat/knowledge-workspace HEAD` | passed (`7958aff`) |
+| Recovery tag `backup/pre-intelligence-completion` | created at `b62e8dcd` |
+
+## Phase 1 host checks
+
+```sh
+bash tools/checks/run-knowledge-core-checks.sh
+bash tools/checks/run-knowledge-store-checks.sh
+```
+
+**Passed.** `KnowledgeCoreChecks` covers evidence rules, review/state
+separation, updates as proposals, resolve/reopen, rejection, projection, ledger
+grouping, invalidation, composed permissions, scoped reads and idempotent jobs.
+New in this work:
+
+- a shared item is readable in both folders but owned by neither;
+- a workspace mismatch is denied;
+- an event whose citation is outside the scope is hidden, a user-authored event
+  without citations is kept;
+- one unresolved citation denies an external purpose while on-device reading
+  stays allowed;
+- a confirmed value keeps its value, state, review and origin when the same
+  value is extracted again, and a reaffirmation event is recorded;
+- a named previous value becomes a proposal with its reason; two identical
+  previous values are not merged; a named question resolves only on an exact
+  previous value;
+- a cancelled job never runs again.
+
+`KnowledgeStoreChecks` uses a real temporary SQLite database:
+
+- `pending`, `running`, `failed`, `skipped`, `cancelled`, `succeeded` each
+  survive a reload with the same revision and generation;
+- an item, its evidence, its event and its success job land in one commit;
+- a stale generation is refused and its row is absent;
+- a corrupt row is counted and the readable rows still load;
+- pruning keeps a running job, removes an expired terminal job and removes a
+  job whose meeting no longer exists;
+- a restore row set carries no job and does not delete the generation row.
+
+## Phase 2 host checks
+
+```sh
+bash tools/checks/run-knowledge-core-checks.sh
+```
+
+`KnowledgeLevel2Checks` **passed**:
+
+- a real segment and verbatim quote produce one candidate with the segment id,
+  audio times and revision;
+- an unknown segment falls back to the record only when the quote is there;
+- a paraphrase, an invented quote, a page on a meeting and a two-character
+  quote are refused;
+- an unknown person and an unknown kind are dropped;
+- an action becomes a commitment, not a task;
+- the model cannot mark a value resolved or confirm a question;
+- a value the local pass already produced is not duplicated;
+- 80 claims are bounded to 40;
+- malformed JSON and a missing document return nothing; a code fence is read;
+- the prompt offers segment ids and participant names and refuses invention.
+
+**Not run:** a real cloud model. There is no token count, latency or
+precision/recall measurement for Level 2, and the flag stays off.
+
+## Phase 3 host checks
+
+`KnowledgeContextChecks` **passed**:
+
+- a proposal is labelled as a proposal with its previous value and reason;
+- a proposal is never shown as the current decision;
+- a resolved question is not offered as open;
+- a relevant fact is included, an unrelated one is not;
+- the question ranks the matching subject first;
+- a change is shown both sides and not repeated;
+- rendering keeps the caller's citation and invents none;
+- a record with no keyword still gets its decisions and open questions.
+
+`KnowledgeDiffChecks` **passed**: new vs repeated, change with reason, a
+resolution is scoped to the record that answered it, a resolved question is not
+carried, and tasks attach only to their record.
+
+`LivingDocumentChecks` **passed**: current values only, proposals labelled, no
+empty sections, the weekly window respected, the handover notice present, and
+the source list deduplicated.
+
+## Builds
+
+| Configuration | Result |
+| --- | --- |
+| Debug, iOS Simulator | **Passed** (`bitrig build -destination 'generic/platform=iOS Simulator'`, 14 warnings, all pre-existing deprecations) |
+| Release, iOS Simulator | **Passed** (`bitrig build -configuration Release -destination 'generic/platform=iOS Simulator'`) |
+| Device | Not Run |
+
+## Full quality suite
+
+```sh
+bash tools/checks/run-next-generation-checks.sh
+```
+
+Result: see the note at the end of this file. The suite is long; a failure in a
+check that compiles `AgentTool.swift` was found and fixed (the tool schema had
+taken a dependency on `KnowledgeKind`). The suite was re-run from the start.
+
+**Not covered:** a real recording, a real transcription, a real model, a real
+calendar, a device.
+
+## UI
+
+Captured on the built-in iPhone 18 Pro Max simulator with the current build.
+
+Fixture: two records of one calendar series (12/5 and 12/11) in the folder
+商品企画（確認用）, each with a summary and a transcript. The local extractor ran
+on both and the resulting items, evidence and events were stored in the app's
+SQLite database. This is fixture data, not a real recording and not a model
+run. The repeated decisions (リリース日, 予算) are reaffirmed in the second
+record; only 会場 is new, 認証方式 is newly open, and 公開範囲 stays carried.
+The diff shows exactly those three.
+
+![Folder knowledge](intelligence/completion-folder.png)
+
+The folder row reports `意思決定3件・未解決2件・確認候補5件` from the stored
+items, and the two records are listed under it.
+
+![Meeting diff](intelligence/completion-meeting-diff.png)
+
+`前回からの変化` appears above the summary. A repeated decision is not shown as
+new.
+
+![Meeting diff in dark mode](intelligence/completion-meeting-diff-dark.png)
+
+![Meeting diff at accessibility-medium](intelligence/completion-meeting-diff-large-text.png)
+
+At the largest accessibility size the fixed composer occupies most of the
+first screen; the card itself lays out correctly at accessibility-medium, and
+at the largest size it is reachable by scrolling but the initial view is
+crowded. This is the existing footer behaviour, not a new layout.
+
+**Not captured:** the knowledge overview sheet and the document menu (both
+need a tap beyond the built-in simulator's scriptable surface in this
+session), the person knowledge sections, the pre-meeting brief with changes,
+and an answer carrying a `【資料n】` knowledge citation (no cloud model is
+connected).
+
+**Not verified:** VoiceOver, Reduce Motion, Reduce Transparency, Japanese IME,
+a narrow iPhone, and the largest Dynamic Type size beyond the note above.
+
+## Performance
+
+**Not measured.** No 100 / 1,000 / 10,000 record dataset, no Instruments trace,
+no SQLite size, no memory or CPU peak. Logical changes only:
+
+- parsing, candidate building, revision hashing and text normalisation run off
+  the main actor;
+- the record text is normalised once per extraction instead of once per
+  candidate;
+- folder reads use an index from source id to item ids instead of scanning the
+  layer for every folder;
+- the store bounds each row kind and reports truncation.
+
+Do not describe these as a measured speed-up.
+
+## Security and privacy
+
+Host checks cover composition, fail-closed resolution, workspace separation and
+scope widening. **Not verified end to end:** an actual cloud request, a privacy
+change during an extraction or during a request, a workspace switch during
+extraction, a restore with a revoked permission.
+
+## AI quality
+
+Only deterministic and mock evaluation exists. Level 2 has not been run against
+a model, so there is no precision/recall measurement. The required zero counts
+(fabricated evidence, unauthorised sends, silent overwrite) are enforced by
+tests and construction, not by a model evaluation:
+
+- fabricated evidence: the parser and validator drop every claim without a
+  resolvable quote (host check);
+- unauthorised send: fail-closed resolution and a pre-request re-check
+  (host check for the policy, code path by inspection);
+- silent overwrite: a confirmed item is not rewritten (host check).
+
+## Real device items still open
+
+- EventKit series identity across a re-sync and two calendars.
+- A real cloud model run for Level 2, with token and latency figures.
+- A long recording with extraction queued, measured for CPU, thermal and
+  battery.
+- Backup/restore of a real container, then a relaunch.
+- VoiceOver, Japanese IME and large Dynamic Type in the new sections.

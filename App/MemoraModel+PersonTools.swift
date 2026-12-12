@@ -87,21 +87,6 @@ extension MemoraModel {
         "- \($0.text)（\($0.meetingTitle)、\(Self.agentDate($0.date))） " + AnswerSourceCitation.marker(for: .record(.meeting($0.meetingID)))
       }.joined(separator: "\n"))
     }
-    if !memory.knowledge.isEmpty {
-      parts.append("## 参加した会議の知識（本人が決めたとは限らない）\n" + memory.knowledge.prefix(taskLimit).map { line in
-        var text = "- \(line.kind.label)「\(line.subject)」: \(line.value)"
-        if let meetingID = line.meetingID {
-          text += " " + AnswerSourceCitation.marker(for: .record(.meeting(meetingID)))
-        }
-        return text
-      }.joined(separator: "\n"))
-    }
-    if !memory.statements.isEmpty {
-      parts.append("## 確認できた本人の発言\n" + memory.statements.prefix(compact ? 4 : 10).map { line in
-        "- 「\(line.text)」（\(line.meetingTitle)、\(Self.agentDate(line.date))） "
-          + AnswerSourceCitation.marker(for: .record(.meeting(line.meetingID)))
-      }.joined(separator: "\n"))
-    }
     if !memory.meetings.isEmpty {
       parts.append("## 一緒の会議（新しい順）\n" + memory.meetings.prefix(meetingLimit).map { meeting in
         let preview = meeting.summaryPreview.replacingOccurrences(of: "\n", with: " ").prefix(compact ? 60 : 160)

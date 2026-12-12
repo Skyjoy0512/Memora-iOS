@@ -1,5 +1,10 @@
 # Intelligence Layer — progress
 
+> **Current state:** `INTELLIGENCE_COMPLETION_PROGRESS.md` on
+> `feat/intelligence-completion` is the live table. The table below records the
+> first session and is kept for history; where they differ, the completion file
+> is correct.
+
 Updated: 2026-12-12 (session 1)
 
 ## Current state

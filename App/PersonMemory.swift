@@ -15,10 +15,14 @@ struct PersonMemory {
   /// evidence of participation, not of what the person said or agreed to.
   struct KnowledgeLine: Hashable, Identifiable {
     var id: UUID
-    var kind: KnowledgeKind
+    /// Already localised, so this view value does not depend on the knowledge
+    /// enums and can be built by any caller.
+    var kindLabel: String
     var subject: String
     var value: String
-    var status: KnowledgeStatus
+    var statusLabel: String
+    var isProposal: Bool
+    var isUnresolved: Bool
     var date: Date
     var meetingID: UUID?
     var audioStartTime: TimeInterval?

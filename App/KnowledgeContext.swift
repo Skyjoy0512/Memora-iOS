@@ -16,6 +16,7 @@ struct KnowledgeContextLine: Equatable, Sendable {
   }
 
   var role: Role
+  var itemID: UUID?
   var subject: String
   var value: String
   var previousValue: String?
@@ -98,6 +99,7 @@ enum KnowledgeContextBuilder {
         .max { $0.effectiveAt < $1.effectiveAt }
       lines.append(KnowledgeContextLine(
         role: role,
+        itemID: item.id,
         subject: item.subject,
         value: item.currentValue,
         previousValue: role == .proposal ? history?.previousValue : nil,
@@ -123,7 +125,7 @@ enum KnowledgeContextBuilder {
       let token = event.knowledgeItemID.uuidString + "\u{1F}" + value
       guard seenChanges.insert(token).inserted else { continue }
       lines.append(KnowledgeContextLine(
-        role: .change, subject: item.subject, value: value,
+        role: .change, itemID: item.id, subject: item.subject, value: value,
         previousValue: event.previousValue, reason: event.reason,
         date: event.effectiveAt, evidence: rows(for: item)))
     }

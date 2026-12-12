@@ -13,7 +13,7 @@ struct PersonDetailView: View {
 
   var body: some View {
     Group {
-      if let memory = model.memory(of: personID) {
+      if let memory = model.personMemory(of: personID) {
         content(memory)
       } else {
         ContentUnavailableView("見つかりません", icon: .personCropCircleBadgeXmark, description: Text("削除された可能性があります。"))

@@ -200,8 +200,10 @@ enum AgentTool: String, CaseIterable {
     case .readKnowledge:
       return object([
         "query": string("絞り込む言葉。空なら新しい順"),
-        "kind": ["type": "string", "enum": KnowledgeKind.allCases.map(\.rawValue),
-                 "description": "decision / openQuestion / fact / risk / requirement / constraint / issue / commitment / proposal から選ぶ（任意）"],
+        "kind": ["type": "string",
+                 "enum": ["decision", "openQuestion", "fact", "risk", "requirement",
+                          "constraint", "issue", "commitment", "proposal"],
+                 "description": "種類で絞る（任意）"],
         "include_history": ["type": "boolean", "description": "変更履歴も返すか（既定は返さない）"]
       ], required: [])
     case .createDocument:

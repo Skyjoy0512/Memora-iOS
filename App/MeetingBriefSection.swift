@@ -101,8 +101,10 @@ struct MeetingBriefSection: View {
           ForEach(brief.recentChanges.indices, id: \.self) { index in
             let change = brief.recentChanges[index]
             VStack(alignment: .leading, spacing: 2) {
-              Text(change.subject)
-                .font(.footnote.weight(.medium))
+              if change.subject != change.value {
+                Text(change.subject)
+                  .font(.footnote.weight(.medium))
+              }
               Text(change.value)
                 .font(.footnote)
                 .fixedSize(horizontal: false, vertical: true)

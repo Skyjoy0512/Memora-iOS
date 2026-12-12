@@ -4,7 +4,9 @@ import Foundation
 /// job and evidence row; changing how extraction reads an original means raising
 /// it so old rows are not mistaken for the new output.
 enum KnowledgeLayer {
-  static let extractionVersion = 3
+  /// Raised when the extracted output changes shape: 4 adds the semantic pass,
+  /// unioned source ids and the protected-value rule.
+  static let extractionVersion = 4
   static let maximumCandidatesPerExtraction = 120
   static let maximumReviewCandidates = 500
 }

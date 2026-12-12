@@ -1,5 +1,10 @@
 # Intelligence Layer — plan
 
+> **Completion work:** `INTELLIGENCE_COMPLETION_PLAN.md` (with progress,
+> validation, decisions and handoff) continues this plan on
+> `feat/intelligence-completion` and supersedes the "Not implemented" list
+> below where the two differ. Read that file first for the current state.
+
 **Product line:** Intelligence, accumulated. 記憶は、知性になる。
 
 Memora moves from “AI minutes” to a personal intelligence workspace: recordings,
@@ -103,12 +108,13 @@ the originals. The layer adds no second copy of a transcript or a page.
 
 These are deliberately absent rather than half-wired:
 
-- Model-based (Level 2) extraction: the validator and job plumbing exist, but
-  no prompt or provider call is connected. Local extraction is the only path.
-- Conflict review UI, Decision Ledger UI, folder knowledge overview row,
-  Meeting Brief knowledge section, audio citation UI, Living Document,
-  Folder Agent, Weekly Intelligence, Proactive Recall, Research Watch,
-  Live Context, semantic search, Context Pack.
+- Model-based (Level 2) extraction now exists behind
+  `FeatureFlags.isKnowledgeLevel2Enabled` (default off); it has not been run
+  against a real model. See `INTELLIGENCE_COMPLETION_PROGRESS.md`.
+- Conflict review UI, Living Document, Folder Agent, Proactive Recall, Weekly
+  Intelligence and Context Pack have since been built to the extent recorded in
+  the completion documents. Research Watch, semantic search, Live Context and
+  team knowledge remain absent.
 - MeetingSeries entity beyond the calendar identity on records and rules.
 - Team workspace knowledge: extraction refuses a team workspace; no merge.
 - Real-calendar validation of auto-filing; only fixed identity fixtures.

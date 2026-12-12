@@ -44,18 +44,27 @@ struct MeetingKnowledgeTask: Equatable, Sendable {
   var due: Date?
 }
 
+/// Compares one occurrence with the one before it. The event timeline decides
+/// whether a subject already existed: a reaffirmation updates the item's
+/// evidence to the newer record, so the citation alone would make an old
+/// decision look new.
 enum MeetingKnowledgeDiffBuilder {
   static let maximumChanges = 40
   static let maximumCarried = 6
+  /// Events that describe the work's content, not when a person reviewed it.
+  private static let contentEvents: Set<KnowledgeEventType> = [
+    .established, .proposed, .reaffirmed, .updated, .contradicted, .resolved, .reopened,
+    .withdrawn
+  ]
 
-  /// `currentSourceIDs` is the record the person is reading; `previousSourceIDs`
-  /// is the one immediately before it in the same series or folder. A subject
-  /// present in both is not new even when the newer record repeated it.
   static func diff(currentSourceIDs: Set<UUID>, previousSourceIDs: Set<UUID>,
+                   currentDate: Date, previousDate: Date,
                    items: [KnowledgeItem], events: [KnowledgeEvent],
                    evidence: [KnowledgeEvidence]) -> MeetingKnowledgeDiff {
     var evidenceByID: [UUID: KnowledgeEvidence] = [:]
     for row in evidence { evidenceByID[row.id] = row }
+    let tolerance: TimeInterval = 1
+    let previousCutoff = previousDate.addingTimeInterval(tolerance)
 
     func cites(_ item: KnowledgeItem, _ sourceIDs: Set<UUID>) -> Bool {
       item.evidenceIDs.contains { id in
@@ -64,16 +73,17 @@ enum MeetingKnowledgeDiffBuilder {
       }
     }
 
-    func key(_ item: KnowledgeItem) -> String {
-      if let subjectKey = item.subjectKey, !subjectKey.isEmpty {
-        return item.kind.rawValue + "\u{1F}" + subjectKey
-      }
-      return item.kind.rawValue + "\u{1F}" + KnowledgeSubjectKey.normalized(item.subject)
+    let currentItems = items.filter { cites($0, currentSourceIDs) }
+    let currentIDs = Set(currentItems.map(\.id))
+    var eventsByItem: [UUID: [KnowledgeEvent]] = [:]
+    for event in events where contentEvents.contains(event.eventType) {
+      eventsByItem[event.knowledgeItemID, default: []].append(event)
     }
 
-    let currentItems = items.filter { cites($0, currentSourceIDs) }
-    let previousItems = items.filter { cites($0, previousSourceIDs) && !cites($0, currentSourceIDs) }
-    let previousKeys = Set(previousItems.map(key))
+    func existedBefore(_ item: KnowledgeItem) -> Bool {
+      eventsByItem[item.id]?.contains { $0.effectiveAt <= previousCutoff } ?? false
+    }
+
     var changes: [MeetingKnowledgeDiff.Change] = []
     var seen: Set<String> = []
 
@@ -82,22 +92,25 @@ enum MeetingKnowledgeDiffBuilder {
       changes.append(change)
     }
 
-    func firstSource(_ item: KnowledgeItem) -> (UUID, TimeInterval?)? {
+    func firstSource(_ item: KnowledgeItem, includePrevious: Bool) -> (UUID, TimeInterval?)? {
       for id in item.evidenceIDs {
-        guard let row = evidenceByID[id], currentSourceIDs.contains(row.sourceID) else { continue }
+        guard let row = evidenceByID[id] else { continue }
+        guard currentSourceIDs.contains(row.sourceID)
+          || (includePrevious && previousSourceIDs.contains(row.sourceID)) else { continue }
         return (row.sourceID, row.audioStartTime)
       }
-      guard let row = item.evidenceIDs.compactMap({ evidenceByID[$0] }).first else { return nil }
-      return (row.sourceID, row.audioStartTime)
+      return nil
     }
 
     let contradicted = Dictionary(grouping: events.filter { $0.eventType == .contradicted },
                                   by: \.knowledgeItemID)
     for item in currentItems where item.isCurrent {
-      let source = firstSource(item)
+      let source = firstSource(item, includePrevious: false)
       switch item.kind {
       case .decision, .commitment:
         if item.status == .proposed {
+          // A proposal may have been raised in this meeting; its previous
+          // value and reason come from the contradiction it recorded.
           let history = contradicted[item.id]?.max { $0.effectiveAt < $1.effectiveAt }
           append(.init(
             id: "changed:" + item.id.uuidString,
@@ -109,7 +122,7 @@ enum MeetingKnowledgeDiffBuilder {
             date: item.effectiveAt,
             sourceID: source?.0,
             audioStartTime: source?.1))
-        } else if !previousKeys.contains(key(item)) {
+        } else if !existedBefore(item) {
           append(.init(
             id: "decision:" + item.id.uuidString, kind: .newDecision,
             subject: item.subject, value: item.currentValue, previousValue: nil,
@@ -117,7 +130,7 @@ enum MeetingKnowledgeDiffBuilder {
             sourceID: source?.0, audioStartTime: source?.1))
         }
       case .openQuestion, .issue:
-        if item.status == .unresolved, !previousKeys.contains(key(item)) {
+        if item.status == .unresolved, !existedBefore(item) {
           append(.init(
             id: "question:" + item.id.uuidString, kind: .newOpenQuestion,
             subject: item.subject, value: item.currentValue, previousValue: nil,
@@ -125,7 +138,7 @@ enum MeetingKnowledgeDiffBuilder {
             sourceID: source?.0, audioStartTime: source?.1))
         }
       case .risk:
-        if item.status != .resolved, !previousKeys.contains(key(item)) {
+        if item.status != .resolved, !existedBefore(item) {
           append(.init(
             id: "risk:" + item.id.uuidString, kind: .newRisk,
             subject: item.subject, value: item.currentValue, previousValue: nil,
@@ -163,10 +176,16 @@ enum MeetingKnowledgeDiffBuilder {
     }
 
     // A question the previous meeting left open and this one did not answer.
+    // The id set keeps the comparison to this series even when the caller hands
+    // in a wider layer.
     let resolvedIDs = Set(events.filter { $0.eventType == .resolved }.map(\.knowledgeItemID))
-    let carried = previousItems
-      .filter { ($0.kind == .openQuestion || $0.kind == .issue)
-        && $0.status == .unresolved && !resolvedIDs.contains($0.id) }
+    let carried = items
+      .filter { item in
+        (currentIDs.contains(item.id) || cites(item, previousSourceIDs))
+          && (item.kind == .openQuestion || item.kind == .issue)
+          && item.status == .unresolved && existedBefore(item)
+          && !resolvedIDs.contains(item.id)
+      }
       .prefix(maximumCarried)
     for item in carried {
       append(.init(
