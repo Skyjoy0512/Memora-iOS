@@ -197,9 +197,12 @@ import SQLite3
     var privacy = RecordPrivacy()
     privacy.classification = .sensitive
     privacy.blocksOneTimeCloudSummary = true
-    let source = ProjectSource(projectID: project.id, kind: .pdf, title: "Confidential original",
+    var source = ProjectSource(projectID: project.id, kind: .pdf, title: "Confidential original",
       localFileReference: receipt.reference, contentFingerprint: receipt.fingerprint, processingStatus: .ready,
       privacy: privacy, summary: "Original summary stays")
+    // A source first stored inside a project is project-only; the stored copy
+    // keeps that visibility, so the fixture must hold the same value.
+    source.libraryVisibility = .projectOnly
     precondition(model.storeProjectSource(source))
     let context = LocalImportContext(projectID: project.id, in: model)!
     let gate = PartitionWorkGate()
