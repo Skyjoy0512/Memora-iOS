@@ -117,6 +117,31 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
    event and relationship data.
 6. Only then start Folder Agent on top of `ResidentAgent`.
 
+## Commit series (this session)
+
+| Commit | Unit |
+| --- | --- |
+| `4d89a06` | Update the Library preview capture |
+| `5cbb9c1` | Align development guidance with the current structure |
+| `7691983` | Add evidence-backed knowledge storage |
+| `e3305ee` | Extract meeting knowledge after the summary |
+| `c66d057` | Show a folder's knowledge and let the person review it |
+| `a25a950` | Keep every file when a folder is deleted |
+| `2f93b1d` | Recognise a recurring meeting by its whole identity |
+| `0bba86c` | Bound Home's history page |
+| `e0f51a6` | Run the new foundation checks with the quality suite |
+| `e41e5c2` | Document the Intelligence Layer and its boundaries |
+| `e1761d8` | Read current knowledge into the meeting brief |
+| `07d6e1f` | Record the brief integration and folder build action |
+| `db0a671` | Protect proposals and refresh evidence on reaffirmation |
+| `38a39e1` | Keep host checks aligned with the current app |
+| `c91af6d` | Record the final build and partial quality-suite result |
+| `be969b8` | Keep the knowledge entry reachable and safe to read |
+
+`origin/feat/intelligence-layer` and `github/feat/intelligence-layer` both
+point at `be969b8` when this table was written. The recovery tag is
+`backup/pre-intelligence-layer` at `cf65070b`.
+
 ## Resume
 
 - Branch: `feat/intelligence-layer`
