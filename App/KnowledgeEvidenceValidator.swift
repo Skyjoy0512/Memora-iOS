@@ -23,7 +23,17 @@ struct KnowledgeEvidenceValidator {
     if let revision, evidence.sourceRevision != revision { return false }
     switch evidence.sourceType {
     case .meeting:
-      return validateMeeting(evidence)
+      guard let original = meeting(evidence.sourceID) else { return false }
+      return Self.validateMeeting(
+        evidence, duration: original.duration,
+        searchableText: original.searchableKnowledgeText,
+        segment: { id in
+          original.transcript.first { $0.id == id }.map { segment in
+            MeetingKnowledgeSource.Segment(
+              id: segment.id, speaker: segment.speaker, speakerID: segment.speakerID,
+              timestamp: segment.timestamp, endTime: segment.endTime, text: segment.text)
+          }
+        })
     case .source:
       return validateSource(evidence)
     case .document:
@@ -35,27 +45,49 @@ struct KnowledgeEvidenceValidator {
     }
   }
 
-  private func validateMeeting(_ evidence: KnowledgeEvidence) -> Bool {
-    guard let meeting = meeting(evidence.sourceID) else { return false }
+  /// The same meeting check against a value that can be read off the main
+  /// actor. `normalizedSearchableText` is the record's text normalised once.
+  func validate(_ evidence: KnowledgeEvidence, revision: String?,
+                in source: MeetingKnowledgeSource,
+                normalizedSearchableText: String) -> Bool {
+    guard evidence.isWellFormed, evidence.sourceType == .meeting,
+          evidence.sourceID == source.id else { return false }
+    if let revision, evidence.sourceRevision != revision { return false }
+    return Self.validateMeeting(
+      evidence, duration: source.duration,
+      normalizedSearchableText: normalizedSearchableText,
+      segment: { id in source.segment(id) })
+  }
+
+  private static func validateMeeting(
+    _ evidence: KnowledgeEvidence, duration: TimeInterval,
+    searchableText: String,
+    segment: (UUID) -> MeetingKnowledgeSource.Segment?
+  ) -> Bool {
+    validateMeeting(evidence, duration: duration,
+                    normalizedSearchableText: KnowledgeEvidenceRule.normalized(searchableText),
+                    segment: segment)
+  }
+
+  private static func validateMeeting(
+    _ evidence: KnowledgeEvidence, duration: TimeInterval,
+    normalizedSearchableText: String,
+    segment: (UUID) -> MeetingKnowledgeSource.Segment?
+  ) -> Bool {
     if let segmentID = evidence.transcriptSegmentID {
-      guard let segment = meeting.transcript.first(where: { $0.id == segmentID }),
+      guard let segment = segment(segmentID),
             KnowledgeEvidenceRule.excerptOccurs(evidence.excerpt, in: segment.text),
             KnowledgeEvidenceRule.timeRangeIsValid(
               start: evidence.audioStartTime, end: evidence.audioEndTime,
               segmentStart: segment.timestamp, segmentEnd: segment.endTime,
-              duration: meeting.duration) else { return false }
+              duration: duration) else { return false }
       return evidence.page == nil
     }
-    let original = [meeting.summary, meeting.notes]
-      + meeting.decisions + meeting.openQuestions + meeting.keyPoints
-      + meeting.transcript.map(\.text)
-    guard KnowledgeEvidenceRule.excerptOccurs(evidence.excerpt, in: original.joined(separator: "\n")) else {
-      return false
-    }
-    guard evidence.page == nil else { return false }
+    guard KnowledgeEvidenceRule.excerptOccurs(evidence.excerpt, inNormalized: normalizedSearchableText),
+          evidence.page == nil else { return false }
     return KnowledgeEvidenceRule.timeRangeIsValid(
       start: evidence.audioStartTime, end: evidence.audioEndTime,
-      segmentStart: nil, segmentEnd: nil, duration: meeting.duration)
+      segmentStart: nil, segmentEnd: nil, duration: duration)
   }
 
   private func validateSource(_ evidence: KnowledgeEvidence) -> Bool {

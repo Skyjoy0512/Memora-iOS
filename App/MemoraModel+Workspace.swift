@@ -16,12 +16,34 @@ extension MemoraModel {
   }
 
   func selectWorkspace(_ workspace: Workspace) {
+    let previousTeamID = currentTeamID
     switch workspace {
     case .personal:
       currentTeamID = nil
     case .team(let team):
       currentTeamID = team.id
     }
+    guard previousTeamID != currentTeamID else { return }
+    resetKnowledgeForWorkspaceChange()
+  }
+
+  /// Knowledge belongs to the workspace it was derived in. A team workspace does
+  /// not read personal knowledge, and a cache built for one workspace must not
+  /// answer for another. Jobs from the personal layer are not resumed in a team.
+  private func resetKnowledgeForWorkspaceChange() {
+    knowledgeContentRevision += 1
+    knowledgeIndexRevision = -1
+    knowledgeGeneration = 0
+    knowledgeItems = []
+    knowledgeEvidence = []
+    knowledgeEvents = []
+    knowledgeRelationships = []
+    knowledgeJobs = []
+    pendingKnowledgeMeetingIDs = []
+    isKnowledgeLoaded = false
+    knowledgeLoadFailed = false
+    guard currentTeamID == nil else { return }
+    Task { await loadKnowledge() }
   }
 
   /// Re-reads the person's teams. With no cloud connected the list stays empty.
@@ -49,6 +71,10 @@ extension MemoraModel {
     if !teamWorkspaces.contains(where: { $0.id == team.id }) {
       teamWorkspaces.append(team)
     }
+    let previousTeamID = currentTeamID
     currentTeamID = team.id
+    if previousTeamID != currentTeamID {
+      resetKnowledgeForWorkspaceChange()
+    }
   }
 }

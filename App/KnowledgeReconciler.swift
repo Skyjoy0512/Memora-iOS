@@ -54,6 +54,24 @@ enum KnowledgeReconciler {
             continue
           }
           var updated = current
+          // A person's confirmed value is never rewritten by an automatic pass.
+          // The new meeting may support it again, but the value, its state and
+          // the evidence the person saw stay as they are.
+          if updated.isProtectedFromAutomaticRewrite {
+            updated.evidenceIDs = unique(updated.evidenceIDs + candidate.evidence.map(\.id))
+            updated.sourceIDs = unique(updated.sourceIDs + candidate.sourceIDs)
+            updated.updatedAt = now
+            appendEvent(&updated, KnowledgeEvent(
+              knowledgeItemID: updated.id, eventType: .reaffirmed,
+              previousValue: updated.currentValue, newValue: updated.currentValue,
+              effectiveAt: candidate.effectiveAt, observedAt: now,
+              evidenceIDs: candidate.evidence.map(\.id), origin: candidate.origin,
+              sourceRevision: candidate.evidence.first?.sourceRevision,
+              revision: updated.revision))
+            replace(updated, in: &mutableExisting)
+            plan.evidence.append(contentsOf: candidate.evidence)
+            continue
+          }
           // A disputed value recovers when the new revision says the same
           // thing. A proposal stays a proposal: repeating it at another
           // meeting is not the person's confirmation.
@@ -62,7 +80,7 @@ enum KnowledgeReconciler {
           // The latest evidence supports the current revision; the old ids
           // remain in the event history.
           updated.evidenceIDs = Array(candidate.evidence.map(\.id).prefix(32))
-          updated.sourceIDs = candidate.sourceIDs
+          updated.sourceIDs = unique(updated.sourceIDs + candidate.sourceIDs)
           updated.revision += 1
           updated.updatedAt = now
           appendEvent(&updated, KnowledgeEvent(
@@ -140,6 +158,7 @@ enum KnowledgeReconciler {
       if candidate.kind != .openQuestion {
         let question = mutableExisting.first { item in
           item.kind == .openQuestion && item.isCurrent && item.status == .unresolved
+            && !item.isProtectedFromAutomaticRewrite
             && item.currentValue.count >= 8
             && KnowledgeEvidenceRule.normalized(candidate.value).localizedStandardContains(
               KnowledgeEvidenceRule.normalized(item.currentValue))
@@ -307,5 +326,10 @@ enum KnowledgeReconciler {
     } else {
       items.append(item)
     }
+  }
+
+  private static func unique(_ ids: [UUID]) -> [UUID] {
+    var seen: Set<UUID> = []
+    return ids.filter { seen.insert($0).inserted }
   }
 }

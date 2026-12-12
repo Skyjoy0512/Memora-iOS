@@ -16,8 +16,9 @@ struct KnowledgeCoreChecks {
     checkLedger()
     checkInvalidation()
     checkAccessPolicy()
+    checkScope()
     checkJobs()
-    print("KnowledgeCoreChecks: passed (evidence, review/state separation, updates as proposals, resolve/reopen, rejection, projection, ledger grouping, invalidation, composed permissions, idempotent jobs)")
+    print("KnowledgeCoreChecks: passed (evidence, review/state separation, updates as proposals, resolve/reopen, rejection, projection, ledger grouping, invalidation, composed permissions, scoped reads, idempotent jobs)")
   }
 
   // MARK: - Fixtures
@@ -265,6 +266,61 @@ struct KnowledgeCoreChecks {
     precondition(rewrite.items.count == 1 && rewrite.items[0].status == .proposed,
                  "a corrected value was not protected from automatic replacement")
     precondition(corrected.updatedItems[0].currentValue == "予算は520万円で承認")
+
+    // Repeating a confirmed value may add support but never rewrites the value,
+    // its state or the review the person already made.
+    var confirmedReview = corrected.updatedItems[0]
+    confirmedReview.status = .active
+    let reaffirm = KnowledgeReconciler.plan(
+      candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は520万円で承認")],
+      existing: [confirmedReview])
+    precondition(reaffirm.updatedItems.count == 1)
+    precondition(reaffirm.updatedItems[0].currentValue == "予算は520万円で承認")
+    precondition(reaffirm.updatedItems[0].reviewState == .confirmed)
+    precondition(reaffirm.updatedItems[0].origin == .userEdit)
+    precondition(reaffirm.events.contains { $0.eventType == .reaffirmed },
+                 "a repeated value was not recorded as a reaffirmation")
+  }
+
+  // MARK: - Scope
+
+  static func checkScope() {
+    let folderA = KnowledgeScope(kind: .folder, identifier: "a", sourceIDs: [sourceA],
+                                 workspaceID: nil)
+    let folderB = KnowledgeScope(kind: .folder, identifier: "b", sourceIDs: [sourceB],
+                                 workspaceID: nil)
+    let cross = item(evidenceIDs: [UUID(), UUID()], sourceIDs: [sourceA, sourceB])
+    precondition(folderA.allows(cross), "an item supported by this folder was not readable")
+    precondition(!folderB.owns(cross), "a folder claimed ownership of a shared item")
+    let unrelated = KnowledgeScope(kind: .folder, identifier: "c",
+                                   sourceIDs: [UUID()], workspaceID: nil)
+    precondition(!unrelated.allows(cross),
+                 "a shared source pulled an item into an unrelated folder")
+    precondition(folderA.items(from: [cross]).count == 1)
+    precondition(folderA.ownedItems(from: [cross]).isEmpty,
+                 "a shared item became writable inside one folder")
+
+    var team = item(evidenceIDs: [UUID()], sourceIDs: [sourceA])
+    team.workspaceID = "team-1"
+    precondition(!folderA.allows(team), "a team item was readable in the personal workspace")
+    let teamScope = KnowledgeScope(kind: .folder, identifier: "a", sourceIDs: [sourceA],
+                                   workspaceID: "team-1")
+    precondition(teamScope.allows(team))
+
+    let evidenceA = evidence(source: sourceA)
+    let event = KnowledgeEvent(knowledgeItemID: cross.id, eventType: .updated,
+                               newValue: cross.currentValue,
+                               effectiveAt: Date(timeIntervalSince1970: 1_800_000_000),
+                               evidenceIDs: [evidenceA.id], origin: .summaryExtraction)
+    precondition(folderA.allows(event, evidenceByID: [evidenceA.id: evidenceA]))
+    precondition(!unrelated.allows(event, evidenceByID: [evidenceA.id: evidenceA]),
+                 "an event from another folder was visible")
+    let unsupported = KnowledgeEvent(knowledgeItemID: cross.id, eventType: .reviewed,
+                                     newValue: cross.currentValue,
+                                     effectiveAt: Date(timeIntervalSince1970: 1_800_000_000),
+                                     origin: .userEdit)
+    precondition(unrelated.allows(unsupported, evidenceByID: [:]),
+                 "a person's own review note was hidden")
   }
 
   // MARK: - Resolution and reopening
@@ -436,6 +492,16 @@ struct KnowledgeCoreChecks {
     var rejected = shared
     rejected.reviewState = .rejected
     precondition(!KnowledgeAccessPolicy.allows(rejected, evidence: [evidenceA], purpose: .onDeviceAI) { _ in general })
+
+    // One citation that no longer resolves denies the item for a purpose that
+    // leaves the device. It must not shrink to the citations that remain.
+    let missingRow = KnowledgeSnapshot(items: [shared], evidence: [evidenceA])
+    let cloudAllowed = KnowledgeAccessPolicy.readable(
+      [shared], snapshot: missingRow, purpose: .cloudAI) { [sourceA: general][$0.sourceID] }
+    precondition(cloudAllowed.isEmpty, "an item travelled with an unresolved citation")
+    let localAllowed = KnowledgeAccessPolicy.readable(
+      [shared], snapshot: missingRow, purpose: .onDeviceAI) { [sourceA: general][$0.sourceID] }
+    precondition(localAllowed.count == 1, "on-device reading was denied by a missing citation")
   }
 
   // MARK: - Jobs
@@ -469,6 +535,14 @@ struct KnowledgeCoreChecks {
                                                sourceRevision: "r3", extractionVersion: 1)
     precondition(otherRevision.key != key)
     precondition(otherRevision.supersedes(job))
+
+    var cancelled = KnowledgeExtractionJob(sourceType: .meeting, sourceID: sourceB,
+                                           sourceRevision: "r1", extractionVersion: 1)
+    precondition(cancelled.start())
+    cancelled.cancel(.sourceMissing)
+    precondition(cancelled.state == .cancelled)
+    precondition(!cancelled.canStart(at: .now), "a cancelled job ran again")
+    precondition(cancelled.isTerminal)
 
     let encoded = try? JSONEncoder().encode(job)
     if let encoded, let decoded = try? JSONDecoder().decode(KnowledgeExtractionJob.self, from: encoded) {

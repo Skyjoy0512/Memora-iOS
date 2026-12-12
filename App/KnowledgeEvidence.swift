@@ -46,9 +46,16 @@ enum KnowledgeEvidenceRule {
   /// The excerpt must occur in the original. A short excerpt is refused because
   /// it matches almost anything; the caller binds the segment for precision.
   static func excerptOccurs(_ excerpt: String, in original: String) -> Bool {
+    excerptOccurs(excerpt, inNormalized: normalized(original))
+  }
+
+  /// The same check against a haystack that was already normalised once. A
+  /// record with many candidates would otherwise re-normalise the whole
+  /// transcript for every quote.
+  static func excerptOccurs(_ excerpt: String, inNormalized original: String) -> Bool {
     let needle = normalized(excerpt)
     guard needle.count >= 4 else { return false }
-    return normalized(original).localizedStandardContains(needle)
+    return original.localizedStandardContains(needle)
   }
 
   /// A quoted time must lie inside the recording and, when a segment is named,

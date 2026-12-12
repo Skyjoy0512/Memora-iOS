@@ -11,6 +11,7 @@ enum KnowledgeInvalidation {
     var removedEvidenceIDs: [UUID] = []
     var removedEventIDs: [UUID] = []
     var removedRelationshipIDs: [UUID] = []
+    var removedJobKeys: [String] = []
   }
 
   /// The original was edited. Items that cite an older revision are marked
@@ -46,6 +47,9 @@ enum KnowledgeInvalidation {
   /// kept even when its last citation is gone, because the person asserted it.
   static func sourceDeleted(sourceID: UUID, snapshot: KnowledgeSnapshot, now: Date = .now) -> Plan {
     var plan = Plan()
+    // A request for a record that no longer exists is cancelled with it; it must
+    // not be retried after a relaunch.
+    plan.removedJobKeys = snapshot.jobs.filter { $0.sourceID == sourceID }.map(\.key)
     let evidenceFromSource = snapshot.evidence.filter { $0.sourceID == sourceID }
     plan.removedEvidenceIDs = evidenceFromSource.map(\.id)
     let evidenceIDs = Set(evidenceFromSource.map(\.id))

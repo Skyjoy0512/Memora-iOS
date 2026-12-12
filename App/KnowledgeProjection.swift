@@ -48,4 +48,20 @@ struct KnowledgeProjection: Equatable, Sendable {
     }.count
     return projection
   }
+
+  /// A projection inside an explicit scope. The scope decides both which items
+  /// belong and which history is visible, so a shared source cannot widen it.
+  static func make(items: [KnowledgeItem], events: [KnowledgeEvent],
+                   scope: KnowledgeScope, evidenceByID: [UUID: KnowledgeEvidence],
+                   now: Date = .now) -> KnowledgeProjection {
+    let scopedItems = scope.items(from: items)
+    var projection = make(items: scopedItems, events: [], sourceIDs: scope.sourceIDs, now: now)
+    let ids = Set(scopedItems.map(\.id))
+    projection.recentChangeCount = events.filter { event in
+      ids.contains(event.knowledgeItemID)
+        && scope.allows(event, evidenceByID: evidenceByID)
+        && now.timeIntervalSince(event.effectiveAt) <= Self.recentChangeWindow
+    }.count
+    return projection
+  }
 }

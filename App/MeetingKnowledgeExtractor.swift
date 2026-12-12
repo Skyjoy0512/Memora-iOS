@@ -33,8 +33,20 @@ enum MeetingKnowledgeExtractor {
   static func candidates(for meeting: Meeting, revision: String,
                          lists: SummaryLists? = nil,
                          now: Date = .now) -> [KnowledgeCandidate] {
+    candidates(for: MeetingKnowledgeSource(meeting: meeting), revision: revision,
+               lists: lists, now: now)
+  }
+
+  /// `normalizedSearchableText` lets a caller that already normalised the
+  /// record's text hand it in, so a record with many candidates does not
+  /// re-normalise the whole transcript for every quote.
+  static func candidates(for source: MeetingKnowledgeSource, revision: String,
+                         lists: SummaryLists? = nil,
+                         normalizedSearchableText: String? = nil,
+                         now: Date = .now) -> [KnowledgeCandidate] {
     var candidates: [KnowledgeCandidate] = []
     var seen: Set<String> = []
+    let searchable = normalizedSearchableText ?? KnowledgeEvidenceRule.normalized(source.searchableText)
 
     func add(_ candidate: KnowledgeCandidate) {
       guard candidates.count < maximumCandidates else { return }
@@ -46,18 +58,18 @@ enum MeetingKnowledgeExtractor {
     func plainEvidence(_ text: String) -> KnowledgeEvidence? {
       let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
       guard cleaned.count >= 4,
-            KnowledgeEvidenceRule.excerptOccurs(cleaned, in: meeting.searchableKnowledgeText) else { return nil }
+            KnowledgeEvidenceRule.excerptOccurs(cleaned, inNormalized: searchable) else { return nil }
       return KnowledgeEvidence(
         sourceType: .meeting,
-        sourceID: meeting.id,
+        sourceID: source.id,
         excerpt: String(cleaned.prefix(1_000)),
         sourceFingerprint: revision,
         sourceRevision: revision,
-        recordedAt: meeting.createdAt,
+        recordedAt: source.createdAt,
         extractionVersion: KnowledgeLayer.extractionVersion)
     }
 
-    for decision in lists?.decisions ?? meeting.decisions {
+    for decision in lists?.decisions ?? source.decisions {
       guard let evidence = plainEvidence(decision) else { continue }
       add(KnowledgeCandidate(
         kind: .decision,
@@ -66,12 +78,12 @@ enum MeetingKnowledgeExtractor {
         value: decision,
         status: .active,
         origin: .summaryExtraction,
-        effectiveAt: meeting.createdAt,
+        effectiveAt: source.createdAt,
         evidence: [evidence],
-        relatedPersonIDs: meeting.participantIDs ?? []))
+        relatedPersonIDs: source.participantIDs ?? []))
     }
 
-    for question in lists?.openQuestions ?? meeting.openQuestions {
+    for question in lists?.openQuestions ?? source.openQuestions {
       guard let evidence = plainEvidence(question) else { continue }
       add(KnowledgeCandidate(
         kind: .openQuestion,
@@ -80,12 +92,12 @@ enum MeetingKnowledgeExtractor {
         value: question,
         status: .unresolved,
         origin: .summaryExtraction,
-        effectiveAt: meeting.createdAt,
+        effectiveAt: source.createdAt,
         evidence: [evidence],
-        relatedPersonIDs: meeting.participantIDs ?? []))
+        relatedPersonIDs: source.participantIDs ?? []))
     }
 
-    for point in lists?.keyPoints ?? meeting.keyPoints {
+    for point in lists?.keyPoints ?? source.keyPoints {
       guard let evidence = plainEvidence(point) else { continue }
       add(KnowledgeCandidate(
         kind: .fact,
@@ -94,14 +106,14 @@ enum MeetingKnowledgeExtractor {
         value: point,
         status: .active,
         origin: .summaryExtraction,
-        effectiveAt: meeting.createdAt,
+        effectiveAt: source.createdAt,
         evidence: [evidence],
-        relatedPersonIDs: meeting.participantIDs ?? []))
+        relatedPersonIDs: source.participantIDs ?? []))
     }
 
-    if let knowledge = meeting.summaryVersions
-      .first(where: { $0.id == meeting.activeSummaryVersionID })?.knowledge {
-      addSummaryKnowledge(knowledge, meeting: meeting, revision: revision, add: add)
+    if let knowledge = source.activeSummaryKnowledge {
+      addSummaryKnowledge(knowledge, source: source, revision: revision,
+                          searchable: searchable, add: add)
     }
     return candidates
   }
@@ -109,8 +121,8 @@ enum MeetingKnowledgeExtractor {
   /// Facts that name a topic share a subject key by topic, so a later meeting's
   /// changed value meets the earlier one. A fact without a topic is keyed by
   /// its own words and never merged automatically.
-  private static func addSummaryKnowledge(_ knowledge: SummaryKnowledge, meeting: Meeting,
-                                          revision: String,
+  private static func addSummaryKnowledge(_ knowledge: SummaryKnowledge, source: MeetingKnowledgeSource,
+                                          revision: String, searchable: String,
                                           add: (KnowledgeCandidate) -> Void) {
     var topics: [String: String] = [:]
     for topic in knowledge.topics { topics[topic.id] = topic.title }
@@ -119,7 +131,7 @@ enum MeetingKnowledgeExtractor {
             let status = status(for: fact.status) else { continue }
       let value = fact.content.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !value.isEmpty else { continue }
-      let evidence = factEvidence(fact, meeting: meeting, revision: revision)
+      let evidence = factEvidence(fact, source: source, revision: revision, searchable: searchable)
       guard !evidence.isEmpty else { continue }
       let topic = fact.relatedTopicID.flatMap { topics[$0] }
       let subject = topic ?? subjectText(value)
@@ -132,45 +144,43 @@ enum MeetingKnowledgeExtractor {
         value: value,
         status: status,
         origin: .summaryExtraction,
-        effectiveAt: meeting.createdAt,
+        effectiveAt: source.createdAt,
         evidence: evidence,
-        relatedPersonIDs: meeting.participantIDs ?? []))
+        relatedPersonIDs: source.participantIDs ?? []))
     }
   }
 
   /// Only references that resolve to a real segment and whose quote occurs in
   /// that segment become evidence.
-  private static func factEvidence(_ fact: SummaryKnowledge.Fact, meeting: Meeting,
-                                   revision: String) -> [KnowledgeEvidence] {
-    var segments: [UUID: TranscriptSegment] = [:]
-    for segment in meeting.transcript { segments[segment.id] = segment }
+  private static func factEvidence(_ fact: SummaryKnowledge.Fact, source: MeetingKnowledgeSource,
+                                   revision: String, searchable: String) -> [KnowledgeEvidence] {
     var evidence: [KnowledgeEvidence] = []
     for reference in fact.sourceReferences ?? [] {
       guard evidence.count < 8, let id = UUID(uuidString: reference.sourceSegmentID),
-            let segment = segments[id],
+            let segment = source.segment(id),
             KnowledgeEvidenceRule.excerptOccurs(reference.quote, in: segment.text) else { continue }
-      let end = segment.endTime.map { min($0, meeting.duration) }
+      let end = segment.endTime.map { min($0, source.duration) }
       evidence.append(KnowledgeEvidence(
         sourceType: .meeting,
-        sourceID: meeting.id,
+        sourceID: source.id,
         transcriptSegmentID: segment.id,
         audioStartTime: max(0, segment.timestamp),
         audioEndTime: end,
         excerpt: String(reference.quote.prefix(1_000)),
         sourceFingerprint: revision,
         sourceRevision: revision,
-        recordedAt: meeting.createdAt,
+        recordedAt: source.createdAt,
         extractionVersion: KnowledgeLayer.extractionVersion))
     }
     if evidence.isEmpty,
-       KnowledgeEvidenceRule.excerptOccurs(fact.content, in: meeting.searchableKnowledgeText) {
+       KnowledgeEvidenceRule.excerptOccurs(fact.content, inNormalized: searchable) {
       evidence.append(KnowledgeEvidence(
         sourceType: .meeting,
-        sourceID: meeting.id,
+        sourceID: source.id,
         excerpt: String(fact.content.prefix(1_000)),
         sourceFingerprint: revision,
         sourceRevision: revision,
-        recordedAt: meeting.createdAt,
+        recordedAt: source.createdAt,
         extractionVersion: KnowledgeLayer.extractionVersion))
     }
     return evidence

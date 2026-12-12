@@ -6,6 +6,13 @@ import Foundation
 /// transcript edit, a summary edit or a replaced document does.
 enum KnowledgeSourceRevision {
   static func meeting(_ meeting: Meeting) -> String {
+    digest(parts(for: meeting))
+  }
+
+  /// The components of a meeting revision, kept separate so the digest can run
+  /// off the main actor. Building these costs a copy of the text; hashing it is
+  /// the expensive part.
+  static func parts(for meeting: Meeting) -> [String] {
     var parts: [String] = ["meeting", meeting.id.uuidString]
     parts.append(meeting.summary)
     parts.append(meeting.notes)
@@ -24,7 +31,7 @@ enum KnowledgeSourceRevision {
       .first(where: { $0.id == meeting.activeSummaryVersionID })?.knowledge {
       parts.append(String(data: (try? JSONEncoder().encode(knowledge)) ?? Data(), encoding: .utf8) ?? "")
     }
-    return digest(parts)
+    return parts
   }
 
   /// A document's revision is its stored body, slides and page history.

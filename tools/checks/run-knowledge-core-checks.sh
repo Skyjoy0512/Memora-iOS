@@ -11,7 +11,7 @@ swiftc \
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
   App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift \
   App/KnowledgeExtractionJob.swift App/KnowledgeReconciler.swift App/KnowledgeProjection.swift \
-  App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift App/KnowledgeLedger.swift \
+  App/KnowledgeScope.swift App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift App/KnowledgeLedger.swift \
   tools/checks/KnowledgeCoreChecks.swift -o "$check_dir/knowledge-core"
 "$check_dir/knowledge-core"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
@@ -21,6 +21,7 @@ swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/Pro
 swiftc App/SummaryKnowledge.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
   App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeCandidate.swift \
-  App/MeetingKnowledgeExtractor.swift tools/checks/MeetingKnowledgeStubs.swift tools/checks/MeetingKnowledgeExtractorChecks.swift \
+  App/MeetingKnowledgeSource.swift App/MeetingKnowledgeExtractor.swift \
+  tools/checks/MeetingKnowledgeStubs.swift tools/checks/MeetingKnowledgeExtractorChecks.swift \
   -o "$check_dir/meeting-knowledge"
 "$check_dir/meeting-knowledge"

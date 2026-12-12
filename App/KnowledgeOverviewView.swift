@@ -21,14 +21,23 @@ struct KnowledgeOverviewView: View {
 
     NavigationStack {
       List {
+        if let notice = model.knowledgeStatusNotice {
+          Text(notice)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
         if items.isEmpty {
-          let canBuild = model.canBuildKnowledge(forFolder: folderID)
+          let canBuild = model.canBuildKnowledge(forFolder: folderID) && !model.knowledgeLoadFailed
           MemoraEmptyState(
             icon: .brain,
-            title: "まだ知識はありません",
-            message: buildRequested
-              ? "記録から知識を作成しています。完了するとここに表示されます。"
-              : "会議を録音して要約ができると、決定事項や未解決事項がここにまとまります。",
+            title: model.knowledgeLoadFailed ? "知識を読み込めませんでした" : "まだ知識はありません",
+            message: model.knowledgeLoadFailed
+              ? "記録はそのまま残っています。アプリを開き直すと再び読み込みます。"
+              : buildRequested
+                ? "記録から知識を作成しています。完了するとここに表示されます。"
+                : "会議を録音して要約ができると、決定事項や未解決事項がここにまとまります。",
             actionTitle: canBuild && !buildRequested ? "このフォルダの記録から作成" : nil,
             actionIcon: .sparkles,
             action: canBuild && !buildRequested ? {

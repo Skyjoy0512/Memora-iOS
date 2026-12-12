@@ -18,6 +18,10 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
   var failureCategory: KnowledgeFailureCategory?
 
   static let maximumRetries = 2
+  /// How long a running job may stay without a result before a relaunch treats
+  /// it as interrupted. One value is used by the resume path and by the normal
+  /// start path, so a job can never be considered both alive and abandoned.
+  static let lease: TimeInterval = 15 * 60
 
   init(id: UUID = UUID(), sourceType: KnowledgeSourceType, sourceID: UUID,
        sourceRevision: String, extractionVersion: Int,
@@ -49,7 +53,7 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
   /// A finished job for the same input is never run again; a failed one only
   /// after its retries. A running job older than the lease is considered
   /// interrupted, so a relaunch can recover it without duplicating work.
-  func canStart(at now: Date, lease: TimeInterval = 15 * 60) -> Bool {
+  func canStart(at now: Date, lease: TimeInterval = Self.lease) -> Bool {
     switch state {
     case .pending: return true
     case .running:
@@ -58,6 +62,22 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
     case .failed: return retryCount < Self.maximumRetries
     case .succeeded, .skipped, .cancelled: return false
     }
+  }
+
+  /// A job that will not move again without a new request.
+  var isTerminal: Bool {
+    switch state {
+    case .succeeded, .skipped, .cancelled: true
+    case .pending, .running, .failed: false
+    }
+  }
+
+  /// True when this job was recorded for exactly the input being processed.
+  func matches(sourceType: KnowledgeSourceType, sourceID: UUID,
+               sourceRevision: String, extractionVersion: Int) -> Bool {
+    self.sourceType == sourceType && self.sourceID == sourceID
+      && self.sourceRevision == sourceRevision
+      && self.extractionVersion == extractionVersion
   }
 
   mutating func start(attemptID: UUID = UUID(), at now: Date = .now) -> Bool {
@@ -87,6 +107,15 @@ struct KnowledgeExtractionJob: Identifiable, Hashable, Codable, Sendable {
   mutating func skip(at now: Date = .now) {
     state = .skipped
     completedAt = now
+    attemptID = nil
+  }
+
+  /// The original disappeared, or a newer revision replaced this request while
+  /// it was queued. Neither is a failure and neither may be retried.
+  mutating func cancel(_ category: KnowledgeFailureCategory = .cancelled, at now: Date = .now) {
+    state = .cancelled
+    completedAt = now
+    failureCategory = category
     attemptID = nil
   }
 
