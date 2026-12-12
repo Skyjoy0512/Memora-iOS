@@ -22,7 +22,7 @@ swiftc App/RecordPrivacy.swift App/SummarySensitivity.swift App/MeetingSummaryPo
   tools/checks/MeetingSummaryPosterAccessChecks.swift -o "$check_dir/poster-access"
 "$check_dir/poster-access"
 swiftc App/LocalStore.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
-  App/MemoraModel+Meetings.swift tools/checks/MeetingEditChecks.swift -o "$check_dir/meeting-edit"
+  App/MemoraModel+Meetings.swift tools/checks/MeetingKnowledgeHookStub.swift tools/checks/MeetingEditChecks.swift -o "$check_dir/meeting-edit"
 "$check_dir/meeting-edit"
 source tools/checks/audio-diagnostic-sources.sh
 layout_sources=(App/SummaryKnowledge.swift "${sources[@]}" App/SummaryTopic.swift App/SummaryRelation.swift App/SummaryRelationMarkdown.swift
