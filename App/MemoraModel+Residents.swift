@@ -154,7 +154,14 @@ extension MemoraModel {
           let session = CloudAgentSession(llm: llm, system: Self.residentInstructions(agent), tools: readTools, priority: .background,
             authorize: { [weak self] in self?.residentRunIsCurrent(request) == true }) else { return false }
     runningResidentIDs.insert(agent.id)
-    defer { runningResidentIDs.remove(agent.id) }
+    var residentPlaceholderID: UUID?
+    defer {
+      runningResidentIDs.remove(agent.id)
+      if let residentPlaceholderID {
+        runningResidentMessageIDs.remove(residentPlaceholderID)
+        agentPluginPolicies[residentPlaceholderID] = nil
+      }
+    }
 
     var placeholder = AIChatMessage(role: .assistant, text: "", isThinking: true)
     placeholder.isAgentReply = true
@@ -162,6 +169,8 @@ extension MemoraModel {
     placeholder.residentAgentID = agent.id
     placeholder.residentSymbol = agent.symbol
     aiMessages.append(placeholder)
+    residentPlaceholderID = placeholder.id
+    runningResidentMessageIDs.insert(placeholder.id)
     // A folder-bound agent may read only that subtree. The policy is per
     // message, so two residents running at once cannot widen each other.
     if let folderID = agent.folderID, space(id: folderID) != nil {

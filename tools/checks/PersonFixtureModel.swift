@@ -369,3 +369,13 @@ extension MemoraModel {
   }
 }
 #endif
+
+extension MemoraModel {
+  /// The fixture has no folder tree; a folder is its own subtree.
+  func aiEvidenceFolderIDs(for folderID: UUID) -> Set<UUID> { [folderID] }
+}
+
+extension Meeting {
+  /// The fixture has no additional folder references.
+  var folderIDs: [UUID] { [spaceID].compactMap { $0 } }
+}

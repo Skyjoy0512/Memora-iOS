@@ -317,6 +317,9 @@ final class MemoraModel {
   @ObservationIgnored var residentEnvironmentRevision = UUID()
   @ObservationIgnored var residentRunRequests: [UUID: ResidentRunRequest] = [:]
   @ObservationIgnored var residentJobs: [UUID: Task<Bool, Never>] = [:]
+  /// Messages whose folder policy must survive a new-chat reset while the run
+  /// is still using its tools.
+  @ObservationIgnored var runningResidentMessageIDs: Set<UUID> = []
   var residentRunFailures: [UUID: String] = [:]
   /// Resident agents working right now, so one is never started twice.
   var runningResidentIDs: Set<UUID> = []

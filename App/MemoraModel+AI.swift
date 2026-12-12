@@ -25,7 +25,11 @@ extension MemoraModel {
     aiPersonScopeID = nil
     aiConversationID = UUID()
     agentToolCallCounts = [:]
-    agentPluginPolicies = [:]
+    // A resident that is still running keeps its folder policy; clearing it
+    // would let the run's remaining tool calls read outside the folder.
+    agentPluginPolicies = agentPluginPolicies.filter {
+      runningResidentMessageIDs.contains($0.key)
+    }
     agentPresentationEvidence = [:]
     approvedAgentTaskDrafts = [:]
     agentBlockedExternalTools = [:]

@@ -22,12 +22,15 @@ extension MemoraModel {
     // A folder-bound resident reads only that subtree. The policy is set for
     // the resident's own message, so a concurrent global chat is unaffected.
     let folderScope = agentPluginPolicies[messageID]?.folderID.map { aiEvidenceFolderIDs(for: $0) }
-    let permitted = Self.meetings(in: scope, from: meetings)
-      .filter { meeting in
-        folderScope.map { ids in meeting.folderIDs.contains(where: ids.contains) } ?? true
+    let permitted = Self.meetings(in: scope, from: meetings).filter { meeting in
+      if let folderScope,
+         !meeting.folderIDs.contains(where: folderScope.contains) { return false }
+      guard RecordAccessPolicy.allows(meeting.effectivePrivacy, purpose: purpose) else {
+        return false
       }
-      .filter { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose)
-        && (readPolicy == nil || readPolicy?.recordIDs.contains($0.id) == true) }
+      guard let readPolicy else { return true }
+      return readPolicy.recordIDs.contains(meeting.id)
+    }
     let permittedTasks = self.permittedTasks(for: purpose, scope: scope).filter { task in
       readPolicy?.includesTask(id: task.id, meetingID: task.meetingID) ?? true
     }
@@ -98,13 +101,26 @@ extension MemoraModel {
       let complete = permittedTasks.filter { $0.isCompleted && $0.completedAt.map(period.contains) == true }.count
       let journal = entries.filter { period.contains($0.occurredAt) }
       references = records.map { .meeting($0.id) } + journal.map { .journal($0.id) } + permittedTasks.map { .task($0.id) }
-      lines = ["対象期間: \(period.label)", "外部利用を許可した記録: \(records.count)件",
-        "録音時間: \(MemoraFormat.duration(records.reduce(0) { $0 + ($1.duration.isFinite ? max(0, $1.duration) : 0) }))",
+      let recordingTime = records.reduce(0) { total, record in
+        total + (record.duration.isFinite ? max(0, record.duration) : 0)
+      }
+      var report: [String] = [
+        "対象期間: \(period.label)",
+        "外部利用を許可した記録: \(records.count)件",
+        "録音時間: \(MemoraFormat.duration(recordingTime))",
         "期間内に完了した関連タスク: \(complete)件",
         "ジャーナル: \(journal.count)件（メモ: \(journal.filter { $0.kind == .memo }.count)件 / 写真: \(journal.filter { $0.kind == .photo }.count)件）",
-        "外部利用が許可された範囲の集計です。未許可記録・位置情報は含みません。"] + records.map {
-        "「\($0.displayTitle)」 \($0.summaryPreview)\n\($0.decisions.joined(separator: "\n")) " + AnswerSourceCitation.marker(for: .record(.meeting($0.id)))
-      } + journal.map { "ジャーナル「\($0.title)」 \(String($0.summary.prefix(600))) " + AnswerSourceCitation.marker(for: .record(.journal($0.id))) }
+        "外部利用が許可された範囲の集計です。未許可記録・位置情報は含みません。"
+      ]
+      for record in records {
+        let marker = AnswerSourceCitation.marker(for: .record(.meeting(record.id)))
+        report.append("「\(record.displayTitle)」 \(record.summaryPreview)\n\(record.decisions.joined(separator: "\n")) " + marker)
+      }
+      for entry in journal {
+        let marker = AnswerSourceCitation.marker(for: .record(.journal(entry.id)))
+        report.append("ジャーナル「\(entry.title)」 \(String(entry.summary.prefix(600))) " + marker)
+      }
+      lines = report
     default: break
     }
     if purpose == .onDeviceAI {
