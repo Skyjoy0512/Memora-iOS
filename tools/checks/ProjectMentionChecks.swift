@@ -82,6 +82,6 @@ struct FixtureRegistry { var tools: [String: FixtureTool] }
 struct FixtureConfiguration { var engine = false }
 enum AIEngineService { static func effectiveEngine(_ engine: Bool) -> FixtureEngine { .local } }
 enum FixtureEngine { case local, cloud }
-enum AgentTool: String { case readRecord = "read_record", listTasks = "list_tasks" }
+enum AgentTool: String { case readRecord = "read_record", listTasks = "list_tasks", readKnowledge = "read_knowledge" }
 struct AIToolDefinition { enum Provider { case memora, directAPI } }
 struct AIPluginIcon { static func resolve(pluginID: String, name: String, iconIdentifier: String?) -> Self { Self() } }

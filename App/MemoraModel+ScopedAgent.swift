@@ -28,14 +28,15 @@ extension MemoraModel {
     guard authorized(), !initial.isError else {
       return ScopedAgentAnswer(result: .failure(.contextChanged), references: [])
     }
-    let tools: [AgentTool] = [.searchRecords, .readRecord, .listTasks].filter {
+    let tools: [AgentTool] = [.searchRecords, .readRecord, .listTasks, .readKnowledge].filter {
       enabledAgentTools.contains($0) && selection.toolNames.contains($0.rawValue)
     }
     guard !tools.isEmpty else { return ScopedAgentAnswer(result: .failure(.contextChanged), references: []) }
     let descriptions: [AgentTool: String] = [
       .searchRecords: "このプロジェクトで現在参照を許可された資料・録音・関連タスクを検索し、今回の資料番号とidと抜粋を返す。別プロジェクト・ジャーナル・外部サービスは検索しない。",
       .readRecord: "この会話の検索結果にあるidの資料だけを読み、今回の資料番号と抜粋を返す。idを推測しない。",
-      .listTasks: "このプロジェクトの録音に属し、現在参照を許可されたタスクだけを読む。タスクを変更しない。"
+      .listTasks: "このプロジェクトの録音に属し、現在参照を許可されたタスクだけを読む。タスクを変更しない。",
+      .readKnowledge: "このプロジェクトの現在の決定・未解決事項・変更候補を、根拠の資料番号付きで読む。現在の値と変更候補を区別し、候補を確定として扱わない。"
     ]
     let system = """
     あなたはMemoraのプロジェクト資料を読むアシスタントです。対象はこのプロジェクトだけです。
@@ -91,6 +92,24 @@ extension MemoraModel {
           }
           let limit = tool == .searchRecords ? min(max(call.int("limit") ?? 8, 1), 8) : 8
           return register(Array(context.used.prefix(limit)))
+        case .readKnowledge:
+          onStage("知識を確認しています")
+          let lines = projectKnowledgeLines(
+            projectID: projectID, question: call.string("query"),
+            kind: KnowledgeKind(rawValue: call.string("kind")))
+          guard !lines.isEmpty else {
+            return AgentToolOutcome(text: "このプロジェクトに該当する知識はまだありません。", isError: false)
+          }
+          var parts: [String] = []
+          for line in lines {
+            let registered = register([line.citation])
+            guard !registered.isError else { continue }
+            parts.append(line.text + " " + registered.text)
+          }
+          guard !parts.isEmpty else {
+            return AgentToolOutcome(text: "引用できる知識はありません。", isError: false)
+          }
+          return AgentToolOutcome(text: String(parts.joined(separator: "\n").prefix(8_000)))
         case .listTasks:
           onStage("タスクを確認しています")
           let recordIDs = Set(meetings.filter { $0.spaceID == projectID }.map(\.id))

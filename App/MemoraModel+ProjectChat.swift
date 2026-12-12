@@ -184,7 +184,7 @@ extension MemoraModel {
       }
       let result: AIAnswerResult
       if cloud, configuration.llm.supportsToolCalling, !configuration.llm.isMemoraIntelligence,
-         [.searchRecords, .readRecord, .listTasks].contains(where: { enabledAgentTools.contains($0) && selection.toolNames.contains($0.rawValue) }) {
+         [.searchRecords, .readRecord, .listTasks, .readKnowledge].contains(where: { enabledAgentTools.contains($0) && selection.toolNames.contains($0.rawValue) }) {
         let outcome = await answerProjectAgent(question: question, projectID: projectID, llm: configuration.llm,
           initialContext: context, history: history.text,
           selection: selection,

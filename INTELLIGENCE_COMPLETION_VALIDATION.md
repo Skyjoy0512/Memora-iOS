@@ -183,6 +183,24 @@ topic identity wins and a later meeting can propose a change.
 
 **Not measured:** Level 2 model precision/recall, token use or latency.
 
+### Project agent knowledge access
+
+`ProjectMentionSelection.readingTools` now includes `read_knowledge`, and the
+project chat agent (the path used to draft documents and slides) can call it.
+The tool returns the folder's current decisions, open questions, change
+proposals and recent changes, each with a `【資料n】` citation registered in the
+same list the project chat already renders and opens. Citations are limited to
+targets the selection permits and `projectEvidenceAllowed` allows, and the
+agent keeps the existing post-run evidence check.
+
+The post-run check now also looks at a record's stored decisions, open
+questions and key points, because knowledge evidence may quote one of those
+lists rather than the summary or transcript.
+
+Verified by build and `ProjectLongitudinalChecks` (pass), plus the project
+mention/design checks. **Not run:** a live cloud model calling the tool, and a
+folder-bound resident agent instance.
+
 ## Builds
 
 | Configuration | Result |

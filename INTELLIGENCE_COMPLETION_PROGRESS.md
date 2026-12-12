@@ -57,7 +57,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | 3.1 Context retrieval from knowledge | Verified (builder) | `KnowledgeContextChecks`; integration built in `answer` and compiled |
 | 3.2 Temporal understanding | Implemented | current / proposal / resolved, previous value and reason; question-ranked |
 | 3.3 Citation UX | Implemented / partial | knowledge lines reuse `【資料n】`; the number maps to a real record and its excerpt/time. A live answer was not run. |
-| 3.4 Artifact generation | Not Started | documents still use the answer path; artifacts do not query knowledge yet |
+| 3.4 Artifact generation | Partial / Implemented | the project chat agent, which drafts documents and slides, can call `read_knowledge` for the folder's current decisions, questions and changes with citations. Document templates themselves are unchanged. No live model run. |
 
 ## Phase 4 — Knowledge experience
 
@@ -81,7 +81,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 6.1 Folder Agent | Not Started / partial | resident agents can call `read_knowledge`, but an agent instance is not bound to a folder |
+| 6.1 Folder Agent | Partial | resident agents and the project chat agent can call `read_knowledge`; the project agent is folder-scoped and cites the folder's records. An agent instance is not yet bound to a folder. |
 | 6.2 Proactive Recall | Not Started | |
 | 6.3 Weekly Intelligence | On demand Implemented | `LivingDocumentMode.weekly` from the folder knowledge menu; scheduled run Not Started |
 | 6.4 Research Watch | Not Started | |

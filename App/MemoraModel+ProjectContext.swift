@@ -49,7 +49,11 @@ extension MemoraModel {
           guard let entry = currentPhotoEvidence(citation) else { return false }
           text = entry.text
         } else {
-          text = ([record.summary, record.summaryKnowledgeText] + record.transcript.map(\.text)).joined(separator: "\n")
+          // The stored lists are originals too: knowledge evidence may quote a
+          // decision or an open question that is not repeated in the summary.
+          text = ([record.summary, record.summaryKnowledgeText]
+            + record.decisions + record.openQuestions + record.keyPoints
+            + record.transcript.map(\.text)).joined(separator: "\n")
         }
       case .document(let id): text = document(id: id)?.plainText ?? ""
       case .task(let id):
