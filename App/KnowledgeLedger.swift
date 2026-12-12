@@ -45,4 +45,26 @@ enum KnowledgeLedger {
     }
     .sorted { $0.latestDate > $1.latestDate }
   }
+  /// Candidates the person rejected. They stay out of the ordinary ledger and
+  /// out of later automatic offers, but the person can still read them and put
+  /// one back if it was a mistake.
+  static func rejectedEntries(items: [KnowledgeItem], kind: KnowledgeKind) -> [KnowledgeLedgerEntry] {
+    let rejected = items.filter { $0.kind == kind && $0.reviewState == .rejected }
+    var groups: [String: [KnowledgeItem]] = [:]
+    for item in rejected {
+      let key = item.subjectKey?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let groupKey = key.flatMap { $0.isEmpty ? nil : $0 } ?? "item:" + item.id.uuidString
+      groups[groupKey, default: []].append(item)
+    }
+    return groups.map { key, values in
+      KnowledgeLedgerEntry(
+        id: "rejected:" + key,
+        subject: values.first?.subject ?? "",
+        current: nil,
+        proposals: [],
+        history: values.sorted { $0.effectiveAt > $1.effectiveAt })
+    }
+    .sorted { $0.latestDate > $1.latestDate }
+  }
+
 }

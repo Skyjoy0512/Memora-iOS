@@ -416,6 +416,18 @@ struct KnowledgeCoreChecks {
                                              in: KnowledgeSnapshot(items: [resolvedQuestion],
                                                                    evidence: [evidenceRow])).updatedItems.isEmpty,
                  "a resolved question was confirmed as a current value")
+
+    // A rejection is not a one-way door: the person can put the candidate back.
+    let rejected = KnowledgeReconciler.reject(itemID: pending.id,
+                                              in: KnowledgeSnapshot(items: [pending],
+                                                                    evidence: [evidenceRow]))
+    precondition(rejected.updatedItems.first?.reviewState == .rejected)
+    let restored = KnowledgeReconciler.restoreRejected(
+      itemID: pending.id,
+      in: KnowledgeSnapshot(items: rejected.updatedItems, evidence: [evidenceRow]))
+    precondition(restored.updatedItems.first?.reviewState == .unreviewed)
+    precondition(restored.events.first?.eventType == .restored)
+    precondition(restored.updatedItems.first?.currentValue == pending.currentValue)
   }
 
   // MARK: - Projection
@@ -478,6 +490,11 @@ struct KnowledgeCoreChecks {
                  "an item without a subject key disappeared")
     let questions = KnowledgeLedger.entries(items: [current], kind: .openQuestion)
     precondition(questions.isEmpty, "a decision appeared in the open-question ledger")
+    let rejectedLedger = KnowledgeLedger.rejectedEntries(
+      items: [history, current, proposal, rejected, unkeyed], kind: .decision)
+    precondition(rejectedLedger.count == 1, "a rejected candidate disappeared from the audit")
+    precondition(rejectedLedger.first?.currentValue == "予算は1000万円")
+    precondition(rejectedLedger.first?.history.first?.id == rejected.id)
   }
 
   // MARK: - Invalidation

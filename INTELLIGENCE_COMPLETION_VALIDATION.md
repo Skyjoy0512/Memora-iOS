@@ -120,6 +120,19 @@ shared no-op hook (`ProjectSourceKnowledgeHookStub`) keeps those fixtures
 compiling while the real hooks stay in `MemoraModel+Knowledge`. They all pass
 again after the source extraction change.
 
+### Decision ledger audit
+
+`KnowledgeCoreChecks` **passed** for the rejected-candidate path: a rejection
+sets `reviewState.rejected`, the ordinary ledger still omits it, the rejected
+list keeps it with its value and date, and `restoreRejected` returns it to
+`unreviewed` with a `restored` event while keeping the value. The item detail
+offers the restore only for a rejected item; the ledger footer says automatic
+passes will not offer it again by themselves.
+
+**Not captured:** the ledger's rejected section in the simulator (it sits
+behind a tap in the knowledge sheet). It is build-verified, not visually
+verified.
+
 ## Phase 3 host checks
 
 `KnowledgeContextChecks` **passed**:

@@ -619,6 +619,16 @@ extension MemoraModel {
     }
   }
 
+  @discardableResult
+  func restoreKnowledge(_ id: UUID) async -> Bool {
+    guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil else { return false }
+    return await performKnowledgeWrite { [weak self] in
+      guard let self else { return false }
+      return await self.commitKnowledgePlanDirect(
+        KnowledgeReconciler.restoreRejected(itemID: id, in: self.knowledgeSnapshot))
+    }
+  }
+
   /// Runs inside the write queue: the plan was made from the rows this turn
   /// will publish, so nothing can change between the two.
   private func commitKnowledgePlanDirect(_ plan: KnowledgeReconciler.Plan) async -> Bool {

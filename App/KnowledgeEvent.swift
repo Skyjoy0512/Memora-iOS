@@ -47,7 +47,7 @@ struct KnowledgeEvent: Identifiable, Hashable, Codable, Sendable {
     // A state change made by the app (a changed original, a review decision)
     // describes what happened rather than asserting new content.
     switch eventType {
-    case .reviewed, .rejected, .updated, .withdrawn, .contradicted, .resolved, .reopened:
+    case .reviewed, .rejected, .restored, .updated, .withdrawn, .contradicted, .resolved, .reopened:
       return true
     case .proposed, .established, .reaffirmed, .corrected:
       return !evidenceIDs.isEmpty
@@ -67,6 +67,7 @@ enum KnowledgeEventType: String, Codable, CaseIterable, Sendable {
   case corrected
   case reviewed
   case rejected
+  case restored
 
   var label: String {
     switch self {
@@ -81,6 +82,7 @@ enum KnowledgeEventType: String, Codable, CaseIterable, Sendable {
     case .corrected: "修正"
     case .reviewed: "確認"
     case .rejected: "却下"
+    case .restored: "候補に戻す"
     }
   }
 
@@ -88,7 +90,7 @@ enum KnowledgeEventType: String, Codable, CaseIterable, Sendable {
   /// answer.
   var needsReview: Bool {
     switch self {
-    case .contradicted, .updated, .withdrawn, .reopened, .proposed: true
+    case .contradicted, .updated, .withdrawn, .reopened, .proposed, .restored: true
     case .established, .reaffirmed, .resolved, .corrected, .reviewed, .rejected: false
     }
   }

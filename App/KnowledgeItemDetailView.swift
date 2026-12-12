@@ -105,6 +105,20 @@ struct KnowledgeItemDetailView: View {
         }
       }
 
+      if item.reviewState == .rejected {
+        Section {
+          Button {
+            run { await model.restoreKnowledge(item.id) }
+          } label: {
+            Label("候補に戻す", icon: .arrowCounterclockwise)
+          }
+          .disabled(isWorking)
+        } footer: {
+          Text("却下した内容は自動では再提示されません。必要なときだけ候補に戻せます。")
+            .font(MemoraTypography.metadata)
+        }
+      }
+
       Section {
         if evidence.isEmpty {
           Text(item.origin == .userEdit ? "本人が入力した内容です。" : "根拠を読み込めませんでした。")

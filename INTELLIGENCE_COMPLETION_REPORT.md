@@ -66,6 +66,9 @@ Branch: `feat/intelligence-completion`, based on
 
 - `前回からの変化` on a record, built from the event timeline; repeated values
   are not new; carried, resolved and newly open questions are distinguished.
+- Rejected candidates are kept out of the ledger and out of automatic offers,
+  but a separate audit section and a `restoreRejected` action let the person put
+  one back without losing its value or history.
 - The pre-meeting brief adds changes since the last record and excludes
   proposals from effective decisions.
 - Current situation, handover and weekly documents saved as new

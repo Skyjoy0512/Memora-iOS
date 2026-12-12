@@ -66,7 +66,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | 4.1 Meeting Diff | Verified (builder + simulator) | `KnowledgeDiffChecks`; `MeetingKnowledgeDiffSection` captured light, dark and accessibility-medium. A reaffirmed item is not shown as new. |
 | 4.2 Meeting Brief | Implemented | scope-based current knowledge, proposals excluded from current decisions, changes since the last record |
 | 4.3 Living Document | Verified (builder) / UI built | `LivingDocumentChecks`; a new document is always created, nothing edited is overwritten |
-| 4.4 Decision / Open Questions ledgers | Verified (existing) | `KnowledgeCoreChecks`, prior UI capture |
+| 4.4 Decision / Open Questions ledgers | Verified | current / proposals / history; rejected candidates are kept in a separate audit section and can be restored; `KnowledgeCoreChecks` |
 | 4.5 Onboarding Brief | Verified (builder) | confidentiality notice and the handover sections |
 | 4.6 Moment | Verified (existing) | audio citation check; evidence rows open the recording position |
 

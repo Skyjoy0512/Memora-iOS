@@ -115,6 +115,19 @@ anything.
 
 **Cost:** an uncertain speaker's line is not attributed at all.
 
+## 9.1 A rejection is reversible, but never automatic
+
+A rejected candidate is excluded from the ordinary ledger and from later
+automatic offers. It stays readable in a separate audit section, and the person
+can restore it to `unreviewed`. Restoring records a `restored` event and keeps
+the value and evidence.
+
+**Why:** rejecting a bad extraction is a review action, not a destruction of
+the record; a mistaken rejection should not need the extraction to be rebuilt.
+
+**Cost:** a restored candidate is offered once more; the person can reject it
+again.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge

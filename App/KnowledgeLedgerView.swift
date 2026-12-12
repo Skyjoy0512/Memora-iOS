@@ -12,12 +12,12 @@ struct KnowledgeLedgerView: View {
   @State private var selectedItem: KnowledgeItem?
 
   var body: some View {
-    let entries = KnowledgeLedger.entries(
-      items: model.knowledgeItems(inFolderIDs: model.aiEvidenceFolderIDs(for: folderID)),
-      kind: kind)
+    let items = model.knowledgeItems(inFolderIDs: model.aiEvidenceFolderIDs(for: folderID))
+    let entries = KnowledgeLedger.entries(items: items, kind: kind)
+    let rejected = KnowledgeLedger.rejectedEntries(items: items, kind: kind)
     NavigationStack {
       List {
-        if entries.isEmpty {
+        if entries.isEmpty && rejected.isEmpty {
           MemoraEmptyState(
             icon: .brain,
             title: kind == .decision ? "意思決定の履歴はありません" : "未解決事項の履歴はありません",
@@ -25,7 +25,8 @@ struct KnowledgeLedgerView: View {
           )
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
-        } else {
+        }
+        if !entries.isEmpty {
           Section {
             ForEach(entries) { entry in
               Button {
@@ -46,6 +47,27 @@ struct KnowledgeLedgerView: View {
               .font(MemoraTypography.metadata)
           }
         }
+        if !rejected.isEmpty {
+          Section {
+            ForEach(rejected) { entry in
+              Button {
+                selectedItem = entry.history.first
+              } label: {
+                rejectedRow(entry)
+              }
+              .buttonStyle(.plain)
+              .accessibilityHint("却下した内容を開きます")
+            }
+          } header: {
+            Text("却下した候補 \(rejected.count)件")
+              .font(MemoraTypography.secondary.weight(.medium))
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .textCase(nil)
+          } footer: {
+            Text("却下した内容は自動では再提示されません。内容を開くと候補に戻せます。")
+              .font(MemoraTypography.metadata)
+          }
+        }
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
@@ -61,6 +83,27 @@ struct KnowledgeLedgerView: View {
         KnowledgeItemDetailView(itemID: item.id, onOpenRecord: onOpenRecord)
       }
     }
+  }
+
+  private func rejectedRow(_ entry: KnowledgeLedgerEntry) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+      Text(entry.currentValue)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(4)
+        .fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: MemoraSpacing.xs) {
+        Text("却下")
+        if let item = entry.history.first {
+          Text(MemoraFormat.documentDate(item.effectiveAt))
+        }
+      }
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+    }
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
   }
 
   private func row(_ entry: KnowledgeLedgerEntry) -> some View {

@@ -284,6 +284,28 @@ enum KnowledgeReconciler {
     return plan
   }
 
+  /// A rejection is kept, but it is not a one-way door. Restoring puts the
+  /// candidate back in front of the person without changing its value; the
+  /// stored rejection memory is what stops an automatic pass from offering it
+  /// again by itself.
+  static func restoreRejected(itemID: UUID, in snapshot: KnowledgeSnapshot,
+                              now: Date = .now) -> Plan {
+    guard var item = snapshot.item(itemID), item.reviewState == .rejected else { return Plan() }
+    var plan = Plan()
+    item.reviewState = .unreviewed
+    item.updatedAt = now
+    item.revision += 1
+    let event = KnowledgeEvent(
+      knowledgeItemID: item.id, eventType: .restored,
+      previousValue: item.currentValue, newValue: item.currentValue,
+      effectiveAt: now, observedAt: now, evidenceIDs: item.evidenceIDs,
+      origin: .userEdit, reviewState: .unreviewed, revision: item.revision)
+    item.eventIDs.append(event.id)
+    plan.events.append(event)
+    plan.updatedItems = [item]
+    return plan
+  }
+
   /// A person's correction. The item keeps its history and becomes protected
   /// from later automatic rewrites.
   static func correct(itemID: UUID, value: String, subject: String?, in snapshot: KnowledgeSnapshot,
