@@ -151,7 +151,7 @@ the source list deduplicated.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-The combined run passed **137 checks** and then stopped in a provenance
+The combined run passed **227 check lines** and then stopped in a provenance
 variant on the known long-run compile-order flake:
 `App/MemoraDocument.swift:19: cannot find type 'LibraryVisibility'`, although
 `LibraryVisibility.swift` is in that check's compile list. The same script

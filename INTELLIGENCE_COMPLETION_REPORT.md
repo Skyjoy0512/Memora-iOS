@@ -93,7 +93,9 @@ New: `KnowledgeScope`, `KnowledgeScopeBuilder`, `KnowledgeWriteQueue`,
 `KnowledgeContext`, `KnowledgeClaimSchema`, `KnowledgeLevel2Extractor`,
 `KnowledgeLevel2Usage`, `MeetingKnowledgeSource`, `MeetingKnowledgeDiff`,
 `MeetingKnowledgeDiffSection`, `LivingDocumentBuilder`,
-`MemoraModel+PersonKnowledge`.
+`MemoraModel+PersonKnowledge`, `MemoraModel+KnowledgeExtraction`,
+`ProjectSourceKnowledgeExtractor`, `SummaryKnowledgeMapping`,
+`SummarySourceSegmentID`, `KnowledgeWork`.
 
 Changed: `KnowledgeStore`, `KnowledgeExtractionJob`, `KnowledgeAccessPolicy`,
 `KnowledgeEvidence`, `KnowledgeEvidenceValidator`, `KnowledgeReconciler`,
@@ -107,6 +109,7 @@ Changed: `KnowledgeStore`, `KnowledgeExtractionJob`, `KnowledgeAccessPolicy`,
 
 Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
 `LivingDocumentChecks`, `KnowledgeLevel2Checks`, `KnowledgeScaleChecks`,
+`ProjectSourceKnowledgeChecks`, `SourceEvidenceValidationChecks`,
 `IntelligenceScreenFixture`, plus fixtures.
 
 ## 5. Architecture changes
@@ -128,10 +131,10 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   atomic success, stale generation, corrupt row, pruning, restore rows).
 - `run-backup-restore-checks.sh`: **passed** (knowledge round trip included;
   the check now compiles the Level 2 usage type too).
-- `run-next-generation-checks.sh`: **137 checks passed**, then stopped on the
-  known long-run `LibraryVisibility` compile-order flake in a provenance
-  variant. That script and the three remaining variants plus
-  `run-branch-integration-checks.sh` **passed when run individually**.
+- `run-next-generation-checks.sh`: **227 check lines passed**, then stopped on
+  the known long-run `LibraryVisibility` compile-order flake in a provenance
+  variant. That script, its three other variants, `run-pdf-partition-checks.sh`
+  and `run-branch-integration-checks.sh` **passed when run individually**.
 - Debug and Release iOS Simulator builds: **passed**.
 - Simulator: folder knowledge row and meeting diff (light, dark,
   accessibility-medium) captured and inspected.
@@ -180,7 +183,8 @@ after capture; the app is back to its empty state.
 
 - Level 2 is off and unmeasured against a real model.
 - Source extraction needs a stored source summary or a note's explicit lists;
-  a PDF without a summary yields nothing rather than guessing.
+  a PDF without a summary yields nothing rather than guessing. YouTube media
+  time is not carried as evidence (page only), and Level 2 for sources is off.
 - A truly shared item is read-only in both folders, so a change may need a
   confirmation once per folder.
 - Folder Agent, Proactive Recall, Research Watch, hybrid search, intelligent
