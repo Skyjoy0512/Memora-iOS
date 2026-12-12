@@ -148,12 +148,22 @@ includes knowledge was not exercised in the simulator.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-**Partially Run / blocked.** It includes the folder, series, Home, knowledge,
-navigation, project-source, search, Office, cloud, agent, MCP, Gmail, Notion
-and integration checks. All checks before the artifact lifecycle passed,
-including `FolderReferenceChecks`, `MeetingSeriesIdentityChecks`,
-`KnowledgeCoreChecks`, `MeetingKnowledgeExtractorChecks`, `HomeMinutesChecks`
-and `RootNavigationChecks`.
+**Components pass; the single combined run is not a reliable pass yet.** The
+suite includes the folder, series, Home, knowledge, navigation, project-source,
+search, Office, cloud, agent, MCP, Gmail, Notion and integration checks. The
+artifact lifecycle, company reexport, company preview, ask-ai plugin, company
+presentation, document artifact, both provenance variants and branch
+integration now pass when run individually; `FolderReferenceChecks`,
+`MeetingSeriesIdentityChecks`, `KnowledgeCoreChecks`,
+`MeetingKnowledgeExtractorChecks`, `KnowledgeAudioCitationChecks`,
+`HomeMinutesChecks` and `RootNavigationChecks` also pass.
+
+A combined run reached the artifact provenance step and stopped on
+`App/MemoraDocument.swift:19: cannot find type 'LibraryVisibility'`, although
+`LibraryVisibility.swift` is in that check's compile list. The same command
+then passed twice in a row when run alone, so this is a long-run
+toolchain/compile-order flake, not a source regression. A single completely
+green combined run has not been observed and is not claimed.
 
 An earlier run stopped at `ArtifactOperationsChecks` in the company-append
 case. The failure reproduced at baseline `cf65070b`. Root cause:
@@ -161,7 +171,8 @@ case. The failure reproduced at baseline `cf65070b`. Root cause:
 while `addDocument` stored a copy with the new visibility, so the reloaded
 document did not equal the prepared one. `prepareDocumentArtifact` now records
 the same visibility. `ArtifactOperationsChecks` passes with that fix, including
-the real company append/reload/edit/regeneration path.
+the real company append/reload/edit/regeneration path. The reexport and preview
+checks now compare and request with the stored form, and both pass.
 
 The non-artifact tail was run separately and passed:
 
@@ -182,8 +193,8 @@ boundaries; they are not real API, device or visual verification.
 
 | Configuration | Result |
 | --- | --- |
-| Debug, iOS Simulator | **Passed** with the final source (`09:23:01` log; `bitrig preview -platform iOS`, launched). |
-| Release, iOS Simulator | **Passed** (`09:15:08` log; final code source). |
+| Debug, iOS Simulator | **Passed** with the final source (`10:33:49` log; `bitrig preview -platform iOS`, launched). |
+| Release, iOS Simulator | **Passed** (`10:38:10` log; final code source). |
 | Device | Not Run |
 
 ## UI

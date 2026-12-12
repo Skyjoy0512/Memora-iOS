@@ -25,7 +25,7 @@ Updated: 2026-12-12 (session 1)
 | 2 | Conflict review UI | Not Started |
 | 3 | Meeting Brief | Already existed before this work |
 | 3 | Brief from knowledge | Verified by build |
-| 3 | Audio citation from evidence to the record position | Implemented / build check |
+| 3 | Audio citation from evidence to the record position | Verified (host check + Debug/Release builds) |
 | 3 | Comparison, follow-up, Moment | Not Started |
 | 4 | Decision Ledger, Open Questions page, Person context, Timeline | Not Started |
 | 4 | Living Document, Onboarding Brief | Not Started |
@@ -86,11 +86,13 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
   extractor, backup knowledge round trip: **passed**.
 - iOS Simulator Debug build: **passed** with the knowledge UI; a final build
   after the last behaviour fixes is recorded in validation.
-- Next-generation suite: **partial**, all checks through the project/search/
-  cloud/agent/MCP portion passed; it stops at a pre-existing
-  `ArtifactOperationsChecks` failure that also fails at the baseline commit.
-  The non-artifact tail (cloud session, intelligent UI, OpenUI, branch
-  integration) passed separately.
+- Next-generation suite: **components pass**. The artifact lifecycle,
+  company reexport, company preview, ask-ai plugin, company presentation,
+  document artifact, provenance and branch integration checks pass when run
+  individually. A combined run is being repeated; an earlier combined run
+  stopped on a toolchain compile flake in the provenance step that passed
+  alone immediately afterwards. The artifact lifecycle failure itself was a
+  real prepared/stored visibility mismatch and is fixed.
 - Release build, UI E2E, real LLM, real calendar, device: **not run**.
 
 ## Known issues / limitations
@@ -139,6 +141,9 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
 | `38a39e1` | Keep host checks aligned with the current app |
 | `c91af6d` | Record the final build and partial quality-suite result |
 | `be969b8` | Keep the knowledge entry reachable and safe to read |
+| `f2986e2` | Match a prepared artifact with the document that is stored |
+| `1b39c2f` | Use the stored document form in artifact checks |
+| `f7cb833` | Connect knowledge evidence to the recording position |
 
 `origin/feat/intelligence-layer` and `github/feat/intelligence-layer` both
 point at `be969b8` when this table was written. The recovery tag is
