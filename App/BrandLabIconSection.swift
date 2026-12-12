@@ -1,21 +1,36 @@
 #if DEBUG
 import SwiftUI
 
-/// Shows the old v1 icon beside the adopted 66% study and the remaining 60/72
-/// comparisons. The rounded corners are only a preview; iOS applies the mask.
+/// Compares the monochrome app icon's field, ink and symbol occupancy.
+/// Rounded corners are a preview only; iOS applies the mask.
 struct BrandLabIconSection: View {
   var body: some View {
-    BrandLabSection(number: "02", title: "アプリアイコン", status: "本番採用", emphasis: .neutral) {
+    BrandLabSection(number: "02", title: "アプリアイコン", status: "初期評価", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         HStack(spacing: MemoraSpacing.lg) {
           iconPreview(assetName: "MemoraCurrentAppIcon", scheme: .light,
-            accessibilityLabel: "旧v1アイコン、ライト")
+            accessibilityLabel: "モノクロアイコン、ライト")
           iconPreview(assetName: "MemoraCurrentAppIcon", scheme: .dark,
-            accessibilityLabel: "旧v1アイコン、ダーク")
+            accessibilityLabel: "モノクロアイコン、ダーク")
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-            Text("旧v1（比較基準）")
+            Text("本番の初期評価")
               .font(.subheadline.weight(.semibold))
-            Text("シンボル70% · 旧デザイン")
+            Text("黒背景・白シンボル 76%")
+              .font(MemoraTypography.caption)
+              .foregroundStyle(.secondary)
+          }
+          Spacer(minLength: 0)
+        }
+
+        Divider()
+
+        HStack(spacing: MemoraSpacing.lg) {
+          iconPreview(assetName: "MemoraMonoIcon76Light", scheme: .light,
+            accessibilityLabel: "白背景・黒シンボル、比較")
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            Text("白背景・黒シンボル（比較）")
+              .font(.subheadline.weight(.semibold))
+            Text("同じ 76% の幾何学。初期評価では採用しません。")
               .font(MemoraTypography.caption)
               .foregroundStyle(.secondary)
           }
@@ -42,22 +57,18 @@ struct BrandLabIconSection: View {
   private func candidateRow(_ candidate: BrandLabCatalog.IconCandidate) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(spacing: MemoraSpacing.sm) {
-        Text("実輪郭 \(candidate.occupancy)%")
+        Text("シンボル幅 \(candidate.occupancy)%")
           .font(.subheadline.weight(.semibold))
         if candidate.isPreferredComparison {
-          BrandLabStatusPill(text: "本番採用", emphasis: .neutral)
+          BrandLabStatusPill(text: "初期評価", emphasis: .neutral)
         }
         Spacer(minLength: 0)
       }
       HStack(spacing: MemoraSpacing.xl) {
         iconPreview(assetName: candidate.assetName, scheme: .light,
-          accessibilityLabel: candidate.isPreferredComparison
-            ? "本番アイコン、ライト"
-            : "\(candidate.occupancy)パーセント、ライト")
+          accessibilityLabel: "\(candidate.occupancy)パーセント、ライト")
         iconPreview(assetName: candidate.assetName, scheme: .dark,
-          accessibilityLabel: candidate.isPreferredComparison
-            ? "本番アイコン、ダーク"
-            : "\(candidate.occupancy)パーセント、ダーク")
+          accessibilityLabel: "\(candidate.occupancy)パーセント、ダーク")
       }
     }
   }
