@@ -26,7 +26,8 @@ enum KnowledgeAccessPolicy {
   static func readable(_ items: [KnowledgeItem], snapshot: KnowledgeSnapshot,
                        purpose: RecordAccessPolicy.Purpose,
                        privacy: (KnowledgeEvidence) -> RecordPrivacy?) -> [KnowledgeItem] {
-    let evidenceByID = Dictionary(uniqueKeysWithValues: snapshot.evidence.map { ($0.id, $0) })
+    var evidenceByID: [UUID: KnowledgeEvidence] = [:]
+    for evidence in snapshot.evidence { evidenceByID[evidence.id] = evidence }
     return items.filter { item in
       let resolved = item.evidenceIDs.compactMap { evidenceByID[$0] }
       return allows(item, evidence: resolved, purpose: purpose, privacy: privacy)

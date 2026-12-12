@@ -54,14 +54,13 @@ struct SpaceDetailView: View {
             .padding(.top, MemoraSpacing.xs)
             .accessibilityLabel("保存場所 \(parentPath)")
         }
-        if !isSearching, !isSelectionMode, model.isKnowledgeLoaded, !model.knowledgeItems.isEmpty {
+        if !isSearching, !isSelectionMode, model.isKnowledgeLoaded,
+           !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
           let projection = model.knowledgeProjection(forFolder: spaceID)
-          if !projection.isEmpty {
-            KnowledgeOverviewRow(projection: projection) {
-              isKnowledgeOverviewPresented = true
-            }
-            .padding(.top, MemoraSpacing.xs)
+          KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
+            isKnowledgeOverviewPresented = true
           }
+          .padding(.top, MemoraSpacing.xs)
         }
         MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
                             title: \.title, compact: true)

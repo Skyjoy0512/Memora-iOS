@@ -89,7 +89,8 @@ enum MeetingKnowledgeExtractor {
   private static func addSummaryKnowledge(_ knowledge: SummaryKnowledge, meeting: Meeting,
                                           revision: String,
                                           add: (KnowledgeCandidate) -> Void) {
-    let topics = Dictionary(uniqueKeysWithValues: knowledge.topics.map { ($0.id, $0.title) })
+    var topics: [String: String] = [:]
+    for topic in knowledge.topics { topics[topic.id] = topic.title }
     for fact in knowledge.facts {
       guard let kind = kind(for: fact.category),
             let status = status(for: fact.status) else { continue }
@@ -118,7 +119,8 @@ enum MeetingKnowledgeExtractor {
   /// that segment become evidence.
   private static func factEvidence(_ fact: SummaryKnowledge.Fact, meeting: Meeting,
                                    revision: String) -> [KnowledgeEvidence] {
-    let segments = Dictionary(uniqueKeysWithValues: meeting.transcript.map { ($0.id, $0) })
+    var segments: [UUID: TranscriptSegment] = [:]
+    for segment in meeting.transcript { segments[segment.id] = segment }
     var evidence: [KnowledgeEvidence] = []
     for reference in fact.sourceReferences ?? [] {
       guard evidence.count < 8, let id = UUID(uuidString: reference.sourceSegmentID),

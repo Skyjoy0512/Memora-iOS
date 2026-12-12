@@ -393,6 +393,10 @@ struct KnowledgeCoreChecks {
     precondition(!allows(.cloudAI, [sourceA: general]), "missing evidence privacy was treated as permission")
     precondition(allows(.onDeviceAI, [sourceA: general, sourceB: restricted]),
                  "on-device reading was denied")
+    // A corrupted package may repeat an evidence row; reading must not crash.
+    let duplicated = KnowledgeSnapshot(items: [shared], evidence: [evidenceA, evidenceA])
+    precondition(KnowledgeAccessPolicy.readable([shared], snapshot: duplicated, purpose: .onDeviceAI) { _ in general }.count == 1)
+
     var rejected = shared
     rejected.reviewState = .rejected
     precondition(!KnowledgeAccessPolicy.allows(rejected, evidence: [evidenceA], purpose: .onDeviceAI) { _ in general })

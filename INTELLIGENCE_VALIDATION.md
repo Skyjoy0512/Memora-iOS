@@ -183,13 +183,15 @@ boundaries; they are not real API, device or visual verification.
 | Configuration | Result |
 | --- | --- |
 | Debug, iOS Simulator | **Passed** with the final source (`09:05:59` log; commit `db0a671d` plus the check-only changes). |
-| Release, iOS Simulator | Not Run |
+| Release, iOS Simulator | **Passed** (`09:15:08` log; final source). |
 | Device | Not Run |
 
 ## UI
 
 Not Run. The folder knowledge row, overview sheet, item detail, evidence row,
-correction sheet and the “このフォルダの記録から作成” action are new. They
+correction sheet and the “このフォルダの記録から作成” action are new. The row
+also appears for a folder whose records have not been read yet, so the layer is
+reachable without pre-existing knowledge. They
 have not been captured in light/dark, at large Dynamic Type, with VoiceOver,
 Reduce Motion, Reduce Transparency, or on a narrow screen. Do not record them
 as visually verified. The meeting brief's new knowledge groups have not been
