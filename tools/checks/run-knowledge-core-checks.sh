@@ -11,7 +11,7 @@ swiftc \
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
   App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift \
   App/KnowledgeExtractionJob.swift App/KnowledgeReconciler.swift App/KnowledgeProjection.swift \
-  App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift \
+  App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift App/KnowledgeLedger.swift \
   tools/checks/KnowledgeCoreChecks.swift -o "$check_dir/knowledge-core"
 "$check_dir/knowledge-core"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \

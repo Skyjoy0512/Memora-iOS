@@ -8,6 +8,7 @@ struct KnowledgeOverviewView: View {
   @Environment(\.dismiss) private var dismiss
   var folderID: UUID
   @State private var selectedItem: KnowledgeItem?
+  @State private var ledgerRequest: LedgerRequest?
   @State private var buildRequested = false
 
   var body: some View {
@@ -58,11 +59,34 @@ struct KnowledgeOverviewView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
+          Menu {
+            Button("意思決定の履歴", icon: .clockArrowCirclepath) {
+              ledgerRequest = LedgerRequest(kind: .decision)
+            }
+            Button("未解決事項の履歴", icon: .questionmarkBubble) {
+              ledgerRequest = LedgerRequest(kind: .openQuestion)
+            }
+          } label: {
+            Image(icon: .ellipsis)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .accessibilityLabel("知識の履歴")
+        }
+        ToolbarActionItem(usesSystemBackground: true) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
       .sheet(item: $selectedItem) { item in
         KnowledgeItemDetailView(itemID: item.id) { meetingID, time in
+          selectedItem = nil
+          dismiss()
+          model.push(.meetingCitation(meetingID, time))
+        }
+      }
+      .sheet(item: $ledgerRequest) { request in
+        KnowledgeLedgerView(folderID: folderID, kind: request.kind) { meetingID, time in
+          ledgerRequest = nil
           selectedItem = nil
           dismiss()
           model.push(.meetingCitation(meetingID, time))
@@ -123,4 +147,10 @@ private struct KnowledgeItemRow: View {
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
+}
+
+
+private struct LedgerRequest: Identifiable {
+  var id: String { kind.rawValue }
+  var kind: KnowledgeKind
 }

@@ -27,7 +27,8 @@ Updated: 2026-12-12 (session 1)
 | 3 | Brief from knowledge | Verified by build |
 | 3 | Audio citation from evidence to the record position | Verified (host check + Debug/Release builds) |
 | 3 | Comparison, follow-up, Moment | Not Started |
-| 4 | Decision Ledger, Open Questions page, Person context, Timeline | Not Started |
+| 4 | Decision Ledger / Open Questions history from the folder | Implemented / host-checked |
+| 4 | Person context, cross-folder timeline | Not Started |
 | 4 | Living Document, Onboarding Brief | Not Started |
 | 5 | Folder Agent, Weekly Intelligence, Proactive Recall, Research Watch | Not Started |
 | 6 | Live Context, connections, semantic search, filing, templates, inbox, pack, freshness | Not Started |

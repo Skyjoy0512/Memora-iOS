@@ -13,10 +13,11 @@ struct KnowledgeCoreChecks {
     checkResolution()
     checkReview()
     checkProjection()
+    checkLedger()
     checkInvalidation()
     checkAccessPolicy()
     checkJobs()
-    print("KnowledgeCoreChecks: passed (evidence, review/state separation, updates as proposals, resolve/reopen, rejection, projection, invalidation, composed permissions, idempotent jobs)")
+    print("KnowledgeCoreChecks: passed (evidence, review/state separation, updates as proposals, resolve/reopen, rejection, projection, ledger grouping, invalidation, composed permissions, idempotent jobs)")
   }
 
   // MARK: - Fixtures
@@ -338,6 +339,41 @@ struct KnowledgeCoreChecks {
     precondition(projection.recentChangeCount == 1, "an old event counted as recent")
     precondition(projection.compactLabel == "意思決定1件・未解決1件・確認候補2件")
     precondition(KnowledgeProjection.make(items: [shared], events: [], sourceIDs: [UUID()]).isEmpty)
+  }
+
+  // MARK: - Ledger
+
+  static func checkLedger() {
+    let evidenceID = UUID()
+    func make(_ value: String, status: KnowledgeStatus, review: KnowledgeReviewState = .unreviewed,
+              at: TimeInterval) -> KnowledgeItem {
+      KnowledgeItem(
+        kind: .decision, subjectKey: "topic:予算:decision", subject: "予算",
+        currentValue: value, status: status, reviewState: review, origin: .summaryExtraction,
+        createdAt: Date(timeIntervalSince1970: at), updatedAt: Date(timeIntervalSince1970: at),
+        effectiveAt: Date(timeIntervalSince1970: at), evidenceIDs: [evidenceID], sourceIDs: [sourceA])
+    }
+    let current = make("予算は800万円", status: .active, at: 200)
+    let proposal = make("予算は900万円", status: .proposed, at: 300)
+    let history = make("予算は500万円", status: .superseded, at: 100)
+    let rejected = make("予算は1000万円", status: .proposed, review: .rejected, at: 400)
+    let unkeyed = KnowledgeItem(
+      kind: .decision, subjectKey: nil, subject: "別件", currentValue: "別件を決定",
+      status: .active, origin: .summaryExtraction, effectiveAt: Date(timeIntervalSince1970: 150),
+      evidenceIDs: [evidenceID], sourceIDs: [sourceA])
+    let entries = KnowledgeLedger.entries(items: [history, current, proposal, rejected, unkeyed], kind: .decision)
+    precondition(entries.count == 2, "rejected or unkeyed items were grouped incorrectly")
+    let budget = entries.first { $0.subject == "予算" }
+    precondition(budget?.current?.id == current.id, "the current value was not chosen")
+    precondition(budget?.currentValue == "予算は800万円")
+    precondition(budget?.proposals.map(\.id) == [proposal.id])
+    precondition(budget?.history.map(\.id) == [history.id])
+    precondition(!entries.contains { $0.proposals.contains { $0.id == rejected.id } }, "a rejected proposal entered the ledger")
+    precondition(entries.first?.subject == "予算", "the ledger was not ordered by latest activity")
+    precondition(entries.contains { $0.subject == "別件" && $0.current?.id == unkeyed.id },
+                 "an item without a subject key disappeared")
+    let questions = KnowledgeLedger.entries(items: [current], kind: .openQuestion)
+    precondition(questions.isEmpty, "a decision appeared in the open-question ledger")
   }
 
   // MARK: - Invalidation

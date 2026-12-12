@@ -92,6 +92,9 @@ the originals. The layer adds no second copy of a transcript or a page.
   - Audio citation: an evidence row with a still-valid segment and a playable
     recording opens the record at that segment's current time; a stale quote or
     missing audio leaves the text only.
+  - Decision ledger and open-question ledger: the folder knowledge screen opens
+    a history for each kind, keeping the current value, change proposals and
+    superseded/withdrawn/resolved values apart. Rejected candidates are omitted.
 
 ## Not implemented / deferred
 

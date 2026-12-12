@@ -206,7 +206,10 @@ reachable without pre-existing knowledge. They
 have not been captured in light/dark, at large Dynamic Type, with VoiceOver,
 Reduce Motion, Reduce Transparency, or on a narrow screen. Do not record them
 as visually verified. The meeting brief's new knowledge groups and the audio
-citation tap have not been seen with real data or real audio.
+citation tap and the decision/open-question ledgers have not been seen with
+real data or real audio. `KnowledgeCoreChecks` covers ledger grouping: current,
+proposal, history, rejected exclusion, an item without a subject key, and kind
+separation.
 
 Planned captures:
 
