@@ -148,7 +148,7 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
 | `e6a37a0` | Add decision and open-question history ledgers |
 
 `origin/feat/intelligence-layer` and `github/feat/intelligence-layer` both
-point at `e6a37a0` when this table was written. The recovery tag is
+point at `1ddd6506` when this table was written. The recovery tag is
 `backup/pre-intelligence-layer` at `cf65070b`.
 
 ## Resume
