@@ -182,8 +182,8 @@ boundaries; they are not real API, device or visual verification.
 
 | Configuration | Result |
 | --- | --- |
-| Debug, iOS Simulator | **Passed** with the final source (`09:05:59` log; commit `db0a671d` plus the check-only changes). |
-| Release, iOS Simulator | **Passed** (`09:15:08` log; final source). |
+| Debug, iOS Simulator | **Passed** with the final source (`09:23:01` log; `bitrig preview -platform iOS`, launched). |
+| Release, iOS Simulator | **Passed** (`09:15:08` log; final code source). |
 | Device | Not Run |
 
 ## UI
