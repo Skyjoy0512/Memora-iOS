@@ -24,9 +24,10 @@ extension MemoraModel {
     if let kind { items = items.filter { $0.kind == kind } }
     guard !items.isEmpty else { return [] }
 
-    let words = Set(Self.questionWords(in: question))
-    let lines = KnowledgeContextBuilder.lines(items: items, events: knowledgeEvents,
-                                              evidence: knowledgeEvidence, questionWords: words)
+    let pack = knowledgeContextPack(scope: scope, question: question,
+                                    purpose: purpose, items: items)
+    guard pack.isCurrent(at: knowledgeContentRevision) else { return [] }
+    let lines = pack.lines
     let cloud = purpose == .cloudAI
     var result: [ProjectKnowledgeLine] = []
     var seen: Set<String> = []

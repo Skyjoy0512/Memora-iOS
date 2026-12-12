@@ -262,6 +262,22 @@ change is), additions and removals, duplicates, empty sides, topic bounds and
 Codable round trip. **Not run:** a live Brave call, the settings screen capture,
 or any scheduled execution (none exists by design).
 
+### Shared context pack
+
+Ask AI, meeting briefs, living documents and the folder agent now read one
+`KnowledgeContextPack` built by `KnowledgeContextPackBuilder`. It narrows items,
+events and evidence to the same scope, reports the originals its rendered lines
+cite, and carries `knowledgeContentRevision`. Ask AI and the living-document
+path refuse a pack whose revision moved before use; the folder agent rebuilds
+per request.
+
+`KnowledgeContextPackChecks` **passed**: an item supported by a shared original
+is kept while another folder's item, change and evidence are excluded, the
+proposal stays available to artifacts, the cited originals are reported, an
+empty scope produces nothing, a stale revision is rejected, and the same rows
+produce the same lines. Build passed. No live model run; the pack is a selection
+change, not a prompt or UI change.
+
 ## Builds
 
 | Configuration | Result |

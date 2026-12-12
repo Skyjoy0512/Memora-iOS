@@ -44,7 +44,8 @@ extension MemoraModel {
       .prefix(8)
     let scope = KnowledgeScope(kind: .series, identifier: "brief:" + last.id.uuidString,
                                sourceIDs: Set(records.map(\.id)), workspaceID: currentTeamID)
-    let current = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
+    let pack = knowledgeContextPack(scope: scope, question: "", purpose: .onDeviceAI)
+    let current = pack.items
       .filter(\.isCurrent)
       .sorted { $0.effectiveAt > $1.effectiveAt }
     // A proposal is not a decision yet; it is offered with the changes.
@@ -55,9 +56,7 @@ extension MemoraModel {
     let currentOpenQuestions = current
       .filter { $0.kind == .openQuestion && $0.status == .unresolved }
       .prefix(5).map(\.currentValue)
-    let recentChanges = KnowledgeContextBuilder.lines(
-      items: current, events: knowledgeEvents, evidence: knowledgeEvidence,
-      questionWords: [])
+    let recentChanges = pack.lines
       .filter { $0.role == .change && $0.date > last.createdAt }
       .prefix(4)
       .map { MeetingBrief.Change(subject: $0.subject, value: $0.value,

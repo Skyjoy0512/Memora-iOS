@@ -22,6 +22,12 @@ swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swif
 swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
   App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeScope.swift App/KnowledgeContext.swift App/KnowledgeContextPack.swift \
+  tools/checks/KnowledgeContextPackChecks.swift -o "$check_dir/knowledge-context-pack"
+"$check_dir/knowledge-context-pack"
+swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
   App/KnowledgeCandidate.swift App/MeetingKnowledgeDiff.swift tools/checks/KnowledgeDiffChecks.swift -o "$check_dir/knowledge-diff"
 "$check_dir/knowledge-diff"
 swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \

@@ -228,8 +228,9 @@ extension MemoraModel {
     guard isKnowledgeLoaded, isStoreWritable(), currentTeamID == nil, !isRestoring,
           let space = space(id: folderID) else { return nil }
     let scope = knowledgeScope(forFolder: folderID)
-    let items = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
-    guard !items.isEmpty else { return nil }
+    let pack = knowledgeContextPack(scope: scope, question: "", purpose: .onDeviceAI)
+    let items = pack.items
+    guard !items.isEmpty, pack.isCurrent(at: knowledgeContentRevision) else { return nil }
     var recordTitles: [UUID: String] = [:]
     for id in scope.sourceIDs {
       if let meeting = meeting(id: id) { recordTitles[id] = meeting.displayTitle }
@@ -245,8 +246,8 @@ extension MemoraModel {
       !task.isCompleted && task.meetingID.map(scope.sourceIDs.contains) == true
     }
     let draft = LivingDocumentBuilder.make(
-      mode: mode, folderName: space.name, items: items, events: knowledgeEvents,
-      evidence: knowledgeEvidence, recordTitles: recordTitles, peopleNames: peopleNames,
+      mode: mode, folderName: space.name, items: items, events: pack.events,
+      evidence: pack.evidence, recordTitles: recordTitles, peopleNames: peopleNames,
       tasks: relatedTasks.map {
         MeetingKnowledgeTask(id: $0.id, title: $0.title,
                              assignee: $0.assignee, due: $0.dueDate)
@@ -342,6 +343,19 @@ extension MemoraModel {
     }
   }
 
+  /// The one selection Ask AI, generated documents and folder agents read. The
+  /// pack keeps its revision so a caller can refuse it after the layer moved.
+  func knowledgeContextPack(scope: KnowledgeScope, question: String,
+                            purpose: RecordAccessPolicy.Purpose,
+                            items: [KnowledgeItem]? = nil) -> KnowledgeContextPack {
+    let readable = readableKnowledge(items ?? knowledgeItems, scope: scope,
+                                     purpose: purpose)
+    return KnowledgeContextPackBuilder.make(
+      items: readable, events: knowledgeEvents, evidence: knowledgeEvidence,
+      scope: scope, questionWords: Set(Self.questionWords(in: question)),
+      revision: knowledgeContentRevision)
+  }
+
   /// Appends the knowledge block to the context and numbers its citations
   /// against the records already included. Returns the scope and items used so
   /// the caller can re-check both immediately before the request leaves.
@@ -353,11 +367,9 @@ extension MemoraModel {
       return (.none, [])
     }
     let scope = knowledgeScope(for: queryScope, allowedMeetings: allowedMeetings)
-    let readable = readableKnowledge(knowledgeItems, scope: scope, purpose: purpose)
-    guard !readable.isEmpty else { return (scope, []) }
-    let words = Set(Self.questionWords(in: question))
-    let lines = KnowledgeContextBuilder.lines(items: readable, events: knowledgeEvents,
-                                              evidence: knowledgeEvidence, questionWords: words)
+    let pack = knowledgeContextPack(scope: scope, question: question, purpose: purpose)
+    guard pack.isCurrent(at: knowledgeContentRevision) else { return (scope, []) }
+    let lines = pack.lines
     guard !lines.isEmpty else { return (scope, []) }
 
     var numberBySource: [UUID: Int] = [:]

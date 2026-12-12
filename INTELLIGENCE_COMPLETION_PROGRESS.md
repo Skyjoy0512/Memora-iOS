@@ -92,7 +92,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | --- | --- | --- |
 | 7.1 Hybrid search | Not Started | FTS5/BM25 unchanged |
 | 7.2 Intelligent filing | Implemented (build + host check) | imported sources get up to two folder suggestions from shared content words, with the words shown; tapping moves an unfiled source or adds a reference; no automatic filing. UI not captured. |
-| 7.3 Context Pack | Partial | the answer knowledge block and the living document share the same scope and evidence rules; no standalone pack |
+| 7.3 Context Pack | Implemented (host check + build) | `KnowledgeContextPack` is built once from the scope and revision, then read by Ask AI, meeting briefs, living documents and the folder agent; any item, event or evidence row outside the scope is excluded, and a stale revision is refused. |
 | 7.4 Custom vocabulary | Verified (existing) | glossary + people/project names already reach transcription and summary |
 | 7.5 Live Context | Not Started | recording stability outranks it |
 

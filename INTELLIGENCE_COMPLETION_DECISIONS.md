@@ -183,6 +183,21 @@ moment of consent, and iOS background time cannot promise a check time.
 **Cost:** a changed page is only noticed when the person taps. That is the
 intended boundary until a cost-previewed schedule is designed.
 
+## 9.6 One context pack, one revision
+
+Ask AI, meeting briefs, living documents and the folder agent read the same
+`KnowledgeContextPack`. It is built from readable items in one scope, narrows
+events and evidence to those items, and carries the layer revision it was built
+from. A consumer refuses it when the revision moved.
+
+**Why:** when each consumer selected its own rows, a change in one folder could
+appear in another's answer, and a document could be written from rows an answer
+never saw. One selection makes the exclusion testable in a single place.
+
+**Cost:** an artifact gets the selection the pack made for its question; a
+different grouping means building another pack. That is cheap because the pack
+is built from in-memory rows and does not hit the store.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge
