@@ -133,6 +133,18 @@ the source list deduplicated.
 | Release, iOS Simulator | **Passed** after the final change (`bitrig build -configuration Release -destination 'generic/platform=iOS Simulator'`) |
 | Device | Not Run |
 
+### Test repairs
+
+- The PDF partition fixture stored a source inside a project but compared the
+  stored copy with the pre-store value, which has no `libraryVisibility`. The
+  store correctly marks the first stored copy project-only. The check failed
+  identically at `b62e8dcd`, so the fixture was corrected (the implementation
+  was not weakened). `run-pdf-partition-checks.sh` passes afterwards.
+- The backup check compiles `KnowledgeExtractionJob`; it now also compiles
+  `KnowledgeLevel2Usage`, which the job refers to.
+- Source storage/import/summary fixtures compile the production source paths
+  without the knowledge layer; a shared no-op hook keeps them compiling.
+
 ## Full quality suite
 
 ```sh

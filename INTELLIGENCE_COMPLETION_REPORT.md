@@ -84,6 +84,8 @@ Branch: `feat/intelligence-completion`, based on
 - The diff printed the same sentence twice when subject and value matched.
 - The agent tool schema and `PersonMemory` had taken fixture-breaking
   dependencies on knowledge enums.
+- The PDF partition fixture expected a pre-store source with no visibility;
+  the store correctly makes a project source project-only. Repaired.
 
 ## 4. Main files
 

@@ -110,7 +110,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 9.1 Existing tests restored | Verified with the known flake | 137 combined checks passed, the provenance step flaked and passed alone; all remaining scripts passed; the backup check now includes the Level 2 usage type |
+| 9.1 Existing tests restored | Verified with the known flake | combined suite passes except the known provenance compile-order flake (passes alone); PDF partition fixture repaired; backup check includes the Level 2 usage type; source fixtures stub the knowledge hooks |
 | 9.2 Concurrency and recovery tests | Partial | store conflict, job states, protected value, scope. App-exit-mid-extraction not simulated. |
 | 9.3 AI quality evaluation | Partial | deterministic rules and a mock Level 2 check; no real-model precision/recall run |
 | 9.4 Performance | Partial | layer selection measured at 100/1,000/10,000 items (69.67 ms worst at 10k); app launch, scroll and extraction not measured |
