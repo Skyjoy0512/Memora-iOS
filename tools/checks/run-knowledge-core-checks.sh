@@ -30,6 +30,15 @@ swiftc App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swif
   App/KnowledgeCandidate.swift App/MeetingKnowledgeDiff.swift App/LivingDocumentBuilder.swift \
   tools/checks/LivingDocumentChecks.swift -o "$check_dir/living-document"
 "$check_dir/living-document"
+swiftc -O App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift \
+  App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
+  App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift \
+  App/KnowledgeRelationship.swift App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift \
+  App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift \
+  App/KnowledgeScope.swift App/KnowledgeProjection.swift App/KnowledgeContext.swift \
+  App/MeetingKnowledgeDiff.swift App/LivingDocumentBuilder.swift \
+  tools/checks/KnowledgeScaleChecks.swift -o "$check_dir/knowledge-scale"
+"$check_dir/knowledge-scale"
 swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeAudioCitation.swift tools/checks/KnowledgeAudioCitationChecks.swift \
   -o "$check_dir/audio-citation"

@@ -44,6 +44,16 @@ enum KnowledgeContextBuilder {
                     now: Date = .now) -> [KnowledgeContextLine] {
     var evidenceByID: [UUID: KnowledgeEvidence] = [:]
     for row in evidence { evidenceByID[row.id] = row }
+    // Group once: the loop below asks about one item at a time, and scanning
+    // the whole event list per item made a large layer quadratic.
+    var latestContradiction: [UUID: KnowledgeEvent] = [:]
+    for event in events where event.eventType == .contradicted {
+      if let existing = latestContradiction[event.knowledgeItemID],
+         existing.effectiveAt >= event.effectiveAt { continue }
+      latestContradiction[event.knowledgeItemID] = event
+    }
+    var itemByID: [UUID: KnowledgeItem] = [:]
+    for item in items { itemByID[item.id] = item }
     let current = items.filter(\.isCurrent)
 
     func score(_ item: KnowledgeItem) -> Int {
@@ -94,9 +104,7 @@ enum KnowledgeContextBuilder {
           continue
         }
       }
-      let history = events
-        .filter { $0.knowledgeItemID == item.id && $0.eventType == .contradicted }
-        .max { $0.effectiveAt < $1.effectiveAt }
+      let history = latestContradiction[item.id]
       lines.append(KnowledgeContextLine(
         role: role,
         itemID: item.id,
@@ -120,7 +128,7 @@ enum KnowledgeContextBuilder {
       .prefix(6)
     var seenChanges: Set<String> = []
     for event in changes {
-      guard let item = items.first(where: { $0.id == event.knowledgeItemID }) else { continue }
+      guard let item = itemByID[event.knowledgeItemID] else { continue }
       let value = event.newValue ?? item.currentValue
       let token = event.knowledgeItemID.uuidString + "\u{1F}" + value
       guard seenChanges.insert(token).inserted else { continue }

@@ -163,8 +163,29 @@ a narrow iPhone, and the largest Dynamic Type size beyond the note above.
 
 ## Performance
 
-**Not measured.** No 100 / 1,000 / 10,000 record dataset, no Instruments trace,
-no SQLite size, no memory or CPU peak. Logical changes only:
+### Layer scale (host, measured)
+
+`tools/checks/KnowledgeScaleChecks.swift`, optimised build, on this Mac. It
+generates 100 / 1,000 / 10,000 derived items with evidence and events and times
+the three selection paths added in this work. It is not an app-launch, Library
+scroll or recording measurement.
+
+| Items | Context selection | Folder projection | Meeting diff |
+| --- | --- | --- | --- |
+| 100 | 0.72 ms | 0.07 ms | 0.62 ms |
+| 1,000 | 6.70 ms | 0.58 ms | 1.07 ms |
+| 10,000 | 69.67 ms | 6.03 ms | 38.70 ms |
+
+The check fails if any path reaches one second at 10,000 items. Grouping the
+event history by item before the selection loop removed a per-item scan of the
+whole event list; the remaining cost is the question-term scan over every
+current item.
+
+**Not measured:** app launch, Home, Library, scrolling, SQLite size, memory,
+CPU, extraction time and the effect on recording/transcription. No before/after
+comparison of the whole app is claimed.
+
+Logical changes not counted above:
 
 - parsing, candidate building, revision hashing and text normalisation run off
   the main actor;
@@ -174,7 +195,7 @@ no SQLite size, no memory or CPU peak. Logical changes only:
   layer for every folder;
 - the store bounds each row kind and reports truncation.
 
-Do not describe these as a measured speed-up.
+Do not describe these as a measured speed-up of the app.
 
 ## Security and privacy
 
