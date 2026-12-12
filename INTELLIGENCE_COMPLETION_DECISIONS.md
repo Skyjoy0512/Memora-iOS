@@ -198,6 +198,22 @@ never saw. One selection makes the exclusion testable in a single place.
 different grouping means building another pack. That is cheap because the pack
 is built from in-memory rows and does not hit the store.
 
+## 9.7 Hybrid search is knowledge-assisted lexical, not an embedding
+
+Project chat keeps FTS5/BM25. When the question names a current subject the
+folder's readable knowledge holds, that subject's grams join the same FTS
+expression, and the supporting originals get an ordering hint. Freshness, a
+page/time location and knowledge support only order chunks with an equal
+lexical score. A chunk with a stronger text match always stays first.
+
+**Why:** there is no on-device embedding model in the project, and a cloud
+embedding would send every chunk out of the device. Reusing subjects the layer
+already derived and permission-checked adds meaning without a new external
+dependency.
+
+**Cost:** a subject worded very differently from the document is not found by
+this path. It is a hint above the lexical baseline, not a guarantee.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge

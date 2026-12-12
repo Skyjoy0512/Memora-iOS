@@ -31,7 +31,9 @@ enum ProjectContextBuilder {
 
   static func build(question: String, projectID: UUID, chunks: [ProjectEvidenceChunk],
                     allowed: Set<ProjectCitation.Target>, characterBudget: Int,
-                    selectedTarget: ProjectCitation.Target? = nil, marker: CitationMarker = .material) -> Context {
+                    selectedTarget: ProjectCitation.Target? = nil, marker: CitationMarker = .material,
+                    knowledgeBoosts: [ProjectCitation.Target: Double] = [:],
+                    now: Date = .now) -> Context {
     let dated = recordingDateQuery(question)
     let query = dated?.topic ?? question
     let terms = queryGrams(query)
@@ -50,7 +52,8 @@ enum ProjectContextBuilder {
         } ?? true)
         && seen.insert(chunk).inserted
     }
-    var ranked: [(Int, ProjectEvidenceChunk, Int, Set<String>)] = []
+    var ranked: [(index: Int, chunk: ProjectEvidenceChunk, lexical: Int,
+                  boost: Double, terms: Set<String>)] = []
     var titleTerms: [String: Set<String>] = [:]
     for (index, chunk) in scoped.enumerated() {
       let searchable = chunk.title + " " + chunk.text
@@ -62,30 +65,37 @@ enum ProjectContextBuilder {
       let titleGrams = titleTerms[chunk.title] ?? grams(chunk.title)
       titleTerms[chunk.title] = titleGrams
       let titleScore = titleGrams.intersection(terms).count
-      ranked.append((index, chunk, bodyScore * 2 + titleScore, Set(counts.keys).union(titleGrams).intersection(terms)))
+      let lexical = bodyScore * 2 + titleScore
+      ranked.append((index, chunk, lexical,
+                     boost(for: chunk, knowledgeBoosts: knowledgeBoosts, now: now),
+                     Set(counts.keys).union(titleGrams).intersection(terms)))
     }
+    // The lexical match remains the decision; freshness, a page/time location
+    // and knowledge support only order candidates the text scored equally.
     ranked.sort { left, right in
-      left.2 == right.2 ? left.0 < right.0 : left.2 > right.2
+      if left.lexical != right.lexical { return left.lexical > right.lexical }
+      if left.boost != right.boost { return left.boost > right.boost }
+      return left.index < right.index
     }
-    let matched = ranked.filter { $0.2 > 0 }
+    let matched = ranked.filter { $0.lexical > 0 }
     // Keep contextual follow-ups working, but an unrelated standalone question
     // must not receive arbitrary recent sources just because they exist.
     // Weak shared terms (e.g. "担当" or "確認") should not attach whole
     // unrelated documents to a much stronger topical match. This is a lexical
     // confidence gate, not a proof that the retained evidence answers the query.
-    let minimumScore = max(1, Int(ceil(Double(matched.first?.2 ?? 0) * 2 / 3)))
+    let minimumScore = max(1, Int(ceil(Double(matched.first?.lexical ?? 0) * 2 / 3)))
     var coveredTerms = Set<String>()
     let candidates = matched.isEmpty ? (usesExplicitContext ? ranked : []) :
       matched.filter { candidate in
-        let include = candidate.2 >= minimumScore || (asksMultipleTopics && !candidate.3.subtracting(coveredTerms).isEmpty)
-        if include { coveredTerms.formUnion(candidate.3) }
+        let include = candidate.lexical >= minimumScore || (asksMultipleTopics && !candidate.terms.subtracting(coveredTerms).isEmpty)
+        if include { coveredTerms.formUnion(candidate.terms) }
         return include
       }
     var text = ""
     var used: [ProjectCitation] = []
     var perSource: [ProjectCitation.Target: Int] = [:]
     var usedPhotos = Set<ProjectCitation.Photo>()
-    for (_, chunk, _, _) in candidates {
+    for (_, chunk, _, _, _) in candidates {
       guard used.count < 8, perSource[chunk.target, default: 0] < 2 else { continue }
       if marker == .photo {
         guard let photo = chunk.photo, !usedPhotos.contains(photo) else { continue }
@@ -106,6 +116,25 @@ enum ProjectContextBuilder {
       perSource[chunk.target, default: 0] += 1
     }
     return Context(text: text, used: used, matchedCount: matched.count)
+  }
+
+  /// A small ordering hint, never a lexical score. Freshness decays over a
+  /// year, a page/time/photo location marks extractable evidence, and a subject
+  /// the folder's knowledge supports adds the largest share. The lexical score
+  /// always decides first.
+  static func boost(for chunk: ProjectEvidenceChunk,
+                    knowledgeBoosts: [ProjectCitation.Target: Double],
+                    now: Date) -> Double {
+    let freshness: Double
+    if let recordedAt = chunk.recordedAt {
+      let days = max(0, now.timeIntervalSince(recordedAt) / 86_400)
+      freshness = max(0, min(1, 1 - days / 365))
+    } else {
+      freshness = 0
+    }
+    let hasLocation = chunk.page != nil || chunk.time != nil || chunk.photo != nil
+    let support = max(0, min(1, knowledgeBoosts[chunk.target] ?? 0))
+    return freshness * 0.6 + (hasLocation ? 0.25 : 0) + support * 0.75
   }
 
   private static let recordingDayExpression = try? NSRegularExpression(

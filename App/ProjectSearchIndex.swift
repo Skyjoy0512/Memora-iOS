@@ -31,7 +31,7 @@ actor ProjectSearchIndex {
 
   enum Failure: Error { case database }
 
-  func retrieve(question: String, projectID: UUID, inputs: [ProjectEvidenceInput], maximumCharacters: Int = 2_000_000) throws -> [ProjectEvidenceChunk] {
+  func retrieve(question: String, projectID: UUID, inputs: [ProjectEvidenceInput], maximumCharacters: Int = 2_000_000, expansions: [String] = []) throws -> [ProjectEvidenceChunk] {
     try open()
     try synchronize(projectID: projectID, inputs: inputs, maximumCharacters: maximumCharacters)
     let dated = ProjectContextBuilder.recordingDateQuery(question)
@@ -42,8 +42,23 @@ actor ProjectSearchIndex {
       """
     let dateValues = dated.map { [String($0.interval.start.timeIntervalSinceReferenceDate),
       String($0.interval.end.timeIntervalSinceReferenceDate)] } ?? []
-    let terms = ProjectContextBuilder.queryGrams(topic).sorted().prefix(32)
-    let expression = terms.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: " OR ")
+    // Keep the question's own grams first; knowledge subjects only add capacity
+    // after them, so an expansion cannot push the actual wording out.
+    var termList: [String] = []
+    var seenTerms: Set<String> = []
+    func addTerms(_ value: String, cap: Int) {
+      guard termList.count < cap else { return }
+      for gram in ProjectContextBuilder.queryGrams(value).sorted() {
+        guard seenTerms.insert(gram).inserted else { continue }
+        termList.append(gram)
+        if termList.count >= cap { return }
+      }
+    }
+    addTerms(topic, cap: 40)
+    for expansion in expansions.prefix(6) where termList.count < 40 {
+      addTerms(expansion, cap: 40)
+    }
+    let expression = termList.map { "\"" + $0.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }.joined(separator: " OR ")
     var result: [ProjectEvidenceChunk] = []
     if !expression.isEmpty {
       result = try query("SELECT payload FROM project_chunks WHERE project = ? AND tokens MATCH ?\(dateConditions) ORDER BY bm25(project_chunks) LIMIT 200;",

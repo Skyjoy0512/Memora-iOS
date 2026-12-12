@@ -8,6 +8,24 @@ struct ProjectKnowledgeLine {
 }
 
 extension MemoraModel {
+  /// The knowledge a folder may use to broaden its own document search. Only
+  /// readable current subjects reach it, and only the subject phrases and the
+  /// supporting originals; no record text is added to the query.
+  func projectKnowledgeSearchSupport(projectID: UUID, question: String,
+                                     purpose: RecordAccessPolicy.Purpose)
+    -> ProjectKnowledgeSearchSupport {
+    guard isKnowledgeLoaded, !knowledgeLoadFailed, space(id: projectID) != nil else {
+      return ProjectKnowledgeSearchSupport()
+    }
+    let scope = knowledgeScope(forFolder: projectID)
+    guard !scope.isEmpty else { return ProjectKnowledgeSearchSupport() }
+    let items = readableKnowledge(knowledgeItems, scope: scope, purpose: purpose)
+    guard !items.isEmpty else { return ProjectKnowledgeSearchSupport() }
+    return ProjectKnowledgeSearchSupportBuilder.support(
+      items: items, evidence: knowledgeEvidence,
+      questionWords: Set(Self.questionWords(in: question)))
+  }
+
   /// The folder's current knowledge, bounded and permission-checked. The
   /// citation always points at a meeting or source the project agent is
   /// already allowed to read, so the existing evidence check still applies to

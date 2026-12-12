@@ -90,7 +90,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 7.1 Hybrid search | Not Started | FTS5/BM25 unchanged |
+| 7.1 Hybrid search | Implemented (host check + build) | project chat keeps FTS5/BM25; a subject the question names in the folder's readable knowledge expands retrieval, and freshness, page/time evidence and that support order equal-scoring chunks. Lexical score stays primary; no embedding model. |
 | 7.2 Intelligent filing | Implemented (build + host check) | imported sources get up to two folder suggestions from shared content words, with the words shown; tapping moves an unfiled source or adds a reference; no automatic filing. UI not captured. |
 | 7.3 Context Pack | Implemented (host check + build) | `KnowledgeContextPack` is built once from the scope and revision, then read by Ask AI, meeting briefs, living documents and the folder agent; any item, event or evidence row outside the scope is excluded, and a stale revision is refused. |
 | 7.4 Custom vocabulary | Verified (existing) | glossary + people/project names already reach transcription and summary |

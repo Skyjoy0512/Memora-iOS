@@ -147,6 +147,9 @@ extension MemoraModel {
     }
     let currentAllowed = allowed.filter { projectEvidenceAllowed($0, projectID: projectID, cloud: cloud) }
     let permittedInputs = inputs.filter { currentAllowed.contains($0.target) }
+    let knowledgeSupport = projectKnowledgeSearchSupport(
+      projectID: projectID, question: question,
+      purpose: cloud ? .cloudAI : .onDeviceAI)
     let safeBudget = max(0, budget)
     let coverageNoticeFallback = "\n注記: 一部の資料は取得範囲が一部または未確認です。抜粋にない部分の内容は不明です。"
     // The fallback is short and complete, so reserve at most its length. That
@@ -159,7 +162,8 @@ extension MemoraModel {
     // A single-target read must not replace the full project's disposable index.
     let indexed: [ProjectEvidenceChunk]?
     if onlyTarget == nil, selectedTargets == nil {
-      indexed = try? await ProjectSearchIndex.shared.retrieve(question: question, projectID: projectID, inputs: permittedInputs)
+      indexed = try? await ProjectSearchIndex.shared.retrieve(question: question, projectID: projectID, inputs: permittedInputs,
+        expansions: knowledgeSupport.expansions)
     } else { indexed = nil }
     guard !Task.isCancelled, currentTeamID == workspaceID, aiWorkspaceGeneration == generation,
           !isRestoring, !isStoreProtected else { return empty }
@@ -173,7 +177,8 @@ extension MemoraModel {
       }
       let photoChunks = Self.photoEvidenceChunks(photos, namespace: projectID, allowed: Set(currentAllowed))
       return ProjectContextBuilder.build(question: question, projectID: projectID, chunks: chunks + photoChunks,
-        allowed: Set(currentAllowed), characterBudget: max(0, safeBudget - coverageNoticeReserve), selectedTarget: onlyTarget)
+        allowed: Set(currentAllowed), characterBudget: max(0, safeBudget - coverageNoticeReserve), selectedTarget: onlyTarget,
+        knowledgeBoosts: knowledgeSupport.boosts)
     }.value
     guard !Task.isCancelled, currentTeamID == workspaceID, aiWorkspaceGeneration == generation,
           !isRestoring, !isStoreProtected else { return empty }

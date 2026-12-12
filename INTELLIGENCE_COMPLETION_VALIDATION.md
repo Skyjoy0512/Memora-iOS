@@ -278,6 +278,29 @@ empty scope produces nothing, a stale revision is rejected, and the same rows
 produce the same lines. Build passed. No live model run; the pack is a selection
 change, not a prompt or UI change.
 
+### Knowledge-assisted search
+
+Project chat keeps its FTS5/BM25 retrieval. A question that names a current
+knowledge subject adds that subject's grams to the same FTS expression, and
+chunks from the originals supporting the subject receive an ordering hint. The
+hint is a tie-break: freshness decays over a year, a page/time/photo location
+adds a small share, and knowledge support adds the largest share, but a chunk
+with a stronger lexical score always comes first. Permission is still resolved
+before indexing and again before the context is returned.
+
+`ProjectHybridSearchChecks` **passed**: a long shared word or two shared words
+expand while a single short word and a document-only subject do not; superseded
+items are excluded; the supporting meeting/source is boosted, a document target
+is not; results are bounded and deterministic; equal matches order knowledge >
+freshness > location > plain; a stronger lexical match beats a boosted weaker
+one; a boosted but unmatched chunk is not pulled in; a disallowed target never
+enters; the hint is bounded and non-negative.
+
+`ProjectSearchQualityChecks` **passed unchanged** on its synthetic gold set:
+hit@1 23/23, recall@3 1.000, MRR 1.000, precision@3 0.377, unrelated sent
+0.161, no-evidence abstain 5/5. The expansion is lexical, drawn from stored
+knowledge; it is not an embedding or a semantic model. No live model or UI run.
+
 ## Builds
 
 | Configuration | Result |
