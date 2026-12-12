@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A compact cover chosen from the eight supplied A01 compositions. The choice
-/// is derived only from the project's stable UUID, never from its name or
-/// content. FNV-1a is used instead of `hashValue`, which is randomized per
+/// A compact monochrome cover chosen from eight geometric compositions. The
+/// choice is derived only from the project's stable UUID, never from its name
+/// or content. FNV-1a is used instead of `hashValue`, which is randomized per
 /// launch and would change a project's cover between runs.
 struct MemoraProjectCover: View {
   var projectID: UUID
@@ -10,7 +10,7 @@ struct MemoraProjectCover: View {
   var height: CGFloat = 36
 
   private static let assetNames = (1...8).map {
-    String(format: "MemoraArtwork%02d", $0)
+    String(format: "MemoraMonoCover%02d", $0)
   }
 
   var body: some View {
