@@ -94,6 +94,9 @@ Branch: `feat/intelligence-completion`, based on
   hashed through a `JSONEncoder` whose key order changes between processes, so a
   job could fail as `sourceChanged` after a restart. The revision now sorts
   keys, and a two-process check guards it.
+- Starting a new chat cleared a still-running resident's folder policy, which
+  would have let the rest of that run read outside the folder. Running resident
+  policies are now preserved until the run ends.
 - The PDF partition fixture expected a pre-store source with no visibility;
   the store correctly makes a project source project-only. Repaired.
 

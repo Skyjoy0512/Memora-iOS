@@ -216,6 +216,10 @@ folder-bound resident agent instance.
   refused by the policy's record limits; reading a source outside the folder is
   refused by the id check.
 - A deleted folder invalidates a queued or running request.
+- Starting a new chat clears the conversation and its policies; a policy for a
+  resident message that is still running is preserved until the run ends, so
+  the second half of a run cannot read outside its folder. This was a real gap
+  found while wiring the folder policy.
 
 Verified by build and `ResidentLimitsChecks` (pass). **Not run:** a live cloud
 model executing the folder agent, and a simulator capture of the editor's
