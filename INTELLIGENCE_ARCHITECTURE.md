@@ -13,10 +13,23 @@
 | Derived | `KnowledgeEvent` | `memoraKnowledge.v1.event.<uuid>` | the change history |
 | Derived | `KnowledgeRelationship` | `memoraKnowledge.v1.relationship.<uuid>` | related/supersedes/contradicts/resolves |
 | Derived | `KnowledgeExtractionJob` | `memoraKnowledge.v1.job.<hash>` | idempotency and retry |
+| Derived | layer generation | `memoraKnowledge.v1.generation` | optimistic write check |
 
 No original body is copied into a knowledge row. An item stores the sentence it
 asserts, its state and identifiers; the evidence row stores a short excerpt and
 the identifiers needed to re-open the original.
+
+### Writes and scopes (completion work)
+
+- A knowledge write acquires `KnowledgeWriteQueue`, plans from the rows it is
+  about to publish, commits, then publishes. The SQLite commit checks the
+  generation row in the same transaction.
+- `KnowledgeScope` is resolved from originals, never from derived rows. Read
+  rule: at least one supporting original is in scope. Automatic update rule:
+  every supporting original is in scope.
+- Level 2 (`KnowledgeLevel2Extractor`) adds semantic claims behind
+  `FeatureFlags.isKnowledgeLevel2Enabled`; it uses the same validator and cannot
+  confirm a value or close a question.
 
 ## Identity and scope
 

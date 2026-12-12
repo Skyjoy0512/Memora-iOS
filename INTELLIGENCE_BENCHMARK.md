@@ -1,9 +1,10 @@
 # Intelligence Layer — benchmark
 
-**No benchmark has been run yet.** This file records the method and the
-baseline that later work must beat; it is not a results table. Do not copy
-numbers into a report unless they come from a dated run in
-`INTELLIGENCE_VALIDATION.md`.
+**The app benchmark is still not run.** The only measured numbers are the
+host layer timings in `INTELLIGENCE_COMPLETION_VALIDATION.md` (context
+selection, projection and meeting diff at 100 / 1,000 / 10,000 items). They do
+not measure launch, scrolling, memory, CPU or extraction. This file records the
+method; do not copy numbers into a report unless they come from a dated run.
 
 ## Method
 

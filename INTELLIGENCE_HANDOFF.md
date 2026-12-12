@@ -1,5 +1,9 @@
 # Intelligence Layer — handoff
 
+> **Current handoff:** `INTELLIGENCE_COMPLETION_HANDOFF.md` on
+> `feat/intelligence-completion`. This file records the first session and is
+> kept for history.
+
 ## Start state
 
 - Branch `feat/ia-redesign` at `cf65070b`, matching `github/feat/ia-redesign`.
