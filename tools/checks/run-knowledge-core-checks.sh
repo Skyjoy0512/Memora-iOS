@@ -81,3 +81,6 @@ cmp "$check_dir/revision-1" "$check_dir/revision-2"
 echo "KnowledgeRevisionProcessChecks: passed (revisions stable across processes)"
 "$check_dir/source-evidence"
 "$check_dir/knowledge-level2"
+swiftc -swift-version 6 App/KnowledgeWriteQueue.swift \
+  tools/checks/KnowledgeWriteQueueChecks.swift -o "$check_dir/knowledge-write-queue"
+"$check_dir/knowledge-write-queue"

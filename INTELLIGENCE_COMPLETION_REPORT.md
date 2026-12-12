@@ -76,6 +76,30 @@ Branch: `feat/intelligence-completion`, based on
 - Person details show knowledge from attended meetings separately from lines
   actually said, with a certain speaker only.
 
+**Phase 6/7 — autonomy and advanced workspace**
+
+- A resident agent can be bound to a folder. The フォルダの番人 preset requires
+  one, and a per-message policy limits its records, sources, tasks and knowledge
+  to that folder subtree.
+- The empty Ask AI screen offers "決定の変更を確認する" while a proposal or a
+  recent change exists. It stages a draft and never sends by itself.
+- Research Watch lets the person store explicit web topics and check them on a
+  tap; the diff is by URL, and no search runs on a schedule.
+- An imported source gets up to two folder suggestions from shared content
+  words, with the words shown. Tapping moves an unfiled source or adds a
+  reference; nothing is filed automatically.
+- Ask AI, meeting briefs, generated documents and the folder agent read one
+  context pack, built from the scope and the layer revision; an item, change or
+  evidence row outside the scope never enters it, and a stale pack is refused.
+- Project chat keeps FTS5/BM25 but adds a subject the question names in the
+  folder's knowledge to retrieval, and uses freshness, page/time evidence and
+  knowledge support to order equal-scoring chunks. The lexical score stays
+  primary; there is no embedding model.
+- The knowledge write queue is host-checked for non-overlap, early-return
+  release, no lost read-modify-write and failure isolation.
+- Weekly review preparation is invoked again at launch and on a day change; it
+  had been defined but never called.
+
 ## 3. Existing bugs fixed
 
 - A job failure vanished after relaunch; only success was stored.
@@ -144,10 +168,10 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   atomic success, stale generation, corrupt row, pruning, restore rows).
 - `run-backup-restore-checks.sh`: **passed** (knowledge round trip included;
   the check now compiles the Level 2 usage type too).
-- `run-next-generation-checks.sh`: **230 check lines passed**, then stopped on
-  the known long-run `LibraryVisibility` compile-order flake in a provenance
-  variant. That script, its three other variants, `run-pdf-partition-checks.sh`
-  and `run-branch-integration-checks.sh` **passed when run individually**.
+- `run-next-generation-checks.sh`: **passed with exit 0**. The formerly
+  reported `LibraryVisibility` "flake" was a real missing file in
+  `run-artifact-checks.sh`; it is fixed. `run-pdf-partition-checks.sh` and the
+  provenance variants also pass.
 - Debug and Release iOS Simulator builds: **passed**.
 - Simulator: folder knowledge row and meeting diff (light, dark,
   accessibility-medium) captured and inspected; a pending source job resumed
@@ -207,11 +231,11 @@ after capture; the app is back to its empty state.
   time is not carried as evidence (page only), and Level 2 for sources is off.
 - A truly shared item is read-only in both folders, so a change may need a
   confirmation once per folder.
-- Folder Agent, Proactive Recall, Research Watch, hybrid search, intelligent
-  filing and a standalone Context Pack are not built. Weekly Intelligence is
-  on-demand only.
+- Scheduled Weekly Intelligence and Live Context are not built; the weekly
+  living document and weekly review remain on demand or launch-prepared.
 - Artifacts do not query knowledge while composing.
-- The full combined quality suite still shows the known compile-order flake.
+- The full combined quality suite passes; the former "flake" was a missing
+  compile-list entry, not a compiler race.
 
 ## 11. Needs a device
 

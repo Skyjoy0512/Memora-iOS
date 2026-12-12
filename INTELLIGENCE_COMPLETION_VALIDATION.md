@@ -301,6 +301,23 @@ hit@1 23/23, recall@3 1.000, MRR 1.000, precision@3 0.377, unrelated sent
 0.161, no-evidence abstain 5/5. The expansion is lexical, drawn from stored
 knowledge; it is not an embedding or a semantic model. No live model or UI run.
 
+### Serialized write queue
+
+`KnowledgeWriteQueueChecks` **passed**: twenty-four concurrent turns never
+overlap (each `start` is immediately followed by its `end`), an early return
+releases the queue for the next turn, one hundred read-modify-write turns across
+a suspension lose no update, results come back to their caller, and a failed
+turn does not stop the next one. This closes the previous "actor queue is not
+directly host-checked" gap; app-exit-mid-extraction is still not simulated.
+
+### Weekly review preparation
+
+The launch path now calls `prepareWeeklyReviewIfNeeded()`, and a calendar-day
+change while the app is open rechecks it. The function already existed and is
+idempotent per week; it was never invoked. It writes only from stored records
+and reuses the document already holding that week, so a review opened earlier
+keeps its edits. Build passed; no UI capture.
+
 ## Builds
 
 | Configuration | Result |
@@ -327,23 +344,14 @@ knowledge; it is not an embedding or a semantic model. No live model or UI run.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-The combined run passed **230 check lines** and then stopped in a provenance
-variant on the known long-run compile-order flake:
-`App/MemoraDocument.swift:19: cannot find type 'LibraryVisibility'`, although
-`LibraryVisibility.swift` is in that check's compile list. The same script
-passes when run alone. Immediately afterwards all remaining steps were run
-individually and passed:
+The combined run now completes with **exit 0** (the last run in this session
+printed `EXIT:0`). The previously reported compile-order flake was not
+intermittent: `run-artifact-checks.sh` compiled `App/MemoraDocument.swift`
+without `App/LibraryVisibility.swift`, so that step failed deterministically
+while the separate provenance script passed. Adding the missing file fixed the
+suite; no check was weakened and no assertion was skipped.
 
-```sh
-bash tools/checks/run-artifact-provenance-checks.sh
-bash tools/checks/run-artifact-provenance-checks.sh --interface-task-execution
-bash tools/checks/run-artifact-provenance-checks.sh --task-proposals
-bash tools/checks/run-artifact-provenance-checks.sh --calendar-interface
-bash tools/checks/run-branch-integration-checks.sh
-```
-
-A single completely green combined run has not been observed, so it is not
-claimed. Earlier in this work the suite found two real fixture breaks
+Earlier in this work the suite found two real fixture breaks
 introduced by the new code: `AgentTool`'s schema had taken a dependency on
 `KnowledgeKind`, and `PersonMemory` on the knowledge enums. Both were removed
 and the fixtures no longer need the knowledge layer.

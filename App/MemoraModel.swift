@@ -1009,6 +1009,7 @@ final class MemoraModel {
       Task { @MainActor in
         self?.rebuildLifeLogDays()
         self?.rebuildMeetingAggregates()
+        self?.prepareWeeklyReviewIfNeeded()
       }
     }
     dayChangeObservers = [
@@ -1024,6 +1025,9 @@ final class MemoraModel {
     ]
     restoreActiveAIConversation()
     conversationPersistenceReady = true
+    // The week's review waits for the person instead of being asked for. It is
+    // written once per week and reuses the document already holding that week.
+    prepareWeeklyReviewIfNeeded()
   }
 
   private func rebuildMeetingAggregates() {
