@@ -56,16 +56,4 @@ enum KnowledgeAccessPolicy {
       return allows(item, resolvedEvidence: resolved, purpose: purpose, privacy: privacy)
     }
   }
-
-  /// True only when every evidence row of the item still resolves and every
-  /// original still allows the purpose. Used immediately before an external
-  /// request, after the context was assembled.
-  static func stillAllows(_ item: KnowledgeItem, snapshot: KnowledgeSnapshot,
-                          scope: KnowledgeScope? = nil,
-                          purpose: RecordAccessPolicy.Purpose,
-                          workspaceID: String?,
-                          privacy: (KnowledgeEvidence) -> RecordPrivacy?) -> Bool {
-    readable([item], snapshot: snapshot, scope: scope, purpose: purpose,
-             workspaceID: workspaceID, privacy: privacy).count == 1
-  }
 }

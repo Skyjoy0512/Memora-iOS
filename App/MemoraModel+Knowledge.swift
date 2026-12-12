@@ -538,12 +538,19 @@ extension MemoraModel {
   func knowledgeScope(for queryScope: AIQueryScope, allowedMeetings: [Meeting]) -> KnowledgeScope {
     switch queryScope {
     case .file(let id):
-      KnowledgeScopeBuilder.source(id, workspaceID: currentTeamID)
+      // The request names this record itself.
+      return KnowledgeScopeBuilder.source(id, workspaceID: currentTeamID)
     case .space(let id):
-      knowledgeScope(forFolder: id)
+      // The folder scope is narrowed to the records this request may read, so
+      // the knowledge block never adds a record outside the selected scope.
+      let folder = knowledgeScope(forFolder: id)
+      let allowed = Set(allowedMeetings.map(\.id))
+      return KnowledgeScope(kind: folder.kind, identifier: folder.identifier,
+                            sourceIDs: folder.sourceIDs.intersection(allowed),
+                            workspaceID: folder.workspaceID)
     case .global:
-      KnowledgeScopeBuilder.global(meetings: allowedMeetings, sources: projectSources,
-                                  workspaceID: currentTeamID)
+      return KnowledgeScopeBuilder.global(meetings: allowedMeetings, sources: projectSources,
+                                          workspaceID: currentTeamID)
     }
   }
 
@@ -716,13 +723,6 @@ extension MemoraModel {
                                    purpose: purpose, workspaceID: currentTeamID) { [weak self] evidence in
       self?.knowledgePrivacy(for: evidence)
     }
-  }
-
-  /// The same check immediately before an external request, after the context
-  /// was assembled. A record restricted in between is dropped.
-  func knowledgeStillReadable(_ items: [KnowledgeItem], scope: KnowledgeScope? = nil,
-                              purpose: RecordAccessPolicy.Purpose) -> [KnowledgeItem] {
-    readableKnowledge(items, scope: scope, purpose: purpose)
   }
 
   /// The agent's window into the layer. It reads only within the request's

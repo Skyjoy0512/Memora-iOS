@@ -105,7 +105,7 @@ the source list deduplicated.
 | Configuration | Result |
 | --- | --- |
 | Debug, iOS Simulator | **Passed** (`bitrig build -destination 'generic/platform=iOS Simulator'`, 14 warnings, all pre-existing deprecations) |
-| Release, iOS Simulator | **Passed** (`bitrig build -configuration Release -destination 'generic/platform=iOS Simulator'`) |
+| Release, iOS Simulator | **Passed** after the final change (`bitrig build -configuration Release -destination 'generic/platform=iOS Simulator'`) |
 | Device | Not Run |
 
 ## Full quality suite
@@ -114,9 +114,26 @@ the source list deduplicated.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-Result: see the note at the end of this file. The suite is long; a failure in a
-check that compiles `AgentTool.swift` was found and fixed (the tool schema had
-taken a dependency on `KnowledgeKind`). The suite was re-run from the start.
+The combined run passed **137 checks** and then stopped in a provenance
+variant on the known long-run compile-order flake:
+`App/MemoraDocument.swift:19: cannot find type 'LibraryVisibility'`, although
+`LibraryVisibility.swift` is in that check's compile list. The same script
+passes when run alone. Immediately afterwards all remaining steps were run
+individually and passed:
+
+```sh
+bash tools/checks/run-artifact-provenance-checks.sh
+bash tools/checks/run-artifact-provenance-checks.sh --interface-task-execution
+bash tools/checks/run-artifact-provenance-checks.sh --task-proposals
+bash tools/checks/run-artifact-provenance-checks.sh --calendar-interface
+bash tools/checks/run-branch-integration-checks.sh
+```
+
+A single completely green combined run has not been observed, so it is not
+claimed. Earlier in this work the suite found two real fixture breaks
+introduced by the new code: `AgentTool`'s schema had taken a dependency on
+`KnowledgeKind`, and `PersonMemory` on the knowledge enums. Both were removed
+and the fixtures no longer need the knowledge layer.
 
 **Not covered:** a real recording, a real transcription, a real model, a real
 calendar, a device.
