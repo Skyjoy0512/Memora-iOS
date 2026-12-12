@@ -14,6 +14,10 @@ swiftc \
   App/KnowledgeInvalidation.swift App/KnowledgeAccessPolicy.swift \
   tools/checks/KnowledgeCoreChecks.swift -o "$check_dir/knowledge-core"
 "$check_dir/knowledge-core"
+swiftc App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/ProjectCitationLocation.swift \
+  App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeAudioCitation.swift tools/checks/KnowledgeAudioCitationChecks.swift \
+  -o "$check_dir/audio-citation"
+"$check_dir/audio-citation"
 swiftc App/SummaryKnowledge.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
   App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift \
   App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeCandidate.swift \

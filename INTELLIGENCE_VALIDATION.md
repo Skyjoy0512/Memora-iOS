@@ -155,13 +155,13 @@ including `FolderReferenceChecks`, `MeetingSeriesIdentityChecks`,
 `KnowledgeCoreChecks`, `MeetingKnowledgeExtractorChecks`, `HomeMinutesChecks`
 and `RootNavigationChecks`.
 
-The run stops at `ArtifactOperationsChecks`:
-`operations/ArtifactOperationsChecks.swift:44` fails
-`precondition(model.addDocument(document))` in the company-append case. The
-same check fails at the baseline commit `cf65070b` in an isolated worktree, so
-this is pre-existing in this environment and not attributed to this branch. It
-also blocks the artifact/office checks that follow in the script. No artifact
-feature was changed here.
+An earlier run stopped at `ArtifactOperationsChecks` in the company-append
+case. The failure reproduced at baseline `cf65070b`. Root cause:
+`prepareDocumentArtifact` returned a document without `libraryVisibility`,
+while `addDocument` stored a copy with the new visibility, so the reloaded
+document did not equal the prepared one. `prepareDocumentArtifact` now records
+the same visibility. `ArtifactOperationsChecks` passes with that fix, including
+the real company append/reload/edit/regeneration path.
 
 The non-artifact tail was run separately and passed:
 
@@ -194,8 +194,8 @@ also appears for a folder whose records have not been read yet, so the layer is
 reachable without pre-existing knowledge. They
 have not been captured in light/dark, at large Dynamic Type, with VoiceOver,
 Reduce Motion, Reduce Transparency, or on a narrow screen. Do not record them
-as visually verified. The meeting brief's new knowledge groups have not been
-seen with real data.
+as visually verified. The meeting brief's new knowledge groups and the audio
+citation tap have not been seen with real data or real audio.
 
 Planned captures:
 

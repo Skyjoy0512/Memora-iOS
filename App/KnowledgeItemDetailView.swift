@@ -6,6 +6,9 @@ struct KnowledgeItemDetailView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   var itemID: UUID
+  /// Opens the original record at a playable position. The overview owns the
+  /// sheet stack, so it dismisses both sheets and pushes the route.
+  var onOpenRecord: ((UUID, TimeInterval) -> Void)? = nil
   @State private var isCorrecting = false
   @State private var isWorking = false
   @State private var failure: String?
@@ -109,7 +112,9 @@ struct KnowledgeItemDetailView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         } else {
           ForEach(evidence) { row in
-            KnowledgeEvidenceRow(evidence: row, sourceTitle: sourceTitle(row))
+            let time = playableTime(for: row)
+            let onOpen: (() -> Void)? = time.map { start in { open(row.sourceID, at: start) } }
+            KnowledgeEvidenceRow(evidence: row, sourceTitle: sourceTitle(row), onOpen: onOpen)
           }
         }
       } header: {
@@ -139,6 +144,32 @@ struct KnowledgeItemDetailView: View {
     }
     .listStyle(.insetGrouped)
     .scrollContentBackground(.hidden)
+  }
+
+  /// A stored position is only offered while the segment and quote still match.
+  /// A transcript edit that invalidates the citation leaves the text only.
+  private func playableTime(for evidence: KnowledgeEvidence) -> TimeInterval? {
+    guard evidence.sourceType == .meeting,
+          let record = model.meeting(id: evidence.sourceID) else { return nil }
+    let segment = evidence.transcriptSegmentID.flatMap { id in
+      record.transcript.first { $0.id == id }
+    }
+    return KnowledgeAudioCitation.time(
+      segmentID: evidence.transcriptSegmentID,
+      segment: segment,
+      quote: evidence.excerpt,
+      storedStart: evidence.audioStartTime,
+      hasAudio: record.hasTranscriptionAudio,
+      duration: record.duration)
+  }
+
+  private func open(_ meetingID: UUID, at time: TimeInterval) {
+    if let onOpenRecord {
+      onOpenRecord(meetingID, time)
+    } else {
+      dismiss()
+      model.push(.meetingCitation(meetingID, time))
+    }
   }
 
   private func sourceTitle(_ evidence: KnowledgeEvidence) -> String {

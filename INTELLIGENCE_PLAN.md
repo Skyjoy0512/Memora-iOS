@@ -89,6 +89,9 @@ the originals. The layer adds no second copy of a transcript or a page.
   - The meeting brief adds the current decisions and open questions the layer
     holds for the same series, without repeating the last meeting's lines and
     without an LLM call.
+  - Audio citation: an evidence row with a still-valid segment and a playable
+    recording opens the record at that segment's current time; a stale quote or
+    missing audio leaves the text only.
 
 ## Not implemented / deferred
 

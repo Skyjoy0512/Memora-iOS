@@ -62,7 +62,11 @@ struct KnowledgeOverviewView: View {
         }
       }
       .sheet(item: $selectedItem) { item in
-        KnowledgeItemDetailView(itemID: item.id)
+        KnowledgeItemDetailView(itemID: item.id) { meetingID, time in
+          selectedItem = nil
+          dismiss()
+          model.push(.meetingCitation(meetingID, time))
+        }
       }
     }
   }

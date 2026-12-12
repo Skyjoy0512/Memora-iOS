@@ -24,7 +24,9 @@ Updated: 2026-12-12 (session 1)
 | 2 | Model (Level 2) extraction with strict schema | Not Started |
 | 2 | Conflict review UI | Not Started |
 | 3 | Meeting Brief | Already existed before this work |
-| 3 | Brief from knowledge, comparison, follow-up, Moment, audio citation | Not Started |
+| 3 | Brief from knowledge | Verified by build |
+| 3 | Audio citation from evidence to the record position | Implemented / build check |
+| 3 | Comparison, follow-up, Moment | Not Started |
 | 4 | Decision Ledger, Open Questions page, Person context, Timeline | Not Started |
 | 4 | Living Document, Onboarding Brief | Not Started |
 | 5 | Folder Agent, Weekly Intelligence, Proactive Recall, Research Watch | Not Started |
