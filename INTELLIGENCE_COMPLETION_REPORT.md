@@ -138,7 +138,7 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   atomic success, stale generation, corrupt row, pruning, restore rows).
 - `run-backup-restore-checks.sh`: **passed** (knowledge round trip included;
   the check now compiles the Level 2 usage type too).
-- `run-next-generation-checks.sh`: **227 check lines passed**, then stopped on
+- `run-next-generation-checks.sh`: **229 check lines passed**, then stopped on
   the known long-run `LibraryVisibility` compile-order flake in a provenance
   variant. That script, its three other variants, `run-pdf-partition-checks.sh`
   and `run-branch-integration-checks.sh` **passed when run individually**.
@@ -169,7 +169,7 @@ folder index, bounded store) are not quantified as app speed-up.
 A fixed deterministic set (`tools/checks/fixtures/knowledge-evaluation.json`)
 measures the local extractor and source extractor. Latest run: precision 1.0,
 recall 1.0, evidence 1.0, proposals 1/1, duplicates 0, overwrites 0, scope
-leaks 0, unauthorised sends 0, 0 model calls, 8.9 ms for the set on the host.
+leaks 0, unauthorised sends 0, 0 model calls, 3.6–8.9 ms for the set on the host.
 This is not a model evaluation: Level 2 is off and no network was used, so
 there is no precision, recall, token or latency figure for a model.
 

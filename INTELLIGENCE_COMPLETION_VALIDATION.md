@@ -161,7 +161,7 @@ network is used.
 
 Totals: precision 1.0, recall 1.0, evidence 1.0, proposals 1/1, duplicates 0,
 overwrites 0, forbidden 0, scope leaks 0, unauthorised sends 0, model calls 0,
-8.9 ms for the set (host, optimised compile).
+3.6–8.9 ms for the set across runs (host).
 
 The first run exposed a real duplicate: a summary list line and a structured
 fact with the same sentence became two items under different keys. The extractor
@@ -196,7 +196,7 @@ topic identity wins and a later meeting can propose a change.
 bash tools/checks/run-next-generation-checks.sh
 ```
 
-The combined run passed **227 check lines** and then stopped in a provenance
+The combined run passed **229 check lines** and then stopped in a provenance
 variant on the known long-run compile-order flake:
 `App/MemoraDocument.swift:19: cannot find type 'LibraryVisibility'`, although
 `LibraryVisibility.swift` is in that check's compile list. The same script
