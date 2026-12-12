@@ -78,14 +78,17 @@ the originals. The layer adds no second copy of a transcript or a page.
 - **Phase 2 (local half)**
   - `MeetingKnowledgeExtractor`: decisions, open questions, key points and the
     validated `SummaryKnowledge` facts, each bound to a real transcript segment
-    or a sentence that occurs in the record.
+    or a sentence that occurs in the record. When a record has no structured
+    lists, the lists are read from its summary with the existing
+    `SummaryResponseParser`.
   - `KnowledgeReconciler`: reaffirm, propose-a-change (never auto-replace),
     resolve an open question only when a later statement literally contains it,
     reopen a resolved question, confirm/reject/correct, remember a rejection.
   - `KnowledgeInvalidation`: a changed revision marks dependent items disputed;
     a deleted original removes only what it alone supported.
   - A folder can build knowledge from its existing records on an explicit tap
-    (`buildKnowledge(forFolder:)`) — no launch-time sweep.
+    (`buildKnowledge(forFolder:)`), including rebuilding after the extraction
+    version changes — no launch-time sweep.
   - The meeting brief adds the current decisions and open questions the layer
     holds for the same series, without repeating the last meeting's lines and
     without an LLM call.

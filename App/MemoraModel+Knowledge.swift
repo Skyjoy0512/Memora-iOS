@@ -97,7 +97,10 @@ extension MemoraModel {
     let version = KnowledgeLayer.extractionVersion
     let now = Date.now
 
-    var job = knowledgeJobs.first { $0.sourceType == .meeting && $0.sourceID == meetingID && $0.sourceRevision == revision }
+    var job = knowledgeJobs.first {
+      $0.sourceType == .meeting && $0.sourceID == meetingID
+        && $0.sourceRevision == revision && $0.extractionVersion == version
+    }
       ?? KnowledgeExtractionJob(sourceType: .meeting, sourceID: meetingID,
                                 sourceRevision: revision, extractionVersion: version, requestedAt: now)
     guard job.state != .succeeded, job.canStart(at: now) else { return }
@@ -114,7 +117,18 @@ extension MemoraModel {
       return
     }
 
-    let candidates = MeetingKnowledgeExtractor.candidates(for: current, revision: revision)
+    // A record's structured lists are authoritative when present. An imported
+    // summary or an older record may only have the document, so reuse the
+    // existing parser rather than a second summary parser.
+    let parsed = SummaryResponseParser.parse(current.summary)
+    let lists = MeetingKnowledgeExtractor.SummaryLists(
+      decisions: current.decisions.isEmpty
+        ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.decisions) : current.decisions,
+      openQuestions: current.openQuestions.isEmpty
+        ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.openQuestions) : current.openQuestions,
+      keyPoints: current.keyPoints.isEmpty
+        ? MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.keyPoints) : current.keyPoints)
+    let candidates = MeetingKnowledgeExtractor.candidates(for: current, revision: revision, lists: lists)
     guard !candidates.isEmpty else {
       job.skip()
       jobsUpdated(job)
@@ -226,7 +240,8 @@ extension MemoraModel {
       && !record.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       let revision = KnowledgeSourceRevision.meeting(record)
       if knowledgeJobs.contains(where: {
-        $0.sourceID == record.id && $0.sourceRevision == revision && $0.state == .succeeded
+        $0.sourceID == record.id && $0.sourceRevision == revision
+          && $0.extractionVersion == KnowledgeLayer.extractionVersion && $0.state == .succeeded
       }) { continue }
       scheduleKnowledgeExtraction(meetingID: record.id)
       queued += 1

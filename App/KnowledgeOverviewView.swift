@@ -66,6 +66,16 @@ struct KnowledgeOverviewView: View {
             Button("未解決事項の履歴", icon: .questionmarkBubble) {
               ledgerRequest = LedgerRequest(kind: .openQuestion)
             }
+            if model.canBuildKnowledge(forFolder: folderID) {
+              Divider()
+              Button("記録から知識を作成", icon: .sparkles) {
+                let count = model.buildKnowledge(forFolder: folderID)
+                if count > 0 {
+                  buildRequested = true
+                  InteractionFeedback.shared.send(.success)
+                }
+              }
+            }
           } label: {
             Image(icon: .ellipsis)
               .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)

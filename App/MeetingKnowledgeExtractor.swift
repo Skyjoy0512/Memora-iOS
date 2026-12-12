@@ -8,7 +8,30 @@ import Foundation
 enum MeetingKnowledgeExtractor {
   static let maximumCandidates = 120
 
+  /// The lists a summary already holds. A record whose structured arrays are
+  /// empty (an imported summary, an older record) can pass the lists parsed
+  /// from the summary document instead of being treated as having none.
+  struct SummaryLists {
+    var decisions: [String]
+    var openQuestions: [String]
+    var keyPoints: [String]
+  }
+
+  /// A summary fallback may join a nested reason to its parent with " ／ " and
+  /// keep emphasis markers. The knowledge value is the sentence itself; the
+  /// original summary keeps the reason. White space is removed for comparison,
+  /// so a clean sentence still resolves to its source.
+  static func cleanedSummaryItems(_ items: [String]) -> [String] {
+    items.compactMap { item in
+      let head = item.components(separatedBy: " ／ ").first ?? item
+      let cleaned = head.replacingOccurrences(of: "**", with: "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      return cleaned.isEmpty ? nil : cleaned
+    }
+  }
+
   static func candidates(for meeting: Meeting, revision: String,
+                         lists: SummaryLists? = nil,
                          now: Date = .now) -> [KnowledgeCandidate] {
     var candidates: [KnowledgeCandidate] = []
     var seen: Set<String> = []
@@ -34,7 +57,7 @@ enum MeetingKnowledgeExtractor {
         extractionVersion: KnowledgeLayer.extractionVersion)
     }
 
-    for decision in meeting.decisions {
+    for decision in lists?.decisions ?? meeting.decisions {
       guard let evidence = plainEvidence(decision) else { continue }
       add(KnowledgeCandidate(
         kind: .decision,
@@ -48,7 +71,7 @@ enum MeetingKnowledgeExtractor {
         relatedPersonIDs: meeting.participantIDs ?? []))
     }
 
-    for question in meeting.openQuestions {
+    for question in lists?.openQuestions ?? meeting.openQuestions {
       guard let evidence = plainEvidence(question) else { continue }
       add(KnowledgeCandidate(
         kind: .openQuestion,
@@ -62,7 +85,7 @@ enum MeetingKnowledgeExtractor {
         relatedPersonIDs: meeting.participantIDs ?? []))
     }
 
-    for point in meeting.keyPoints {
+    for point in lists?.keyPoints ?? meeting.keyPoints {
       guard let evidence = plainEvidence(point) else { continue }
       add(KnowledgeCandidate(
         kind: .fact,

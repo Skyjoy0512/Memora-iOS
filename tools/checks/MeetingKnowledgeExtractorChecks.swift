@@ -73,6 +73,19 @@ struct MeetingKnowledgeExtractorChecks {
                         participantIDs: nil)
     precondition(MeetingKnowledgeExtractor.candidates(for: empty, revision: "r0").isEmpty)
 
+    precondition(MeetingKnowledgeExtractor.cleanedSummaryItems(
+      ["**初回の設定を録音後へ移す** ／ **理由：設定が多い**"]) == ["初回の設定を録音後へ移す"])
+
+    // A summary-only record uses lists parsed from the document, not an empty
+    // structured array.
+    var parsedOnly = empty
+    parsedOnly.summary = "予算は500万円で承認"
+    parsedOnly.decisions = []
+    let parsedCandidates = MeetingKnowledgeExtractor.candidates(
+      for: parsedOnly, revision: "r7",
+      lists: .init(decisions: ["予算は500万円で承認"], openQuestions: [], keyPoints: []))
+    precondition(parsedCandidates.count == 1 && parsedCandidates[0].kind == KnowledgeKind.decision)
+
     // Repeated lines produce one candidate.
     var repeated = meeting
     repeated.decisions = ["予算は500万円で承認", "予算は500万円で承認"]

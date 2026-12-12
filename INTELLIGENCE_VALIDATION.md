@@ -199,26 +199,38 @@ boundaries; they are not real API, device or visual verification.
 
 ## UI
 
-Not Run. The folder knowledge row, overview sheet, item detail, evidence row,
-correction sheet and the “このフォルダの記録から作成” action are new. The row
-also appears for a folder whose records have not been read yet, so the layer is
-reachable without pre-existing knowledge. They
-have not been captured in light/dark, at large Dynamic Type, with VoiceOver,
-Reduce Motion, Reduce Transparency, or on a narrow screen. Do not record them
-as visually verified. The meeting brief's new knowledge groups and the audio
-citation tap and the decision/open-question ledgers have not been seen with
-real data or real audio. `KnowledgeCoreChecks` covers ledger grouping: current,
-proposal, history, rejected exclusion, an item without a subject key, and kind
-separation.
+Simulator inspection on iPhone 18 Pro Max (built-in simulator) verified:
 
-Planned captures:
+- the folder's compact knowledge line appears before knowledge exists and shows
+  counts after extraction;
+- the explicit “このフォルダの記録から作成” action;
+- the knowledge overview with 意思決定 / 未解決 sections;
+- a decision detail with status, source title, date and change history;
+- the decision-history ledger;
+- light and dark appearance for the overview and the ledger.
 
-1. Folder with at least one decision and one review candidate.
-2. Knowledge overview, light and dark.
-3. Item detail with a transcript evidence row showing a real time.
-4. Correction sheet with the keyboard open.
-5. Overview at accessibility text size.
-6. VoiceOver reading order of the entry row and an evidence row.
+Screenshots (simulator, sample data only):
+
+![Knowledge overview](intelligence/knowledge-overview.png)
+
+![Knowledge overview in dark mode](intelligence/knowledge-overview-dark.png)
+
+![Knowledge item](intelligence/knowledge-item.png)
+
+![Decision ledger](intelligence/decision-ledger.png)
+
+![Knowledge menu](intelligence/knowledge-menu.png)
+
+The first simulator run exposed three real gaps, now fixed: a summary-only
+record produced no candidates because its structured lists were empty
+(`SummaryResponseParser` is now reused and cleaned), the job lookup and the
+folder rebuild skipped by revision did not include the extraction version, and
+there was no way to rebuild knowledge once some items existed (the menu now
+offers it).
+
+Still not verified: VoiceOver, Dynamic Type, Reduce Motion, Reduce
+Transparency, a narrow device, Japanese IME, a real audio citation playback,
+and real (non-sample) records.
 
 ## AI quality
 
