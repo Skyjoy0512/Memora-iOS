@@ -1,8 +1,8 @@
 #if DEBUG
 import SwiftUI
 
-/// Compares the previous v1 canvas with the adopted Paper palette. The sample
-/// is self-contained; production reads `MemoraPalette` directly.
+/// Compares the neutral production palette with the previous v1 baseline.
+/// Functional state colours remain visible beside the monochrome surfaces.
 struct BrandLabPaletteSection: View {
   @State private var showsDark = false
 
@@ -15,10 +15,10 @@ struct BrandLabPaletteSection: View {
         }
         .pickerStyle(.segmented)
 
-        paletteCard(BrandLabCatalog.currentPalette, swatches: showsDark
-          ? BrandLabCatalog.currentPalette.dark : BrandLabCatalog.currentPalette.light)
-        paletteCard(BrandLabCatalog.warmPalette, swatches: showsDark
-          ? BrandLabCatalog.warmPalette.dark : BrandLabCatalog.warmPalette.light)
+        paletteCard(BrandLabCatalog.paperPalette, swatches: showsDark
+          ? BrandLabCatalog.paperPalette.dark : BrandLabCatalog.paperPalette.light)
+        paletteCard(BrandLabCatalog.monochromePalette, swatches: showsDark
+          ? BrandLabCatalog.monochromePalette.dark : BrandLabCatalog.monochromePalette.light)
 
         Text(BrandLabCatalog.paletteNote)
           .font(MemoraTypography.metadata)
@@ -31,14 +31,8 @@ struct BrandLabPaletteSection: View {
   private func paletteCard(_ palette: BrandLabCatalog.Palette,
     swatches: BrandLabCatalog.Swatches) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-        Text(palette.title)
-          .font(.headline)
-        if palette.isCandidate {
-          BrandLabStatusPill(text: "未承認", emphasis: .candidate)
-        }
-        Spacer(minLength: 0)
-      }
+      Text(palette.title)
+        .font(.headline)
       Text(palette.detail)
         .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)
@@ -100,55 +94,40 @@ struct BrandLabPaletteSection: View {
       .padding(MemoraSpacing.md)
       .background(BrandLabColor(hex: swatches.surface).color,
         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+          .strokeBorder(BrandLabColor(hex: swatches.border).color, lineWidth: 0.5)
+      }
 
       HStack(spacing: MemoraSpacing.sm) {
-        Text("開く")
-          .font(.subheadline.weight(.semibold))
+        Text("操作")
+          .font(.caption.weight(.semibold))
           .foregroundStyle(BrandLabColor(hex: swatches.onAction).color)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 11)
-          .background(BrandLabColor(hex: swatches.action).color,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-        Text("共有")
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(BrandLabColor(hex: swatches.ink).color)
-          .padding(.horizontal, MemoraSpacing.lg)
-          .padding(.vertical, 10)
-          .background(BrandLabColor(hex: swatches.background).color,
-            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-          .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-              .strokeBorder(BrandLabColor(hex: swatches.controlBorder).color, lineWidth: 1)
-          }
+          .padding(.horizontal, MemoraSpacing.md)
+          .frame(minHeight: 36)
+          .background(BrandLabColor(hex: swatches.action).color, in: Capsule())
+        Text("状態色")
+          .font(.caption)
+          .foregroundStyle(BrandLabColor(hex: swatches.danger).color)
       }
     }
-    .padding(MemoraSpacing.lg)
+    .padding(MemoraSpacing.md)
     .background(BrandLabColor(hex: swatches.background).color,
-      in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .strokeBorder(BrandLabColor(hex: swatches.border).color, lineWidth: 1)
-    }
+      in: RoundedRectangle(cornerRadius: 14, style: .continuous))
   }
 
-  private struct Swatch: Identifiable {
-    var id: String { name }
-    var name: String
-    var hex: String
-  }
-
-  private func swatchList(_ swatches: BrandLabCatalog.Swatches) -> [Swatch] {
+  private func swatchList(_ swatches: BrandLabCatalog.Swatches) -> [BrandLabCatalog.Swatch] {
     [
-      Swatch(name: "背景", hex: swatches.background),
-      Swatch(name: "面", hex: swatches.surface),
-      Swatch(name: "文字", hex: swatches.ink),
-      Swatch(name: "補助文字", hex: swatches.secondary),
-      Swatch(name: "罫線", hex: swatches.border),
-      Swatch(name: "操作", hex: swatches.action),
-      Swatch(name: "成功", hex: swatches.success),
-      Swatch(name: "警告", hex: swatches.warning),
-      Swatch(name: "エラー", hex: swatches.danger),
+      .init(name: "Background", hex: swatches.background),
+      .init(name: "Surface", hex: swatches.surface),
+      .init(name: "Elevated", hex: swatches.elevated),
+      .init(name: "Text", hex: swatches.ink),
+      .init(name: "Secondary", hex: swatches.secondary),
+      .init(name: "Border", hex: swatches.border),
+      .init(name: "Action", hex: swatches.action),
+      .init(name: "Danger", hex: swatches.danger),
+      .init(name: "Warning", hex: swatches.warning),
+      .init(name: "Success", hex: swatches.success),
     ]
   }
 }

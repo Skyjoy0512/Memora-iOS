@@ -1,9 +1,9 @@
 #if DEBUG
 import SwiftUI
 
-/// A review-only comparison of the supplied Memora Brand Master v2.2 pack.
-/// Nothing on this screen writes a preference or changes a production token;
-/// the approved v1 identity stays live until the person approves a candidate.
+/// A review-only comparison of the Monochrome 1.0 brand pack. Nothing on this
+/// screen writes a preference or changes a production token; production already
+/// uses the monochrome identity.
 struct BrandLabView: View {
   var body: some View {
     ScrollView {
@@ -53,27 +53,28 @@ private struct BrandLabIntroduction: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack(spacing: MemoraSpacing.sm) {
-        BrandLabStatusPill(text: "v2.2", emphasis: .neutral)
-        BrandLabStatusPill(text: "一部本番採用", emphasis: .neutral)
+        BrandLabStatusPill(text: "Monochrome 1.0", emphasis: .neutral)
+        BrandLabStatusPill(text: "本番反映", emphasis: .neutral)
         BrandLabStatusPill(text: "比較候補あり", emphasis: .candidate)
       }
 
-      Text("候補を見るための画面です")
+      Text("適用済みの識別と候補を見る画面です")
         .font(.title2.weight(.semibold))
 
       Text("""
-      2026年12月6日、Playful Assembly、回答横26pt、実輪郭66%のアプリアイコン、Paperパレット、\
-      ジャーナル本文のserifを本番へ反映しました。ブランドモーションのAssemblyとRetrievalを本番採用、\
-      録音UI・Live Activityは変更していません。記録の読み込み、保存、外部通信は行いません。
+      2026年12月12日、正円と長さの異なる2本の矩形によるモノトーンシンボルへ移行しました。\
+      ブランドカラーは #000000 / #FFFFFF に限定し、Paperの暖色を無彩色のSemantic Colorへ置き換えました。\
+      旧4色のシンボル、Paperパレット、旧モーションはGit履歴に残し、本番バンドルには含めません。\
+      録音UI・Live Activityの機能と状態色は変更していません。
       """)
       .font(MemoraTypography.metadata)
       .foregroundStyle(.secondary)
       .fixedSize(horizontal: false, vertical: true)
 
       HStack(spacing: MemoraSpacing.sm) {
-        Label("シンボル・Paper・ジャーナルserifは採用", icon: .checkmarkCircle)
+        Label("モノトーンシンボル・無彩色パレットを採用", icon: .checkmarkCircle)
         Text("·")
-        Label("Assembly・Retrievalを採用", icon: .circleDotted)
+        Label("新モーションは比較候補", icon: .circleDotted)
       }
       .font(MemoraTypography.caption)
       .foregroundStyle(.tertiary)

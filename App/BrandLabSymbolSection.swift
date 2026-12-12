@@ -1,23 +1,22 @@
 #if DEBUG
 import SwiftUI
 
-/// Compares the approved v1 symbol with the supplied Playful Assembly artwork
-/// at the sizes named in the v2.2 register. Sizes are fixed points: a brand
-/// mark is not a text glyph and does not scale with Dynamic Type.
+/// Compares the monochrome symbol at the sizes and inks used by the product.
+/// A brand mark is not a text glyph; sizes are fixed points.
 struct BrandLabSymbolSection: View {
-  @State private var inlineWidth: CGFloat = 26
+  @State private var inlineWidth: CGFloat = 28
 
   var body: some View {
     BrandLabSection(number: "01", title: "シンボル", status: "本番採用", emphasis: .neutral) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         HStack(alignment: .top, spacing: MemoraSpacing.lg) {
-          artworkTile(title: "旧v1（比較基準）",
-            note: "147:71 · 旧デザイン") {
-            legacySymbol(width: 96)
+          artworkTile(title: "Black", note: "白背景 · #000000") {
+            MemoraSymbol(width: 148, style: .black)
           }
-          artworkTile(title: "Playful Assembly",
-            note: "100:96 · 本番採用") {
-            playfulSymbol(width: 78)
+          artworkTile(title: "White", note: "黒背景 · #FFFFFF") {
+            MemoraSymbol(width: 148, style: .white)
+              .padding(MemoraSpacing.md)
+              .background(Color.black, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
           }
         }
 
@@ -32,24 +31,6 @@ struct BrandLabSymbolSection: View {
           }
         }
 
-        Text("モノクロと小サイズ")
-          .font(.headline)
-        Text("16–20ptは実機で比較します。4色が接する箇所は、モノクロで分離しない場合があります。")
-          .font(MemoraTypography.caption)
-          .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: MemoraSpacing.md)],
-          alignment: .leading, spacing: MemoraSpacing.md) {
-          monoTile(assetName: "MemoraPlayfulSymbolInk", width: 18,
-            background: Color.white, labelColor: .black, label: "インク 18pt")
-          monoTile(assetName: "MemoraPlayfulSymbolIvory", width: 18,
-            background: Color(white: 0.12), labelColor: .white, label: "アイボリー 18pt")
-          monoTile(assetName: "MemoraPlayfulSymbolInk", width: 26,
-            background: Color.white, labelColor: .black, label: "インク 26pt")
-          monoTile(assetName: "MemoraPlayfulSymbolIvory", width: 26,
-            background: Color(white: 0.12), labelColor: .white, label: "アイボリー 26pt")
-        }
-
         Text("回答横の大きさ")
           .font(.headline)
         Picker("回答横の大きさ", selection: $inlineWidth) {
@@ -60,7 +41,7 @@ struct BrandLabSymbolSection: View {
         .pickerStyle(.segmented)
 
         HStack(spacing: MemoraSpacing.md) {
-          playfulSymbol(width: inlineWidth)
+          MemoraSymbol(width: inlineWidth)
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
             Text("回答の見出し")
               .font(.subheadline.weight(.semibold))
@@ -83,60 +64,13 @@ struct BrandLabSymbolSection: View {
     }
   }
 
-  private func legacySymbol(width: CGFloat) -> some View {
-    Image("MemoraLegacySymbol")
-      .renderingMode(.template)
-      .resizable()
-      .aspectRatio(contentMode: .fit)
-      .frame(width: width, height: width * 71 / 147)
-      .foregroundStyle(.primary)
-      .accessibilityLabel("旧v1シンボル")
-  }
-
-  private func playfulSymbol(width: CGFloat) -> some View {
-    Image("MemoraPlayfulSymbol")
-      .renderingMode(.original)
-      .resizable()
-      .aspectRatio(contentMode: .fit)
-      .frame(width: width, height: width * 96 / 100)
-      .accessibilityLabel("Playful Assembly")
-  }
-
-  private func monoTile(assetName: String, width: CGFloat, background: Color,
-    labelColor: Color, label: String) -> some View {
-    HStack(spacing: MemoraSpacing.sm) {
-      Image(assetName)
-        .renderingMode(.original)
-        .resizable()
-        .aspectRatio(contentMode: .fit)
-        .frame(width: width, height: width * 96 / 100)
-        .frame(width: 48, height: 48)
-      Text(label)
-        .font(.caption.monospacedDigit())
-        .foregroundStyle(labelColor)
-      Spacer(minLength: 0)
-    }
-    .padding(.horizontal, MemoraSpacing.sm)
-    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-    .background(background, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: 10, style: .continuous)
-        .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("Playful Assembly、\(label)、モノクロ表示")
-  }
-
-  private func artworkTile<Artwork: View>(
-    title: String,
-    note: String,
-    @ViewBuilder artwork: () -> Artwork
-  ) -> some View {
+  private func artworkTile<Artwork: View>(title: String, note: String,
+    @ViewBuilder artwork: () -> Artwork) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text(title)
         .font(MemoraTypography.caption.weight(.semibold))
       artwork()
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
       Text(note)
         .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)
@@ -146,13 +80,13 @@ struct BrandLabSymbolSection: View {
 
   private func sizeCell(_ width: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      playfulSymbol(width: width)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+      MemoraSymbol(width: width)
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       Text("\(Int(width))pt")
         .font(.caption.monospacedDigit())
-      Text(width == 26 ? "回答横" : width <= 20 ? "小サイズ" : "比較")
+      Text(width <= 28 ? "最小〜回答横" : width <= 64 ? "ブランド表示" : "空状態・起動")
         .font(.caption2)
-        .foregroundStyle(width == 26 ? AnyShapeStyle(MemoraPalette.warning) : AnyShapeStyle(.tertiary))
+        .foregroundStyle(.tertiary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

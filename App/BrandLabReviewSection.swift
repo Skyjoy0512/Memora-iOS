@@ -8,7 +8,7 @@ struct BrandLabReviewSection: View {
     BrandLabSection(number: "07", title: "確認ゲート", status: "未確認") {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        シンボル、66%アイコン、Paperパレット、ジャーナルserifは本番採用しましたが、\
+        モノトーンシンボル、無彩色パレット、76%のアプリアイコンを本番へ反映しました。\
         実機、Liquid Glass、実フォント、描画性能、公開可否は未確認です。
         """)
         .font(MemoraTypography.metadata)
@@ -42,7 +42,7 @@ struct BrandLabReviewSection: View {
         .memoraCard()
 
         Text("""
-        録音UIとLive Activityは現行維持（R01/R02）。シンボル・アイコン以外の移行と公開は保留（G01）です。
+        録音UIとLive Activityは現行維持（R01/R02）。実機レビューと公開は保留（G01）です。
         """)
         .font(MemoraTypography.caption)
         .foregroundStyle(.secondary)
