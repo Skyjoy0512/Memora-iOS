@@ -144,7 +144,7 @@ Checks: `KnowledgeStoreChecks`, `KnowledgeContextChecks`, `KnowledgeDiffChecks`,
   atomic success, stale generation, corrupt row, pruning, restore rows).
 - `run-backup-restore-checks.sh`: **passed** (knowledge round trip included;
   the check now compiles the Level 2 usage type too).
-- `run-next-generation-checks.sh`: **229 check lines passed**, then stopped on
+- `run-next-generation-checks.sh`: **230 check lines passed**, then stopped on
   the known long-run `LibraryVisibility` compile-order flake in a provenance
   variant. That script, its three other variants, `run-pdf-partition-checks.sh`
   and `run-branch-integration-checks.sh` **passed when run individually**.
