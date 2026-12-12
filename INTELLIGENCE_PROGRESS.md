@@ -146,9 +146,10 @@ See `INTELLIGENCE_VALIDATION.md`. Summary at the time of writing:
 | `1b39c2f` | Use the stored document form in artifact checks |
 | `f7cb833` | Connect knowledge evidence to the recording position |
 | `e6a37a0` | Add decision and open-question history ledgers |
+| `1ca3c03` | Extract knowledge from a summary-only record and verify the screens |
 
 `origin/feat/intelligence-layer` and `github/feat/intelligence-layer` both
-point at `1ddd6506` when this table was written. The recovery tag is
+point at `1ca3c03` when this table was written. The recovery tag is
 `backup/pre-intelligence-layer` at `cf65070b`.
 
 ## Resume
