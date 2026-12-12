@@ -10,7 +10,7 @@ struct MemoraLaunchView: View {
   var body: some View {
     ZStack {
       MemoraPalette.background
-      MemoraSymbol(width: MemoraBrandTokens.symbolWidth)
+      MemoraSymbol(width: MemoraBrandTokens.launchSymbolWidth)
     }
     .ignoresSafeArea()
     .opacity(isVisible ? 1 : 0)

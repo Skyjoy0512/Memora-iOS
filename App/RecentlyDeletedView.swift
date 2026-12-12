@@ -37,7 +37,7 @@ struct RecentlyDeletedView: View {
                 } label: {
                   Label("復元", icon: .arrowUturnBackward)
                 }
-                .tint(.blue)
+                .tint(MemoraPalette.textPrimary)
               }
           }
         }
@@ -61,7 +61,7 @@ struct RecentlyDeletedView: View {
               } label: {
                 Label("復元", icon: .arrowUturnBackward)
               }
-              .tint(.blue)
+              .tint(MemoraPalette.textPrimary)
             }
         }
       }

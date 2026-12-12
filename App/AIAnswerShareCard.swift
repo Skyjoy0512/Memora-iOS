@@ -49,13 +49,13 @@ struct AIAnswerShareCard: View {
     .background(gradient, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
   }
 
-  /// A quiet blue wash around the card, close enough to the app's accent to
-  /// read as Memora in another app's timeline.
+  /// A neutral wash keeps the shared answer legible in another app's
+  /// timeline without reintroducing a brand colour.
   private var gradient: LinearGradient {
     LinearGradient(colors: [
-      Color(red: 0.74, green: 0.85, blue: 1),
-      Color(red: 0.88, green: 0.90, blue: 1),
-      Color(red: 1, green: 0.94, blue: 0.90)
+      Color(white: 0.96),
+      Color(white: 0.90),
+      Color(white: 0.84)
     ], startPoint: .topLeading, endPoint: .bottomTrailing)
   }
 }

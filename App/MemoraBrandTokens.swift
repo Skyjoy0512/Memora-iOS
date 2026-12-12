@@ -1,15 +1,18 @@
 import SwiftUI
 
-/// Measurements of the adopted Playful Assembly symbol. The supplied artwork is
-/// the source of truth; these values size it and keep its clear space proportional.
+/// Measurements of the monochrome Memora symbol. The 428×160 source geometry
+/// is fixed; these values keep its ratio, clear space and optical sizes.
 enum MemoraBrandTokens {
-  static let symbolWidth: CGFloat = 100
-  static let symbolHeight: CGFloat = 96
-  /// The Ask AI empty-state mark is a faint watermark above the suggestions.
-  static let askAIEmptyStateSymbolWidth: CGFloat = 72
-  /// The v2.2 register compares 24–28pt beside an answer; 26 is the adopted point.
-  static let inlineSymbolWidth: CGFloat = 26
-  static let appIconSymbolOccupancy: CGFloat = 0.66
+  static let symbolWidth: CGFloat = 428
+  static let symbolHeight: CGFloat = 160
+  static let symbolAspectRatio: CGFloat = symbolWidth / symbolHeight
+  /// Ask AI's empty state is a quiet, horizontal mark above the suggestions.
+  static let askAIEmptyStateSymbolWidth: CGFloat = 104
+  /// Beside an answer the mark stays subordinate to the text.
+  static let inlineSymbolWidth: CGFloat = 28
+  /// Launch and authentication use the mark, not a square app-icon plate.
+  static let launchSymbolWidth: CGFloat = 140
+  static let appIconSymbolOccupancy: CGFloat = 0.76
   static let wordmarkAspectRatio: CGFloat = 25.197191879218284 / 160
 
   static func height(forWidth width: CGFloat) -> CGFloat {

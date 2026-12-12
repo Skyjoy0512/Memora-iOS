@@ -13,7 +13,7 @@ struct AgentPromptSuggestionsView: View {
       ScrollView {
         VStack(spacing: 0) {
           Spacer(minLength: MemoraSpacing.section)
-          MemoraBrandAssemblyMark(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
+          MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
             .opacity(0.26)
             .accessibilityHidden(true)
           Spacer(minLength: MemoraSpacing.section)

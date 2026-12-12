@@ -178,7 +178,7 @@ struct TasksView: View {
           icon: task.isCompleted ? .arrowUturnBackward : .checkmark
         )
       }
-      .tint(.blue)
+      .tint(MemoraPalette.textPrimary)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
       Button(role: .destructive) {
