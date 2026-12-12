@@ -15,5 +15,5 @@ sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryProcessin
   App/SummaryTemplateCategory.swift App/SummaryTemplateCatalog.swift App/SummaryTemplateCatalog+Workflows.swift App/OccupationSummaryTemplates.swift
   App/SummaryTopic.swift App/SummaryRelation.swift App/SummaryRelationMarkdown.swift App/SummaryMarkdownBuilder.swift
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift App/MarkdownSummaryExtractor.swift App/TokenEstimate.swift)
-swiftc "${sources[@]}" "$check_dir"/Baseline*.swift tools/checks/AdaptiveSummaryQualityChecks.swift -o "$check_dir/quality"
+swiftc "${sources[@]}" "$check_dir"/Baseline*.swift App/SummarySourceSegmentID.swift tools/checks/AdaptiveSummaryQualityChecks.swift -o "$check_dir/quality"
 "$check_dir/quality" tools/checks/fixtures/adaptive-summary-quality.json "${1:-$check_dir/results}"

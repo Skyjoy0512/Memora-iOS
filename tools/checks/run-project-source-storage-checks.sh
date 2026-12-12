@@ -38,6 +38,6 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/ProjectSourceFiles.swift App/ProjectSourceTextReader.swift App/IdentifiableIndex.swift App/ProjectCitation.swift App/PersistenceFailurePresentation.swift \
   App/MemoraModel+ProjectSourceStorage.swift App/ProjectSourceURL.swift App/DraftStore.swift App/LocalSaveFailure.swift \
   App/LocalImportContext.swift App/CaptureOutcome.swift "$check_dir/ProjectLinks.swift" \
-  tools/checks/ProjectSourceStorageFixture.swift tools/checks/DraftStoreRecordFixture.swift \
+  tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/ProjectSourceStorageFixture.swift tools/checks/DraftStoreRecordFixture.swift \
   tools/checks/ProjectSourceStorageChecks.swift -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

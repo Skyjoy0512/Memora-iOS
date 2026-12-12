@@ -98,6 +98,12 @@ names, a changed fingerprint or revision is refused, a page beyond the document
 is refused, a source citation cannot carry an audio time, and a summary-only
 source is not treated as an original passage.
 
+The source storage, import, preparation, web-recovery, audio-import and summary
+checks compile the production source paths without the Intelligence Layer; a
+shared no-op hook (`ProjectSourceKnowledgeHookStub`) keeps those fixtures
+compiling while the real hooks stay in `MemoraModel+Knowledge`. They all pass
+again after the source extraction change.
+
 ## Phase 3 host checks
 
 `KnowledgeContextChecks` **passed**:

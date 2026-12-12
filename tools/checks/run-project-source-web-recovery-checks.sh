@@ -13,6 +13,6 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/MCPDNSLookup.swift App/MCPClientError.swift App/MCPPublicAddressPolicy.swift App/ProjectSourceURL.swift \
   App/WebSourceFailure.swift App/WebSourceRequest.swift App/WebSourceHTTPDecoder.swift App/PinnedHTTPSConnection.swift \
   App/WebSourceTextExtraction.swift App/WebSourceFetcher.swift \
-  tools/checks/ProjectSourceStorageFixture.swift tools/checks/ProjectSourceWebRecoveryChecks.swift \
+  tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/ProjectSourceStorageFixture.swift tools/checks/ProjectSourceWebRecoveryChecks.swift \
   -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

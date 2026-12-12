@@ -141,6 +141,15 @@ extension MemoraModel {
     knowledgeSourceChanged(sourceType: .meeting, sourceID: meetingID)
   }
 
+  /// Called after a source is stored. Only a change to what extraction reads
+  /// asks for a re-read; a folder move, a rename or a privacy edit does not.
+  func sourceKnowledgeChanged(previous: ProjectSource, current: ProjectSource) {
+    guard KnowledgeSourceRevision.source(previous) != KnowledgeSourceRevision.source(current) else {
+      return
+    }
+    knowledgeSourceChanged(sourceID: current.id)
+  }
+
   /// A source's text or fingerprint changed, or its summary became ready. A
   /// summary change does not alter the revision, so this is also the way to
   /// queue the first extraction after a summary is stored.

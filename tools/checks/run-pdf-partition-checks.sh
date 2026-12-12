@@ -21,6 +21,6 @@ swiftc App/SummaryKnowledge.swift -D MEMORA_HOST_CHECKS -D MEMORA_SOURCE_IMPORT_
   App/MemoraModel+ProjectSourceImport.swift App/MemoraModel+InformationSources.swift \
   App/MemoraModel+ShareInbox.swift App/ProjectSourceURL.swift \
   Shared/ShareInbox/ShareInboxQueue.swift Shared/ShareInbox/ShareInboxRequest.swift \
-  Shared/ShareInbox/ShareInboxItem.swift Shared/ShareInbox/ShareInboxProject.swift tools/checks/SharePDFCheckConfiguration.swift \
+  Shared/ShareInbox/ShareInboxItem.swift Shared/ShareInbox/ShareInboxProject.swift tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/SharePDFCheckConfiguration.swift \
   tools/checks/ProjectSourceStorageFixture.swift tools/checks/PDFPartitionChecks.swift -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

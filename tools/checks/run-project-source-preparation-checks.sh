@@ -12,6 +12,6 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/ProjectSourcePreparationContext.swift App/ProjectSourceExtractionResult.swift \
   App/ProjectSourceURL.swift App/ProjectYouTubeMetadata.swift App/ProjectMetadataTransport.swift App/ProjectMetadataRedirectPolicy.swift \
   App/MemoraModel+ProjectSourcePreparation.swift App/MemoraModel+ProjectYouTube.swift App/MemoraModel+ProjectSourceRecovery.swift \
-  tools/checks/ProjectSourceStorageFixture.swift tools/checks/ProjectSourcePreparationChecks.swift \
+  tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/ProjectSourceStorageFixture.swift tools/checks/ProjectSourcePreparationChecks.swift \
   -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

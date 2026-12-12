@@ -9,7 +9,7 @@ sources=(Shared/MemoraIcon.swift App/SummaryProcessingMode.swift App/Readability
   App/SummaryTemplateChoice.swift App/SummaryUseCase.swift App/VideoSummaryTemplate.swift App/SummarySensitivity.swift App/SummaryLength.swift
   App/SummaryPreferences.swift App/SummaryTemplateCategory.swift App/SummaryTemplateCatalog.swift App/SummaryTemplateCatalog+Workflows.swift
   App/OccupationSummaryTemplates.swift App/SummaryTemplateSelector.swift)
-swiftc "${sources[@]}" tools/checks/SummaryPromptChecks.swift -o "$check_dir/prompt"
+swiftc "${sources[@]}" App/SummarySourceSegmentID.swift tools/checks/SummaryPromptChecks.swift -o "$check_dir/prompt"
 "$check_dir/prompt"
 swiftc "${sources[@]}" App/TranscriptReadability.swift tools/checks/TranscriptReadabilityChecks.swift -o "$check_dir/transcript"
 "$check_dir/transcript"

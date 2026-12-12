@@ -14,7 +14,7 @@ sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryProcessin
   App/RecordPrivacy.swift App/RecordingMarker.swift App/RecordingAudioManifest.swift App/RecordingAudioPart.swift
   App/SummaryPreviewCache.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift
   App/SummaryActionItem.swift App/MeetingSummary.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift)
-swiftc "${sources[@]}" tools/checks/AdaptiveSummaryKnowledgeChecks.swift -o "$check_dir/knowledge"
+swiftc "${sources[@]}" App/SummarySourceSegmentID.swift tools/checks/AdaptiveSummaryKnowledgeChecks.swift -o "$check_dir/knowledge"
 "$check_dir/knowledge"
 swiftc "${sources[@]}" App/LocalStore.swift App/MemoraModel+Meetings.swift tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+SummaryKnowledge.swift App/MemoraModel+SummaryHistory.swift \
   tools/checks/SummaryKnowledgeEditChecks.swift -lsqlite3 -o "$check_dir/knowledge-edit"

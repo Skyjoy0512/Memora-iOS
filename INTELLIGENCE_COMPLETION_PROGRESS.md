@@ -47,7 +47,7 @@ branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 | 2.3 Strict candidate schema | Verified | `KnowledgeLevel2Checks`: unknown kind/person/segment dropped, model cannot supply an identity |
 | 2.4 Evidence rules | Verified | quote in original, segment bounds, page refused on a meeting, paraphrase refused, summary-only text not treated as a transcript quote |
 | 2.5 Semantic change detection | Verified | `KnowledgeCoreChecks.checkSemanticChanges`: named previous value becomes a proposal, ambiguity is not merged, a named question resolves only by exact previous value |
-| 2.6 Sources beyond meetings | Verified (local) | `ProjectSourceKnowledgeExtractor`: PDF/document/note summary facts and notes' own lists, page-bound evidence; web/YouTube contribute facts, never project decisions; `ProjectSourceKnowledgeChecks`, `SourceEvidenceValidationChecks` |
+| 2.6 Sources beyond meetings | Verified (local) | `ProjectSourceKnowledgeExtractor`: PDF/document/note summary facts and notes' own lists, page-bound evidence; web/YouTube/audio/video/image contribute facts, never project decisions; `ProjectSourceKnowledgeChecks`, `SourceEvidenceValidationChecks`; Level 2 for sources Not Started |
 | 2.7 Cost control | Implemented | 1 call per extraction, 20 calls per launch, 24k input cap, 4k output cap, 40 claims, 2 retries; usage recorded on the job. Real token counts not measured. |
 
 ## Phase 3 — Ask AI

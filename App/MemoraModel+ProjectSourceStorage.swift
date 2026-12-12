@@ -34,9 +34,8 @@ extension MemoraModel {
     invalidateProjectEvidence([.source(value.id)])
     // A changed passage, fingerprint or summary changes what extraction read.
     // A folder move and a privacy edit do not, and must not re-extract.
-    if let previous,
-       KnowledgeSourceRevision.source(previous) != KnowledgeSourceRevision.source(value) {
-      knowledgeSourceChanged(sourceID: value.id)
+    if let previous {
+      sourceKnowledgeChanged(previous: previous, current: value)
     }
     return true
   }
