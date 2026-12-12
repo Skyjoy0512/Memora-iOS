@@ -1,54 +1,63 @@
 # Monochrome Brand Inventory
 
 Baseline `79d389b7`; work branch `design/monochrome-identity`.
+Status after Phase 12 implementation.
 
 ## Symbol and brand components
 
-| Area | Current implementation | Action |
-|---|---|---|
-| `App/MemoraSymbol.swift` | Four-colour `MemoraSymbol` image asset, 100×96 | Replace with native 428×160 circle + two rectangles |
-| `App/MemoraBrandTokens.swift` | 100×96 metrics, 72pt empty state, 26pt inline, 66% icon | Replace with 428:160 metrics and optical sizes |
-| `App/MemoraBrandAssemblyMark.swift` | Four-piece coloured Assembly animation | Replace production usage with static monochrome mark; keep lab comparison only if useful |
-| `App/MemoraThinkingIndicator.swift` | Coloured symbol, legacy v1 arcs, pulse | New monochrome symbol; keep still + subtle pulse; remove legacy production geometry |
-| `App/AIResponseActionBar.swift` | Inline `MemoraSymbol` 26pt | Keep call site; adapt to horizontal ratio |
-| `App/AgentPromptSuggestionsView.swift` | Assembly mark at Ask AI empty state | Use static monochrome symbol at 96–128pt |
-| `App/MemoraLaunchView.swift` | Symbol over Paper background | Symbol over neutral background |
-| `App/MemoraWordmark.swift` | Template wordmark | Keep letterforms; monochrome ink only |
-| `App/OnboardingView.swift` | Wordmark | Keep; verify ink |
+| Area | Final implementation |
+|---|---|
+| `App/MemoraSymbol.swift` | Native `Canvas` mark: circle (80,80,r80) and bars (183,0,210,68), (183,92,245,68) in a 428×160 space; `.automatic`, `.black`, `.white` |
+| `App/MemoraBrandTokens.swift` | 428:160, 24pt minimum, 28pt inline, 104pt Ask AI empty state, 140pt launch, 76% icon |
+| `App/MemoraBrandAssemblyMark.swift` | Removed |
+| `App/MemoraThinkingIndicator.swift` | Static production mark; optional opacity pulse; legacy A–C geometry removed |
+| `App/AIResponseActionBar.swift` | Inline 28pt symbol |
+| `App/AgentPromptSuggestionsView.swift` | Static 104pt symbol at 26% opacity |
+| `App/MemoraLaunchView.swift` | 140pt symbol over `MemoraPalette.background` |
+| `App/MemoraWordmark.swift` | Supplied outlined lower-case wordmark, template ink; letterforms unchanged |
+| `App/OnboardingView.swift` | Wordmark and neutral surfaces; no symbol redraw |
 
 ## Colour and surfaces
 
-| Area | Current implementation | Action |
-|---|---|---|
-| `App/MemoraPalette.swift` | Warm Paper palette; focus blue | Neutral light/dark semantic mapping |
-| `App/MemoraBrandColor.swift` | #111 ink, warm neutral | Brand black/white and neutral primary |
-| `Assets.xcassets/AccentColor.colorset` | Blue | Neutral black/white |
-| `MemoraLaunchBackground.colorset` | Warm off-white / warm near-black | #F8F8F8 / #212121 |
-| `BrandLabCatalog` | Paper and old v1 swatches | Monochrome comparison and contrast checks |
-| `App/MemoraWidgetBrand.swift` | Paper surfaces, four-colour mark | Neutral surfaces, template monochrome mark |
+| Area | Final implementation |
+|---|---|
+| `App/MemoraPalette.swift` | Neutral semantic palette `#F8F8F8` / `#212121`, white / `#2C2C2C` surfaces, near-black / white ink; functional danger, warning, success retained |
+| `App/MemoraBrandColor.swift` | Black, white and dynamic primary only |
+| `Assets.xcassets/AccentColor.colorset` | Black light / white dark |
+| `MemoraLaunchBackground.colorset` | `#F8F8F8` / `#212121` |
+| `BrandLabCatalog` | Paper and Monochrome palettes, 30 decisions, 8 gates |
+| `Widget Extension/MemoraWidgetBrand.swift` | Neutral container and template monochrome mark |
 
 ## Icons and graphics
 
-| Area | Current implementation | Action |
-|---|---|---|
-| `AppIcon.appiconset` | Light/dark brand icon | Regenerate from exact 428:160 symbol, black/white backgrounds |
-| `MemoraArtwork01…08` | Four-colour A01 compositions | Replace with monochrome geometric compositions used by `MemoraProjectCover` |
-| `MemoraAssemblyBlock/Fragment/Peak/Orb` | Four-colour pieces | Not production; keep only DEBUG comparison or remove after audit |
-| `MemoraPlayfulSymbol*` | Four-colour symbol variants | Not production; keep for rollback/lab comparison |
-| `MemoraWidgetSymbol` | Four-colour widget copy | Replace with template monochrome symbol |
-| `MemoraSymbol.imageset` | Four-colour launch image | Replace with light/dark launch variants |
-| `MemoraCurrentAppIcon` / candidate imagesets | Brand-lab icon comparisons | Update or remove from production display |
+| Area | Final implementation |
+|---|---|
+| `AppIcon.appiconset` | 1024×1024 opaque black field, white symbol at 76%; no baked-in radius |
+| `MemoraCurrentAppIcon.imageset` | Same production icon for the Design Lab |
+| `MemoraMonoIcon70/76/82.imageset` | Black-field occupancy studies |
+| `MemoraMonoIcon76Light.imageset` | White-field / black-symbol comparison |
+| `MemoraMonoCover01…08.imageset` | Eight monochrome geometric covers used by `MemoraProjectCover` |
+| `MemoraArtwork01…08.imageset` | Removed |
+| `MemoraAssembly*` | Removed |
+| `MemoraPlayfulSymbol*` | Removed |
+| `MemoraLegacySymbol` | Removed |
+| `MemoraIconCandidate60/66/72` | Removed |
+| `MemoraWidgetSymbol` | Template 428:160 mark |
+| `MemoraSymbol.imageset` | Light/dark launch rasters (160×60 @1x, 320×120 @2x, 480×180 @3x) |
 
 ## Motion
 
-| Area | Current implementation | Action |
-|---|---|---|
-| `MemoraBrandAssemblyMark` | 780ms four-piece assembly | Do not apply to new symbol; production static |
-| `MemoraThinkingIndicator` | Still + legacy A/B/C + pulse | Still + pulse; new geometry |
-| `MemoraBrandMotionData` / player | DEBUG four-colour atlas | Monochrome colour data; retain comparison only in lab |
-| `BrandLabMotionSection` | Four-colour motion atlas | Update labels and ink; no production animation |
+| Area | Final implementation |
+|---|---|
+| Production | Exact static symbol |
+| `MemoraThinkingIndicator` | `.still` default; `.pulse` opacity only; Reduce Motion respected |
+| `MemoraBrandMonochromeMotion` | DEBUG-only Origin / Accumulation / Retrieval / Synthesis candidates |
+| Old `MemoraBrandMotionData` / player / Assembly | Removed |
 
-## Functional exceptions (do not monochrome)
+## Functional exceptions (not monochrome)
 
-- Recording red, destructive/error/warning/success semantic colors.
-- System status colors, Apple/Google/service logos, user images, user-selected colors, data-series colors.
+- Recording red, destructive/error/warning/success semantic colours.
+- System status colours, Apple/Google/service logos, user images, user-selected
+  colours, calendar colours and data-series colours.
+- Business-document themes and corporate templates are document content, not app
+  brand colour.
