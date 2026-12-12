@@ -250,6 +250,18 @@ suggestion's shape: kind, draft-only behavior, non-empty prompt and title. The
 condition itself (`hasRecentKnowledgeChanges`) is model logic verified by build;
 it is not a UI capture or a live model run.
 
+### Research Watch
+
+Settings › Web検索 › 調査テーマの監視 stores explicit topics and shows the last
+URL-based diff. The person taps 更新を確認 to run one Brave search; the topic is
+the only content sent, and nothing runs on a schedule. A failed check leaves the
+previous entries intact.
+
+`ResearchWatchChecks` **passed**: URL identity (a title change is not new, a URL
+change is), additions and removals, duplicates, empty sides, topic bounds and
+Codable round trip. **Not run:** a live Brave call, the settings screen capture,
+or any scheduled execution (none exists by design).
+
 ## Builds
 
 | Configuration | Result |

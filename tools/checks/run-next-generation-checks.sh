@@ -22,6 +22,7 @@ swiftc App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/Meeting
 bash tools/checks/run-knowledge-core-checks.sh
 bash tools/checks/run-knowledge-store-checks.sh
 bash tools/checks/run-knowledge-evaluation.sh
+bash tools/checks/run-research-watch-checks.sh
 swiftc App/HomeMinutes.swift tools/checks/HomeMinutesChecks.swift -o "$check_dir/home-minutes"
 "$check_dir/home-minutes"
 swiftc App/PersistenceFailurePresentation.swift tools/checks/PersistenceFailurePresentationChecks.swift -o "$check_dir/persistence-presentation"

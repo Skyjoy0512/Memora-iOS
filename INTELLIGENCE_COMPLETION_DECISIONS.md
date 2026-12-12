@@ -170,6 +170,19 @@ knowledge overview already carry the counts.
 **Cost:** a person who never opens Ask AI sees the change only in the folder.
 That is acceptable for the current scope.
 
+## 9.5 Research Watch is explicit and manual
+
+A watch stores a topic and the last public results. A check is one Brave search
+on a tap; there is no background schedule, no automatic retry and no record or
+attachment in the query. The diff treats the URL as the source identity, so a
+renamed title is not a new source.
+
+**Why:** background research would spend the person's API quota without a clear
+moment of consent, and iOS background time cannot promise a check time.
+
+**Cost:** a changed page is only noticed when the person taps. That is the
+intended boundary until a cost-previewed schedule is designed.
+
 ## 10. No navigation change
 
 The diff lives in the record summary, documents go to 資料, and the knowledge

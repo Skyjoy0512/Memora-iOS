@@ -313,6 +313,11 @@ final class MemoraModel {
       residentDefinitionsDidChange(from: oldValue)
     }
   }
+  /// Web topics the person chose to watch. Searched only on an explicit tap.
+  var researchWatches: [ResearchWatch] = MemoraModel.storedSetting(
+    [ResearchWatch].self, forKey: StorageKey.researchWatches) ?? [] {
+    didSet { MemoraModel.storeSetting(researchWatches, forKey: StorageKey.researchWatches) }
+  }
   @ObservationIgnored var residentDefinitionRevisions: [UUID: UUID] = [:]
   @ObservationIgnored var residentEnvironmentRevision = UUID()
   @ObservationIgnored var residentRunRequests: [UUID: ResidentRunRequest] = [:]

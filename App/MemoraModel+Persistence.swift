@@ -222,6 +222,7 @@ extension MemoraModel {
     static let verifiedCallerNumber = "memora.calling.verifiedNumber"
     static let customTemplates = "memoraCustomTemplates"
     static let webhooks = "memora.integrations.webhooks"
+    static let researchWatches = "memora.researchWatches.v1"
     static let mcpServers = "memora.integrations.mcpServers"
     static let defaultTemplate = "memora.summary.defaultTemplate"
     static let pendingMediaDeletions = "memoraPendingMediaDeletions"
