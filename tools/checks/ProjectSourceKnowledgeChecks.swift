@@ -47,8 +47,8 @@ struct ProjectSourceKnowledgeChecks {
       ])
 
     let pdf = ProjectSourceKnowledgeExtractor.candidates(for: .init(
-      sourceID: sourceID, kind: .pdf, title: "計画", createdAt: date,
-      pageCount: 3, revision: "r1", fingerprint: "fp",
+      sourceID: sourceID, kind: .pdf, createdAt: date,
+      revision: "r1", fingerprint: "fp",
       blocks: blocks, knowledge: knowledge, lists: nil))
     precondition(pdf.count == 3, "a PDF should keep decisions, facts and risks")
     let decision = pdf.first { $0.kind == .decision }
@@ -69,8 +69,8 @@ struct ProjectSourceKnowledgeChecks {
 
     // A web article contributes facts but cannot decide the project's work.
     let web = ProjectSourceKnowledgeExtractor.candidates(for: .init(
-      sourceID: sourceID, kind: .web, title: "記事", createdAt: date,
-      pageCount: nil, revision: "r1", fingerprint: "fp",
+      sourceID: sourceID, kind: .web, createdAt: date,
+      revision: "r1", fingerprint: "fp",
       blocks: blocks, knowledge: knowledge, lists: nil))
     precondition(!web.contains { $0.kind == .decision || $0.kind == .openQuestion },
                  "a web article stated a project decision")
@@ -85,8 +85,8 @@ struct ProjectSourceKnowledgeChecks {
       ProjectSourceText(text: "## 未解決\n- 公開範囲をどうするか", page: nil)
     ]
     let note = ProjectSourceKnowledgeExtractor.candidates(for: .init(
-      sourceID: sourceID, kind: .note, title: "メモ", createdAt: date,
-      pageCount: nil, revision: "r2", fingerprint: nil, blocks: noteBlocks,
+      sourceID: sourceID, kind: .note, createdAt: date,
+      revision: "r2", fingerprint: nil, blocks: noteBlocks,
       knowledge: nil,
       lists: .init(decisions: ["会場は第2会議室に決定", "存在しない行"],
                    openQuestions: ["公開範囲をどうするか"], keyPoints: [])))
@@ -98,16 +98,16 @@ struct ProjectSourceKnowledgeChecks {
 
     // The same claim twice is stored once.
     let duplicate = ProjectSourceKnowledgeExtractor.candidates(for: .init(
-      sourceID: sourceID, kind: .pdf, title: "計画", createdAt: date,
-      pageCount: 3, revision: "r1", fingerprint: "fp", blocks: blocks,
+      sourceID: sourceID, kind: .pdf, createdAt: date,
+      revision: "r1", fingerprint: "fp", blocks: blocks,
       knowledge: SummaryKnowledge(topics: [], facts: [knowledge.facts[0], knowledge.facts[0]]),
       lists: nil))
     precondition(duplicate.count == 1)
 
     // No passages means nothing to quote, even when a summary exists.
     let empty = ProjectSourceKnowledgeExtractor.candidates(for: .init(
-      sourceID: sourceID, kind: .pdf, title: "計画", createdAt: date,
-      pageCount: nil, revision: "r1", fingerprint: "fp", blocks: [],
+      sourceID: sourceID, kind: .pdf, createdAt: date,
+      revision: "r1", fingerprint: "fp", blocks: [],
       knowledge: knowledge, lists: nil))
     precondition(empty.isEmpty)
     print("ProjectSourceKnowledgeChecks: passed (passages quoted, page kept, external sources cannot decide, notes use their own lists, duplicates and missing references refused)")

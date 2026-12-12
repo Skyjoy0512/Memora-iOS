@@ -26,9 +26,7 @@ struct ProjectSourceKnowledgeInput: Sendable {
 
   var sourceID: UUID
   var kind: ProjectSourceKnowledgeKind
-  var title: String
   var createdAt: Date
-  var pageCount: Int?
   var revision: String
   var fingerprint: String?
   var blocks: [ProjectSourceText]

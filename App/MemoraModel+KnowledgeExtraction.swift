@@ -324,7 +324,6 @@ extension MemoraModel {
     let summaryKnowledge = source.summaryKnowledge
     let fingerprint = source.contentFingerprint
     let createdAt = source.createdAt
-    let pageCount = source.pageCount
 
     var job = knowledgeJobs.first {
       $0.matches(sourceType: .source, sourceID: sourceID, sourceRevision: revision,
@@ -375,8 +374,8 @@ extension MemoraModel {
         keyPoints: MeetingKnowledgeExtractor.cleanedSummaryItems(parsed.keyPoints))
     }
     let input = ProjectSourceKnowledgeInput(
-      sourceID: sourceID, kind: kind, title: current.title, createdAt: createdAt,
-      pageCount: pageCount, revision: revision, fingerprint: fingerprint,
+      sourceID: sourceID, kind: kind, createdAt: createdAt,
+      revision: revision, fingerprint: fingerprint,
       blocks: blocks, knowledge: summaryKnowledge, lists: lists)
     let candidates = await Task.detached(priority: .utility) {
       ProjectSourceKnowledgeExtractor.candidates(for: input)
