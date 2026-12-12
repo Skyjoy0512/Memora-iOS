@@ -64,6 +64,12 @@ extension MemoraModel {
     }
     result.artifactFileReference = name; result.artifactFormat = format.uppercased()
     result.artifactRevision = result.contentRevision ?? 0
+    // The prepared document is the one the caller saves. Record the same
+    // visibility `addDocument` would assign, so the returned value and the
+    // stored value agree.
+    if result.libraryVisibility == nil {
+      result.libraryVisibility = result.spaceID == nil ? .visible : .projectOnly
+    }
     return result
   }
 }
