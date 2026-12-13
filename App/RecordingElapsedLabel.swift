@@ -32,3 +32,17 @@ struct RecordingElapsedLabel: View {
     return model.isRecordingPaused ? "一時停止中" : "録音中"
   }
 }
+
+/// The large timer in the compact recording card. Only this leaf reads the
+/// once-a-second elapsed value, so a tick does not redraw the sheet.
+struct RecordingTimerText: View {
+  @Environment(MemoraModel.self) private var model
+  @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 32
+
+  var body: some View {
+    Text(MemoraFormat.duration(model.recordingElapsed))
+      .font(.system(size: size, weight: .regular).monospacedDigit())
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .accessibilityLabel("録音時間 \(MemoraFormat.duration(model.recordingElapsed))")
+  }
+}

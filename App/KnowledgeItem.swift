@@ -86,6 +86,24 @@ struct KnowledgeItem: Identifiable, Hashable, Codable, Sendable {
 
   var isCurrent: Bool { status.isCurrent && reviewState != .rejected }
 
+  /// A proposal is readable and reviewable, but it is not a confirmed value.
+  var isProposal: Bool { status == .proposed && reviewState != .rejected }
+
+  /// Only an active decision or commitment is presented as what the work has
+  /// decided. A proposed, disputed or open item is not.
+  var isEffectiveDecision: Bool {
+    (kind == .decision || kind == .commitment)
+      && status == .active && reviewState != .rejected
+  }
+
+  var isOpenQuestion: Bool {
+    kind == .openQuestion && status == .unresolved && reviewState != .rejected
+  }
+
+  /// A current item the person has not looked at yet. The status still says
+  /// what kind of review it needs.
+  var needsReview: Bool { isCurrent && reviewState == .unreviewed }
+
   private static func unique(_ ids: [UUID]) -> [UUID] {
     var seen: Set<UUID> = []
     return ids.filter { seen.insert($0).inserted }

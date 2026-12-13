@@ -10,6 +10,18 @@ Baseline: `design/monochrome-identity` at `b62e8dcd`, which already contains
 `79d389b7` (Intelligence Layer) and the monochrome brand. Recovery tag and
 branch: `backup/pre-intelligence-completion` at `b62e8dcd`.
 
+## Session 2 — P0 rules and Figma fidelity (2026-12-13)
+
+- Branch `feat/figma-fidelity`, tag `backup/pre-figma-fidelity`.
+- `KnowledgeItem` semantic predicates; projection, brief, context and living
+  documents no longer present a proposal or disputed value as a decision.
+- A stale proposal is withdrawn rather than promoted over a newer value.
+- Reaffirmation keeps other meetings' evidence and replaces the re-read
+  source's evidence; the fail-closed privacy rule is unchanged.
+- UI screens and captures: `UI_IMPLEMENTATION_PROGRESS.md`,
+  `UI_VISUAL_VALIDATION.md`, `UI_FIGMA_MAPPING.md`.
+- Full suite and builds are recorded in the final validation section.
+
 ## Phase 0 — Baseline
 
 | Task | State | Evidence |

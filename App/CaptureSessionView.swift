@@ -9,47 +9,43 @@ struct CaptureSessionView: View {
   @State private var section = CaptureSessionDetails.Section.notes
   @State private var isShowingDetails = false
   @State private var isDiscardConfirmationPresented = false
-  @State private var selectedDetent = PresentationDetent.fraction(0.5)
+  @State private var selectedDetent = PresentationDetent.height(400)
   @State private var markerFeedback = 0
 
+  private var isCompact: Bool {
+    selectedDetent == .height(400) && !dynamicTypeSize.isAccessibilitySize
+  }
+
   var body: some View {
-    VStack(spacing: MemoraSpacing.sm) {
-      toolbar
-      if isShowingDetails {
-        RecordingElapsedLabel(compact: true)
-        CaptureSessionDetails(section: $section)
-          .frame(maxHeight: .infinity)
-        detailsButton
+    Group {
+      if isCompact {
+        compact
       } else {
-        overview
+        expanded
       }
-      controls
     }
-    .padding(.horizontal, MemoraSpacing.xl)
-    .padding(.top, MemoraSpacing.md)
-    .padding(.bottom, MemoraSpacing.sm)
     .presentationBackground(MemoraPalette.background)
-    // The editors only open in the large detent, so the keyboard never
-    // competes with a programmatic detent change while typing.
     .presentationDetents(
-      dynamicTypeSize.isAccessibilitySize ? [.large] : [.fraction(0.5), .large],
+      dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
       selection: $selectedDetent
     )
+    .presentationCornerRadius(33)
+    .presentationDragIndicator(.hidden)
+    .interactiveDismissDisabled()
     .onChange(of: selectedDetent) { _, detent in
-      if !dynamicTypeSize.isAccessibilitySize {
-        isShowingDetails = detent == .large
+      if detent == .large {
+        isShowingDetails = true
+      } else {
+        isShowingDetails = false
       }
     }
     .onChange(of: dynamicTypeSize, initial: true) { _, size in
-      selectedDetent = size.isAccessibilitySize || isShowingDetails ? .large : .fraction(0.5)
+      selectedDetent = size.isAccessibilitySize ? .large : .height(400)
     }
     .onChange(of: canShowInputMeter, initial: true) { _, visible in
       model.setRecordingMeterVisible(visible)
     }
     .onDisappear { model.setRecordingMeterVisible(false) }
-    .presentationDragIndicator(.visible)
-    .presentationCornerRadius(38)
-    .interactiveDismissDisabled()
     .confirmationDialog(
       "録音を破棄しますか？",
       isPresented: $isDiscardConfirmationPresented,
@@ -64,8 +60,112 @@ struct CaptureSessionView: View {
     }
   }
 
+  // MARK: - The 400 pt card
+
+  private var compact: some View {
+    VStack(spacing: 0) {
+      Capsule()
+        .fill(Color(red: 0.75, green: 0.75, blue: 0.75))
+        .frame(width: 54, height: 4)
+        .padding(.top, 10)
+
+      ZStack {
+        Text(model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+             ? "新規のレコーディング" : model.recordingTitle)
+          .font(.system(size: 16))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(1)
+          .truncationMode(.tail)
+          .padding(.horizontal, 52)
+
+        HStack {
+          Spacer()
+          Button { model.isCapturePresented = false } label: {
+            Image(icon: .xmark, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: 37, height: 37)
+              .memoraGlass(in: Circle(), interactive: true)
+              .frame(width: 44, height: 44)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("録音画面を閉じる")
+          .accessibilityHint("録音は続きます")
+        }
+      }
+      .padding(.top, 8)
+
+      RecordingTimerText()
+        .padding(.top, 44)
+
+      RecordingWaveform()
+        .frame(height: 26)
+        .padding(.top, 22)
+
+      Spacer(minLength: 12)
+
+      HStack(spacing: 5) {
+        Button {
+          model.toggleCapturePause()
+          InteractionFeedback.shared.send(.selection)
+        } label: {
+          Text(model.isRecordingPaused ? "再開" : "一時停止")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: 167, height: 40)
+            .background(MemoraPalette.selection, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSavingCapture || !model.isRecording)
+
+        Button {
+          Task {
+            guard model.isRecording, !model.isSavingCapture else { return }
+            await model.stopCapture()
+            InteractionFeedback.shared.send(model.hasUnsavedRecording ? .error : .success)
+          }
+        } label: {
+          Text(model.isSavingCapture ? "保存中…" : "完了")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(MemoraPalette.actionLabel)
+            .frame(width: 167, height: 40)
+            .background(MemoraPalette.action, in: Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(model.isSavingCapture || !model.isRecording)
+      }
+      .padding(.bottom, 31)
+    }
+    .padding(.horizontal, 9)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+
+  // MARK: - Expanded editor
+
+  private var expanded: some View {
+    VStack(spacing: MemoraSpacing.sm) {
+      toolbar
+      if isShowingDetails {
+        RecordingElapsedLabel(compact: true)
+        CaptureSessionDetails(section: $section)
+          .frame(maxHeight: .infinity)
+        detailsButton
+      } else {
+        overview
+        controls
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.xl)
+    .padding(.top, MemoraSpacing.md)
+    .padding(.bottom, MemoraSpacing.sm)
+  }
+
   private var canShowInputMeter: Bool {
-    !isShowingDetails && !reduceMotion && scenePhase == .active
+    !isCompact && !isShowingDetails && !reduceMotion && scenePhase == .active
   }
 
   private var toolbar: some View {
@@ -74,7 +174,7 @@ struct CaptureSessionView: View {
         InteractionFeedback.shared.send(.tap)
         model.isCapturePresented = false
       } label: {
-        Label("録音画面を閉じる", icon: .chevronDown)
+        Label("録音画面を閉じる", icon: .xmark)
           .labelStyle(.iconOnly)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
@@ -170,7 +270,7 @@ struct CaptureSessionView: View {
       withAnimation(reduceMotion ? nil : MemoraMotion.control) {
         isShowingDetails.toggle()
         if !dynamicTypeSize.isAccessibilitySize {
-          selectedDetent = isShowingDetails ? .large : .fraction(0.5)
+          selectedDetent = isShowingDetails ? .large : .height(400)
         }
       }
     } label: {

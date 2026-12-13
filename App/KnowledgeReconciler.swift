@@ -18,7 +18,10 @@ enum KnowledgeReconciler {
   /// `existing` must already be limited to the same scope (the same folder or
   /// the same calendar series); the reconciler never widens it.
   static func plan(candidates: [KnowledgeCandidate], existing: [KnowledgeItem],
-                   now: Date = .now, maximumNewItems: Int = 200) -> Plan {
+                   evidence: [KnowledgeEvidence] = [], now: Date = .now,
+                   maximumNewItems: Int = 200) -> Plan {
+    var evidenceByID: [UUID: KnowledgeEvidence] = [:]
+    for row in evidence { evidenceByID[row.id] = row }
     var plan = Plan()
     var mutableExisting = existing
     var newItems: [KnowledgeItem] = []
@@ -90,9 +93,16 @@ enum KnowledgeReconciler {
           // meeting is not the person's confirmation.
           if updated.status == .disputed { updated.status = candidate.status }
           updated.effectiveAt = max(updated.effectiveAt, candidate.effectiveAt)
-          // The latest evidence supports the current revision; the old ids
-          // remain in the event history.
-          updated.evidenceIDs = Array(candidate.evidence.map(\.id).prefix(32))
+          // Keep the evidence from other meetings: the item is supported by all
+          // of them, and dropping one could relax its privacy. Evidence from a
+          // source that has just been re-read is replaced so an older quote is
+          // not presented as current.
+          let incomingSources = Set(candidate.evidence.map(\.sourceID))
+          let retained = updated.evidenceIDs.filter { id in
+            guard let row = evidenceByID[id] else { return true }
+            return !incomingSources.contains(row.sourceID)
+          }
+          updated.evidenceIDs = unique(retained + candidate.evidence.map(\.id))
           updated.sourceIDs = unique(updated.sourceIDs + candidate.sourceIDs)
           updated.revision += 1
           updated.updatedAt = now
@@ -233,6 +243,30 @@ enum KnowledgeReconciler {
   static func confirm(itemID: UUID, in snapshot: KnowledgeSnapshot, now: Date = .now) -> Plan {
     guard var item = snapshot.item(itemID), item.status.canBeConfirmed else { return Plan() }
     var plan = Plan()
+
+    // A proposal that has been overtaken by a newer effective value is not a
+    // way to roll that value back. It is closed as withdrawn and the newer item
+    // is left untouched.
+    if item.isProposal || item.status == .disputed,
+       let newer = snapshot.items.filter({ other in
+         other.id != item.id && other.isCurrent && !other.isProposal
+           && other.kind == item.kind && other.subjectKey == item.subjectKey
+           && other.effectiveAt > item.effectiveAt
+       }).max(by: { $0.effectiveAt < $1.effectiveAt }) {
+      item.status = .withdrawn
+      item.updatedAt = now
+      item.revision += 1
+      let event = KnowledgeEvent(
+        knowledgeItemID: item.id, eventType: .withdrawn,
+        previousValue: item.currentValue, newValue: newer.currentValue,
+        effectiveAt: now, observedAt: now, evidenceIDs: item.evidenceIDs,
+        origin: .userEdit, reviewState: .confirmed, reason: "新しい確定情報がすでにあります")
+      item.eventIDs.append(event.id)
+      plan.events.append(event)
+      plan.updatedItems = [item]
+      return plan
+    }
+
     item.reviewState = .confirmed
     if item.status == .proposed || item.status == .disputed {
       item.status = .active

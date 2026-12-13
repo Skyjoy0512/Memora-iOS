@@ -1,73 +1,154 @@
 import SwiftUI
 
-/// Optional sign-in. There is no auth service behind the Apple, Google and
-/// e-mail buttons yet, so those explain that rather than pretending to
-/// create an account. The ChatGPT flow is available in opted-in debug builds.
+/// The account screen from the approved Figma frame. Memora still works without
+/// an account; this screen only changes how the optional sign-in is presented.
+/// Apple and Google have no auth service behind them in this build, so tapping
+/// one explains that instead of creating a local account with a placeholder.
 struct AuthView: View {
+  var showsClose = true
+
   @Environment(\.dismiss) private var dismiss
   @Environment(MemoraModel.self) private var model
+  @State private var notice: String?
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          Text("アカウント連携")
-            .font(MemoraTypography.display)
-            .accessibilityAddTraits(.isHeader)
-
-          Text("ログインせず、このiPhoneで使えます。クラウドAIは設定に登録したAPIキーで利用できます。")
-            .font(.body)
-            .foregroundStyle(.secondary)
-            .lineSpacing(4)
-            .padding(.top, MemoraSpacing.md)
-
-          Button { dismiss() } label: {
-            Text("このiPhoneで続ける").frame(maxWidth: .infinity)
-          }
-            .buttonStyle(MemoraButtonStyle())
-            .padding(.top, MemoraSpacing.section)
-            .accessibilityIdentifier("auth.continueLocal")
-
-          VStack(spacing: MemoraSpacing.sm) {
-            if FeatureFlags.isChatGPTSignInEnabled {
-              AuthProviderButton(provider: .chatGPT) {
-                Task { await model.signInWithChatGPT() }
-              }
-              .disabled(model.isChatGPTSigningIn)
-            }
-
-            AuthProviderButton(provider: .apple)
-            AuthProviderButton(provider: .google)
-            AuthProviderButton(provider: .email)
-          }
-          .padding(.top, MemoraSpacing.section)
-
-          if let message = model.chatGPTSignInFailureMessage {
-            Text(message)
-              .font(.footnote)
-              .foregroundStyle(MemoraPalette.danger)
-              .padding(.top, MemoraSpacing.sm)
-          }
-
-          Text("録音はこのiPhoneに保存されます。クラウドAIを設定した場合は、許可した内容を送信します。")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .padding(.top, MemoraSpacing.xxl)
+    ZStack(alignment: .topTrailing) {
+      background
+      brand
+      bottomContent
+      if showsClose {
+        Button { dismiss() } label: {
+          Image(icon: .xmark, size: 17)
+            .foregroundStyle(.white)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .background(.ultraThinMaterial, in: Circle())
         }
-        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.screen)
-        .padding(.top, MemoraSpacing.xxl)
-        .padding(.bottom, MemoraSpacing.section)
-        .frame(maxWidth: .infinity, alignment: .center)
-      }
-      .background(MemoraPalette.background)
-      .navigationTitle("アカウント")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("あとで", icon: .xmark) { dismiss() }
-        }
+        .buttonStyle(.plain)
+        .padding(.top, 52)
+        .padding(.trailing, 12)
+        .accessibilityLabel("閉じる")
+        .accessibilityHint("アカウント画面を閉じます")
       }
     }
+    .ignoresSafeArea()
+    .overlay(alignment: .topLeading) {
+      if showsClose {
+        localContinueButton
+          .padding(.top, 52)
+          .padding(.leading, 16)
+      }
+    }
+    .toolbar(showsClose ? .hidden : .visible, for: .navigationBar)
+    .toolbarBackground(.hidden, for: .navigationBar)
+    .toolbarColorScheme(.dark, for: .navigationBar)
+    .alert("アカウント連携", isPresented: Binding(
+      get: { notice != nil },
+      set: { if !$0 { notice = nil } }
+    )) {
+      Button("閉じる", role: .cancel) {}
+    } message: {
+      Text(notice ?? "")
+    }
+  }
+
+  private var background: some View {
+    GeometryReader { proxy in
+      ZStack(alignment: .bottom) {
+        Image("LoginBackground")
+          .resizable()
+          .scaledToFill()
+          .frame(width: proxy.size.width, height: proxy.size.height)
+          .clipped()
+          .blur(radius: 4)
+          .overlay(Color.black.opacity(0.29))
+        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+          .frame(height: 264)
+      }
+      .frame(width: proxy.size.width, height: proxy.size.height)
+    }
+    .ignoresSafeArea()
+    .accessibilityHidden(true)
+  }
+
+  private var brand: some View {
+    GeometryReader { proxy in
+      VStack(spacing: 12) {
+        MemoraSymbol(width: 136, style: .white)
+        MemoraWordmark(width: 97, color: .white)
+          .frame(height: 33, alignment: .top)
+      }
+      .frame(width: 136)
+      .position(x: proxy.size.width / 2, y: proxy.size.height / 2 - 30)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("Memora")
+    }
+  }
+
+  /// The local path stays available: the person can continue without an
+  /// account and keep every record on this iPhone. The label is deliberately
+  /// separate from the closing X so it is discoverable without hidden gestures.
+  private var localContinueButton: some View {
+    Button {
+      dismiss()
+    } label: {
+      Text("このiPhoneで続ける").frame(maxWidth: .infinity)
+    }
+    .font(.system(size: 12, weight: .medium))
+    .foregroundStyle(.white)
+    .padding(.horizontal, 10)
+    .frame(width: 150, height: 30)
+    .background(.black.opacity(0.24), in: Capsule())
+    .frame(minHeight: 44)
+    .accessibilityIdentifier("auth.continueLocal")
+    .accessibilityHint("アカウントを作らず、録音はこのiPhoneに保存されます。クラウドAIを設定した場合は、許可した内容を送信します。")
+  }
+
+  private var bottomContent: some View {
+    VStack(spacing: 12) {
+      VStack(spacing: 11) {
+        AuthProviderButton(provider: .apple) {
+          notice = "Appleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
+        }
+        AuthProviderButton(provider: .google) {
+          notice = "Googleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
+        }
+        #if DEBUG
+        if FeatureFlags.isChatGPTSignInEnabled {
+          AuthProviderButton(provider: .email)
+          AuthProviderButton(provider: .chatGPT) {
+            Task { await model.signInWithChatGPT() }
+          }
+        }
+        #endif
+      }
+      .padding(.horizontal, 16)
+
+      VStack(spacing: 4) {
+        Text("続行することで以下に同意するものとします。")
+          .font(.system(size: 10))
+        HStack(spacing: 0) {
+          legalButton("利用規約")
+          Text("と")
+            .font(.system(size: 10))
+          legalButton("プライバシーポリシー")
+        }
+        .font(.system(size: 10))
+      }
+      .foregroundStyle(.white)
+      .multilineTextAlignment(.center)
+    }
+    .frame(maxHeight: .infinity, alignment: .bottom)
+    .padding(.bottom, 39)
+  }
+
+  private func legalButton(_ title: String) -> some View {
+    Button(title) {
+      notice = "\(title)はまだ公開されていません。公開後にこの画面から開けるようにします。"
+    }
+    .font(.system(size: 10, weight: .bold))
+    .underline()
+    .foregroundStyle(.white)
+    .buttonStyle(.plain)
+    .accessibilityHint("準備中のため説明を表示します")
   }
 }

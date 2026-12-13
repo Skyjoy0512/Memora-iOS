@@ -4,6 +4,19 @@
 > `feat/intelligence-completion`. This file records the first session and is
 > kept for history.
 
+## Session 2 — UI fidelity branch (2026-12-13)
+
+- Work branch: `feat/figma-fidelity`, base `68d55d08`; recovery tag
+  `backup/pre-figma-fidelity`.
+- Current live status: `UI_IMPLEMENTATION_PROGRESS.md` and
+  `INTELLIGENCE_COMPLETION_PROGRESS.md`; visual results:
+  `UI_VISUAL_VALIDATION.md`.
+- P0 changes: semantic status predicates, projection/brief/context/living
+  document separation, stale-proposal withdrawal, cross-meeting evidence union,
+  fail-closed privacy audit.
+- The Figma MCP session is recorded in `UI_FIGMA_MAPPING.md`; temporary asset
+  URLs are not used in app code.
+
 ## Start state
 
 - Branch `feat/ia-redesign` at `cf65070b`, matching `github/feat/ia-redesign`.

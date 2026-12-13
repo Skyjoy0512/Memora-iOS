@@ -7,6 +7,28 @@
 
 Updated: 2026-12-12 (session 1)
 
+## Session 2 — state separation and evidence (2026-12-13)
+
+- `KnowledgeItem` now exposes `isEffectiveDecision`, `isOpenQuestion`,
+  `isProposal` and `needsReview`; the broad `isCurrent` remains the readability
+  rule.
+- `KnowledgeProjection` counts only an effective decision as a decision and
+  counts proposals as review candidates.
+- Meeting Brief, knowledge context, living documents and artifact context label
+  a proposal and a disputed value separately; a proposal is no longer rendered
+  as a decision.
+- Confirming a proposal that a newer effective value has overtaken closes the
+  old proposal as withdrawn and leaves the newer value untouched.
+- A reaffirmation at another meeting keeps the earlier meeting's evidence, so a
+  restricted source cannot be dropped from the privacy set; evidence from the
+  same source is replaced with the new revision.
+- The privacy gate remains fail-closed: a missing evidence row, missing
+  original, or disallowed privacy denies an external purpose.
+
+Verified by `KnowledgeCoreChecks`, `KnowledgeContextChecks`,
+`LivingDocumentChecks` and the completion suite. No real model, calendar,
+recording or device run.
+
 ## Current state
 
 | Phase | Task | State |

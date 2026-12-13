@@ -47,14 +47,42 @@ struct RootTabView: View {
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
-        onOpenWorkspaces: openWorkspaces,
-        onOpenDocuments: openDocuments,
-        onOpenPeople: openPeople,
-        onOpenTasks: openTasks,
-        onOpenTools: {
+        onHome: openHome,
+        onLibrary: openWorkspaces,
+        onAskAI: openAskAI,
+        onTools: {
           selectFromSidebar { model.isToolsPresented = true }
         },
-        onOpenSettings: openSettings
+        onOpenTasks: openTasks,
+        onOpenDocuments: openDocuments,
+        onOpenPeople: openPeople,
+        onOpenRecord: { id in
+          selectFromSidebar {
+            model.isToolsPresented = false
+            model.openSavedMeeting(id)
+          }
+        },
+        onOpenProjectChat: { id in
+          selectFromSidebar {
+            model.isToolsPresented = false
+            model.openProjectChat(id)
+          }
+        },
+        onOpenAskHistory: {
+          closeSidebar {
+            model.isToolsPresented = false
+            model.selectedTab = .askAI
+            isAskHistoryPresented = true
+          }
+        },
+        onNewChat: {
+          selectFromSidebar {
+            model.isToolsPresented = false
+            model.selectedTab = .askAI
+            model.startNewAIChat()
+          }
+        },
+        onSettings: openSettings
       )
     } content: {
       GeometryReader { geometry in
@@ -77,6 +105,13 @@ struct RootTabView: View {
       }
     }
     .environment(\.revealMemoraSidebar, MemoraSidebarAction(id: ObjectIdentifier(model), action: openSidebar))
+    #if DEBUG
+    .task {
+      if DebugUIPreview.isRequested("sidebar") {
+        isSidebarOpen = true
+      }
+    }
+    #endif
     .onChange(of: model.isToolsPresented) { _, isOpen in
       if isOpen {
         model.composerDismissRequests += 1
@@ -771,6 +806,20 @@ struct RootTabView: View {
       model.isToolsPresented = false
       model.selectedTab = .library
       model.libraryPath = [.documents]
+    }
+  }
+
+  private func openHome() {
+    selectFromSidebar {
+      model.isToolsPresented = false
+      model.selectedTab = .home
+    }
+  }
+
+  private func openAskAI() {
+    selectFromSidebar {
+      model.isToolsPresented = false
+      model.selectedTab = .askAI
     }
   }
 

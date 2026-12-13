@@ -9,6 +9,7 @@ bash tools/checks/run-meeting-bot-contract-checks.sh
 python3 tools/checks/run-meeting-row-staging-checks.py
 bash tools/checks/run-project-longitudinal-checks.sh
 bash tools/checks/run-project-hybrid-search-checks.sh
+bash tools/checks/run-splash-timeline-checks.sh
 bash tools/checks/run-summary-reading-checks.sh
 swiftc App/JournalInsertionTime.swift tools/checks/JournalInsertionTimeChecks.swift -o "$check_dir/journal-insertion"
 "$check_dir/journal-insertion"

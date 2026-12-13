@@ -21,7 +21,7 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let width = min(320, proxy.size.width * 0.82)
+      let width = min(320, proxy.size.width * 0.745)
       let offset = resolvedOffset(width: width)
       let progress = width > 0 ? offset / width : 0
 

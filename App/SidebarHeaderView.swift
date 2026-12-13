@@ -1,42 +1,33 @@
 import SwiftUI
 
+/// The wordmark and the one scoped search action. The search is an icon rather
+/// than a full row so the primary navigation can start directly under the mark,
+/// as in the approved frame.
 struct SidebarHeaderView: View {
-  var searchDestinationTitle: String
   var onSearch: () -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      HStack(spacing: 0) {
-        MemoraWordmark(width: 96)
-          .accessibilityIdentifier("sidebar.logo")
-        Spacer(minLength: 0)
-      }
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .padding(.leading, MemoraSpacing.sm)
-
+    HStack(spacing: 0) {
+      MemoraWordmark(width: 97)
+        .offset(y: -11)
+        .accessibilityIdentifier("sidebar.logo")
+      Spacer(minLength: 8)
       Button {
         InteractionFeedback.shared.send(.tap)
         onSearch()
       } label: {
-        HStack(spacing: MemoraSpacing.md) {
-          MemoraInterfaceIcon(icon: .magnifyingglass)
-          Text("\(searchDestinationTitle)を検索")
-            .font(MemoraTypography.secondary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, MemoraSpacing.sm)
-        .padding(.vertical, MemoraSpacing.xs)
-        .frame(minHeight: MemoraSpacing.touchTarget)
-        .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.field))
-        .contentShape(Rectangle())
+        Image(icon: .magnifyingglass, size: 20)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+      .accessibilityLabel("検索")
       .accessibilityIdentifier("sidebar.search")
     }
-    .buttonStyle(MemoraQuietButtonStyle())
-    .foregroundStyle(MemoraPalette.textPrimary)
-    .padding(.horizontal, MemoraSpacing.screen)
-    .padding(.vertical, MemoraSpacing.md)
+    .padding(.leading, 27)
+    .padding(.trailing, 12)
+    .padding(.top, 4)
+    .padding(.bottom, 6)
   }
 }

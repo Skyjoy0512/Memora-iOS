@@ -51,13 +51,14 @@ struct KnowledgeCoreChecks {
                    value: String = "予算は500万円で承認", status: KnowledgeStatus = .active,
                    review: KnowledgeReviewState = .unreviewed,
                    origin: KnowledgeOrigin = .summaryExtraction,
+                   effectiveAt: Date = Date(timeIntervalSince1970: 1_800_000_000),
                    evidenceIDs: [UUID], sourceIDs: [UUID] = [sourceA]) -> KnowledgeItem {
     KnowledgeItem(
       kind: kind, subjectKey: key, subject: String(value.prefix(60)), currentValue: value,
       status: status, reviewState: review, origin: origin,
-      createdAt: Date(timeIntervalSince1970: 1_800_000_000),
-      updatedAt: Date(timeIntervalSince1970: 1_800_000_000),
-      effectiveAt: Date(timeIntervalSince1970: 1_800_000_000),
+      createdAt: effectiveAt,
+      updatedAt: effectiveAt,
+      effectiveAt: effectiveAt,
       evidenceIDs: evidenceIDs, sourceIDs: sourceIDs)
   }
 
@@ -165,13 +166,28 @@ struct KnowledgeCoreChecks {
     let repeated = KnowledgeReconciler.plan(
       candidates: [candidate(kind: .decision, key: "topic:予算:decision", value: "予算は500万円で承認",
                              at: Date(timeIntervalSince1970: 1_800_600_000))],
-      existing: created.items)
+      existing: created.items, evidence: created.evidence)
     precondition(repeated.items.isEmpty, "the same decision was created twice")
     precondition(repeated.updatedItems.count == 1 && repeated.updatedItems[0].revision == 2)
     precondition(repeated.events.count == 1 && repeated.events[0].eventType == .reaffirmed)
     precondition(repeated.updatedItems[0].evidenceIDs == repeated.evidence.map(\.id),
                  "the reaffirmation cited an older revision")
     precondition(repeated.updatedItems[0].sourceIDs == repeated.evidence.map(\.sourceID))
+
+    // A second meeting supports the same decision: both evidence rows stay,
+    // and both sources remain in the privacy set.
+    let secondEvidence = evidence(source: sourceB, excerpt: "予算は500万円で承認")
+    let secondMeeting = candidate(kind: .decision, key: "topic:予算:decision",
+                                  value: "予算は500万円で承認",
+                                  evidence: [secondEvidence],
+                                  at: Date(timeIntervalSince1970: 1_800_700_000))
+    let crossMeeting = KnowledgeReconciler.plan(
+      candidates: [secondMeeting], existing: created.items, evidence: created.evidence)
+    let crossItem = crossMeeting.updatedItems.first
+    precondition(crossItem?.evidenceIDs.count == 2,
+                 "a reaffirmation at another meeting lost the earlier evidence")
+    precondition(crossItem?.sourceIDs == [sourceA, sourceB],
+                 "the privacy set lost a source after a reaffirmation")
 
     // A disputed item comes back when the new revision says the same thing.
     var disputed = created.items[0]
@@ -410,6 +426,24 @@ struct KnowledgeCoreChecks {
                                                 in: KnowledgeSnapshot(items: [pending], evidence: [evidenceRow]))
     precondition(confirmed.updatedItems.first?.reviewState == .confirmed)
     precondition(confirmed.events.first?.eventType == .reviewed)
+
+    // A proposal that a newer effective value has overtaken is closed, not
+    // promoted over the newer value.
+    let newer = item(key: "topic:予算:decision", value: "予算は800万円に増額",
+                     review: .confirmed, effectiveAt: Date(timeIntervalSince1970: 1_801_000_000),
+                     evidenceIDs: [evidenceRow.id])
+    let stale = item(key: "topic:予算:decision", value: "予算は600万円",
+                     status: .proposed, effectiveAt: Date(timeIntervalSince1970: 1_800_500_000),
+                     evidenceIDs: [evidenceRow.id])
+    let stalePlan = KnowledgeReconciler.confirm(
+      itemID: stale.id, in: KnowledgeSnapshot(items: [stale, newer], evidence: [evidenceRow]))
+    precondition(stalePlan.updatedItems.first?.status == .withdrawn,
+                 "a stale proposal was promoted over a newer value")
+    precondition(stalePlan.updatedItems.first?.reviewState != .rejected)
+    precondition(stalePlan.events.first?.eventType == .withdrawn)
+    precondition(!stalePlan.updatedItems.contains { $0.id == newer.id },
+                 "confirming a stale proposal changed the newer value")
+    precondition(stalePlan.updatedItems.first?.currentValue == stale.currentValue)
     let resolvedQuestion = item(kind: .openQuestion, key: "question:x", value: "確認する",
                                 status: .resolved, evidenceIDs: [evidenceRow.id])
     precondition(KnowledgeReconciler.confirm(itemID: resolvedQuestion.id,
@@ -439,6 +473,8 @@ struct KnowledgeCoreChecks {
                     status: .unresolved, evidenceIDs: [UUID()], sourceIDs: [sourceA])
     let rejected = item(review: .rejected, evidenceIDs: [UUID()], sourceIDs: [sourceA])
     let historical = item(status: .superseded, evidenceIDs: [UUID()], sourceIDs: [sourceA])
+    let proposed = item(value: "予算は800万円に増額", status: .proposed,
+                        evidenceIDs: [UUID()], sourceIDs: [sourceA])
     let oldEvent = KnowledgeEvent(knowledgeItemID: shared.id, eventType: .established,
                                   newValue: shared.currentValue,
                                   effectiveAt: now.addingTimeInterval(-8 * 24 * 3600),
@@ -446,14 +482,16 @@ struct KnowledgeCoreChecks {
     let recentEvent = KnowledgeEvent(knowledgeItemID: shared.id, eventType: .updated,
                                      newValue: shared.currentValue, effectiveAt: now.addingTimeInterval(-3600),
                                      evidenceIDs: shared.evidenceIDs, origin: .userEdit)
-    let projection = KnowledgeProjection.make(items: [shared, open, rejected, historical],
+    let projection = KnowledgeProjection.make(items: [shared, open, rejected, historical, proposed],
                                               events: [oldEvent, recentEvent],
                                               sourceIDs: [sourceA], now: now)
-    precondition(projection.decisionCount == 1, "a shared decision was counted twice or a rejected one counted")
+    precondition(projection.decisionCount == 1,
+                 "a proposal or rejected item was counted as a current decision")
     precondition(projection.openQuestionCount == 1)
-    precondition(projection.reviewCandidateCount == 2, "rejected or historical items became review candidates")
+    precondition(projection.reviewCandidateCount == 3,
+                 "rejected or historical items became review candidates")
     precondition(projection.recentChangeCount == 1, "an old event counted as recent")
-    precondition(projection.compactLabel == "意思決定1件・未解決1件・確認候補2件")
+    precondition(projection.compactLabel == "意思決定1件・未解決1件・確認候補3件")
     precondition(KnowledgeProjection.make(items: [shared], events: [], sourceIDs: [UUID()]).isEmpty)
   }
 

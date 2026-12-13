@@ -50,11 +50,10 @@ extension MemoraModel {
       .sorted { $0.effectiveAt > $1.effectiveAt }
     // A proposal is not a decision yet; it is offered with the changes.
     let currentDecisions = current
-      .filter { $0.kind == .decision || $0.kind == .commitment }
-      .filter { $0.status != .proposed }
+      .filter(\.isEffectiveDecision)
       .prefix(4).map(\.currentValue)
     let currentOpenQuestions = current
-      .filter { $0.kind == .openQuestion && $0.status == .unresolved }
+      .filter(\.isOpenQuestion)
       .prefix(5).map(\.currentValue)
     let recentChanges = pack.lines
       .filter { $0.role == .change && $0.date > last.createdAt }

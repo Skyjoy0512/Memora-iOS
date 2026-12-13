@@ -27,9 +27,10 @@ enum LivingDocumentBuilder {
                    peopleNames: [UUID: String] = [:], tasks: [MeetingKnowledgeTask] = [],
                    now: Date = .now) -> LivingDocumentDraft {
     let current = items.filter(\.isCurrent)
-    let decisions = current.filter { $0.kind == .decision || $0.kind == .commitment }
+    let decisions = current.filter(\.isEffectiveDecision)
       .sorted { $0.effectiveAt > $1.effectiveAt }
-    let proposals = current.filter { $0.status == .proposed }
+    let proposals = current.filter(\.isProposal)
+    let disputed = current.filter { $0.status == .disputed }
     let questions = current.filter { $0.kind == .openQuestion && $0.status == .unresolved }
     let risks = current.filter { $0.kind == .risk }
     let weekAgo = now.addingTimeInterval(-7 * 24 * 60 * 60)
@@ -96,6 +97,9 @@ enum LivingDocumentBuilder {
     appendSection("未解決", to: &lines, body: mode == .weekly ? [] : questionLines(questions))
     appendSection("提案中の変更", to: &lines, body: proposals.map { item in
       "- \(item.subject): \(item.currentValue)（まだ確定していません）"
+    })
+    appendSection("確認が必要な項目", to: &lines, body: disputed.map { item in
+      "- \(item.subject): \(item.currentValue)（根拠の確認が必要です）"
     })
     appendSection("リスク", to: &lines, body: mode == .overview ? risks.map { "- \($0.currentValue)" } : [])
     appendSection("最近の変更", to: &lines, body: mode == .overview ? recentChanges.map(changeLine) : [])

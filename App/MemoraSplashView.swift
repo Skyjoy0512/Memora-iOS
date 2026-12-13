@@ -1,0 +1,69 @@
+import SwiftUI
+
+/// The launch motion from the approved Figma timeline: one circle and two bars
+/// on the system background. It is a hand-off overlay, not a gate; the app root
+/// is already mounted underneath.
+struct MemoraSplashView: View {
+  /// DEBUG screenshot hook: draw one timeline position instead of racing the
+  /// launch. Nil follows the real clock.
+  var previewTime: TimeInterval? = nil
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var colorScheme
+  @State private var startedAt = Date.now
+  @State private var isPaused = false
+
+  private let timeline = MemoraSplashTimeline()
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1 / 60,
+      paused: reduceMotion || isPaused || previewTime != nil)) { context in
+      let elapsed = previewTime ?? (reduceMotion ? MemoraSplashTimeline.period
+        : max(0, context.date.timeIntervalSince(startedAt)))
+      Canvas { graphics, size in
+        draw(timeline.state(at: elapsed), in: &graphics, size: size)
+      }
+      .frame(width: MemoraBrandTokens.launchSymbolWidth,
+             height: MemoraBrandTokens.height(forWidth: MemoraBrandTokens.launchSymbolWidth))
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(colorScheme == .dark ? Color.black : Color.white)
+    .ignoresSafeArea()
+    .accessibilityHidden(true)
+    .onAppear { startedAt = .now }
+    .task {
+      try? await Task.sleep(for: .seconds(MemoraSplashTimeline.period))
+      isPaused = true
+    }
+  }
+
+  private func draw(_ state: MemoraSplashTimeline.State,
+                    in context: inout GraphicsContext, size: CGSize) {
+    let scale = min(size.width / MemoraBrandTokens.symbolWidth,
+                    size.height / MemoraBrandTokens.symbolHeight)
+    let origin = CGPoint(
+      x: (size.width - MemoraBrandTokens.symbolWidth * scale) / 2,
+      y: (size.height - MemoraBrandTokens.symbolHeight * scale) / 2)
+    func rect(_ x: CGFloat, _ y: CGFloat, _ width: CGFloat, _ height: CGFloat) -> CGRect {
+      CGRect(x: origin.x + x * scale, y: origin.y + y * scale,
+             width: width * scale, height: height * scale)
+    }
+
+    let ink = colorScheme == .dark ? Color.white : Color.black
+    var circleContext = context
+    if state.circleBlur > 0.01 {
+      circleContext.addFilter(.blur(radius: state.circleBlur))
+    }
+    circleContext.opacity = state.circleOpacity
+    circleContext.fill(Path(ellipseIn: rect(0, 0, 160, 160)), with: .color(ink))
+
+    var upperContext = context
+    upperContext.opacity = state.upperOpacity
+    upperContext.fill(
+      Path(rect(183, 0, 210 * state.upperScale, 68)), with: .color(ink))
+
+    var lowerContext = context
+    lowerContext.opacity = state.lowerOpacity
+    lowerContext.fill(
+      Path(rect(183, 92, 245 * state.lowerScale, 68)), with: .color(ink))
+  }
+}

@@ -18,6 +18,12 @@ enum MemoraPalette {
   static let actionLabel = adaptive(light: 0xFFFFFF, dark: 0x000000)
   static let selection = adaptive(light: 0xE7E7E7, dark: 0x404040)
   static let focus = adaptive(light: 0x404040, dark: 0xC7C7C7)
+  /// The compact calendar row: a white card with a warm hairline and a quieter
+  /// date tile. Kept as tokens so dark mode is derived, not hardcoded.
+  static let calendarCardBorder = adaptive(light: 0xE3E1E1, dark: 0x454545)
+  static let calendarTile = adaptive(light: 0xF3F3F3, dark: 0x383838)
+  static let calendarMonth = adaptive(light: 0xE94235, dark: 0xF07A6E)
+
   static let danger = adaptive(light: 0xA04335, dark: 0xF0A18E)
   static let warning = adaptive(light: 0x805900, dark: 0xEBC670)
   static let success = adaptive(light: 0x466B48, dark: 0x9BC79A)

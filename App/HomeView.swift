@@ -9,6 +9,7 @@ struct HomeView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.openURL) private var openURL
   @State private var upcoming = UpcomingMeetingStore()
   @State private var renameTarget: Meeting?
   @State private var moveTarget: Meeting?
@@ -18,6 +19,8 @@ struct HomeView: View {
   /// How much of the older history Home shows before the person asks for more.
   /// The whole archive stays one tap away under すべての議事録.
   @State private var visiblePastCount = HomeMinutes.pageSize
+  @State private var calendarAccess = CalendarService.access
+  @State private var isCalendarConnectionPresented = false
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -48,7 +51,7 @@ struct HomeView: View {
           .listRowBackground(Color.clear)
         } else {
         if !isSearching {
-        if model.isRecording {
+        if model.isRecording && !model.isCapturePresented {
           ActiveRecordingStrip()
             .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
                                       bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
@@ -56,13 +59,10 @@ struct HomeView: View {
             .listRowBackground(Color.clear)
         }
 
-        // No placeholder card is left behind when no meeting is coming up.
-        if !upcoming.meetings.isEmpty {
-          upcomingRow
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.lg, trailing: 0))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-        }
+        upcomingRow
+          .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.lg, trailing: 0))
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
 
         if model.hasSampleContent {
           SampleNoticeRow()
@@ -78,6 +78,7 @@ struct HomeView: View {
       }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
+      .contentMargins(.top, 0, for: .scrollContent)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .memoraAppear()
       .background(MemoraPalette.background)
@@ -92,17 +93,40 @@ struct HomeView: View {
         await model.refresh()
         await upcoming.refresh()
       }
-      .task { await upcoming.refresh() }
+      .task {
+        calendarAccess = CalendarService.access
+        await upcoming.refresh()
+        #if DEBUG
+        if DebugUIPreview.isRequested("calendar") {
+          isCalendarConnectionPresented = true
+        }
+        if DebugUIPreview.isRequested("calendar-event") {
+          let today = Calendar.current.startOfDay(for: .now)
+          let start = Calendar.current.date(byAdding: .hour, value: 13, to: today) ?? today
+          let end = Calendar.current.date(byAdding: .hour, value: 14, to: today) ?? start
+          upcoming.setPreviewMeetings([
+            UpcomingMeeting(id: "preview", title: "memoraアプリ開発定例会", start: start, end: end)
+          ])
+          calendarAccess = .granted
+        }
+        #endif
+      }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
-        Task { await upcoming.refresh() }
+        Task {
+          calendarAccess = CalendarService.access
+          await upcoming.refresh()
+        }
       }
       .onChange(of: model.selectedTab) { _, tab in
         guard tab == .home else {
           isSearching = false
           return
         }
-        Task { await upcoming.refresh() }
+        Task {
+          calendarAccess = CalendarService.access
+          await upcoming.refresh()
+        }
       }
       .onChange(of: model.sidebarSearchRequest) { _, request in
         guard request != nil, model.selectedTab == .home, !model.isToolsPresented else { return }
@@ -130,11 +154,33 @@ struct HomeView: View {
   private var upcomingRow: some View {
     UpcomingEventsRow(
       meetings: upcoming.meetings,
+      access: calendarAccess,
+      onConnect: { isCalendarConnectionPresented = true },
       onRecordInPerson: { meeting, context in
         Task { await model.startCapture(event: meeting, context: context) }
       },
       onRecordOnline: recordOnline
     )
+    .fullScreenCover(isPresented: $isCalendarConnectionPresented) {
+      CalendarConnectionSheet(
+        onDismiss: { isCalendarConnectionPresented = false },
+        onOpenSettings: {
+          isCalendarConnectionPresented = false
+          if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
+          }
+        },
+        onIOSCalendar: {
+          let granted = await CalendarService.requestAccess()
+          calendarAccess = CalendarService.access
+          guard granted else { return false }
+          await upcoming.refresh()
+          isCalendarConnectionPresented = false
+          return true
+        }
+      )
+      .presentationBackground(.clear)
+    }
   }
 
   @ToolbarContentBuilder

@@ -85,9 +85,19 @@ enum KnowledgeContextBuilder {
       let role: KnowledgeContextLine.Role
       switch item.kind {
       case .decision, .commitment:
-        role = item.status == .proposed ? .proposal : .decision
+        if item.status == .proposed {
+          role = .proposal
+        } else if item.status == .disputed {
+          role = .disputed
+        } else {
+          role = .decision
+        }
       case .openQuestion, .issue:
-        role = item.status == .unresolved ? .openQuestion : .change
+        if item.status == .disputed {
+          role = .disputed
+        } else {
+          role = item.status == .unresolved ? .openQuestion : .change
+        }
       case .risk:
         role = .risk
       case .proposal:

@@ -136,7 +136,8 @@ extension MemoraModel {
       let scope = KnowledgeScopeBuilder.extraction(meeting: fresh, meetings: self.meetings,
                                                     workspaceID: self.currentTeamID)
       let existing = scope.ownedItems(from: self.knowledgeItems)
-      let plan = KnowledgeReconciler.plan(candidates: candidates, existing: existing, now: now)
+      let plan = KnowledgeReconciler.plan(candidates: candidates, existing: existing,
+                                          evidence: self.knowledgeEvidence, now: now)
 
       var batch = KnowledgeStore.Batch()
       batch.evidence = plan.evidence
@@ -428,7 +429,8 @@ extension MemoraModel {
                                sourceIDs: [sourceID], workspaceID: self.currentTeamID)
       }
       let existing = scope.ownedItems(from: self.knowledgeItems)
-      let plan = KnowledgeReconciler.plan(candidates: candidates, existing: existing, now: now)
+      let plan = KnowledgeReconciler.plan(candidates: candidates, existing: existing,
+                                          evidence: self.knowledgeEvidence, now: now)
 
       var batch = KnowledgeStore.Batch()
       batch.evidence = plan.evidence

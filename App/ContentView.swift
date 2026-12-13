@@ -42,7 +42,7 @@ struct ContentView: View {
     .sheet(isPresented: $model.isSettingsPresented) {
       SettingsView()
     }
-    .sheet(isPresented: $model.isAuthPresented) {
+    .fullScreenCover(isPresented: $model.isAuthPresented) {
       AuthView()
     }
     .sheet(isPresented: $model.isPaywallPresented) {
@@ -54,13 +54,36 @@ struct ContentView: View {
           .transition(.opacity)
       }
     }
-    .overlay { MemoraLaunchView() }
+    .overlay {
+      #if DEBUG
+      if DebugUIPreview.isRequested("splash") {
+        MemoraLaunchView(holdsForPreview: true, previewTime: DebugUIPreview.splashTime)
+      } else {
+        MemoraLaunchView()
+      }
+      #else
+      MemoraLaunchView()
+      #endif
+    }
     .overlay { lockOverlay }
     .onAppear { appLock.lockIfEnabled() }
     .modifier(WidgetSnapshotUpdates())
     .task {
       model.resumePendingSummariesIfNeeded()
       await model.refreshWidgetSnapshot()
+      #if DEBUG
+      switch DebugUIPreview.requested {
+      case "auth":
+        model.isAuthPresented = true
+      case "recording":
+        model.recordingTitle = "新規のレコーディング"
+        model.recordingElapsed = 1
+        model.isRecording = true
+        model.isCapturePresented = true
+      default:
+        break
+      }
+      #endif
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active || phase == .background { model.recordSummaryLifecycle() }

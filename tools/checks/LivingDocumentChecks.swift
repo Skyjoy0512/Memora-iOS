@@ -17,6 +17,8 @@ struct LivingDocumentChecks {
                         status: .proposed, evidence: evidenceRow, at: now)
     let question = item(kind: .openQuestion, key: "q1", value: "公開範囲をどうするか",
                         status: .unresolved, evidence: evidenceRow, at: now)
+    let disputed = item(kind: .decision, key: "d3", value: "公開日は3月に決定",
+                        status: .disputed, evidence: evidenceRow, at: now)
     let old = item(kind: .decision, key: "d0", value: "旧方式を採用",
                    status: .superseded, evidence: evidenceRow, at: now.addingTimeInterval(-400 * 24 * 3600))
     let change = KnowledgeEvent(
@@ -31,13 +33,25 @@ struct LivingDocumentChecks {
       origin: .transcriptExtraction)
 
     let overview = LivingDocumentBuilder.make(
-      mode: .overview, folderName: "新製品", items: [decision, proposal, question, old],
+      mode: .overview, folderName: "新製品", items: [decision, proposal, disputed, question, old],
       events: [change, oldChange], evidence: [evidenceRow],
       recordTitles: [source: "週次定例"], peopleNames: [UUID(): "田中"], now: now)
     precondition(overview.title.contains("新製品"))
     precondition(overview.markdown.contains("予算は500万円で承認"))
     precondition(overview.markdown.contains("変更候補") || overview.markdown.contains("提案中の変更"))
     precondition(overview.markdown.contains("まだ確定していません"))
+    let proposalLines = overview.markdown.components(separatedBy: "\n")
+      .filter { $0.contains("会場はBに変更") }
+    precondition(!proposalLines.isEmpty)
+    precondition(proposalLines.allSatisfy { $0.contains("まだ確定していません") },
+                 "a proposal was also presented as a current decision")
+    precondition(overview.markdown.contains("確認が必要な項目"))
+    precondition(overview.markdown.contains("公開日は3月に決定"))
+    let disputedLines = overview.markdown.components(separatedBy: "\n")
+      .filter { $0.contains("公開日は3月に決定") }
+    precondition(!disputedLines.isEmpty)
+    precondition(disputedLines.allSatisfy { $0.contains("根拠の確認が必要です") },
+                 "a disputed value was presented as a confirmed decision")
     precondition(overview.markdown.contains("公開範囲をどうするか"))
     precondition(!overview.markdown.contains("旧方式を採用"), "a superseded value entered the document")
     precondition(overview.markdown.contains("見積の更新"))

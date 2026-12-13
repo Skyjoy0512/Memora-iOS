@@ -11,6 +11,40 @@ Environment for every result below unless stated otherwise:
 A build or a host check proves only what it names. Nothing here is a claim
 about a real calendar, a real model, a real recording session or a device.
 
+## Session 2 — UI fidelity and P0 knowledge rules (2026-12-13)
+
+Branch `feat/figma-fidelity` from `68d55d08` (the review commit `79d389b7` is
+an ancestor). Baseline next-generation suite: exit 0.
+
+### State separation
+
+`KnowledgeCoreChecks` **passed**: a proposal is not counted as a decision, a
+disputed value is not offered as a confirmed decision, and a stale proposal is
+closed as withdrawn while the newer value remains unchanged.
+`KnowledgeContextChecks` **passed** for proposal vs disputed roles.
+`LivingDocumentChecks` **passed**: generated documents put a proposal only in
+the proposal section and a disputed item only in the review section.
+
+### Evidence and privacy
+
+`KnowledgeCoreChecks` **passed**: a reaffirmation at a second meeting keeps both
+evidence rows and both sources, while evidence from the re-read source is
+replaced. The existing access-policy checks still refuse an external purpose
+when one cited source is restricted or one evidence row is missing.
+
+### UI
+
+The Figma Work_v2 screens are implemented in `AuthView`, `FileSidebarView`,
+`HomeView`/`UpcomingEventsRow`, `CalendarConnectionSheet`, `CaptureSessionView`
+and `MemoraSplashView`. See `UI_VISUAL_VALIDATION.md` for captures and measured
+differences. Host checks: `SplashTimelineChecks` passed; design-refresh checks
+passed.
+
+### Builds
+
+Debug iOS Simulator: **passed**. Release and the full suite are recorded in the
+final delivery section.
+
 ## Baseline (before changes)
 
 | Check | Command | Result |

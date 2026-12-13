@@ -69,6 +69,15 @@ struct KnowledgeContextChecks {
       precondition(firstRelevant < firstOther, "the question did not rank the matching subject first")
     }
 
+    // A disputed decision is not offered as a confirmed decision.
+    let disputedDecision = item(kind: .decision, key: "d", value: "予算は800万円",
+                                status: .disputed, evidence: oldEvidence, at: now)
+    let disputedLines = KnowledgeContextBuilder.lines(
+      items: [disputedDecision], events: [], evidence: allEvidence,
+      questionWords: ["予算"], now: now)
+    precondition(disputedLines.first?.role == .disputed,
+                 "a disputed value was presented as a confirmed decision")
+
     // A change is shown with both sides, once.
     let changes = lines.filter { $0.role == .change }
     precondition(changes.contains { $0.previousValue == "リリースは12月20日" })
@@ -100,7 +109,7 @@ struct KnowledgeContextChecks {
     let orphanLines = KnowledgeContextBuilder.lines(
       items: [orphan], events: [], evidence: allEvidence, questionWords: [], now: now)
     precondition(orphanLines.first?.evidence.isEmpty == true)
-    print("KnowledgeContextChecks: passed (current vs proposal, change reason, resolved excluded, relevance ranking, facts bounded, citation preserved)")
+    print("KnowledgeContextChecks: passed (current vs proposal vs disputed, change reason, resolved excluded, relevance ranking, facts bounded, citation preserved)")
   }
 
   static let sourceID = UUID()

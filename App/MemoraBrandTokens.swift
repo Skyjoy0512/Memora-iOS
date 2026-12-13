@@ -11,7 +11,7 @@ enum MemoraBrandTokens {
   /// Beside an answer the mark stays subordinate to the text.
   static let inlineSymbolWidth: CGFloat = 28
   /// Launch and authentication use the mark, not a square app-icon plate.
-  static let launchSymbolWidth: CGFloat = 140
+  static let launchSymbolWidth: CGFloat = 146
   static let appIconSymbolOccupancy: CGFloat = 0.76
   static let wordmarkAspectRatio: CGFloat = 25.197191879218284 / 160
 

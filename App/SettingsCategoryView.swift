@@ -59,7 +59,7 @@ struct SettingsCategoryView: View {
         PaywallView()
       }
       .sheet(isPresented: $isAuthPresented) {
-        AuthView()
+        AuthView(showsClose: false)
       }
       .confirmationDialog("サインアウトしますか？", isPresented: $isSignOutConfirmationPresented, titleVisibility: .visible) {
         Button("サインアウト", role: .destructive) {

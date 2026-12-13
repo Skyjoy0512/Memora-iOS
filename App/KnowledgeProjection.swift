@@ -31,15 +31,9 @@ struct KnowledgeProjection: Equatable, Sendable {
     var countedItems: Set<UUID> = []
     for item in items {
       guard item.isCurrent, !Set(item.sourceIDs).isDisjoint(with: sourceIDs) else { continue }
-      switch item.kind {
-      case .decision:
-        projection.decisionCount += 1
-      case .openQuestion:
-        if item.status == .unresolved { projection.openQuestionCount += 1 }
-      default:
-        break
-      }
-      if item.reviewState == .unreviewed { projection.reviewCandidateCount += 1 }
+      if item.isEffectiveDecision { projection.decisionCount += 1 }
+      if item.isOpenQuestion { projection.openQuestionCount += 1 }
+      if item.needsReview { projection.reviewCandidateCount += 1 }
       countedItems.insert(item.id)
     }
     projection.recentChangeCount = events.filter { event in

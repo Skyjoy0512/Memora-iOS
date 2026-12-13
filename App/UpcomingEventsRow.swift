@@ -1,9 +1,12 @@
 import SwiftUI
 
-/// The coming calendar events as a horizontally paging row. Tapping one asks
-/// how to record it, since an event can be held in a room or on the web.
+/// The coming calendar events on Home. Disconnected, empty-after-connect and a
+/// real event are three distinct states; the frame's fixed sample date is never
+/// shown.
 struct UpcomingEventsRow: View {
   var meetings: [UpcomingMeeting]
+  var access: CalendarAccess
+  var onConnect: () -> Void
   var onRecordInPerson: (UpcomingMeeting, LocalImportContext) -> Void
   var onRecordOnline: (UpcomingMeeting, UUID?) -> Void
 
@@ -11,31 +14,36 @@ struct UpcomingEventsRow: View {
   @State private var chosenMeeting: UpcomingMeeting?
   @State private var pendingAction: (() -> Void)?
 
+  private var shownMeetings: [UpcomingMeeting] { Array(meetings.prefix(3)) }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      Text("今後の会議予定")
-        .font(.title3.bold())
+    VStack(alignment: .leading, spacing: 8) {
+      Text("今後のイベント")
+        .font(.system(size: 16, weight: .medium))
+        .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
 
-      ScrollView(.horizontal) {
-        LazyHStack(spacing: 10) {
-          ForEach(meetings) { meeting in
-            Button {
-              chosenMeeting = meeting
-            } label: {
-              UpcomingEventCard(meeting: meeting, destinationName: destinationName(for: meeting))
+      if access == .granted {
+        if shownMeetings.isEmpty {
+          Text("今後のイベントはありません")
+            .font(.system(size: 13))
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .padding(.vertical, 8)
+        } else {
+          VStack(spacing: 8) {
+            ForEach(shownMeetings) { meeting in
+              HomeCalendarEventCard(meeting: meeting) {
+                chosenMeeting = meeting
+              }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("録音方法を選びます")
-            .containerRelativeFrame(.horizontal)
           }
         }
-        .scrollTargetLayout()
+      } else {
+        CalendarConnectCard(action: onConnect)
       }
-      .scrollIndicators(.hidden)
-      .scrollTargetBehavior(.viewAligned)
     }
-    .padding(.horizontal, ProjectLayout.horizontalInset)
+    .padding(.horizontal, 16)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in
         let context = LocalImportContext(projectID: folderID, in: model)
@@ -62,15 +70,7 @@ struct UpcomingEventsRow: View {
     }
   }
 
-  /// The folder the recording will land in, so the card says where it will go
-  /// before the person taps. A matching rule wins; otherwise it stays unfiled.
-  private func destinationName(for meeting: UpcomingMeeting) -> String? {
-    guard let id = model.autoFilingFolder(forEventID: meeting.id) else { return nil }
-    return model.space(id: id)?.name
-  }
-
   private func finishDismissal() {
-    // Native dismissal settles the presenting sheet before another screen opens.
     let action = pendingAction
     pendingAction = nil
     action?()
