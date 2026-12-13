@@ -156,17 +156,15 @@ Lucide info glyph. Temporary Figma MCP URLs are not used in app code.
 
 - `7b9e3738` — Work_v2 screens and knowledge state separation.
 - `68d55d08` — base handoff (contains `79d389b7` and the intelligence work).
-- Presentation follow-up on `fix/native-sheet-fidelity`: the commit that adds
-  the native calendar sheet, live recording meter, splash offset and motion
-  evidence (see the final `git log`).
+- `17bd7dc9` — native calendar/recording sheets, live meter policy, splash
+  offset and motion evidence.
 - Earlier intelligence commits: `767825fa`, `c2cc1b29`, `1eb5061f`,
   `8a920321`, `75d160f7`, `cb26a318`.
 
 ## 13. HEAD
 
-- Code delivery HEAD on `fix/native-sheet-fidelity`: the native-sheet commit
-  named in the final log.
-- The documentation commit follows it; `git log --oneline -1` is the latest.
+- Code delivery HEAD: `17bd7dc9`.
+- The report commit follows it; `git log --oneline -1` is the latest.
 
 ## 14. Rollback
 

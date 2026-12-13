@@ -110,4 +110,4 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines |
 | 7.3 Performance measurement | Partial | 10k knowledge context 72.59 ms; model-ready launch 3.44–8.25 ms; total launch/scroll/memory Not Measured |
 | 7.4 Commit list and HEAD | Verified | `7b9e3738`; see `UI_FINAL_REPORT.md` |
-| 7.5 Push | In Progress | push after the native-sheet/report commit |
+| 7.5 Push | Verified | `fix/native-sheet-fidelity` pushed to origin and github |
