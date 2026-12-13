@@ -21,6 +21,7 @@ struct HomeView: View {
   @State private var visiblePastCount = HomeMinutes.pageSize
   @State private var calendarAccess = CalendarService.access
   @State private var isCalendarConnectionPresented = false
+  @State private var calendarSheetHeight: CGFloat = 535
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -113,9 +114,15 @@ struct HomeView: View {
           let today = Calendar.current.startOfDay(for: .now)
           let start = Calendar.current.date(byAdding: .hour, value: 13, to: today) ?? today
           let end = Calendar.current.date(byAdding: .hour, value: 14, to: today) ?? start
-          upcoming.setPreviewMeetings([
+          let preview = [
             UpcomingMeeting(id: "preview", title: "memoraアプリ開発定例会", start: start, end: end)
-          ])
+          ]
+          upcoming.setPreviewMeetings(preview)
+          calendarAccess = .granted
+          // A scene activation can refresh the real (denied) access after this
+          // task starts; re-apply the screenshot fixture once the view is active.
+          try? await Task.sleep(for: .seconds(1))
+          upcoming.setPreviewMeetings(preview)
           calendarAccess = .granted
         }
         #endif
@@ -186,10 +193,11 @@ struct HomeView: View {
           await upcoming.refresh()
           isCalendarConnectionPresented = false
           return true
-        }
+        },
+        onContentHeight: { calendarSheetHeight = $0 }
       )
       .memoraSheet(MemoraSheetConfiguration(
-        detents: typeSize.isAccessibilitySize ? [.large] : [.height(511)],
+        detents: typeSize.isAccessibilitySize ? [.large] : [.height(calendarSheetHeight)],
         cornerRadius: 30,
         showsDragIndicator: false,
         background: MemoraPalette.card))

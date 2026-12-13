@@ -2,33 +2,21 @@ import SwiftUI
 
 /// The first-run calendar card, presented by a native sheet. The sheet owns the
 /// dim, drag, snap and dismissal; the content is the sheet surface, so there is
-/// no second background animation. The READY_FOR_DEV frame `84:53` is a 371 pt
-/// card inset 11 pt; the native inset sheet draws 377 pt inset 8 pt and scales
-/// its content, so `sheetScale` restores the rendered Figma geometry. That
-/// outer difference is documented in `UI_PRESENTATION_AUDIT.md`.
+/// no second background animation. The Figma frame is a 371 pt card at 393 pt;
+/// the native inset sheet uses the available width, and the content is inset by
+/// padding rather than a fixed 323 pt column.
 struct CalendarConnectionSheet: View {
   var onDismiss: () -> Void
   var onOpenSettings: () -> Void
   var onIOSCalendar: () async -> Bool
+  var onContentHeight: (CGFloat) -> Void = { _ in }
 
-  @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .title2) private var titleSize: CGFloat = 24
   @ScaledMetric(relativeTo: .footnote) private var descriptionSize: CGFloat = 14
   @ScaledMetric(relativeTo: .subheadline) private var providerSize: CGFloat = 15
   @ScaledMetric(relativeTo: .footnote) private var laterSize: CGFloat = 14
   @State private var isRequesting = false
   @State private var alert: AlertState?
-
-  /// The native inset sheet (iOS 26+) lays out its content at the screen width
-  /// and scales it to the inset card (377 / 393 on a 393 pt screen). Design
-  /// values are multiplied by the inverse so the rendered card keeps Figma's
-  /// 371 × 523 proportions. A full-height sheet at an accessibility size has no
-  /// inset, so it uses the design values directly.
-  private var sheetScale: CGFloat {
-    typeSize.isAccessibilitySize ? 1 : 393.0 / 377.0
-  }
-
-  private func scaled(_ value: CGFloat) -> CGFloat { value * sheetScale }
 
   private enum AlertState: Int, Identifiable {
     case permissionDenied
@@ -59,8 +47,10 @@ struct CalendarConnectionSheet: View {
         hero
         content
       }
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        onContentHeight(max(320, height))
+      }
     }
-    .ignoresSafeArea(.container, edges: typeSize.isAccessibilitySize ? [] : .bottom)
     .scrollBounceBehavior(.basedOnSize)
     .background(MemoraPalette.card)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -78,31 +68,35 @@ struct CalendarConnectionSheet: View {
     Binding(get: { alert != nil }, set: { if !$0 { alert = nil } })
   }
 
-  /// 371 × 204 ambient hero. The Figma node uses a raster ambient gradient, so
-  /// the exported image is used as-is rather than approximating it with a mesh.
+  /// The hero follows the sheet width; the Figma's 371 × 204 ratio keeps the
+  /// ambient image and the three badges in proportion on every screen.
   private var hero: some View {
-    ZStack {
-      Image("CalendarAmbientGradient")
-        .resizable()
-        .frame(maxWidth: .infinity)
-        .frame(height: scaled(204))
-        .accessibilityHidden(true)
+    Color.clear
+      .aspectRatio(371.0 / 204.0, contentMode: .fit)
+      .overlay {
+        ZStack {
+          Image("CalendarAmbientGradient")
+            .resizable()
+            .scaledToFill()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .accessibilityHidden(true)
 
-      Rectangle()
-        .fill(.white.opacity(0.85))
-        .frame(width: scaled(186), height: scaled(1))
-        .accessibilityHidden(true)
+          Rectangle()
+            .fill(.white.opacity(0.85))
+            .frame(width: 186, height: 1)
+            .accessibilityHidden(true)
 
-      HStack(spacing: scaled(24)) {
-        calendarBadge(size: scaled(62), icon: "CalendarApple", iconSize: scaled(34))
-        memoraBadge
-        calendarBadge(size: scaled(62), icon: "CalendarGoogle",
-                      iconSize: scaled(32), iconHeight: scaled(34))
+          HStack(spacing: 24) {
+            calendarBadge(size: 62, icon: "CalendarApple", iconSize: 34)
+            memoraBadge
+            calendarBadge(size: 62, icon: "CalendarGoogle",
+                          iconSize: 32, iconHeight: 34)
+          }
+        }
       }
-    }
-    .frame(height: scaled(204))
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Appleカレンダー、Memora、Googleカレンダー")
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Appleカレンダー、Memora、Googleカレンダー")
   }
 
   private func calendarBadge(size: CGFloat, icon: String,
@@ -121,33 +115,33 @@ struct CalendarConnectionSheet: View {
   private var memoraBadge: some View {
     Circle()
       .fill(.white)
-      .frame(width: scaled(76), height: scaled(76))
+      .frame(width: 76, height: 76)
       .overlay {
-        MemoraSymbol(width: scaled(48), style: .black)
+        MemoraSymbol(width: 48, style: .black)
       }
   }
 
   private var content: some View {
-    VStack(alignment: .leading, spacing: scaled(18)) {
-      VStack(alignment: .leading, spacing: scaled(6)) {
+    VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 6) {
         Text("予定を、記録へ。")
-          .font(.system(size: titleSize * sheetScale, weight: .semibold))
+          .font(.system(size: titleSize, weight: .semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
-          .frame(minHeight: scaled(35), alignment: .leading)
+          .frame(minHeight: 35, alignment: .leading)
 
         Text("カレンダーを連携して、会議の予定と議事録をひとつの場所で管理。")
-          .font(.system(size: descriptionSize * sheetScale))
+          .font(.system(size: descriptionSize))
           .foregroundStyle(.secondary)
-          .lineSpacing(scaled(4))
+          .lineSpacing(4)
           .fixedSize(horizontal: false, vertical: true)
-          .frame(minHeight: scaled(42), alignment: .leading)
+          .frame(minHeight: 42, alignment: .leading)
       }
 
-      VStack(spacing: scaled(8)) {
+      VStack(spacing: 8) {
         providerRow(
           title: "Appleカレンダー",
           icon: "CalendarApple",
-          iconSize: scaled(25),
+          iconSize: 25,
           isBusy: isRequesting
         ) {
           connectIOSCalendar()
@@ -156,8 +150,8 @@ struct CalendarConnectionSheet: View {
         providerRow(
           title: "Googleカレンダー",
           icon: "CalendarGoogle",
-          iconSize: scaled(23),
-          iconHeight: scaled(24.5),
+          iconSize: 23,
+          iconHeight: 24.5,
           isBusy: false
         ) {
           alert = .googleUnavailable
@@ -165,33 +159,33 @@ struct CalendarConnectionSheet: View {
       }
 
       Button("あとで設定する", action: onDismiss)
-        .font(.system(size: laterSize * sheetScale))
+        .font(.system(size: laterSize))
         .foregroundStyle(.secondary)
         .frame(maxWidth: .infinity)
-        .frame(minHeight: scaled(40))
+        .frame(minHeight: 40)
     }
-    .frame(maxWidth: scaled(323))
-    .frame(maxWidth: .infinity)
-    .padding(.top, scaled(22))
-    .padding(.bottom, scaled(18))
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.horizontal, 24)
+    .padding(.top, 22)
+    .padding(.bottom, 18)
   }
 
   private func providerRow(title: String, icon: String, iconSize: CGFloat,
                           iconHeight: CGFloat? = nil, isBusy: Bool,
                           action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      HStack(spacing: scaled(12)) {
+      HStack(spacing: 12) {
         Image(icon)
           .resizable()
           .scaledToFit()
           .frame(width: iconSize, height: iconHeight ?? iconSize)
-          .frame(width: scaled(30), height: scaled(30))
+          .frame(width: 30, height: 30)
 
         Text(title)
-          .font(.system(size: providerSize * sheetScale, weight: .medium))
+          .font(.system(size: providerSize, weight: .medium))
           .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
 
         Spacer(minLength: 0)
 
@@ -200,19 +194,19 @@ struct CalendarConnectionSheet: View {
             .controlSize(.small)
             .tint(MemoraPalette.textPrimary)
         } else {
-          Image(icon: .chevronRight, size: scaled(18))
+          Image(icon: .chevronRight, size: 18)
             .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
-      .padding(.horizontal, scaled(15))
-      .frame(height: scaled(56))
+      .padding(.horizontal, 15)
+      .frame(minHeight: 56)
       .frame(maxWidth: .infinity)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: scaled(16)))
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 16))
       .overlay {
-        RoundedRectangle(cornerRadius: scaled(16))
-          .strokeBorder(MemoraPalette.border, lineWidth: scaled(1))
+        RoundedRectangle(cornerRadius: 16)
+          .strokeBorder(MemoraPalette.border, lineWidth: 1)
       }
-      .contentShape(RoundedRectangle(cornerRadius: scaled(16)))
+      .contentShape(RoundedRectangle(cornerRadius: 16))
     }
     .buttonStyle(.plain)
     .disabled(isBusy)

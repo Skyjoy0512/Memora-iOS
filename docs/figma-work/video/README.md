@@ -3,27 +3,32 @@
 Recorded on the 393 × 852 iPhone 15 Pro-class simulator (iOS 27.2) with the
 final Debug build. The files are continuous simulator captures, not stills.
 
-## Calendar connection sheet (`84:53`)
+## Calendar connection sheet (`84:53`, responsive)
 
-`calendar-connect-84-53-cycle.mov`
+`responsive-calendar-sheet-375.mov`
 
-- Open frames: `calendar-84-53-open-frames.png` (1.15–1.85 s, 50 ms apart).
-- Swipe close: `calendar-84-53-swipe-close-frames.png` (3.55–4.25 s).
-- Reopen: `calendar-84-53-reopen-frames.png` (5.75–6.55 s).
-- `あとで設定する` close: `calendar-84-53-button-close-frames.png`
-  (8.25–8.95 s).
-- The recording starts on the Home screen and opens the sheet by tapping the
-  real `連携する` control; it is not opened during the splash.
+- Open and close frames: `after/responsive-calendar-motion-375.png`
+  (50 ms apart, 375 × 812 device).
+- The recording starts on the Home screen after calendar access is revoked and
+  opens the sheet by tapping the real `連携する` control; it is not opened
+  during the splash.
+- `after/responsive-calendar-open-375.png` is the settled open frame.
 
 Observed: the background is fixed and dims in place; only the native sheet
-surface moves. The iOS 26+ inset sheet adds its own scale while rising. There
-is no second gray layer with its own upward animation, no flash and no replaced
-background. The 50 ms strips are the motion evidence; a still alone is not.
+surface moves. The sheet reaches its final top at 0.35 s and holds 773 px
+(268 pt) for the rest of the open interval. The measured content-height update
+does not cause a second detent jump. There is no second gray layer, flash or
+replaced background.
 
-The card is 377 × 523 at 8 pt insets (Figma 371 × 523 at 11 pt). The content is
-laid out with the `393 / 377` inverse of the system's inset-sheet scale, so the
-rendered content matches the Figma content geometry. The outer 6 pt width
-difference is documented in `UI_PRESENTATION_AUDIT.md`.
+The card is 377 × 546 at 8 pt insets on 393 (Figma 371 × 523 at 11 pt). The
+content is laid out at the system width with a full-width hero and 24 pt
+horizontal padding; there is no `393 / 377` scale or fixed 323 pt column. The
+6 pt width and 23 pt height are the documented native presentation differences
+in `UI_PRESENTATION_AUDIT.md`.
+
+`calendar-connect-84-53-cycle.mov` is the earlier compensated pass (511 pt
+detent and scaled content) kept for comparison, not evidence for the current
+layout.
 
 The Figma mark has a two-second entrance loop (`84:97`–`84:99`). The app shows
 the settled static mark; a looping entrance on a settings sheet would read as a

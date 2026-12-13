@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The drawer from the Work_v2 frame. It keeps the repository's real
 /// destinations, but the primary order is Home / Library / AskAI / Marketplace;
-/// Tasks, Documents and People stay a compact library group so no existing
-/// route disappears.
+/// Tasks, Documents and People follow as ordinary rows so no existing route
+/// disappears and every row wraps with Dynamic Type.
 struct FileSidebarView: View {
   @Environment(MemoraModel.self) private var model
 
@@ -68,8 +68,9 @@ struct FileSidebarView: View {
                         isSelected: model.isToolsPresented,
                         action: onTools)
 
-          libraryShortcuts
-            .padding(.top, 10)
+          SidebarRow(title: "タスク", icon: .checkmarkSquare, action: onOpenTasks)
+          SidebarRow(title: "資料", icon: .docRichtext, action: onOpenDocuments)
+          SidebarRow(title: "人物", icon: .person2, action: onOpenPeople)
 
           if !recentMeetings.isEmpty {
             SidebarSectionTitle("最近の項目")
@@ -111,66 +112,34 @@ struct FileSidebarView: View {
     .accessibilityIdentifier("sidebar.navigation")
   }
 
-  private var libraryShortcuts: some View {
-    HStack(spacing: 6) {
-      SidebarRow(title: "タスク", icon: .checkmarkSquare, style: .compact, action: onOpenTasks)
-      SidebarRow(title: "資料", icon: .docRichtext, style: .compact, action: onOpenDocuments)
-      SidebarRow(title: "人物", icon: .person2, style: .compact, action: onOpenPeople)
-    }
-    .padding(.leading, 27)
-    .padding(.trailing, 12)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("ライブラリの項目")
-  }
 }
 
 private struct SidebarRow: View {
-  enum Style { case navigation, compact }
-
   var title: String
   var icon: MemoraIcon
   var isSelected = false
-  var style: Style = .navigation
   var action: () -> Void
 
   @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 18
-  @ScaledMetric(relativeTo: .caption) private var compactLabelSize: CGFloat = 10
-
-  private var symbol: MemoraIcon { icon }
 
   var body: some View {
     Button {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      switch style {
-      case .navigation:
-        HStack(spacing: 10) {
-          MemoraInterfaceIcon(icon: symbol)
-          Text(title)
-            .font(.system(size: textSize, weight: isSelected ? .medium : .regular))
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-          Spacer(minLength: 0)
-        }
-        .padding(.leading, 27)
-        .padding(.trailing, 16)
-        .frame(minHeight: 46)
-        .contentShape(Rectangle())
-      case .compact:
-        VStack(spacing: 3) {
-          Image(icon: icon, size: 18)
-            .frame(width: 20, height: 20)
-          Text(title)
-            .font(.system(size: compactLabelSize))
-            .lineLimit(2)
-        }
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(width: 64)
-        .frame(minHeight: 46)
-        .contentShape(Rectangle())
+      HStack(spacing: 10) {
+        MemoraInterfaceIcon(icon: icon)
+        Text(title)
+          .font(.system(size: textSize, weight: isSelected ? .medium : .regular))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(3)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 0)
       }
+      .padding(.leading, 27)
+      .padding(.trailing, 16)
+      .frame(minHeight: 46)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityAddTraits(isSelected ? .isSelected : [])

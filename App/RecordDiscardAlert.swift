@@ -9,6 +9,9 @@ struct RecordDiscardAlert: View {
   var onDiscard: () -> Void
 
   @Environment(\.colorScheme) private var colorScheme
+  @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 17
+  @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+  @ScaledMetric(relativeTo: .headline) private var buttonSize: CGFloat = 17
 
   var body: some View {
     ZStack {
@@ -17,25 +20,26 @@ struct RecordDiscardAlert: View {
 
       VStack(alignment: .leading, spacing: 0) {
         Text("録音をキャンセルしますか？")
-          .font(.system(size: 17, weight: .semibold))
+          .font(.system(size: min(titleSize, 30), weight: .semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 8)
 
-        Text("録音中の音声は保存されず、破棄\nされます。")
-          .font(.system(size: 17))
+        Text("録音中の音声は保存されず、破棄されます。")
+          .font(.system(size: min(bodySize, 30)))
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineSpacing(2.5)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, 8)
           .padding(.top, 10)
 
-        Spacer(minLength: 16)
+        Color.clear
+          .frame(height: 16)
 
         HStack(spacing: 8) {
           Button(action: onContinue) {
             Text("録音を続ける")
-              .font(.system(size: 17, weight: .semibold))
+              .font(.system(size: min(buttonSize, 22), weight: .semibold))
               .foregroundStyle(MemoraPalette.actionLabel)
               .frame(maxWidth: .infinity, minHeight: 48)
               .background(MemoraPalette.action, in: Capsule())
@@ -46,7 +50,7 @@ struct RecordDiscardAlert: View {
 
           Button(action: onDiscard) {
             Text("破棄する")
-              .font(.system(size: 17, weight: .semibold))
+              .font(.system(size: min(buttonSize, 22), weight: .semibold))
               .foregroundStyle(.red)
               .frame(maxWidth: .infinity, minHeight: 48)
               .background(MemoraPalette.selection, in: Capsule())
@@ -59,7 +63,10 @@ struct RecordDiscardAlert: View {
       .padding(.horizontal, 14)
       .padding(.top, 22)
       .padding(.bottom, 14)
-      .frame(width: 300, height: 184, alignment: .topLeading)
+      .frame(maxWidth: .infinity, minHeight: 184, alignment: .topLeading)
+      .containerRelativeFrame(.horizontal) { length, _ in
+        min(300, max(0, length - 48))
+      }
       .memoraGlass(in: RoundedRectangle(cornerRadius: 34), tint: colorScheme == .dark ? Color.black.opacity(0.55) : Color.white.opacity(0.85))
       .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
       .accessibilityElement(children: .contain)

@@ -511,9 +511,7 @@ struct RootTabView: View {
           )
       }
 
-      if shouldShowComposer, recordAIEdit == nil, !isComposing, !isKeyboardVisible,
-         model.currentTeamID == nil, !model.isRestoring, !model.isStoreProtected,
-         case .file(let id) = composerScope, model.isActiveDetail(id),
+      if showsRecordAIEditButton, case .file(let id) = composerScope,
          let meeting = model.meeting(id: id) {
         Button {
           let field: RecordAIEdit.Field = RecordAIEdit.Field.summary.isEditable(in: meeting) ? .summary : .notes
@@ -533,39 +531,43 @@ struct RootTabView: View {
 
       // These controls are independent surfaces. A shared glass container can
       // intercept native menu rows where they overlap the composer's surface.
-      Group {
-        HStack(alignment: .bottom, spacing: 0) {
-          if shouldShowComposer {
-            if let destination = recordAIEdit {
-              RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
-            } else {
-              QuickAIComposer(
-                scope: composerScope,
-                isComposing: $isComposing,
-                keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
-                compactIdle: true
-              )
-              // One composer size on every page; its controls stay inside the
-              // capsule without shrinking the Ask AI tab.
+      HStack(alignment: .bottom, spacing: 0) {
+        if shouldShowComposer {
+          if let destination = recordAIEdit {
+            RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.trailing, showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
-              // Keep the editor identity while the available width changes.
-              .transition(.opacity)
-            }
+          } else {
+            QuickAIComposer(
+              scope: composerScope,
+              isComposing: $isComposing,
+              keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
+              compactIdle: true
+            )
+            // The composer and the independent capture button share the row
+            // as siblings; the composer gets the remaining width.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .transition(.opacity)
           }
         }
-        .frame(maxWidth: MemoraSpacing.readingWidth)
-        .overlay(alignment: .bottomTrailing) {
-          CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
-            includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
-            onOpenCaptureMenu: presentCaptureMenu)
-            .allowsHitTesting(showsCaptureButtons)
-            .accessibilityHidden(!showsCaptureButtons)
-            .disabled(isCaptureMediaImporting)
-        }
-        .padding(.horizontal, MemoraSpacing.screen)
-        .frame(maxWidth: .infinity)
+
+        // Keep the importer host mounted even while its visual plus is hidden;
+        // the zero-width frame lets the composer take the full row instead of
+        // tearing the capture flow down and losing its file-picker state.
+        CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
+          includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
+          onOpenCaptureMenu: presentCaptureMenu)
+          .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
+                 height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
+          .padding(.leading, showsCaptureButtons ? MemoraSpacing.sm : 0)
+          .clipped()
+          .opacity(showsCaptureButtons ? 1 : 0)
+          .allowsHitTesting(showsCaptureButtons)
+          .accessibilityHidden(!showsCaptureButtons)
+          .disabled(isCaptureMediaImporting)
       }
+      .frame(maxWidth: MemoraSpacing.readingWidth)
+      .padding(.horizontal, MemoraSpacing.screen)
+      .frame(maxWidth: .infinity)
 
     }
     .padding(.top, shouldShowComposer || showsPlaybackBar ? MemoraSpacing.xs : 0)
@@ -586,8 +588,29 @@ struct RootTabView: View {
     return isKeyboardVisible ? MemoraSpacing.md : MemoraSpacing.sm
   }
 
+  /// The record edit button belongs to the detail actually on screen. A stale
+  /// `activeDetailMeetingIDs` entry must not leave it floating over Home.
+  private var showsRecordAIEditButton: Bool {
+    guard shouldShowComposer, recordAIEdit == nil, !isComposing, !isKeyboardVisible,
+          model.currentTeamID == nil, !model.isRestoring, !model.isStoreProtected,
+          case .file(let id) = composerScope, model.isActiveDetail(id),
+          let index = model.activeDetailMeetingIDs.lastIndex(of: id),
+          model.activeDetailTabs[index] == model.selectedTab else { return false }
+
+    if model.selectedTab != .askAI {
+      switch model.activeNavigationPath.last {
+      case .meeting(let pathID), .transcript(let pathID), .meetingCitation(let pathID, _):
+        return pathID == id
+      default:
+        return false
+      }
+    }
+    return true
+  }
+
   private var showsCaptureButtons: Bool {
-    guard model.selectedTab != .askAI, shouldShowComposer, !isComposing, !isKeyboardVisible, !isShowingMeetingDetail else { return false }
+    guard model.selectedTab != .askAI, shouldShowComposer, !isComposing, !isKeyboardVisible,
+          !isShowingMeetingDetail, recordAIEdit == nil else { return false }
     return RootNavigation.offersCapture(tab: model.selectedTab, path: model.activeNavigationPath)
   }
 

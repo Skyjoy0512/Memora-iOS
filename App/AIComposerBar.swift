@@ -76,9 +76,11 @@ struct AIComposerBar: View {
   }
 
   /// The capsule's height while collapsed; its corners make it fully round.
-  private static let collapsedHeight: CGFloat = 56
+  /// Scaling the height with the text keeps one line of large Dynamic Type
+  /// inside the capsule instead of letting it paint outside.
+  @ScaledMetric(relativeTo: .body) private var collapsedHeight: CGFloat = 56
   /// The focused field grows above the controls without replacing its editor.
-  private static let stackedFieldHeight: CGFloat = 32
+  @ScaledMetric(relativeTo: .body) private var stackedFieldHeight: CGFloat = 32
 
   /// Open while typing, or while there is text or an attachment to send.
   private var isExpanded: Bool {
@@ -108,7 +110,7 @@ struct AIComposerBar: View {
   }
 
   private var cornerRadius: CGFloat {
-    usesStackedLayout ? MemoraRadius.composer : Self.collapsedHeight / 2
+    usesStackedLayout ? MemoraRadius.composer : collapsedHeight / 2
   }
 
   private var textField: some View {
@@ -196,7 +198,7 @@ struct AIComposerBar: View {
         }
         .padding(.horizontal, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
         .padding(.top, usesStackedLayout ? MemoraSpacing.sm : 0)
-        .frame(minHeight: usesStackedLayout ? Self.stackedFieldHeight : Self.collapsedHeight)
+        .frame(minHeight: usesStackedLayout ? stackedFieldHeight : collapsedHeight)
 
         if usesStackedLayout {
           HStack(spacing: 6) {

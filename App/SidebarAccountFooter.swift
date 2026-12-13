@@ -45,7 +45,7 @@ struct SidebarAccountFooter: View {
       .accessibilityHint("設定を開きます")
       .accessibilityIdentifier("sidebar.settings")
 
-      Spacer(minLength: 8)
+      Spacer(minLength: 4)
 
       Button(action: onNewChat) {
         Text("新規チャット")

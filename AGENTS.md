@@ -241,12 +241,14 @@ never a second copy of a transcript, page or audio.
   camera, call, photo viewer, marketplace detail).
 - On iOS 26+ a non-`.large` native sheet is an inset card: 377 pt wide with
   8 pt screen insets on a 393 pt screen, and the system scales its content by
-  `377 / 393`. The calendar connection card (`84:53`) uses a 511 pt detent,
-  scales its design points by `393 / 377`, ignores the bottom safe area for the
-  compact card, and switches to `.large` at accessibility sizes. The rendered
-  content matches the Figma 371 × 523 card; the 377 vs 371 card and 8 vs 11 pt
-  inset are recorded native differences. The recording sheet is a native sheet
-  with a 400 pt card and a live input meter while visible.
+  `377 / 393`. Do not compensate with a content `scaleEffect` or a fixed Figma
+  column. Lay the content out at the system width, inset it with padding and
+  scroll it when its measured height exceeds the detent. The calendar
+  connection card (`84:53`) uses its measured content height (about 535 pt at
+  393), 24 pt content padding, a full-width hero and `.large` at accessibility
+  sizes. The card top/card height and the 377 vs 371 width are recorded native
+  differences, not scaled away. The recording sheet is a native sheet with a
+  400 pt card and a live input meter while visible.
 - Verify sheet motion with a simulator recording and 50 ms frames, not a still
   image alone. Motion evidence lives in `docs/figma-work/video/` and the
   presentation audit in `UI_PRESENTATION_AUDIT.md`.
@@ -255,6 +257,38 @@ never a second copy of a transcript, page or audio.
   reaches SSIM 0.98+. Report whole-screen SSIM separately when backgrounds or
   sample data differ, and record font, asset and native-presentation
   differences instead of claiming pixel identity.
+
+## Responsive layout
+
+- Read Figma Auto Layout semantics (sizing, grow/align, min/max, constraints,
+  `textAutoResize`), not just absolute x/y. A Ready frame specifies hierarchy
+  and visual values; it is not a device width.
+- Cards, list rows, forms, sheets and primary CTAs Fill the available width
+  using the parent's margin (16 pt for Home cards, `MemoraSpacing.screen`
+  elsewhere, 24 pt inside the calendar sheet). Hug labels, small controls and
+  pills. Keep Fixed only for icons, logos, avatars, date tiles and media.
+- Never ship an unconditional Figma width (`361`, `323`, `345`, `167`, …), a
+  screen-ratio scale, width-based font scaling, `UIScreen.main.bounds`, a
+  whole-screen `scaleEffect` or device-model checks. 393 pt is the Figma
+  fidelity target; 375 pt and 440 pt adapt with the same layout.
+- Long titles wrap with `lineLimit` plus `fixedSize(horizontal: false,
+  vertical: true)` and buttons keep a minimum size. Do not clip a title or a
+  primary action on a narrower phone. Use `ScrollView` when measured content
+  is taller than a sheet detent.
+- The composer and capture button are siblings in one `HStack`, never an
+  overlay plus trailing padding. The composer takes the remaining width and
+  the FAB keeps its 52 pt control. The composer height scales with Dynamic
+  Type so its field cannot paint outside the capsule.
+- “AIに編集を指示” belongs only to the record detail actually on screen: the
+  active tab and the last navigation route must both match its detail entry.
+  A stale detail entry must not leave the control on Home, and tab, path,
+  compose, capture and sheet transitions clear the edit mode.
+- The sidebar is `min(320, 74.5% of the screen)`. Tasks, Documents and People
+  use the same full-width rows as Home, Library and Ask AI, not a fixed 64 pt
+  icon group.
+- Verify 375, 393 and 440 pt (320 pt if the runtime supports it), Light/Dark
+  and Large/AX XXXL Dynamic Type. Check that primary actions remain reachable,
+  the composer/FAB do not overlap, and a sheet can scroll to its final control.
 
 ## Known gaps (not bugs to fix silently)
 

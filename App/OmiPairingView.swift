@@ -149,27 +149,30 @@ struct OmiPairingView: View {
     titleSize: CGFloat,
     @ViewBuilder visual: () -> Visual
   ) -> some View {
-    HStack(spacing: 20) {
+    HStack(spacing: 16) {
       VStack(alignment: .leading, spacing: 5) {
         Text(title)
           .font(.system(size: titleSize, weight: .medium))
           .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(1)
+          .lineLimit(2)
           .minimumScaleFactor(0.8)
+          .fixedSize(horizontal: false, vertical: true)
         Text(detail)
           .font(.system(size: 13))
           .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(1)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .frame(width: 151, alignment: .leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
 
-      Spacer(minLength: 0)
       visual()
+        .frame(width: 114, height: 100)
     }
     .padding(.leading, 20)
     .padding(.trailing, 16)
+    .padding(.vertical, 16)
     .frame(maxWidth: .infinity)
-    .frame(height: 132)
+    .frame(minHeight: 132)
     .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 22))
     .overlay {
       RoundedRectangle(cornerRadius: 22)

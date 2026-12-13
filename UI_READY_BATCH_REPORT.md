@@ -1,6 +1,6 @@
 # Memora — Ready-for-dev batch report
 
-Date: 2026-12-13. Branch `fix/native-sheet-fidelity`, starting from `74dd44bb`.
+Date: 2026-12-14. Branch `fix/native-sheet-fidelity`, starting from `74dd44bb`.
 Recovery tag: `backup/pre-ready-batch` (`74dd44bb`).
 
 ## 1. Figma scope
@@ -25,12 +25,12 @@ reported no prototype wiring on the inspected frames.
 | --- | --- | --- | --- | --- |
 | 57:1539 / 57:1564 / 57:1589 | Login (three photo variants) | **Passed** | `AuthView`, `AuthProviderButton`; `login-393.png` | The three frames share identical copy and buttons and differ only in photography; one is used. The optional account screen keeps its close and "このiPhoneで続ける" controls because it is not a mandatory gate. Bottom block aligned. |
 | 57:1614 / 57:1642 | Splash Light / Dark | **Passed** | `MemoraSplashView`, `MemoraSplashTimeline`; `splash-light-1.5-393.png` | OS launch screen is system-owned; the SwiftUI timeline/Reduce Motion is the verified surface. |
-| 57:1682 | Sidebar | **Passed (differences)** | `FileSidebarView`, `SidebarHeaderView`; `sidebar-393.png` | Real data leaves recent/chat sections empty; the search icon and compact Tasks/Documents/People group keep existing routes reachable. No fabricated chat titles. |
-| 57:1810 | Home, calendar disconnected | **Passed (empty + review list)** | `HomeView`, `HomeMeetingNoteRow`; `home-393.png`, `home-samples-393.png` | The Figma sample meetings are not injected into production. The review fixture (`home-samples`, removed afterwards) validated the new `会議ノート` / `日付順` heading, the actual `12月13日（日）` date heading and the title/time/folder row. |
+| 57:1682 | Sidebar | **Passed (differences)** | `FileSidebarView`, `SidebarHeaderView`; `sidebar-393.png`, `responsive-sidebar-393.png` | Real data leaves recent/chat sections empty; Tasks, Documents and People now use the same full-width rows as Home and the drawer width is `min(320, 74.5%)`. No fabricated chat titles. |
+| 57:1810 | Home, calendar disconnected | **Passed (empty + review list)** | `HomeView`, `HomeMeetingNoteRow`, `UpcomingEventsRow`; `home-393.png`, `home-samples-393.png`, `responsive-home-393.png` | The Figma sample meetings are not injected into production. The review fixture validated the `会議ノート` / `日付順` heading, the actual date heading and the title/time/folder row. Calendar cards now fill the row between 16 pt margins at 375/393/440 instead of a fixed 361 pt. |
 | 57:2131 | Home, calendar connected | **Passed (empty connected)** | `HomeView`, `HomeCalendarEventCard` | The sample event is not stored. Real EventKit events drive the connected card; the sample list state is Not Run. |
 | 61:2247 | Recording sheet | **Passed (layout); live mic Not Run** | `CaptureSessionView`, `RecordingWaveform`; `recording-393.png` | Live microphone waveform is not verified; the synthetic fixture proves the renderer only. |
-| 82:35 | Recording / Cancel confirmation | **Passed** | `RecordDiscardAlert`; `recording-cancel-confirmation-393.png` | 300 × 184 glass card, 22% scrim, 132 × 48 pills. Presented with the native full-screen cover transition; the Figma is a static alert frame. |
-| 84:53 | Calendar / Connect | **Passed** | `CalendarConnectionSheet`; `calendar-connect-84-53.png` | Prior pilot: sheet top 321, hero bottom +1, row lines exact, hero SSIM 0.9883; native inset card is 377 vs 371. |
+| 82:35 | Recording / Cancel confirmation | **Passed** | `RecordDiscardAlert`; `recording-cancel-confirmation-393.png`, `responsive-discard-375.png` | 300 × 184 glass card at 375/393/440, 22% scrim, 132 × 48 pills. Below 348 pt the card narrows to the available width and its buttons reflow. Presented with the native full-screen cover transition; the Figma is a static alert frame. |
+| 84:53 | Calendar / Connect | **Passed (documented native difference)** | `CalendarConnectionSheet`; `calendar-connect-84-53.png`, `responsive-calendar-393.png` | Full-width hero and 24 pt content padding, no `sheetScale` or fixed 323 pt column. At 393 the native card is 377 × 546 at top 298 vs Figma 371 × 523 at top 321; internal rows remain within 4 pt of Figma. AX XXXL uses `.large` and scrolls to the final action. |
 | 70:30 | Device / Select | **Passed (Omi)** | `OmiPairingView` select; `device-select-393.png` | Omi is live; `その他のデバイス` explains that generic BLE direct connection is not implemented. |
 | 65:2292 | Device / Searching | **Passed (review); real BLE Not Run** | `OmiPairingView` searching; `device-search-393.png` | Simulator uses the manager review state; real BLE scan needs a device. |
 | 71:29 | Device / Connected | **Passed (review); real BLE Not Run** | `OmiPairingView` connected; `device-connected-393.png` | Review fixture; real connection state comes from `OmiPairingManager`. |
@@ -46,12 +46,12 @@ reported no prototype wiring on the inspected frames.
 | Screen | Measurement | Result |
 | --- | --- | --- |
 | Legal `89:53` | Eyebrow top / title top / notice card | 129/162/278 vs Figma 130/162/279 (≤1 pt); card 91 pt tall |
-| Device select `70:30` | Card 345 × 132, radius 22, gap 12 | Matched; native nav is about 10 pt lower |
+| Device select `70:30` | Card 345 × 132, radius 22, gap 12 | Matched at 393; card fills 24 pt margins at 375/440; native nav is about 10 pt lower |
 | Device search `65:2292` | Rings centre 310, outer 280, title 513 | Rings 311, outer 280; title within ~5 pt |
 | Device connected `71:29` | Check circle 80, button 345 × 48 | Circle/title within a few points; button at 741 |
 | Device help `74:29` | Card 345 × 336, four rows | Card top 243, bottom 575; native nav difference |
 | Home `57:1810` | Meeting row | `HomeMeetingNoteRow`: 16 medium title, 13 time/duration, 12 folder; no leading icon/chevron. Date heading `12月13日（日）` matches Figma |
-| Calendar `84:53` | Sheet top / rows / hero | 321; 648/703/712/767; hero bottom 526 |
+| Calendar `84:53` | Sheet top / rows / hero | 298; 623/685; hero bottom 506; card bottom 844; 24 pt content padding |
 | FAB `92:2916` | Card 377 × 267, rows 62 | Card top 578 vs 577; row text within ~5 pt |
 | Cancel `82:35` | Card 300 × 184, title 359, buttons 456 | Card 334–517; title 359; buttons 456 |
 
@@ -82,17 +82,19 @@ decision:
 - `HomeMinutesChecks`: **passed** after changing the Home date headings to
   actual dates; grouping order, history bound, search and empty assertions are
   unchanged.
-- `run-next-generation-checks.sh`: **exit 0**, 151 passed lines on the final tree
-  after the Home meeting-note row and dark-mode fixes.
+- `run-next-generation-checks.sh`: **exit 0**, 170 passed lines and no
+  failures on the final responsive tree.
 - Debug iOS Simulator: **BUILD SUCCEEDED** (13 existing warnings).
 - Release iOS Simulator: **BUILD SUCCEEDED** (13 existing warnings).
-- Screens: captured on `Memora-Figma-393` (393 × 852, iOS 27.2), light, Large
-  Dynamic Type unless noted.
+- Screens: captured on `Memora-Figma-393` (393 × 852), `Memora-Composer-375`
+  (375 × 812) and iPhone 18 Pro Max (440 × 956), iOS 27.2, light, Large Dynamic
+  Type unless noted.
 
 ## 5. Native presentation
 
-- Calendar: native `.sheet`, 511 pt compact detent, 30 corner, content scaled
-  by 393/377; not a full-screen cover or custom card transition.
+- Calendar: native `.sheet`, measured compact detent (535 pt at 393), 30
+  corner, full-width content and 24 pt padding; no content scale. AX sizes use
+  `.large` and scroll. Not a full-screen cover or custom card transition.
 - Recording: native `.sheet`, 400 pt compact; the discard alert is a separate
   full-screen modal with a 22% scrim and the Figma card.
 - FAB: native 267 pt inset sheet with a grabber; not a hand-built floating
@@ -113,9 +115,11 @@ decision:
   Simulator captures use the manager's review states and are labelled.
 - VoiceOver, Japanese IME, real microphone waveform and a physical-device run
   are still Not Run.
-- The legal reader uses scaled metrics; the new device flow, discard alert and
-  add sheet keep the Figma point sizes and were not audited at accessibility
-  text sizes in this batch. Their sheets still switch to the large detent.
+- The legal reader uses scaled metrics; the device flow and add sheet keep the
+  Figma point sizes. The calendar sheet, discard alert, sidebar and composer
+  were checked at AX XXXL: the sheet scrolls to its final action, sidebar labels
+  wrap, and the composer height scales. The Home empty state still scrolls
+  behind the floating composer at AX sizes rather than fitting in one screen.
 - Legal, Device Select, Device Details and the discard alert were also
   captured in Dark (`legal-terms-dark-393.png`, `device-select-dark-393.png`,
   `device-details-dark-393.png`, `recording-discard-dark-393.png`). The Omi
