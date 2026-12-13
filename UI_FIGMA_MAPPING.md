@@ -16,6 +16,16 @@ Dynamic Type and device width decide the final frame.
 | `84:53` | Calendar / Connect — B Editorial (`READY_FOR_DEV`) | `CalendarConnectionSheet` | Implemented 2026-12-13; Google Calendar service absent |
 | `57:2131` | Home, calendar connected | `HomeView`, `UpcomingEventsRow`, `HomeCalendarEventCard` | Implemented |
 | `61:2247` | Recording sheet | `CaptureSessionView`, `RecordingWaveform`, `RecordingTimerText` | Implemented as a native sheet |
+| `82:35` | Recording / Cancel confirmation | `RecordDiscardAlert` | Implemented; 300 × 184 glass alert over a 22% scrim |
+| `70:30` | Device / Select — Refined | `OmiPairingView` select state | Implemented; Omi live, generic Bluetooth blocked |
+| `65:2292` | Device / Searching | `OmiPairingView` searching state | Implemented; review fixture for Simulator |
+| `71:29` | Device / Connected | `OmiPairingView` connected state | Implemented |
+| `74:29` | Device / Troubleshooting | `DeviceTroubleshootingView` | Implemented |
+| `74:81` | Device / Details — Omi | `OmiDeviceDetailView` | Implemented; unsupported settings marked 準備中 |
+| `78:29` | Device / Details — Generic Bluetooth | — | Blocked: no generic BLE audio path in this build |
+| `89:53` / `89:162` | Legal / Terms of Service | `LegalDocumentView`, `LegalDocument.terms` | Implemented as one scrollable draft |
+| `89:203` / `89:312` | Legal / Privacy Policy | `LegalDocumentView`, `LegalDocument.privacy` | Implemented as one scrollable draft |
+| `92:2916` | FAB / Add — Liquid Glass | `CaptureMenuSheet` | Implemented as the native 267 pt inset sheet |
 
 ## Static assets
 
@@ -27,6 +37,8 @@ Dynamic Type and device width decide the final frame.
 | Apple sign-in mark | SF Symbol `apple.logo` | Apple sign-in button |
 | Apple Calendar mark (`a08aeb…png`) | `CalendarApple` | Hero badge and Apple row |
 | Google Calendar mark (`b5bc33…png`) | `CalendarGoogle` | Hero badge and Google row |
+| Omi pendant (`763e2e…png`) | `DeviceOmiPendant` | Device select card and details header |
+| Bluetooth device glyph (`7ca95e…svg`) | `DeviceBluetoothGlyph` | Device select card and searching rings |
 
 The temporary Figma MCP asset URLs are not referenced by app code.
 
@@ -64,6 +76,19 @@ The temporary Figma MCP asset URLs are not referenced by app code.
   custom dim, `fullScreenCover` or card transition.
 - **Waveform is live.** The waveform is drawn from the real input level; the
   Figma bitmap is not shipped.
+- **Legal screens are one scrollable document.** The Mobile and Full Content
+  frames share the same text; the app keeps the draft notice and does not claim
+  the policy is legally reviewed or published.
+- **Generic Bluetooth is blocked.** The `78:29` detail and the
+  `その他のデバイス` scan have no BLE audio/connection implementation in this
+  build, so the card explains the limitation instead of faking it.
+- **Omi settings that are not implemented are marked 準備中.** Firmware update,
+  offline sync, auto sync, sync notifications and diagnostics remain visible
+  but do not pretend to work; the transcription-language row opens the real
+  setting.
+- **Native navigation chrome.** The device/legal frames use a compact custom
+  nav bar; the app keeps the native navigation bar, which is about 10–35 pt
+  lower depending on the screen.
 - **The Figma mark loop is not played.** The exported timeline loops a
   two-second mark entrance; the sheet keeps the settled mark so a settings
   surface does not read as processing.

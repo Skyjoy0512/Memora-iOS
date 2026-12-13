@@ -93,6 +93,21 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | 5.1.8 84:53 full reproduction | Verified | Latest Figma assets/assets; positions 0–1 pt; hero SSIM 0.9879; permission allow/deny exercised; `calendar-connect-84-53.png` |
 | 5.1.9 Reusable Figma workflow | Verified | `docs/FIGMA_FIDELITY_WORKFLOW.md`; AGENTS rules for Dev Status, MCP order, metadata sparsity, assets, inset sheet and visual regression |
 
+
+## Phase 5.2 — Ready-for-dev batch (2026-12-13)
+
+| Task | State | Evidence |
+| --- | --- | --- |
+| 5.2.1 22-frame Dev Status scan | Verified | 37 top-level frames, 22 `READY_FOR_DEV`; `UI_READY_BATCH_REPORT.md` |
+| 5.2.2 Legal Terms / Privacy | Verified | `LegalDocumentView`; 89:53/162/203/312; draft notice retained |
+| 5.2.3 Recording cancel alert | Verified | `RecordDiscardAlert`; 82:35; 300 × 184 card/22% scrim |
+| 5.2.4 Device select/search/connected/help | Verified | `OmiPairingView`, `DeviceTroubleshootingView`; 70:30/65:2292/71:29/74:29 |
+| 5.2.5 Omi details | Partial | `OmiDeviceDetailView`; real info; unsupported settings marked 準備中 |
+| 5.2.6 Generic Bluetooth details | Blocked | 78:29; no generic BLE audio path |
+| 5.2.7 FAB add sheet | Verified | `CaptureMenuSheet`; 92:2916; native 267 pt inset sheet |
+| 5.2.8 Login / Splash / Sidebar / Home / Recording | Passed with recorded differences | Existing implementations audited; Home heading aligned to `会議ノート`; sample lists not injected |
+| 5.2.9 Full regression | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines; Debug/Release builds passed |
+
 ## Phase 6 — Intelligence P0
 
 | Task | State | Evidence |

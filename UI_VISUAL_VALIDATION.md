@@ -90,13 +90,13 @@ recording sheet (`overlay-recording-native.png`,
 
 | Screen | SSIM | Notes |
 | --- | --- | --- |
-| Splash | **0.9918** | Meets the 0.98 target; symbol crop alone 0.9636 because of antialiasing |
-| Home disconnected | 0.8320 | Reference is a blank screenshot with a sample date; implementation keeps the real empty state |
+| Splash | **0.9902** | Meets the 0.98 target; symbol crop alone 0.9636 because of antialiasing |
+| Home disconnected | 0.8318 | Reference is a blank screenshot with a sample date; implementation keeps the real empty state |
 | Home connected | 0.8392 | Reference uses a sample event; implementation uses a fixture event |
-| Sidebar | 0.7229 | Reference has 15 sample chat titles; implementation has real/empty sections |
-| Login | 0.4618 | Background photo crop, added local/close controls and blur |
+| Sidebar | 0.7243 | Reference has 15 sample chat titles; implementation has real/empty sections |
+| Login | 0.5157 | Background photo crop, added local/close controls and blur |
 | Calendar sheet (`84:53`) | 0.8634 | Full frame. Sheet 0.9076, hero **0.9883**, content 0.8603; SF Pro vs Inter glyph widths and the 3 pt card edge lower the content |
-| Recording | 0.7750 | Native sheet is full width vs 376 pt; waveform/background differ |
+| Recording | 0.7658 | Native sheet is full width vs 376 pt; waveform/background differ |
 
 The splash and the calendar hero are the static, like-for-like regions that
 meet 0.98. Whole-screen values are retained as evidence of the documented

@@ -72,6 +72,16 @@ recovery tags `backup/pre-figma-fidelity` and `backup/pre-native-sheet`.
 - Motion: `calendar-connect-84-53-cycle.mov` and four 50 ms strips; the
   background is fixed/dims in place and only the native sheet surface moves.
 
+## 1.3 Ready-for-dev batch
+
+The remaining Ready-for-dev frames were audited in the latest Figma. Legal
+Terms/Privacy, the recording cancel confirmation, the Omi device flow,
+troubleshooting/details and the FAB add sheet are implemented. The generic
+Bluetooth details (`78:29`) is Blocked because this build has no generic BLE
+audio path; the card explains that instead of faking a device. Per-screen
+status, measurements, SSIM and blockers are in
+`UI_READY_BATCH_REPORT.md`.
+
 ## 2. Figma node → SwiftUI
 
 | Figma node | Screen | SwiftUI |
@@ -217,13 +227,14 @@ app code; the unused `CalendarConnectionPhoto` set was removed.
   captures, SSIM measurements.
 - `6dfe7a12` — READY_FOR_DEV calendar connect screen, native inset-sheet
   geometry, real assets, permission states and motion evidence.
+- `73d70c00` — Ready-for-dev legal, device, cancel and add-sheet screens.
 - Earlier intelligence commits: `767825fa`, `c2cc1b29`, `1eb5061f`,
   `8a920321`, `75d160f7`, `cb26a318`.
 
 ## 13. HEAD
 
-- Code delivery HEAD: `6dfe7a12`.
-- The workflow/report commit follows it; `git log --oneline -1` is the latest.
+- Code delivery HEAD: `73d70c00`.
+- The batch report/docs commit follows it; `git log --oneline -1` is the latest.
 
 ## 14. Rollback
 
