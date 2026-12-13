@@ -78,13 +78,48 @@ difference images: `overlay-calendar-sheet-native.png`,
 `difference-calendar-sheet-native.png`, `overlay-recording-native.png`,
 `difference-recording-native.png`.
 
-**SSIM:** no standard SSIM tool was present in the environment, and the Figma
-reference and implementation intentionally contain different background content
-(blank/sample vs real empty state). A block-SSIM pilot was not used as a pass
-criterion and **no 0.98 claim is made**. The position table and motion evidence
-are the measured results.
+**SSIM:** measured with `skimage.metrics.structural_similarity` (RGB, full
+393 × 852 frame, data range 255):
+
+| Screen | SSIM | Notes |
+| --- | --- | --- |
+| Splash | **0.9918** | Meets the 0.98 target; symbol crop alone 0.9636 because of antialiasing |
+| Home disconnected | 0.8320 | Reference is a blank screenshot with a sample date; implementation keeps the real empty state |
+| Home connected | 0.8392 | Reference uses a sample event; implementation uses a fixture event |
+| Sidebar | 0.7229 | Reference has 15 sample chat titles; implementation has real/empty sections |
+| Login | 0.4618 | Background photo crop, added local/close controls and blur |
+| Calendar sheet | 0.6266 | Native sheet is full width vs the 371 pt frame; content/background differ |
+| Recording | 0.7750 | Native sheet is full width vs 376 pt; waveform/background differ |
+
+Only the splash is a static, like-for-like region and meets 0.98. The other
+values are retained as evidence of the documented differences, not as a pass
+claim. The position table and motion evidence are the measured results.
+
+## Dynamic Type
+
+- `sidebar-a11y-393.png`: navigation labels wrap to two lines; the recent/chat
+  list scrolls; the footer remains fixed.
+- `calendar-sheet-a11y-393.png`: the native sheet uses the `.large` detent, the
+  photo reduces to 180 pt, the text scales and the content scrolls.
+- `recording-a11y-393.png`: the native sheet uses the `.large` detent and the
+  details editor; the title, timer and controls remain reachable.
+- `login-a11y-393.png`: the photo and brand remain, but the login button/terms
+  text is still fixed at its Figma size. Full Dynamic Type on the login screen
+  is **not** claimed; it is a recorded gap.
 
 ## Motion validation
+
+## Dynamic Type
+
+- `sidebar-a11y-393.png`: navigation labels wrap to two lines; the recent/chat
+  list scrolls; the footer remains fixed.
+- `calendar-sheet-a11y-393.png`: the native sheet uses the `.large` detent, the
+  photo reduces to 180 pt, the text scales and the content scrolls.
+- `recording-a11y-393.png`: the native sheet uses the `.large` detent and the
+  details editor; the title, timer and controls remain reachable.
+- `login-a11y-393.png`: the photo and brand remain, but the login button/terms
+  text is still fixed at its Figma size. Full Dynamic Type on the login screen
+  is **not** claimed; it is a recorded gap.
 
 ## Motion validation
 

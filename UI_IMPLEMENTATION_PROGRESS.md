@@ -76,8 +76,8 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | 5.1 Light 393 × 852 captures | Verified | 8 screens in `docs/figma-work/after/` |
 | 5.2 Dark captures | Verified | Home, sidebar, sheet, recording, splash |
 | 5.3 Figma diff and 2 pt checks | Verified with documented exceptions | see `UI_VISUAL_VALIDATION.md`; native List/sheet boundaries and system fonts are the exceptions |
-| 5.4 Dynamic Type / Reduce Motion | Partial | Reduce Motion static splash; large-text layout has not been captured |
-| 5.5 Accessibility audit | Blocked / deferred | VoiceOver/IME need a device; earlier instruction defers this |
+| 5.4 Dynamic Type / Reduce Motion | Partial | Reduce Motion static splash; calendar/recording/sidebar accessibility captures; login text remains fixed |
+| 5.5 Accessibility audit | Partial / blocked | labels and Dynamic Type on sheets/sidebar; VoiceOver/IME need a device |
 
 ## Phase 5.1 — Presentation repair (2026-12-13)
 
@@ -107,7 +107,7 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | Task | State | Evidence |
 | --- | --- | --- |
 | 7.1 Debug and Release builds | Verified | Debug and Release iOS Simulator builds passed |
-| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines |
+| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines after the final sheet and accessibility changes |
 | 7.3 Performance measurement | Partial | 10k knowledge context 72.59 ms; model-ready launch 3.44–8.25 ms; total launch/scroll/memory Not Measured |
 | 7.4 Commit list and HEAD | Verified | `7b9e3738`; see `UI_FINAL_REPORT.md` |
 | 7.5 Push | Verified | `fix/native-sheet-fidelity` pushed to origin and github |

@@ -150,7 +150,7 @@ private struct SidebarRow: View {
           Text(title)
             .font(.system(size: textSize, weight: isSelected ? .medium : .regular))
             .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(1)
+            .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
         }
@@ -164,7 +164,7 @@ private struct SidebarRow: View {
             .frame(width: 20, height: 20)
           Text(title)
             .font(.system(size: compactLabelSize))
-            .lineLimit(1)
+            .lineLimit(2)
         }
         .foregroundStyle(MemoraPalette.textSecondary)
         .frame(width: 64)

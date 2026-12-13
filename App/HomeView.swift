@@ -189,7 +189,7 @@ struct HomeView: View {
         }
       )
       .memoraSheet(MemoraSheetConfiguration(
-        detents: [.height(505)],
+        detents: typeSize.isAccessibilitySize ? [.large] : [.height(505)],
         cornerRadius: 16,
         showsDragIndicator: false,
         background: MemoraPalette.card))

@@ -32,6 +32,12 @@ commit `79d389b7` is an ancestor and was not checked out or reset to.
   `recording-sheet-cycle.mov` and 50 ms frame strips.
 - Shared `MemoraSheetConfiguration` / `.memoraSheet` holds the native detents,
   corner, indicator and surface for the two repaired sheets.
+- Splash SSIM against the Figma frame is **0.9918**, meeting the 0.98 target;
+  other whole-screen SSIM values are lower because backgrounds/sample states
+  differ and are recorded in `UI_VISUAL_VALIDATION.md`.
+- Dynamic Type: calendar sheet uses the large detent with scrolling, recording
+  sheet uses the large detent, and sidebar labels wrap. The login button/terms
+  text remains at its Figma size and is a recorded gap.
 
 ## 2. Figma node → SwiftUI
 

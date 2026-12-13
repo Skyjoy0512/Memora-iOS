@@ -105,15 +105,19 @@ device check.
 - `RecordingMeterPolicyChecks` and `SplashTimelineChecks`: **passed**.
 - `run-next-generation-checks.sh`: **exit 0**, 151 passed lines on the final
   build.
-- No standard SSIM tool was installed and the reference/implementation have
-  different background content; the measured position table is in
-  `UI_VISUAL_VALIDATION.md` and no 0.98 SSIM claim is made.
+- Standard SSIM was measured with `skimage`; splash **0.9918** meets 0.98.
+  Other full-frame values are 0.46–0.84 because the reference backgrounds and
+  sample states differ (see the table in `UI_VISUAL_VALIDATION.md`). No 0.98
+  claim is made for those screens.
 
 ## 7. Remaining checks
 
 - Real microphone waveform, real iOS permission prompts, VoiceOver, Japanese
   IME, and a real device run. The synthetic-level frames prove the waveform
   renderer, not microphone capture.
+- Dynamic Type: calendar sheet (large detent + scroll), recording sheet (large
+  detent/details) and sidebar (two-line labels) adapt; the login screen's
+  buttons/terms remain fixed and are a recorded gap.
 - `RecordingMeterPolicyChecks` passed; the full suite is recorded in the final
   report.
 - The Figma Ready-for-dev status cannot be read with the current MCP; do not

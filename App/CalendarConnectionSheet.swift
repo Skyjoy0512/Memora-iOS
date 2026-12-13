@@ -10,23 +10,29 @@ struct CalendarConnectionSheet: View {
   var onOpenSettings: () -> Void
   var onIOSCalendar: () async -> Bool
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @ScaledMetric(relativeTo: .title3) private var titleSize: CGFloat = 20
+  @ScaledMetric(relativeTo: .caption) private var descriptionSize: CGFloat = 12
+  @ScaledMetric(relativeTo: .body) private var buttonTextSize: CGFloat = 16
+  @ScaledMetric(relativeTo: .footnote) private var laterSize: CGFloat = 14
   @State private var isRequesting = false
   @State private var message: String?
 
   var body: some View {
-    VStack(spacing: 0) {
-      Image("CalendarConnectionPhoto")
-        .resizable()
-        .scaledToFill()
-        .frame(height: 239)
-        .frame(maxWidth: .infinity)
-        .clipped()
-        .accessibilityHidden(true)
+    ScrollView {
+      VStack(spacing: 0) {
+        Image("CalendarConnectionPhoto")
+          .resizable()
+          .scaledToFill()
+          .frame(height: typeSize.isAccessibilitySize ? 180 : 239)
+          .frame(maxWidth: .infinity)
+          .clipped()
+          .accessibilityHidden(true)
 
-      content
-
-      Spacer(minLength: 0)
+        content
+      }
     }
+    .scrollBounceBehavior(.basedOnSize)
     .background(MemoraPalette.card)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
   }
@@ -34,12 +40,12 @@ struct CalendarConnectionSheet: View {
   private var content: some View {
     VStack(spacing: 0) {
         Text("カレンダーを連携")
-          .font(.system(size: 20, weight: .bold))
+          .font(.system(size: titleSize, weight: .bold))
           .foregroundStyle(MemoraPalette.textPrimary)
           .padding(.top, 26)
 
         Text("会議の予定を同期して、録音から議事録までをスムーズに。\n予定と記録をひとつの場所で管理できます。")
-          .font(.system(size: 12, weight: .regular))
+          .font(.system(size: descriptionSize, weight: .regular))
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.center)
           .lineSpacing(2)
@@ -99,12 +105,11 @@ struct CalendarConnectionSheet: View {
         }
 
         Button("あとで設定する", action: onDismiss)
-          .font(.system(size: 14))
+          .font(.system(size: laterSize))
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(minHeight: 44)
           .padding(.top, 4)
 
-        Spacer(minLength: 0)
     }
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
@@ -126,7 +131,8 @@ struct CalendarConnectionSheet: View {
             .foregroundStyle(.white)
         }
       }
-      .frame(width: 331, height: 47)
+      .frame(maxWidth: 331)
+      .padding(.vertical, 14)
       .background(Color.black, in: Capsule())
       .contentShape(Capsule())
     }
