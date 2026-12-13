@@ -164,12 +164,14 @@ Lucide info glyph. Temporary Figma MCP URLs are not used in app code.
 - `68d55d08` — base handoff (contains `79d389b7` and the intelligence work).
 - `17bd7dc9` — native calendar/recording sheets, live meter policy, splash
   offset and motion evidence.
+- `4fff5c0e` — Dynamic Type for the calendar sheet and sidebar, accessibility
+  captures, SSIM measurements.
 - Earlier intelligence commits: `767825fa`, `c2cc1b29`, `1eb5061f`,
   `8a920321`, `75d160f7`, `cb26a318`.
 
 ## 13. HEAD
 
-- Code delivery HEAD: `17bd7dc9`.
+- Code delivery HEAD: `4fff5c0e`.
 - The report commit follows it; `git log --oneline -1` is the latest.
 
 ## 14. Rollback
