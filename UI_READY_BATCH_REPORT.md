@@ -134,6 +134,7 @@ decision:
 - `a5f250b4` — per-screen verification report, measurements and blockers.
 - `9b34676b` — add-sheet motion evidence.
 - `4242a595` — Home meeting-note rows and dark device surfaces.
+- `3a90fb26` — actual Home date headings and the updated grouping check.
 - Branch: `fix/native-sheet-fidelity`; pushed to `origin` and `github`; the
   preview was refreshed after the code commit.
 - Recovery: `backup/pre-ready-batch` (`74dd44bb`); revert the batch commits to
