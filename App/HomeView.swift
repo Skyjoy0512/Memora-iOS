@@ -100,6 +100,15 @@ struct HomeView: View {
         if DebugUIPreview.isRequested("calendar") {
           isCalendarConnectionPresented = true
         }
+        if DebugUIPreview.isRequested("calendar-cycle") {
+          isCalendarConnectionPresented = true
+          try? await Task.sleep(for: .seconds(3))
+          isCalendarConnectionPresented = false
+          try? await Task.sleep(for: .seconds(1))
+          isCalendarConnectionPresented = true
+          try? await Task.sleep(for: .seconds(2))
+          isCalendarConnectionPresented = false
+        }
         if DebugUIPreview.isRequested("calendar-event") {
           let today = Calendar.current.startOfDay(for: .now)
           let start = Calendar.current.date(byAdding: .hour, value: 13, to: today) ?? today
@@ -161,7 +170,7 @@ struct HomeView: View {
       },
       onRecordOnline: recordOnline
     )
-    .fullScreenCover(isPresented: $isCalendarConnectionPresented) {
+    .sheet(isPresented: $isCalendarConnectionPresented) {
       CalendarConnectionSheet(
         onDismiss: { isCalendarConnectionPresented = false },
         onOpenSettings: {
@@ -179,7 +188,11 @@ struct HomeView: View {
           return true
         }
       )
-      .presentationBackground(.clear)
+      .memoraSheet(MemoraSheetConfiguration(
+        detents: [.height(505)],
+        cornerRadius: 16,
+        showsDragIndicator: false,
+        background: MemoraPalette.card))
     }
   }
 

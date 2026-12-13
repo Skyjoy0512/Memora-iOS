@@ -16,6 +16,23 @@ commit `79d389b7` is an ancestor and was not checked out or reset to.
   generated documents, guarded stale proposal confirmation, and retained
   cross-meeting evidence so privacy cannot be relaxed by dropping a citation.
 
+## 1.1 Presentation follow-up (2026-12-13)
+
+- Figma Dev Mode status is not exposed by the current MCP/Plugin API
+  (`getDevStatusAsync` is absent); no Ready-for-dev list is claimed. See
+  `UI_PRESENTATION_AUDIT.md`.
+- The calendar connection sheet no longer uses `.fullScreenCover` plus a custom
+  dim/card transition. It is a native `.sheet`; the sheet owns the dim, drag,
+  snap and dismissal. The full-width native surface is 393 pt instead of the
+  371 pt frame; that 11 pt inset is a recorded native-quality tradeoff.
+- The recording sheet is native and allows swipe dismissal; the recording
+  continues. `RecordingMeterPolicy` keeps the compact waveform input active
+  while the sheet is visible and stops it in the notes editor/background.
+- Motion evidence: `docs/figma-work/video/calendar-sheet-cycle.mov`,
+  `recording-sheet-cycle.mov` and 50 ms frame strips.
+- Shared `MemoraSheetConfiguration` / `.memoraSheet` holds the native detents,
+  corner, indicator and surface for the two repaired sheets.
+
 ## 2. Figma node → SwiftUI
 
 | Figma node | Screen | SwiftUI |
@@ -97,17 +114,18 @@ Lucide info glyph. Temporary Figma MCP URLs are not used in app code.
 
 ## 8. Tests
 
-- `run-next-generation-checks.sh`: **exit 0** (150 lines containing “passed”;
-  the script is the source of truth).
+- `run-next-generation-checks.sh`: **exit 0** (151 lines containing “passed”;
+  the script is the source of truth). It includes
+  `RecordingMeterPolicyChecks` and `SplashTimelineChecks`.
 - `run-splash-timeline-checks.sh`: **passed**.
 - `run-knowledge-core-checks.sh`: **exit 0**; core, context, pack, diff, living
   document, scale, audio citation, source, revision, evidence, Level 2 and
   write-queue checks passed.
 - Design refresh: `DesignTokenChecks`, `SettingsPresentationChecks` and
   `LucideIconChecks` passed. `ExperiencePresentationChecks` still asserts the
-  removed Projects tab (`case projects`, `ProjectsRootView`) and the old
-  full-width sidebar search row; the former predates this branch and the latter
-  was replaced by the approved icon. No test was deleted, disabled or edited.
+  removed Projects tab (`case projects`, `ProjectsRootView`); those expectations
+  predate this branch. The scoped search label is present; no test was deleted,
+  disabled or edited.
 - `run-project-search-quality.py`: passed in the suite; hybrid search metrics
   remain hit@1 23/23, MRR 1.000.
 
@@ -138,18 +156,22 @@ Lucide info glyph. Temporary Figma MCP URLs are not used in app code.
 
 - `7b9e3738` — Work_v2 screens and knowledge state separation.
 - `68d55d08` — base handoff (contains `79d389b7` and the intelligence work).
+- Presentation follow-up on `fix/native-sheet-fidelity`: the commit that adds
+  the native calendar sheet, live recording meter, splash offset and motion
+  evidence (see the final `git log`).
 - Earlier intelligence commits: `767825fa`, `c2cc1b29`, `1eb5061f`,
   `8a920321`, `75d160f7`, `cb26a318`.
 
 ## 13. HEAD
 
-- Code delivery HEAD: `7b9e3738`.
-- Final documentation commit: the commit that adds this report; see
-  `git log --oneline -1`.
+- Code delivery HEAD on `fix/native-sheet-fidelity`: the native-sheet commit
+  named in the final log.
+- The documentation commit follows it; `git log --oneline -1` is the latest.
 
 ## 14. Rollback
 
-- Recovery tag: `backup/pre-figma-fidelity` at `68d55d08`.
+- Recovery tags: `backup/pre-figma-fidelity` at `68d55d08` and
+  `backup/pre-native-sheet` at `fb3ca455`.
 - Revert the UI commit to restore the previous screens; the app data store,
   Keychain, recordings and existing records are not migrated or deleted by this
   work.

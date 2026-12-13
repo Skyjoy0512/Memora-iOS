@@ -29,9 +29,9 @@ reference, and the after captures are taken through the app.
 | Login | `login-393.png` | Not captured | Buttons 361 × 52, gap 11, side 16; symbol 136; wordmark 97 | Bottom block sits about 8–12 pt lower than the frame. The top-left local-continue chip and top-right close are intentional additions; the Figma frame has no dismissal, but local use must stay reachable. Apple/Google have no service, so they explain instead of signing in. The terms are not fake links. |
 | Sidebar | `sidebar-393.png` | `sidebar-dark-393.png` | Width 293; wordmark 97 at about 66 pt; nav rows 46; footer 67 | The main surface begins at 293 pt, matching the frame. The search icon and compact Tasks/Documents/People group are additions that keep existing routes reachable. Recent/chat sections are empty because sample records are filtered out; production reads real project chats and AI history. Nav rows use `MemoraInterfaceIcon` (20 pt glyph in a 28 pt slot), so the text starts about 8 pt right of the frame. |
 | Home disconnected | `home-disconnected-393.png` | Not captured | Card 361 × 60 at 16 pt margins; tile 42; button 95 × 33 | The section heading is about 17 pt lower than the frame because a native plain List adds its top content inset; a negative offset clipped under the navigation bar, so it was rejected. The existing minutes empty state is kept. |
-| Calendar sheet | `calendar-sheet-393.png` | `calendar-sheet-dark-393.png` | Card 371 × 505 at bottom 6; photo 371 × 239; buttons 331 × 47, gap 5 | Card top 340 vs 341. The overlay is a custom bottom card so the exact width and photo header are possible. Google Calendar explains that the service is absent. |
+| Calendar sheet | `calendar-sheet-native-393.png` | `calendar-sheet-dark-393.png` | Native sheet 393 × 505; photo 239; buttons 331 × 47, gap 5 | The full-screen overlay and the custom dim are removed. The native sheet owns the dim, drag and dismissal; the photo/content is the sheet surface. The frame is 371 wide with 11 pt side insets; that inset is the documented native-presentation difference. Card top 347 vs 341. Google Calendar explains that the service is absent. |
 | Home connected | `home-connected-393.png` | `home-connected-dark-393.png` | Card 361 × 60; title 16 semibold; time 12 | Real `UpcomingMeeting` drives the date/title/time. The Figma sample event is not stored. The connected-empty state is `home-connected-empty-393.png`. |
-| Recording | `recording-393.png` | `recording-dark-393.png` | Card 400 high; title 16; timer 32; controls 167 × 40 | The native sheet is 393 wide with its own bottom safe area, while the frame is 376 wide with 9 pt side margins and an 8 pt bottom gap. Title, timer, dotted baseline and controls align within about 10 pt; the side/bottom difference is the native sheet boundary. An inset-card variant was tried and rejected because the native sheet left a visible outer rim. The waveform is live input, not the Figma bitmap. |
+| Recording | `recording-393.png`, `recording-live-waveform-393.png` | `recording-dark-393.png` | Card 400 high; title 16; timer 32; controls 167 × 40 | Native sheet, full width. Title, timer, baseline and controls align within about 10 pt; the side/bottom difference is the native sheet boundary. The waveform is drawn from the real level meter; the captured bars use a synthetic fixture because this run has no microphone input. The compact sheet keeps the meter active. |
 
 ## Side-by-side files
 
@@ -51,9 +51,61 @@ bash tools/checks/run-design-refresh-checks.sh
 - `KnowledgeCoreChecks`, `KnowledgeContextChecks`, `LivingDocumentChecks`: **passed** after the P0 separation changes.
 - Design refresh: DesignTokenChecks, SettingsPresentationChecks and LucideIconChecks **passed**; ExperiencePresentationChecks still asserts the removed Projects tab (`case projects`, `ProjectsRootView`) and the old full-width sidebar search row. The Projects expectations predate this branch, and the search row was replaced by the approved icon. No test was edited, disabled or deleted; the module is recorded as a stale pre-IA contract.
 
+## Measurements (393 × 852, logical points)
+
+| Screen | Element | Frame | Implementation | Difference |
+| --- | --- | --- | --- | --- |
+| Splash | Symbol | 146 × 54, centre 27 above centre | 146 × 54.6 at 27 above | 0 / ≤ 0.6 |
+| Login | Symbol / wordmark | 136 × 51 / 97 wide | 136 / 97 | 0 |
+| Login | Provider buttons | 361 × 52, gap 11, side 16 | 361 × 52, gap 11, side 16 | 0 |
+| Login | Bottom block | buttons top 672 | about 680 | about 8 low |
+| Sidebar | Open width | 293 incl. 17 pt leading gap | 293 | 0 |
+| Sidebar | Nav row pitch | 46 | 46 | 0 |
+| Sidebar | Footer | 67 high; profile 48; new chat 142 × 48 | same | 0 |
+| Home | Calendar card | 361 × 60, side 16; tile 42; button 95 × 33 | same | 0 on the card |
+| Home | Section heading | 123 top | about 140 | about 17 low (native List inset) |
+| Calendar sheet | Sheet width | 371 (11 pt insets) | 393 full width | 22 wider; documented native tradeoff |
+| Calendar sheet | Sheet height / photo | 505 / 239 | 505 / 239 | 0 height |
+| Calendar sheet | Provider buttons | 331 × 47, gap 5 | 331 × 47, gap 5 | 0 |
+| Calendar sheet | Sheet top | 341 | 347 | 6 low |
+| Recording | Sheet width / height | 376 / 400 | 393 / 400 | 17 wider; native boundary |
+| Recording | Title / timer | 16 / 32 | 16 / 32 | 0 |
+| Recording | Controls | 167 × 40 | 167 × 40 | 0 |
+| Recording | Sheet top | 444 | about 454 | about 10 low |
+
+Comparison files: `docs/figma-work/after/compare-*.png`; native overlays and
+difference images: `overlay-calendar-sheet-native.png`,
+`difference-calendar-sheet-native.png`, `overlay-recording-native.png`,
+`difference-recording-native.png`.
+
+**SSIM:** no standard SSIM tool was present in the environment, and the Figma
+reference and implementation intentionally contain different background content
+(blank/sample vs real empty state). A block-SSIM pilot was not used as a pass
+criterion and **no 0.98 claim is made**. The position table and motion evidence
+are the measured results.
+
+## Motion validation
+
+## Motion validation
+
+The sheet motion is checked from simulator recordings, not stills:
+`docs/figma-work/video/calendar-sheet-cycle.mov` and
+`recording-sheet-cycle.mov`, with 50 ms frame strips. The calendar card rises
+and falls as one native sheet surface while the background stays fixed and
+dims in place; the previously reported gray layer rising before the sheet is
+gone. The recording sheet uses the same native present/dismiss path.
+
+## Known limits
+
 ## Known limits
 
 - Apple/Google sign-in have no backend; the visual labels are shown with an
   explanation, not a completed authentication.
 - Google Calendar has no OAuth/API implementation; its state is explicit.
 - EventKit needs a real calendar to show the connected card with a real event.
+- Figma Ready-for-dev status is not exposed by the current MCP/Plugin API; no
+  Ready list is claimed.
+- The calendar sheet is full width rather than 371 pt; the recording sheet is
+  full width rather than 376 pt. Both are native-presentation tradeoffs.
+- Real microphone waveform, real permission prompts, VoiceOver and Japanese IME
+  need a device.

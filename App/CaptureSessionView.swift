@@ -24,14 +24,15 @@ struct CaptureSessionView: View {
         expanded
       }
     }
-    .presentationBackground(MemoraPalette.background)
+    .memoraSheet(MemoraSheetConfiguration(
+      detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
+      cornerRadius: 33,
+      showsDragIndicator: false,
+      background: MemoraPalette.background))
     .presentationDetents(
       dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
       selection: $selectedDetent
     )
-    .presentationCornerRadius(33)
-    .presentationDragIndicator(.hidden)
-    .interactiveDismissDisabled()
     .onChange(of: selectedDetent) { _, detent in
       if detent == .large {
         isShowingDetails = true
@@ -165,7 +166,11 @@ struct CaptureSessionView: View {
   }
 
   private var canShowInputMeter: Bool {
-    !isCompact && !isShowingDetails && !reduceMotion && scenePhase == .active
+    // The compact card draws the live waveform, so the level meter must stay
+    // active there too. Reduce Motion is about animation, not about hiding the
+    // fact that the microphone is receiving sound.
+    RecordingMeterPolicy.isActive(isShowingDetails: isShowingDetails,
+                                  sceneActive: scenePhase == .active)
   }
 
   private var toolbar: some View {

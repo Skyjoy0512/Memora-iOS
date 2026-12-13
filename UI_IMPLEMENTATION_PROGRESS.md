@@ -79,6 +79,18 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | 5.4 Dynamic Type / Reduce Motion | Partial | Reduce Motion static splash; large-text layout has not been captured |
 | 5.5 Accessibility audit | Blocked / deferred | VoiceOver/IME need a device; earlier instruction defers this |
 
+## Phase 5.1 — Presentation repair (2026-12-13)
+
+| Task | State | Evidence |
+| --- | --- | --- |
+| 5.1.1 Dev Status audit | Blocked | Figma MCP/Plugin API does not expose Ready-for-dev; no status claimed |
+| 5.1.2 Calendar sheet double animation | Verified | Native `.sheet`; video and 50 ms open/close frames |
+| 5.1.3 Recording sheet native path | Verified | Native `.sheet`; cycle video; no second layer |
+| 5.1.4 Compact live meter | Verified | `RecordingMeterPolicyChecks`; synthetic-level frame shows bars; real mic not run |
+| 5.1.5 Presentation inventory | Verified | `UI_PRESENTATION_AUDIT.md` |
+| 5.1.6 AGENTS presentation rule | Verified | `AGENTS.md` |
+| 5.1.7 Shared sheet configuration | Implemented | `MemoraSheetConfiguration` / `.memoraSheet`; calendar and recording use it |
+
 ## Phase 6 — Intelligence P0
 
 | Task | State | Evidence |
@@ -95,7 +107,7 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | Task | State | Evidence |
 | --- | --- | --- |
 | 7.1 Debug and Release builds | Verified | Debug and Release iOS Simulator builds passed |
-| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 150 passed lines |
+| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines |
 | 7.3 Performance measurement | Partial | 10k knowledge context 72.59 ms; model-ready launch 3.44–8.25 ms; total launch/scroll/memory Not Measured |
 | 7.4 Commit list and HEAD | Verified | `7b9e3738`; see `UI_FINAL_REPORT.md` |
-| 7.5 Push | In Progress | push after the report commit |
+| 7.5 Push | In Progress | push after the native-sheet/report commit |

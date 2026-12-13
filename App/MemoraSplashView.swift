@@ -24,6 +24,8 @@ struct MemoraSplashView: View {
       }
       .frame(width: MemoraBrandTokens.launchSymbolWidth,
              height: MemoraBrandTokens.height(forWidth: MemoraBrandTokens.launchSymbolWidth))
+      // The frame places the mark 27 pt above the screen centre.
+      .offset(y: -27)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(colorScheme == .dark ? Color.black : Color.white)

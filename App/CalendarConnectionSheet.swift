@@ -1,49 +1,38 @@
 import SwiftUI
 import UIKit
 
-/// The first-run calendar card. It is a custom bottom card rather than a native
-/// sheet so the 371 pt card, the photo header and the exact button rhythm can
-/// match the approved design; the overlay still owns the whole screen, so the
-/// content behind cannot be tapped.
+/// The first-run calendar card, presented by a native sheet. The sheet owns the
+/// dim, drag, snap and dismissal; the content is the sheet surface, so there is
+/// no second background animation. The frame was 371 pt wide; the native sheet
+/// is full width and the 11 pt side inset is a documented difference.
 struct CalendarConnectionSheet: View {
   var onDismiss: () -> Void
   var onOpenSettings: () -> Void
   var onIOSCalendar: () async -> Bool
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isRequesting = false
   @State private var message: String?
 
   var body: some View {
-    ZStack(alignment: .bottom) {
-      Rectangle()
-        .fill(.ultraThinMaterial)
-        .opacity(0.42)
-        .overlay(Color.black.opacity(0.24))
-        .ignoresSafeArea()
-        .onTapGesture(perform: onDismiss)
-        .accessibilityHidden(true)
-
-      card
-        .padding(.bottom, 6)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-    }
-    .animation(reduceMotion ? nil : .spring(duration: 0.35), value: isRequesting)
-    .accessibilityElement(children: .contain)
-    .accessibilityAddTraits(.isModal)
-    .accessibilityAction(.escape, onDismiss)
-  }
-
-  private var card: some View {
     VStack(spacing: 0) {
       Image("CalendarConnectionPhoto")
         .resizable()
         .scaledToFill()
-        .frame(width: 371, height: 239)
+        .frame(height: 239)
+        .frame(maxWidth: .infinity)
         .clipped()
         .accessibilityHidden(true)
 
-      VStack(spacing: 0) {
+      content
+
+      Spacer(minLength: 0)
+    }
+    .background(MemoraPalette.card)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+  }
+
+  private var content: some View {
+    VStack(spacing: 0) {
         Text("カレンダーを連携")
           .font(.system(size: 20, weight: .bold))
           .foregroundStyle(MemoraPalette.textPrimary)
@@ -116,12 +105,8 @@ struct CalendarConnectionSheet: View {
           .padding(.top, 4)
 
         Spacer(minLength: 0)
-      }
-      .frame(maxWidth: .infinity)
-      .background(MemoraPalette.card)
     }
-    .frame(width: 371, height: 505)
-    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("カレンダーを連携")
   }

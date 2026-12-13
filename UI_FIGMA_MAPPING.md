@@ -15,7 +15,7 @@ Dynamic Type and device width decide the final frame.
 | `57:1810` | Home, calendar disconnected | `HomeView`, `UpcomingEventsRow`, `CalendarConnectCard`, `CalendarConnectionSheet` | Implemented |
 | `57:2025` | Calendar connection sheet | `CalendarConnectionSheet` | Implemented; Google Calendar service absent |
 | `57:2131` | Home, calendar connected | `HomeView`, `UpcomingEventsRow`, `HomeCalendarEventCard` | Implemented |
-| `61:2247` | Recording sheet | `CaptureSessionView`, `RecordingInputMeter`, `RecordingElapsedLabel` | Implemented |
+| `61:2247` | Recording sheet | `CaptureSessionView`, `RecordingWaveform`, `RecordingTimerText` | Implemented as a native sheet |
 
 ## Static assets
 
@@ -52,8 +52,13 @@ The temporary Figma MCP asset URLs are not referenced by app code.
 - **Sidebar Settings entry.** The 48 pt profile opens Settings; the standalone
   gear in the old footer is replaced by the profile as the single visible entry
   point required by the new frame.
-- **Recording details stay reachable.** The 400 pt card matches the frame; the
-  editor/markers/power options remain available by pulling the sheet to its
-  large detent, so no existing recording function is removed.
+- **Recording details stay reachable.** The 400 pt native card follows the
+  frame's content; the editor/markers/power options remain available by pulling
+  the sheet to its large detent, so no existing recording function is removed.
+- **The calendar card is full width.** The frame is 371 pt with 11 pt side
+  insets. A native sheet with an inset card produced a second visible surface
+  and a separate card transition, so the card is the sheet surface. Native
+  dim/drag/snap/dismissal take precedence; the 11 pt difference is recorded in
+  `UI_PRESENTATION_AUDIT.md`.
 - **Waveform is live.** The waveform is drawn from the real input level; the
   Figma bitmap is not shipped.

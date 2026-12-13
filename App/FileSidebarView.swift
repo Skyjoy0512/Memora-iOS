@@ -21,6 +21,15 @@ struct FileSidebarView: View {
   var onNewChat: () -> Void
   var onSettings: () -> Void
 
+  private var searchDestinationTitle: String {
+    if model.isToolsPresented { return "マーケットプレイス" }
+    switch model.selectedTab {
+    case .home: return "ホーム"
+    case .library: return "ライブラリ"
+    case .askAI: return "Ask AI"
+    }
+  }
+
   private var recentMeetings: [Meeting] {
     Array(model.meetings
       .filter { !SampleContent.isSample(meetingID: $0.id) }
@@ -42,7 +51,7 @@ struct FileSidebarView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      SidebarHeaderView(onSearch: onSearch)
+      SidebarHeaderView(searchDestinationTitle: searchDestinationTitle, onSearch: onSearch)
 
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {

@@ -4,6 +4,7 @@ import SwiftUI
 /// than a full row so the primary navigation can start directly under the mark,
 /// as in the approved frame.
 struct SidebarHeaderView: View {
+  var searchDestinationTitle: String
   var onSearch: () -> Void
 
   var body: some View {
@@ -16,13 +17,12 @@ struct SidebarHeaderView: View {
         InteractionFeedback.shared.send(.tap)
         onSearch()
       } label: {
-        Image(icon: .magnifyingglass, size: 20)
-          .foregroundStyle(MemoraPalette.textPrimary)
+        MemoraInterfaceIcon(icon: .magnifyingglass)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("検索")
+      .accessibilityLabel(Text("\(searchDestinationTitle)を検索"))
       .accessibilityIdentifier("sidebar.search")
     }
     .padding(.leading, 27)

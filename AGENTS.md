@@ -212,6 +212,29 @@ never a second copy of a transcript, page or audio.
 - Backup carries `knowledge.json`; jobs are not restored, and no external
   permission resumes from a package.
 
+## Presentation and Figma fidelity
+
+- Treat a Figma node as an official specification only when its Dev Mode
+  Ready-for-dev status has actually been read. The current Figma MCP does not
+  expose that status; do not infer it from names, positions or old prompts, and
+  never adopt an unapproved or archived frame as final.
+- Use a native `.sheet` for a bottom sheet. Do not wrap a bottom sheet in
+  `.fullScreenCover`, and do not add a full-screen dim layer, a second
+  background, or a `move(edge: .bottom)` transition for the sheet surface.
+  The system owns the dim, drag, detent snap, keyboard and dismissal.
+- Use `presentationDetents`, `presentationDragIndicator`,
+  `presentationCornerRadius`, `presentationBackground`,
+  `presentationBackgroundInteraction`, `presentationContentInteraction` and
+  `interactiveDismissDisabled` rather than rebuilding them.
+- A full-screen cover is only for a genuinely full-screen surface (auth,
+  camera, call, photo viewer, marketplace detail).
+- The calendar connection card is a full-width native sheet; its 371 pt frame
+  inset is a recorded native-presentation difference. The recording sheet is a
+  native sheet with a 400 pt card and a live input meter while visible.
+- Verify sheet motion with a simulator recording or continuous frames, not a
+  still image alone. Motion evidence lives in `docs/figma-work/video/` and the
+  presentation audit in `UI_PRESENTATION_AUDIT.md`.
+
 ## Known gaps (not bugs to fix silently)
 
 - Screen review samples are explicitly added from Settings › 診断とプレビュー ›

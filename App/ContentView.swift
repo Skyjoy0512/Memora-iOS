@@ -80,6 +80,8 @@ struct ContentView: View {
         model.recordingElapsed = 1
         model.isRecording = true
         model.isCapturePresented = true
+      case "recording-cycle":
+        await runRecordingCycle()
       default:
         break
       }
@@ -258,6 +260,29 @@ struct ContentView: View {
       }
     }
   }
+
+  #if DEBUG
+  /// Internal recording-sheet cycle for the motion check. It never writes a
+  /// record; the levels are a display fixture, not microphone input.
+  private func runRecordingCycle() async {
+    model.recordingTitle = "新規のレコーディング"
+    model.recordingElapsed = 1
+    model.isRecording = true
+    model.isCapturePresented = true
+    Task {
+      for index in 0..<120 {
+        model.levelMeter.update(from: 0.2 + 0.55 * abs(sin(Double(index) / 7)))
+        try? await Task.sleep(for: .milliseconds(55))
+      }
+    }
+    try? await Task.sleep(for: .seconds(3))
+    model.isCapturePresented = false
+    try? await Task.sleep(for: .seconds(1))
+    model.isCapturePresented = true
+    try? await Task.sleep(for: .seconds(3))
+    model.isCapturePresented = false
+  }
+  #endif
 
   private var recordingErrorBinding: Binding<Bool> {
     Binding {
