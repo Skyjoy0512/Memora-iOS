@@ -7,6 +7,7 @@ struct LegalDocumentView: View {
   var document: LegalDocument
 
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.colorScheme) private var colorScheme
   @ScaledMetric(relativeTo: .caption) private var eyebrowSize: CGFloat = 11
   @ScaledMetric(relativeTo: .caption) private var eyebrowLine: CGFloat = 19
   @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
@@ -102,6 +103,12 @@ struct LegalDocumentView: View {
     .padding(.bottom, 16)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(MemoraPalette.secondaryBackground, in: RoundedRectangle(cornerRadius: 12))
+    .overlay {
+      if colorScheme == .dark {
+        RoundedRectangle(cornerRadius: 12)
+          .strokeBorder(MemoraPalette.border.opacity(0.7), lineWidth: 1)
+      }
+    }
   }
 
   private var sections: some View {

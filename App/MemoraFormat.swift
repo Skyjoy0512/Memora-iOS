@@ -40,6 +40,12 @@ enum MemoraFormat {
     meetingDateFormatter.string(from: date)
   }
 
+  /// Home's meeting-note row shows only the start time; the date is the
+  /// section header above the row.
+  static func meetingTime(_ date: Date) -> String {
+    meetingTimeFormatter.string(from: date)
+  }
+
   /// The Journal's month heading, in the same Japanese the interface speaks.
   static func monthTitle(_ date: Date) -> String {
     monthTitleFormatter.string(from: date)
@@ -69,6 +75,7 @@ enum MemoraFormat {
   private static let documentDateFormatter = dateFormatter(template: "y年M月d日")
   private static let dueDateFormatter = dateFormatter(template: "M月d日(E)")
   private static let meetingDateFormatter = dateFormatter(template: "M月d日(E) H:mm")
+  private static let meetingTimeFormatter = dateFormatter(template: "H:mm")
   private static let monthTitleFormatter = dateFormatter(template: "yMMMM")
   private static let shortDateFormatter = dateFormatter(template: "M月d日")
   private static let longDateFormatter = dateFormatter(template: "y年M月d日EEEE")

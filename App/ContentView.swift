@@ -108,6 +108,12 @@ struct ContentView: View {
       case "device-failed":
         previewDeviceState = .failed("電源を確認してから、接続し直してください。")
         previewDeviceFlow = true
+      case "home-samples":
+        _ = model.addScreenReviewSamples()
+        model.selectedTab = .home
+      case "home-samples-clear":
+        model.deleteSampleContent()
+        model.selectedTab = .home
       case "device-details":
         let manager = OmiPairingManager(reviewState: .connected("Omi"))
         manager.applyReviewSnapshot(name: "Omi", firmware: "3.0.15", model: "Omi CV 1",

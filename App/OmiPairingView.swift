@@ -111,6 +111,8 @@ struct OmiPairingView: View {
               .resizable()
               .scaledToFit()
               .frame(width: 114, height: 100)
+              .background(.white, in: RoundedRectangle(cornerRadius: 14))
+              .clipShape(RoundedRectangle(cornerRadius: 14))
           }
         }
         .buttonStyle(.plain)
@@ -125,9 +127,11 @@ struct OmiPairingView: View {
             titleSize: 18
           ) {
             Image("DeviceBluetoothGlyph")
+              .renderingMode(.template)
               .resizable()
               .scaledToFit()
               .frame(width: 114, height: 100)
+              .foregroundStyle(MemoraPalette.textPrimary)
           }
         }
         .buttonStyle(.plain)

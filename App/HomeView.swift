@@ -264,13 +264,17 @@ struct HomeView: View {
   private var minutesHeading: some View {
     HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
       Text("会議ノート")
-        .font(MemoraTypography.body.weight(.semibold))
+        .font(.system(size: 16, weight: .semibold))
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 0)
-      Text("日付順")
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
+      HStack(spacing: 4) {
+        Text("日付順")
+          .font(.system(size: 13, weight: .medium))
+        Image(icon: .chevronDown, size: 12)
+      }
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .accessibilityHidden(true)
     }
     .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
@@ -286,7 +290,7 @@ struct HomeView: View {
         }
       } header: {
         Text(section.title)
-          .font(MemoraTypography.secondary.weight(.medium))
+          .font(.system(size: 13))
           .foregroundStyle(MemoraPalette.textSecondary)
           .textCase(nil)
           .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
@@ -297,14 +301,19 @@ struct HomeView: View {
 
   private func minuteRow(_ meeting: Meeting) -> some View {
     let entry = LibraryEntry.meeting(meeting)
-    return Button {
-      InteractionFeedback.shared.send(.tap)
-      model.push(.meeting(meeting.id))
-    } label: {
-      LibraryFileRow(entry: entry, folderName: primaryFolderName(meeting))
-        .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+    return VStack(spacing: 0) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        model.push(.meeting(meeting.id))
+      } label: {
+        HomeMeetingNoteRow(meeting: meeting, folderName: primaryFolderName(meeting))
+          .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+      }
+      .buttonStyle(.plain)
+
+      Divider()
+        .padding(.top, 10)
     }
-    .buttonStyle(.plain)
     .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                               bottom: 0, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)

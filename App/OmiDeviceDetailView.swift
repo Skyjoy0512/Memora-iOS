@@ -77,6 +77,8 @@ struct OmiDeviceDetailView: View {
         .resizable()
         .scaledToFit()
         .frame(width: 130, height: 108)
+        .background(.white, in: RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
 
       Text(deviceName)
         .font(.system(size: 22, weight: .semibold))

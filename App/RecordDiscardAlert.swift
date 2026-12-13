@@ -8,6 +8,8 @@ struct RecordDiscardAlert: View {
   var onContinue: () -> Void
   var onDiscard: () -> Void
 
+  @Environment(\.colorScheme) private var colorScheme
+
   var body: some View {
     ZStack {
       Color.black.opacity(0.22)
@@ -34,9 +36,9 @@ struct RecordDiscardAlert: View {
           Button(action: onContinue) {
             Text("録音を続ける")
               .font(.system(size: 17, weight: .semibold))
-              .foregroundStyle(.white)
+              .foregroundStyle(MemoraPalette.actionLabel)
               .frame(maxWidth: .infinity, minHeight: 48)
-              .background(.black, in: Capsule())
+              .background(MemoraPalette.action, in: Capsule())
               .contentShape(Capsule())
           }
           .buttonStyle(.plain)
@@ -58,7 +60,7 @@ struct RecordDiscardAlert: View {
       .padding(.top, 22)
       .padding(.bottom, 14)
       .frame(width: 300, height: 184, alignment: .topLeading)
-      .memoraGlass(in: RoundedRectangle(cornerRadius: 34), tint: Color.white.opacity(0.85))
+      .memoraGlass(in: RoundedRectangle(cornerRadius: 34), tint: colorScheme == .dark ? Color.black.opacity(0.55) : Color.white.opacity(0.85))
       .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
       .accessibilityElement(children: .contain)
       .accessibilityLabel("録音をキャンセルしますか？")
