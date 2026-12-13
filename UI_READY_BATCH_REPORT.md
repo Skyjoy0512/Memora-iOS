@@ -122,9 +122,10 @@ decision:
 ## 7. Commits and delivery
 
 - `73d70c00` — Ready-for-dev legal, device, cancel and add-sheet screens.
-- The documentation commit follows it; `git log --oneline -1` is the latest.
-- Branch: `fix/native-sheet-fidelity`; push result: see the final delivery
-  message.
+- `a5f250b4` — per-screen verification report, measurements and blockers.
+- `9b34676b` — add-sheet motion evidence.
+- Branch: `fix/native-sheet-fidelity`; pushed to `origin` and `github`; the
+  preview was refreshed after the code commit.
 - Recovery: `backup/pre-ready-batch` (`74dd44bb`); revert the batch commits to
   restore the previous screens. No data migration or record deletion is part
   of this batch.
