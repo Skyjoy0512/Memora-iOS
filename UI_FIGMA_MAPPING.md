@@ -12,7 +12,7 @@ Dynamic Type and device width decide the final frame.
 | `57:1642` | Splash Dark | same, color scheme drives ink/background | Implemented |
 | `57:1589` | Login / Signup | `AuthView`, `AuthProviderButton` | Implemented, sign-in service not connected |
 | `57:1682` | Sidebar | `FileSidebarView`, `SidebarHeaderView`, `SidebarAccountFooter` | Implemented |
-| `57:1810` | Home, calendar disconnected | `HomeView`, `UpcomingEventsRow`, `CalendarConnectCard`, `CalendarConnectionSheet` | Implemented |
+| `57:1810` | Home, calendar disconnected | `HomeView`, `HomeMeetingNoteRow`, `UpcomingEventsRow`, `CalendarConnectCard`, `CalendarConnectionSheet` | Implemented |
 | `84:53` | Calendar / Connect — B Editorial (`READY_FOR_DEV`) | `CalendarConnectionSheet` | Implemented 2026-12-13; Google Calendar service absent |
 | `57:2131` | Home, calendar connected | `HomeView`, `UpcomingEventsRow`, `HomeCalendarEventCard` | Implemented |
 | `61:2247` | Recording sheet | `CaptureSessionView`, `RecordingWaveform`, `RecordingTimerText` | Implemented as a native sheet |
