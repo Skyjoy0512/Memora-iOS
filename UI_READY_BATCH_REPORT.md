@@ -91,7 +91,9 @@ decision:
 - Recording: native `.sheet`, 400 pt compact; the discard alert is a separate
   full-screen modal with a 22% scrim and the Figma card.
 - FAB: native 267 pt inset sheet with a grabber; not a hand-built floating
-  card.
+  card. `docs/figma-work/video/fab-add-sheet-cycle.mov` and the 50 ms
+  open/close strips show only the sheet moving while the background dims in
+  place.
 - Device/legal: native sheet/navigation chrome; the Figma compact nav is
   10–35 pt higher than the native navigation bar.
 

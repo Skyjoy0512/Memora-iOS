@@ -29,6 +29,16 @@ The Figma mark has a two-second entrance loop (`84:97`–`84:99`). The app shows
 the settled static mark; a looping entrance on a settings sheet would read as a
 processing state.
 
+## Add sheet (`92:2916`)
+
+`fab-add-sheet-cycle.mov`
+
+- Open: `fab-add-sheet-open-frames.png` (1.00–1.80 s, 50 ms apart).
+- Swipe close: `fab-add-sheet-close-frames.png` (3.35–4.05 s).
+- The recording starts on Home and opens the sheet with the real plus control.
+- The background dims in place while only the native inset sheet rises; no
+  second gray layer or flash. The card is 377 × 267 at 8 pt insets.
+
 ## Recording sheet
 
 `recording-sheet-cycle.mov` and `recording-sheet-cycle-frames.png`
