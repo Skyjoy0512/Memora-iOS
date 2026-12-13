@@ -28,7 +28,7 @@ struct RecorderStatusToolbarButton: View {
     }
     .accessibilityLabel("デバイスの接続状態")
     .accessibilityValue(battery.map { "\(status)、バッテリー\($0)%" } ?? status)
-    .accessibilityHint("外部レコーダーの接続と音声取り込みを開きます")
+    .accessibilityHint("デバイスの接続画面を開きます")
     .accessibilityIdentifier("recorder.toolbarStatus")
   }
 }

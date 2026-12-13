@@ -112,9 +112,11 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
   Home, Library, Documents, People and the journal archive open
   `ToolbarSearchField`; Marketplace focuses its bottom search capsule. Ask AI
   opens its existing conversation search sheet. The former root search toolbar
-  slot belongs to `RecorderStatusToolbarButton`, which opens the existing
-  recorder hub. Battery values come only from the connected recorder, never
-  the phone or a fixture.
+  slot belongs to `RecorderStatusToolbarButton`, which opens the device
+  selection screen directly (`OmiPairingView`), not the broader external
+  recorder settings screen. Battery values come only from the connected
+  recorder, never the phone or a fixture. PLAUD and other audio imports remain
+  under Settings › 録音と文字起こし › 外部レコーダー.
   While the toolbar field is open (`isSearchActive`), the composer hides and the screen shows only results,
   never the list behind them. Do not bring back an always-visible `.searchable`
   drawer. Picking files on Files (`isFileSelectionActive`) hides the composer

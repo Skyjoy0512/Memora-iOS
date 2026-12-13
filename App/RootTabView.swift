@@ -261,14 +261,7 @@ struct RootTabView: View {
       AutoFilingOfferSheet(offer: offer)
     }
     .sheet(isPresented: $model.isRecorderConnectionPresented) {
-      NavigationStack {
-        ExternalRecorderSettingsView()
-          .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-              ToolbarIconButton("完了", icon: .checkmark) { model.isRecorderConnectionPresented = false }
-            }
-          }
-      }
+      OmiPairingView(manager: model.omiPairingManager)
     }
     .sheet(isPresented: $model.isCallSetupPresented) {
       CallSetupFlow()
