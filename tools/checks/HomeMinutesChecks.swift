@@ -27,8 +27,9 @@ struct HomeMinutesChecks {
     precondition(page.recent.flatMap(\.meetings).count == 3, "today and yesterday were not kept together")
     precondition(page.past.flatMap(\.meetings).count == HomeMinutes.pageSize, "the history page was not bounded")
     precondition(page.hasMorePast, "a full page did not report more history")
-    precondition(page.recent.first?.title == "今日" && page.recent.last?.title == "昨日")
-    precondition(page.past.first?.title == "今週")
+    precondition(page.recent.first?.title == "12月11日（金）"
+      && page.recent.last?.title == "12月10日（木）")
+    precondition(page.past.first?.title == "12月8日（火）")
     let pageIDs = Set((page.recent + page.past).flatMap(\.meetings).map(\.id))
     precondition(pageIDs.count == 3 + HomeMinutes.pageSize, "a record appeared twice")
     precondition(page.past.last?.meetings.last?.id == older[HomeMinutes.pageSize - 2].id,
@@ -44,11 +45,11 @@ struct HomeMinutesChecks {
     let empty = HomeMinutes.groups([], now: now, calendar: calendar)
     precondition(empty.recent.isEmpty && empty.past.isEmpty && !empty.hasMorePast)
 
-    // A record from an earlier week never appears as 今週.
+    // A record from an earlier week keeps its own date heading.
     let earlier = HomeMinutes.groups([meeting(minutesAgo: 40 * 24 * 60)], now: now,
                                      calendar: calendar, pastLimit: nil)
-    precondition(earlier.past.first?.title == "それ以前")
+    precondition(earlier.past.first?.title == "11月1日（日）")
 
-    print("HomeMinutesChecks: passed (recent first, bounded history page, has-more signal, full search, empty and weekly boundaries)")
+    print("HomeMinutesChecks: passed (actual date headings, recent first, bounded history page, has-more signal, full search, empty and weekly boundaries)")
   }
 }

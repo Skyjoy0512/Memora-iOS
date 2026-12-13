@@ -18,7 +18,7 @@ struct HomeMeetingNoteRow: View {
 
       Text(timeAndDuration)
         .font(.system(size: 13))
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.secondary)
 
       if let folderName, !folderName.isEmpty {
         HStack(spacing: 5) {
@@ -27,7 +27,7 @@ struct HomeMeetingNoteRow: View {
             .font(.system(size: 12))
             .lineLimit(1)
         }
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.secondary)
         .padding(.top, 5)
       }
     }

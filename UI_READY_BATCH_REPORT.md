@@ -26,7 +26,7 @@ reported no prototype wiring on the inspected frames.
 | 57:1539 / 57:1564 / 57:1589 | Login (three photo variants) | **Passed** | `AuthView`, `AuthProviderButton`; `login-393.png` | The three frames share identical copy and buttons and differ only in photography; one is used. The optional account screen keeps its close and "このiPhoneで続ける" controls because it is not a mandatory gate. Bottom block aligned. |
 | 57:1614 / 57:1642 | Splash Light / Dark | **Passed** | `MemoraSplashView`, `MemoraSplashTimeline`; `splash-light-1.5-393.png` | OS launch screen is system-owned; the SwiftUI timeline/Reduce Motion is the verified surface. |
 | 57:1682 | Sidebar | **Passed (differences)** | `FileSidebarView`, `SidebarHeaderView`; `sidebar-393.png` | Real data leaves recent/chat sections empty; the search icon and compact Tasks/Documents/People group keep existing routes reachable. No fabricated chat titles. |
-| 57:1810 | Home, calendar disconnected | **Passed (empty + review list)** | `HomeView`, `HomeMeetingNoteRow`; `home-393.png`, `home-samples-393.png` | The Figma sample meetings are not injected into production. The review fixture (`home-samples`, removed afterwards) validated the new `会議ノート` / `日付順` heading and title/time/folder row. Date headers remain `今日`/`昨日` relative labels. |
+| 57:1810 | Home, calendar disconnected | **Passed (empty + review list)** | `HomeView`, `HomeMeetingNoteRow`; `home-393.png`, `home-samples-393.png` | The Figma sample meetings are not injected into production. The review fixture (`home-samples`, removed afterwards) validated the new `会議ノート` / `日付順` heading, the actual `12月13日（日）` date heading and the title/time/folder row. |
 | 57:2131 | Home, calendar connected | **Passed (empty connected)** | `HomeView`, `HomeCalendarEventCard` | The sample event is not stored. Real EventKit events drive the connected card; the sample list state is Not Run. |
 | 61:2247 | Recording sheet | **Passed (layout); live mic Not Run** | `CaptureSessionView`, `RecordingWaveform`; `recording-393.png` | Live microphone waveform is not verified; the synthetic fixture proves the renderer only. |
 | 82:35 | Recording / Cancel confirmation | **Passed** | `RecordDiscardAlert`; `recording-cancel-confirmation-393.png` | 300 × 184 glass card, 22% scrim, 132 × 48 pills. Presented with the native full-screen cover transition; the Figma is a static alert frame. |
@@ -50,7 +50,7 @@ reported no prototype wiring on the inspected frames.
 | Device search `65:2292` | Rings centre 310, outer 280, title 513 | Rings 311, outer 280; title within ~5 pt |
 | Device connected `71:29` | Check circle 80, button 345 × 48 | Circle/title within a few points; button at 741 |
 | Device help `74:29` | Card 345 × 336, four rows | Card top 243, bottom 575; native nav difference |
-| Home `57:1810` | Meeting row | `HomeMeetingNoteRow`: 16 medium title, 13 time/duration, 12 folder; no leading icon/chevron. Date headers stay 今日/昨日 relative labels |
+| Home `57:1810` | Meeting row | `HomeMeetingNoteRow`: 16 medium title, 13 time/duration, 12 folder; no leading icon/chevron. Date heading `12月13日（日）` matches Figma |
 | Calendar `84:53` | Sheet top / rows / hero | 321; 648/703/712/767; hero bottom 526 |
 | FAB `92:2916` | Card 377 × 267, rows 62 | Card top 578 vs 577; row text within ~5 pt |
 | Cancel `82:35` | Card 300 × 184, title 359, buttons 456 | Card 334–517; title 359; buttons 456 |
@@ -79,6 +79,9 @@ decision:
 
 ## 4. Builds and tests
 
+- `HomeMinutesChecks`: **passed** after changing the Home date headings to
+  actual dates; grouping order, history bound, search and empty assertions are
+  unchanged.
 - `run-next-generation-checks.sh`: **exit 0**, 151 passed lines on the final tree
   after the Home meeting-note row and dark-mode fixes.
 - Debug iOS Simulator: **BUILD SUCCEEDED** (13 existing warnings).

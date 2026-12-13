@@ -273,7 +273,7 @@ struct HomeView: View {
           .font(.system(size: 13, weight: .medium))
         Image(icon: .chevronDown, size: 12)
       }
-      .foregroundStyle(MemoraPalette.textSecondary)
+      .foregroundStyle(.secondary)
       .accessibilityHidden(true)
     }
     .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
@@ -291,7 +291,7 @@ struct HomeView: View {
       } header: {
         Text(section.title)
           .font(.system(size: 13))
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.secondary)
           .textCase(nil)
           .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                                     bottom: 0, trailing: ProjectLayout.horizontalInset))

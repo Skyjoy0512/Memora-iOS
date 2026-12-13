@@ -31,7 +31,7 @@ enum HomeMinutes {
       let isToday = calendar.isDate(meeting.createdAt, inSameDayAs: now)
       let isYesterday = yesterday.map { calendar.isDate(meeting.createdAt, inSameDayAs: $0) } ?? false
       let isRecent = isToday || isYesterday
-      let title = groupTitle(for: meeting.createdAt, now: now, calendar: calendar)
+      let title = groupTitle(for: meeting.createdAt, calendar: calendar)
       if isRecent {
         append(meeting, to: &recent, title: title)
       } else {
@@ -54,11 +54,17 @@ enum HomeMinutes {
     }
   }
 
-  private static func groupTitle(for date: Date, now: Date, calendar: Calendar) -> String {
-    let yesterday = calendar.date(byAdding: .day, value: -1, to: now)
-    if calendar.isDate(date, inSameDayAs: now) { return "今日" }
-    if let yesterday, calendar.isDate(date, inSameDayAs: yesterday) { return "昨日" }
-    if calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear) { return "今週" }
-    return "それ以前"
+  /// Home uses the actual meeting date, matching the Figma's date headings,
+  /// instead of relative labels such as 今日/昨日.
+  private static func groupTitle(for date: Date, calendar: Calendar) -> String {
+    dateHeadingFormatter.timeZone = calendar.timeZone
+    return dateHeadingFormatter.string(from: date)
   }
+
+  private static let dateHeadingFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.dateFormat = "M月d日（E）"
+    return formatter
+  }()
 }
