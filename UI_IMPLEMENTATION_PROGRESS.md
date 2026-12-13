@@ -94,8 +94,8 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 7.1 Debug and Release builds | Debug verified; Release pending final | final state |
-| 7.2 Full next-generation suite | Not Started | includes new UI checks |
-| 7.3 Performance measurement | Not Started | launch/scroll with 100/1k/10k if practical |
-| 7.4 Commit list and HEAD | Not Started | |
-| 7.5 Push | Not Started | `origin` and `github` |
+| 7.1 Debug and Release builds | Verified | Debug and Release iOS Simulator builds passed |
+| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 150 passed lines |
+| 7.3 Performance measurement | Partial | 10k knowledge context 72.59 ms; model-ready launch 3.44–8.25 ms; total launch/scroll/memory Not Measured |
+| 7.4 Commit list and HEAD | Verified | `7b9e3738`; see `UI_FINAL_REPORT.md` |
+| 7.5 Push | In Progress | push after the report commit |
