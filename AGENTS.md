@@ -215,9 +215,20 @@ never a second copy of a transcript, page or audio.
 ## Presentation and Figma fidelity
 
 - Treat a Figma node as an official specification only when its Dev Mode
-  Ready-for-dev status has actually been read. The current Figma MCP does not
-  expose that status; do not infer it from names, positions or old prompts, and
+  Ready-for-dev status has been read from `node.devStatus.type` in a read-only
+  `use_figma` call. `getDevStatusAsync` does not exist, `get_metadata` does not
+  expose the status, and `get_metadata` may also return only the frame without
+  its children. Never infer approval from a name, position or old prompt, and
   never adopt an unapproved or archived frame as final.
+- Follow `docs/FIGMA_FIDELITY_WORKFLOW.md` for the MCP order: `create_session`
+  → read-only `use_figma` (status/geometry) → `get_metadata` (inventory hint) →
+  `get_design_context` (`swift`, `swiftui`) → `get_screenshot` →
+  `get_variable_defs` → asset export → `get_motion_context` /
+  `get_interaction_context`. The design-context screenshot is the visual target;
+  the React/Tailwind output is only a structural reference.
+- Download real assets into unique `Assets.xcassets` sets. Never ship a Figma
+  MCP URL, never paste the full-frame home screenshot as the app background,
+  and use the real home screen behind a sheet.
 - Use a native `.sheet` for a bottom sheet. Do not wrap a bottom sheet in
   `.fullScreenCover`, and do not add a full-screen dim layer, a second
   background, or a `move(edge: .bottom)` transition for the sheet surface.
@@ -228,12 +239,22 @@ never a second copy of a transcript, page or audio.
   `interactiveDismissDisabled` rather than rebuilding them.
 - A full-screen cover is only for a genuinely full-screen surface (auth,
   camera, call, photo viewer, marketplace detail).
-- The calendar connection card is a full-width native sheet; its 371 pt frame
-  inset is a recorded native-presentation difference. The recording sheet is a
-  native sheet with a 400 pt card and a live input meter while visible.
-- Verify sheet motion with a simulator recording or continuous frames, not a
-  still image alone. Motion evidence lives in `docs/figma-work/video/` and the
+- On iOS 26+ a non-`.large` native sheet is an inset card: 377 pt wide with
+  8 pt screen insets on a 393 pt screen, and the system scales its content by
+  `377 / 393`. The calendar connection card (`84:53`) uses a 511 pt detent,
+  scales its design points by `393 / 377`, ignores the bottom safe area for the
+  compact card, and switches to `.large` at accessibility sizes. The rendered
+  content matches the Figma 371 × 523 card; the 377 vs 371 card and 8 vs 11 pt
+  inset are recorded native differences. The recording sheet is a native sheet
+  with a 400 pt card and a live input meter while visible.
+- Verify sheet motion with a simulator recording and 50 ms frames, not a still
+  image alone. Motion evidence lives in `docs/figma-work/video/` and the
   presentation audit in `UI_PRESENTATION_AUDIT.md`.
+- Visual regression passes only when major positions are within ±2 pt (for
+  non-font/photo/system-owned rendering) and a like-for-like static region
+  reaches SSIM 0.98+. Report whole-screen SSIM separately when backgrounds or
+  sample data differ, and record font, asset and native-presentation
+  differences instead of claiming pixel identity.
 
 ## Known gaps (not bugs to fix silently)
 

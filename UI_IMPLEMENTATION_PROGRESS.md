@@ -75,7 +75,7 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 | --- | --- | --- |
 | 5.1 Light 393 × 852 captures | Verified | 8 screens in `docs/figma-work/after/` |
 | 5.2 Dark captures | Verified | Home, sidebar, sheet, recording, splash |
-| 5.3 Figma diff and 2 pt checks | Verified with documented exceptions | see `UI_VISUAL_VALIDATION.md`; native List/sheet boundaries and system fonts are the exceptions |
+| 5.3 Figma diff and 2 pt checks | Verified | `84:53`: sheet top/rows/title left exact, hero bottom +1, title top +1; hero SSIM 0.9879. Card width +6 pt and SF/Inter glyph width are documented |
 | 5.4 Dynamic Type / Reduce Motion | Partial | Reduce Motion static splash; calendar/recording/sidebar accessibility captures; login text remains fixed |
 | 5.5 Accessibility audit | Partial / blocked | labels and Dynamic Type on sheets/sidebar; VoiceOver/IME need a device |
 
@@ -83,13 +83,15 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 5.1.1 Dev Status audit | Blocked | Figma MCP/Plugin API does not expose Ready-for-dev; no status claimed |
-| 5.1.2 Calendar sheet double animation | Verified | Native `.sheet`; video and 50 ms open/close frames |
+| 5.1.1 Dev Status audit | Verified | Read-only `use_figma` `node.devStatus` = `READY_FOR_DEV` for `84:53`; `get_metadata` does not expose it |
+| 5.1.2 Calendar sheet double animation | Verified | Native `.sheet`; genuine Home tap; video and 50 ms open/swipe-close/reopen/button-close frames |
 | 5.1.3 Recording sheet native path | Verified | Native `.sheet`; cycle video; no second layer |
 | 5.1.4 Compact live meter | Verified | `RecordingMeterPolicyChecks`; synthetic-level frame shows bars; real mic not run |
 | 5.1.5 Presentation inventory | Verified | `UI_PRESENTATION_AUDIT.md` |
 | 5.1.6 AGENTS presentation rule | Verified | `AGENTS.md` |
 | 5.1.7 Shared sheet configuration | Implemented | `MemoraSheetConfiguration` / `.memoraSheet`; calendar and recording use it |
+| 5.1.8 84:53 full reproduction | Verified | Latest Figma assets/assets; positions 0–1 pt; hero SSIM 0.9879; permission allow/deny exercised; `calendar-connect-84-53.png` |
+| 5.1.9 Reusable Figma workflow | Verified | `docs/FIGMA_FIDELITY_WORKFLOW.md`; AGENTS rules for Dev Status, MCP order, metadata sparsity, assets, inset sheet and visual regression |
 
 ## Phase 6 — Intelligence P0
 
@@ -106,8 +108,8 @@ app builds), **Verified** (the named check or screenshot ran), **Blocked**
 
 | Task | State | Evidence |
 | --- | --- | --- |
-| 7.1 Debug and Release builds | Verified | Debug and Release iOS Simulator builds passed |
-| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines after the final sheet and accessibility changes |
+| 7.1 Debug and Release builds | Verified | Debug and Release iOS Simulator builds passed on the final 84:53 assets |
+| 7.2 Full next-generation suite | Verified | `run-next-generation-checks.sh` exit 0, 151 passed lines after the final 84:53 code/assets |
 | 7.3 Performance measurement | Partial | 10k knowledge context 72.59 ms; model-ready launch 3.44–8.25 ms; total launch/scroll/memory Not Measured |
 | 7.4 Commit list and HEAD | Verified | `7b9e3738`; see `UI_FINAL_REPORT.md` |
 | 7.5 Push | Verified | `fix/native-sheet-fidelity` pushed to origin and github |
