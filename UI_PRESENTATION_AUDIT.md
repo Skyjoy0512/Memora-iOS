@@ -142,6 +142,9 @@ motion match.
 - `docs/figma-work/after/responsive-home-440.png`,
   `responsive-calendar-440.png`, `responsive-sidebar-440.png`,
   `responsive-discard-440.png`.
+- `docs/figma-work/after/compare-responsive-calendar-84-53.png` and
+  `difference-responsive-calendar-84-53.png` — Figma vs the current 393
+  implementation; the difference image is amplified 3× for visibility.
 - `docs/figma-work/after/calendar-permission-prompt.png` and
   `calendar-permission-denied.png`.
 - `docs/figma-work/after/calendar-google-unavailable.png`.
