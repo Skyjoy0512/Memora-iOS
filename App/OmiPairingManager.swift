@@ -109,6 +109,16 @@ final class OmiPairingManager: NSObject {
     state = reviewState
     if reviewState == .scanning { startScanning() }
   }
+
+  func applyReviewSnapshot(name: String, firmware: String, model: String,
+                           manufacturer: String, battery: Int) {
+    let identifier = UUID()
+    state = .connected(name)
+    details = DeviceDetails(identifier: identifier, name: name, model: model,
+                            manufacturer: manufacturer, firmwareVersion: firmware)
+    batteryState.connected(to: identifier)
+    batteryState.receive(Data([UInt8(battery)]), from: identifier)
+  }
   #endif
 
   func startScanning() {

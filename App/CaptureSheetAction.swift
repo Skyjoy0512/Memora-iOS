@@ -17,6 +17,16 @@ enum CaptureSheetAction: CaseIterable, Identifiable {
     }
   }
 
+  var subtitle: String? {
+    switch self {
+    case .recording: "会議や会話をその場で記録"
+    case .importAudio: "保存済みの音声ファイルを追加"
+    case .onlineMeeting: "会議URLから録音を開始"
+    case .newNote: "テキストで新しい記録を作成"
+    default: nil
+    }
+  }
+
   var icon: MemoraIcon {
     switch self {
     case .camera: .camera

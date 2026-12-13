@@ -41,7 +41,7 @@ struct ExternalRecorderSettingsView: View {
     }
     .navigationTitle("外部レコーダー")
     .memoraBackButton()
-    .sheet(isPresented: $isOmiPresented) {
+    .fullScreenCover(isPresented: $isOmiPresented) {
       if OmiPairingManager.hasRememberedDevice || model.omiPairingManager.details != nil {
         NavigationStack {
           OmiDeviceDetailView(manager: model.omiPairingManager)

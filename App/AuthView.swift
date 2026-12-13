@@ -10,6 +10,7 @@ struct AuthView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(MemoraModel.self) private var model
   @State private var notice: String?
+  @State private var legalDocument: LegalDocument?
 
   var body: some View {
     ZStack(alignment: .topTrailing) {
@@ -48,6 +49,11 @@ struct AuthView: View {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text(notice ?? "")
+    }
+    .fullScreenCover(item: $legalDocument) { document in
+      NavigationStack {
+        LegalDocumentView(document: document)
+      }
     }
   }
 
@@ -138,17 +144,17 @@ struct AuthView: View {
       .multilineTextAlignment(.center)
     }
     .frame(maxHeight: .infinity, alignment: .bottom)
-    .padding(.bottom, 39)
+    .padding(.bottom, 24)
   }
 
   private func legalButton(_ title: String) -> some View {
     Button(title) {
-      notice = "\(title)はまだ公開されていません。公開後にこの画面から開けるようにします。"
+      legalDocument = title == "利用規約" ? .terms : .privacy
     }
     .font(.system(size: 10, weight: .bold))
     .underline()
     .foregroundStyle(.white)
     .buttonStyle(.plain)
-    .accessibilityHint("準備中のため説明を表示します")
+    .accessibilityHint("ドラフトを開きます")
   }
 }

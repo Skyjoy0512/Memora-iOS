@@ -47,17 +47,21 @@ struct CaptureSessionView: View {
       model.setRecordingMeterVisible(visible)
     }
     .onDisappear { model.setRecordingMeterVisible(false) }
-    .confirmationDialog(
-      "録音を破棄しますか？",
-      isPresented: $isDiscardConfirmationPresented,
-      titleVisibility: .visible
-    ) {
-      Button("破棄", role: .destructive) {
-        Task { await model.cancelCapture() }
-      }
-      Button("キャンセル", role: .cancel) {}
-    } message: {
-      Text("録音した音声は保存されず、文字起こしも作成しません。")
+    #if DEBUG
+    .task {
+      guard DebugUIPreview.isRequested("recording-discard") else { return }
+      try? await Task.sleep(for: .milliseconds(700))
+      isDiscardConfirmationPresented = true
+    }
+    #endif
+    .fullScreenCover(isPresented: $isDiscardConfirmationPresented) {
+      RecordDiscardAlert(
+        onContinue: { isDiscardConfirmationPresented = false },
+        onDiscard: {
+          isDiscardConfirmationPresented = false
+          Task { await model.cancelCapture() }
+        }
+      )
     }
   }
 

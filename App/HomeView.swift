@@ -220,16 +220,11 @@ struct HomeView: View {
         .listRowInsets(EdgeInsets(top: MemoraSpacing.section, leading: 0,
                                   bottom: MemoraSpacing.section, trailing: 0))
     } else {
-      if !groups.recent.isEmpty {
-        heading("最近の議事録")
-        minuteSections(groups.recent)
-      }
-      if !groups.past.isEmpty {
-        heading("過去の議事録")
-        minuteSections(groups.past)
-        if groups.hasMorePast, !isSearching {
-          pastHistoryLink
-        }
+      minutesHeading
+      minuteSections(groups.recent)
+      minuteSections(groups.past)
+      if groups.hasMorePast, !isSearching {
+        pastHistoryLink
       }
       allMinutesLink
     }
@@ -266,15 +261,21 @@ struct HomeView: View {
     model.isOnlineMeetingCapturePresented = true
   }
 
-  private func heading(_ title: String) -> some View {
-    Text(title)
-      .font(MemoraTypography.body.weight(.semibold))
-      .foregroundStyle(MemoraPalette.textPrimary)
-      .accessibilityAddTraits(.isHeader)
-      .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
-                                bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
-      .listRowSeparator(.hidden)
-      .listRowBackground(Color.clear)
+  private var minutesHeading: some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+      Text("会議ノート")
+        .font(MemoraTypography.body.weight(.semibold))
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: 0)
+      Text("日付順")
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+    }
+    .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
+                              bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
   }
 
   private func minuteSections(_ sections: [HomeMinuteGroup]) -> some View {

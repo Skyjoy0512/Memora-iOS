@@ -1,0 +1,69 @@
+import SwiftUI
+
+/// The Figma discard confirmation (`82:35`): a 300 × 184 glass alert over a
+/// 22% scrim, with the recording sheet still visible behind it. This is a
+/// modal confirmation, not a bottom sheet; the system owns the presentation,
+/// and the card keeps the native glass surface.
+struct RecordDiscardAlert: View {
+  var onContinue: () -> Void
+  var onDiscard: () -> Void
+
+  var body: some View {
+    ZStack {
+      Color.black.opacity(0.22)
+        .ignoresSafeArea()
+
+      VStack(alignment: .leading, spacing: 0) {
+        Text("録音をキャンセルしますか？")
+          .font(.system(size: 17, weight: .semibold))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 8)
+
+        Text("録音中の音声は保存されず、破棄\nされます。")
+          .font(.system(size: 17))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineSpacing(2.5)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 8)
+          .padding(.top, 10)
+
+        Spacer(minLength: 16)
+
+        HStack(spacing: 8) {
+          Button(action: onContinue) {
+            Text("録音を続ける")
+              .font(.system(size: 17, weight: .semibold))
+              .foregroundStyle(.white)
+              .frame(maxWidth: .infinity, minHeight: 48)
+              .background(.black, in: Capsule())
+              .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("recording.discard.continue")
+
+          Button(action: onDiscard) {
+            Text("破棄する")
+              .font(.system(size: 17, weight: .semibold))
+              .foregroundStyle(.red)
+              .frame(maxWidth: .infinity, minHeight: 48)
+              .background(MemoraPalette.selection, in: Capsule())
+              .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("recording.discard.confirm")
+        }
+      }
+      .padding(.horizontal, 14)
+      .padding(.top, 22)
+      .padding(.bottom, 14)
+      .frame(width: 300, height: 184, alignment: .topLeading)
+      .memoraGlass(in: RoundedRectangle(cornerRadius: 34), tint: Color.white.opacity(0.85))
+      .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("録音をキャンセルしますか？")
+    }
+    .ignoresSafeArea()
+    .presentationBackground(.clear)
+  }
+}

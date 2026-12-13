@@ -7,6 +7,13 @@ struct ContentView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var appLock = AppLockService()
   @State private var sampleUnavailable = false
+  @State private var previewLegalDocument: LegalDocument?
+  #if DEBUG
+  @State private var previewDeviceFlow = false
+  @State private var previewDeviceState: OmiPairingManager.ConnectionState = .idle
+  @State private var previewDeviceDetailFlow = false
+  @State private var previewDeviceDetailManager: OmiPairingManager?
+  #endif
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
 
   var body: some View {
@@ -75,13 +82,38 @@ struct ContentView: View {
       switch DebugUIPreview.requested {
       case "auth":
         model.isAuthPresented = true
-      case "recording":
+      case "recording", "recording-discard":
         model.recordingTitle = "新規のレコーディング"
         model.recordingElapsed = 1
         model.isRecording = true
         model.isCapturePresented = true
       case "recording-cycle":
         await runRecordingCycle()
+      case "legal-terms":
+        previewLegalDocument = .terms
+      case "legal-privacy":
+        previewLegalDocument = .privacy
+      case "device-select":
+        previewDeviceState = .idle
+        previewDeviceFlow = true
+      case "device-search":
+        previewDeviceState = .scanning
+        previewDeviceFlow = true
+      case "device-connected":
+        previewDeviceState = .connected("Omi")
+        previewDeviceFlow = true
+      case "device-help":
+        previewDeviceState = .scanFinished
+        previewDeviceFlow = true
+      case "device-failed":
+        previewDeviceState = .failed("電源を確認してから、接続し直してください。")
+        previewDeviceFlow = true
+      case "device-details":
+        let manager = OmiPairingManager(reviewState: .connected("Omi"))
+        manager.applyReviewSnapshot(name: "Omi", firmware: "3.0.15", model: "Omi CV 1",
+                                     manufacturer: "Based Hardware", battery: 82)
+        previewDeviceDetailManager = manager
+        previewDeviceDetailFlow = true
       default:
         break
       }
@@ -99,6 +131,26 @@ struct ContentView: View {
     }
     .animation(reduceMotion ? nil : MemoraMotion.control, value: model.isImporting)
     .preferredColorScheme(appearance == .system ? nil : (appearance == .dark ? .dark : .light))
+    .fullScreenCover(item: $previewLegalDocument) { document in
+      NavigationStack {
+        LegalDocumentView(document: document)
+      }
+    }
+    #if DEBUG
+    .fullScreenCover(isPresented: $previewDeviceFlow) {
+      OmiPairingView(
+        manager: OmiPairingManager(reviewState: previewDeviceState),
+        isReview: true
+      )
+    }
+    .fullScreenCover(isPresented: $previewDeviceDetailFlow) {
+      if let manager = previewDeviceDetailManager {
+        NavigationStack {
+          OmiDeviceDetailView(manager: manager)
+        }
+      }
+    }
+    #endif
     .alert("サンプルを開けませんでした", isPresented: $sampleUnavailable) {
       Button("閉じる", role: .cancel) {}
     } message: {

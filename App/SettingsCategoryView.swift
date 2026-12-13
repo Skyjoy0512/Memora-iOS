@@ -441,6 +441,19 @@ struct SettingsCategoryView: View {
           Text("サポート")
         }
 
+        Section("法務") {
+          NavigationLink {
+            LegalDocumentView(document: .terms)
+          } label: {
+            SettingsLabel("利用規約", icon: .docText)
+          }
+          NavigationLink {
+            LegalDocumentView(document: .privacy)
+          } label: {
+            SettingsLabel("プライバシーポリシー", icon: .lockShieldFill)
+          }
+        }
+
 
     }
   }

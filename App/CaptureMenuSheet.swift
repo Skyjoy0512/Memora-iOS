@@ -11,27 +11,37 @@ struct CaptureMenuSheet: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        VStack(spacing: 2) {
-          ForEach(Self.items) { action in
-            if action == .newNote { Divider().padding(.vertical, 8) }
-            Button { select(action) } label: {
-              HStack(spacing: 16) {
-                Image(icon: action.icon, size: 22)
-                  .frame(width: 28).accessibilityHidden(true)
+      VStack(spacing: 0) {
+        ForEach(Self.items) { action in
+          if action == .newNote {
+            Divider()
+              .padding(.vertical, 0)
+          }
+          Button { select(action) } label: {
+            HStack(spacing: 14) {
+              Image(icon: action.icon, size: 23)
+                .frame(width: 28, height: 28)
+                .accessibilityHidden(true)
+              VStack(alignment: .leading, spacing: 1) {
                 Text(action.title)
-                  .font(.body.weight(.medium))
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                  .multilineTextAlignment(.leading)
+                  .font(.system(size: 16, weight: .medium))
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                if let subtitle = action.subtitle {
+                  Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                }
               }
-              .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-              .contentShape(Rectangle())
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .multilineTextAlignment(.leading)
             }
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .contentShape(Rectangle())
           }
         }
-        .padding(.horizontal, 24)
       }
-      .padding(.top, 24)
+      .padding(.horizontal, 24)
+      .padding(.top, 35)
       .padding(.bottom, 20)
     }
     .scrollBounceBehavior(.basedOnSize)
@@ -41,7 +51,7 @@ struct CaptureMenuSheet: View {
     .presentationBackground(.regularMaterial)
     .presentationCornerRadius(cornerRadius)
     .presentationDetents(typeSize.isAccessibilitySize || verticalSizeClass == .compact
-      ? [.large] : [.height(84 + CGFloat(Self.items.count) * 56), .large])
+      ? [.large] : [.height(244), .large])
     .presentationDragIndicator(.visible)
     .presentationContentInteraction(.scrolls)
   }
