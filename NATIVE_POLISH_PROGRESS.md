@@ -21,7 +21,7 @@ Status vocabulary: `Not Started`, `In Progress`, `Implemented`, `Verified`,
 | 7. Figma fidelity | Partially verified | Approved surfaces protected; no new Figma frame adopted; AX and motion gaps recorded |
 | 8. Permanent quality gate | Verified | Five check scripts wired into the full runner; AGENTS.md hook added |
 | 9. Regression protection | Verified for the host suite | Final runner exit 0, 342 PASS lines; Bridge/auth/calendar device paths need their own evidence |
-| 10. Final validation and handoff | Verified for simulator/host; device Blocked | `NATIVE_POLISH_VALIDATION.md`; preview refreshed |
+| 10. Final validation and handoff | Verified for simulator/host; device Blocked | `NATIVE_POLISH_VALIDATION.md`; preview refreshed; `main` fast-forwarded |
 
 ## Screen status
 

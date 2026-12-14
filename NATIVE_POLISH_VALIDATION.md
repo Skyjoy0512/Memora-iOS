@@ -130,6 +130,12 @@ Not Run rather than claimed.
 - Bridge TLS against a real Mac and a real QR code.
 - Summary quality with a real provider before/after.
 
+## Main integration
+
+`main` was 75 commits behind the branch and contained no unique commits. It was
+fast-forwarded from `79d389b7` to `7754e34a` in its clean worktree, then pushed
+to `origin` and `github`. No conflict resolution or force-push was needed.
+
 ## Standalone presentation checks
 
 The full runner is the regression gate. Six auxiliary Python presentation

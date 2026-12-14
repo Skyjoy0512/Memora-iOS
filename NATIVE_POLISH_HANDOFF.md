@@ -55,9 +55,10 @@ Japanese copy, `3f906f09` writing policy. The documentation/screenshot commit is
 
 ## Repository state
 
-- App code: through `3f906f09`.
-- Documentation: `497fb1e1` plus the post-preview note (HEAD).
-- Branch: `feat/native-polish-anti-slop`, pushed to `origin` and `github`.
+- App code: through `5e61c8dd`.
+- Documentation: `7754e34a` plus this post-integration note (HEAD).
+- `feat/native-polish-anti-slop` and `main`: same fast-forwarded tree; pushed to
+  `origin` and `github`.
 - Backup tag: `backup/pre-native-polish-2026-12-14` → `d56da350`.
 - Bitrig preview: succeeded, log `2026-12-14T18-04-49-c2ba4b93`.
 
