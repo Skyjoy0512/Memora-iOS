@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// The fixed footer: the person's profile (the single Settings entry) and the
-/// new-chat action. Only the recent/chat list above it scrolls.
+/// The fixed footer: one account row that opens Settings. The gear sits at the
+/// trailing edge, where a native settings entry belongs; starting a new chat
+/// stays in Ask AI's own header.
 struct SidebarAccountFooter: View {
   @Environment(MemoraModel.self) private var model
   var onSettings: () -> Void
-  var onNewChat: () -> Void
 
   private var initials: String {
     let name = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -15,53 +15,54 @@ struct SidebarAccountFooter: View {
     return String(first).uppercased()
   }
 
+  private var name: String {
+    let profile = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !profile.isEmpty { return profile }
+    let account = model.account?.displayName.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return account.isEmpty ? "このiPhone" : account
+  }
+
   var body: some View {
-    HStack(spacing: 0) {
-      Button(action: onSettings) {
+    Button(action: onSettings) {
+      HStack(spacing: MemoraSpacing.md) {
         ZStack {
           if model.profile.avatarKind == .none {
             Circle().fill(MemoraPalette.selection)
             Text(initials)
-              .font(.system(size: 18, weight: .bold))
+              .memoraFont(16, weight: .semibold)
               .foregroundStyle(MemoraPalette.textPrimary)
           } else {
-            ProfileAvatar(profile: model.profile, size: 48)
+            ProfileAvatar(profile: model.profile, size: 40)
           }
         }
-        .frame(width: 48, height: 48)
+        .frame(width: 40, height: 40)
         .clipShape(Circle())
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .overlay(alignment: .bottomTrailing) {
-          Image(icon: .gearshape, size: 11)
+
+        VStack(alignment: .leading, spacing: 1) {
+          Text(name)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(1)
+          Text("設定")
+            .font(.caption)
             .foregroundStyle(MemoraPalette.textSecondary)
-            .padding(3)
-            .background(.regularMaterial, in: Circle())
-            .offset(x: 2, y: 2)
         }
-        .contentShape(Circle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("プロフィールと設定")
-      .accessibilityHint("設定を開きます")
-      .accessibilityIdentifier("sidebar.settings")
 
-      Spacer(minLength: 4)
+        Spacer(minLength: MemoraSpacing.sm)
 
-      Button(action: onNewChat) {
-        Text("新規チャット")
-          .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(MemoraPalette.actionLabel)
-          .frame(width: 142, height: 48)
-          .background(MemoraPalette.action, in: Capsule())
-          .contentShape(Capsule())
+        Image(icon: .gearshape, size: 18)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
-      .buttonStyle(.plain)
-      .accessibilityHint("Ask AIで新しい会話を始めます")
-      .accessibilityIdentifier("sidebar.newChat")
+      .padding(.leading, 20)
+      .padding(.trailing, 12)
+      .frame(height: 64)
+      .contentShape(Rectangle())
     }
-    .padding(.leading, 21)
-    .padding(.trailing, 24)
-    .frame(height: 67)
+    .buttonStyle(.plain)
+    .accessibilityLabel("設定")
+    .accessibilityHint("プロフィール、AI、録音、外部連携を設定します")
+    .accessibilityIdentifier("sidebar.settings")
     .background(.ultraThinMaterial)
     .overlay(alignment: .top) {
       Rectangle()

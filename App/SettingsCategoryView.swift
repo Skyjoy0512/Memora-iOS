@@ -305,10 +305,10 @@ struct SettingsCategoryView: View {
         Section("Ask AI") {
           NavigationLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
           NavigationLink { AIMemoryView() } label: {
-            SettingsValue(title: "メモリ", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .brainHeadProfile)
+            SettingsValue(title: "メモリ", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .noteText)
           }
           NavigationLink { ResidentAgentsView() } label: {
-            SettingsValue(title: "常駐エージェント", value: model.residentLLM == nil ? "BYOKのみ" : "\(model.residentAgents.filter(\.isEnabled).count)件オン", icon: .clockArrowCirclepath)
+            SettingsValue(title: "常駐エージェント", value: model.residentLLM == nil ? "未設定" : "オン（\(model.residentAgents.filter(\.isEnabled).count)件）", icon: .clockArrowCirclepath)
           }
         }
     }

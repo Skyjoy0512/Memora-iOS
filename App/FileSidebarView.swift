@@ -18,7 +18,6 @@ struct FileSidebarView: View {
   var onOpenRecord: (UUID) -> Void
   var onOpenProjectChat: (UUID) -> Void
   var onOpenAskHistory: () -> Void
-  var onNewChat: () -> Void
   var onSettings: () -> Void
 
   private var searchDestinationTitle: String {
@@ -61,7 +60,7 @@ struct FileSidebarView: View {
           SidebarRow(title: "ライブラリ", icon: .folder,
                         isSelected: !model.isToolsPresented && model.selectedTab == .library,
                         action: onLibrary)
-          SidebarRow(title: "AskAI", icon: .chatBubble,
+          SidebarRow(title: "Ask AI", icon: .chatBubble,
                         isSelected: !model.isToolsPresented && model.selectedTab == .askAI,
                         action: onAskAI)
           SidebarRow(title: "マーケットプレイス", icon: .bag,
@@ -102,8 +101,6 @@ struct FileSidebarView: View {
 
       SidebarAccountFooter {
         onSettings()
-      } onNewChat: {
-        onNewChat()
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -153,7 +150,7 @@ private struct SidebarSectionTitle: View {
 
   var body: some View {
     Text(title)
-      .font(.system(size: 12))
+      .memoraFont(12)
       .foregroundStyle(Color(red: 0.26, green: 0.26, blue: 0.26))
       .padding(.leading, 27)
       .padding(.bottom, 8)

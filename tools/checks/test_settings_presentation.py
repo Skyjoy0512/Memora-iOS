@@ -47,7 +47,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn("MemoraInterfaceIcon", (APP / "SettingsIcon.swift").read_text())
         self.assertIn("MemoraIconMetrics.glyph", (APP / "ToolbarIconGlyph.swift").read_text())
         self.assertIn("minHeight: MemoraIconMetrics.touchTarget", (APP / "SettingsLabel.swift").read_text())
-        self.assertIn("MemoraInterfaceIcon(icon: symbol)", (APP / "FileSidebarView.swift").read_text())
+        self.assertIn("MemoraInterfaceIcon(icon: icon)", (APP / "FileSidebarView.swift").read_text())
 
     def test_pushed_diagnostics_keep_the_settings_navigation_stack(self):
         diagnostics = (APP / "PerformanceLogView.swift").read_text()

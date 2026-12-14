@@ -75,13 +75,6 @@ struct RootTabView: View {
             isAskHistoryPresented = true
           }
         },
-        onNewChat: {
-          selectFromSidebar {
-            model.isToolsPresented = false
-            model.selectedTab = .askAI
-            model.startNewAIChat()
-          }
-        },
         onSettings: openSettings
       )
     } content: {

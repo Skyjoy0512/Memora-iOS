@@ -22,7 +22,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
 
   var title: String {
     switch self {
-    case .account: "アカウント"
+    case .account: "サインインと同期"
     case .workspace: "ワークスペース"
     case .plan: "プランと利用状況"
     case .recording: "録音と文字起こし"
