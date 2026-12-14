@@ -36,6 +36,11 @@ enum CloudAIService {
       return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
+    if llm.isBridge {
+      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key, authorize: authorize)
+      if case .answer(let text) = result { onText(text) }
+      return result
+    }
     let anthropicAPI = llm.provider.usesAnthropicAPI
     do {
       let messages = anthropicAPI ? [["role": "user", "content": user]] :
@@ -61,6 +66,9 @@ enum CloudAIService {
       return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
+    if llm.isBridge {
+      return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key, authorize: authorize)
+    }
 
     do {
       let text = if llm.provider.usesAnthropicAPI {
@@ -108,6 +116,12 @@ enum CloudAIService {
       return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
+    if llm.isBridge {
+      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
+        authorize: authorize, onActivity: onActivity)
+      if case .answer(let text) = result { await onProgress(text.count) }
+      return result
+    }
 
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")
     let receiver = transport ?? CloudHTTPTransport(endpoint: endpoint, configuration: sessionConfiguration,

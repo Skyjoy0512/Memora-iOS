@@ -29,15 +29,16 @@ export function applySnapshot(db, workspaceId, body) {
     if (meta && incomingRevision < currentRevision) throw new Error("stale-share-policy");
     if (!wantsEnabled) {
       const now = nowISO();
-      resultRevision = Math.max(incomingRevision, currentRevision + 1);
+      resultRevision = Math.max(incomingRevision, currentRevision);
       run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND deleted_at IS NULL",
         now, now, workspaceId);
-      run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
-        VALUES(?,?,?,?,?,?)
+      run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at,mirror_generation)
+        VALUES(?,?,?,0,?,?,0)
         ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at,
           expires_at=excluded.expires_at, sharing_enabled=0,
-          policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at`,
-        workspaceId, syncedAt, syncedAt, 0, resultRevision, now);
+          policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at,
+          mirror_generation=0`,
+        workspaceId, syncedAt, syncedAt, resultRevision, now);
       db.exec("COMMIT");
       return {
         workspaceID: workspaceId, syncedAt, expiresAt: syncedAt,
@@ -109,20 +110,22 @@ export function disableSharing(db, workspaceId, revision = 0) {
     const meta = get(db, "SELECT * FROM mirror_meta WHERE workspace_id=?", workspaceId);
     const currentRevision = Number(meta?.policy_revision || 0);
     if (meta && incomingRevision < currentRevision) throw new Error("stale-share-policy");
-    resultRevision = Math.max(incomingRevision, currentRevision + 1);
+    resultRevision = Math.max(incomingRevision, currentRevision);
     for (const table of ["mirror_sync_items", "mirror_sync_deletions", "mirror_sync_batches"]) {
       run(db, `DELETE FROM ${table} WHERE sync_id IN (SELECT sync_id FROM mirror_sync_sessions WHERE workspace_id=?)`,
         workspaceId);
     }
     run(db, "DELETE FROM mirror_sync_sessions WHERE workspace_id=?", workspaceId);
+    run(db, "DELETE FROM mirror_sync_results WHERE workspace_id=?", workspaceId);
     run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND deleted_at IS NULL",
       syncedAt, syncedAt, workspaceId);
-    run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
-      VALUES(?,?,?,?,?,?)
+    run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at,mirror_generation)
+      VALUES(?,?,?,0,?,?,0)
       ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at,
         expires_at=excluded.expires_at, sharing_enabled=0,
-        policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at`,
-      workspaceId, syncedAt, syncedAt, 0, resultRevision, syncedAt);
+        policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at,
+        mirror_generation=0`,
+      workspaceId, syncedAt, syncedAt, resultRevision, syncedAt);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -138,7 +141,7 @@ export function workspaceIsActive(db, workspaceId) {
   return true;
 }
 
-export function normalizeItem(value) {
+export function normalizeItem(value, fallbackUpdatedAt = nowISO()) {
   const itemID = String(value?.itemID || "").trim();
   const kind = String(value?.kind || "").trim();
   if (!itemID || itemID.length > 120) throw new Error("invalid-item-id");
@@ -152,7 +155,7 @@ export function normalizeItem(value) {
     title: String(value?.title || "").slice(0, 500),
     body: String(value?.body || "").slice(0, 200_000),
     revision: Number.isFinite(value?.revision) ? Math.max(0, Math.trunc(value.revision)) : 0,
-    updatedAt: normalizeDate(value?.updatedAt) || nowISO(),
+    updatedAt: normalizeDate(value?.updatedAt) || fallbackUpdatedAt,
     deleted: value?.deleted === true,
     payload
   };
@@ -181,6 +184,7 @@ export function workspaceStatus(db, workspaceId) {
     expired: meta?.expires_at ? Date.parse(meta.expires_at) <= Date.now() : false,
     sharingEnabled: meta ? Number(meta.sharing_enabled) !== 0 : false,
     policyRevision: Number(meta?.policy_revision || 0),
+    generation: Number(meta?.mirror_generation || 0),
     disabledAt: meta?.disabled_at || null,
     active: workspaceIsActive(db, workspaceId)
   };

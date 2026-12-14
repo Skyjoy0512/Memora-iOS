@@ -89,15 +89,14 @@ struct ContentView: View {
       case "bridge-share":
         previewBridgeShare = true
       case "bridge-sync":
-        var settings = BridgeShareSettingsStore.shared.settings
-        settings.isEnabled = true
-        settings.includeSummaries = true
-        settings.includeTranscripts = true
-        BridgeShareSettingsStore.shared.settings = settings
+        BridgeShareSettingsStore.shared.update {
+          $0.isEnabled = true
+          $0.includeSummaries = true
+          $0.includeTranscripts = true
+        }
         do {
-          let snapshot = try BridgeMemorySnapshot.make(model: model, settings: settings)
-          let result = try await BridgeStore.shared.syncMemory(snapshot)
-          NSLog("Bridge mirror sync accepted: %d", result.accepted)
+          try await BridgeStore.shared.enforceSharingPolicy(model: model, force: true)
+          NSLog("Bridge mirror sync finished")
         } catch {
           NSLog("Bridge mirror sync failed: %@", error.localizedDescription)
         }
@@ -220,6 +219,9 @@ struct ContentView: View {
         break
       }
       #endif
+      if BridgeStore.shared.isConnected {
+        try? await BridgeStore.shared.enforceSharingPolicy(model: model)
+      }
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active || phase == .background { model.recordSummaryLifecycle() }
@@ -227,6 +229,9 @@ struct ContentView: View {
         model.scheduleWidgetSnapshot()
         model.resumePendingSummariesIfNeeded()
         Task { await PasteboardResumeNotice.postIfNeeded() }
+        if BridgeStore.shared.isConnected {
+          Task { try? await BridgeStore.shared.enforceSharingPolicy(model: model) }
+        }
       }
       if phase == .background { model.scheduleBackgroundSummary() }
       appLock.handleScenePhase(phase, isRecording: model.isRecording)

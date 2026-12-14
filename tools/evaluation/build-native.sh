@@ -23,7 +23,7 @@ PY
 swiftc -D MEMORA_SUMMARY_EVALUATION -enable-bare-slash-regex \
   Shared/MemoraIcon.swift App/SummaryProcessingMode.swift App/ReadabilityGuide.swift App/SummaryPrompt.swift \
   App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/MemoraFormat.swift \
-  App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummaryTemplate.swift App/SummaryMarketTemplate.swift \
+  App/SummaryArtifactScope.swift App/SummarySourceSegmentID.swift App/MeetingSummaryInput.swift App/SummaryTemplate.swift App/SummaryMarketTemplate.swift \
   App/SummaryTemplateChoice.swift App/SummaryUseCase.swift App/VideoSummaryTemplate.swift App/SummarySensitivity.swift App/SummaryLength.swift \
   App/SummaryPreferences.swift App/SummaryTemplateCategory.swift App/SummaryTemplateCatalog.swift App/SummaryTemplateCatalog+Workflows.swift \
   App/OccupationSummaryTemplates.swift App/SummaryTemplateSelector.swift App/SummaryKnowledge.swift App/SummaryTopic.swift \
@@ -36,7 +36,7 @@ swiftc -D MEMORA_SUMMARY_EVALUATION -enable-bare-slash-regex \
   App/SummaryRequestAdmission.swift App/SummaryRetryDelay.swift App/CloudHTTPTransport.swift App/BridgeTrustStore.swift App/LocalStore.swift \
   App/SummaryArtifactCache.swift App/SummaryArtifactIdentity.swift App/SummaryPartArtifact.swift App/SummaryCompositionPlan.swift \
   App/SummaryOptimizationGate.swift App/MeetingSummarizer+ParallelComposition.swift App/MeetingSummarizer.swift \
-  App/JSONRenderPrompt.swift App/CloudAIService.swift App/CloudSummaryResponse.swift App/CloudTurnStreaming.swift App/CloudTurnStreamReader.swift \
+  App/JSONRenderPrompt.swift App/CloudAIService.swift tools/checks/BridgeJobRunnerStub.swift App/CloudSummaryResponse.swift App/CloudTurnStreaming.swift App/CloudTurnStreamReader.swift \
   App/CloudSSEEventDecoder.swift App/CloudStreamAccumulator.swift App/CloudAgentTurnDecoder.swift App/CloudTokenUsage.swift \
   App/AgentGenerationPolicy.swift App/AgentSessionBudget.swift App/AgentTurn.swift App/AgentToolCall.swift App/AIAnswerPrompt.swift \
   tools/evaluation/NativeSummaryEvaluation.swift tools/evaluation/NativeSummaryWire.swift \

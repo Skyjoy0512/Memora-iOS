@@ -15,6 +15,9 @@ export class JobQueue {
     // A process restart cannot know whether an external agent is still running.
     // Fail the job visibly instead of leaving it Running forever.
     run(db, "UPDATE jobs SET status='failed',error='bridge-restarted',updated_at=? WHERE status='running'", nowISO());
+    // Prompts and results are retained only as long as an app can resume.
+    const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
+    run(db, "DELETE FROM jobs WHERE status IN ('completed','failed','cancelled') AND created_at<?", cutoff);
   }
 
   start() {

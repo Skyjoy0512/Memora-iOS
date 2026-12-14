@@ -23,16 +23,9 @@ struct BridgeSharingView: View {
         Toggle("共有を有効にする", isOn: Binding(
           get: { store.settings.isEnabled },
           set: { enabled in
-            if enabled {
-              store.settings.isEnabled = true
-              store.settings.pendingRemoval = false
-              store.settings.bumpPolicy()
-              Task { await sync() }
-            } else {
-              store.settings.isEnabled = false
-              store.settings.pendingRemoval = true
-              store.settings.bumpPolicy()
-              Task { await stopSharing() }
+            store.update { $0.isEnabled = enabled }
+            Task {
+              if enabled { await sync() } else { await stopSharing() }
             }
           }
         ))
@@ -42,13 +35,13 @@ struct BridgeSharingView: View {
 
       if store.settings.isEnabled {
         Section {
-          Toggle("議事録の要約", isOn: $store.settings.includeSummaries)
-          Toggle("文字起こし", isOn: $store.settings.includeTranscripts)
-          Toggle("ノート", isOn: $store.settings.includeNotes)
-          Toggle("決定事項と未解決事項", isOn: $store.settings.includeKnowledge)
-          Toggle("タスク", isOn: $store.settings.includeTasks)
-          Toggle("資料・文書", isOn: $store.settings.includeDocuments)
-          Toggle("人物情報", isOn: $store.settings.includePeople)
+          Toggle("議事録の要約", isOn: policyBinding(\.includeSummaries))
+          Toggle("文字起こし", isOn: policyBinding(\.includeTranscripts))
+          Toggle("ノート", isOn: policyBinding(\.includeNotes))
+          Toggle("決定事項と未解決事項", isOn: policyBinding(\.includeKnowledge))
+          Toggle("タスク", isOn: policyBinding(\.includeTasks))
+          Toggle("資料・文書", isOn: policyBinding(\.includeDocuments))
+          Toggle("人物情報", isOn: policyBinding(\.includePeople))
         } header: {
           Text("共有するデータ")
         } footer: {
@@ -134,9 +127,19 @@ struct BridgeSharingView: View {
     .onAppear {
       Task {
         await bridge.refresh()
-        if store.settings.pendingRemoval { await stopSharing() }
+        await applyPolicy(force: false)
       }
     }
+  }
+
+  private func policyBinding(_ keyPath: WritableKeyPath<BridgeShareSettings, Bool>) -> Binding<Bool> {
+    Binding(
+      get: { store.settings[keyPath: keyPath] },
+      set: { value in
+        store.update { $0[keyPath: keyPath] = value }
+        Task { await applyPolicy(force: false) }
+      }
+    )
   }
 
   private func sync() async {
@@ -146,11 +149,31 @@ struct BridgeSharingView: View {
     defer { isSyncing = false }
     message = nil
     do {
-      let snapshot = try BridgeMemorySnapshot.make(model: model, settings: store.settings)
-      let result = try await bridge.syncMemory(snapshot)
-      message = "\(result.accepted)件を同期しました。"
+      try await bridge.enforceSharingPolicy(model: model, force: true)
+      message = "共有設定をBridgeへ反映しました。"
     } catch {
-      message = BridgeStore.message(for: error)
+      message = store.settings.isEnabled
+        ? "共有設定をBridgeへ反映できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+        : BridgeStore.message(for: error)
+    }
+  }
+
+  private func applyPolicy(force: Bool) async {
+    guard bridge.isConnected else { return }
+    if store.settings.isEnabled == false && store.settings.pendingRemoval == false { return }
+    do {
+      try await bridge.enforceSharingPolicy(model: model, force: force)
+      if force {
+        message = "共有設定をBridgeへ反映しました。"
+      } else if store.settings.isEnabled == false && store.settings.pendingRemoval == false {
+        message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
+      }
+    } catch {
+      if store.settings.isEnabled {
+        message = "共有設定をBridgeへ反映できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+      } else if store.settings.pendingRemoval {
+        message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+      }
     }
   }
 
@@ -163,11 +186,9 @@ struct BridgeSharingView: View {
     isRemoving = true
     defer { isRemoving = false }
     do {
-      _ = try await bridge.disableSharing(revision: store.settings.policyRevision)
-      store.settings.pendingRemoval = false
+      try await bridge.enforceSharingPolicy(model: model)
       message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
     } catch {
-      store.settings.pendingRemoval = true
       message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
     }
   }
@@ -181,7 +202,8 @@ private struct BridgeFolderSelectionView: View {
     MemoraForm {
       Section {
         Button {
-          store.settings.folderIDs = []
+          store.update { $0.folderIDs = [] }
+          Task { try? await BridgeStore.shared.enforceSharingPolicy(model: model) }
         } label: {
           HStack {
             Text("すべてのフォルダ")
@@ -214,10 +236,13 @@ private struct BridgeFolderSelectionView: View {
   }
 
   private func toggle(_ id: UUID) {
-    if let index = store.settings.folderIDs.firstIndex(of: id) {
-      store.settings.folderIDs.remove(at: index)
-    } else {
-      store.settings.folderIDs.append(id)
+    store.update { settings in
+      if let index = settings.folderIDs.firstIndex(of: id) {
+        settings.folderIDs.remove(at: index)
+      } else {
+        settings.folderIDs.append(id)
+      }
     }
+    Task { try? await BridgeStore.shared.enforceSharingPolicy(model: model) }
   }
 }

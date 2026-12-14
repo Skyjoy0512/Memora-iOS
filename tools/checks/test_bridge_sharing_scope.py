@@ -12,7 +12,10 @@ class BridgeSharingScopeChecks(unittest.TestCase):
         self.assertIn("var includeNotes = false", source)
         self.assertIn("var policyRevision = 1", source)
         self.assertIn("var pendingRemoval = false", source)
+        self.assertIn("var pendingRevocation = false", source)
+        self.assertIn("var pendingSync = false", source)
         self.assertIn("policyRevision &+ 1", source)
+        self.assertIn("policyFingerprint", source)
 
     def test_record_body_is_metadata_only(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()
@@ -25,17 +28,22 @@ class BridgeSharingScopeChecks(unittest.TestCase):
 
     def test_knowledge_and_evidence_stay_inside_the_selected_sources(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()
-        self.assertIn("sourceIDs.isSubset(of: sources)", source)
-        self.assertIn("sources.contains(evidence.sourceID)", source)
-        self.assertIn("eventSources.isSubset(of: sources)", source)
+        self.assertIn("KnowledgeAccessPolicy.allows", source)
+        self.assertIn("knowledge.sourceIDs.allSatisfy(allowedSourceIDs.contains)", source)
+        self.assertIn("privacy(for: evidence) != nil", source)
         self.assertIn('case .decision: "decision"', source)
         self.assertIn('case .openQuestion: "open_question"', source)
+        self.assertIn("settings.includeDocuments", source)
+        self.assertIn("settings.includeTasks", source)
+        self.assertIn("settings.includePeople", source)
+        self.assertIn('kind: "source"', source)
 
     def test_tasks_are_scoped_and_sensitive_tasks_excluded(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()
-        self.assertIn("privacy.classification == .sensitive", source)
-        self.assertIn("else if !folders.isEmpty", source)
+        self.assertIn("task.privacy?.classification == .sensitive", source)
+        self.assertIn("SampleContent.isSample(task: task)", source)
         self.assertIn("meetingIDs.contains(meetingID)", source)
+        self.assertIn("person.effectivePrivacy.classification != .sensitive", source)
 
     def test_snapshot_carries_the_share_policy(self):
         source = (APP / "BridgeMemorySnapshot.swift").read_text()
@@ -58,6 +66,9 @@ class BridgeSharingScopeChecks(unittest.TestCase):
         self.assertIn("export function startSyncSession", sync)
         self.assertIn("sync-incomplete", sync)
         self.assertIn("deleteSession", sync)
+        self.assertIn("syncSessionStatus", sync)
+        self.assertNotIn("applySnapshot(db", sync)
+        self.assertIn("INSERT INTO mirror_items", sync)
 
     def test_mcp_token_expiry_and_knowledge_tools(self):
         pairing = (BRIDGE / "pairing.js").read_text()

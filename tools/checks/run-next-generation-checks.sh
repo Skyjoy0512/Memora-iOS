@@ -126,6 +126,7 @@ bash tools/checks/run-artifact-provenance-checks.sh --task-proposals
 bash tools/checks/run-artifact-provenance-checks.sh --calendar-interface
 
 python3 tools/checks/test_bridge_sharing_scope.py
+python3 tools/checks/run-bridge-snapshot-checks.py
 
 bash tools/checks/run-native-polish-checks.sh
 

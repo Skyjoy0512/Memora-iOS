@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 
@@ -48,6 +49,10 @@ struct BridgeSnapshotResult: Codable, Sendable {
   var accepted: Int
   var deleted: Int
   var syncedAt: String
+  var syncID: String?
+  var policyRevision: Int?
+  var generation: Int?
+  var alreadyFinalized: Bool?
 }
 
 struct BridgePairingResult: Codable, Sendable {
@@ -70,6 +75,11 @@ final class BridgeStore {
   private(set) var isWorking = false
 
   private static let connectionKey = "memora.bridge.connection.v1"
+  private static let syncSessionKey = "memora.bridge.sync.session.v1"
+  private static let manifestFileName = "manifest.json"
+  private var storedSyncSession: BridgeSyncSession?
+  private var manifest: BridgeSyncManifest?
+  private var policyEnforcementActive = false
 
   init() {
     if let data = UserDefaults.standard.data(forKey: Self.connectionKey),
@@ -78,7 +88,14 @@ final class BridgeStore {
       if let host = URL(string: saved.baseURL)?.host {
         BridgeTrustStore.shared.add(host: host, fingerprint: saved.fingerprint)
       }
+      if let syncData = UserDefaults.standard.data(forKey: Self.syncSessionKey) {
+        storedSyncSession = try? JSONDecoder().decode(BridgeSyncSession.self, from: syncData)
+      }
+      manifest = loadManifest()
       Task { await refresh() }
+    } else {
+      UserDefaults.standard.removeObject(forKey: Self.syncSessionKey)
+      clearManifest()
     }
   }
 
@@ -130,6 +147,9 @@ final class BridgeStore {
       BridgeTrustStore.shared.add(host: host, fingerprint: normalizedFingerprint)
     }
     persist(saved)
+    clearSyncSession()
+    clearManifest()
+    BridgeShareSettingsStore.shared.connectionDidChange()
     await refresh()
   }
 
@@ -147,12 +167,22 @@ final class BridgeStore {
         path: "/v1/capabilities", method: "GET", token: token
       )
       capabilities = value
-      if BridgeShareSettingsStore.shared.settings.pendingRemoval {
-        if (try? await disableSharing(
-          revision: BridgeShareSettingsStore.shared.settings.policyRevision,
-          refreshAfter: false)) != nil {
-          BridgeShareSettingsStore.shared.settings.pendingRemoval = false
-        }
+      let settingsStore = BridgeShareSettingsStore.shared
+      let current = settingsStore.settings
+      if current.pendingRemoval && !current.isEnabled {
+        let result: BridgeMirrorStatus = try await client.send(
+          path: "/v1/mirror/disable", method: "POST", token: token,
+          body: ["revision": current.policyRevision]
+        )
+        settingsStore.confirmRemoval(serverRevision: result.policyRevision ?? current.policyRevision)
+        updateMirror(result)
+      } else if current.isEnabled && current.pendingRevocation {
+        let result: BridgeMirrorStatus = try await client.send(
+          path: "/v1/mirror/disable", method: "POST", token: token,
+          body: ["revision": current.policyRevision]
+        )
+        settingsStore.confirmRevocation(serverRevision: result.policyRevision ?? current.policyRevision)
+        updateMirror(result)
       }
       let updated = BridgeConnection(
         baseURL: connection.baseURL, fingerprint: connection.fingerprint,
@@ -182,6 +212,8 @@ final class BridgeStore {
     lastError = nil
     isWorking = false
     UserDefaults.standard.removeObject(forKey: Self.connectionKey)
+    clearSyncSession()
+    clearManifest()
   }
 
   func testConnection() async throws -> String {
@@ -216,63 +248,301 @@ final class BridgeStore {
     return String(text.prefix(200))
   }
 
+  /// Enforce the persisted share policy against the Bridge. A policy change
+  /// revokes the old mirror first, then rebuilds it with a strictly newer
+  /// revision. Source deletion or privacy changes are detected from the
+  /// snapshot digest and get the same revoke-and-rebuild treatment.
+  func enforceSharingPolicy(model: MemoraModel, force: Bool = false) async throws {
+    guard isConnected else { throw BridgeError.server("Bridgeに接続してください。") }
+    while policyEnforcementActive {
+      if Task.isCancelled { throw CancellationError() }
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    policyEnforcementActive = true
+    defer { policyEnforcementActive = false }
+    var forceOnce = force
+    for _ in 0..<6 {
+      let store = BridgeShareSettingsStore.shared
+      let settings = store.settings
+      if !settings.isEnabled {
+        if settings.pendingRemoval {
+          let result = try await disableSharing(revision: settings.policyRevision, refreshAfter: false)
+          store.confirmRemoval(serverRevision: result.policyRevision ?? settings.policyRevision)
+          await refresh()
+        }
+        return
+      }
+      do {
+        if store.settings.pendingRevocation {
+          clearManifest()
+          let current = store.settings
+          let result = try await disableSharing(revision: current.policyRevision, refreshAfter: false)
+          store.confirmRevocation(serverRevision: result.policyRevision ?? current.policyRevision)
+          continue
+        }
+        let fullSnapshot = try BridgeMemorySnapshot.make(model: model, settings: store.settings)
+        let fullDigest = BridgeSyncPlanner.snapshotDigest(fullSnapshot)
+        let current = store.settings
+        let revision = current.policyRevision
+        let fullIDs = BridgeSyncPlanner.itemIDs(fullSnapshot)
+        if let saved = manifest, saved.policyRevision == revision {
+          let removed = Set(saved.itemSignatures.keys).subtracting(fullIDs)
+          if !removed.isEmpty {
+            clearManifest()
+            store.requestContentPolicyRefresh()
+            continue
+          }
+        } else if manifest != nil {
+          clearManifest()
+        }
+        let forceThisPass = forceOnce
+        forceOnce = false
+        let digestChanged = current.lastSyncedDigest != fullDigest || manifest?.digest != fullDigest
+        let shouldSync = current.pendingSync || forceThisPass || digestChanged
+        if shouldSync {
+          let delta = forceThisPass ? nil : BridgeSyncPlanner.deltaSnapshot(full: fullSnapshot, manifest: manifest)
+          if let delta {
+            do {
+              let result = try await syncMemory(delta)
+              guard let generation = result.generation, generation > 0 else {
+                clearManifest()
+                throw BridgeError.server("delta-base-mismatch")
+              }
+              let updated = BridgeSyncPlanner.manifest(from: fullSnapshot, generation: generation, revision: revision)
+              storeManifest(updated)
+              if store.markSynced(digest: fullDigest, revision: revision) {
+                await refresh()
+                return
+              }
+              continue
+            } catch let error as BridgeError where Self.serverCode(error) == "delta-base-mismatch" {
+              clearManifest()
+              let result = try await syncMemory(fullSnapshot)
+              let generation = result.generation ?? 0
+              if generation > 0 {
+                storeManifest(BridgeSyncPlanner.manifest(from: fullSnapshot, generation: generation, revision: revision))
+              } else {
+                clearManifest()
+              }
+              if store.markSynced(digest: fullDigest, revision: revision) {
+                await refresh()
+                return
+              }
+              continue
+            }
+          } else if manifest?.digest == fullDigest, (manifest?.generation ?? 0) > 0 {
+            if store.markSynced(digest: fullDigest, revision: revision) {
+              await refresh()
+              return
+            }
+            continue
+          } else {
+            let result = try await syncMemory(fullSnapshot)
+            let generation = result.generation ?? 0
+            if generation > 0 {
+              storeManifest(BridgeSyncPlanner.manifest(from: fullSnapshot, generation: generation, revision: revision))
+            } else {
+              clearManifest()
+            }
+            if store.markSynced(digest: fullDigest, revision: revision) {
+              await refresh()
+              return
+            }
+            continue
+          }
+        }
+        return
+      } catch BridgeError.policyChanged {
+        continue
+      } catch let error as BridgeError {
+        if let code = Self.serverCode(error),
+           ["stale-share-policy", "sharing-disabled", "stale-sync-session"].contains(code) {
+          await refresh()
+          let serverRevision = capabilities?.mirror?.policyRevision ?? 0
+          store.requestRevisionRecovery(serverRevision: serverRevision)
+          continue
+        }
+        store.markSyncFailed()
+        throw error
+      } catch {
+        store.markSyncFailed()
+        throw error
+      }
+    }
+    if BridgeShareSettingsStore.shared.settings.isEnabled {
+      BridgeShareSettingsStore.shared.markSyncFailed()
+      throw BridgeError.policyChanged
+    }
+  }
+
   func syncMemory(_ snapshot: [String: Any]) async throws -> BridgeSnapshotResult {
     guard let connection, let token = KeychainStore.string(forKey: Self.tokenAccount),
           let base = URL(string: connection.baseURL) else {
       throw BridgeError.server("Bridgeに接続してください。")
     }
     let client = BridgeHTTPClient(baseURL: base, fingerprint: connection.fingerprint)
-    let items = snapshot["items"] as? [[String: Any]] ?? []
-    let deletedIDs = snapshot["deletedIDs"] as? [String] ?? []
-    let batches = mirrorBatches(items)
-    let totalBatches = max(1, batches.count)
-    let syncID = UUID().uuidString
-    let syncedAt = snapshot["syncedAt"] as? String ?? ISO8601DateFormatter().string(from: .now)
-    let expiresAt = snapshot["expiresAt"] as? String
-    let policy = snapshot["sharePolicy"] as? [String: Any] ?? ["enabled": true, "revision": 1]
-    let start: [String: Any] = [
-      "syncID": syncID,
-      "totalBatches": totalBatches,
-      "syncedAt": syncedAt,
-      "expiresAt": expiresAt ?? "",
-      "sharePolicy": policy
-    ]
-    _ = try await client.sendData(path: "/v1/mirror/sync/start", method: "POST", token: token, body: start)
-    let payloads = batches.isEmpty ? [[]] : batches
-    for (index, batch) in payloads.enumerated() {
-      var body: [String: Any] = [
-        "syncID": syncID,
-        "sequence": index,
-        "items": batch
-      ]
-      if index == payloads.count - 1 { body["deletedIDs"] = deletedIDs }
-      _ = try await client.sendData(path: "/v1/mirror/sync/batch", method: "POST", token: token, body: body)
+    var lastError: Error?
+    for attempt in 0..<4 {
+      if Task.isCancelled { throw CancellationError() }
+      do {
+        return try await performSync(snapshot, client: client, token: token, connection: connection)
+      } catch let error as BridgeError {
+        if case .policyChanged = error { throw error }
+        lastError = error
+        guard attempt < 3, Self.isRetryable(error) else { throw error }
+        let delay = min(8.0, 0.5 * pow(2.0, Double(attempt)))
+        try? await Task.sleep(for: .seconds(delay))
+      } catch is CancellationError {
+        throw CancellationError()
+      } catch {
+        lastError = error
+        guard attempt < 3 else { throw error }
+        let delay = min(8.0, 0.5 * pow(2.0, Double(attempt)))
+        try? await Task.sleep(for: .seconds(delay))
+      }
     }
-    let result: BridgeSnapshotResult = try await client.send(
-      path: "/v1/mirror/sync/finalize", method: "POST", token: token, body: ["syncID": syncID]
-    )
-    await refresh()
-    return result
+    throw lastError ?? BridgeError.invalidResponse
   }
 
-  /// Keep each request below the Bridge's 2 MB body limit even when one
-  /// transcript is long.
-  private func mirrorBatches(_ items: [[String: Any]]) -> [[[String: Any]]] {
-    var batches: [[[String: Any]]] = []
-    var current: [[String: Any]] = []
-    var bytes = 0
-    for item in items {
-      let size = (try? JSONSerialization.data(withJSONObject: item).count) ?? 1
-      if !current.isEmpty && (current.count >= 350 || bytes + size > 1_500_000) {
-        batches.append(current)
-        current = []
-        bytes = 0
-      }
-      current.append(item)
-      bytes += size
+  private func performSync(_ snapshot: [String: Any], client: BridgeHTTPClient,
+                           token: String, connection: BridgeConnection) async throws -> BridgeSnapshotResult {
+    let items = snapshot["items"] as? [[String: Any]] ?? []
+    let rawDeleted = snapshot["deletedIDs"] as? [String] ?? []
+    var seenDeleted = Set<String>()
+    let deletedIDs = rawDeleted.filter { seenDeleted.insert($0).inserted }
+    let plan = BridgeSyncPlanner.makePlan(items: items, deletedIDs: deletedIDs)
+    let policy = snapshot["sharePolicy"] as? [String: Any] ?? ["enabled": true, "revision": 1]
+    let policyRevision = policy["revision"] as? Int ?? 1
+    let digest = BridgeSyncPlanner.snapshotDigest(snapshot)
+    let syncedAt = snapshot["syncedAt"] as? String ?? ISO8601DateFormatter().string(from: .now)
+    let expiresAt = snapshot["expiresAt"] as? String ?? ""
+
+    func makeSession() -> BridgeSyncSession {
+      BridgeSyncSession(
+        syncID: UUID().uuidString, workspaceID: connection.workspaceID,
+        baseURL: connection.baseURL, snapshotDigest: digest,
+        policyRevision: policyRevision, totalBatches: plan.totalBatches,
+        syncedAt: syncedAt, expiresAt: expiresAt, sentSequences: [], createdAt: .now
+      )
     }
-    if !current.isEmpty { batches.append(current) }
-    return batches
+
+    var session: BridgeSyncSession
+    var fresh = false
+    if let stored = storedSyncSession,
+       stored.workspaceID == connection.workspaceID,
+       stored.baseURL == connection.baseURL,
+       stored.snapshotDigest == digest,
+       stored.policyRevision == policyRevision,
+       stored.totalBatches == plan.totalBatches,
+       !stored.syncID.isEmpty {
+      session = stored
+    } else {
+      session = makeSession()
+      storedSyncSession = session
+      persistSyncSession()
+      fresh = true
+    }
+
+    for restart in 0..<2 {
+      do {
+        try ensurePolicyRevision(policyRevision)
+        var alreadyFinalized = false
+        var received = Set<Int>()
+        do {
+          var startBody: [String: Any] = [
+            "syncID": session.syncID,
+            "totalBatches": session.totalBatches,
+            "syncedAt": session.syncedAt,
+            "expiresAt": session.expiresAt,
+            "sharePolicy": policy,
+            "supersede": fresh || restart > 0
+          ]
+          if let mode = snapshot["mode"] as? String, mode == "delta" {
+            startBody["mode"] = "delta"
+            startBody["baseGeneration"] = snapshot["baseGeneration"] as? Int ?? 0
+          }
+          let data = try await client.sendData(
+            path: "/v1/mirror/sync/start", method: "POST", token: token, body: startBody
+          )
+          let start: BridgeSyncStartResponse
+          do { start = try JSONDecoder().decode(BridgeSyncStartResponse.self, from: data) }
+          catch { throw BridgeError.invalidResponse }
+          received = Set(start.receivedSequences ?? [])
+        } catch let error as BridgeError {
+          switch Self.serverCode(error) {
+          case "sync-already-finalized":
+            alreadyFinalized = true
+          case "sync-not-found", "sync-expired", "sync-conflict":
+            if restart == 0 {
+              session = makeSession()
+              storedSyncSession = session
+              persistSyncSession()
+              fresh = true
+              continue
+            }
+            throw error
+          default:
+            throw error
+          }
+        }
+
+        if !alreadyFinalized {
+          for sequence in 0..<session.totalBatches where !received.contains(sequence) {
+            try ensurePolicyRevision(policyRevision)
+            let batchItems = plan.items(sequence: sequence)
+            let batchDeleted = plan.deletions(sequence: sequence)
+            var body: [String: Any] = [
+              "syncID": session.syncID,
+              "sequence": sequence,
+              "items": batchItems
+            ]
+            if !batchDeleted.isEmpty { body["deletedIDs"] = batchDeleted }
+            _ = try await client.sendData(
+              path: "/v1/mirror/sync/batch", method: "POST", token: token, body: body
+            )
+            if !session.sentSequences.contains(sequence) {
+              session.sentSequences.append(sequence)
+              session.sentSequences.sort()
+              storedSyncSession = session
+              persistSyncSession()
+            }
+          }
+        }
+        try ensurePolicyRevision(policyRevision)
+        let result: BridgeSnapshotResult = try await client.send(
+          path: "/v1/mirror/sync/finalize", method: "POST", token: token,
+          body: ["syncID": session.syncID]
+        )
+        clearSyncSession()
+        await refresh()
+        return result
+      } catch let error as BridgeError {
+        if case .policyChanged = error { throw error }
+        let code = Self.serverCode(error)
+        if let code, restart == 0,
+           ["sync-not-found", "sync-expired", "sync-incomplete", "batch-conflict",
+            "item-conflict", "stale-sync-session"].contains(code) {
+          session = makeSession()
+          storedSyncSession = session
+          persistSyncSession()
+          fresh = true
+          continue
+        }
+        if let code, ["sync-not-found", "sync-expired", "batch-conflict",
+                      "item-conflict", "sync-conflict", "sync-incomplete",
+                      "stale-share-policy", "sharing-disabled"].contains(code) {
+          clearSyncSession()
+        }
+        throw error
+      }
+    }
+    throw BridgeError.invalidResponse
+  }
+
+  private func ensurePolicyRevision(_ revision: Int) throws {
+    guard BridgeShareSettingsStore.shared.settings.policyRevision == revision else {
+      throw BridgeError.policyChanged
+    }
   }
 
   func disableSharing(revision: Int, refreshAfter: Bool = true) async throws -> BridgeMirrorStatus {
@@ -280,16 +550,22 @@ final class BridgeStore {
           let base = URL(string: connection.baseURL) else {
       throw BridgeError.server("Bridgeに接続してください。")
     }
+    clearSyncSession()
+    clearManifest()
     let client = BridgeHTTPClient(baseURL: base, fingerprint: connection.fingerprint)
     let result: BridgeMirrorStatus = try await client.send(
       path: "/v1/mirror/disable", method: "POST", token: token, body: ["revision": revision]
     )
-    if var current = capabilities {
-      current.mirror = result
-      capabilities = current
-    }
+    updateMirror(result)
     if refreshAfter { await refresh() }
     return result
+  }
+
+  private func updateMirror(_ status: BridgeMirrorStatus) {
+    if var current = capabilities {
+      current.mirror = status
+      capabilities = current
+    }
   }
 
   func registeredLLM(agent: BridgeAgentCapability, model: String) -> RegisteredLLM? {
@@ -306,10 +582,73 @@ final class BridgeStore {
     )
   }
 
+  private static func serverCode(_ error: BridgeError) -> String? {
+    if case .server(let message) = error { return message }
+    return nil
+  }
+
+  private static func isRetryable(_ error: BridgeError) -> Bool {
+    switch error {
+    case .network:
+      return true
+    case .server(let message):
+      return message == "rate_limited" || message == "request_failed"
+    default:
+      return false
+    }
+  }
+
+  private func manifestURL() -> URL? {
+    guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+      return nil
+    }
+    return base.appendingPathComponent("Memora/BridgeSync", isDirectory: true)
+      .appendingPathComponent(Self.manifestFileName)
+  }
+
+  private func storeManifest(_ value: BridgeSyncManifest) {
+    manifest = value
+    guard let url = manifestURL() else { return }
+    do {
+      try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
+                                              withIntermediateDirectories: true)
+      let data = try JSONEncoder().encode(value)
+      try data.write(to: url, options: [.atomic, .completeFileProtection])
+    } catch {
+      manifest = nil
+    }
+  }
+
+  private func loadManifest() -> BridgeSyncManifest? {
+    guard let url = manifestURL(), let data = try? Data(contentsOf: url) else { return nil }
+    return try? JSONDecoder().decode(BridgeSyncManifest.self, from: data)
+  }
+
+  private func clearManifest() {
+    manifest = nil
+    if let url = manifestURL() {
+      try? FileManager.default.removeItem(at: url)
+    }
+  }
+
   private func persist(_ value: BridgeConnection) {
     if let data = try? JSONEncoder().encode(value) {
       UserDefaults.standard.set(data, forKey: Self.connectionKey)
     }
+  }
+
+  private func persistSyncSession() {
+    if let session = storedSyncSession, let data = try? JSONEncoder().encode(session) {
+      UserDefaults.standard.set(data, forKey: Self.syncSessionKey)
+    } else {
+      UserDefaults.standard.removeObject(forKey: Self.syncSessionKey)
+      clearManifest()
+    }
+  }
+
+  private func clearSyncSession() {
+    storedSyncSession = nil
+    UserDefaults.standard.removeObject(forKey: Self.syncSessionKey)
   }
 
   private func normalizedBaseURL(_ text: String) throws -> URL {
@@ -343,25 +682,34 @@ enum BridgeError: LocalizedError {
   case invalidResponse
   case server(String)
   case certificate
+  case network(URLError.Code)
+  case policyChanged
 
   static func message(for error: Error) -> String {
+    if case BridgeError.network(let code) = error {
+      return networkMessage(code)
+    }
     if let bridge = error as? BridgeError, let message = bridge.errorDescription {
       return message
     }
     if let urlError = error as? URLError {
-      switch urlError.code {
-      case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
-           .notConnectedToInternet, .dnsLookupFailed:
-        return "Bridgeに接続できませんでした。MacでBridgeが起動しているか確認してください。"
-      case .secureConnectionFailed, .serverCertificateUntrusted,
-           .serverCertificateHasBadDate, .serverCertificateNotYetValid,
-           .serverCertificateHasUnknownRoot:
-        return "Bridgeの証明書を確認できませんでした。接続を解除して再ペアリングしてください。"
-      default:
-        break
-      }
+      return networkMessage(urlError.code)
     }
     return "Bridgeとの通信に失敗しました。もう一度お試しください。"
+  }
+
+  private static func networkMessage(_ code: URLError.Code) -> String {
+    switch code {
+    case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
+         .notConnectedToInternet, .dnsLookupFailed:
+      return "Bridgeに接続できませんでした。MacでBridgeが起動しているか確認してください。"
+    case .secureConnectionFailed, .serverCertificateUntrusted,
+         .serverCertificateHasBadDate, .serverCertificateNotYetValid,
+         .serverCertificateHasUnknownRoot:
+      return "Bridgeの証明書を確認できませんでした。接続を解除して再ペアリングしてください。"
+    default:
+      return "Bridgeとの通信に失敗しました。もう一度お試しください。"
+    }
   }
 
   var errorDescription: String? {
@@ -374,6 +722,8 @@ enum BridgeError: LocalizedError {
     case .invalidResponse: "Bridgeから正しい応答がありませんでした。"
     case .server(let message): message
     case .certificate: "Bridgeの証明書がペアリング時と一致しません。接続をやり直してください。"
+    case .network(let code): Self.networkMessage(code)
+    case .policyChanged: "共有設定が変更されたため、同期をやり直します。"
     }
   }
 }

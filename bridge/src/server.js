@@ -7,7 +7,7 @@ import { BRIDGE_VERSION, PROTOCOL_VERSION, nowISO } from "./config.js";
 import { audit, get } from "./db.js";
 import { completePairing, deviceForToken } from "./pairing.js";
 import { applySnapshot, disableSharing, projectContext, searchItems, workspaceStatus } from "./mirror.js";
-import { finalizeSyncSession, stageSyncBatch, startSyncSession } from "./sync.js";
+import { finalizeSyncSession, stageSyncBatch, startSyncSession, syncSessionStatus } from "./sync.js";
 import { redact } from "./crypto.js";
 
 const SECURITY_PREAMBLE = [
@@ -133,6 +133,9 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
         const result = stageSyncBatch(db, device.workspace_id, body);
         return sendJSON(res, 200, result);
       }
+      if (pathname === "/v1/mirror/sync/status" && req.method === "GET") {
+        return sendJSON(res, 200, syncSessionStatus(db, device.workspace_id, url.searchParams.get("syncID")));
+      }
       if (pathname === "/v1/mirror/sync/finalize" && req.method === "POST") {
         const body = await readJSON(req, config.maxBodyBytes);
         const result = finalizeSyncSession(db, device.workspace_id, body);
@@ -163,8 +166,7 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
       return sendJSON(res, 404, { error: "not_found" });
     } catch (error) {
       const message = redact(error?.message || "request_failed");
-      const status = /invalid-code|expired-code/.test(message) ? 400
-        : /too-large|too-many|invalid-|missing_|agent-unavailable/.test(message) ? 400 : 500;
+      const status = requestErrorStatus(message);
       if (status >= 500) console.error(`[bridge] ${req.method} ${req.url} failed:`, message);
       return sendJSON(res, status, { error: message });
     } finally {
@@ -180,6 +182,15 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
     cert: fs.readFileSync(config.certPath),
     minVersion: "TLSv1.2"
   }, handler);
+}
+
+function requestErrorStatus(message) {
+  if (/invalid-code|expired-code/.test(message)) return 400;
+  if (/^(sync-not-found|not_found)$/.test(message)) return 404;
+  if (/^(sync-conflict|batch-conflict|item-conflict|stale-share-policy|stale-sync-session|sync-incomplete|sync-expired|sync-already-finalized|sharing-disabled|too-many-sync-sessions|delta-base-mismatch)$/.test(message)) return 409;
+  if (/snapshot-too-large|sync-too-large/.test(message)) return 413;
+  if (/too-many|invalid-|missing_|agent-unavailable|duplicate-item/.test(message)) return 400;
+  return 500;
 }
 
 async function chatCompletions(req, res, { registry, db, device }) {

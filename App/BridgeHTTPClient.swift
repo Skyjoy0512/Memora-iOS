@@ -58,9 +58,13 @@ struct BridgeHTTPClient {
       return data
     } catch let error as BridgeError {
       throw error
+    } catch let error as URLError where error.code == .cancelled {
+      throw CancellationError()
     } catch let error as URLError where error.code == .serverCertificateUntrusted
-      || error.code == .secureConnectionFailed || error.code == .cancelled {
+      || error.code == .secureConnectionFailed {
       throw BridgeError.certificate
+    } catch let error as URLError {
+      throw BridgeError.network(error.code)
     } catch {
       throw BridgeError.server(BridgeError.message(for: error))
     }

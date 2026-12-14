@@ -4,12 +4,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { once } from "node:events";
+import { run as dbRun } from "../src/db.js";
 import { openDatabase } from "../src/db.js";
 import { createBridgeServer } from "../src/server.js";
 import { JobQueue } from "../src/jobs.js";
 import { createMCPToken, mcpTokenIsValid, revokeDevice, startPairing } from "../src/pairing.js";
 import { applySnapshot, disableSharing, getItem, searchItems, workspaceStatus } from "../src/mirror.js";
-import { finalizeSyncSession, stageSyncBatch, startSyncSession } from "../src/sync.js";
+import { cancelSyncSessions, finalizeSyncSession, stageSyncBatch, startSyncSession, syncSessionStatus } from "../src/sync.js";
 import { createMCPServer } from "../src/mcp/server.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -156,6 +157,81 @@ test("job idempotency, cancellation and device isolation", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("jobs recover across restarts, cancel queued/running work and delete idempotently", async () => {
+  const dir = tempDirectory();
+  const pathValue = path.join(dir, "bridge.sqlite");
+  const db = openDatabase(pathValue);
+  const slowAgent = {
+    id: "codex",
+    name: "Codex",
+    async healthCheck() { return { available: true, reason: null, models: ["codex"] }; },
+    execute({ signal }) {
+      return new Promise((resolve, reject) => {
+        const abort = () => reject(new Error("cancelled"));
+        if (signal?.aborted) return abort();
+        signal?.addEventListener("abort", abort, { once: true });
+        setTimeout(() => resolve({ text: "slow done", usage: null }), 10_000);
+      });
+    }
+  };
+  const slowRegistry = {
+    get: id => id === "codex" ? slowAgent : null,
+    all: () => [slowAgent],
+    resolve: model => model.startsWith("codex") ? { agent: slowAgent, engineID: "codex", model: null } : null,
+    capabilities: async () => [{ id: "codex", name: "Codex", available: true, reason: null, models: ["codex"] }]
+  };
+  const queue = new JobQueue(db, { registry: slowRegistry, concurrency: 1, timeoutMs: 60_000 });
+  queue.start();
+  try {
+    const first = queue.enqueue({ deviceId: "dev-1", request: { engineID: "codex", prompt: "slow" }, idempotencyKey: "slow-1" });
+    const second = queue.enqueue({ deviceId: "dev-1", request: { engineID: "codex", prompt: "queued" }, idempotencyKey: "slow-2" });
+    for (let i = 0; i < 100 && queue.getForDevice(first.id, "dev-1").status !== "running"; i++) {
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.equal(queue.getForDevice(first.id, "dev-1").status, "running");
+    assert.equal(queue.cancelForDevice(second.id, "dev-1").status, "cancelled");
+    const cancelled = queue.cancelForDevice(first.id, "dev-1");
+    assert.equal(cancelled.status, "running", "abort is asynchronous");
+    for (let i = 0; i < 100 && queue.getForDevice(first.id, "dev-1").status === "running"; i++) {
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.equal(queue.getForDevice(first.id, "dev-1").status, "cancelled");
+    assert.equal(queue.deleteForDevice(second.id, "dev-1"), true);
+    assert.equal(queue.getForDevice(second.id, "dev-1"), null);
+
+    // A completed job keeps its idempotency result across a queue restart.
+    queue.stop();
+    dbRun(db,
+      "INSERT INTO jobs(id,device_id,idempotency_key,status,request_json,result_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+      "11111111-1111-4111-8111-111111111111", "dev-1", sha256("dev-1:done-key"), "completed",
+      JSON.stringify({ engineID: "codex", prompt: "done" }), JSON.stringify({ text: "saved result", usage: null }),
+      nowISOForTest(), nowISOForTest());
+    const duplicate = queue.enqueue({
+      deviceId: "dev-1", request: { engineID: "codex", prompt: "done" }, idempotencyKey: "done-key"
+    });
+    assert.equal(duplicate.id, "11111111-1111-4111-8111-111111111111");
+    assert.equal(duplicate.status, "completed");
+    assert.equal(duplicate.result.text, "saved result");
+
+    // A running row left by a crashed process is failed visibly on reopen.
+    dbRun(db,
+      "INSERT INTO jobs(id,device_id,idempotency_key,status,request_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
+      "22222222-2222-4222-8222-222222222222", "dev-1", null, "running",
+      JSON.stringify({ engineID: "codex", prompt: "crash" }), nowISOForTest(), nowISOForTest());
+    const restarted = new JobQueue(db, { registry: slowRegistry, concurrency: 1, timeoutMs: 60_000 });
+    const failed = restarted.getForDevice("22222222-2222-4222-8222-222222222222", "dev-1");
+    assert.equal(failed.status, "failed");
+    assert.equal(failed.error, "bridge-restarted");
+    assert.equal(restarted.getForDevice("11111111-1111-4111-8111-111111111111", "other-device"), null);
+  } finally {
+    queue.stop();
+    try { db.close(); } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function nowISOForTest() { return new Date().toISOString(); }
 
 test("agent adapters keep third-party tools and subscription auth out", () => {
   const opencode = fs.readFileSync(new URL("../src/agents/opencode.js", import.meta.url), "utf8");
@@ -356,6 +432,167 @@ test("staged sync is atomic, resumable only when complete, and cancelled by disa
   }
 });
 
+function syncItem(index, prefix = "item", body = "x") {
+  return {
+    itemID: `${prefix}-${index}`, kind: "record", recordID: `${prefix}-${index}`,
+    title: `${prefix} ${index}`, body, revision: 1
+  };
+}
+
+function stageBatches(db, syncID, items, batchSize = 500) {
+  const batches = [];
+  for (let start = 0; start < items.length; start += batchSize) {
+    batches.push(items.slice(start, start + batchSize));
+  }
+  if (!batches.length) batches.push([]);
+  batches.forEach((items, sequence) => {
+    stageSyncBatch(db, "personal", { syncID, sequence, items });
+  });
+  return batches.length;
+}
+
+function itemCount(db) {
+  return Number(db.prepare("SELECT COUNT(*) AS count FROM mirror_items WHERE workspace_id='personal' AND deleted_at IS NULL").get().count);
+}
+
+test("sync sessions accept 0, 1, 500, 501, 1,000 and 5,000 items", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    for (const count of [0, 1, 500, 501, 1_000, 5_000]) {
+      const syncID = `size-${count}`;
+      const total = Math.max(1, Math.ceil(count / 500));
+      startSyncSession(db, "personal", {
+        syncID, totalBatches: total,
+        sharePolicy: { enabled: true, revision: 1 },
+        syncedAt: "2026-12-14T00:00:00.000Z",
+        expiresAt: "2099-01-01T00:00:00.000Z"
+      });
+      stageBatches(db, syncID, Array.from({ length: count }, (_, index) => syncItem(index, `size-${count}`)));
+      const result = finalizeSyncSession(db, "personal", { syncID });
+      assert.equal(result.accepted, count, `accepted ${count}`);
+      assert.equal(itemCount(db), count, `stored ${count}`);
+    }
+
+    startSyncSession(db, "personal", { syncID: "single-501", totalBatches: 1 });
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "single-501", sequence: 0,
+      items: Array.from({ length: 501 }, (_, index) => syncItem(index, "single"))
+    }), /too-many-items/);
+    cancelSyncSessions(db, "personal");
+
+    startSyncSession(db, "personal", {
+      syncID: "cap-5001", totalBatches: 11,
+      sharePolicy: { enabled: true, revision: 1 }
+    });
+    for (let sequence = 0; sequence < 10; sequence++) {
+      stageSyncBatch(db, "personal", {
+        syncID: "cap-5001", sequence,
+        items: Array.from({ length: 500 }, (_, index) => syncItem(sequence * 500 + index, "cap"))
+      });
+    }
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "cap-5001", sequence: 10,
+      items: [syncItem(5000, "cap")]
+    }), /sync-too-large/);
+    cancelSyncSessions(db, "personal");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync sessions accept more than 2 MB total while each batch stays bounded", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    const long = "あ".repeat(100_000);
+    startSyncSession(db, "personal", {
+      syncID: "large-bytes", totalBatches: 6,
+      sharePolicy: { enabled: true, revision: 1 }
+    });
+    for (let sequence = 0; sequence < 6; sequence++) {
+      stageSyncBatch(db, "personal", {
+        syncID: "large-bytes", sequence,
+        items: Array.from({ length: 5 }, (_, index) => syncItem(sequence * 5 + index, "large", long))
+      });
+    }
+    const result = finalizeSyncSession(db, "personal", { syncID: "large-bytes" });
+    assert.equal(result.accepted, 30);
+    assert.equal(getItem(db, "personal", "large-0").body.length, 100_000);
+
+    startSyncSession(db, "personal", {
+      syncID: "single-too-large", totalBatches: 1,
+      sharePolicy: { enabled: true, revision: 1 }
+    });
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "single-too-large", sequence: 0,
+      items: Array.from({ length: 11 }, (_, index) => syncItem(index, "oversize", "x".repeat(200_000)))
+    }), /snapshot-too-large/);
+    cancelSyncSessions(db, "personal");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync batches are idempotent, order-independent and conflict on changed payloads", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", { syncID: "ordered", totalBatches: 2 });
+    stageSyncBatch(db, "personal", { syncID: "ordered", sequence: 1, items: [syncItem(1, "ordered")] });
+    const duplicate = stageSyncBatch(db, "personal", { syncID: "ordered", sequence: 1, items: [syncItem(1, "ordered")] });
+    assert.equal(duplicate.idempotent, true);
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "ordered", sequence: 1, items: [syncItem(1, "ordered", "changed")]
+    }), /batch-conflict/);
+    stageSyncBatch(db, "personal", { syncID: "ordered", sequence: 0, items: [syncItem(0, "ordered")] });
+    const result = finalizeSyncSession(db, "personal", { syncID: "ordered" });
+    assert.equal(result.accepted, 2);
+    const retry = finalizeSyncSession(db, "personal", { syncID: "ordered" });
+    assert.equal(retry.accepted, 2);
+    assert.equal(retry.alreadyFinalized, true);
+    assert.throws(() => startSyncSession(db, "personal", { syncID: "ordered", totalBatches: 2 }), /sync-already-finalized/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync sessions survive a restart and stay inside their workspace", () => {
+  const dir = tempDirectory();
+  const pathValue = path.join(dir, "bridge.sqlite");
+  let db = openDatabase(pathValue);
+  try {
+    startSyncSession(db, "personal", { syncID: "restart", totalBatches: 1 });
+    stageSyncBatch(db, "personal", { syncID: "restart", sequence: 0, items: [syncItem(0, "restart")] });
+    assert.throws(() => stageSyncBatch(db, "other", { syncID: "restart", sequence: 0, items: [] }), /sync-not-found/);
+    assert.throws(() => finalizeSyncSession(db, "other", { syncID: "restart" }), /sync-not-found/);
+    db.close();
+    db = openDatabase(pathValue);
+    const result = finalizeSyncSession(db, "personal", { syncID: "restart" });
+    assert.equal(result.accepted, 1);
+  } finally {
+    try { db.close(); } catch {}
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an older session cannot overwrite a newer policy", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", { syncID: "old-policy", totalBatches: 1, sharePolicy: { enabled: true, revision: 2 } });
+    stageSyncBatch(db, "personal", { syncID: "old-policy", sequence: 0, items: [syncItem(0, "old")] });
+    startSyncSession(db, "personal", { syncID: "new-policy", totalBatches: 1, sharePolicy: { enabled: true, revision: 3 } });
+    stageSyncBatch(db, "personal", { syncID: "new-policy", sequence: 0, items: [syncItem(0, "new")] });
+    finalizeSyncSession(db, "personal", { syncID: "new-policy" });
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "old-policy" }), /stale-share-policy/);
+    assert.equal(getItem(db, "personal", "new-0").title, "new 0");
+    assert.equal(getItem(db, "personal", "old-0"), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("paged snapshots do not delete until the final keep set", () => {
   const dir = tempDirectory();
   const db = openDatabase(path.join(dir, "bridge.sqlite"));
@@ -384,6 +621,279 @@ test("paged snapshots do not delete until the final keep set", () => {
     });
     assert.equal(searchItems(db, "personal", {}).length, 1);
     assert.equal(searchItems(db, "personal", {})[0].itemID, "d");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync rejects counts, batches and deletions above the limits without truncating", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    assert.throws(() => startSyncSession(db, "personal", { syncID: "bad-batches", totalBatches: 1_001 }), /invalid-total-batches/);
+    assert.throws(() => startSyncSession(db, "personal", { syncID: "zero-batches", totalBatches: 0 }), /invalid-total-batches/);
+    startSyncSession(db, "personal", { syncID: "too-many-deletions", totalBatches: 1 });
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "too-many-deletions", sequence: 0, items: [],
+      deletedIDs: Array.from({ length: 501 }, (_, index) => `deleted-${index}`)
+    }), /too-many-deletions/);
+    cancelSyncSessions(db, "personal");
+
+    startSyncSession(db, "personal", { syncID: "cap-5001", totalBatches: 11 });
+    for (let sequence = 0; sequence < 10; sequence++) {
+      stageSyncBatch(db, "personal", {
+        syncID: "cap-5001", sequence,
+        items: Array.from({ length: 500 }, (_, index) => syncItem(sequence * 500 + index, "cap"))
+      });
+    }
+    assert.throws(() => stageSyncBatch(db, "personal", {
+      syncID: "cap-5001", sequence: 10, items: [syncItem(5000, "cap")]
+    }), /sync-too-large/);
+    const staged = db.prepare("SELECT COUNT(*) AS count FROM mirror_sync_items WHERE sync_id='cap-5001'").get().count;
+    assert.equal(Number(staged), 5000);
+    cancelSyncSessions(db, "personal");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("empty full sync removes old mirror items and finalize is retry-safe", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 1 },
+      items: [
+        { itemID: "old-a", kind: "record", recordID: "old-a", title: "Old A", body: "a", revision: 1 },
+        { itemID: "old-b", kind: "record", recordID: "old-b", title: "Old B", body: "b", revision: 1 }
+      ]
+    });
+    startSyncSession(db, "personal", {
+      syncID: "empty", totalBatches: 1,
+      sharePolicy: { enabled: true, revision: 2 },
+      syncedAt: "2026-12-15T00:00:00.000Z",
+      expiresAt: "2099-01-01T00:00:00.000Z"
+    });
+    stageSyncBatch(db, "personal", { syncID: "empty", sequence: 0, items: [] });
+    assert.equal(searchItems(db, "personal", {}).length, 2, "old mirror remains until finalize");
+    const result = finalizeSyncSession(db, "personal", { syncID: "empty" });
+    assert.equal(result.accepted, 0);
+    assert.equal(result.deleted, 2);
+    assert.equal(searchItems(db, "personal", {}).length, 0);
+    const retry = finalizeSyncSession(db, "personal", { syncID: "empty" });
+    assert.equal(retry.alreadyFinalized, true);
+    assert.equal(retry.accepted, 0);
+    assert.equal(retry.deleted, 2);
+    const status = syncSessionStatus(db, "personal", "empty");
+    assert.equal(status.finalized, true);
+    assert.equal(status.result.accepted, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sharing can be re-enabled only with a newer revision; stale sessions cannot revive it", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", {
+      syncID: "before-off", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 }
+    });
+    stageSyncBatch(db, "personal", { syncID: "before-off", sequence: 0, items: [syncItem(0, "old")] });
+    assert.equal(finalizeSyncSession(db, "personal", { syncID: "before-off" }).accepted, 1);
+
+    const disabled = disableSharing(db, "personal", 2);
+    assert.equal(disabled.policyRevision, 2);
+    assert.equal(disabled.active, false);
+    const retryDisable = disableSharing(db, "personal", 2);
+    assert.equal(retryDisable.policyRevision, 2, "disable retries must not advance the revision");
+
+    startSyncSession(db, "personal", {
+      syncID: "same-revision", totalBatches: 1, sharePolicy: { enabled: true, revision: 2 }
+    });
+    stageSyncBatch(db, "personal", { syncID: "same-revision", sequence: 0, items: [syncItem(0, "same")] });
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "same-revision" }), /sharing-disabled/);
+
+    startSyncSession(db, "personal", {
+      syncID: "stale-old", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 }
+    });
+    stageSyncBatch(db, "personal", { syncID: "stale-old", sequence: 0, items: [syncItem(0, "stale")] });
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "stale-old" }), /stale-share-policy/);
+
+    startSyncSession(db, "personal", {
+      syncID: "re-enabled", totalBatches: 1, sharePolicy: { enabled: true, revision: 3 },
+      expiresAt: "2099-01-01T00:00:00.000Z"
+    });
+    stageSyncBatch(db, "personal", { syncID: "re-enabled", sequence: 0, items: [syncItem(0, "fresh")] });
+    const reopened = finalizeSyncSession(db, "personal", { syncID: "re-enabled" });
+    assert.equal(reopened.policyRevision, 3);
+    assert.equal(workspaceStatus(db, "personal").active, true);
+    assert.equal(getItem(db, "personal", "fresh-0").title, "fresh 0");
+
+    disableSharing(db, "personal", 4);
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "re-enabled" }), /sync-not-found/);
+    assert.equal(searchItems(db, "personal", {}).length, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("newer session wins and an older pending session cannot overwrite it", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", { syncID: "older", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 } });
+    stageSyncBatch(db, "personal", { syncID: "older", sequence: 0, items: [syncItem(0, "older")] });
+    startSyncSession(db, "personal", { syncID: "newer", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 } });
+    stageSyncBatch(db, "personal", { syncID: "newer", sequence: 0, items: [syncItem(0, "newer")] });
+    const newer = finalizeSyncSession(db, "personal", { syncID: "newer" });
+    assert.equal(newer.accepted, 1);
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "older" }), /stale-sync-session/);
+    assert.equal(getItem(db, "personal", "newer-0").title, "newer 0");
+    assert.equal(getItem(db, "personal", "older-0"), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync status reports missing sequences after interrupted batches and resumes", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", { syncID: "resume-status", totalBatches: 3, sharePolicy: { enabled: true, revision: 1 } });
+    stageSyncBatch(db, "personal", { syncID: "resume-status", sequence: 2, items: [syncItem(2, "resume")] });
+    const status = syncSessionStatus(db, "personal", "resume-status");
+    assert.equal(status.finalized, false);
+    assert.deepEqual(status.receivedSequences, [2]);
+    assert.deepEqual(status.missingSequences, [0, 1]);
+    assert.equal(getItem(db, "personal", "resume-2"), null, "staged data is not readable");
+    stageSyncBatch(db, "personal", { syncID: "resume-status", sequence: 0, items: [syncItem(0, "resume")] });
+    stageSyncBatch(db, "personal", { syncID: "resume-status", sequence: 1, items: [syncItem(1, "resume")] });
+    assert.equal(finalizeSyncSession(db, "personal", { syncID: "resume-status" }).accepted, 3);
+    assert.equal(getItem(db, "personal", "resume-2").title, "resume 2");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync sessions expire and are cleaned up", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", { syncID: "expire-me", totalBatches: 1 });
+    stageSyncBatch(db, "personal", { syncID: "expire-me", sequence: 0, items: [syncItem(0, "expired")] });
+    db.prepare("UPDATE mirror_sync_sessions SET updated_at=? WHERE sync_id='expire-me'")
+      .run(new Date(Date.now() - 2 * 60 * 60_000).toISOString());
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "expire-me" }), /sync-expired|sync-not-found/);
+    const count = db.prepare("SELECT COUNT(*) AS count FROM mirror_sync_items WHERE sync_id='expire-me'").get().count;
+    assert.equal(Number(count), 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sync HTTP routes authenticate, expose status and map conflicts", async () => {
+  const { server, base, db, dir } = await startTestBridge();
+  try {
+    const { token } = await pair(base, db);
+    const headers = { "content-type": "application/json", authorization: `Bearer ${token}` };
+    const unauthorized = await fetch(`${base}/v1/mirror/sync/status?syncID=missing`);
+    assert.equal(unauthorized.status, 401);
+    const started = await fetch(`${base}/v1/mirror/sync/start`, {
+      method: "POST", headers,
+      body: JSON.stringify({ syncID: "http-sync", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 } })
+    });
+    assert.equal(started.status, 200);
+    const batch = await fetch(`${base}/v1/mirror/sync/batch`, {
+      method: "POST", headers,
+      body: JSON.stringify({ syncID: "http-sync", sequence: 0, items: [syncItem(0, "http")] })
+    });
+    assert.equal(batch.status, 200);
+    const status = await (await fetch(`${base}/v1/mirror/sync/status?syncID=http-sync`, { headers })).json();
+    assert.equal(status.finalized, false);
+    assert.deepEqual(status.receivedSequences, [0]);
+    const finalized = await fetch(`${base}/v1/mirror/sync/finalize`, {
+      method: "POST", headers, body: JSON.stringify({ syncID: "http-sync" })
+    });
+    assert.equal(finalized.status, 200);
+    assert.equal((await finalized.json()).accepted, 1);
+    const again = await fetch(`${base}/v1/mirror/sync/finalize`, {
+      method: "POST", headers, body: JSON.stringify({ syncID: "http-sync" })
+    });
+    assert.equal((await again.json()).alreadyFinalized, true);
+    const missing = await fetch(`${base}/v1/mirror/sync/finalize`, {
+      method: "POST", headers, body: JSON.stringify({ syncID: "unknown" })
+    });
+    assert.equal(missing.status, 404);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("delta sync updates only sent items, preserves the rest and validates its base", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    startSyncSession(db, "personal", {
+      syncID: "full-1", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 }
+    });
+    stageSyncBatch(db, "personal", {
+      syncID: "full-1", sequence: 0,
+      items: [syncItem(0, "a"), syncItem(1, "b"), syncItem(2, "c")]
+    });
+    const full = finalizeSyncSession(db, "personal", { syncID: "full-1" });
+    assert.equal(full.accepted, 3);
+    assert.ok(full.generation > 0);
+
+    assert.throws(() => startSyncSession(db, "personal", {
+      syncID: "wrong-base", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 },
+      mode: "delta", baseGeneration: full.generation + 100
+    }), /delta-base-mismatch/);
+
+    startSyncSession(db, "personal", {
+      syncID: "delta-1", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 },
+      mode: "delta", baseGeneration: full.generation
+    });
+    stageSyncBatch(db, "personal", {
+      syncID: "delta-1", sequence: 0,
+      items: [syncItem(1, "b", "changed"), syncItem(3, "d")],
+      deletedIDs: ["c-2"]
+    });
+    const delta = finalizeSyncSession(db, "personal", { syncID: "delta-1" });
+    assert.equal(delta.accepted, 2);
+    assert.equal(delta.deleted, 1);
+    assert.equal(getItem(db, "personal", "a-0").title, "a 0", "unsent item survives delta");
+    assert.equal(getItem(db, "personal", "b-1").body, "changed");
+    assert.equal(getItem(db, "personal", "c-2"), null, "explicit deletion applies");
+    assert.equal(getItem(db, "personal", "d-3").title, "d 3");
+    assert.equal(itemCount(db), 3);
+
+    assert.throws(() => startSyncSession(db, "personal", {
+      syncID: "stale-delta", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 },
+      mode: "delta", baseGeneration: full.generation
+    }), /delta-base-mismatch/);
+    assert.equal(getItem(db, "personal", "stale-9"), null);
+
+    startSyncSession(db, "personal", {
+      syncID: "racing-delta", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 },
+      mode: "delta", baseGeneration: delta.generation
+    });
+    stageSyncBatch(db, "personal", { syncID: "racing-delta", sequence: 0, items: [syncItem(9, "race")] });
+    startSyncSession(db, "personal", {
+      syncID: "newer-full", totalBatches: 1, sharePolicy: { enabled: true, revision: 1 }
+    });
+    stageSyncBatch(db, "personal", { syncID: "newer-full", sequence: 0, items: [syncItem(10, "newer")] });
+    finalizeSyncSession(db, "personal", { syncID: "newer-full" });
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "racing-delta" }), /delta-base-mismatch/);
+    assert.equal(getItem(db, "personal", "race-9"), null);
+    assert.equal(getItem(db, "personal", "newer-10").title, "newer 10");
+
+    disableSharing(db, "personal", 2);
+    assert.throws(() => startSyncSession(db, "personal", {
+      syncID: "delta-disabled", totalBatches: 1, sharePolicy: { enabled: true, revision: 2 },
+      mode: "delta", baseGeneration: delta.generation
+    }), /delta-base-mismatch/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

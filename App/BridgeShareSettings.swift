@@ -12,16 +12,23 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
   var includePeople = false
   var folderIDs: [UUID] = []
   /// A policy revision orders share-policy changes so an older sync cannot
-  /// re-enable sharing after the person stopped it.
+  /// re-enable sharing after the person stopped or narrowed it.
   var policyRevision = 1
   /// A stop request that has not reached the Bridge yet.
   var pendingRemoval = false
+  /// A changed enabled policy must revoke the old mirror before rebuilding.
+  var pendingRevocation = false
+  /// The current scope has not yet been confirmed on the Bridge.
+  var pendingSync = false
+  /// Digest of the last snapshot the Bridge confirmed.
+  var lastSyncedDigest: String?
 
   init() {}
 
   private enum CodingKeys: String, CodingKey {
     case isEnabled, includeTranscripts, includeSummaries, includeNotes, includeKnowledge
-    case includeTasks, includeDocuments, includePeople, folderIDs, policyRevision, pendingRemoval
+    case includeTasks, includeDocuments, includePeople, folderIDs, policyRevision
+    case pendingRemoval, pendingRevocation, pendingSync, lastSyncedDigest
   }
 
   init(from decoder: Decoder) throws {
@@ -37,10 +44,30 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
     folderIDs = try values.decodeIfPresent([UUID].self, forKey: .folderIDs) ?? []
     policyRevision = try values.decodeIfPresent(Int.self, forKey: .policyRevision) ?? 1
     pendingRemoval = try values.decodeIfPresent(Bool.self, forKey: .pendingRemoval) ?? false
+    pendingRevocation = try values.decodeIfPresent(Bool.self, forKey: .pendingRevocation) ?? false
+    pendingSync = try values.decodeIfPresent(Bool.self, forKey: .pendingSync) ?? false
+    lastSyncedDigest = try values.decodeIfPresent(String.self, forKey: .lastSyncedDigest)
   }
 
   mutating func bumpPolicy() {
     policyRevision = max(1, policyRevision &+ 1)
+  }
+
+  /// Every access-control field is part of the policy. Presentation flags,
+  /// the revision and sync status are not.
+  var policyFingerprint: String {
+    let folders = folderIDs.map(\.uuidString).sorted().joined(separator: ",")
+    return [
+      isEnabled ? "1" : "0",
+      includeTranscripts ? "1" : "0",
+      includeSummaries ? "1" : "0",
+      includeNotes ? "1" : "0",
+      includeKnowledge ? "1" : "0",
+      includeTasks ? "1" : "0",
+      includeDocuments ? "1" : "0",
+      includePeople ? "1" : "0",
+      folders
+    ].joined(separator: "|")
   }
 }
 
@@ -49,12 +76,34 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
 final class BridgeShareSettingsStore {
   static let shared = BridgeShareSettingsStore()
   private static let key = "memora.bridge.share.v1"
+  private let defaults: UserDefaults
+  private var applyingNormalized = false
+
   var settings: BridgeShareSettings {
-    didSet { persist() }
+    didSet {
+      guard !applyingNormalized, oldValue.policyFingerprint != settings.policyFingerprint else {
+        persist()
+        return
+      }
+      var next = settings
+      next.policyRevision = max(1, oldValue.policyRevision &+ 1)
+      next.lastSyncedDigest = nil
+      if next.isEnabled {
+        next.pendingRemoval = false
+        next.pendingRevocation = true
+        next.pendingSync = true
+      } else {
+        next.pendingRemoval = true
+        next.pendingRevocation = false
+        next.pendingSync = false
+      }
+      assign(next)
+    }
   }
 
-  init() {
-    if let data = UserDefaults.standard.data(forKey: Self.key),
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
+    if let data = defaults.data(forKey: Self.key),
        let saved = try? JSONDecoder().decode(BridgeShareSettings.self, from: data) {
       settings = saved
     } else {
@@ -62,9 +111,108 @@ final class BridgeShareSettingsStore {
     }
   }
 
+  func update(_ change: (inout BridgeShareSettings) -> Void) {
+    var next = settings
+    change(&next)
+    settings = next
+  }
+
+  func confirmRemoval(serverRevision: Int) {
+    var next = settings
+    next.policyRevision = max(next.policyRevision, serverRevision)
+    next.pendingRemoval = false
+    next.pendingRevocation = false
+    next.pendingSync = false
+    next.lastSyncedDigest = nil
+    assign(next)
+  }
+
+  /// The old mirror has been revoked for the current revision. Re-enabling
+  /// needs a strictly newer revision so the revoked state cannot be replayed.
+  func confirmRevocation(serverRevision: Int) {
+    var next = settings
+    if next.isEnabled {
+      next.policyRevision = max(next.policyRevision, serverRevision) &+ 1
+      next.pendingRevocation = false
+      next.pendingSync = true
+      next.pendingRemoval = false
+      next.lastSyncedDigest = nil
+    } else {
+      next.policyRevision = max(next.policyRevision, serverRevision)
+      next.pendingRevocation = false
+      next.pendingSync = false
+      next.pendingRemoval = false
+      next.lastSyncedDigest = nil
+    }
+    assign(next)
+  }
+
+  @discardableResult
+  func markSynced(digest: String, revision: Int) -> Bool {
+    guard settings.policyRevision == revision else { return false }
+    var next = settings
+    next.pendingRemoval = false
+    next.pendingRevocation = false
+    next.pendingSync = false
+    next.lastSyncedDigest = digest
+    assign(next)
+    return true
+  }
+
+  func markSyncFailed() {
+    guard settings.isEnabled else { return }
+    var next = settings
+    next.pendingSync = true
+    assign(next)
+  }
+
+  /// Source deletion, replacement or a privacy change alters the snapshot.
+  /// Treat it exactly like a narrowed share policy: revoke first, then rebuild.
+  func requestContentPolicyRefresh() {
+    guard settings.isEnabled else { return }
+    var next = settings
+    next.policyRevision = max(1, next.policyRevision &+ 1)
+    next.pendingRemoval = false
+    next.pendingRevocation = true
+    next.pendingSync = true
+    next.lastSyncedDigest = nil
+    assign(next)
+  }
+
+  func requestRevisionRecovery(serverRevision: Int) {
+    var next = settings
+    next.policyRevision = max(next.policyRevision, max(0, serverRevision) + 1)
+    next.pendingRemoval = false
+    if next.isEnabled {
+      next.pendingRevocation = true
+      next.pendingSync = true
+    }
+    next.lastSyncedDigest = nil
+    assign(next)
+  }
+
+  func connectionDidChange() {
+    var next = settings
+    next.lastSyncedDigest = nil
+    if next.isEnabled {
+      next.policyRevision = max(1, next.policyRevision &+ 1)
+      next.pendingRemoval = false
+      next.pendingRevocation = true
+      next.pendingSync = true
+    }
+    assign(next)
+  }
+
+  private func assign(_ value: BridgeShareSettings) {
+    applyingNormalized = true
+    settings = value
+    applyingNormalized = false
+    persist()
+  }
+
   private func persist() {
     if let data = try? JSONEncoder().encode(settings) {
-      UserDefaults.standard.set(data, forKey: Self.key)
+      defaults.set(data, forKey: Self.key)
     }
   }
 }
