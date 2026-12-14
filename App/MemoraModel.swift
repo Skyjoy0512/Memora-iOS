@@ -525,6 +525,9 @@ final class MemoraModel {
   /// time, instead of stacking a second copy of the same record.
   var detailPlaybackRequest: DetailPlaybackRequest?
   var recordAIEditDestination: RecordAIEdit.Destination?
+  /// A transient request from the record detail to open the AI instruction
+  /// composer. RootTabView consumes it and clears it.
+  var recordAIEditRequest: RecordAIEdit.Destination?
   /// The playback running for the detail on screen, so its transport can live in
   /// the floating controls above the composer instead of over them.
   var activePlayback: AudioPlayerService?

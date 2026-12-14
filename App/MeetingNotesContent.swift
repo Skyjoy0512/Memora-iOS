@@ -16,9 +16,6 @@ struct MeetingNotesContent: View {
     let noteText = model.meeting(id: meetingID)?.notes ?? ""
 
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      Text("ノート")
-        .font(MemoraTypography.sectionHeading)
-
       InlineMarkdownEditor(
         text: noteText,
         placeholder: "タップして入力",

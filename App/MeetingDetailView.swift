@@ -178,6 +178,15 @@ struct MeetingDetailView: View {
             }
           }
           playbackAndShareActions(meeting)
+          if let field = aiEditField(meeting) {
+            ToolbarActionItem(usesSystemBackground: true) {
+              ToolbarIconButton("AIに編集を指示", icon: .pencil) {
+                model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
+              }
+              .accessibilityIdentifier("record.aiEdit.open")
+              .accessibilityHint("選んだ欄の文章をAIに書き直させます")
+            }
+          }
           ToolbarActionItem(usesSystemBackground: true) {
             Menu {
               Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
@@ -491,6 +500,17 @@ struct MeetingDetailView: View {
       model.retryProcessing(meeting.id)
     } else {
       isSummaryGenerationPresented = true
+    }
+  }
+
+  private func aiEditField(_ meeting: Meeting) -> RecordAIEdit.Field? {
+    switch selectedSection {
+    case .summary:
+      RecordAIEdit.Field.summary.isEditable(in: meeting) ? .summary : nil
+    case .notes:
+      .notes
+    case .transcript:
+      nil
     }
   }
 

@@ -89,7 +89,7 @@ struct RootTabView: View {
             .accessibilityHidden(model.isToolsPresented)
           if model.isToolsPresented {
             NavigationStack {
-              ToolsView(onOpenSidebar: openSidebar, onClose: { model.isToolsPresented = false })
+              ToolsView(onClose: { model.isToolsPresented = false })
             }
               .transition(.identity)
               .zIndex(1)
@@ -122,6 +122,7 @@ struct RootTabView: View {
     }
     .onChange(of: model.selectedTab) { _, tab in
       recordAIEdit = nil
+      model.recordAIEditRequest = nil
       closeSidebar()
       // The composer belongs to the screen that was left; a new tab starts with
       // its content visible rather than behind a keyboard carried over.
@@ -137,7 +138,15 @@ struct RootTabView: View {
         performRootTabQuickAction(pending.action)
       }
     }
-    .onChange(of: model.activeNavigationPath) { _, _ in recordAIEdit = nil }
+    .onChange(of: model.activeNavigationPath) { _, _ in
+      recordAIEdit = nil
+      model.recordAIEditRequest = nil
+    }
+    .onChange(of: model.recordAIEditRequest) { _, request in
+      guard let request else { return }
+      recordAIEdit = request
+      model.recordAIEditRequest = nil
+    }
     .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
     .onChange(of: shouldShowComposer) { _, visible in if !visible { recordAIEdit = nil } }
     .onChange(of: scenePhase) { _, phase in
@@ -497,24 +506,6 @@ struct RootTabView: View {
           )
       }
 
-      if showsRecordAIEditButton, case .file(let id) = composerScope,
-         let meeting = model.meeting(id: id) {
-        Button {
-          let field: RecordAIEdit.Field = RecordAIEdit.Field.summary.isEditable(in: meeting) ? .summary : .notes
-          recordAIEdit = RecordAIEdit.Destination(id: id, field: field)
-        } label: {
-          Label("AIに編集を指示", icon: .sparkles)
-            .font(.subheadline.weight(.medium))
-            .padding(.horizontal, MemoraSpacing.lg)
-            .frame(minHeight: MemoraSpacing.touchTarget)
-            .memoraGlass(in: Capsule(), interactive: true)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("record.aiEdit.open")
-        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.screen)
-      }
-
       // These controls are independent surfaces. A shared glass container can
       // intercept native menu rows where they overlap the composer's surface.
       HStack(alignment: .bottom, spacing: 0) {
@@ -572,26 +563,6 @@ struct RootTabView: View {
   private var footerBottomSpacing: CGFloat {
     if showsPrimaryTabs { return MemoraSpacing.xs }
     return isKeyboardVisible ? MemoraSpacing.md : MemoraSpacing.sm
-  }
-
-  /// The record edit button belongs to the detail actually on screen. A stale
-  /// `activeDetailMeetingIDs` entry must not leave it floating over Home.
-  private var showsRecordAIEditButton: Bool {
-    guard shouldShowComposer, recordAIEdit == nil, !isComposing, !isKeyboardVisible,
-          model.currentTeamID == nil, !model.isRestoring, !model.isStoreProtected,
-          case .file(let id) = composerScope, model.isActiveDetail(id),
-          let index = model.activeDetailMeetingIDs.lastIndex(of: id),
-          model.activeDetailTabs[index] == model.selectedTab else { return false }
-
-    if model.selectedTab != .askAI {
-      switch model.activeNavigationPath.last {
-      case .meeting(let pathID), .transcript(let pathID), .meetingCitation(let pathID, _):
-        return pathID == id
-      default:
-        return false
-      }
-    }
-    return true
   }
 
   private var showsCaptureButtons: Bool {

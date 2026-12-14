@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ToolsView: View {
   @Environment(MemoraModel.self) private var model
-  var onOpenSidebar: () -> Void
   var onClose: () -> Void
   @State private var query = ""
   @State private var isSearching = false
@@ -45,7 +44,6 @@ struct ToolsView: View {
       ToolbarItemGroup(placement: .topBarLeading) {
         ToolbarIconButton("マーケットプレイスを閉じる", icon: .xmark, action: onClose)
           .accessibilityIdentifier("marketplace.close")
-        ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
       }
       ToolbarActionItem(usesSystemBackground: true) { MarketplaceCreationMenu(section: section) }
     }

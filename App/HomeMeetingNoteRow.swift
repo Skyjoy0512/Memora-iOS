@@ -4,6 +4,7 @@ import SwiftUI
 /// leading source icon or trailing chevron; the whole row opens the record and
 /// keeps the existing swipe/context actions from `HomeView`.
 struct HomeMeetingNoteRow: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   var meeting: Meeting
   var folderName: String?
 

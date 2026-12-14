@@ -10,36 +10,68 @@ struct LibraryFolderRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    HStack(spacing: MemoraSpacing.md) {
-      MemoraProjectCover(
-        projectID: folder.id,
-        width: typeSize.isAccessibilitySize ? 64 : 52,
-        height: typeSize.isAccessibilitySize ? 36 : 30
-      )
-      VStack(alignment: .leading, spacing: 3) {
-        Text(folder.name)
-          .font(.headline)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-          .fixedSize(horizontal: false, vertical: true)
-        Text(detail)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(2)
-          .fixedSize(horizontal: false, vertical: true)
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          HStack(spacing: MemoraSpacing.sm) {
+            cover
+            Spacer(minLength: 0)
+            favoriteStar
+            chevron
+          }
+          textContent
+        }
+      } else {
+        HStack(spacing: MemoraSpacing.md) {
+          cover
+          textContent
+          Spacer(minLength: 0)
+          favoriteStar
+          chevron
+        }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      if folder.isFavorite == true {
-        Image(icon: .starFill, size: 11)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
-      }
-      Image(icon: .chevronRight, size: 11)
-        .foregroundStyle(MemoraPalette.textSecondary.opacity(0.7))
-        .accessibilityHidden(true)
     }
     .padding(.vertical, 12)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private var cover: some View {
+    MemoraProjectCover(
+      projectID: folder.id,
+      width: typeSize.isAccessibilitySize ? 64 : 52,
+      height: typeSize.isAccessibilitySize ? 36 : 30
+    )
+  }
+
+  private var textContent: some View {
+    VStack(alignment: .leading, spacing: 3) {
+      Text(folder.name)
+        .font(.headline)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(detail)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder
+  private var favoriteStar: some View {
+    if folder.isFavorite == true {
+      Image(icon: .starFill, size: 11)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .accessibilityHidden(true)
+    }
+  }
+
+  private var chevron: some View {
+    Image(icon: .chevronRight, size: 11)
+      .foregroundStyle(MemoraPalette.textSecondary.opacity(0.7))
+      .accessibilityHidden(true)
   }
 
   private var detail: String {

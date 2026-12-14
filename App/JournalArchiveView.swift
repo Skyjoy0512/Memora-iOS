@@ -10,7 +10,7 @@ struct JournalArchiveView: View {
   var body: some View {
     List {
       Section {
-        Text("これまでに保存したジャーナルの記録です。新しい日記の作成と自動記録は終了しました。記録は削除せず、バックアップにも含まれます。")
+        Text("これまでに保存した記録です。新しい日記の作成と自動記録は終了しています。記録は削除されず、バックアップにも含まれます。")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
@@ -28,27 +28,34 @@ struct JournalArchiveView: View {
           Button {
             openEntry = entry
           } label: {
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              Text(entry.occurredAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
-              Text(entry.title)
-                .font(MemoraTypography.body.weight(.medium))
-                .foregroundStyle(MemoraPalette.textPrimary)
-                .lineLimit(2)
-              if !entry.summary.isEmpty {
-                Text(entry.summary)
-                  .font(MemoraTypography.secondary)
+            HStack(alignment: .top, spacing: MemoraSpacing.md) {
+              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                Text(entry.occurredAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
+                Text(entry.title)
+                  .font(MemoraTypography.body.weight(.medium))
+                  .foregroundStyle(MemoraPalette.textPrimary)
                   .lineLimit(2)
+                if !entry.summary.isEmpty {
+                  Text(entry.summary)
+                    .font(MemoraTypography.secondary)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .lineLimit(2)
+                }
               }
+              .frame(maxWidth: .infinity, alignment: .leading)
+              Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .padding(.top, MemoraSpacing.xs)
+                .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, MemoraSpacing.xs)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .accessibilityElement(children: .combine)
+          .accessibilityHint("記録を開きます")
         }
       }
     }
