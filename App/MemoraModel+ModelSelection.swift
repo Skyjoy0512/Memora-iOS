@@ -8,10 +8,22 @@ extension MemoraModel {
   /// Capture once per question so changing the menu cannot reroute an answer
   /// already in flight. Auto follows the explicit settings engine policy.
   var askAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
+    if let configured = featureAIConfiguration(.askAI) {
+      return configured
+    }
     if let registered = registeredLLMs.selectedModel {
       return (.cloud, registered.selection)
     }
     return settingsAIConfiguration
+  }
+
+  /// A registered model chosen for one feature, or nil when the feature follows
+  /// the standard engine. Deleted registrations fall back automatically.
+  func featureAIConfiguration(_ function: AIFunction) -> (engine: AIEngine, llm: LLMSelection)? {
+    guard let registered = FeatureAIModelStore.shared.model(for: function, in: registeredLLMs.models) else {
+      return nil
+    }
+    return (.cloud, registered.selection)
   }
 
   /// The engine chosen in settings, as requests run it: Memora Intelligence
@@ -28,12 +40,17 @@ extension MemoraModel {
   /// The summary sheet starts on the model Ask AI is using, so a model
   /// registered and chosen there writes summaries too.
   var defaultSummaryEngineChoice: SummaryEngineChoice {
-    registeredLLMs.selectedModel.map { .registered($0.id) } ?? .settings
+    if let id = FeatureAIModelStore.shared.choice(for: .meetingSummary),
+       registeredLLMs.models.contains(where: { $0.id == id }) {
+      return .registered(id)
+    }
+    return registeredLLMs.selectedModel.map { .registered($0.id) } ?? .settings
   }
 
   func summaryConfiguration(for choice: SummaryEngineChoice) -> (engine: AIEngine, llm: LLMSelection) {
     switch choice {
     case .settings:
+      if let configured = featureAIConfiguration(.meetingSummary) { return configured }
       return settingsAIConfiguration
     case .onDevice:
       return (.foundation, aiSelection)

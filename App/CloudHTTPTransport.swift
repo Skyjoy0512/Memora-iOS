@@ -40,7 +40,12 @@ final class CloudHTTPTransport: @unchecked Sendable {
     configuration.urlCache = nil
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     let pin = endpoint.host.flatMap { BridgeTrustStore.shared.fingerprint(for: $0) }
-    session = URLSession(configuration: configuration, delegate: RedirectGuard(pinnedFingerprint: pin), delegateQueue: nil)
+    let delegate: URLSessionTaskDelegate = if let pin, !pin.isEmpty {
+      BridgeTrustDelegate(expected: pin)
+    } else {
+      RedirectGuard()
+    }
+    session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
   }
 
   deinit { session.invalidateAndCancel() }

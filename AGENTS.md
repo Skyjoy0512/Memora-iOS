@@ -310,7 +310,13 @@ never a second copy of a transcript, page or audio.
   agent is registered as a normal `RegisteredLLM` with a custom endpoint and
   the Bridge token account; the existing cloud AI, summary and Ask AI paths
   then use it without a second prompt pipeline. Do not add a parallel summary
-  implementation.
+  implementation. `FeatureAIModelStore` may override meeting summary, Ask AI
+  and source summary independently; every other feature follows those existing
+  choices until it has a real mapping and test.
+- The pinned Bridge model path uses `BridgeTrustDelegate` in
+  `CloudHTTPTransport`. Keep both the session-level and task-level server-trust
+  challenge handlers: `URLSession.bytes(for:)` delivers the Bridge pin through
+  the task-level callback, while `data(for:)` may use the session callback.
 - External AI memory is off by default. `BridgeSharingView` selects data types
   and folders; audio, photos, API keys, conversations, location and
   `sensitive` records are never included. `BridgeMemorySnapshot` builds the

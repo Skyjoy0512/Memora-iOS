@@ -56,6 +56,12 @@ struct AISettingsView: View {
         } label: {
           SettingsLabel("モデルを追加・管理", icon: .cpu)
         }
+
+        NavigationLink {
+          FeatureAIModelSettingsView()
+        } label: {
+          SettingsLabel("機能別AIモデル", icon: .sliderHorizontal3)
+        }
       }
 
       if model.aiEngine.usesCloud && model.registeredLLMs.selectedModel == nil {

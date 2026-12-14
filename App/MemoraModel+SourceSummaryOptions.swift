@@ -7,7 +7,9 @@ extension MemoraModel {
 
   func sourceSummaryConfiguration(for options: SourceSummaryOptions) -> (engine: AIEngine, llm: LLMSelection)? {
     guard options.isValid else { return nil }
-    guard let choice = options.engineChoice else { return askAIConfiguration }
+    guard let choice = options.engineChoice else {
+      return featureAIConfiguration(.sourceSummary) ?? askAIConfiguration
+    }
     switch choice {
     case .settings: return settingsAIConfiguration
     case .onDevice: return (.foundation, aiSelection)

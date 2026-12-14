@@ -106,18 +106,45 @@ struct ContentView: View {
           model.registeredLLMs.select(bridgeModel.id)
         }
         model.selectedTab = .askAI
+      case "bridge-summary-run":
+        if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
+          FeatureAIModelStore.shared.set(bridgeModel.id, for: .meetingSummary)
+          let configuration = model.summaryConfiguration(for: model.defaultSummaryEngineChoice)
+          NSLog("Feature AI summary engine %@ model %@", String(describing: configuration.engine), configuration.llm.modelID)
+          let input = MeetingSummaryInput(
+            title: "Bridge summary smoke test",
+            date: .now,
+            duration: 60,
+            participantNames: [],
+            transcript: [
+              TranscriptSegment(id: UUID(), speaker: "Speaker", speakerIsCertain: true,
+                timestamp: 0, text: "We decided to ship the beta on Friday. Tanaka owns the release checklist.")
+            ],
+            template: .adaptive
+          )
+          let result = await MeetingSummarizer.summarize(
+            input, engine: configuration.engine, llm: configuration.llm,
+            authorize: { true }, progress: { _ in }
+          )
+          switch result {
+          case .success(let summary): NSLog("Bridge summary answer length: %d", summary.markdown.count)
+          case .failure(let failure): NSLog("Bridge summary failure: %@", String(describing: failure))
+          }
+        }
       case "bridge-chat-run":
         if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
-          model.registeredLLMs.select(bridgeModel.id)
+          FeatureAIModelStore.shared.set(bridgeModel.id, for: .askAI)
           model.selectedTab = .askAI
+          let configuration = model.askAIConfiguration
+          NSLog("Feature AI askAI engine %@ model %@", String(describing: configuration.engine), configuration.llm.modelID)
           let result = await AIEngineService.answer(
-            engine: .cloud, llm: bridgeModel.selection,
+            engine: configuration.engine, llm: configuration.llm,
             question: "Reply with exactly OK.", scopeLabel: "Bridge smoke test",
             context: "", history: ""
           )
           switch result {
-          case .answer(let text): print("Bridge smoke answer: \(text.prefix(200))")
-          case .failure(let failure): print("Bridge smoke failure: \(failure)")
+          case .answer(let text): NSLog("Bridge smoke answer: %@", String(text.prefix(200)))
+          case .failure(let failure): NSLog("Bridge smoke failure: %@", String(describing: failure))
           }
         }
       case "recording", "recording-discard":

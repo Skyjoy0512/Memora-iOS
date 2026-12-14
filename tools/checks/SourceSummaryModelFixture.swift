@@ -125,3 +125,8 @@ struct MeetingSummary {
   }
   func resume() { continuation?.resume(); continuation = nil }
 }
+
+enum AIFunction { case sourceSummary }
+extension MemoraModel {
+  func featureAIConfiguration(_ function: AIFunction) -> (engine: AIEngine, llm: LLMSelection)? { nil }
+}
