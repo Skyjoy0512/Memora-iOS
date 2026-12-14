@@ -91,6 +91,15 @@ Evidence: `after/tasks-375.png`.
 
 Evidence: `after/journal-archive-375.png`, `after/journal-settings-375.png`.
 
+### Documents and People
+
+- Documents is a native list: title, kind/date/folder metadata, optional
+  preview, chevron. No cards or extra explanation.
+- People is a native list: initial avatar, name, record count and latest date.
+  The add and search actions are in the toolbar. No redesign was needed.
+
+Evidence: `after/documents-375.png`, `after/people-375.png`.
+
 ### Auth
 
 - The local continue capsule, Apple button, blocked Google button, legal links
@@ -136,7 +145,10 @@ Purpose: connect a Mac-side agent, then see what is shared and what can run.
 - Security text remains: certificate pinning, short-lived code, no HTTP.
 
 Evidence: `after/bridge-pairing-393.png`,
-`after/bridge-connected-offline-375.png`.
+`after/bridge-connected-offline-375.png`,
+`after/bridge-sharing-on-375.png`, `after/bridge-sharing-off-375.png`.
+Sharing off keeps a visible 削除待ち state, the offline caveat and the retry;
+it never claims the Mac copy is physically erased.
 
 ### Settings
 

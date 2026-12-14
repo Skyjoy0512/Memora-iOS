@@ -32,7 +32,8 @@ Status vocabulary: `Not Started`, `In Progress`, `Implemented`, `Verified`,
 | Ask AI | Verified at 375/AX | Suggestion icon and AX count/gaps fixed |
 | Knowledge overview/detail | Verified at 375 | Copy, icons, status metadata |
 | Bridge pairing | Verified at 393 | QR primary, manual disclosure |
-| Bridge connected | Verified at 375 | Offline state; Japanese error copy pending rebuild screenshot |
+| Bridge connected | Verified at 375 | Offline state and Japanese error copy |
+| Bridge sharing on/off | Verified at 375 | Pending removal state, offline caveat and retry |
 | Sidebar | Verified at 375 | Account row with trailing gear |
 | Settings root | Verified at 375 | Account row rename |
 | Record detail | Verified at 375/AX | AI edit moved to toolbar; no floating overlay |

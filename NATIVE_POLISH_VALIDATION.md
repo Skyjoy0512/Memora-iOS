@@ -99,6 +99,7 @@ the baseline. No new warning was introduced.
 | Marketplace / Tasks | `after/marketplace-375.png`, `after/tasks-375.png` | — | — | — |
 | Journal archive / settings | `after/journal-archive-375.png`, `after/journal-settings-375.png` | — | — | — |
 | Auth | `after/auth-375.png` | — | — | — |
+| Documents / People | `after/documents-375.png`, `after/people-375.png` | — | — | — |
 | Library | `after/library-375.png` | — | `after/library-440.png` | `after/library-ax-375.png` |
 | Ask AI | `after/askai-375.png` | — | — | `after/askai-ax-dark-375.png` |
 | Folder / Knowledge line | `after/folder-375.png` | — | — | — |
@@ -108,6 +109,7 @@ the baseline. No new warning was introduced.
 | AI model | `after/ai-model-375.png` | — | — | — |
 | Bridge pairing | — | `after/bridge-pairing-393.png` | — | — |
 | Bridge connected (offline) | `after/bridge-connected-offline-375.png` | — | — | — |
+| Bridge sharing on/off | `after/bridge-sharing-on-375.png`, `after/bridge-sharing-off-375.png` | — | — | — |
 
 The connected Bridge screenshot after the Japanese error mapping is pending a
 fresh Debug build.
