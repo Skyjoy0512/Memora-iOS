@@ -139,8 +139,10 @@ struct AISettingsView: View {
   private func refresh() {
     hasKey = EngineAvailability.hasKey(model.aiProvider.keychainAccount)
     let configuration = model.askAIConfiguration
-    availability = EngineAvailability.ai(configuration.llm.isMemoraIntelligence ? .memora : configuration.engine,
-      provider: configuration.llm.provider)
+    availability = EngineAvailability.ai(
+      configuration.llm.isMemoraIntelligence ? .memora : configuration.engine,
+      provider: configuration.llm.provider,
+      credentialAccount: configuration.llm.keychainAccount)
   }
 
   private var usesEffectiveCloud: Bool {

@@ -128,7 +128,7 @@ enum EngineAvailability {
   }
 
   /// Whether the chosen AI engine can answer.
-  static func ai(_ engine: AIEngine, provider: LLMProvider) -> Status {
+  static func ai(_ engine: AIEngine, provider: LLMProvider, credentialAccount: String? = nil) -> Status {
     switch engine {
     case .automatic:
       if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
@@ -146,7 +146,7 @@ enum EngineAvailability {
       return Status(limits: [.notBundled])
 
     case .cloud:
-      return hasKey(provider.keychainAccount)
+      return hasKey(credentialAccount ?? provider.keychainAccount)
         ? Status()
         : Status(limits: [.missingKey("AI")])
 

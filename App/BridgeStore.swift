@@ -59,7 +59,7 @@ struct BridgePairingResult: Codable, Sendable {
 @Observable
 final class BridgeStore {
   static let shared = BridgeStore()
-  nonisolated static let tokenAccount = "bridge.device.token"
+  nonisolated static let tokenAccount = LLMSelection.bridgeCredentialAccount
 
   private(set) var connection: BridgeConnection?
   private(set) var capabilities: BridgeCapabilities?

@@ -197,4 +197,6 @@ are under Settings › AIモデル › 外部AIエージェント › Memora Bri
 - `docs/figma-work/after/bridge-model-registered-375.png` — registered Bridge model.
 - `docs/figma-work/after/bridge-share-375.png` — explicit sharing controls.
 - `docs/figma-work/after/bridge-connection-test-375.png` — real `OK` connection test.
+- `docs/figma-work/after/bridge-ai-model-status-375.png` — registered Bridge
+  model shows `利用できます` instead of a false `APIキー未設定`.
 - `docs/figma-work/after/auth-apple-blocked-375.png` — honest Apple capability failure, no account created.

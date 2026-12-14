@@ -14,9 +14,12 @@ struct LLMSelection: Hashable, Sendable, Codable {
 
   var baseURL: URL { endpoint ?? provider.baseURL }
   var keychainAccount: String { credentialAccount ?? provider.keychainAccount }
+  static let bridgeCredentialAccount = "bridge.device.token"
   var isMemoraIntelligence: Bool { credentialAccount == MemoraIntelligence.tokenAccount }
+  var isBridge: Bool { credentialAccount == Self.bridgeCredentialAccount && endpoint != nil }
 
   var summaryDestination: String {
+    if isBridge { return "Memora Bridge · \(baseURL.host ?? baseURL.absoluteString)" }
     let name = isMemoraIntelligence ? "Memora Intelligence" : provider.label
     return "\(name) · \(baseURL.host ?? baseURL.absoluteString)"
   }
