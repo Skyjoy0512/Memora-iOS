@@ -34,6 +34,7 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | iOS job polling | Not Started | P1 |
 | Native Documents/People | Verified at 375 | `docs/native-polish/after/documents-375.png`, `people-375.png` |
 | Auth/release readiness | In Progress | privacy manifest, usage strings, empty provider config reviewed; Always-location declaration Review Required |
+| Main integration | Verified | `main` fast-forwarded `9232498f` → `565b5fec`, pushed to origin/github |
 
 ## Current test status
 

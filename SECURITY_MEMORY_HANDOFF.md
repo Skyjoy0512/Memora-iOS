@@ -38,8 +38,10 @@ Branch: `feat/security-memory-reliability`
   docs/screenshots commit is HEAD.
 - Full regression: 342 PASS / exit 0; Debug/Release 11 warnings; Bridge 15/15.
 - Preview: log `2026-12-14T23-51-57-041428a5`.
-- `main` is **not merged** in this pass; the branch is ready for review after
-  the remaining P1 items and device checks are accepted.
+- `main` was fast-forwarded from `9232498f` to `565b5fec` and pushed to
+  `origin` and `github`. No conflict resolution or force-push was needed.
+- The branch remains the development branch; `main` and the branch point at the
+  same app tree.
 
 ## Do not
 
