@@ -53,6 +53,14 @@ Backup: `backup/pre-native-polish-2026-12-14`
 `7cf65c6e` Bridge, `b41c49ff` Dynamic Type/native navigation, `d432ca58`
 Japanese copy, `3f906f09` writing policy. The documentation/screenshot commit is HEAD at handoff.
 
+## Repository state
+
+- App code: through `3f906f09`.
+- Documentation: `497fb1e1` plus the post-preview note (HEAD).
+- Branch: `feat/native-polish-anti-slop`, pushed to `origin` and `github`.
+- Backup tag: `backup/pre-native-polish-2026-12-14` → `d56da350`.
+- Bitrig preview: succeeded, log `2026-12-14T17-12-41-27b01e74`.
+
 ## Commands
 
 ```bash

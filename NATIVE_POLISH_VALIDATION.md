@@ -39,6 +39,7 @@ Base: `d56da350`
 | Keyboard + composer | Not Run | — |
 | VoiceOver | Not Run | — |
 | Motion recording (50 ms) | Not Run | — |
+| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T17-12-41-27b01e74` |
 | Physical device | Blocked/Not Run | No provisioned device in this pass |
 | Apple sign-in | Blocked | Provisioning/Apple ID |
 | Google/e-mail auth | Blocked | OAuth/Firebase/account backend |
