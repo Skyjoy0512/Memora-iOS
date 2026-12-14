@@ -28,8 +28,8 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | Release readiness audit | In Progress | permissions/config/licenses reviewed; Always-location declaration needs review |
 | OpenCode all-tool deny | Verified | Source contract test |
 | Knowledge kind/history | Verified | in-memory MCP client test |
-| Paged 500+ sync | Implemented | byte-aware batches; final `keepIDs`; Node paging test |
-| Persistent sync cursor/session | Not Started | P1 |
+| Paged 500+ sync | Verified | byte-aware batches; atomic sync session; Node incomplete/partial/commit test |
+| Persistent client cursor | Not Started | P1; server sessions expire after 1h |
 | Agent cancellation/timeout | Verified | Node SIGTERM/SIGKILL and split UTF-8 tests |
 | iOS job polling | Not Started | P1 |
 | Native Documents/People | Verified at 375 | `docs/native-polish/after/documents-375.png`, `people-375.png` |
@@ -37,7 +37,7 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 
 ## Current test status
 
-- Bridge Node tests: 14/14 passing after the P0/P1 changes.
+- Bridge Node tests: 15/15 passing after the P0/P1 changes.
 - iOS Debug build: passed after the sharing UI/policy changes.
 - Full regression: final run pending after the last sharing-copy edit.
 - Runtime snapshot scope test: Not Run; the source contract test passes.

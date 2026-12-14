@@ -110,6 +110,11 @@ export function disableSharing(db, workspaceId, revision = 0) {
     const currentRevision = Number(meta?.policy_revision || 0);
     if (meta && incomingRevision < currentRevision) throw new Error("stale-share-policy");
     resultRevision = Math.max(incomingRevision, currentRevision + 1);
+    for (const table of ["mirror_sync_items", "mirror_sync_deletions", "mirror_sync_batches"]) {
+      run(db, `DELETE FROM ${table} WHERE sync_id IN (SELECT sync_id FROM mirror_sync_sessions WHERE workspace_id=?)`,
+        workspaceId);
+    }
+    run(db, "DELETE FROM mirror_sync_sessions WHERE workspace_id=?", workspaceId);
     run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND deleted_at IS NULL",
       syncedAt, syncedAt, workspaceId);
     run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
@@ -133,7 +138,7 @@ export function workspaceIsActive(db, workspaceId) {
   return true;
 }
 
-function normalizeItem(value) {
+export function normalizeItem(value) {
   const itemID = String(value?.itemID || "").trim();
   const kind = String(value?.kind || "").trim();
   if (!itemID || itemID.length > 120) throw new Error("invalid-item-id");

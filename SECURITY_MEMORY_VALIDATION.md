@@ -10,7 +10,7 @@ Baseline: `9232498f`
 | Debug | Passed, 13 warnings |
 | Release | Passed, 13 warnings |
 | Full regression | Passed, exit 0, 342 PASS lines |
-| Bridge Node tests | 5/5 baseline; 14/14 after changes |
+| Bridge Node tests | 5/5 baseline; 15/15 after changes |
 
 ## P0 evidence
 
@@ -31,6 +31,7 @@ Baseline: `9232498f`
 | Split UTF-8 output | Verified | Node test |
 | Agent adapter restrictions | Verified | Static contract test (OpenCode all-deny, Claude bare/API key, Codex read-only) |
 | Paged final keep set | Verified | Node test; no deletion before final batch |
+| Atomic staged sync | Verified | Node test: partial invisible, incomplete refused, disable cancels |
 | Bridge file permissions | Implemented | Source review; no filesystem-mode test yet |
 | iOS Debug build | Passed, 11 warnings | `bitrig build` |
 | iOS Release build | Passed, 11 warnings | `bitrig build -configuration Release` |

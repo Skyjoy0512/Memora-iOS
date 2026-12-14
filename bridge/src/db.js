@@ -65,6 +65,33 @@ function migrate(db) {
       PRIMARY KEY(workspace_id, item_id)
     );
     CREATE INDEX IF NOT EXISTS mirror_search ON mirror_items(workspace_id, kind, deleted_at);
+    CREATE TABLE IF NOT EXISTS mirror_sync_sessions (
+      sync_id TEXT PRIMARY KEY,
+      workspace_id TEXT NOT NULL,
+      policy_revision INTEGER NOT NULL,
+      synced_at TEXT NOT NULL,
+      expires_at TEXT,
+      total_batches INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS mirror_sync_batches (
+      sync_id TEXT NOT NULL,
+      sequence INTEGER NOT NULL,
+      received_at TEXT NOT NULL,
+      PRIMARY KEY(sync_id, sequence)
+    );
+    CREATE TABLE IF NOT EXISTS mirror_sync_items (
+      sync_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      item_json TEXT NOT NULL,
+      PRIMARY KEY(sync_id, item_id)
+    );
+    CREATE TABLE IF NOT EXISTS mirror_sync_deletions (
+      sync_id TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      PRIMARY KEY(sync_id, item_id)
+    );
     CREATE TABLE IF NOT EXISTS mirror_meta (
       workspace_id TEXT PRIMARY KEY,
       last_synced_at TEXT NOT NULL,

@@ -54,6 +54,15 @@
   MapKit placemark/geocoder migration and two authentication-anchor fallbacks;
   they are recorded, not suppressed.
 
+## P1 Atomic sync sessions
+
+- Added `mirror_sync_sessions`, batch, item and deletion staging tables.
+- Added `/v1/mirror/sync/start`, `/batch` and `/finalize`.
+- Finalization commits the whole staged snapshot in one transaction; partial
+  sessions are invisible and cannot delete existing data.
+- Disabling sharing cancels staged sessions.
+- iOS now stages batches and finalizes instead of writing batches directly.
+
 ## P1 Paged memory sync
 
 - Removed the 500-item `prefix`; the snapshot supports up to 5,000 items and is

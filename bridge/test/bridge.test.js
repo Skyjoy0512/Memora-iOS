@@ -9,6 +9,7 @@ import { createBridgeServer } from "../src/server.js";
 import { JobQueue } from "../src/jobs.js";
 import { createMCPToken, mcpTokenIsValid, revokeDevice, startPairing } from "../src/pairing.js";
 import { applySnapshot, disableSharing, getItem, searchItems, workspaceStatus } from "../src/mirror.js";
+import { finalizeSyncSession, stageSyncBatch, startSyncSession } from "../src/sync.js";
 import { createMCPServer } from "../src/mcp/server.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -300,6 +301,56 @@ test("sharing disable revokes access, rejects stale snapshots and enforces expir
     });
     assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 0);
     assert.equal(workspaceStatus(db, "personal").expired, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("staged sync is atomic, resumable only when complete, and cancelled by disable", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 1 },
+      items: [
+        { itemID: "old-a", kind: "record", recordID: "old-a", title: "Old A", body: "a", revision: 1 },
+        { itemID: "old-b", kind: "record", recordID: "old-b", title: "Old B", body: "b", revision: 1 }
+      ],
+      full: true
+    });
+    startSyncSession(db, "personal", {
+      syncID: "sync-1", totalBatches: 2,
+      sharePolicy: { enabled: true, revision: 2 },
+      syncedAt: "2026-12-14T00:00:00.000Z"
+    });
+    stageSyncBatch(db, "personal", {
+      syncID: "sync-1", sequence: 0,
+      items: [{ itemID: "new-a", kind: "record", recordID: "new-a", title: "New A", body: "a", revision: 1 }]
+    });
+    assert.equal(searchItems(db, "personal", {}).length, 2);
+    assert.equal(searchItems(db, "personal", { query: "New A" }).length, 0);
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "sync-1" }), /sync-incomplete/);
+    stageSyncBatch(db, "personal", {
+      syncID: "sync-1", sequence: 1,
+      items: [{ itemID: "new-b", kind: "record", recordID: "new-b", title: "New B", body: "b", revision: 1 }]
+    });
+    const committed = finalizeSyncSession(db, "personal", { syncID: "sync-1" });
+    assert.equal(committed.accepted, 2);
+    assert.equal(searchItems(db, "personal", {}).length, 2);
+    assert.equal(searchItems(db, "personal", { query: "Old" }).length, 0);
+
+    startSyncSession(db, "personal", {
+      syncID: "sync-2", totalBatches: 2,
+      sharePolicy: { enabled: true, revision: 3 }
+    });
+    stageSyncBatch(db, "personal", {
+      syncID: "sync-2", sequence: 0,
+      items: [{ itemID: "partial", kind: "record", recordID: "partial", title: "Partial", body: "p", revision: 1 }]
+    });
+    assert.equal(searchItems(db, "personal", { query: "Partial" }).length, 0);
+    disableSharing(db, "personal", 4);
+    assert.throws(() => finalizeSyncSession(db, "personal", { syncID: "sync-2" }), /sync-not-found/);
+    assert.equal(searchItems(db, "personal", {}).length, 0);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

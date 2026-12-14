@@ -73,14 +73,14 @@ Baseline: `9232498f`
 
 ### F7. 500-item snapshot cap could look like deletion
 
-- **Status**: Implemented for batches. The 500-item `prefix` is removed; the
-  iOS client splits items into byte-aware batches. Only the final batch carries
-  `full: true` and a `keepIDs` set covering every batch. A failed intermediate
-  batch cannot trigger full deletion. The Bridge accepts up to 5,000 items.
-- **Residual**: there is no persistent server-side sync session or resume
-  cursor; a retry rebuilds the snapshot from the start. Items received before a
-  failure are visible with `full: false`. A later session can replace them.
-  Atomic staging for the entire snapshot is not implemented.
+- **Status**: Verified for atomic staging. The iOS client starts a sync session
+  with a `syncID` and total batch count, stages byte-aware batches into
+  `mirror_sync_items`, and finalizes only after every batch is received. The
+  finalize transaction upserts the whole snapshot and deletes missing items
+  using the staged keep set. A partial or failed session is invisible and does
+  not delete existing data. Disabling sharing cancels staged sessions.
+- **Residual**: the iOS client generates a new `syncID` on retry; it does not
+  persist a resumable cursor. Abandoned sessions are cleaned after one hour.
 
 ### F8. MCP knowledge kinds did not match iOS data
 

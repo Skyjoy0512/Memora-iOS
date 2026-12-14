@@ -224,45 +224,35 @@ final class BridgeStore {
     let client = BridgeHTTPClient(baseURL: base, fingerprint: connection.fingerprint)
     let items = snapshot["items"] as? [[String: Any]] ?? []
     let deletedIDs = snapshot["deletedIDs"] as? [String] ?? []
-    let keepIDs = items.compactMap { $0["itemID"] as? String }
-    var accepted = 0
-    var deleted = 0
-    var syncedAt = ISO8601DateFormatter().string(from: .now)
     let batches = mirrorBatches(items)
-    if batches.isEmpty {
-      var body = snapshot
-      body["items"] = []
-      body["deletedIDs"] = deletedIDs
-      body["full"] = true
-      body["keepIDs"] = keepIDs
-      body["complete"] = true
-      let result: BridgeSnapshotResult = try await client.send(
-        path: "/v1/mirror/snapshot", method: "POST", token: token, body: body
-      )
-      accepted = result.accepted
-      deleted = result.deleted
-      syncedAt = result.syncedAt
-    } else {
-      for (index, batch) in batches.enumerated() {
-        let isLast = index == batches.count - 1
-        var body = snapshot
-        body["items"] = batch
-        body["deletedIDs"] = isLast ? deletedIDs : []
-        body["full"] = isLast
-        if isLast {
-          body["keepIDs"] = keepIDs
-          body["complete"] = true
-        }
-        let result: BridgeSnapshotResult = try await client.send(
-          path: "/v1/mirror/snapshot", method: "POST", token: token, body: body
-        )
-        accepted += result.accepted
-        deleted += result.deleted
-        syncedAt = result.syncedAt
-      }
+    let totalBatches = max(1, batches.count)
+    let syncID = UUID().uuidString
+    let syncedAt = snapshot["syncedAt"] as? String ?? ISO8601DateFormatter().string(from: .now)
+    let expiresAt = snapshot["expiresAt"] as? String
+    let policy = snapshot["sharePolicy"] as? [String: Any] ?? ["enabled": true, "revision": 1]
+    let start: [String: Any] = [
+      "syncID": syncID,
+      "totalBatches": totalBatches,
+      "syncedAt": syncedAt,
+      "expiresAt": expiresAt ?? "",
+      "sharePolicy": policy
+    ]
+    _ = try await client.sendData(path: "/v1/mirror/sync/start", method: "POST", token: token, body: start)
+    let payloads = batches.isEmpty ? [[]] : batches
+    for (index, batch) in payloads.enumerated() {
+      var body: [String: Any] = [
+        "syncID": syncID,
+        "sequence": index,
+        "items": batch
+      ]
+      if index == payloads.count - 1 { body["deletedIDs"] = deletedIDs }
+      _ = try await client.sendData(path: "/v1/mirror/sync/batch", method: "POST", token: token, body: body)
     }
+    let result: BridgeSnapshotResult = try await client.send(
+      path: "/v1/mirror/sync/finalize", method: "POST", token: token, body: ["syncID": syncID]
+    )
     await refresh()
-    return BridgeSnapshotResult(accepted: accepted, deleted: deleted, syncedAt: syncedAt)
+    return result
   }
 
   /// Keep each request below the Bridge's 2 MB body limit even when one

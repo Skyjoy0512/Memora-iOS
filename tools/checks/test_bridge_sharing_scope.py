@@ -50,8 +50,14 @@ class BridgeSharingScopeChecks(unittest.TestCase):
         self.assertIn("if (!workspaceIsActive(db, workspaceId)) return null", mirror)
         server = (BRIDGE / "server.js").read_text()
         self.assertIn('pathname === "/v1/mirror/disable"', server)
+        self.assertIn('pathname === "/v1/mirror/sync/start"', server)
+        self.assertIn('pathname === "/v1/mirror/sync/finalize"', server)
         self.assertNotIn('pathname === "/v1/pairing/start"', server)
         self.assertIn("class PairingGuard", server)
+        sync = (BRIDGE / "sync.js").read_text()
+        self.assertIn("export function startSyncSession", sync)
+        self.assertIn("sync-incomplete", sync)
+        self.assertIn("deleteSession", sync)
 
     def test_mcp_token_expiry_and_knowledge_tools(self):
         pairing = (BRIDGE / "pairing.js").read_text()

@@ -7,6 +7,7 @@ import { BRIDGE_VERSION, PROTOCOL_VERSION, nowISO } from "./config.js";
 import { audit, get } from "./db.js";
 import { completePairing, deviceForToken } from "./pairing.js";
 import { applySnapshot, disableSharing, projectContext, searchItems, workspaceStatus } from "./mirror.js";
+import { finalizeSyncSession, stageSyncBatch, startSyncSession } from "./sync.js";
 import { redact } from "./crypto.js";
 
 const SECURITY_PREAMBLE = [
@@ -121,6 +122,22 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
           return queue.deleteForDevice(id, device.id)
             ? sendJSON(res, 200, { deleted: true }) : sendJSON(res, 404, { error: "not_found" });
         }
+      }
+      if (pathname === "/v1/mirror/sync/start" && req.method === "POST") {
+        const body = await readJSON(req, config.maxBodyBytes);
+        const result = startSyncSession(db, device.workspace_id, body);
+        return sendJSON(res, 200, result);
+      }
+      if (pathname === "/v1/mirror/sync/batch" && req.method === "POST") {
+        const body = await readJSON(req, 3 * 1024 * 1024);
+        const result = stageSyncBatch(db, device.workspace_id, body);
+        return sendJSON(res, 200, result);
+      }
+      if (pathname === "/v1/mirror/sync/finalize" && req.method === "POST") {
+        const body = await readJSON(req, config.maxBodyBytes);
+        const result = finalizeSyncSession(db, device.workspace_id, body);
+        audit(db, "mirror.sync", device.id, `${result.accepted} items`);
+        return sendJSON(res, 200, result);
       }
       if (pathname === "/v1/mirror/disable" && req.method === "POST") {
         const body = await readJSON(req, config.maxBodyBytes);
