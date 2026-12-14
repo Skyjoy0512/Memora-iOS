@@ -16,6 +16,7 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | Workspace validation | Verified | Node test: invalid workspace refused |
 | Sharing-off disable route | Verified | Node policy test; iOS offline UI screenshot |
 | Pending removal retry | Implemented | iOS refresh retry; UI state |
+| Document-only sharing | Implemented | no meeting required when another selected item exists |
 | Sharing-off UI | Verified at 375 | `docs/native-polish/after/bridge-sharing-off-375.png` |
 | Record body/summary/note scope | Implemented | source review; runtime snapshot test Not Run |
 | Knowledge source subset | Implemented | source review; runtime snapshot test Not Run |
@@ -31,19 +32,21 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | Persistent sync cursor/session | Not Started | P1 |
 | Agent cancellation/timeout | Verified | Node SIGTERM/SIGKILL and split UTF-8 tests |
 | iOS job polling | Not Started | P1 |
-| Native Documents/People | Not Started | P1 |
-| Auth/release readiness | Not Started | P1 |
+| Native Documents/People | Verified at 375 | `docs/native-polish/after/documents-375.png`, `people-375.png` |
+| Auth/release readiness | In Progress | privacy manifest, usage strings, empty provider config reviewed; Always-location declaration Review Required |
 
 ## Current test status
 
 - Bridge Node tests: 14/14 passing after the P0/P1 changes.
 - iOS Debug build: passed after the sharing UI/policy changes.
 - Full regression: final run pending after the last sharing-copy edit.
-- Runtime snapshot scope test: Not Run; a source contract test is planned.
+- Runtime snapshot scope test: Not Run; the source contract test passes.
+- Privacy manifest: present in app and both `.appex` bundles.
+- Build warnings: 13 → 11.
 
 ## Next
 
-1. Add the snapshot scope contract test and a runtime fixture if the model can be
-   built cheaply.
-2. Run the full runner, Debug/Release and preview.
-3. Start paged synchronization.
+1. Run the final full runner, Release build and preview after the last edits.
+2. Add a runtime snapshot fixture (document-only, source subset, notes off).
+3. Implement a persistent sync session/cursor and iOS job polling.
+4. Test Apple sign-in, Google/e-mail auth and a real Bridge on a device/second Mac.

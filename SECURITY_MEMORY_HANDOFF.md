@@ -18,9 +18,23 @@ Branch: `feat/security-memory-reliability`
 - Sharing off has an authenticated disable route, a pending state and a retry.
 - Mirror reads are gated by sharing state and expiry.
 - Snapshot scope separates summaries, notes, transcripts, knowledge, tasks,
-  documents and people.
-- MCP knowledge kinds and decision history are partially corrected.
-- Paged sync, agent cancellation and iOS job polling are still pending.
+  documents and people; document-only sharing works without a meeting.
+- MCP knowledge kinds and decision history are corrected; an in-memory MCP client
+  test covers decisions, open questions and history.
+- Paged sync is implemented with final `keepIDs`; agent timeout/cancel kills the
+  child; a persistent sync cursor and iOS job polling remain pending.
+- Privacy manifests are bundled for the app, Widget Extension and Share
+  Extension.
+
+## Repository
+
+- Base: `9232498f`
+- Backup tag: `backup/pre-security-memory-reliability` → `9232498f`
+- Commits: `741cae47` security hardening, `fe91bfeb` persistence/tests,
+  `0334e80e` native audit, `a656f787` warnings, `70bd46f5` privacy,
+  `b90e593b` document-only sharing; the final docs/screenshots commit is HEAD.
+- `main` is **not merged** in this pass; the branch is ready for review after
+  the remaining P1 items and device checks are accepted.
 
 ## Do not
 

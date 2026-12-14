@@ -32,10 +32,12 @@ Baseline: `9232498f`
 | Agent adapter restrictions | Verified | Static contract test (OpenCode all-deny, Claude bare/API key, Codex read-only) |
 | Paged final keep set | Verified | Node test; no deletion before final batch |
 | Bridge file permissions | Implemented | Source review; no filesystem-mode test yet |
-| iOS build | Passed | `bitrig build` |
+| iOS Debug build | Passed, 11 warnings | `bitrig build` |
+| iOS Release build | Passed, 11 warnings | `bitrig build -configuration Release` |
+| Full regression after changes | **Passed**, exit 0, 342 PASS | `/tmp/sec-checks4.log` |
+| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T23-26-07-f5d072a7` |
 | Runtime snapshot allowlist | Not Run | Source-contract test passes; runtime model fixture not built |
 | MCP tool runtime contract | Verified | in-memory MCP client: decisions, questions, history |
-| Full regression after changes | Not Run | Pending |
 
 ## Build warnings
 
@@ -50,7 +52,8 @@ suppressed.
 ## Release readiness
 
 - `PrivacyInfo.xcprivacy` is present in `Memora.app` and both extension bundles
-  after a Debug build.
+  after a Debug build. The final Debug/Release builds both succeed with 11
+  warnings.
 - No tracking and no collected-data declarations; UserDefaults, file timestamp
   and disk-space reasons are declared.
 - Usage strings are present for Bluetooth, local network, calendars, camera,
