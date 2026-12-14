@@ -11,15 +11,15 @@ struct BridgeSharingView: View {
     @Bindable var store = store
     MemoraForm {
       Section {
-        Text("外部AIに渡す内容を、ここで選んだ範囲だけBridgeへ同期します。初期状態では何も共有しません。")
+        Text("ここで選んだ範囲だけをBridgeへ同期します。初期状態では何も共有しません。")
           .font(.footnote)
           .foregroundStyle(.secondary)
       } header: {
-        Text("外部AIへの共有")
+        Text("共有")
       }
 
       Section {
-        Toggle("外部AIへの共有を有効にする", isOn: $store.settings.isEnabled)
+        Toggle("共有を有効にする", isOn: $store.settings.isEnabled)
       } footer: {
         Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、次回の同期でBridge側のコピーも削除対象になります。")
       }
@@ -28,14 +28,14 @@ struct BridgeSharingView: View {
         Section {
           Toggle("議事録の要約", isOn: $store.settings.includeSummaries)
           Toggle("文字起こし", isOn: $store.settings.includeTranscripts)
-          Toggle("Knowledge・決定事項", isOn: $store.settings.includeKnowledge)
+          Toggle("決定事項と未解決事項", isOn: $store.settings.includeKnowledge)
           Toggle("タスク", isOn: $store.settings.includeTasks)
           Toggle("資料・文書", isOn: $store.settings.includeDocuments)
           Toggle("人物情報", isOn: $store.settings.includePeople)
         } header: {
           Text("共有するデータ")
         } footer: {
-          Text("人物情報は初期状態でオフです。Knowledgeの根拠は、共有対象の記録に紐づくものだけを含めます。")
+          Text("人物情報は初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
         }
 
         Section {
@@ -74,7 +74,7 @@ struct BridgeSharingView: View {
           Text("同期")
         } footer: {
           if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
-          else { Text("同期した内容は、Bridge上のMCP Serverから読み取り専用で参照できます。") }
+          else { Text("同期した内容は、BridgeのMCP Serverから読み取り専用で参照できます。") }
         }
       }
 

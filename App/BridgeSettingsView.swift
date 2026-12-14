@@ -4,6 +4,7 @@ import UIKit
 struct BridgeSettingsView: View {
   @Environment(MemoraModel.self) private var model
   @State private var store = BridgeStore.shared
+  @State private var share = BridgeShareSettingsStore.shared
   @State private var baseURL = ""
   @State private var code = ""
   @State private var fingerprint = ""
@@ -80,57 +81,59 @@ struct BridgeSettingsView: View {
   private var pairing: some View {
     Group {
       Section {
-        Text("MacなどでMemora Bridgeを起動し、表示される8桁のコードと証明書フィンガープリントを入力してください。")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-      } header: {
-        Text("Bridgeに接続")
-      }
-
-      Section {
-        LabeledContent("URL") {
-          TextField("https://192.168.1.10:8765", text: $baseURL)
-            .keyboardType(.URL)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .multilineTextAlignment(.trailing)
-        }
-        LabeledContent("8桁のコード") {
-          TextField("12345678", text: $code)
-            .keyboardType(.numberPad)
-            .multilineTextAlignment(.trailing)
-        }
-        LabeledContent("証明書 SHA-256") {
-          TextField("AB12…", text: $fingerprint)
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .multilineTextAlignment(.trailing)
-        }
-        LabeledContent("このiPhoneの名前") {
-          TextField("Memora", text: $deviceName)
-            .multilineTextAlignment(.trailing)
-        }
         Button {
           isScannerPresented = true
         } label: {
-          SettingsLabel("QRコードを読み取る", icon: .camera)
+          Label("QRコードを読み取る", icon: .camera)
+            .frame(maxWidth: .infinity)
         }
+        .buttonStyle(MemoraButtonStyle())
+        .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: MemoraSpacing.screen,
+                                  bottom: MemoraSpacing.sm, trailing: MemoraSpacing.screen))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
         .disabled(store.isWorking)
+      } header: {
+        Text("Bridgeに接続")
       } footer: {
-        Text("QRコードには短時間だけ有効なコードが入っています。接続後は証明書を固定し、HTTPでは接続しません。")
+        Text("MacのMemora Bridgeに表示されるQRコードを使います。コードは短時間だけ有効です。接続後は証明書を固定し、HTTPでは接続しません。")
       }
 
       Section {
-        Button {
-          Task { await connect() }
-        } label: {
-          HStack {
-            if store.isWorking { ProgressView().controlSize(.small) }
-            Text(store.isWorking ? "接続しています…" : "Bridgeに接続")
+        DisclosureGroup("手動で接続") {
+          LabeledContent("URL") {
+            TextField("https://192.168.1.10:8765", text: $baseURL)
+              .keyboardType(.URL)
+              .textInputAutocapitalization(.never)
+              .autocorrectionDisabled()
+              .multilineTextAlignment(.trailing)
           }
-          .frame(maxWidth: .infinity)
+          LabeledContent("8桁のコード") {
+            TextField("12345678", text: $code)
+              .keyboardType(.numberPad)
+              .multilineTextAlignment(.trailing)
+          }
+          LabeledContent("証明書 SHA-256") {
+            TextField("AB12…", text: $fingerprint)
+              .textInputAutocapitalization(.characters)
+              .autocorrectionDisabled()
+              .multilineTextAlignment(.trailing)
+          }
+          LabeledContent("このiPhoneの名前") {
+            TextField("Memora", text: $deviceName)
+              .multilineTextAlignment(.trailing)
+          }
+          Button {
+            Task { await connect() }
+          } label: {
+            HStack {
+              if store.isWorking { ProgressView().controlSize(.small) }
+              Text(store.isWorking ? "接続しています…" : "接続")
+            }
+            .frame(maxWidth: .infinity)
+          }
+          .disabled(store.isWorking || baseURL.isEmpty || code.isEmpty)
         }
-        .disabled(store.isWorking || baseURL.isEmpty || code.isEmpty)
       }
     }
   }
@@ -139,28 +142,47 @@ struct BridgeSettingsView: View {
     Group {
       Section {
         LabeledContent("接続先", value: connection.name)
-        LabeledContent("URL", value: connection.baseURL)
-        LabeledContent("状態", value: store.capabilities == nil ? "確認中…" : "接続済み")
-        LabeledContent("Bridge", value: store.capabilities?.version ?? connection.bridgeVersion ?? "不明")
+        LabeledContent("状態", value: connectionStateLabel)
         LabeledContent("最終接続", value: connection.lastConnectedAt.formatted(date: .abbreviated, time: .shortened))
         if let mirror = store.capabilities?.mirror {
-          LabeledContent("外部AIに共有", value: "\(mirror.items)件")
+          LabeledContent("共有データ", value: "\(mirror.items)件")
           if let last = mirror.lastSyncedAt {
             LabeledContent("最終同期", value: last)
           }
         }
-      } header: {
-        Text("Memora Bridge")
+        DisclosureGroup("接続情報") {
+          LabeledContent("URL", value: connection.baseURL)
+          LabeledContent("Bridge", value: store.capabilities?.version ?? connection.bridgeVersion ?? "不明")
+        }
       } footer: {
         Text("証明書は接続時に固定されています。URLが変わった場合は接続を解除して再ペアリングしてください。")
       }
 
+      if store.capabilities == nil, let error = store.lastError {
+        Section {
+          Text(error)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        } footer: {
+          Text("記録はこのiPhoneに残っています。")
+        }
+      }
+
       Section {
         NavigationLink { BridgeAgentListView() } label: {
-          SettingsLabel("利用可能なAIエージェント", icon: .cpu)
+          LabeledContent {
+            Text(modelSummary).foregroundStyle(.secondary)
+          } label: {
+            SettingsLabel("エージェントとモデル", icon: .cpu)
+          }
         }
         NavigationLink { BridgeSharingView() } label: {
-          SettingsLabel("外部AIに共有する記憶", icon: .externaldrive)
+          LabeledContent {
+            Text(share.settings.isEnabled ? "オン" : "オフ")
+              .foregroundStyle(.secondary)
+          } label: {
+            SettingsLabel("共有するデータ", icon: .externaldrive)
+          }
         }
         Button {
           Task { await testConnection() }
@@ -172,7 +194,7 @@ struct BridgeSettingsView: View {
         }
         .disabled(store.isWorking || isTesting)
         Button { Task { await store.refresh() } } label: {
-          SettingsLabel("接続状態を更新", icon: .arrowClockwise)
+          SettingsLabel("更新", icon: .arrowClockwise)
         }
         .disabled(store.isWorking)
       } header: {
@@ -191,6 +213,24 @@ struct BridgeSettingsView: View {
     }
   }
 
+  private var connectionStateLabel: String {
+    if store.capabilities != nil { return "接続済み" }
+    if store.isWorking { return "確認中…" }
+    return store.lastError == nil ? "未確認" : "応答なし"
+  }
+
+  private var registeredBridgeCount: Int {
+    model.registeredLLMs.models.filter(\.isBridge).count
+  }
+
+  private var modelSummary: String {
+    if let agents = store.capabilities?.agents {
+      let count = agents.filter(\.available).reduce(0) { $0 + $1.models.count }
+      if count > 0 { return "\(count)件" }
+    }
+    return registeredBridgeCount > 0 ? "\(registeredBridgeCount)件登録済み" : "なし"
+  }
+
   private func testConnection() async {
     guard !isTesting else { return }
     isTesting = true
@@ -199,7 +239,7 @@ struct BridgeSettingsView: View {
       let result = try await store.testConnection()
       message = "接続テストに成功しました（\(result)）。"
     } catch {
-      message = "接続テストに失敗しました：\(error.localizedDescription)"
+      message = "接続テストに失敗しました：\(BridgeStore.message(for: error))"
     }
   }
 
@@ -213,7 +253,7 @@ struct BridgeSettingsView: View {
       code = ""
       message = "Bridgeに接続しました。"
     } catch {
-      message = error.localizedDescription
+      message = BridgeStore.message(for: error)
     }
   }
 }
@@ -228,7 +268,7 @@ private struct BridgeAgentListView: View {
     MemoraForm {
       if agents.isEmpty {
         Section {
-          Text(store.capabilities == nil ? "接続状態を確認しています…" : "Bridgeからエージェント情報を取得できませんでした。")
+          Text(store.capabilities == nil ? "接続状態を確認しています…" : "Bridgeから情報を取得できませんでした。起動しているか確認してください。")
             .foregroundStyle(.secondary)
         }
       } else {
@@ -258,7 +298,7 @@ private struct BridgeAgentListView: View {
         Section { Text(notice).font(.footnote).foregroundStyle(.secondary) }
       }
     }
-    .navigationTitle("AIエージェント")
+    .navigationTitle("エージェントとモデル")
     .memoraBackButton()
     .onAppear { Task { await store.refresh() } }
   }

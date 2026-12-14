@@ -154,8 +154,12 @@ final class BridgeStore {
       persist(updated)
       lastError = nil
     } catch {
-      lastError = error.localizedDescription
+      lastError = Self.message(for: error)
     }
+  }
+
+  nonisolated static func message(for error: Error) -> String {
+    BridgeError.message(for: error)
   }
 
   func disconnect() {
@@ -266,6 +270,26 @@ enum BridgeError: LocalizedError {
   case invalidResponse
   case server(String)
   case certificate
+
+  static func message(for error: Error) -> String {
+    if let bridge = error as? BridgeError, let message = bridge.errorDescription {
+      return message
+    }
+    if let urlError = error as? URLError {
+      switch urlError.code {
+      case .cannotConnectToHost, .cannotFindHost, .timedOut, .networkConnectionLost,
+           .notConnectedToInternet, .dnsLookupFailed:
+        return "Bridgeに接続できませんでした。MacでBridgeが起動しているか確認してください。"
+      case .secureConnectionFailed, .serverCertificateUntrusted,
+           .serverCertificateHasBadDate, .serverCertificateNotYetValid,
+           .serverCertificateHasUnknownRoot:
+        return "Bridgeの証明書を確認できませんでした。接続を解除して再ペアリングしてください。"
+      default:
+        break
+      }
+    }
+    return "Bridgeとの通信に失敗しました。もう一度お試しください。"
+  }
 
   var errorDescription: String? {
     switch self {

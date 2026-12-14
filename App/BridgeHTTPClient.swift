@@ -62,7 +62,7 @@ struct BridgeHTTPClient {
       || error.code == .secureConnectionFailed || error.code == .cancelled {
       throw BridgeError.certificate
     } catch {
-      throw BridgeError.server(error.localizedDescription)
+      throw BridgeError.server(BridgeError.message(for: error))
     }
   }
 }
