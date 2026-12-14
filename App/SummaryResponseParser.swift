@@ -136,6 +136,51 @@ enum SummaryResponseParser {
       var owner: String?
       var due: String?
     }
+
+    private enum CodingKeys: String, CodingKey {
+      case templateID, knowledge, sourceReferences, keyPoints, decisions, openQuestions, actions
+    }
+
+    init(from decoder: Decoder) throws {
+      let values = try decoder.container(keyedBy: CodingKeys.self)
+      templateID = try? values.decode(String.self, forKey: .templateID)
+      knowledge = try? values.decode(SummaryKnowledge.self, forKey: .knowledge)
+      sourceReferences = try? values.decode([GeneratedSummaryEvidence].self, forKey: .sourceReferences)
+      keyPoints = Self.texts(values, forKey: .keyPoints)
+      decisions = Self.texts(values, forKey: .decisions)
+      openQuestions = Self.texts(values, forKey: .openQuestions)
+      actions = try? values.decode([Action].self, forKey: .actions)
+    }
+
+    /// Some external agents return a decision or question as an object
+    /// (`title`/`detail`) rather than the contract's string. Accept both; a
+    /// malformed element is dropped without losing the rest of the block.
+    private static func texts(_ values: KeyedDecodingContainer<CodingKeys>,
+                              forKey key: CodingKeys) -> [String]? {
+      guard values.contains(key) else { return nil }
+      let items = (try? values.decode([FlexibleText].self, forKey: key)) ?? []
+      return items.compactMap(\.value)
+    }
+
+    private struct FlexibleText: Decodable {
+      var value: String?
+      private enum Keys: String, CodingKey { case title, detail, text, content, question }
+
+      init(from decoder: Decoder) throws {
+        if let single = try? decoder.singleValueContainer(),
+           let string = try? single.decode(String.self) {
+          value = string
+          return
+        }
+        guard let values = try? decoder.container(keyedBy: Keys.self) else {
+          value = nil
+          return
+        }
+        value = [Keys.title, .detail, .text, .content, .question]
+          .compactMap { key in try? values.decodeIfPresent(String.self, forKey: key) }
+          .first { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+      }
+    }
   }
 }
 

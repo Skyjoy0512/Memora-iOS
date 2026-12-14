@@ -321,6 +321,12 @@ never a second copy of a transcript, page or audio.
   and folders; audio, photos, API keys, conversations, location and
   `sensitive` records are never included. `BridgeMemorySnapshot` builds the
   mirror; the Bridge copy is not a source of truth and edits remain on iPhone.
+- External summarizers may return `decisions`, `openQuestions` and `keyPoints`
+  as strings or as objects (`title`/`detail`/`question`/`text`).
+  `SummaryResponseParser` accepts both shapes, but it must still require a
+  closed `<memora-data>` block, reject malformed JSON, and validate every
+  source segment ID and quote. Do not use tolerance as a way to bypass
+  evidence validation.
 - The MCP server is read-only and serves only explicitly mirrored items. It
   must return `not_found` rather than inventing a record, transcript, summary,
   decision, task or evidence. Do not add commands, SQL, path reads, writes,
