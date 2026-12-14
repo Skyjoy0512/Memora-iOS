@@ -1,0 +1,130 @@
+# Design review
+
+Date: 2026-12-14
+Reviewer: OpenCode (DeepSeek V4.1 Flash 1017) with the Memora design skill.
+
+## Priority screens
+
+### Home
+
+Purpose: what is coming up and the minutes already left behind. The calendar
+invitation, sample notice, and minute rows are distinct. It is not a dashboard.
+
+- Kept the native inline title, the calendar card, the sample notice, and the
+  reading rows.
+- The AX XXXL calendar card now stacks its action below the title instead of
+  clipping 「連携する」. The date tile is a fixed 42 pt object.
+- The section heading stacks the sort label at AX.
+- The floating composer still covers the bottom of the scrolling list; the last
+  item can scroll above it. No extra card or hero was added.
+
+Evidence: `after/home-375.png`, `after/home-440.png`,
+`after/home-ax-dark-375.png`.
+
+### Library
+
+Purpose: find a folder or file and open it. It is a folder browser, not a
+project dashboard.
+
+- Kept the folder list, other views, search, selection, and the composer.
+- No new segment or card was added. The folder row's knowledge line now says
+  「決定事項と未解決 / 決定1件・確認待ち7件」.
+- The sidebar account row is the only new visual; it removes a competing CTA.
+
+Evidence: `after/library-375.png`, `after/library-440.png`,
+`after/folder-375.png`.
+
+### Ask AI
+
+Purpose: ask across records and act on the answer. The answer is the content,
+not the AI.
+
+- The knowledge suggestion uses a history glyph, not a brain.
+- The empty state keeps the static faint mark and the suggestions. At AX, only
+  two suggestions show and the gap is fixed so no row is half-hidden.
+- The composer, model sheet, attachment sheet, citations, and streaming surface
+  were not restructured.
+
+Evidence: `after/askai-375.png`, `after/askai-ax-dark-375.png`.
+
+### Record detail and note
+
+Purpose: read the summary, transcript, and evidence; edit where it is read.
+
+- No visual change in this pass. Existing reading width, line spacing, and
+  inline editing are preserved.
+- AX and VoiceOver for this surface are Not Run.
+
+### Knowledge
+
+Purpose: see what was decided, what is unresolved, and the evidence.
+
+- The abstract 「知識」 heading became 「決定事項と未解決」.
+- The brain glyph became a checklist; the change-history suggestion uses a
+  history glyph.
+- Row metadata no longer says both 「確認待ち」 and 「要確認」. A disputed item
+  says 「要確認」; an ordinary unreviewed item says 「未確認」; a confirmed item
+  says 「確認済み」.
+- The detail title is the item kind, so the kind is not repeated in a section
+  header.
+- Evidence rows, audio citations, status, and review state remain.
+
+Evidence: `after/knowledge-375.png`.
+
+### Bridge
+
+Purpose: connect a Mac-side agent, then see what is shared and what can run.
+
+- Pairing: QR is the primary action; manual fields are behind a disclosure.
+- Connected: 接続先 / 状態 / 最終接続 / 共有データ / 最終同期, with URL and
+  version under 接続情報.
+- Offline: `未確認` or `応答なし`, a plain explanation, and a statement that
+  local records remain.
+- 「エージェントとモデル」 shows the registered count when capabilities are
+  unavailable, instead of a misleading 0.
+- Security text remains: certificate pinning, short-lived code, no HTTP.
+
+Evidence: `after/bridge-pairing-393.png`,
+`after/bridge-connected-offline-375.png`.
+
+### Settings
+
+Purpose: find a setting, native Form rows, no implementation console.
+
+- Root duplicate 「アカウント / アカウント」 became 「アカウント /
+  サインインと同期」.
+- The sidebar footer now leads to Settings with a full-row target.
+- 「0件オン」 and 「BYOKのみ」 were replaced with 「オン・0件」 and 「未設定」.
+- The settings topic list and native Form sections are unchanged.
+
+Evidence: `after/settings-375.png`.
+
+### Marketplace
+
+- Detail screens use the native back control when pushed; the custom close
+  remains for the sheet presentation.
+- No card grid or AI-SaaS template was introduced.
+
+## Cross-screen findings
+
+| Finding | Severity | Action |
+|---|---|---|
+| Brain icon for decisions/memory | Warning | Replaced with checklist/history/note |
+| Abstract 「知識」 heading | Warning | Replaced with concrete wording |
+| Sidebar CTA competing with Settings | Blocker for IA | Removed; Ask AI header keeps new chat |
+| Offline Bridge showed 「確認中…」 forever | Blocker (false state) | Added explicit offline state |
+| Fixed UI text at AX | Blocker (a11y) | `memoraFont`/text styles; tile exception |
+| Clipped calendar CTA at AX | Blocker | Vertical layout at accessibility sizes |
+| Hidden back on pushed screens | Blocker (gesture) | Conditional/system back |
+| Half-hidden third suggestion at AX | Warning | Two suggestions at AX |
+| Task board / journal plain VStack | Warning | Next pass |
+
+## Protected and unchanged
+
+- Monochrome symbol, wordmark, app icon, and palette.
+- Three tabs and the Liquid Glass lens.
+- Recording start/stop, live meter, and sheet.
+- Ask AI composer, model/attachment sheets, citations, streaming.
+- Approved Figma sheet geometry.
+- Knowledge/evidence model and access policy.
+- Bridge TLS, token, sharing, MCP boundaries.

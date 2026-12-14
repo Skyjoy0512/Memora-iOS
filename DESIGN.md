@@ -7,9 +7,35 @@ requires an explicit development compile condition, without an experimental
 preference. Earlier Live sections describe retained implementation, not normal
 availability. Recording Live Activity remains independent.
 
-Updated 2026-11-14. This is the current design specification. Product behavior
+Updated 2026-12-14. This is the current design specification. Product behavior
 and access constraints remain in AGENTS.md and domain documents under docs/.
 Historical visual experiments are superseded.
+
+## Current information architecture (2026-12-14)
+
+This section supersedes the older Journal-tab and Projects-segment descriptions
+later in this file.
+
+- The app opens on **Home**. The three icon-only tabs are **Home / Library /
+  Ask AI** (`RootTab`), in that order. There is no Journal or Projects tab.
+- **Library is a folder browser**: folders, favorites, unfiled items, shared
+  shortcuts, and the files inside a folder. There is no Files/Projects segment
+  and no separate Projects list.
+- A **folder workspace** opens on Files with a visible ファイル / チャット /
+  成果物 switcher. Its sources are one date-ordered list of recordings,
+  transcripts, web/YouTube, PDF, images, notes and files.
+- The **journal is not a tab**. Stored `LifeLogEntry` records remain readable,
+  editable and backed up in `JournalArchiveView`, opened from the Library. There
+  is no daily timeline, recap, health review, location logging or calendar.
+- **Settings has one entry point**: the account row and gear at the bottom right
+  of the sidebar (`SidebarAccountFooter`). The sidebar also holds Marketplace,
+  Library, Tasks, Documents, People and scoped search.
+- **Ask AI** keeps one conversation; new chat is in its header. The sidebar does
+  not duplicate that action.
+- **Knowledge** is not a tab. A folder shows a compact 決定事項と未解決 line; the
+  overview, ledger and item detail are sheets from that line.
+- **Bridge** is reached from Settings › AIと要約 › AIモデル › Memora Bridge. The
+  QR code is the primary pairing path; manual URL/code/fingerprint is secondary.
 
 Onboarding uses three brief pages with one static example each. The primary
 action stays at the bottom. The final page offers recording, the sample and local
@@ -26,7 +52,7 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   live transcript and markers. Power saving and discard are in the options menu.
   Closing the sheet leaves recording active.
 
-- The bottom row centers the Library, Journal, and Ask AI Lucide icons as three
+- The bottom row centers the Home, Library, and Ask AI Lucide icons as three
   floating controls with a single Liquid Glass lens under the selection. There is
   no outer bar capsule or full-width material behind them. Tab centers are up to
   82pt apart. The lens reveals the filled glyph as it moves and clips that glyph
@@ -37,7 +63,7 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   wordmark, scoped search, Marketplace, Tasks, Documents, People and Settings.
   Secondary collections and detail screens use native back navigation.
 
-- Library, Journal and project workspaces hold Ask AI and one capture plus in
+- Library and folder workspaces hold Ask AI and one capture plus in
   native Liquid Glass. Ask AI, record/document/source details, Documents, People
   and Tasks show only the composer. Marketplace owns its search field. Attachment
   uses a paperclip; the external plus creates a record. Native toolbar platters
@@ -45,8 +71,8 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   Plus opens CaptureMenuSheet with recording, audio import, online meeting and
   note creation, in that order. It has no shortcut strip or close-button header;
   use the native sheet grabber/dismissal. The compact sheet is 300pt at standard text sizes.
-  There is no separate memo button or top-right create control. Project creation
-  stays in Projects' options menu and empty state.
+  There is no separate memo button or top-right create control. Folder creation
+  stays in the Library's options menu and empty state.
 - AI questions advance only after 次へ/送信. All question controls have at least
   44pt targets and the footer stacks at accessibility text sizes.
 - Read-only answer components are included in copy/share/saved documents. Referenced
@@ -55,17 +81,17 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
 - Generated answer UI shares the conversation's scroll and grows with its measured
   content. Closing supporting content shrinks the frame. Dialogs, drawers and
   confirmations fit the currently visible native viewport, including long answers.
-- Files (ファイル) and Projects (プロジェクト) switch through the existing pill tabs beneath the Library title.
-  Display, sort, filter and selection remain in the adjacent native menu. Library
-  sources continue in the lazy list without a three-item preview or a See All link.
+- The Library is a folder browser; folders and files share one list. Display,
+  sort, filter and selection remain in the adjacent native menu. Library sources
+  continue in the lazy list without a three-item preview or a See All link.
 - Multiple selection preserves row identity and text width. Change selection,
   headers and composer visibility together without animating List row heights.
   Share, team, move and delete use a floating glass capsule, with two columns
   at accessibility text sizes.
-- Projects open on records. A visible Records / Chat / Reference Sources
-  switcher stays beneath the project title. Its options menu retains
-  project-scoped new chat; capture uses the shared bottom row and visible project.
-  A paperclip denotes source-only attachment actions.
+- A folder opens on Files. A visible ファイル / チャット / 成果物 switcher stays
+  beneath the folder title. Its options menu retains folder-scoped new chat;
+  capture uses the shared bottom row and the visible folder. A paperclip denotes
+  source-only attachment actions.
 - Keep the Ask AI composer compact, using untinted regular Liquid Glass without
   an opaque card backing or a simulated border. Normal ready states need no badges;
   partial content, failures and recovery actions stay visible. Source metadata
@@ -118,14 +144,13 @@ and never animates wrapped heights.
 
 Keep the Marketplace active-count tile intrinsically sized; counts must not turn
 into an ellipsis at large text sizes. Show three leading icons at accessibility
-sizes, five otherwise, and count the remaining items correctly. Journal shows its date selector and timeline first, with one visible add row at
-its end. Every row also offers dated insertion through its context menu and an
-accessible action. Recap, weekly review and health details follow the timeline.
+sizes, five otherwise, and count the remaining items correctly. The journal is not a tab. Its stored-entry archive opens from the Library and
+keeps its date context; there is no timeline, add row, recap or health review.
 Times appear once, in the row content; tasks and recent projects have dedicated
 collection destinations. All add controls retain at least 44pt targets.
 Search fields shorten the visible prompt to 検索 at accessibility sizes, while
 their accessibility labels retain the full search scope. Contextual Ask AI fields
-use この記録に質問 / このプロジェクトに質問 (質問する at accessibility sizes), with the
+use この記録に質問 / このフォルダに質問 (質問する at accessibility sizes), with the
 actual record or project name in the field's accessibility hint. Neither the
 question scope nor the draft changes. Sample notices stay secondary and their
 short 削除 action keeps its full spoken label and confirmation dialog.
@@ -320,7 +345,7 @@ starting actions, not personalized results. Selection revalidates the source and
 stages an editable draft; it does not send, call a model or approve a tool. An
 existing draft/attachment disables the suggestions rather than replacing input.
 
-Journal: primary ScrollView, flat week selector, minimal timeline glyphs and
+Historical (superseded): Journal primary ScrollView, flat week selector, minimal timeline glyphs and
 hairlines. Neutral recap; expanded summary follows appearance and uses sections,
 not nested translucent cards. The selected scenic image remains a small header
 and the background-change action remains. Dates, health privacy, source links
@@ -329,13 +354,13 @@ The month/year establishes date context. “今日に戻る” appears when view
 another day. Titles and event metadata wrap at accessibility text sizes. The
 daily recap follows the timeline and opens the daily summary.
 
-Library is the opening screen. Files/Projects, sort/filter, selection/share/move/delete and gallery mode
-remain. Project rows carry a 44×25 compact cover chosen from the eight A01
+Home is the opening screen. Library is a folder browser; sort/filter,
+selection/share/move/delete and gallery mode remain. Project rows carry a 44×25 compact cover chosen from the eight A01
 compositions by a stable UUID; the cover is decorative and the title still
 leads. Titles lead, then kind/date/status and optional preview. Gallery groups
 use 16pt neutral contours. The Today, Ask AI and Project widgets carry the
 adopted mark and Paper background; capture and the recording Live Activity stay
-unchanged. Search and list options sit beside Files/Projects.
+unchanged. Search and list options sit beside the Library title.
 At accessibility sizes the list options also include search. Search and
 selection own the bottom edge when active.
 Empty-query search shows its scope instead of the list behind it. Search counts
@@ -479,9 +504,9 @@ align with the 20pt content margin and reading-width limit.
 The capture menu shows action names and icons in 44pt rows with a 260pt width
 that grows with Dynamic Type up to 320pt; explanations remain VoiceOver hints.
 
-Sidebar: Marketplace leads, then Tasks / Documents / People. Projects live in
-Library's Projects segment. A static wordmark and scoped search
-sit above the scrolling rows; the only footer action is Settings. Recorder setup,
+Sidebar: Marketplace leads, then Tasks / Documents / People. Folders live in
+Library. A static wordmark and scoped search sit above the scrolling rows; the
+footer is one account row with a trailing Settings gear. Recorder setup,
 account, plan and workspace options remain in Settings. Selected route state uses
 a subtle fill and accessibility traits. Rows retain a 28pt icon slot and 52pt
 minimum height and grow with larger text. The entire settings circle is tappable.
@@ -506,21 +531,20 @@ Empty-state capture requests reuse the create actions in a native confirmation
 dialog. Attachment opening never replaces the input surface.
 Native attachment rows preserve all photo, audio, file,
 mention and integration actions; no unimplemented camera or new assistant mode is implied.
-Memo creation is presented by the root, not the Journal tab, so a create menu
-on Library can open it too. Journal supplies its selected day through transient
-model state; dismissal clears that date. Capture destinations reuse the existing
+Memo creation is presented by the root from Library or a folder, not from the
+journal archive. Capture destinations reuse the existing
 model/import paths; the system coordinates menu dismissal and the next sheet.
 Only the active destination responds to the
 shared capture request. Inactive TabView toolbars must never present alongside it.
 Search lives in the side menu and names the current destination. It opens the
 existing local search UI without changing the selected screen; Ask AI retains
-its conversation search sheet. Root Library and Journal toolbars use the former
-search slot for device status and the recorder hub. Only a connected recorder's
+its conversation search sheet. The root Library toolbar uses the former search slot for device status and the
+recorder hub. Only a connected recorder's
 valid standard Bluetooth Battery Service value is shown as a percentage;
 unavailable values are not invented or substituted with the phone battery.
 Record-detail playback/share actions are native ToolbarItemGroup items, available
 immediately without staggered timers or manually drawn glass backgrounds.
-Tools search uses the same toolbar field as Library and Journal, keeping the
+Tools search uses the same toolbar field as Home, Library, Documents and People, keeping the
 skills/templates/connectors segments in place. It filters local catalog metadata,
 not record contents or connected services. Empty results sit above the keyboard
 with a short text hint rather than a large decorative icon.
@@ -561,7 +585,7 @@ list hierarchy and empty-state refinements without replacing the original audit.
 [Settings and icon review](docs/design-refresh/SETTINGS.md) records the topic
 hierarchy, relocated controls, icon metrics and follow-up verification.
 [Cross-screen experience review](docs/design-refresh/EXPERIENCE.md) records the
-subsequent Journal, Library, workspace, task, people, document and capture refinements.
+subsequent Library, folder workspace, task, people, document and capture refinements.
 [Chat surface review](docs/design-refresh/CHAT_SURFACE.md) records the later
 conversation-first header, stable composer, draft navigation and sidebar refinement.
 
@@ -569,7 +593,7 @@ conversation-first header, stable composer, draft navigation and sidebar refinem
 ## 2026-10-31 usability refinements
 
 Collection search uses the same local, whitespace-separated AND matching across
-Library, projects, Journal, people, documents and Tools, with case/width/diacritic
+Library, folders, the journal archive, people, documents and Tools, with case/width/diacritic
 folding. An empty or whitespace-only search shows guidance, with the original
 collection hidden. Search submission dismisses the keyboard; clearing the field
 focuses it again. No-result guidance scrolls and provides a clear-query action.
@@ -654,7 +678,7 @@ Lucide. See docs/CONNECTOR_LOGOS.md for provenance.
 
 ## Restrained motion — 2026-11-02
 
-Main Library, Journal and Ask AI content, Library destinations and settings forms
+Home, Library and Ask AI content, Library destinations and settings forms
 fade in briefly on first appearance. Keep navigation chrome, the composer and
 scrolling rows stable; do not replay motion on list updates. Source, recording
 and generated-document titles and reading bodies use a short line-opacity reveal
@@ -697,8 +721,7 @@ Library source glyphs and their indent are removed; selection marks sit beside
 metadata without changing title width. Avoid animating the list for individual selection toggles.
 The create-menu memo uses the existing source editor in memo mode: body, optional
 title and current Library/project destination. Drafts are separate from link/file
-addition; note commit and draft removal are atomic. Journal's dated entries and
-existing stored memos are preserved.
+addition; note commit and draft removal are atomic. The journal archive's dated entries and existing stored memos are preserved.
 
 ## Simplification implementation — 2026-11-14
 
@@ -706,7 +729,7 @@ existing stored memos are preserved.
 cross-screen changes. Collection records share LibraryRecordRow, documents share
 DocumentRow, and settings/editing use native Form sections on the flat canvas.
 Person details lead with overview and records; tasks, decisions and journal
-references expand on demand, keeping unconfirmed name matches separately labelled.
+archive references expand on demand, keeping unconfirmed name matches separately labelled.
 Copy stays directly available under AI replies; sharing, reading aloud and other
 answer actions live in its options menu. Active speech retains an immediate stop.
 Sources expand without changing their live access checks. Technical settings
