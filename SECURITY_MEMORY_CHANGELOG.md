@@ -29,6 +29,16 @@
 - Standalone tasks are excluded when a folder scope is selected; sensitive tasks
   are excluded.
 
+## P1 Persistence and warnings
+
+- Fixed two `RecordStore.saveMeetings` call sites that passed the failure
+  reporter as `onComplete`; failures now report and success does not.
+- Removed an unnecessary `await` on a synchronous main-actor check in
+  `LibraryPDFThumbnail`.
+- Build warnings reduced from 13 to 11. The remaining deprecations are the
+  MapKit placemark/geocoder migration and two authentication-anchor fallbacks;
+  they are recorded, not suppressed.
+
 ## P1 Paged memory sync
 
 - Removed the 500-item `prefix`; the snapshot supports up to 5,000 items and is

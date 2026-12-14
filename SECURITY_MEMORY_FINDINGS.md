@@ -125,6 +125,18 @@ Baseline: `9232498f`
 - **Fix**: every permission key, plus `"*": "deny"`, is denied. The adapter
   still receives its prompt inline and needs no tool.
 
+### F13. Record persistence failure was reported on success
+
+- **Cause**: `RecordStore.saveMeetings` has separate `onFailure` and
+  `onComplete` closures. Two call sites passed the failure-reporting closure as
+  an unlabeled trailing closure, which Swift matched to `onComplete`.
+- **Impact**: a failed record save did not show the persistence failure; a
+  successful save called the failure reporter.
+- **Fix**: both call sites pass `onFailure:` explicitly and keep their real
+  `onComplete:` work.
+- **Verification**: Debug build; the persistence check suite remains in the full
+  runner.
+
 ## P2
 
 - Documents/People visual audit.

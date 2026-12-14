@@ -37,6 +37,16 @@ Baseline: `9232498f`
 | MCP tool runtime contract | Verified | in-memory MCP client: decisions, questions, history |
 | Full regression after changes | Not Run | Pending |
 
+## Build warnings
+
+Debug and Release build with **11 warnings**, down from 13 at the review base.
+Two were fixed: the unnecessary `await` in `LibraryPDFThumbnail` and the
+`onComplete`/`onFailure` mismatch at two `RecordStore.saveMeetings` call sites.
+The remaining 10 are iOS 26 deprecations in `PlaceNameResolver`,
+`JournalMapSheet`, `JournalPlacePicker` (MapKit placemark/geocoder) and two
+authentication-anchor fallbacks, plus one AppIntents metadata warning. None is
+suppressed.
+
 ## Not verified
 
 - Physical device, Apple sign-in, QR camera.
