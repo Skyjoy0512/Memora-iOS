@@ -106,6 +106,34 @@ struct ContentView: View {
           model.registeredLLMs.select(bridgeModel.id)
         }
         model.selectedTab = .askAI
+      case "bridge-summary-save":
+        if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge),
+           let meeting = model.meetings.first(where: { !$0.transcript.isEmpty && SampleContent.isSample(meetingID: $0.id) }) {
+          FeatureAIModelStore.shared.set(bridgeModel.id, for: .meetingSummary)
+          let configuration = model.summaryConfiguration(for: .registered(bridgeModel.id))
+          let submission = SummarySubmissionIntent(
+            meetingID: meeting.id,
+            inputFingerprint: SummaryJobFingerprint.make(meeting),
+            workspaceGeneration: model.aiWorkspaceGeneration,
+            engine: configuration.engine, llm: configuration.llm
+          )
+          let started = model.generateSummary(
+            meeting.id, choice: .adaptive, configuration: configuration,
+            preferences: model.summaryPreferences, submission: submission
+          )
+          NSLog("Bridge summary save started: %d meeting %@", started ? 1 : 0, meeting.id.uuidString)
+          if started {
+            for _ in 0..<120 where model.processing.isActive(meeting.id) {
+              try? await Task.sleep(for: .milliseconds(500))
+            }
+            let saved = model.meeting(id: meeting.id)
+            let tasks = model.tasks.filter { $0.meetingID == meeting.id }
+            let knowledge = model.knowledgeItems.filter { $0.sourceIDs.contains(meeting.id) }
+            NSLog("Bridge summary saved length %d decisions %d questions %d tasks %d knowledge %d",
+              saved?.summary.count ?? 0, saved?.decisions.count ?? 0,
+              saved?.openQuestions.count ?? 0, tasks.count, knowledge.count)
+          }
+        }
       case "bridge-summary-run":
         if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
           FeatureAIModelStore.shared.set(bridgeModel.id, for: .meetingSummary)
