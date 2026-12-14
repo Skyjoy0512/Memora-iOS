@@ -11,6 +11,9 @@ import { ensureCertificate, certificateFingerprint } from "./security/tls.js";
 import { createMCPToken, mcpTokenIsValid, startPairing } from "./pairing.js";
 import { runMCP } from "./mcp/server.js";
 
+// The Bridge state contains a device token hash, MCP token hashes and mirrored
+// content. Keep every file it creates private to this OS user.
+process.umask(0o077);
 const command = process.argv[2] || "serve";
 const config = bridgeConfig();
 
@@ -61,8 +64,10 @@ if (command === "serve") {
   const db = openDatabase(config.dbPath);
   const workspace = argument("--workspace") || "personal";
   const name = argument("--name") || "mcp";
-  const token = createMCPToken(db, workspace, name);
+  const days = Number(argument("--expires-days") || 30);
+  const token = createMCPToken(db, workspace, name, days);
   console.log(`Workspace: ${workspace}`);
+  console.log(`Expires: ${token.expiresAt}`);
   console.log(`MCP token: ${token.token}`);
   console.log("Store it in the MCP client's environment as MEMORA_MCP_TOKEN. It is shown once.");
   console.log(`Example: MEMORA_MCP_TOKEN=${token.token} node ${new URL(import.meta.url).pathname} mcp`);

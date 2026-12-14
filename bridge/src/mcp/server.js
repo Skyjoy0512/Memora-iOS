@@ -23,6 +23,13 @@ export function createMCPServer({ db, workspaceId }) {
       recordID: item.recordID, title: item.title, body: clip(item.body, 4_000),
       revision: item.revision, updatedAt: item.updatedAt, payload: item.payload
     }));
+  const knowledgeItems = (query, projectID, limit = 20) => {
+    const cap = limit ?? 20;
+    return ["knowledge", "decision", "open_question"]
+      .flatMap(kind => items(kind, query, projectID, cap))
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
+      .slice(0, cap);
+  };
   const notFound = id => ({ error: "not_found", itemID: id, syncedAt: workspaceStatus(db, workspaceId).lastSyncedAt });
 
   server.registerTool("search_records", {
@@ -74,6 +81,23 @@ export function createMCPServer({ db, workspaceId }) {
     return result(item ? { recordID, itemID: item.itemID, title: item.title, body: item.body, revision: item.revision, updatedAt: item.updatedAt } : notFound(recordID));
   });
 
+  server.registerTool("search_notes", {
+    title: "Search notes",
+    description: "Search notes only when they were explicitly shared. Notes are off by default.",
+    inputSchema: { query: z.string().max(500).optional(), projectID: z.string().max(120).optional(), limit: z.number().int().min(1).max(50).optional() },
+    annotations: readOnly
+  }, async ({ query, projectID, limit }) => result({ notes: items("note", query, projectID, limit ?? 20) }));
+
+  server.registerTool("get_note", {
+    title: "Get a note",
+    description: "Read one explicitly shared note for a record.",
+    inputSchema: { recordID: z.string().min(1).max(120) },
+    annotations: readOnly
+  }, async ({ recordID }) => {
+    const item = findForRecord("note", recordID);
+    return result(item ? { recordID, itemID: item.itemID, body: item.body, revision: item.revision, updatedAt: item.updatedAt } : notFound(recordID));
+  });
+
   server.registerTool("get_record_evidence", {
     title: "Get record evidence",
     description: "Read timestamped evidence shared for a record. Do not infer evidence that is not returned.",
@@ -104,7 +128,7 @@ export function createMCPServer({ db, workspaceId }) {
     description: "Search shared knowledge items. Return evidence item IDs and freshness.",
     inputSchema: { query: z.string().max(500).optional(), projectID: z.string().max(120).optional(), limit: z.number().int().min(1).max(50).optional() },
     annotations: readOnly
-  }, async ({ query, projectID, limit }) => result({ knowledge: items("knowledge", query, projectID, limit ?? 20), syncedAt: workspaceStatus(db, workspaceId).lastSyncedAt }));
+  }, async ({ query, projectID, limit }) => result({ knowledge: knowledgeItems(query, projectID, limit ?? 20), syncedAt: workspaceStatus(db, workspaceId).lastSyncedAt }));
 
   server.registerTool("get_decisions", {
     title: "Get current decisions",
@@ -132,7 +156,15 @@ export function createMCPServer({ db, workspaceId }) {
     description: "Return shared decision changes in update order.",
     inputSchema: { projectID: z.string().max(120).optional(), limit: z.number().int().min(1).max(100).optional() },
     annotations: readOnly
-  }, async ({ projectID, limit }) => result({ decisions: items("decision", "", projectID, limit ?? 100).sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt))) }));
+  }, async ({ projectID, limit }) => {
+    const cap = limit ?? 100;
+    const events = items("knowledge_event", "", projectID, cap)
+      .filter(item => item.payload?.knowledgeKind === "decision")
+      .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)));
+    const decisions = items("decision", "", projectID, cap)
+      .sort((a, b) => String(a.updatedAt).localeCompare(String(b.updatedAt)));
+    return result({ decisions, events });
+  });
 
   server.registerTool("search_documents", {
     title: "Search documents",

@@ -12,6 +12,9 @@ export class JobQueue {
     this.running = new Map();
     this.pumping = false;
     this.timer = null;
+    // A process restart cannot know whether an external agent is still running.
+    // Fail the job visibly instead of leaving it Running forever.
+    run(db, "UPDATE jobs SET status='failed',error='bridge-restarted',updated_at=? WHERE status='running'", nowISO());
   }
 
   start() {
@@ -23,6 +26,8 @@ export class JobQueue {
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    for (const controller of this.running.values()) controller.abort();
+    this.running.clear();
   }
 
   enqueue({ deviceId, request, idempotencyKey = null }) {
@@ -118,6 +123,7 @@ export class JobQueue {
       });
       return response;
     }).then(response => {
+      if (controller.signal.aborted) throw new Error("cancelled");
       run(this.db, "UPDATE jobs SET status='completed',result_json=?,updated_at=? WHERE id=?",
         JSON.stringify({ text: response.text, usage: response.usage ?? null }), nowISO(), id);
       audit(this.db, "job.completed", row.device_id, id);

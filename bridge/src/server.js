@@ -5,8 +5,8 @@ import fs from "node:fs";
 import { URL } from "node:url";
 import { BRIDGE_VERSION, PROTOCOL_VERSION, nowISO } from "./config.js";
 import { audit, get } from "./db.js";
-import { completePairing, deviceForToken, startPairing } from "./pairing.js";
-import { applySnapshot, projectContext, searchItems, workspaceStatus } from "./mirror.js";
+import { completePairing, deviceForToken } from "./pairing.js";
+import { applySnapshot, disableSharing, projectContext, searchItems, workspaceStatus } from "./mirror.js";
 import { redact } from "./crypto.js";
 
 const SECURITY_PREAMBLE = [
@@ -21,6 +21,7 @@ const SECURITY_PREAMBLE = [
 
 export function createBridgeServer({ config, db, registry, queue, certificateFingerprint = null }) {
   const limiter = new RateLimiter();
+  const pairingGuard = new PairingGuard();
   const handler = async (req, res) => {
     const started = Date.now();
     setSecurityHeaders(res);
@@ -44,27 +45,25 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
           time: nowISO()
         });
       }
-      if (pathname === "/v1/pairing/start" && req.method === "POST") {
-        const body = await readJSON(req, config.maxBodyBytes);
-        const pairing = startPairing(db, {
-          deviceName: body?.deviceName,
-          workspaceId: body?.workspaceId || "personal"
-        });
-        return sendJSON(res, 200, {
-          ...pairing,
-          url: pairingURL(config, pairing.code, certificateFingerprint)
-        });
-      }
       if (pathname === "/v1/pairing/complete" && req.method === "POST") {
-        const body = await readJSON(req, config.maxBodyBytes);
-        const paired = completePairing(db, { code: body?.code, deviceName: body?.deviceName });
-        return sendJSON(res, 200, {
-          deviceID: paired.deviceId,
-          token: paired.token,
-          name: paired.name,
-          workspaceID: paired.workspaceId,
-          baseURL: baseURL(config)
-        });
+        const client = req.socket.remoteAddress || "unknown";
+        if (!pairingGuard.allow(client)) {
+          return sendJSON(res, 429, { error: "pairing_rate_limited" });
+        }
+        try {
+          const body = await readJSON(req, config.maxBodyBytes);
+          const paired = completePairing(db, { code: body?.code, deviceName: body?.deviceName });
+          return sendJSON(res, 200, {
+            deviceID: paired.deviceId,
+            token: paired.token,
+            name: paired.name,
+            workspaceID: paired.workspaceId,
+            baseURL: baseURL(config)
+          });
+        } catch (error) {
+          pairingGuard.fail(client);
+          throw error;
+        }
       }
 
       const device = authenticate(db, req);
@@ -122,6 +121,12 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
           return queue.deleteForDevice(id, device.id)
             ? sendJSON(res, 200, { deleted: true }) : sendJSON(res, 404, { error: "not_found" });
         }
+      }
+      if (pathname === "/v1/mirror/disable" && req.method === "POST") {
+        const body = await readJSON(req, config.maxBodyBytes);
+        const result = disableSharing(db, device.workspace_id, body?.revision);
+        audit(db, "mirror.disabled", device.id, `revision ${result.policyRevision}`);
+        return sendJSON(res, 200, result);
       }
       if (pathname === "/v1/mirror/snapshot" && req.method === "POST") {
         const body = await readJSON(req, config.maxBodyBytes);
@@ -329,13 +334,6 @@ function baseURL(config) {
   return `${config.noTls ? "http" : "https"}://${host}:${config.port}`;
 }
 
-function pairingURL(config, code, fingerprint) {
-  const url = new URL("/", baseURL(config));
-  url.searchParams.set("code", code);
-  if (fingerprint) url.hash = `fp=${encodeURIComponent(fingerprint)}`;
-  return url.toString();
-}
-
 function firstLANAddress() {
   for (const values of Object.values(os.networkInterfaces())) {
     for (const value of values || []) {
@@ -351,6 +349,41 @@ function landingPage(config, fingerprint) {
   <h1>Memora Bridge</h1><p>Mac上で動作しています。Memoraの設定から接続してください。</p>
   <p><code>${baseURL(config)}</code></p>${fingerprint ? `<p>証明書 SHA-256<br><code>${fingerprint}</code></p>` : ""}
   <p>接続トークンや議事録はこのページに表示しません。</p></body></html>`;
+}
+
+class PairingGuard {
+  constructor({ perClient = 6, global = 30, windowMs = 5 * 60_000 } = {}) {
+    this.perClientLimit = perClient;
+    this.globalLimit = global;
+    this.windowMs = windowMs;
+    this.clients = new Map();
+    this.failures = [];
+  }
+
+  allow(client) {
+    this.prune();
+    if (this.failures.length >= this.globalLimit) return false;
+    return (this.clients.get(client) || []).length < this.perClientLimit;
+  }
+
+  fail(client) {
+    const now = Date.now();
+    this.prune(now);
+    this.failures.push(now);
+    const values = this.clients.get(client) || [];
+    values.push(now);
+    this.clients.set(client, values);
+  }
+
+  prune(now = Date.now()) {
+    const cutoff = now - this.windowMs;
+    this.failures = this.failures.filter(time => time > cutoff);
+    for (const [client, values] of this.clients) {
+      const recent = values.filter(time => time > cutoff);
+      if (recent.length) this.clients.set(client, recent);
+      else this.clients.delete(client);
+    }
+  }
 }
 
 class RateLimiter {

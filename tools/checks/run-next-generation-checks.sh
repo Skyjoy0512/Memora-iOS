@@ -125,6 +125,8 @@ bash tools/checks/run-artifact-provenance-checks.sh --interface-task-execution
 bash tools/checks/run-artifact-provenance-checks.sh --task-proposals
 bash tools/checks/run-artifact-provenance-checks.sh --calendar-interface
 
+python3 tools/checks/test_bridge_sharing_scope.py
+
 bash tools/checks/run-native-polish-checks.sh
 
 if command -v npm >/dev/null 2>&1 && [ -f bridge/package.json ]; then

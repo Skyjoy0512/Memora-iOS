@@ -1,0 +1,131 @@
+# Security and memory findings
+
+Date: 2026-12-14
+Baseline: `9232498f`
+
+## P0
+
+### F1. Unauthenticated pairing-code issuance
+
+- **Cause**: `POST /v1/pairing/start` ran before authentication and accepted
+  `workspaceId` from the request body.
+- **Impact**: any network client could create a code and choose a workspace;
+  the code could then be completed into a device token.
+- **Fix**: removed the HTTP start route. Codes are issued only by the Mac CLI
+  (`node src/main.js pair`). The iOS app never called the route.
+- **Verification**: HTTP start returns 401; CLI-issued code completes; reuse and
+  expiry are rejected. Bridge tests 9/9.
+
+### F2. Pairing attempts were limited only per IP
+
+- **Cause**: the generic 60-second, per-IP rate limiter was the only guard on
+  code completion.
+- **Impact**: distributed clients could attempt many 8-digit codes; a single
+  client could also keep trying within the limit.
+- **Fix**: `PairingGuard` adds 6 failed attempts per client and 30 failed
+  attempts globally per 5 minutes. Successful pairing is not counted.
+- **Residual**: the counter is in memory and resets when the process restarts.
+  A restart cannot be triggered by an unauthenticated request, but this is not
+  a durable distributed limiter.
+
+### F3. Sharing OFF hid the deletion action
+
+- **Cause**: the sync section, including the empty-snapshot branch, was only
+  rendered while sharing was enabled.
+- **Impact**: the person could stop sharing but could not trigger or confirm the
+  Bridge-side deletion from the UI.
+- **Fix**: an authenticated `POST /v1/mirror/disable` route revokes the mirror,
+  marks all items deleted and expires the workspace. The UI keeps a removal
+  section visible when sharing is off, with a pending-removal state and retry.
+- **Residual**: stopping while the Bridge is offline leaves the Mac copy
+  readable until the next successful connection. The UI says so and retries.
+
+### F4. Record body leaked summaries and notes
+
+- **Cause**: `BridgeMemorySnapshot` put `summaryPreview(meeting)` in every
+  record body; the helper returned summary or notes even when summary sharing
+  was off. Notes had no share switch.
+- **Impact**: turning summaries off did not stop the first 1,000 characters of a
+  summary or note from being sent.
+- **Fix**: record body is metadata-only (`""`); summaries are separate items
+  behind `includeSummaries`; notes are a separate `note` item behind
+  `includeNotes`, default off.
+
+### F5. Knowledge could include out-of-scope evidence
+
+- **Cause**: knowledge items were included if any source was in scope, and every
+  evidence row was sent without checking its source.
+- **Impact**: a multi-source knowledge item could carry evidence from a folder
+  or record outside the selected sharing scope.
+- **Fix**: knowledge is included only when all source IDs are in scope; each
+  evidence row must resolve to an in-scope source. Change events follow the
+  same rule.
+
+### F6. MCP ignored share expiry
+
+- **Cause**: `workspaceStatus` reported `expired`, but `searchItems`, `getItem`
+  and `projectContext` did not check it.
+- **Impact**: an expired mirror remained readable through MCP.
+- **Fix**: `workspaceIsActive` gates all read paths; disabled or expired
+  workspaces return no items and `not_found`.
+
+## P1
+
+### F7. 500-item snapshot cap could look like deletion
+
+- **Status**: Implemented for batches. The 500-item `prefix` is removed; the
+  iOS client splits items into byte-aware batches. Only the final batch carries
+  `full: true` and a `keepIDs` set covering every batch. A failed intermediate
+  batch cannot trigger full deletion. The Bridge accepts up to 5,000 items.
+- **Residual**: there is no persistent server-side sync session or resume
+  cursor; a retry rebuilds the snapshot from the start. Items received before a
+  failure are visible with `full: false`. A later session can replace them.
+  Atomic staging for the entire snapshot is not implemented.
+
+### F8. MCP knowledge kinds did not match iOS data
+
+- **Cause**: iOS sent every knowledge item as `kind: "knowledge"`, while MCP
+  `get_decisions` and `get_open_questions` query `decision` and `open_question`.
+- **Fix (partial)**: decisions/open questions now use those kinds;
+  `search_knowledge` queries all three; change events use `knowledge_event`.
+  Runtime MCP contract tests are still pending.
+
+### F9. Agent timeout/cancel could leave a child running
+
+- **Cause**: the timeout handler settled the promise and then skipped SIGKILL
+  because the promise was already settled; UTF-8 chunks were decoded
+  independently.
+- **Fix**: process settlement and child exit are separate. A timed-out or
+  cancelled child receives group SIGTERM and, if still alive after two seconds,
+  SIGKILL. The output uses `StringDecoder`; stdin EPIPE is handled. `JobQueue`
+  marks restart-time running jobs failed, aborts running jobs on stop, and
+  refuses to publish a result after cancellation.
+- **Verification**: Node tests cover a SIGTERM-ignoring child being killed and
+  split UTF-8 output; 12/12 Bridge tests pass.
+
+### F10. iOS job polling/reconnect
+
+- **Status**: Not implemented. The Bridge job API exists; the app still needs
+  persistent job IDs, reconnect, idempotent result save and cancel.
+
+### F11. Bridge state files were not explicitly private
+
+- **Cause**: SQLite and WAL files followed the process umask; the default could
+  leave them group/world-readable.
+- **Fix**: `main.js` sets umask `0077`; `openDatabase` chmods the database, WAL
+  and SHM to `0600`.
+- **Residual**: backups and copies made by other tools inherit their own
+  permissions.
+
+### F12. OpenCode denied only a subset of tools
+
+- **Cause**: the adapter's permission object denied edit/bash/webfetch/external
+  directory but not read/glob/grep/list/task/question/LSP/skill.
+- **Fix**: every permission key, plus `"*": "deny"`, is denied. The adapter
+  still receives its prompt inline and needs no tool.
+
+## P2
+
+- Documents/People visual audit.
+- VoiceOver, Reduce Motion, physical-device sign-in and QR camera.
+- Full model-quality comparison.

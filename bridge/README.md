@@ -64,10 +64,13 @@ Create the short-lived code on the Mac:
 node src/main.js pair --workspace personal
 ```
 
-The code expires after five minutes and can be used once. The long-lived
-device token is stored in the iPhone Keychain; only its SHA-256 hash is stored
-on the Mac. The certificate fingerprint is pinned for every control call and
-for every registered Bridge model call.
+The code expires after five minutes and can be used once. Codes are issued only
+by the local `pair` command; there is no unauthenticated HTTP endpoint that
+creates one. Failed completion attempts are limited to six per client and
+thirty globally per five minutes. The long-lived device token is stored in the
+iPhone Keychain; only its SHA-256 hash is stored on the Mac. The certificate
+fingerprint is pinned for every control call and for every registered Bridge
+model call.
 
 ## Add an agent model
 
@@ -84,10 +87,11 @@ invented.
 ## Memory sharing and MCP
 
 The iPhone does not let the Bridge read SQLite. Sharing is explicit and off by
-default. In Memora Settings › Memora Bridge › `外部AIに共有する記憶`:
+default. In Memora Settings › Memora Bridge › `共有するデータ`:
 
 1. Turn on sharing.
-2. Choose summaries, transcripts, Knowledge, tasks, documents and/or people.
+2. Choose summaries, transcripts, notes, Knowledge, tasks, documents and/or
+   people. Notes and people are off by default.
 3. Choose all folders or selected folders.
 4. Tap `Bridgeへ同期`.
 
@@ -170,15 +174,32 @@ Windows is not tested. Bonjour discovery is not implemented; enter the URL or
 scan the printed QR code. Tailscale is a deployment option, not an implemented
 transport.
 
+## Security boundaries
+
+- Pairing codes are local CLI only. The HTTP server never issues one.
+- `POST /v1/mirror/disable` is authenticated and marks the workspace disabled,
+  expires it and marks every mirrored item deleted. MCP reads return nothing
+  after that.
+- A stale snapshot with a lower `sharePolicy.revision` is rejected; a snapshot
+  cannot re-enable sharing without an explicit newer policy.
+- Mirror reads stop after `expiresAt` or after sharing is disabled.
+- MCP tokens expire after 30 days by default:
+  `node src/main.js mcp-token --workspace personal --name codex --expires-days 30`.
+- A disabled or expired mirror is a logical revocation, not a guarantee that
+  SQLite/WAL/backup bytes are physically erased. Use full-disk encryption and a
+  dedicated OS user/VM if that distinction matters.
+- Pairing-attempt counters are in memory and reset when the process restarts.
+
 ## Checks
 
 ```sh
 npm test
 ```
 
-The tests cover one-time pairing, reuse rejection, device scoping, OpenAI
-compatibility, SSE framing, idempotent jobs, deletion/cancellation, mirror
-search/deletion, and MCP tool registration. Actual agent execution is opt-in:
+The tests cover one-time pairing, reuse rejection, expiry, brute-force limits,
+revoked devices, invalid workspaces, device scoping, OpenAI compatibility, SSE
+framing, idempotent jobs, deletion/cancellation, mirror search/deletion, sharing
+disable/stale policy/expiry, MCP token expiry and MCP tool registration. Actual agent execution is opt-in:
 
 ```sh
 node src/main.js capabilities

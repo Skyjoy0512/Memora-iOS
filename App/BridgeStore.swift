@@ -25,6 +25,9 @@ struct BridgeMirrorStatus: Codable, Hashable, Sendable {
   var expiresAt: String?
   var items: Int
   var expired: Bool
+  var sharingEnabled: Bool?
+  var policyRevision: Int?
+  var active: Bool?
 }
 
 struct BridgeCapabilities: Codable, Hashable, Sendable {
@@ -144,6 +147,13 @@ final class BridgeStore {
         path: "/v1/capabilities", method: "GET", token: token
       )
       capabilities = value
+      if BridgeShareSettingsStore.shared.settings.pendingRemoval {
+        if (try? await disableSharing(
+          revision: BridgeShareSettingsStore.shared.settings.policyRevision,
+          refreshAfter: false)) != nil {
+          BridgeShareSettingsStore.shared.settings.pendingRemoval = false
+        }
+      }
       let updated = BridgeConnection(
         baseURL: connection.baseURL, fingerprint: connection.fingerprint,
         deviceID: connection.deviceID, name: connection.name,
@@ -212,10 +222,83 @@ final class BridgeStore {
       throw BridgeError.server("Bridgeに接続してください。")
     }
     let client = BridgeHTTPClient(baseURL: base, fingerprint: connection.fingerprint)
-    let result: BridgeSnapshotResult = try await client.send(
-      path: "/v1/mirror/snapshot", method: "POST", token: token, body: snapshot
-    )
+    let items = snapshot["items"] as? [[String: Any]] ?? []
+    let deletedIDs = snapshot["deletedIDs"] as? [String] ?? []
+    let keepIDs = items.compactMap { $0["itemID"] as? String }
+    var accepted = 0
+    var deleted = 0
+    var syncedAt = ISO8601DateFormatter().string(from: .now)
+    let batches = mirrorBatches(items)
+    if batches.isEmpty {
+      var body = snapshot
+      body["items"] = []
+      body["deletedIDs"] = deletedIDs
+      body["full"] = true
+      body["keepIDs"] = keepIDs
+      body["complete"] = true
+      let result: BridgeSnapshotResult = try await client.send(
+        path: "/v1/mirror/snapshot", method: "POST", token: token, body: body
+      )
+      accepted = result.accepted
+      deleted = result.deleted
+      syncedAt = result.syncedAt
+    } else {
+      for (index, batch) in batches.enumerated() {
+        let isLast = index == batches.count - 1
+        var body = snapshot
+        body["items"] = batch
+        body["deletedIDs"] = isLast ? deletedIDs : []
+        body["full"] = isLast
+        if isLast {
+          body["keepIDs"] = keepIDs
+          body["complete"] = true
+        }
+        let result: BridgeSnapshotResult = try await client.send(
+          path: "/v1/mirror/snapshot", method: "POST", token: token, body: body
+        )
+        accepted += result.accepted
+        deleted += result.deleted
+        syncedAt = result.syncedAt
+      }
+    }
     await refresh()
+    return BridgeSnapshotResult(accepted: accepted, deleted: deleted, syncedAt: syncedAt)
+  }
+
+  /// Keep each request below the Bridge's 2 MB body limit even when one
+  /// transcript is long.
+  private func mirrorBatches(_ items: [[String: Any]]) -> [[[String: Any]]] {
+    var batches: [[[String: Any]]] = []
+    var current: [[String: Any]] = []
+    var bytes = 0
+    for item in items {
+      let size = (try? JSONSerialization.data(withJSONObject: item).count) ?? 1
+      if !current.isEmpty && (current.count >= 350 || bytes + size > 1_500_000) {
+        batches.append(current)
+        current = []
+        bytes = 0
+      }
+      current.append(item)
+      bytes += size
+    }
+    if !current.isEmpty { batches.append(current) }
+    return batches
+  }
+
+  func disableSharing(revision: Int, refreshAfter: Bool = true) async throws -> BridgeMirrorStatus {
+    guard let connection, let token = KeychainStore.string(forKey: Self.tokenAccount),
+          let base = URL(string: connection.baseURL) else {
+      throw BridgeError.server("Bridgeに接続してください。")
+    }
+    let client = BridgeHTTPClient(baseURL: base, fingerprint: connection.fingerprint)
+    let result: BridgeMirrorStatus = try await client.send(
+      path: "/v1/mirror/disable", method: "POST", token: token, body: ["revision": revision]
+    )
+    if var current = capabilities {
+      current.mirror = result
+      capabilities = current
+    }
+    if refreshAfter { await refresh() }
     return result
   }
 

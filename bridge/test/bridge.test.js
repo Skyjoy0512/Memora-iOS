@@ -7,9 +7,11 @@ import { once } from "node:events";
 import { openDatabase } from "../src/db.js";
 import { createBridgeServer } from "../src/server.js";
 import { JobQueue } from "../src/jobs.js";
-import { createMCPToken } from "../src/pairing.js";
-import { applySnapshot, searchItems } from "../src/mirror.js";
+import { createMCPToken, mcpTokenIsValid, revokeDevice, startPairing } from "../src/pairing.js";
+import { applySnapshot, disableSharing, getItem, searchItems, workspaceStatus } from "../src/mirror.js";
 import { createMCPServer } from "../src/mcp/server.js";
+import { sha256 } from "../src/crypto.js";
+import { runProcess } from "../src/security/process.js";
 
 function tempDirectory() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "memora-bridge-test-"));
@@ -47,14 +49,9 @@ async function startTestBridge() {
   return { dir, db, server, queue, base };
 }
 
-async function pair(base) {
-  let response = await fetch(`${base}/v1/pairing/start`, {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ deviceName: "Test iPhone", workspaceId: "personal" })
-  });
-  assert.equal(response.status, 200);
-  const started = await response.json();
-  response = await fetch(`${base}/v1/pairing/complete`, {
+async function pair(base, db, options = {}) {
+  const started = startPairing(db, { deviceName: "Test iPhone", workspaceId: "personal", ...options });
+  let response = await fetch(`${base}/v1/pairing/complete`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ code: started.code, deviceName: "Test iPhone" })
   });
@@ -63,12 +60,9 @@ async function pair(base) {
 }
 
 test("pair once, reject reuse, authenticate requests", async () => {
-  const { server, base, dir } = await startTestBridge();
+  const { server, base, db, dir } = await startTestBridge();
   try {
-    const started = await (await fetch(`${base}/v1/pairing/start`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ deviceName: "iPhone" })
-    })).json();
+    const started = startPairing(db, { deviceName: "iPhone" });
     const complete = await (await fetch(`${base}/v1/pairing/complete`, {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ code: started.code })
@@ -93,9 +87,9 @@ test("pair once, reject reuse, authenticate requests", async () => {
 });
 
 test("OpenAI-compatible completion and SSE use only the paired agent", async () => {
-  const { server, base, dir } = await startTestBridge();
+  const { server, base, db, dir } = await startTestBridge();
   try {
-    const { token } = await pair(base);
+    const { token } = await pair(base, db);
     const body = { model: "codex", messages: [{ role: "system", content: "sys" }, { role: "user", content: "hello" }] };
     const response = await fetch(`${base}/v1/chat/completions`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
@@ -120,11 +114,11 @@ test("OpenAI-compatible completion and SSE use only the paired agent", async () 
 });
 
 test("job idempotency, cancellation and device isolation", async () => {
-  const { server, base, queue, dir } = await startTestBridge();
+  const { server, base, db, queue, dir } = await startTestBridge();
   queue.start();
   try {
-    const first = await pair(base);
-    const second = await pair(base);
+    const first = await pair(base, db);
+    const second = await pair(base, db);
     const body = { engineID: "codex", prompt: "test prompt", idempotencyKey: "same" };
     const created = await fetch(`${base}/v1/jobs`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${first.token}` },
@@ -156,6 +150,200 @@ test("job idempotency, cancellation and device isolation", async () => {
   } finally {
     queue.stop();
     server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("agent adapters keep third-party tools and subscription auth out", () => {
+  const opencode = fs.readFileSync(new URL("../src/agents/opencode.js", import.meta.url), "utf8");
+  for (const permission of ["read", "edit", "glob", "grep", "list", "bash", "task",
+    "external_directory", "todowrite", "question", "webfetch", "websearch", "lsp",
+    "doom_loop", "skill"]) {
+    assert.match(opencode, new RegExp(`${permission}: "deny"`), permission);
+  }
+  assert.match(opencode, /"\*": "deny"/);
+  const claude = fs.readFileSync(new URL("../src/agents/claude.js", import.meta.url), "utf8");
+  assert.match(claude, /--bare/);
+  assert.match(claude, /--tools/);
+  assert.match(claude, /ANTHROPIC_API_KEY/);
+  assert.doesNotMatch(claude, /dangerously/);
+  const codex = fs.readFileSync(new URL("../src/agents/codex.js", import.meta.url), "utf8");
+  assert.match(codex, /--sandbox/);
+  assert.match(codex, /read-only/);
+  assert.match(codex, /--ignore-user-config/);
+  assert.match(codex, /CODEX_HOME/);
+});
+
+test("agent timeout kills a child that ignores SIGTERM", async () => {
+  let pid = null;
+  await assert.rejects(runProcess({
+    command: process.execPath,
+    args: ["-e", 'process.on("SIGTERM",()=>{}); setInterval(()=>{},1000)'],
+    timeoutMs: 100,
+    onSpawn: value => { pid = value; }
+  }), /timeout/);
+  await new Promise(resolve => setTimeout(resolve, 2_500));
+  assert.ok(pid);
+  assert.throws(() => process.kill(pid, 0), /ESRCH/);
+});
+
+test("process output decodes split UTF-8 safely", async () => {
+  const result = await runProcess({
+    command: process.execPath,
+    args: ["-e", 'process.stdout.write(Buffer.from([0xE3])); setTimeout(()=>process.stdout.write(Buffer.from([0x81,0x82])),10)'],
+    timeoutMs: 5_000
+  });
+  assert.equal(result.stdout, "あ");
+});
+
+test("pairing start is not available over HTTP and attempts are bounded", async () => {
+  const { server, base, db, dir } = await startTestBridge();
+  try {
+    const startResponse = await fetch(`${base}/v1/pairing/start`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ deviceName: "Attacker", workspaceId: "personal" })
+    });
+    assert.equal(startResponse.status, 401);
+
+    const code = startPairing(db, { deviceName: "iPhone" }).code;
+    let limited = null;
+    for (let i = 0; i < 10; i++) {
+      const response = await fetch(`${base}/v1/pairing/complete`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: String(10000000 + i) })
+      });
+      if (response.status === 429) { limited = response; break; }
+      assert.equal(response.status, 400);
+    }
+    assert.ok(limited, "pairing attempts must eventually be rate limited");
+    const blockedValid = await fetch(`${base}/v1/pairing/complete`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code })
+    });
+    assert.equal(blockedValid.status, 429);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("expired codes, revoked devices and invalid workspaces are refused", async () => {
+  const { server, base, db, dir } = await startTestBridge();
+  try {
+    const expired = startPairing(db, { deviceName: "iPhone" });
+    db.prepare("UPDATE pairing_codes SET expires_at=? WHERE code_hash=?").run(
+      new Date(Date.now() - 1_000).toISOString(),
+      sha256(expired.code)
+    );
+    const expiredResponse = await fetch(`${base}/v1/pairing/complete`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: expired.code })
+    });
+    assert.equal(expiredResponse.status, 400);
+
+    assert.throws(() => startPairing(db, { workspaceId: "../../etc" }), /invalid-workspace/);
+
+    const paired = await pair(base, db);
+    revokeDevice(db, paired.deviceID);
+    const revoked = await fetch(`${base}/v1/capabilities`, {
+      headers: { authorization: `Bearer ${paired.token}` }
+    });
+    assert.equal(revoked.status, 401);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("sharing disable revokes access, rejects stale snapshots and enforces expiry", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    applySnapshot(db, "personal", {
+      syncedAt: "2026-12-14T00:00:00.000Z",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      sharePolicy: { enabled: true, revision: 2 },
+      items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "secret", revision: 1 }]
+    });
+    assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 1);
+    assert.equal(workspaceStatus(db, "personal").active, true);
+
+    disableSharing(db, "personal", 3);
+    assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 0);
+    assert.equal(getItem(db, "personal", "record-1"), null);
+    assert.equal(workspaceStatus(db, "personal").active, false);
+    assert.equal(workspaceStatus(db, "personal").sharingEnabled, false);
+
+    assert.throws(() => applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 2 },
+      items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "stale", revision: 2 }]
+    }), /stale-share-policy/);
+
+    applySnapshot(db, "personal", {
+      expiresAt: "2099-01-01T00:00:00.000Z",
+      sharePolicy: { enabled: true, revision: 4 },
+      items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "new", revision: 3 }]
+    });
+    assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 1);
+
+    applySnapshot(db, "personal", {
+      expiresAt: "2000-01-01T00:00:00.000Z",
+      sharePolicy: { enabled: true, revision: 5 },
+      items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "expired", revision: 4 }]
+    });
+    assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 0);
+    assert.equal(workspaceStatus(db, "personal").expired, true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("paged snapshots do not delete until the final keep set", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 1 },
+      items: [
+        { itemID: "a", kind: "record", recordID: "a", title: "A", body: "a", revision: 1 },
+        { itemID: "b", kind: "record", recordID: "b", title: "B", body: "b", revision: 1 }
+      ],
+      full: false
+    });
+    assert.equal(searchItems(db, "personal", {}).length, 2);
+    applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 1 },
+      items: [{ itemID: "c", kind: "record", recordID: "c", title: "C", body: "c", revision: 1 }],
+      keepIDs: ["a", "b", "c"],
+      full: true
+    });
+    assert.equal(searchItems(db, "personal", {}).length, 3);
+    applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 1 },
+      items: [{ itemID: "d", kind: "record", recordID: "d", title: "D", body: "d", revision: 1 }],
+      keepIDs: ["d"],
+      full: true
+    });
+    assert.equal(searchItems(db, "personal", {}).length, 1);
+    assert.equal(searchItems(db, "personal", {})[0].itemID, "d");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("MCP tokens are workspace-scoped and expire", () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  try {
+    const token = createMCPToken(db, "personal", "codex", 1);
+    assert.equal(mcpTokenIsValid(db, token.token), "personal");
+    assert.equal(mcpTokenIsValid(db, "x".repeat(40)), null);
+    db.prepare("UPDATE mcp_tokens SET expires_at=? WHERE token_hash=?").run(
+      new Date(Date.now() - 1_000).toISOString(),
+      sha256(token.token)
+    );
+    assert.equal(mcpTokenIsValid(db, token.token), null);
+  } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

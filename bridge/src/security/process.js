@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { StringDecoder } from "node:string_decoder";
 import { redact } from "../crypto.js";
 
 export const MAX_AGENT_OUTPUT = 4 * 1024 * 1024;
@@ -46,7 +47,7 @@ export function removeDirectory(dir) {
  * accept an executable or argument from the iOS request, and never inherit the
  * user's API keys except the adapter's explicit allowlist.
  */
-export function runProcess({ command, args, input = "", cwd, env, timeoutMs, signal, maxOutput = MAX_AGENT_OUTPUT }) {
+export function runProcess({ command, args, input = "", cwd, env, timeoutMs, signal, maxOutput = MAX_AGENT_OUTPUT, onSpawn = null }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
@@ -57,31 +58,41 @@ export function runProcess({ command, args, input = "", cwd, env, timeoutMs, sig
     });
     let stdout = "";
     let stderr = "";
+    let outputBytes = 0;
+    let stderrBytes = 0;
     let settled = false;
     let timedOut = false;
+    let killTimer = null;
+    const stdoutDecoder = new StringDecoder("utf8");
+    const stderrDecoder = new StringDecoder("utf8");
 
     const finish = (error, code, signalName) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
+      stdout += stdoutDecoder.end();
+      stderr += stderrDecoder.end();
       if (error) reject(error);
       else resolve({ stdout, stderr: redact(stderr).slice(0, 20_000), code, signal: signalName });
     };
 
     const kill = () => {
-      if (settled) return;
+      if (child.exitCode !== null || child.signalCode !== null) return;
       try {
         if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGTERM");
         else child.kill("SIGTERM");
       } catch {}
-      setTimeout(() => {
-        if (settled) return;
+      if (killTimer) return;
+      killTimer = setTimeout(() => {
+        killTimer = null;
+        if (child.exitCode !== null || child.signalCode !== null) return;
         try {
           if (process.platform !== "win32" && child.pid) process.kill(-child.pid, "SIGKILL");
           else child.kill("SIGKILL");
         } catch {}
-      }, 2_000).unref();
+      }, 2_000);
+      killTimer.unref?.();
     };
 
     const abort = () => {
@@ -96,25 +107,39 @@ export function runProcess({ command, args, input = "", cwd, env, timeoutMs, sig
     }, timeoutMs);
 
     signal?.addEventListener("abort", abort, { once: true });
-    if (signal?.aborted) return abort();
+    if (signal?.aborted) {
+      abort();
+      return;
+    }
+
+    if (onSpawn) onSpawn(child.pid);
 
     child.stdout.on("data", chunk => {
-      if (stdout.length >= maxOutput) {
+      const remaining = Math.max(0, maxOutput - outputBytes);
+      const take = chunk.subarray(0, Math.min(chunk.length, remaining));
+      outputBytes += take.length;
+      stdout += stdoutDecoder.write(take);
+      if (chunk.length > take.length) {
         kill();
         finish(new Error("output-too-large"));
-        return;
       }
-      stdout += chunk.toString("utf8").slice(0, maxOutput - stdout.length);
     });
     child.stderr.on("data", chunk => {
-      if (stderr.length >= 20_000) return;
-      stderr += chunk.toString("utf8").slice(0, 20_000 - stderr.length);
+      const remaining = Math.max(0, 20_000 - stderrBytes);
+      const take = chunk.subarray(0, Math.min(chunk.length, remaining));
+      stderrBytes += take.length;
+      stderr += stderrDecoder.write(take);
     });
     child.on("error", error => finish(error));
     child.on("close", (code, signalName) => {
+      if (killTimer) {
+        clearTimeout(killTimer);
+        killTimer = null;
+      }
       if (timedOut) return;
       finish(null, code, signalName);
     });
+    child.stdin.on("error", () => {});
 
     if (input) child.stdin.end(input, "utf8");
     else child.stdin.end();

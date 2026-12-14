@@ -6,8 +6,14 @@ import { nowISO } from "./config.js";
 export function openDatabase(dbPath) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(dbPath);
+  for (const suffix of ["", "-wal", "-shm"]) {
+    try { fs.chmodSync(dbPath + suffix, 0o600); } catch {}
+  }
   db.exec("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA trusted_schema=OFF;");
   migrate(db);
+  for (const suffix of ["", "-wal", "-shm"]) {
+    try { fs.chmodSync(dbPath + suffix, 0o600); } catch {}
+  }
   return db;
 }
 
@@ -62,14 +68,18 @@ function migrate(db) {
     CREATE TABLE IF NOT EXISTS mirror_meta (
       workspace_id TEXT PRIMARY KEY,
       last_synced_at TEXT NOT NULL,
-      expires_at TEXT
+      expires_at TEXT,
+      sharing_enabled INTEGER NOT NULL DEFAULT 1,
+      policy_revision INTEGER NOT NULL DEFAULT 0,
+      disabled_at TEXT
     );
     CREATE TABLE IF NOT EXISTS mcp_tokens (
       token_hash TEXT PRIMARY KEY,
       workspace_id TEXT NOT NULL,
       name TEXT NOT NULL,
       created_at TEXT NOT NULL,
-      revoked_at TEXT
+      revoked_at TEXT,
+      expires_at TEXT
     );
     CREATE TABLE IF NOT EXISTS audit (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,6 +89,17 @@ function migrate(db) {
       detail TEXT
     );
   `);
+  ensureColumn(db, "mirror_meta", "sharing_enabled", "INTEGER NOT NULL DEFAULT 1");
+  ensureColumn(db, "mirror_meta", "policy_revision", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn(db, "mirror_meta", "disabled_at", "TEXT");
+  ensureColumn(db, "mcp_tokens", "expires_at", "TEXT");
+}
+
+function ensureColumn(db, table, column, definition) {
+  const columns = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!columns.some(value => value.name === column)) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
 }
 
 export function audit(db, event, deviceId = null, detail = null) {

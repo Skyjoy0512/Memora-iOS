@@ -5,6 +5,7 @@ struct BridgeSharingView: View {
   @State private var store = BridgeShareSettingsStore.shared
   @State private var bridge = BridgeStore.shared
   @State private var isSyncing = false
+  @State private var isRemoving = false
   @State private var message: String?
 
   var body: some View {
@@ -19,15 +20,31 @@ struct BridgeSharingView: View {
       }
 
       Section {
-        Toggle("共有を有効にする", isOn: $store.settings.isEnabled)
+        Toggle("共有を有効にする", isOn: Binding(
+          get: { store.settings.isEnabled },
+          set: { enabled in
+            if enabled {
+              store.settings.isEnabled = true
+              store.settings.pendingRemoval = false
+              store.settings.bumpPolicy()
+              Task { await sync() }
+            } else {
+              store.settings.isEnabled = false
+              store.settings.pendingRemoval = true
+              store.settings.bumpPolicy()
+              Task { await stopSharing() }
+            }
+          }
+        ))
       } footer: {
-        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、次回の同期でBridge側のコピーも削除対象になります。")
+        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、Bridge側のコピーをMCPから参照できなくする削除要求を送ります。")
       }
 
       if store.settings.isEnabled {
         Section {
           Toggle("議事録の要約", isOn: $store.settings.includeSummaries)
           Toggle("文字起こし", isOn: $store.settings.includeTranscripts)
+          Toggle("ノート", isOn: $store.settings.includeNotes)
           Toggle("決定事項と未解決事項", isOn: $store.settings.includeKnowledge)
           Toggle("タスク", isOn: $store.settings.includeTasks)
           Toggle("資料・文書", isOn: $store.settings.includeDocuments)
@@ -35,7 +52,7 @@ struct BridgeSharingView: View {
         } header: {
           Text("共有するデータ")
         } footer: {
-          Text("人物情報は初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
+          Text("人物情報とノートは初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
         }
 
         Section {
@@ -76,6 +93,36 @@ struct BridgeSharingView: View {
           if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
           else { Text("同期した内容は、BridgeのMCP Serverから読み取り専用で参照できます。") }
         }
+      } else {
+        Section {
+          LabeledContent("Bridge側のコピー",
+                         value: store.settings.pendingRemoval ? "削除待ち" : "共有停止")
+          if store.settings.pendingRemoval {
+            Text("Bridgeがオフラインのため、接続時に削除します。削除が完了するまで、Mac側の既存コピーは参照できる可能性があります。")
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+          }
+          Button {
+            Task { await stopSharing() }
+          } label: {
+            HStack {
+              if isRemoving { ProgressView().controlSize(.small) }
+              Text(isRemoving ? "削除しています…" : "Bridge側のコピーを削除")
+            }
+            .frame(maxWidth: .infinity)
+          }
+          .disabled(isRemoving || !bridge.isConnected)
+          if let mirror = bridge.capabilities?.mirror {
+            LabeledContent("Bridge上の件数", value: "\(mirror.items)件")
+            if let last = mirror.lastSyncedAt {
+              LabeledContent("最終同期", value: last)
+            }
+          }
+        } header: {
+          Text("Bridge上の共有データ")
+        } footer: {
+          Text("共有を停止すると、Bridge上のコピーはMCPから参照できなくなります。SQLiteのWALやバックアップからの物理消去を保証するものではありません。")
+        }
       }
 
       if let message {
@@ -84,7 +131,12 @@ struct BridgeSharingView: View {
     }
     .navigationTitle("外部AIに共有")
     .memoraBackButton()
-    .onAppear { Task { await bridge.refresh() } }
+    .onAppear {
+      Task {
+        await bridge.refresh()
+        if store.settings.pendingRemoval { await stopSharing() }
+      }
+    }
   }
 
   private func sync() async {
@@ -94,20 +146,29 @@ struct BridgeSharingView: View {
     defer { isSyncing = false }
     message = nil
     do {
-      if !store.settings.isEnabled {
-        let empty: [String: Any] = [
-          "items": [], "full": true,
-          "syncedAt": ISO8601DateFormatter().string(from: .now)
-        ]
-        _ = try await bridge.syncMemory(empty)
-        message = "共有をオフにしました。Bridge側のミラーも空にしました。"
-      } else {
-        let snapshot = try BridgeMemorySnapshot.make(model: model, settings: store.settings)
-        let result = try await bridge.syncMemory(snapshot)
-        message = "\(result.accepted)件を同期しました。"
-      }
+      let snapshot = try BridgeMemorySnapshot.make(model: model, settings: store.settings)
+      let result = try await bridge.syncMemory(snapshot)
+      message = "\(result.accepted)件を同期しました。"
     } catch {
-      message = error.localizedDescription
+      message = BridgeStore.message(for: error)
+    }
+  }
+
+  private func stopSharing() async {
+    guard !isRemoving else { return }
+    guard bridge.isConnected else {
+      message = "共有を停止しました。Bridgeがオフラインのため、接続時に削除します。削除が完了するまで、Mac側の既存コピーは参照できる可能性があります。"
+      return
+    }
+    isRemoving = true
+    defer { isRemoving = false }
+    do {
+      _ = try await bridge.disableSharing(revision: store.settings.policyRevision)
+      store.settings.pendingRemoval = false
+      message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
+    } catch {
+      store.settings.pendingRemoval = true
+      message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
     }
   }
 }

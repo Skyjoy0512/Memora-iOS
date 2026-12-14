@@ -50,7 +50,7 @@ enum BridgeMemorySnapshot {
       items.append(item(
         id: "record:\(meeting.id.uuidString)", kind: "record",
         projectID: projectID, recordID: meeting.id.uuidString,
-        title: meeting.displayTitle, body: summaryPreview(meeting),
+        title: meeting.displayTitle, body: "",
         revision: revision(meeting.createdAt), payload: base
       ))
       if settings.includeSummaries, !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -58,6 +58,14 @@ enum BridgeMemorySnapshot {
           id: "summary:\(meeting.id.uuidString)", kind: "summary",
           projectID: projectID, recordID: meeting.id.uuidString,
           title: "\(meeting.displayTitle) の要約", body: String(meeting.summary.prefix(180_000)),
+          revision: revision(meeting.createdAt), payload: base
+        ))
+      }
+      if settings.includeNotes, !meeting.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        items.append(item(
+          id: "note:\(meeting.id.uuidString)", kind: "note",
+          projectID: projectID, recordID: meeting.id.uuidString,
+          title: "\(meeting.displayTitle) のノート", body: String(meeting.notes.prefix(200_000)),
           revision: revision(meeting.createdAt), payload: base
         ))
       }
@@ -76,7 +84,12 @@ enum BridgeMemorySnapshot {
 
     if settings.includeTasks {
       for task in model.tasks {
-        guard task.meetingID == nil || meetingIDs.contains(task.meetingID!) else { continue }
+        if let privacy = task.privacy, privacy.classification == .sensitive { continue }
+        if let meetingID = task.meetingID {
+          guard meetingIDs.contains(meetingID) else { continue }
+        } else if !folders.isEmpty {
+          continue
+        }
         let payload: [String: Any] = [
           "completed": task.isCompleted,
           "assignee": task.assignee ?? "",
@@ -107,8 +120,15 @@ enum BridgeMemorySnapshot {
 
     if settings.includeKnowledge {
       let sources = Set(meetings.map(\.id))
-      for knowledge in model.knowledgeItems where !Set(knowledge.sourceIDs).isDisjoint(with: sources) {
+      for knowledge in model.knowledgeItems {
+        let sourceIDs = Set(knowledge.sourceIDs)
+        guard !sourceIDs.isEmpty, sourceIDs.isSubset(of: sources) else { continue }
         let record = knowledge.sourceIDs.first { meetingIDs.contains($0) }
+        let mirrorKind: String = switch knowledge.kind {
+        case .decision: "decision"
+        case .openQuestion: "open_question"
+        default: "knowledge"
+        }
         let payload: [String: Any] = [
           "kind": knowledge.kind.rawValue,
           "status": knowledge.status.rawValue,
@@ -117,14 +137,38 @@ enum BridgeMemorySnapshot {
           "recordID": record?.uuidString ?? ""
         ]
         items.append(item(
-          id: "knowledge:\(knowledge.id.uuidString)", kind: "knowledge",
+          id: "knowledge:\(knowledge.id.uuidString)", kind: mirrorKind,
           projectID: record.flatMap { model.meeting(id: $0)?.spaceID?.uuidString },
           recordID: record?.uuidString,
           title: knowledge.subject, body: knowledge.currentValue,
           revision: knowledge.revision, updatedAt: knowledge.updatedAt, payload: payload
         ))
+        for event in model.knowledgeEvents where event.knowledgeItemID == knowledge.id {
+          let eventSources = Set(model.knowledgeEvidence
+            .filter { event.evidenceIDs.contains($0.id) }
+            .map(\.sourceID))
+          guard !eventSources.isEmpty, eventSources.isSubset(of: sources) else { continue }
+          let eventPayload: [String: Any] = [
+            "eventType": event.eventType.rawValue,
+            "previousValue": event.previousValue ?? "",
+            "newValue": event.newValue ?? "",
+            "reason": event.reason ?? "",
+            "effectiveAt": iso(event.effectiveAt),
+            "knowledgeKind": knowledge.kind.rawValue,
+            "sourceIDs": eventSources.map(\.uuidString)
+          ]
+          items.append(item(
+            id: "knowledge_event:\(event.id.uuidString)", kind: "knowledge_event",
+            projectID: record.flatMap { model.meeting(id: $0)?.spaceID?.uuidString },
+            recordID: record?.uuidString,
+            title: knowledge.subject, body: event.newValue ?? "",
+            revision: Int(event.effectiveAt.timeIntervalSince1970),
+            updatedAt: event.effectiveAt, payload: eventPayload
+          ))
+        }
         for evidenceID in knowledge.evidenceIDs {
-          guard let evidence = model.knowledgeEvidence.first(where: { $0.id == evidenceID }) else { continue }
+          guard let evidence = model.knowledgeEvidence.first(where: { $0.id == evidenceID }),
+                sources.contains(evidence.sourceID) else { continue }
           let evidencePayload: [String: Any] = [
             "sourceType": evidence.sourceType.rawValue,
             "sourceID": evidence.sourceID.uuidString,
@@ -165,14 +209,16 @@ enum BridgeMemorySnapshot {
     }
 
     let unique = Dictionary(items.map { ($0["itemID"] as! String, $0) }, uniquingKeysWith: { _, latest in latest })
-    let selected = Array(unique.values).prefix(500)
+    let selected = Array(unique.values)
+    guard selected.count <= 5_000 else { throw BridgeSnapshotError.tooLarge }
     let body: [String: Any] = [
-      "items": Array(selected),
+      "items": selected,
       "full": true,
       "syncedAt": ISO8601DateFormatter().string(from: .now),
-      "expiresAt": ISO8601DateFormatter().string(from: Date.now.addingTimeInterval(30 * 86_400))
+      "expiresAt": ISO8601DateFormatter().string(from: Date.now.addingTimeInterval(30 * 86_400)),
+      "sharePolicy": ["enabled": settings.isEnabled, "revision": settings.policyRevision]
     ]
-    guard (try? JSONSerialization.data(withJSONObject: body).count) ?? 0 <= 1_750_000 else {
+    guard (try? JSONSerialization.data(withJSONObject: body).count) ?? 0 <= 8_000_000 else {
       throw BridgeSnapshotError.tooLarge
     }
     return body
@@ -193,12 +239,6 @@ enum BridgeMemorySnapshot {
     if let projectID { value["projectID"] = projectID }
     if let recordID { value["recordID"] = recordID }
     return value
-  }
-
-  private static func summaryPreview(_ meeting: Meeting) -> String {
-    if !meeting.summary.isEmpty { return String(meeting.summary.prefix(1_000)) }
-    if !meeting.notes.isEmpty { return String(meeting.notes.prefix(1_000)) }
-    return ""
   }
 
   private static func revision(_ date: Date) -> Int { Int(date.timeIntervalSince1970) }

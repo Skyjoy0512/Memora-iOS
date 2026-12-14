@@ -2,8 +2,8 @@ import { all, get, run } from "./db.js";
 import { nowISO } from "./config.js";
 
 export const MIRROR_KINDS = new Set([
-  "record", "transcript", "summary", "evidence", "project", "knowledge",
-  "decision", "open_question", "task", "document", "source", "person"
+  "record", "transcript", "summary", "note", "evidence", "project", "knowledge",
+  "knowledge_event", "decision", "open_question", "task", "document", "source", "person"
 ]);
 
 export const MAX_MIRROR_ITEMS = 500;
@@ -12,14 +12,42 @@ export const MAX_MIRROR_BYTES = 2 * 1024 * 1024;
 export function applySnapshot(db, workspaceId, body) {
   const items = Array.isArray(body?.items) ? body.items : [];
   const deletedIDs = Array.isArray(body?.deletedIDs) ? body.deletedIDs.map(String) : [];
+  const keepIDs = Array.isArray(body?.keepIDs) ? body.keepIDs.slice(0, 50_000).map(String) : [];
   const syncedAt = normalizeDate(body?.syncedAt) || nowISO();
   if (items.length > MAX_MIRROR_ITEMS) throw new Error("too-many-items");
   const encoded = JSON.stringify(items);
   if (Buffer.byteLength(encoded, "utf8") > MAX_MIRROR_BYTES) throw new Error("snapshot-too-large");
   const normalized = items.map(normalizeItem);
   const deduplicated = new Map(normalized.map(item => [item.itemID, item]));
+  const incomingRevision = Math.max(0, Math.trunc(Number(body?.sharePolicy?.revision) || 0));
+  const wantsEnabled = body?.sharePolicy?.enabled !== false;
+  let resultRevision = incomingRevision;
   db.exec("BEGIN IMMEDIATE");
   try {
+    const meta = get(db, "SELECT * FROM mirror_meta WHERE workspace_id=?", workspaceId);
+    const currentRevision = Number(meta?.policy_revision || 0);
+    if (meta && incomingRevision < currentRevision) throw new Error("stale-share-policy");
+    if (!wantsEnabled) {
+      const now = nowISO();
+      resultRevision = Math.max(incomingRevision, currentRevision + 1);
+      run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND deleted_at IS NULL",
+        now, now, workspaceId);
+      run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
+        VALUES(?,?,?,?,?,?)
+        ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at,
+          expires_at=excluded.expires_at, sharing_enabled=0,
+          policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at`,
+        workspaceId, syncedAt, syncedAt, 0, resultRevision, now);
+      db.exec("COMMIT");
+      return {
+        workspaceID: workspaceId, syncedAt, expiresAt: syncedAt,
+        accepted: 0, deleted: deletedIDs.length,
+        sharingEnabled: false, policyRevision: resultRevision
+      };
+    }
+    if (meta && Number(meta.sharing_enabled) === 0 && body?.sharePolicy?.enabled !== true) {
+      throw new Error("sharing-disabled");
+    }
     for (const item of deduplicated.values()) {
       run(db, `INSERT INTO mirror_items
         (workspace_id,item_id,kind,project_id,record_id,title,body,revision,updated_at,deleted_at,payload_json)
@@ -39,7 +67,7 @@ export function applySnapshot(db, workspaceId, body) {
         nowISO(), syncedAt, workspaceId, id);
     }
     if (body?.full === true) {
-      const keep = new Set([...deduplicated.keys(), ...deletedIDs]);
+      const keep = new Set([...deduplicated.keys(), ...deletedIDs, ...keepIDs]);
       for (const row of all(db, "SELECT item_id FROM mirror_items WHERE workspace_id=?", workspaceId)) {
         if (!keep.has(row.item_id)) {
           run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND item_id=?",
@@ -47,10 +75,14 @@ export function applySnapshot(db, workspaceId, body) {
         }
       }
     }
+    resultRevision = Math.max(incomingRevision, currentRevision);
     const expiresAt = normalizeDate(body?.expiresAt);
-    run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at) VALUES(?,?,?)
-      ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at, expires_at=excluded.expires_at`,
-      workspaceId, syncedAt, expiresAt);
+    run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
+      VALUES(?,?,?,?,?,?)
+      ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at,
+        expires_at=excluded.expires_at, sharing_enabled=1,
+        policy_revision=excluded.policy_revision, disabled_at=NULL`,
+      workspaceId, syncedAt, expiresAt, 1, resultRevision);
     db.exec("COMMIT");
   } catch (error) {
     db.exec("ROLLBACK");
@@ -61,8 +93,43 @@ export function applySnapshot(db, workspaceId, body) {
     syncedAt,
     expiresAt: normalizeDate(body?.expiresAt),
     accepted: deduplicated.size,
-    deleted: deletedIDs.length
+    deleted: deletedIDs.length,
+    sharingEnabled: true,
+    policyRevision: resultRevision
   };
+}
+
+export function disableSharing(db, workspaceId, revision = 0) {
+  const incomingRevision = Math.max(0, Math.trunc(Number(revision) || 0));
+  const syncedAt = nowISO();
+  db.exec("BEGIN IMMEDIATE");
+  let resultRevision = incomingRevision;
+  try {
+    const meta = get(db, "SELECT * FROM mirror_meta WHERE workspace_id=?", workspaceId);
+    const currentRevision = Number(meta?.policy_revision || 0);
+    if (meta && incomingRevision < currentRevision) throw new Error("stale-share-policy");
+    resultRevision = Math.max(incomingRevision, currentRevision + 1);
+    run(db, "UPDATE mirror_items SET deleted_at=?, updated_at=? WHERE workspace_id=? AND deleted_at IS NULL",
+      syncedAt, syncedAt, workspaceId);
+    run(db, `INSERT INTO mirror_meta(workspace_id,last_synced_at,expires_at,sharing_enabled,policy_revision,disabled_at)
+      VALUES(?,?,?,?,?,?)
+      ON CONFLICT(workspace_id) DO UPDATE SET last_synced_at=excluded.last_synced_at,
+        expires_at=excluded.expires_at, sharing_enabled=0,
+        policy_revision=excluded.policy_revision, disabled_at=excluded.disabled_at`,
+      workspaceId, syncedAt, syncedAt, 0, resultRevision, syncedAt);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+  return { ...workspaceStatus(db, workspaceId), syncedAt };
+}
+
+export function workspaceIsActive(db, workspaceId) {
+  const meta = get(db, "SELECT sharing_enabled,expires_at FROM mirror_meta WHERE workspace_id=?", workspaceId);
+  if (!meta || Number(meta.sharing_enabled) === 0) return false;
+  if (meta.expires_at && Date.parse(meta.expires_at) <= Date.now()) return false;
+  return true;
 }
 
 function normalizeItem(value) {
@@ -105,11 +172,16 @@ export function workspaceStatus(db, workspaceId) {
     lastSyncedAt: meta?.last_synced_at || null,
     expiresAt: meta?.expires_at || null,
     items: Number(count?.count || 0),
-    expired: meta?.expires_at ? Date.parse(meta.expires_at) <= Date.now() : false
+    expired: meta?.expires_at ? Date.parse(meta.expires_at) <= Date.now() : false,
+    sharingEnabled: meta ? Number(meta.sharing_enabled) !== 0 : false,
+    policyRevision: Number(meta?.policy_revision || 0),
+    disabledAt: meta?.disabled_at || null,
+    active: workspaceIsActive(db, workspaceId)
   };
 }
 
 export function searchItems(db, workspaceId, { kind, query = "", projectID, limit = 20, offset = 0 } = {}) {
+  if (!workspaceIsActive(db, workspaceId)) return [];
   const safeLimit = Math.max(1, Math.min(50, Number(limit) || 20));
   const safeOffset = Math.max(0, Math.min(5000, Number(offset) || 0));
   const conditions = ["workspace_id=?", "deleted_at IS NULL"];
@@ -128,11 +200,13 @@ export function searchItems(db, workspaceId, { kind, query = "", projectID, limi
 }
 
 export function getItem(db, workspaceId, itemID) {
+  if (!workspaceIsActive(db, workspaceId)) return null;
   const row = get(db, "SELECT * FROM mirror_items WHERE workspace_id=? AND item_id=? AND deleted_at IS NULL", workspaceId, itemID);
   return row ? toItem(row) : null;
 }
 
 export function projectContext(db, workspaceId, projectID) {
+  if (!workspaceIsActive(db, workspaceId)) return null;
   const items = all(db, "SELECT * FROM mirror_items WHERE workspace_id=? AND project_id=? AND deleted_at IS NULL ORDER BY kind, updated_at DESC", workspaceId, projectID).map(toItem);
   if (!items.length) return null;
   const project = items.find(item => item.kind === "project");

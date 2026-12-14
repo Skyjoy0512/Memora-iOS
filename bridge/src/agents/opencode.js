@@ -38,12 +38,27 @@ export class OpenCodeAgent extends BaseAgent {
     if (bytes > MAX_PROMPT_BYTES) throw new Error("opencode-prompt-too-large");
     const cwd = temporaryWorkspace();
     const selected = model && model !== "opencode" ? model : FALLBACK_MODELS[0];
+    // Deny every tool, not only edit/bash/webfetch. The prompt is supplied
+    // inline and the answer is text; this worker never needs file, shell,
+    // network, task, question, LSP or skill access.
     const config = JSON.stringify({
       permission: {
+        "*": "deny",
+        read: "deny",
         edit: "deny",
+        glob: "deny",
+        grep: "deny",
+        list: "deny",
         bash: "deny",
+        task: "deny",
+        external_directory: "deny",
+        todowrite: "deny",
+        question: "deny",
         webfetch: "deny",
-        external_directory: "deny"
+        websearch: "deny",
+        lsp: "deny",
+        doom_loop: "deny",
+        skill: "deny"
       }
     });
     const env = childEnvironment({ OPENCODE_CONFIG_CONTENT: config });
