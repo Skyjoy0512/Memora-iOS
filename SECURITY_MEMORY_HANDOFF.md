@@ -21,8 +21,10 @@ Branch: `feat/security-memory-reliability`
   documents and people; document-only sharing works without a meeting.
 - MCP knowledge kinds and decision history are corrected; an in-memory MCP client
   test covers decisions, open questions and history.
-- Paged sync is implemented with final `keepIDs`; agent timeout/cancel kills the
-  child; a persistent sync cursor and iOS job polling remain pending.
+- Sync now stages batches in a server-side session and finalizes atomically;
+  partial sessions are invisible and cannot delete existing data. A persistent
+  client cursor is still pending.
+- Agent timeout/cancel kills the child; iOS job polling remains pending.
 - Privacy manifests are bundled for the app, Widget Extension and Share
   Extension.
 
@@ -32,7 +34,10 @@ Branch: `feat/security-memory-reliability`
 - Backup tag: `backup/pre-security-memory-reliability` → `9232498f`
 - Commits: `741cae47` security hardening, `fe91bfeb` persistence/tests,
   `0334e80e` native audit, `a656f787` warnings, `70bd46f5` privacy,
-  `b90e593b` document-only sharing; the final docs/screenshots commit is HEAD.
+  `b90e593b` document-only sharing, `6a560425` atomic sync; the final
+  docs/screenshots commit is HEAD.
+- Full regression: 342 PASS / exit 0; Debug/Release 11 warnings; Bridge 15/15.
+- Preview: log `2026-12-14T23-51-57-041428a5`.
 - `main` is **not merged** in this pass; the branch is ready for review after
   the remaining P1 items and device checks are accepted.
 

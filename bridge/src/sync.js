@@ -15,6 +15,8 @@ export function startSyncSession(db, workspaceId, body = {}) {
   const existing = get(db, "SELECT * FROM mirror_sync_sessions WHERE sync_id=?", syncID);
   if (existing) {
     if (existing.workspace_id !== workspaceId) throw new Error("sync-conflict");
+    if (Number(existing.total_batches) !== totalBatches ||
+        Number(existing.policy_revision) !== policyRevision) throw new Error("sync-conflict");
     return { syncID, totalBatches: existing.total_batches, resumed: true };
   }
   run(db, `INSERT INTO mirror_sync_sessions
@@ -70,6 +72,10 @@ export function finalizeSyncSession(db, workspaceId, body = {}) {
   const syncID = String(body?.syncID || "").trim();
   const session = get(db, "SELECT * FROM mirror_sync_sessions WHERE sync_id=?", syncID);
   if (!session || session.workspace_id !== workspaceId) throw new Error("sync-not-found");
+  if (Date.parse(session.updated_at) < Date.now() - SESSION_TTL_MS) {
+    deleteSession(db, syncID);
+    throw new Error("sync-expired");
+  }
   const received = get(db, "SELECT COUNT(*) AS count FROM mirror_sync_batches WHERE sync_id=?", syncID);
   if (Number(received?.count || 0) < Number(session.total_batches)) throw new Error("sync-incomplete");
   const items = all(db, "SELECT item_json FROM mirror_sync_items WHERE sync_id=?", syncID)

@@ -35,8 +35,8 @@ Baseline: `9232498f`
 | Bridge file permissions | Implemented | Source review; no filesystem-mode test yet |
 | iOS Debug build | Passed, 11 warnings | `bitrig build` |
 | iOS Release build | Passed, 11 warnings | `bitrig build -configuration Release` |
-| Full regression after changes | **Passed**, exit 0, 342 PASS | `/tmp/sec-checks4.log` |
-| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T23-26-07-f5d072a7` |
+| Full regression after changes | **Passed**, exit 0, 342 PASS | `/tmp/sec-checks5.log` |
+| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T23-51-57-041428a5` |
 | Runtime snapshot allowlist | Not Run | Source-contract test passes; runtime model fixture not built |
 | MCP tool runtime contract | Verified | in-memory MCP client: decisions, questions, history |
 

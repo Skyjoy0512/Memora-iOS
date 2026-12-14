@@ -37,9 +37,9 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 
 ## Current test status
 
-- Bridge Node tests: 15/15 passing after the P0/P1 changes.
+- Bridge Node tests: **15/15** passing after the P0/P1 changes.
 - iOS Debug build: passed after the sharing UI/policy changes.
-- Full regression: final run pending after the last sharing-copy edit.
+- Full regression: **342 PASS / exit 0**.
 - Runtime snapshot scope test: Not Run; the source contract test passes.
 - Privacy manifest: present in app and both `.appex` bundles.
 - Build warnings: 13 → 11.
