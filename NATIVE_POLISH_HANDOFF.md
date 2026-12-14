@@ -59,7 +59,7 @@ Japanese copy, `3f906f09` writing policy. The documentation/screenshot commit is
 - Documentation: `497fb1e1` plus the post-preview note (HEAD).
 - Branch: `feat/native-polish-anti-slop`, pushed to `origin` and `github`.
 - Backup tag: `backup/pre-native-polish-2026-12-14` → `d56da350`.
-- Bitrig preview: succeeded, log `2026-12-14T17-12-41-27b01e74`.
+- Bitrig preview: succeeded, log `2026-12-14T18-04-49-c2ba4b93`.
 
 ## Commands
 

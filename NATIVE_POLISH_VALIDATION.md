@@ -15,6 +15,7 @@ Base: `d56da350`
 | `b41c49ff` | Scale UI text and restore native navigation at accessibility sizes |
 | `d432ca58` | Use concrete Japanese copy and punctuation across screens |
 | `3f906f09` | Add anti-slop rules to the shared writing policy |
+| `5e61c8dd` | Finish the record reading surface and remaining screens |
 | HEAD of this branch | Record native polish audit, decisions and screenshots |
 
 ## Status summary
@@ -36,10 +37,12 @@ Base: `d56da350`
 | 393 pt Bridge pairing | Verified | `after/bridge-pairing-393.png` |
 | 440 pt Home/Library | Verified | `after/home-440.png`, `after/library-440.png` |
 | 375 pt AX/Dark Home/Ask AI | Found two breaks, fixed and rechecked | `after/home-ax-dark-375.png`, `after/askai-ax-dark-375.png` |
-| Keyboard + composer | Not Run | — |
+| Reading surface / remaining screens | Verified at 375; keyboard/AX on Library and Ask AI | `after/record-375.png`, `after/note-375.png`, `after/transcript-375.png`, `after/marketplace-375.png`, `after/journal-archive-375.png` |
+| Library AX folder row | Found title squeeze, fixed and rechecked | `after/library-ax-375.png` |
+| Keyboard + composer at AX | Verified on Library/Ask AI | `after/library-keyboard-ax-375.png` |
 | VoiceOver | Not Run | — |
 | Motion recording (50 ms) | Not Run | — |
-| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T17-12-41-27b01e74` |
+| Bitrig iOS preview | **Passed** | `bitrig preview -platform iOS`, log `2026-12-14T18-04-49-c2ba4b93` |
 | Physical device | Blocked/Not Run | No provisioned device in this pass |
 | Apple sign-in | Blocked | Provisioning/Apple ID |
 | Google/e-mail auth | Blocked | OAuth/Firebase/account backend |
@@ -91,7 +94,12 @@ the baseline. No new warning was introduced.
 | Surface | 375 | 393 | 440 | AX/Dark |
 |---|---|---|---|---|
 | Home | `after/home-375.png` | — | `after/home-440.png` | `after/home-ax-dark-375.png` |
-| Library | `after/library-375.png` | — | `after/library-440.png` | — |
+| Record detail | `after/record-375.png` | — | — | `after/summary-ax-375.png` |
+| Note / transcript / summary | `after/note-375.png`, `after/transcript-375.png`, `after/summary-375.png` | — | — | — |
+| Marketplace / Tasks | `after/marketplace-375.png`, `after/tasks-375.png` | — | — | — |
+| Journal archive / settings | `after/journal-archive-375.png`, `after/journal-settings-375.png` | — | — | — |
+| Auth | `after/auth-375.png` | — | — | — |
+| Library | `after/library-375.png` | — | `after/library-440.png` | `after/library-ax-375.png` |
 | Ask AI | `after/askai-375.png` | — | — | `after/askai-ax-dark-375.png` |
 | Folder / Knowledge line | `after/folder-375.png` | — | — | — |
 | Knowledge overview | `after/knowledge-375.png` | — | — | — |

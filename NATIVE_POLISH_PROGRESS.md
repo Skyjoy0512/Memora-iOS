@@ -15,7 +15,7 @@ Status vocabulary: `Not Started`, `In Progress`, `Implemented`, `Verified`,
 | 1. External skills evaluated | Verified | `docs/native-polish/skill-inventory.md` |
 | 2. Memora design-review skill | Implemented | `.agents/skills/memora-design-review/`; loaded by the environment |
 | 3. Anti-slop audit | Verified | 163 → 100 detector findings; 0 blockers; `anti-slop-after.md` |
-| 4. Priority screen fixes | In Progress | Home, Library, Knowledge, Bridge, sidebar, Settings, Ask AI done; record/note/Marketplace review partial |
+| 4. Priority screen fixes | In Progress | Home, Library, Knowledge, Bridge, sidebar, Settings, Ask AI, record/note/transcript, Marketplace, Tasks, journal archive, Auth done; Documents/People not run |
 | 5. Japanese UI copy | Verified for the scanned surface | 2628 strings, 0 blockers/warnings; `japanese-copy-review.md` |
 | 6. Generation quality | Implemented; model comparison Not Run | Policy + 13 cases; static audit passes |
 | 7. Figma fidelity | Partially verified | Approved surfaces protected; no new Figma frame adopted; AX and motion gaps recorded |
@@ -35,17 +35,19 @@ Status vocabulary: `Not Started`, `In Progress`, `Implemented`, `Verified`,
 | Bridge connected | Verified at 375 | Offline state; Japanese error copy pending rebuild screenshot |
 | Sidebar | Verified at 375 | Account row with trailing gear |
 | Settings root | Verified at 375 | Account row rename |
-| Record detail | Not Run | No visual change; AX/VoiceOver not checked |
-| Note editor | Not Run | No visual change |
-| Marketplace | Implemented | Back gesture fix; visual pass not run |
-| Tasks/Journal archive | Not Run | Lazy stack change; visual pass not run |
+| Record detail | Verified at 375/AX | AI edit moved to toolbar; no floating overlay |
+| Note editor | Verified at 375 | Duplicate heading removed |
+| Transcript | Verified at 375 | No floating edit control |
+| Marketplace | Verified at 375 | Single close control |
+| Tasks | Verified at 375 | Native row/checkbox; no change |
+| Journal archive | Verified at 375 | Chevron, hint, shorter copy |
 | Auth | Implemented | Scaled text; device sign-in Blocked |
 | Omi/device | Implemented | Scaled text; device hardware Not Run |
 
 ## Remaining work
 
-1. Record detail, note, Marketplace, Tasks and journal archive visual passes.
-2. Keyboard + composer at AX.
+1. Documents and People visual passes.
+2. Record detail at AX: header is tall; verify scrolling and toolbar overflow on a device.
 3. A Reduce Motion recording (the tab-switch video exists).
 4. VoiceOver pass.
 5. Real-device Apple sign-in, Omi, Bridge, and QR camera.

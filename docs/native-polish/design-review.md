@@ -47,6 +47,57 @@ not the AI.
 
 Evidence: `after/askai-375.png`, `after/askai-ax-dark-375.png`.
 
+### Record detail, note and transcript
+
+Purpose: read the summary, transcript and evidence; edit where it is read.
+
+- The floating 「AIに編集を指示」 capsule covered the summary and transcript text.
+  It is now a pencil action in the record toolbar. It is shown only for the
+  summary (when editable) and notes, never for the transcript.
+- The notes tab no longer repeats a body heading 「ノート」 below the tab label.
+- The reading surface is unobstructed; the composer remains the only floating
+  control.
+- The AI edit composer still opens from the pencil and returns to the same
+  record; cancel restores the composer.
+
+Evidence: `after/record-375.png`, `after/note-375.png`,
+`after/transcript-375.png`, `after/summary-375.png`.
+
+### Marketplace
+
+- The top leading glass held both an X and a hamburger. Only the X remains;
+  the sidebar is one action away after closing, and the header no longer asks
+  the person to choose between two navigation controls.
+- The connector rows, official logos, plus actions and bottom search are
+  unchanged.
+
+Evidence: `after/marketplace-375.png`.
+
+### Tasks
+
+- The incomplete/completed picker, filter menu, plus action, completion circle
+  and task rows are native and readable. No layout change.
+- The completion circle is an independent 44 pt control; the text opens editing.
+
+Evidence: `after/tasks-375.png`.
+
+### Journal archive
+
+- Rows now show a chevron and an accessibility hint, so the stored entry reads
+  as openable rather than static text.
+- The settings footer and archive explanation no longer narrate that the tab
+  was removed; they state what is readable, what ended, and that the data is
+  kept and backed up.
+
+Evidence: `after/journal-archive-375.png`, `after/journal-settings-375.png`.
+
+### Auth
+
+- The local continue capsule, Apple button, blocked Google button, legal links
+  and close control remain readable. No new provider is implied.
+
+Evidence: `after/auth-375.png`.
+
 ### Record detail and note
 
 Purpose: read the summary, transcript, and evidence; edit where it is read.
@@ -117,7 +168,13 @@ Evidence: `after/settings-375.png`.
 | Clipped calendar CTA at AX | Blocker | Vertical layout at accessibility sizes |
 | Hidden back on pushed screens | Blocker (gesture) | Conditional/system back |
 | Half-hidden third suggestion at AX | Warning | Two suggestions at AX |
-| Task board / journal plain VStack | Warning | Next pass |
+| Task board / journal plain VStack | Warning | Changed to lazy stacks |
+| Floating AI edit capsule covered reading text | Blocker | Moved to the record toolbar |
+| Duplicate 「ノート」 heading | Warning | Removed |
+| Marketplace had X and hamburger together | Warning | X only |
+| Journal archive rows had no open affordance | Warning | Chevron + hint |
+| Library folder title squeezed at AX | Blocker | Cover above text at AX |
+| Home folder metadata truncated at AX | Warning | Wraps at AX |
 
 ## Protected and unchanged
 

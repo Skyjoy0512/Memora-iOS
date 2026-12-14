@@ -115,16 +115,54 @@ size and are recorded as exceptions.
 
 ### 7. Floor-level copy issues
 
-- `0件オン` → `オン・0件`; `BYOKのみ` → `未設定`.
+- `0件オン` → `オン（0件）`; `BYOKのみ` → `未設定`.
 - `以前: ` → `以前：`, and the same for 理由 / 目的 / 読者 / 判断 / 書類 / 保管.
 - `選ぶこともできます` → `選べます`; `質問することもできます` → `質問できます`.
 - Memory uses the note glyph instead of a brain.
+
+### 8. The floating AI edit capsule covered the reading surface
+
+The 「AIに編集を指示」 capsule sat above the composer and covered the summary and
+transcript text at 375 pt. It is now a pencil action in the record toolbar,
+shown only for an editable summary or the notes tab. The transcript has no
+floating edit control. The AI instruction composer and its approval flow are
+unchanged.
+
+### 9. The note tab repeated its own heading
+
+The tab label 「ノート」 was followed by a body heading 「ノート」. The body heading
+was removed; the note text starts directly.
+
+### 10. Marketplace asked the person to choose between two leading controls
+
+The top-leading glass held both a close X and a sidebar hamburger. The
+hamburger was removed; the X is the only leading action. The sidebar remains one
+action away after closing.
+
+### 11. The journal archive looked static
+
+Stored-entry rows are buttons but had no chevron or hint. They now show a
+chevron and 「記録を開きます」. The settings footer and archive explanation were
+shortened without dropping the retention/backup facts.
+
+### 12. The Library folder row broke at AX XXXL
+
+The folder cover, title, count and chevron shared one row; the title was squeezed
+to three lines and the closing parenthesis landed alone. At an accessibility
+size the cover and trailing actions now sit above the text, and the title uses
+the full width. Home's folder metadata wraps instead of truncating.
+
+Evidence: `after/library-ax-375.png`, `after/record-375.png`,
+`after/note-375.png`, `after/transcript-375.png`,
+`after/marketplace-375.png`, `after/journal-archive-375.png`.
 
 ## Warnings
 
 | Finding | Decision |
 |---|---|
 | `TeamTaskBoardView` and `JournalReviewView` used a `VStack` inside a `ScrollView` for task/place lists | Changed to `LazyVStack`/`LazyHStack`; visual pass Not Run |
+| Record detail header at AX fills the first viewport; the section picker needs a scroll | Accepted for now; no clipping, content scrolls |
+| Sample notice at AX is visually large | Diagnostic-only state; keep |
 | `scaleEffect` in press, pull-to-new-chat, photo zoom, tab lens | Intentional interaction/motion; keep |
 | `safe-area-off` in camera, splash, mail composer, reference tabs | Full-bleed surface; keep |
 | Status dots in recording/playback/device rows | Live state, not decoration |

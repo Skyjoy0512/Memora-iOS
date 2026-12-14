@@ -76,6 +76,21 @@ Base: `d56da350`
 - `SkillEditorView`, `WebResearchSettingsView`: removed 「こともできます」 hedges.
 - `ReadabilityGuide`: anti-slop set phrases, concrete facts, no empty sections.
 
+## Group 7 — reading surface and remaining screens
+
+- `MemoraModel`: transient `recordAIEditRequest`.
+- `RootTabView`: consumes the request and opens the AI instruction composer;
+  removed the floating sparkles capsule.
+- `MeetingDetailView`: pencil toolbar action for an editable summary or notes;
+  hidden on the transcript.
+- `MeetingNotesContent`: removed the duplicate 「ノート」 body heading.
+- `ToolsView`: removed the duplicate hamburger; X is the only leading control.
+- `JournalArchiveView`: chevron and accessibility hint on stored-entry rows;
+  shorter retention copy.
+- `SettingsCategoryView`: shorter journal footer.
+- `LibraryFolderRow`: cover and trailing actions above the text at AX.
+- `HomeMeetingNoteRow`: folder metadata wraps at AX.
+
 ## Group 6 — documentation
 
 - `DESIGN.md`: current Home / Library / Ask AI IA, folder browser, journal
@@ -99,3 +114,4 @@ Base: `d56da350`
 | `d432ca58` | Use concrete Japanese copy and punctuation across screens |
 | `3f906f09` | Add anti-slop rules to the shared writing policy |
 | HEAD of this branch | Record native polish audit, decisions and screenshots |
+| `5e61c8dd` | Finish the record reading surface and remaining screens |
