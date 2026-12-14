@@ -13,7 +13,7 @@ struct PresentationQualityView: View {
     let sourceRows = model.artifactSourceRows(provenance: document.provenance,
       meetingIDs: document.sourceRecordIDs ?? [], projectFileIDs: document.sourceProjectFileIDs ?? [])
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text("品質チェック: 要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
+      Text("品質チェック：要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
         .font(.subheadline.weight(.semibold))
       if let first = errors.first {
         Text(first.message).font(.footnote).foregroundStyle(MemoraPalette.danger)
@@ -58,9 +58,9 @@ struct PresentationQualityView: View {
     if let evidence {
       DisclosureGroup("根拠パック（候補\(evidence.investigation.consideredSources)件 / 採用\(evidence.investigation.includedSources)件）") {
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-          if !evidence.purpose.isEmpty { Text("目的: \(evidence.purpose)") }
-          if !evidence.audience.isEmpty { Text("読者: \(evidence.audience)") }
-          if !evidence.decisionRequired.isEmpty { Text("判断: \(evidence.decisionRequired)") }
+          if !evidence.purpose.isEmpty { Text("目的：\(evidence.purpose)") }
+          if !evidence.audience.isEmpty { Text("読者：\(evidence.audience)") }
+          if !evidence.decisionRequired.isEmpty { Text("判断：\(evidence.decisionRequired)") }
           let revoked = evidence.relatedSources.filter { reference in
             !model.presentationEvidenceSourceAllowsCloud(reference)
           }

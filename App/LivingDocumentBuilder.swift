@@ -121,16 +121,16 @@ enum LivingDocumentBuilder {
                                    changes: [KnowledgeEvent]) -> [String] {
     var lines: [String] = []
     if let latest = decisions.first {
-      lines.append("- 直近の決定: \(latest.currentValue)（\(dateLabel(latest.effectiveAt))）")
+      lines.append("- 直近の決定：\(latest.currentValue)（\(dateLabel(latest.effectiveAt))）")
     }
     if !questions.isEmpty {
-      lines.append("- 未解決: \(questions.count)件")
+      lines.append("- 未解決：\(questions.count)件")
     }
     if !risks.isEmpty {
-      lines.append("- リスク: \(risks.count)件")
+      lines.append("- リスク：\(risks.count)件")
     }
     if !changes.isEmpty {
-      lines.append("- 直近7日の変更: \(changes.count)件")
+      lines.append("- 直近7日の変更：\(changes.count)件")
     }
     return lines
   }
@@ -145,7 +145,7 @@ enum LivingDocumentBuilder {
 
   private static func changeLine(_ event: KnowledgeEvent) -> String {
     var line = "- \(dateLabel(event.effectiveAt)): \(event.previousValue ?? "") → \(event.newValue ?? "")"
-    if let reason = event.reason, !reason.isEmpty { line += "（理由: \(reason)）" }
+    if let reason = event.reason, !reason.isEmpty { line += "（理由：\(reason)）" }
     return line
   }
 

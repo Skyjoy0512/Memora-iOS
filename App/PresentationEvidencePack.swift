@@ -674,8 +674,8 @@ extension PresentationEvidencePack {
   /// original record instead of inventing one.
   func render() -> String {
     var lines: [String] = []
-    if !purpose.isEmpty { lines.append("目的: \(purpose)") }
-    if !audience.isEmpty { lines.append("読者: \(audience)") }
+    if !purpose.isEmpty { lines.append("目的：\(purpose)") }
+    if !audience.isEmpty { lines.append("読者：\(audience)") }
     if !decisionRequired.isEmpty { lines.append("判断してほしいこと: \(decisionRequired)") }
     if !projectContext.isEmpty { lines.append(contentsOf: projectContext.prefix(4)) }
     if let previousFinalDeck { lines.append("前回の最終提出版: \(previousFinalDeck.summary)") }

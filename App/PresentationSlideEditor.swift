@@ -24,7 +24,7 @@ struct PresentationSlideEditor: View {
               Text("\(layout.rawValue) \(layout.title)").tag(layout)
             }
           }
-          Text("必要な内容: \(content.layout.input.label)。レイアウトを変えても入力内容は保持します。")
+          Text("必要な内容：\(content.layout.input.label)。レイアウトを変えても入力内容は保持します。")
             .font(.footnote).foregroundStyle(.secondary)
         }
         if let items = content.items {

@@ -61,7 +61,7 @@ struct SkillEditorView: View {
         } header: {
           Text("自動適用")
         } footer: {
-          Text("依頼にスキル名やキーワードが含まれると自動で選択します。@で指定するか、詳細画面の「チャットで使用」から選ぶこともできます。")
+          Text("依頼にスキル名やキーワードが含まれると自動で選択します。@で指定するか、詳細画面の「チャットで使用」からも選べます。")
             .font(.footnote).foregroundStyle(.secondary)
         }
         Section("見つけやすさ（任意）") {

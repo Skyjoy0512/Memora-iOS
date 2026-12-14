@@ -27,7 +27,7 @@ struct WebResearchSettingsView: View {
       }
       Section {
         Link("Brave Search APIの案内", destination: URL(string: "https://brave.com/search/api/")!)
-        Text("「箱根の観光情報を検索して」のように送ってください。入力欄の「Webで検索」をオンにして質問することもできます。出典と結果は同じチャットに表示し、プロジェクトに保存できます。")
+        Text("「箱根の観光情報を検索して」のように送ってください。入力欄の「Webで検索」をオンにして質問できます。出典と結果は同じチャットに表示し、プロジェクトに保存できます。")
           .font(.footnote).foregroundStyle(.secondary)
       }
     }

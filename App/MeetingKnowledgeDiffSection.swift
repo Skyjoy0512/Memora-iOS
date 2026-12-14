@@ -66,13 +66,13 @@ struct MeetingKnowledgeDiffSection: View {
           .foregroundStyle(.primary)
           .fixedSize(horizontal: false, vertical: true)
         if let previous = change.previousValue, !previous.isEmpty {
-          Text("以前: \(previous)")
+          Text("以前：\(previous)")
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         if let reason = change.reason, !reason.isEmpty {
-          Text("理由: \(reason)")
+          Text("理由：\(reason)")
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)

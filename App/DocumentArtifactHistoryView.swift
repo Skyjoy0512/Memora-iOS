@@ -15,7 +15,7 @@ struct DocumentArtifactHistoryView: View {
             if let version = revision.companyTemplateVersion {
               Text("会社書式 v\(version)").font(.footnote).foregroundStyle(.secondary)
             }
-            Text("保管: \(revision.retainedAt, format: .dateTime.year().month().day().hour().minute())")
+            Text("保管：\(revision.retainedAt, format: .dateTime.year().month().day().hour().minute())")
               .font(.footnote).foregroundStyle(.secondary)
             ViewThatFits(in: .horizontal) {
               HStack(spacing: 16) { actions(revision) }

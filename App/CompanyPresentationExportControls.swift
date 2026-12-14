@@ -25,7 +25,7 @@ struct CompanyPresentationExportControls: View {
         if let blockedReason {
           Text(blockedReason).font(.footnote).foregroundStyle(.secondary)
         } else if let templateName, let templateVersion {
-          Text("書式: \(templateName) · v\(templateVersion)")
+          Text("書式：\(templateName) · v\(templateVersion)")
             .font(.footnote).foregroundStyle(.secondary)
         }
       }

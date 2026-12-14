@@ -82,7 +82,7 @@ enum WeeklyReviewBuilder {
           lines.append(String(preview.prefix(160)))
         }
         for decision in meeting.decisions.prefix(4) {
-          lines.append("- 決定: \(decision)")
+          lines.append("- 決定：\(decision)")
         }
       }
     }
@@ -116,7 +116,7 @@ enum WeeklyReviewBuilder {
       lines.append("## ジャーナル")
       let places = Array(Set(entries.compactMap { $0.kind == .location ? $0.locationName : nil }.filter { !$0.isEmpty })).sorted()
       if !places.isEmpty {
-        lines.append("- 訪れた場所: \(places.prefix(10).joined(separator: "、"))")
+        lines.append("- 訪れた場所：\(places.prefix(10).joined(separator: "、"))")
       }
       let memos = entries.filter { $0.kind == .memo }
       for memo in memos.prefix(8) {

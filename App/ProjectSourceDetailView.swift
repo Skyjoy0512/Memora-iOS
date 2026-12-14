@@ -237,7 +237,7 @@ struct ProjectSourceDetailView: View {
               Text(model.folderLocationName(suggestion.folderID))
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(MemoraPalette.textPrimary)
-              Text("共通する語: \(suggestion.reason)")
+              Text("共通する語：\(suggestion.reason)")
                 .font(.caption)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)

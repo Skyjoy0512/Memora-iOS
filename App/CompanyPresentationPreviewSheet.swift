@@ -16,7 +16,7 @@ struct CompanyPresentationPreviewSheet: View {
       Group {
         if let preview {
           VStack(alignment: .leading, spacing: 0) {
-            Text("書式: \(request.template.name) · v\(request.template.version)")
+            Text("書式：\(request.template.name) · v\(request.template.version)")
               .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, MemoraSpacing.screen)
             CompanyPresentationPreviewContent(preview: preview)
           }

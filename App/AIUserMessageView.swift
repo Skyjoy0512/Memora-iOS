@@ -28,6 +28,6 @@ struct AIUserMessageView: View {
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("あなた: \(text)" + (attachmentName.map { "、添付: " + $0 } ?? ""))
+    .accessibilityLabel("あなた：\(text)" + (attachmentName.map { "、添付：" + $0 } ?? ""))
   }
 }

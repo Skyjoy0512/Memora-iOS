@@ -40,7 +40,7 @@ struct ReviewStatistics {
       "- 相手待ち: **\(waitingTaskCount)件**（現在の状態。期間内の履歴ではありません）",
       "",
       "## ジャーナル",
-      "- メモ: \(memoCount)件 / 写真: \(photoCount)件",
+      "- メモ：\(memoCount)件 / 写真：\(photoCount)件",
       "- 登録されたイベント: \(eventCount)件（実施を確認した件数ではありません）"
     ]
     if includesLocation { lines.append("- 検出・記録された場所: \(locationCount)件（全移動を示すものではありません）") }

@@ -24,8 +24,8 @@ struct CompanyPresentationLayoutView: View {
             if let source = placeholder.frameSource {
               Text(source == layout.id ? "位置: このレイアウト" : "位置: マスターから継承")
             }
-            if let font = placeholder.font { Text("明示フォント: \(font)") }
-            if let size = placeholder.fontSize { Text("文字サイズ例: \(size, format: .number) pt") }
+            if let font = placeholder.font { Text("明示フォント：\(font)") }
+            if let size = placeholder.fontSize { Text("文字サイズ例：\(size, format: .number) pt") }
           }
           .font(.subheadline).fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
@@ -38,8 +38,8 @@ struct CompanyPresentationLayoutView: View {
           LabeledContent("マスター図形・画像", value: master.decorations.count.formatted())
           if let theme = master.theme {
             DisclosureGroup("テーマのフォント") {
-              Text("見出し: \(fontNames(theme.headingFonts))")
-              Text("本文: \(fontNames(theme.bodyFonts))")
+              Text("見出し：\(fontNames(theme.headingFonts))")
+              Text("本文：\(fontNames(theme.bodyFonts))")
             }
             DisclosureGroup("テーマ色") {
               ForEach(theme.colors.keys.sorted(), id: \.self) { key in
