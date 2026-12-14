@@ -32,7 +32,9 @@ class DesignTokenChecks(unittest.TestCase):
         typography = (APP / "MemoraTypography.swift").read_text()
         for role in ("display", "screenTitle", "sectionHeading", "body", "readingBody", "secondary", "caption", "metadata"):
             self.assertRegex(typography, rf"static let {role}: Font = \.")
-        self.assertNotIn("system(size:", typography)
+        self.assertNotRegex(typography, r"\.system\(size:\s*[0-9]")
+        self.assertIn("@ScaledMetric", typography)
+        self.assertIn("func memoraFont", typography)
         self.assertIn("editorialTitle: Font = .system(.title2, design: .serif)", typography)
         self.assertIn("editorialBody: Font = .system(.body, design: .serif)", typography)
         self.assertIn("MemoraTypography.editorialBody", (APP / "JournalSummaryView.swift").read_text())

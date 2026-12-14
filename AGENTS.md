@@ -6,6 +6,12 @@ App sources live in `App/`, configuration in `Project.json`, design notes in
 
 ## Working agreement
 
+- Before changing a screen, shared component, design token, UI copy,
+  navigation, motion, or an AI writing prompt, load the `memora-design-review`
+  skill and follow its priority order. Run
+  `bash tools/checks/run-native-polish-checks.sh`; a blocker stops the change, a
+  warning needs a recorded decision, and compilation alone is not visual or
+  device validation. The skill lives in `.agents/skills/memora-design-review/`.
 - When asked to delegate implementation to OpenCode Go, act as the supervisor:
   inspect scope and read `docs/CODEX_OPENCODE_WORKFLOW.md`, then invoke
   `/opt/homebrew/bin/python3.12 tools/supervisor/run.py` with a bounded task
