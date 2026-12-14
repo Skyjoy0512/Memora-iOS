@@ -1,7 +1,7 @@
 # Security and memory findings
 
-Date: 2026-12-14
-Baseline: `9232498f`
+Date: 2026-12-15
+Baseline: `9232498f` / review base `ed4315cf`
 
 ## P0
 
@@ -14,7 +14,7 @@ Baseline: `9232498f`
 - **Fix**: removed the HTTP start route. Codes are issued only by the Mac CLI
   (`node src/main.js pair`). The iOS app never called the route.
 - **Verification**: HTTP start returns 401; CLI-issued code completes; reuse and
-  expiry are rejected. Bridge tests 9/9.
+  expiry are rejected. Bridge tests 29/29 at final validation.
 
 ### F2. Pairing attempts were limited only per IP
 
@@ -73,14 +73,15 @@ Baseline: `9232498f`
 
 ### F7. 500-item snapshot cap could look like deletion
 
-- **Status**: Verified for atomic staging. The iOS client starts a sync session
-  with a `syncID` and total batch count, stages byte-aware batches into
-  `mirror_sync_items`, and finalizes only after every batch is received. The
-  finalize transaction upserts the whole snapshot and deletes missing items
-  using the staged keep set. A partial or failed session is invisible and does
-  not delete existing data. Disabling sharing cancels staged sessions.
-- **Residual**: the iOS client generates a new `syncID` on retry; it does not
-  persist a resumable cursor. Abandoned sessions are cleaned after one hour.
+- **Status**: **Fixed and Verified**. The iOS client splits work into bounded
+  batches; the Bridge stages normalized columns and finalizes directly from the
+  staging table in one SQLite transaction, not through `applySnapshot` or a
+  reconstructed JSON snapshot. Request limits (500 items / 500 deletions /
+  2 MB) are separate from session limits (5,000 items / 128 MB / 1,000 batches);
+  over-limit data is rejected, never truncated. Partial/failed sessions are
+  invisible and cannot delete existing data; disable cancels them.
+- **Residual**: client retry persistence and delta sync are addressed in F19;
+  10k/50k benchmarks remain out of the 5,000 cap and Not Run.
 
 ### F8. MCP knowledge kinds did not match iOS data
 
@@ -106,8 +107,12 @@ Baseline: `9232498f`
 
 ### F10. iOS job polling/reconnect
 
-- **Status**: Not implemented. The Bridge job API exists; the app still needs
-  persistent job IDs, reconnect, idempotent result save and cancel.
+- **Status**: **Implemented** (L2/L3 store checks); live Bridge polling E2E Not
+  Run. `CloudAIService` routes Bridge models through `/v1/jobs` with durable
+  SQLite job IDs, deterministic idempotency keys, exponential polling backoff,
+  result re-fetch after reconnect/restart, terminal cleanup and suspend-safe
+  behavior. Server job recovery/cancel/delete/retention is **Verified** by Node
+  tests. See F20.
 
 ### F11. Bridge state files were not explicitly private
 
@@ -142,11 +147,12 @@ Baseline: `9232498f`
 - **Cause**: `BridgeMemorySnapshot` threw `noRecords` whenever the selected
   meetings were empty, even when documents, standalone tasks or other selected
   data existed.
-- **Fix**: content items are built first; `noRecords` is thrown only when the
-  selected allowlist produces no item. Project rows are added only after at
-  least one content item exists.
-- **Verification**: source contract test and build; a runtime document-only
-  fixture is Not Run.
+- **Fix**: removed `noRecords`; an empty allowlist is a valid empty snapshot
+  that removes old mirror data; projects are emitted only when referenced by at
+  least one selected item.
+- **Verification**: **Verified (L4)**. Production snapshots `documents_only` and
+  `empty` are synced through real SQLite and verified through MCP responses;
+  Node empty full-sync test removes old items.
 
 ### F14. Privacy manifest was missing
 
@@ -156,12 +162,68 @@ Baseline: `9232498f`
   APIs actually used: UserDefaults (`CA92.1`), file timestamps (`C617.1`) and
   disk space (`E174.1`). The built `.app` and both `.appex` bundles contain the
   file.
-- **Residual**: the app still declares `NSLocationAlwaysAndWhenInUseUsageDescription`
-  for the retired automatic journal logging path. The current UI has no
-  reachable enable control; review the declaration before App Review.
+- **Resolved 2026-12-15**: `NSLocationAlwaysAndWhenInUseUsageDescription` and
+  the always-authorization request path were removed. `NSLocationWhenInUseUsageDescription`
+  now describes manual journal place/exclusion lookup only; stored journal
+  data and inbox import remain intact. Verified in built Info.plist and
+  location persistence checks.
 
-## P2
+### F16. Sharing settings were not access control (P0)
 
-- Documents/People visual audit.
-- VoiceOver, Reduce Motion, physical-device sign-in and QR camera.
-- Full model-quality comparison.
+- **Cause**: toggles/folder selection changed local UI state only; the Bridge
+  kept previously shared data until a manual sync, and source deletion/privacy
+  changes were not treated as revocation.
+- **Fix**: all policy fields form a fingerprint, increment revision, persist
+  pending removal/revocation/sync and start with authenticated disable; rebuild
+  uses a strictly newer revision. Serialized enforcement aborts in-flight sync
+  on revision change. Source removals detected from the persisted item-hash
+  manifest trigger the same revoke-and-rebuild path. Disable is idempotent;
+  re-enable at the same/stale revision is refused.
+- **Verification**: `BridgeSharePolicyChecks`, Node disable/re-enable/stale
+  tests, 12 snapshot/MCP scenario checks; UI screenshots 375/393/440/Light/Dark/
+  XXXL. Live offline reconnect needs a second Mac → **Not Run**.
+
+### F17. Knowledge scope was meeting-only and category leakage (P1)
+
+- **Cause**: Knowledge sharing required meeting IDs, omitted project sources,
+  notes, documents, tasks and people, and allowed evidence from non-shared
+  categories.
+- **Fix**: indexed allowed-original sets across all source types; existing
+  `KnowledgeAccessPolicy` applied to every resolved evidence row; source IDs,
+  events and evidence must all pass folder/subfolder, privacy, sample and
+  category rules. Disabled category evidence cannot enter Knowledge.
+- **Verification**: 12 production snapshots verified through MCP responses
+  (`run-bridge-snapshot-checks.py`).
+
+### F18. Large sync retry restarted from zero and resent unchanged data (P1)
+
+- **Fix**: persistent sync session metadata + `/sync/status`, idempotent
+  finalize result, client manifest delta sync with tombstones and generation
+  validation, intermediate request fallback to full sync, exponential backoff.
+- **Verification**: Node resume/status/expiry/delta/race tests;
+  `BridgeSyncPlannerChecks` 5,000-item delta/batching tests. Live app-restart
+  E2E Not Run.
+
+### F19. Job API was not used by iOS (P1)
+
+- **Fix**: durable `BridgeJobStore`, `BridgeJobRunner`, CloudAIService Bridge
+  routing, server terminal-job retention (7 days), explicit failure on restart
+  for running jobs, cancel/delete tests, no duplicate job for same request key.
+- **Verification**: Node 29/29, `BridgeJobStoreChecks`, builds. Live background/
+  restart polling against real Bridge Not Run.
+
+### F20. Warning debt and stale permissions (P2)
+
+- MapKit geocoder/placemark APIs migrated; deprecated empty auth anchors
+  removed; Always-location retired. Debug/Release warnings 11 → 1 (remaining
+  Xcode Widget Extension AppIntents metadata warning recorded, not suppressed).
+- Native polish, copy and responsive audits pass; VoiceOver/Reduce Motion/
+  physical device remain Not Run.
+
+## P2 / Remaining
+
+- Documents/People visual audit from prior pass remains verified at 375.
+- VoiceOver, Reduce Motion, physical-device sign-in, QR camera, second-Mac
+  offline reconnect: Not Run/Blocked.
+- Real-model quality/latency comparison: Blocked (no provider key/budget).
+- 10k/50k item benchmarks: outside 5,000 cap, Not Run.

@@ -1,3 +1,5 @@
+> **Retired 2026-12-15**: automatic journal location logging is disabled; `NSLocationAlwaysAndWhenInUseUsageDescription` and the always-location request path were removed. This document is historical specification only.
+
 # ジャーナル v2 — 実装指示と受け入れ条件（OpenCode向け）
 
 `docs/UX_REVIEW_2026-09.md` の「0. 前提ルール」をそのまま適用する（AGENTS.md の既知の回帰、iOS 18ターゲット、1型1ファイル、`decodeIfPresent`、日本語文言など）。

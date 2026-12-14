@@ -91,3 +91,40 @@
 - Added `search_notes` and `get_note` for explicitly shared notes.
 - Added an in-memory MCP client test for decisions, open questions and decision
   history.
+
+
+## 2026-12-15 — Release reliability pass (main-only)
+
+- Enforced main-only Git workflow in `AGENTS.md`, docs, prompts, rollback
+  guides and supervisor (main branch required; tests updated; no branch made).
+- Audited every existing branch; askai branch superseded by newer main code;
+  deletion candidates reported in `SECURITY_MEMORY_HANDOFF.md`.
+- Rewrote sync finalize to apply directly from normalized staging columns in
+  one transaction; separated request/session limits; rejected over-limit
+  batches/counts; added status/resume, idempotent finalize result, expiry and
+  cleanup; added 5,000-item, >2 MB, long Japanese, duplicate, reversed order,
+  conflict, race, disable/re-enable and retention tests.
+- Made all sharing policy fields access-control changes: automatic revision,
+  persisted pending removal/revocation/sync, disable-first rebuild, serialized
+  enforcement and revision-safe abort; manifest-only item hashes detect
+  removed/reclassified source items and trigger revoke-and-rebuild.
+- Extended Knowledge sharing across meeting, source, note, document, task and
+  person originals with real `KnowledgeAccessPolicy`; disabled category cannot
+  leak via evidence/history; indexed lookups. Added 12 production snapshot
+  scenarios verified through real MCP tool responses.
+- Added persistent client sync session + manifest, status endpoint, delta sync,
+  generation/base checks, tombstones and full-sync fallback; added client
+  planner tests for 5,000 items/long bodies/deletions/delta.
+- Routed Bridge models through `/v1/jobs` from CloudAIService with persisted job
+  IDs (SQLite, no prompt/answer stored), deterministic idempotency keys,
+  polling backoff, reconnect/restart refetch, cancel/cleanup and suspend-safe
+  behavior; server prunes terminal jobs after 7 days; added recovery/cancel
+  tests and job store checks.
+- Retired Always-location permission/request while preserving journal data;
+  migrated MapKit/authentication-anchor deprecations; build warnings 11 → 1
+  (remaining toolchain widget metadata warning).
+- Fixed native evaluation build list (`SummarySourceSegmentID.swift`); all
+  offline eval/native mock checks pass. Real model evaluation remains Blocked.
+- Final validation: Bridge 29/29, full regression exit 0/345 PASS, Debug and
+  Release success/1 warning, preview refreshed, screenshots 375/393/440/Light/
+  Dark/AX XXXL recorded.

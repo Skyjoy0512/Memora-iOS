@@ -2,7 +2,7 @@
 
 Date: 2026-12-14
 Review HEAD: `9232498f`
-Branch: `feat/security-memory-reliability`
+Branch: `main` only (historical `feat/security-memory-reliability` was integrated; do not create new branches)
 Backup: `backup/pre-security-memory-reliability` → `9232498f`
 
 ## Objective
@@ -27,25 +27,18 @@ add a second service, view or data model.
 
 ## Phase status
 
-| Phase | Status |
+Current per-task status, evidence and remaining risks live in
+`SECURITY_MEMORY_PROGRESS.md`; validation evidence is in
+`SECURITY_MEMORY_VALIDATION.md`.
+
+| Phase | Final status (2026-12-15) |
 |---|---|
-| 0. Baseline and recovery | Verified |
-| 1. Bridge security hardening | In Progress |
-| 2. Memory synchronization | Not Started |
-| 3. MCP and Knowledge | In Progress |
-| 4. External AI reliability | Not Started |
-| 5. Summary and writing quality | Not Started |
-| 6. Native UI completion | In Progress |
-| 7. Auth and release readiness | Not Started |
-| 8. Meeting intelligence | Not Started |
-| 9. Test infrastructure | In Progress |
-| 10. Final validation | Not Started |
-
-## Guardrails
-
-- No unapproved Figma redesign.
-- No destructive schema change without a migration and a test.
-- No security claim stronger than the implementation.
-- No code or token in logs or documentation.
-- No full erasure claim for SQLite/WAL/backups; state logical revocation.
-- Do not merge to main if a known P0 remains.
+| 0. Baseline / Git workflow | Verified on main |
+| 1. Bridge security hardening | Verified locally; live second-Mac reconnect Not Run |
+| 2. Memory synchronization (atomic, persistent, delta) | Verified L3/L4; live app-restart Not Run |
+| 3. MCP and Knowledge scope | Verified through production snapshots + MCP |
+| 4. External AI jobs | Server Verified; iOS client Implemented, live polling Not Run |
+| 5. Summary and writing quality | Offline Verified; real-model comparison Blocked |
+| 6. Native UI maintenance | Verified for changed screen; VoiceOver/Reduce Motion Not Run |
+| 7. Auth and release readiness | Local audit Verified; external auth Blocked |
+| 8. Meeting intelligence / remaining continuity | Not Started (outside this pass) |
