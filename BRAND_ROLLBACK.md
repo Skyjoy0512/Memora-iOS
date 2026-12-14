@@ -38,20 +38,14 @@ git revert --no-commit <first-brand-lab-commit>^..<production-adoption-commit>
 git commit -m "Revert the brand design lab and adoption"
 ```
 
-## Return the branch to the baseline
+## Return to the baseline on main
 
-The brand was also fast-forwarded into `main` and pushed to Bitrig and GitHub on
-2026-12-06, so resetting this branch no longer undoes the adoption. To undo it
-on `main`, use the revert commits above on `main` and push normally; never
-rewrite published `main`.
-
-```sh
-git switch brand/design-lab-v22
-git reset --hard backup/pre-brand-lab-2026-12-06
-```
-
-Use the hard reset only on this branch, and only after confirming no other work
-lives on it. Never force-push `origin`.
+The brand was fast-forwarded into `main` and pushed to Bitrig and GitHub on
+2026-12-06. To undo it, use the revert commits above on `main` and push
+normally; never rewrite published `main` or reset the worktree. The tag
+`backup/pre-brand-lab-2026-12-06` is available for `git restore --source`
+when recovering individual files on `main`. Do not create or switch feature
+branches for rollback.
 
 ## Files added by the lab
 

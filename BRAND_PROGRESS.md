@@ -114,5 +114,5 @@ Updated 2026-12-06.
 
 ## Restore point
 
-- `git switch -c restore/brand-lab backup/pre-brand-lab-2026-12-06` for the
+- Restore from an existing commit or tag on `main` (for example `git restore --source backup/pre-brand-lab-2026-12-06 -- <path>`); do not create a new branch. Historical note: `git switch -c restore/brand-lab backup/pre-brand-lab-2026-12-06` was for
   pre-lab state, or follow `BRAND_ROLLBACK.md` to revert only the adoption.

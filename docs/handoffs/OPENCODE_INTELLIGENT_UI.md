@@ -1,15 +1,18 @@
-# OpenCode 別会話へ渡すプロンプト
+# OpenCode 別会話へ渡すプロンプト（履歴・アーカイブ）
 
-以下をそのまま渡してください。まだOpenCodeは起動していません。
+> このプロンプトは過去の `feat/openui-native-polish` 作業向けで、成果は `main` に統合済み。
+> 今後の開発は `main` のみで行い、新規ブランチや別worktreeを作成しない。
+
+以下は当時の記録です。
 
 ---
 
 MemoraのIntelligent UI担当として実装してください。別担当はチャット本文・コンポーザーのOSS部分移植を進めています。
 
-## 作業場所と統合
+## 作業場所と統合（当時の記録）
 
-共有作業ツリー `/Users/ken/Library/Bitrig/Users/23515/Projects/a8e58691-1b31-4bb3-8c2f-f9dec163a2ea` では編集・checkout・commitしないでください。
-このリポジトリを参照し、実体が開発用SSDにある別worktreeを作り、専用ブランチ `feat/openui-native-polish` で作業してください。既に存在する場合は破壊せず状態を報告してください。最初にベースSHA・実体パス・git状態を記録してください。コード基準は `7d9edb9` 以降。新しいmainから開始して構いません。元のmainを移動しないでください。
+当時は共有ツリーとは別に専用ブランチ `feat/openui-native-polish` を使った。この作業は完了済みで、
+現在は `main` 上でのみ変更する。新規worktree・新規ブランチは作成しない。
 
 AGENTS.md・DESIGN.md・docs/ASK_AI_2_OSS_AUDIT.md・docs/ASK_AI_2_VALIDATION.json・NativeAIInterface/NativeAIInterfaceView・AIPluginExecutionPolicy・AIToolRegistry・既存の実行時参照検証を確認してください。ライセンス情報は古い可能性があるため現行ソースで再確認してください。
 

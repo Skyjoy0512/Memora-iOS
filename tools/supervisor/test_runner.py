@@ -17,7 +17,7 @@ class WorkflowTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir='/Volumes/WorkspaceSSD/Development/Temp')
         self.root = Path(self.temp.name) / 'original'
         self.root.mkdir()
-        for args in (['init', '-q'], ['config', 'user.name', 'Test'],
+        for args in (['init', '-q', '-b', 'main'], ['config', 'user.name', 'Test'],
                      ['config', 'user.email', 'test@localhost']):
             subprocess.run(['git', *args], cwd=self.root, check=True)
         (self.root / 'docs').mkdir()

@@ -3,19 +3,14 @@
 Date: 2026-12-14
 Backup tag: `backup/pre-native-polish-2026-12-14`
 Backup commit: `d56da3506f5701e10edf83026de0cef54f2e3a6f`
-Working branch: `feat/native-polish-anti-slop`
+Current development branch: `main` (historical work was integrated from `feat/native-polish-anti-slop`)
 
 ## Full rollback
 
-The branch is based on the backup commit. To return the working tree to the
-pre-polish state:
-
-```bash
-git switch fix/native-sheet-fidelity
-git reset --hard backup/pre-native-polish-2026-12-14
-```
-
-This discards the polish commits. Do not run it on a branch with unrelated work.
+Rollback is done on `main` with `git revert` of the polish commits; do not
+switch branches, reset the worktree or rewrite history. Use the tag
+`backup/pre-native-polish-2026-12-14` only as a read-only restore source for
+individual files.
 
 ## Selective rollback
 
@@ -38,8 +33,8 @@ Use `git revert <commit>` for a committed group. For a single file:
 
 ## What not to do
 
-- Do not delete the `backup/pre-native-polish-2026-12-14` tag until the branch
-  is merged or abandoned.
+- Preserve the `backup/pre-native-polish-2026-12-14` tag as a restore point.
+- Do not create new branches, reset `main`, or force-push.
 - Do not force-push `main`.
 - Do not reset a shared branch.
 - Do not remove the security, sharing, or evidence checks to make a test pass.

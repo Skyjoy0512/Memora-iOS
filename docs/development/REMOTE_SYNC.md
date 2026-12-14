@@ -8,7 +8,8 @@
 | `github` | `https://github.com/Skyjoy0512/Memora-iOS.git` | 外部レビュー用 |
 
 `origin` は変更・削除しない。GitHub は別リモートとして追加し、`main` だけを同期する。
-GitHub の `feat/askai-integrated-scenarios` など、`main` 以外のブランチは触らない。
+通常開発は `main` のみで行い、新規ブランチや作業用 worktree を作成しない。
+既存の `main` 以外のブランチは調査・削除候補の報告対象であり、触らない。
 
 ## 同期
 

@@ -14,6 +14,11 @@ BitrigのCodexに「この変更をOpenCode Goワーカーへ委任して」と�
 
 `Example.swift`は説明用。実在する対象、または必要な新規ファイルに置き換える。1回の呼び出しは小さな変更に限る。
 
+## Git運用
+
+- 元リポジトリは `main` をチェックアウトしているときだけ実行する。ワーカーは隔離されたdetached cloneでのみ編集し、ブランチを作成・切替・pushしない。`--apply` は合格パッチを `main` の作業ツリーへ適用するだけで、コミットは監督が `main` 上で行う。
+- 新規ブランチ、別worktree、force push、履歴書換え、destructive resetは使用しない。復元ポイントが必要なら既存コミットまたはタグを使う。
+
 結果はWorkspaceSSDの`Development/Agents/MemoraSupervisor/run-*`に保存。`plan.json`は設計・分割、`review-N.json`はレビュー、`result.json`は最終判定、`candidate.patch`は新規ファイルも含む差分。ログは所有者だけが読める。認証情報を引数やプロンプトに書かない。
 
 Bitrig の Codex がタスク分解と差分レビューを会話内で行う場合は `--review-in-session` を付け、要件と受け入れ条件を `--task` に記載する。OpenCode への委譲、ファイル範囲検査、回帰テスト、iOS Simulator ビルドを実行する。追加の Codex CLI は起動せず、合格候補を `review_required` としてセッション ID と共に保存する。Codex が差分とログを独立確認してから適用するため、このモードでは `--apply` を指定できない。初回候補を差し戻す場合は `review-0.json` に `passed: false` と具体的な `findings` を記録し、同じ OpenCode セッションへ戻せる。CLI の OpenCode セッションは Bitrig の会話一覧には表示されない。

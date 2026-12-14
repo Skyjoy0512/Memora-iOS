@@ -1,13 +1,15 @@
 # Security and memory progress
 
-Date: 2026-12-14
-Branch: `feat/security-memory-reliability`
+Date: 2026-12-15
+Branch: `main` (main-only development; no new branches)
 
 Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 
 | Task | Status | Evidence |
 |---|---|---|
-| Phase 0 backup and branch | Verified | tag `backup/pre-security-memory-reliability`; branch from `9232498f` |
+| Phase 0 backup and branch | Verified | tag `backup/pre-security-memory-reliability`; historical branch merged into main |
+| GIT-1 Main-only workflow | Implemented | AGENTS.md Git rules; docs/scripts/supervisor audited; no new branch created |
+| GIT-2 Existing branch audit | Implemented | all branches compared to main; askai branch superseded by main |
 | Baseline Debug/Release | Verified | both passed, 13 warnings at `9232498f` |
 | Baseline full regression | Verified | exit 0, 342 PASS lines at `9232498f` |
 | Baseline Bridge tests | Verified | 5/5 before changes |

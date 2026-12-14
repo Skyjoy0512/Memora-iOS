@@ -1,5 +1,20 @@
 # AGENTS.md — Memora
 
+## Git workflow (mandatory)
+
+- Develop directly on `main`. Do not create new branches (`feature`, `fix`,
+  `review`, `backup`, `agent`, `design`, etc.) or separate worktrees unless the
+  user explicitly permits it.
+- Apply the same rule to subagents, OpenCode workers and the supervisor. The
+  supervisor may validate a candidate in an isolated detached clone, but it
+  must never create a branch, push, or apply anywhere except `main`.
+- Commit and push to `main` only. Keep `origin/main` and `github/main`
+  consistent with local `main`; never force-push, rewrite history or run a
+  destructive reset. Use an existing commit or tag as a restore point.
+- Preserve uncommitted user changes. If `main` diverges from a remote, inspect
+  the difference and resolve it safely before committing or pushing.
+- Verify the checked-out branch is `main` before committing.
+
 SwiftUI app for iPhone (iOS 26 deployment target, built against the iOS 27 SDK).
 App sources live in `App/`, configuration in `Project.json`, design notes in
 `DESIGN.md` and `MCP.md`.

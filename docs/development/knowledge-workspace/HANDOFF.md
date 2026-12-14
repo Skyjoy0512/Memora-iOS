@@ -1,6 +1,6 @@
 # 再開位置
 
-- `feat/knowledge-workspace`。基準 `3ab72c86`。先に [進捗](PROGRESS.md) と [タスク](TASKS.md) を読む。再開前にローカルHEADとBitrig同期状態を照合する。
+- 現在の開発ブランチは `main` のみ（過去の `feat/knowledge-workspace` は履歴として統合済み）。先に [進捗](PROGRESS.md) と [タスク](TASKS.md) を読む。再開前にローカルHEADとBitrig同期状態を照合する。新規ブランチは作成しない。
 - [監督ランナー](../../CODEX_OPENCODE_WORKFLOW.md) の実行はWorkspaceSSDの `Development/Agents/MemoraSupervisor`。B1、C1、B2、D1、D2、D3、G1、G2、E1、E2、E3、E4、E5、B3、C2R、C3、F1S、F2、H1、H2、H3は統合済み。
 - 進行中・未統合のOpenCode候補はない。G3（Pages自動コミット）、F3（PDFプレビュー）、D4（Workspace検索・チャット管理）は統合済み。新しい委任では実行記録の基準コミット・許可ファイル一覧を維持する。
 - E2Eは外部SSDの `run-7a6w1_pp/e2e` の別端末で実行。3タブとノート作成・再起動再表示が通過。BitrigプレビューでURLの保存先・Archive・ピン留め・日本語ページを操作した。
