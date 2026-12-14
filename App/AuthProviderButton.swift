@@ -12,11 +12,11 @@ struct AuthProviderButton: View {
       HStack(spacing: 8) {
         providerIcon
         Text(provider.signInTitle)
-          .font(.system(size: 16, weight: .medium))
+          .memoraFont(16, weight: .medium)
           .foregroundStyle(.white)
         if action == nil {
           Text("準備中")
-            .font(.system(size: 11))
+            .memoraFont(11)
             .foregroundStyle(.white.opacity(0.7))
         }
       }

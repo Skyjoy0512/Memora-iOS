@@ -29,7 +29,7 @@ struct OmiPairingView: View {
       .toolbar {
         ToolbarItem(placement: .principal) {
           Text(navigationTitleText)
-            .font(.system(size: 18, weight: .medium))
+            .memoraFont(18, weight: .medium)
         }
         ToolbarItem(placement: .topBarLeading) {
           ToolbarIconButton(backTitle, icon: .chevronLeft) { goBack() }
@@ -152,13 +152,13 @@ struct OmiPairingView: View {
     HStack(spacing: 16) {
       VStack(alignment: .leading, spacing: 5) {
         Text(title)
-          .font(.system(size: titleSize, weight: .medium))
+          .memoraFont(titleSize, weight: .medium)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
           .minimumScaleFactor(0.8)
           .fixedSize(horizontal: false, vertical: true)
         Text(detail)
-          .font(.system(size: 13))
+          .memoraFont(13)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
@@ -189,13 +189,13 @@ struct OmiPairingView: View {
           .padding(.top, 54)
 
         Text(searchTitle)
-          .font(.system(size: 20, weight: .semibold))
+          .memoraFont(20, weight: .semibold)
           .foregroundStyle(MemoraPalette.textPrimary)
           .multilineTextAlignment(.center)
           .padding(.top, 45)
 
         Text(searchMessage)
-          .font(.system(size: 14))
+          .memoraFont(14)
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.center)
           .lineSpacing(3)
@@ -215,11 +215,11 @@ struct OmiPairingView: View {
                     .scaledToFit()
                     .frame(width: 22, height: 20)
                   Text(device.name)
-                    .font(.system(size: 16, weight: .medium))
+                    .memoraFont(16, weight: .medium)
                     .foregroundStyle(MemoraPalette.textPrimary)
                   Spacer(minLength: 8)
                   Text(signalLabel(for: device.signalStrength))
-                    .font(.system(size: 12))
+                    .memoraFont(12)
                     .foregroundStyle(MemoraPalette.textSecondary)
                 }
                 .padding(.horizontal, 16)
@@ -248,7 +248,7 @@ struct OmiPairingView: View {
           hasStartedScan = false
         } label: {
           Text("キャンセル")
-            .font(.system(size: 16, weight: .medium))
+            .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
@@ -259,7 +259,7 @@ struct OmiPairingView: View {
         Button("デバイスが見つからない場合") {
           showsHelp = true
         }
-        .font(.system(size: 13))
+        .memoraFont(13)
         .foregroundStyle(MemoraPalette.textSecondary)
         .frame(minHeight: 32)
       }
@@ -304,12 +304,12 @@ struct OmiPairingView: View {
         .accessibilityHidden(true)
 
       Text("接続が完了しました")
-        .font(.system(size: 20, weight: .semibold))
+        .memoraFont(20, weight: .semibold)
         .foregroundStyle(MemoraPalette.textPrimary)
         .padding(.top, 45)
 
       Text("\(connectedName) が Memora に接続されました。")
-        .font(.system(size: 14))
+        .memoraFont(14)
         .foregroundStyle(MemoraPalette.textSecondary)
         .padding(.top, 8)
         .multilineTextAlignment(.center)
@@ -320,7 +320,7 @@ struct OmiPairingView: View {
         dismiss()
       } label: {
         Text("完了")
-          .font(.system(size: 16, weight: .medium))
+          .memoraFont(16, weight: .medium)
           .foregroundStyle(MemoraPalette.actionLabel)
           .frame(maxWidth: .infinity)
           .frame(height: 48)

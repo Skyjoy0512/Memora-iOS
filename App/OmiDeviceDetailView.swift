@@ -39,7 +39,7 @@ struct OmiDeviceDetailView: View {
           .padding(.top, 22)
 
         Text("登録を解除すると、次回の接続時に再ペアリングが必要になります。")
-          .font(.system(size: 12))
+          .memoraFont(12)
           .foregroundStyle(MemoraPalette.textSecondary)
           .padding(.top, 8)
           .padding(.horizontal, 4)
@@ -81,7 +81,7 @@ struct OmiDeviceDetailView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16))
 
       Text(deviceName)
-        .font(.system(size: 22, weight: .semibold))
+        .memoraFont(22, weight: .semibold)
         .foregroundStyle(MemoraPalette.textPrimary)
 
       HStack(spacing: 6) {
@@ -89,7 +89,7 @@ struct OmiDeviceDetailView: View {
           .fill(isConnected ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
           .frame(width: 6, height: 6)
         Text(isConnected ? "接続済み" : "未接続")
-          .font(.system(size: 13))
+          .memoraFont(13)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
@@ -106,11 +106,11 @@ struct OmiDeviceDetailView: View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
         Text("バッテリー残量")
-          .font(.system(size: 15))
+          .memoraFont(15)
           .foregroundStyle(MemoraPalette.textPrimary)
         Spacer()
         Text(batteryPercent)
-          .font(.system(size: 17, weight: .semibold))
+          .memoraFont(17, weight: .semibold)
           .foregroundStyle(MemoraPalette.textPrimary)
           .monospacedDigit()
       }
@@ -188,7 +188,7 @@ struct OmiDeviceDetailView: View {
       isUnpairingPresented = true
     } label: {
       Text("ペアリングを解除")
-        .font(.system(size: 15, weight: .medium))
+        .memoraFont(15, weight: .medium)
         .foregroundStyle(MemoraPalette.danger)
         .frame(maxWidth: .infinity)
         .frame(height: 48)
@@ -202,7 +202,7 @@ struct OmiDeviceDetailView: View {
 
   private func sectionLabel(_ title: String) -> some View {
     Text(title)
-      .font(.system(size: 13))
+      .memoraFont(13)
       .foregroundStyle(MemoraPalette.textSecondary)
       .padding(.top, 18)
       .padding(.bottom, 8)
@@ -236,12 +236,12 @@ struct OmiDeviceDetailView: View {
   private func rowLabel(_ title: String, value: String?, chevron: Bool) -> some View {
     HStack(spacing: 8) {
       Text(title)
-        .font(.system(size: 15))
+        .memoraFont(15)
         .foregroundStyle(MemoraPalette.textPrimary)
       Spacer(minLength: 8)
       if let value {
         Text(value)
-          .font(.system(size: 15))
+          .memoraFont(15)
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.trailing)
           .lineLimit(1)

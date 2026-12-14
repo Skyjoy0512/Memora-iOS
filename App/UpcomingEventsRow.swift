@@ -19,14 +19,14 @@ struct UpcomingEventsRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text("今後のイベント")
-        .font(.system(size: 16, weight: .medium))
+        .memoraFont(16, weight: .medium)
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
 
       if access == .granted {
         if shownMeetings.isEmpty {
           Text("今後のイベントはありません")
-            .font(.system(size: 13))
+            .memoraFont(13)
             .foregroundStyle(MemoraPalette.textSecondary)
             .padding(.vertical, 8)
         } else {

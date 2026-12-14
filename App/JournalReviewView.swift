@@ -28,7 +28,7 @@ struct JournalReviewView: View {
     }.sorted { $0.occurredAt < $1.occurredAt }
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: 24) {
+        LazyVStack(alignment: .leading, spacing: 24) {
           Picker("振り返る期間", selection: $weekly) {
             Text("この日").tag(false)
             Text("この週").tag(true)
@@ -54,7 +54,7 @@ struct JournalReviewView: View {
 
           VStack(alignment: .leading, spacing: 12) {
             Text(weekly ? "前週との比較" : "前日との比較").font(.headline)
-            Text("比較対象: \(previous.label)").font(.caption).foregroundStyle(.secondary)
+            Text("比較対象：\(previous.label)").font(.caption).foregroundStyle(.secondary)
             Text("会議・録音 \(statistics.meetingCount)件 / 前回 \(previousStatistics.meetingCount)件")
             Text("完了タスク \(statistics.completedTaskCount)件 / 前回 \(previousStatistics.completedTaskCount)件")
             if period.end > .now {

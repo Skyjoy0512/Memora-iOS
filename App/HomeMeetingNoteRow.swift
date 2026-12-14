@@ -10,21 +10,21 @@ struct HomeMeetingNoteRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(meeting.title)
-        .font(.system(size: 16, weight: .medium))
+        .memoraFont(16, weight: .medium)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineSpacing(4)
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
 
       Text(timeAndDuration)
-        .font(.system(size: 13))
+        .memoraFont(13)
         .foregroundStyle(.secondary)
 
       if let folderName, !folderName.isEmpty {
         HStack(spacing: 5) {
           Image(icon: .folder, size: 14)
           Text(folderName)
-            .font(.system(size: 12))
+            .memoraFont(12)
             .lineLimit(1)
         }
         .foregroundStyle(.secondary)

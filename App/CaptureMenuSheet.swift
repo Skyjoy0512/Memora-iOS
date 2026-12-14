@@ -24,11 +24,11 @@ struct CaptureMenuSheet: View {
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: 1) {
                 Text(action.title)
-                  .font(.system(size: 16, weight: .medium))
+                  .memoraFont(16, weight: .medium)
                   .foregroundStyle(MemoraPalette.textPrimary)
                 if let subtitle = action.subtitle {
                   Text(subtitle)
-                    .font(.system(size: 12))
+                    .memoraFont(12)
                     .foregroundStyle(MemoraPalette.textSecondary)
                 }
               }

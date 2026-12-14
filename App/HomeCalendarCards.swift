@@ -4,6 +4,7 @@ import SwiftUI
 /// same row whether the calendar is connected or the person is being invited to
 /// connect it; only the trailing action differs.
 struct HomeCalendarEventCard: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   var meeting: UpcomingMeeting
   var action: () -> Void
 
@@ -13,12 +14,12 @@ struct HomeCalendarEventCard: View {
         CalendarDateTile(date: meeting.start)
         VStack(alignment: .leading, spacing: 2) {
           Text(meeting.title)
-            .font(.system(size: 16, weight: .semibold))
+            .memoraFont(16, weight: .semibold)
             .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(2)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
           Text(HomeCalendarFormat.timeRange(meeting))
-            .font(.system(size: 12))
+            .memoraFont(12)
             .foregroundStyle(MemoraPalette.textPrimary.opacity(0.72))
             .lineLimit(1)
         }
@@ -43,25 +44,32 @@ struct HomeCalendarEventCard: View {
 /// The empty state that invites the person to connect their calendar. The day
 /// comes from today, never from the design's fixed sample date.
 struct CalendarConnectCard: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   var action: () -> Void
 
   var body: some View {
+    let isAccessibility = typeSize.isAccessibilitySize
+    let layout = isAccessibility
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.md))
+      : AnyLayout(HStackLayout(spacing: 8))
     Button(action: action) {
-      HStack(spacing: 8) {
-        CalendarDateTile(date: .now)
-        Text("カレンダーを連携する")
-          .font(.system(size: 16))
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(2)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
+      layout {
+        HStack(spacing: 8) {
+          CalendarDateTile(date: .now)
+          Text("カレンダーを連携する")
+            .memoraFont(16)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(isAccessibility ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         Text("連携する")
-          .font(.system(size: 14, weight: .medium))
+          .memoraFont(14, weight: .medium)
           .foregroundStyle(MemoraPalette.actionLabel)
           .lineLimit(1)
           .padding(.horizontal, 14)
           .padding(.vertical, 7)
-          .frame(minWidth: 95, minHeight: 33)
+          .frame(maxWidth: isAccessibility ? .infinity : nil, minHeight: 33)
           .background(MemoraPalette.action, in: Capsule())
       }
       .padding(.horizontal, 8)
@@ -98,11 +106,13 @@ struct CalendarDateTile: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      // The date tile is a fixed 42 pt object, not body copy. Its text must fit
+      // the tile instead of growing out of it.
       Text(month)
-        .font(.system(size: 8, weight: .medium))
+        .font(.system(size: 8, weight: .medium)) // unslop-anything-ignore fixed-text-size
         .foregroundStyle(MemoraPalette.calendarMonth)
       Text(day)
-        .font(.system(size: 18))
+        .font(.system(size: 18)) // unslop-anything-ignore fixed-text-size
         .foregroundStyle(MemoraPalette.textPrimary)
         .monospacedDigit()
     }

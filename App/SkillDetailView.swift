@@ -68,11 +68,13 @@ struct SkillDetailView: View {
       .navigationTitle("スキル")
       .navigationBarTitleDisplayMode(.inline)
       .tint(MemoraPalette.textPrimary)
-      .navigationBarBackButtonHidden(true)
+      .navigationBarBackButtonHidden(isMarketplaceSheet)
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(skill: skill)) }
       .toolbar {
-        ToolbarActionItem(placement: .topBarLeading) {
-          ToolbarIconButton(isMarketplaceSheet ? "閉じる" : "1つ前に戻る", icon: .chevronLeft) { dismiss() }
+        if isMarketplaceSheet {
+          ToolbarActionItem(placement: .topBarLeading) {
+            ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() }
+          }
         }
         ToolbarActionItem(usesSystemBackground: true) {
           ShareLink(item: MarketplaceDefinition(skill: skill).shareText) {

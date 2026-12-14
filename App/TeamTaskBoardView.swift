@@ -30,11 +30,11 @@ struct TeamTaskBoardView: View {
         }
         .padding(.horizontal, MemoraSpacing.lg)
         ScrollView(.horizontal) {
-          HStack(alignment: .top, spacing: 14) {
+          LazyHStack(alignment: .top, spacing: 14) {
             ForEach(TaskBoardColumn.allCases) { column in
               let items = TaskHierarchy.ordered(tasks.filter(column.contains))
               ScrollView {
-              VStack(alignment: .leading, spacing: 12) {
+              LazyVStack(alignment: .leading, spacing: 12) {
                 Text(column.title).font(.headline)
                 ForEach(items) { task in
                   VStack(alignment: .leading, spacing: 8) {

@@ -11,7 +11,7 @@ struct SharedRecordView: View {
       let meeting = record.meeting
 
       ScrollView {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+        LazyVStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           header(record)
 
           CollapsibleInsightSection(.summary, showsDivider: false) {

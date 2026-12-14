@@ -270,19 +270,33 @@ struct HomeView: View {
   }
 
   private var minutesHeading: some View {
-    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-      Text("会議ノート")
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-      Spacer(minLength: 0)
-      HStack(spacing: 4) {
-        Text("日付順")
-          .font(.system(size: 13, weight: .medium))
-        Image(icon: .chevronDown, size: 12)
+    let sortLabel = HStack(spacing: 4) {
+      Text("日付順")
+        .memoraFont(13, weight: .medium)
+      Image(icon: .chevronDown, size: 12)
+    }
+    .foregroundStyle(.secondary)
+    .accessibilityHidden(true)
+
+    return Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("会議ノート")
+            .memoraFont(16, weight: .semibold)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          sortLabel
+        }
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          Text("会議ノート")
+            .memoraFont(16, weight: .semibold)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          Spacer(minLength: 0)
+          sortLabel
+        }
       }
-      .foregroundStyle(.secondary)
-      .accessibilityHidden(true)
     }
     .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
@@ -298,7 +312,7 @@ struct HomeView: View {
         }
       } header: {
         Text(section.title)
-          .font(.system(size: 13))
+          .memoraFont(13)
           .foregroundStyle(.secondary)
           .textCase(nil)
           .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,

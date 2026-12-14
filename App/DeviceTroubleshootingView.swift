@@ -22,12 +22,12 @@ struct DeviceTroubleshootingView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
         Text(heading)
-          .font(.system(size: 20, weight: .semibold))
+          .memoraFont(20, weight: .semibold)
           .foregroundStyle(MemoraPalette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
 
         Text(message)
-          .font(.system(size: 14))
+          .memoraFont(14)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineSpacing(3)
           .fixedSize(horizontal: false, vertical: true)
@@ -37,17 +37,17 @@ struct DeviceTroubleshootingView: View {
           ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
             HStack(alignment: .top, spacing: 14) {
               Text("\(index + 1)")
-                .font(.system(size: 13, weight: .medium))
+                .memoraFont(13, weight: .medium)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .frame(width: 26, height: 26)
                 .background(MemoraPalette.secondaryBackground, in: Circle())
 
               VStack(alignment: .leading, spacing: 4) {
                 Text(step.0)
-                  .font(.system(size: 15, weight: .medium))
+                  .memoraFont(15, weight: .medium)
                   .foregroundStyle(MemoraPalette.textPrimary)
                 Text(step.1)
-                  .font(.system(size: 13))
+                  .memoraFont(13)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .fixedSize(horizontal: false, vertical: true)
               }
@@ -79,7 +79,7 @@ struct DeviceTroubleshootingView: View {
       VStack(spacing: 10) {
         Button(action: action) {
           Text(actionTitle)
-            .font(.system(size: 16, weight: .medium))
+            .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.actionLabel)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
@@ -89,7 +89,7 @@ struct DeviceTroubleshootingView: View {
 
         if let secondaryTitle, let secondaryAction {
           Button(secondaryTitle, action: secondaryAction)
-            .font(.system(size: 14))
+            .memoraFont(14)
             .foregroundStyle(MemoraPalette.textSecondary)
             .frame(minHeight: 32)
         }

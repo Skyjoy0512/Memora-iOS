@@ -100,12 +100,14 @@ struct AuthView: View {
     Button {
       dismiss()
     } label: {
-      Text("このiPhoneで続ける").frame(maxWidth: .infinity)
+      Text("このiPhoneで続ける")
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .font(.system(size: 12, weight: .medium))
+    .memoraFont(12, weight: .medium)
     .foregroundStyle(.white)
-    .padding(.horizontal, 10)
-    .frame(width: 150, height: 30)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 7)
+    .frame(minWidth: 150, minHeight: 30)
     .background(.black.opacity(0.24), in: Capsule())
     .frame(minHeight: 44)
     .accessibilityIdentifier("auth.continueLocal")
@@ -134,14 +136,14 @@ struct AuthView: View {
 
       VStack(spacing: 4) {
         Text("続行することで以下に同意するものとします。")
-          .font(.system(size: 10))
+          .memoraFont(10)
         HStack(spacing: 0) {
           legalButton("利用規約")
           Text("と")
-            .font(.system(size: 10))
+            .memoraFont(10)
           legalButton("プライバシーポリシー")
         }
-        .font(.system(size: 10))
+        .memoraFont(10)
       }
       .foregroundStyle(.white)
       .multilineTextAlignment(.center)
@@ -169,7 +171,7 @@ struct AuthView: View {
     Button(title) {
       legalDocument = title == "利用規約" ? .terms : .privacy
     }
-    .font(.system(size: 10, weight: .bold))
+    .memoraFont(10, weight: .bold)
     .underline()
     .foregroundStyle(.white)
     .buttonStyle(.plain)

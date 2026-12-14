@@ -48,10 +48,12 @@ struct SummaryTemplateDetailView: View {
       .navigationTitle("テンプレート")
       .navigationBarTitleDisplayMode(.inline)
       .tint(MemoraPalette.textPrimary)
-      .navigationBarBackButtonHidden(true)
+      .navigationBarBackButtonHidden(isMarketplaceSheet)
       .toolbar {
-        ToolbarActionItem(placement: .topBarLeading) {
-          ToolbarIconButton(isMarketplaceSheet ? "閉じる" : "1つ前に戻る", icon: .chevronLeft) { dismiss() }
+        if isMarketplaceSheet {
+          ToolbarActionItem(placement: .topBarLeading) {
+            ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() }
+          }
         }
         ToolbarActionItem(usesSystemBackground: true) {
           ShareLink(item: MarketplaceDefinition(template: template).shareText) {

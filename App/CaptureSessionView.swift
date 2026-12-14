@@ -77,7 +77,7 @@ struct CaptureSessionView: View {
       ZStack {
         Text(model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
              ? "新規のレコーディング" : model.recordingTitle)
-          .font(.system(size: 16))
+          .memoraFont(16)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(1)
           .truncationMode(.tail)
@@ -115,7 +115,7 @@ struct CaptureSessionView: View {
           InteractionFeedback.shared.send(.selection)
         } label: {
           Text(model.isRecordingPaused ? "再開" : "一時停止")
-            .font(.system(size: 16, weight: .medium))
+            .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 40)
@@ -134,7 +134,7 @@ struct CaptureSessionView: View {
           }
         } label: {
           Text(model.isSavingCapture ? "保存中…" : "完了")
-            .font(.system(size: 16, weight: .medium))
+            .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.actionLabel)
             .frame(maxWidth: .infinity)
             .frame(minHeight: 40)

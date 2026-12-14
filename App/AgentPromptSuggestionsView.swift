@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AgentPromptSuggestionsView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var refusal: String?
   var isComposing = false
 
@@ -15,14 +16,22 @@ struct AgentPromptSuggestionsView: View {
       let bottomInset = model.bottomContentClearance
       ScrollView {
         VStack(spacing: 0) {
-          Spacer(minLength: MemoraSpacing.section)
+          if typeSize.isAccessibilitySize {
+            Color.clear.frame(height: MemoraSpacing.xl)
+          } else {
+            Spacer(minLength: MemoraSpacing.section)
+          }
           MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
             .opacity(0.26)
             .accessibilityHidden(true)
-          Spacer(minLength: MemoraSpacing.section)
+          if typeSize.isAccessibilitySize {
+            Color.clear.frame(height: MemoraSpacing.lg)
+          } else {
+            Spacer(minLength: MemoraSpacing.section)
+          }
           if showsSuggestions && !suggestions.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              ForEach(suggestions.prefix(3)) { suggestion in
+              ForEach(suggestions.prefix(typeSize.isAccessibilitySize ? 2 : 3)) { suggestion in
                 AgentPromptSuggestionRow(suggestion: suggestion) {
                   InteractionFeedback.shared.send(.selection)
                   if suggestion.kind == .knowledge {

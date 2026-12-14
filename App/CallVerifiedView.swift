@@ -22,7 +22,6 @@ struct CallVerifiedView: View {
     }
     .padding(MemoraSpacing.xxl)
     .background(MemoraPalette.background)
-    .navigationBarBackButtonHidden(true)
     .navigationBarTitleDisplayMode(.inline)
   }
 }

@@ -50,7 +50,7 @@ struct LegalDocumentView: View {
     .toolbar {
       ToolbarItem(placement: .principal) {
         Text(document.kind.navigationTitle)
-          .font(.system(size: 18, weight: .medium))
+          .memoraFont(18, weight: .medium)
       }
       ToolbarItem(placement: .topBarLeading) {
         ToolbarIconButton("戻る", icon: .chevronLeft) { dismiss() }
