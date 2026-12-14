@@ -126,6 +126,9 @@ struct ContentView: View {
             for _ in 0..<120 where model.processing.isActive(meeting.id) {
               try? await Task.sleep(for: .milliseconds(500))
             }
+            for _ in 0..<20 where model.knowledgeItems.filter({ $0.sourceIDs.contains(meeting.id) }).isEmpty {
+              try? await Task.sleep(for: .milliseconds(500))
+            }
             let saved = model.meeting(id: meeting.id)
             let tasks = model.tasks.filter { $0.meetingID == meeting.id }
             let knowledge = model.knowledgeItems.filter { $0.sourceIDs.contains(meeting.id) }
