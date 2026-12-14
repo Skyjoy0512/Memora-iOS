@@ -29,6 +29,13 @@
 - Standalone tasks are excluded when a folder scope is selected; sensitive tasks
   are excluded.
 
+## P1 Snapshot scope
+
+- Document-only sharing no longer requires a meeting. `noRecords` is thrown only
+  when no selected content item exists, and projects are not shared alone.
+- The pending-removal copy now says the request is being checked instead of
+  assuming the Bridge is offline.
+
 ## P1 Release readiness
 
 - Added `PrivacyInfo.xcprivacy` to the app, Widget Extension and Share

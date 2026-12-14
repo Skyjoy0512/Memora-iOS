@@ -7,7 +7,7 @@ enum BridgeSnapshotError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .tooLarge: "共有する内容が大きすぎます。対象フォルダを絞るか、文字起こしの共有をオフにしてください。"
-    case .noRecords: "共有できる記録がありません。対象フォルダを確認してください。"
+    case .noRecords: "共有できるデータがありません。対象フォルダと共有する項目を確認してください。"
     }
   }
 }
@@ -31,7 +31,6 @@ enum BridgeMemorySnapshot {
       if let id = meeting.spaceID, folders.contains(id) { return true }
       return (meeting.additionalSpaceIDs ?? []).contains(where: folders.contains)
     }
-    guard !meetings.isEmpty else { throw BridgeSnapshotError.noRecords }
     let meetingIDs = Set(meetings.map(\.id))
     let spaces = model.spaces.filter { folders.isEmpty || folders.contains($0.id) }
     let spaceNames = Dictionary(uniqueKeysWithValues: model.spaces.map { ($0.id, $0.name) })
@@ -200,6 +199,7 @@ enum BridgeMemorySnapshot {
       }
     }
 
+    guard !items.isEmpty else { throw BridgeSnapshotError.noRecords }
     for space in spaces {
       items.append(item(
         id: "project:\(space.id.uuidString)", kind: "project",

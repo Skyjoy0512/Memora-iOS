@@ -137,6 +137,17 @@ Baseline: `9232498f`
 - **Verification**: Debug build; the persistence check suite remains in the full
   runner.
 
+### F15. Snapshot refused document-only sharing
+
+- **Cause**: `BridgeMemorySnapshot` threw `noRecords` whenever the selected
+  meetings were empty, even when documents, standalone tasks or other selected
+  data existed.
+- **Fix**: content items are built first; `noRecords` is thrown only when the
+  selected allowlist produces no item. Project rows are added only after at
+  least one content item exists.
+- **Verification**: source contract test and build; a runtime document-only
+  fixture is Not Run.
+
 ### F14. Privacy manifest was missing
 
 - **Cause**: no `PrivacyInfo.xcprivacy` was bundled.
