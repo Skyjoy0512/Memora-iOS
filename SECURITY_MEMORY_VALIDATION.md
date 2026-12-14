@@ -47,6 +47,23 @@ The remaining 10 are iOS 26 deprecations in `PlaceNameResolver`,
 authentication-anchor fallbacks, plus one AppIntents metadata warning. None is
 suppressed.
 
+## Release readiness
+
+- `PrivacyInfo.xcprivacy` is present in `Memora.app` and both extension bundles
+  after a Debug build.
+- No tracking and no collected-data declarations; UserDefaults, file timestamp
+  and disk-space reasons are declared.
+- Usage strings are present for Bluetooth, local network, calendars, camera,
+  contacts, Face ID, health, location, microphone, photos and speech.
+- `MemoraGoogleClientID`, `MemoraFirebaseAPIKey`, `MemoraIntelligenceURL` and
+  `MemoraMarketplaceURL` are empty; the app reports those services as
+  unconnected.
+- Debug routes are guarded by `#if DEBUG`.
+- OSS licenses remain in `App/Resources` and `docs/THIRD_PARTY.md`.
+- **Review Required**: `NSLocationAlwaysAndWhenInUseUsageDescription` remains
+  for retired automatic journal logging; the current UI has no reachable enable
+  control.
+
 ## Not verified
 
 - Physical device, Apple sign-in, QR camera.

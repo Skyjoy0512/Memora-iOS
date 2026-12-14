@@ -23,6 +23,8 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | MCP token expiry | Verified | Node test |
 | Bridge file permissions | Implemented | umask 0077; DB/WAL/SHM chmod 0600 |
 | Build warnings | Verified | 13 → 11; two fixed, ten recorded |
+| Privacy manifest | Verified | app + widget + share `.appex` contain `PrivacyInfo.xcprivacy` |
+| Release readiness audit | In Progress | permissions/config/licenses reviewed; Always-location declaration needs review |
 | OpenCode all-tool deny | Verified | Source contract test |
 | Knowledge kind/history | Verified | in-memory MCP client test |
 | Paged 500+ sync | Implemented | byte-aware batches; final `keepIDs`; Node paging test |

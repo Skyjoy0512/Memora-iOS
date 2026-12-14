@@ -137,6 +137,18 @@ Baseline: `9232498f`
 - **Verification**: Debug build; the persistence check suite remains in the full
   runner.
 
+### F14. Privacy manifest was missing
+
+- **Cause**: no `PrivacyInfo.xcprivacy` was bundled.
+- **Fix**: added manifests to the app, Widget Extension and Share Extension
+  bundles. They declare no tracking, no collected data, and the required-reason
+  APIs actually used: UserDefaults (`CA92.1`), file timestamps (`C617.1`) and
+  disk space (`E174.1`). The built `.app` and both `.appex` bundles contain the
+  file.
+- **Residual**: the app still declares `NSLocationAlwaysAndWhenInUseUsageDescription`
+  for the retired automatic journal logging path. The current UI has no
+  reachable enable control; review the declaration before App Review.
+
 ## P2
 
 - Documents/People visual audit.

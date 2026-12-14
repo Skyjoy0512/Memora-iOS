@@ -29,6 +29,14 @@
 - Standalone tasks are excluded when a folder scope is selected; sensitive tasks
   are excluded.
 
+## P1 Release readiness
+
+- Added `PrivacyInfo.xcprivacy` to the app, Widget Extension and Share
+  Extension.
+- Audited usage strings, empty provider configuration, Debug-only routes and OSS
+  license locations.
+- Recorded the stale Always-location declaration as Review Required.
+
 ## P1 Persistence and warnings
 
 - Fixed two `RecordStore.saveMeetings` call sites that passed the failure
