@@ -51,12 +51,12 @@ struct JournalPlacePicker: View {
             Button {
               usedCurrentLocation = false
               selection = JournalPlace(name: item.name ?? query,
-                latitude: AutoLocationLogger.rounded(item.placemark.coordinate.latitude),
-                longitude: AutoLocationLogger.rounded(item.placemark.coordinate.longitude))
+                latitude: AutoLocationLogger.rounded(item.location.coordinate.latitude),
+                longitude: AutoLocationLogger.rounded(item.location.coordinate.longitude))
             } label: {
               VStack(alignment: .leading, spacing: 4) {
                 Text(item.name ?? "場所")
-                if let address = item.placemark.title {
+                if let address = item.address?.shortAddress ?? item.address?.fullAddress {
                   Text(address).font(.caption).foregroundStyle(.secondary)
                 }
               }

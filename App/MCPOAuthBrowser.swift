@@ -5,7 +5,7 @@ import MCP
 @MainActor
 final class MCPOAuthBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
   private var session: ASWebAuthenticationSession?
-  private weak var window: UIWindow?
+  private var window: UIWindow?
   private var continuation: CheckedContinuation<URL, Error>?
   private var authorizationID: UUID?
 
@@ -91,6 +91,7 @@ final class MCPOAuthBrowser: NSObject, ASWebAuthenticationPresentationContextPro
   }
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-    window ?? ASPresentationAnchor()
+    guard let window else { fatalError("Authorization started without a window") }
+    return window
   }
 }

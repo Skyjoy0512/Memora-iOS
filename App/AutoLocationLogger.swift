@@ -2,11 +2,9 @@ import CoreLocation
 import Foundation
 import UIKit
 
-/// Records journeys and stays into the journal from the two low-power location
-/// services: significant location changes for station passes and visit
-/// monitoring for stays. It is started by the app delegate, not a screen, so it
-/// also runs when iOS relaunches the app in the background. Records go to a
-/// local inbox the model picks up, because the model may not exist yet then.
+/// Retired automatic location logger. Existing stored journal entries and inbox
+/// records remain readable and backed up; new background location collection
+/// and the always-location authorization request are disabled.
 ///
 /// On the main actor: the manager is created on the main thread, so its delegate
 /// callbacks arrive there, and the state it keeps is only touched from one place.
@@ -17,9 +15,6 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
   static let enabledKey = "memora.autoLifeLog.enabled"
   static let excludedPlacesKey = "memora.autoLifeLog.excludedPlaces"
   static let inboxKey = "memoraAutoLifeLogInbox"
-  /// Set once the "always" prompt has been shown. iOS offers it only once, so a
-  /// later attempt must send the person to Settings instead of waiting forever.
-  private static let alwaysPromptShownKey = "memora.autoLifeLog.alwaysPromptShown"
   /// The last station recorded, so the 30-minute repeat guard survives the app
   /// being relaunched in the background for each significant change.
   private static let lastStationTitleKey = "memora.autoLifeLog.lastStationTitle"
@@ -47,9 +42,9 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
     var message: String {
       switch self {
       case .disabled:
-        "設定がオフです。設定の「ジャーナル」で「移動と滞在を自動で記録」をオンにしてください。"
+        "移動と滞在の自動記録は終了しています。"
       case .denied:
-        "位置情報が許可されていません。設定から「常に」を許可してください。"
+        "位置情報が許可されていません。"
       case .station(let name):
         "\(name)駅付近を通過 を記録しました。"
       case .noStation:
@@ -70,20 +65,8 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
   private static let minimumStay: TimeInterval = 10 * 60
   private static let exclusionRadius: CLLocationDistance = 200
 
-  /// Which permission prompt the pending enable request is waiting on.
-  private enum EnablePhase {
-    case askingWhenInUse
-    case askingAlways
-  }
-
   private let manager = CLLocationManager()
   private var locationGeneration = UUID()
-  private var enableCompletion: ((Bool) -> Void)?
-  private var enablePhase: EnablePhase?
-  /// True once the app went to the background while the "always" prompt was
-  /// requested, which is what proves the prompt actually appeared.
-  private var didGoInactiveForAlways = false
-  private var alwaysPromptTimeout: Task<Void, Never>?
   /// Set while the debug screen waits for one location check's outcome.
   private var debugCompletion: ((DebugStationResult) -> Void)?
 
@@ -97,100 +80,21 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
     manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
   }
 
-  /// Starts the monitors if the setting is on and permission allows. Called at
-  /// launch; a background relaunch also lands here.
+  /// Automatic background location logging is retired. Existing journal data
+  /// stays readable and backed up; no new always-location permission is asked.
   func startIfEnabled() {
-    guard Self.isEnabled, manager.authorizationStatus == .authorizedAlways else { return }
-    startMonitoring()
+    stopMonitoring()
   }
 
-  /// Turns the feature on, asking for "when in use" and then "always". The
-  /// completion runs on the main thread with whether "always" was granted.
+  /// Retained for source compatibility with old call sites; automatic logging
+  /// can no longer be enabled.
   func enable(completion: @escaping (Bool) -> Void) {
-    switch manager.authorizationStatus {
-    case .authorizedAlways:
-      UserDefaults.standard.set(true, forKey: Self.enabledKey)
-      startMonitoring()
-      completion(true)
-    case .notDetermined:
-      enableCompletion = completion
-      enablePhase = .askingWhenInUse
-      manager.requestWhenInUseAuthorization()
-    case .authorizedWhenInUse:
-      // iOS shows the "always" prompt only once. If it has already been passed
-      // over, do not open a prompt that will never appear: say so at once.
-      guard !UserDefaults.standard.bool(forKey: Self.alwaysPromptShownKey) else {
-        completion(false)
-        return
-      }
-      enableCompletion = completion
-      beginAlwaysRequest()
-    case .denied, .restricted:
-      completion(false)
-    @unknown default:
-      completion(false)
-    }
+    completion(false)
   }
 
-  /// Requests the "always" permission and watches for whether iOS shows the
-  /// prompt at all. It shows only once; if it does not appear, the request must
-  /// not be left waiting, or an unrelated action later would raise the alert.
-  private func beginAlwaysRequest() {
-    enablePhase = .askingAlways
-    didGoInactiveForAlways = false
-    UserDefaults.standard.set(true, forKey: Self.alwaysPromptShownKey)
-    manager.requestAlwaysAuthorization()
-
-    alwaysPromptTimeout?.cancel()
-    alwaysPromptTimeout = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(1))
-      guard let self, !Task.isCancelled else { return }
-      // If the app never left the foreground, the prompt did not appear.
-      if self.enablePhase == .askingAlways, !self.didGoInactiveForAlways {
-        self.finishEnable(granted: false)
-      }
-    }
-  }
-
-  /// Called when the app goes to the background or becomes inactive. If the
-  /// "always" prompt was being requested, this is the sign it appeared.
-  func handleSceneInactive() {
-    if enablePhase == .askingAlways {
-      didGoInactiveForAlways = true
-    }
-  }
-
-  /// Called when the app returns to the front. A request that was answered
-  /// without a callback is resolved here, but only when the prompt actually
-  /// appeared.
-  func resolvePendingEnableOnActivation() {
-    guard enableCompletion != nil, enablePhase == .askingAlways, didGoInactiveForAlways else { return }
-    finishEnable(granted: manager.authorizationStatus == .authorizedAlways)
-  }
-
-  /// Drops any request still waiting, e.g. when the settings screen is closed,
-  /// so it cannot surface an alert somewhere else later.
-  func discardPendingEnable() {
-    alwaysPromptTimeout?.cancel()
-    alwaysPromptTimeout = nil
-    enableCompletion = nil
-    enablePhase = nil
-    didGoInactiveForAlways = false
-  }
-
-  private func finishEnable(granted: Bool) {
-    alwaysPromptTimeout?.cancel()
-    alwaysPromptTimeout = nil
-    let completion = enableCompletion
-    enableCompletion = nil
-    enablePhase = nil
-    didGoInactiveForAlways = false
-    if granted {
-      UserDefaults.standard.set(true, forKey: Self.enabledKey)
-      startMonitoring()
-    }
-    completion?(granted)
-  }
+  func handleSceneInactive() {}
+  func resolvePendingEnableOnActivation() {}
+  func discardPendingEnable() {}
 
   func disable() {
     UserDefaults.standard.set(false, forKey: Self.enabledKey)
@@ -238,33 +142,6 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
 
   private func handleAuthorizationChange(_ manager: CLLocationManager) {
     locationGeneration = UUID()
-    switch manager.authorizationStatus {
-    case .authorizedWhenInUse:
-      switch enablePhase {
-      case .askingWhenInUse:
-        // "When in use" was just granted; now ask for "always", which the
-        // background monitors need.
-        beginAlwaysRequest()
-      case .askingAlways:
-        // The "always" prompt was answered with "keep when in use"; it will not
-        // be offered again, so finish as a refusal and let the UI explain.
-        finishEnable(granted: false)
-      case nil:
-        break
-      }
-    case .authorizedAlways:
-      if enableCompletion != nil {
-        finishEnable(granted: true)
-      }
-    case .denied, .restricted:
-      if enableCompletion != nil {
-        finishEnable(granted: false)
-      }
-    case .notDetermined:
-      break
-    @unknown default:
-      break
-    }
   }
 
   // MARK: - Locations

@@ -18,6 +18,13 @@ final class GmailAuthorizationSession {
         cancel()
         identifier = id
         self.continuation = continuation
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let anchor = (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow
+        guard let anchor else {
+          finish(.failure(GmailError.authorizationFailed))
+          return
+        }
+        presentation.anchor = anchor
         let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] callback, error in
           Task { @MainActor in
             guard let self, self.identifier == id else { return }
@@ -56,11 +63,10 @@ final class GmailAuthorizationSession {
 }
 
 private final class GmailPresentationAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
+  var anchor: ASPresentationAnchor?
+
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-    MainActor.assumeIsolated {
-      let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-      let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-      return scene?.keyWindow ?? ASPresentationAnchor()
-    }
+    guard let anchor else { fatalError("Authorization started without a window") }
+    return anchor
   }
 }

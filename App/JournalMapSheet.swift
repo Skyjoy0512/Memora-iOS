@@ -22,7 +22,8 @@ struct JournalMapSheet: View {
               .font(.subheadline).foregroundStyle(.secondary)
           }
           Button("Appleマップで開く") {
-            let item = MKMapItem(placemark: MKPlacemark(coordinate: place.coordinate))
+            let location = CLLocation(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude)
+            let item = MKMapItem(location: location, address: nil)
             item.name = place.name
             item.openInMaps()
           }

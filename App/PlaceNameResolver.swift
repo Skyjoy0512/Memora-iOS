@@ -9,8 +9,13 @@ enum PlaceNameResolver {
       return station.name
     }
 
-    if let placemark = try? await CLGeocoder().reverseGeocodeLocation(location).first {
-      return placemark.name ?? placemark.locality ?? "現在地"
+    if let request = MKReverseGeocodingRequest(location: location),
+       let items = try? await request.mapItems,
+       let item = items.first {
+      return item.name
+        ?? item.addressRepresentations?.cityName
+        ?? item.addressRepresentations?.cityWithContext
+        ?? "現在地"
     }
     return "現在地"
   }
@@ -30,8 +35,8 @@ enum PlaceNameResolver {
 
     return response.mapItems
       .compactMap { item -> (String, CLLocation)? in
-        guard let name = item.name, let place = item.placemark.location else { return nil }
-        return (name, place)
+        guard let name = item.name else { return nil }
+        return (name, item.location)
       }
       .min(by: { $0.1.distance(from: location) < $1.1.distance(from: location) })
       .map { ($0.0, $0.1) }
