@@ -55,3 +55,5 @@
 - `search_knowledge` queries all three.
 - `get_decision_history` returns shared `knowledge_event` rows.
 - Added `search_notes` and `get_note` for explicitly shared notes.
+- Added an in-memory MCP client test for decisions, open questions and decision
+  history.

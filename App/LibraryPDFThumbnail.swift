@@ -56,7 +56,7 @@ struct LibraryPDFThumbnail: View {
         guard !Task.isCancelled, request == self.request else { return }
         switch result {
         case .image(let loaded):
-          guard await isCurrent() else { return }
+          guard isCurrent() else { return }
           image = loaded
           loadedRequest = request
           return

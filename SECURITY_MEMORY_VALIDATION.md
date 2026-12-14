@@ -10,7 +10,7 @@ Baseline: `9232498f`
 | Debug | Passed, 13 warnings |
 | Release | Passed, 13 warnings |
 | Full regression | Passed, exit 0, 342 PASS lines |
-| Bridge Node tests | 5/5 baseline; 13/13 after changes |
+| Bridge Node tests | 5/5 baseline; 14/14 after changes |
 
 ## P0 evidence
 
@@ -23,7 +23,7 @@ Baseline: `9232498f`
 | Pairing attempts bounded | Verified | Node test; 429 |
 | Invalid workspace refused | Verified | Node test |
 | Revoked device refused | Verified | Node test; 401 |
-| Sharing disable revokes access | Verified | Node policy test |
+| Sharing disable revokes access | Verified | Node policy test; iOS offline UI `docs/native-polish/after/bridge-sharing-off-375.png` |
 | Stale policy cannot re-enable | Verified | Node policy test |
 | Expired mirror unreadable | Verified | Node policy test |
 | MCP token expiry | Verified | Node test |
@@ -33,8 +33,8 @@ Baseline: `9232498f`
 | Paged final keep set | Verified | Node test; no deletion before final batch |
 | Bridge file permissions | Implemented | Source review; no filesystem-mode test yet |
 | iOS build | Passed | `bitrig build` |
-| Runtime snapshot allowlist | Not Run | Source-contract test planned |
-| MCP tool runtime contract | Not Run | Node tool-level test pending |
+| Runtime snapshot allowlist | Not Run | Source-contract test passes; runtime model fixture not built |
+| MCP tool runtime contract | Verified | in-memory MCP client: decisions, questions, history |
 | Full regression after changes | Not Run | Pending |
 
 ## Not verified

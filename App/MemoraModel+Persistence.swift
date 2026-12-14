@@ -45,10 +45,10 @@ extension MemoraModel {
     guard isStoreWritable() else { return }
     // Only the records that changed are encoded and written, so this no longer
     // scales with the size of the whole collection.
-    RecordStore.saveMeetings(meetings) { [weak self] in
+    RecordStore.saveMeetings(meetings, onFailure: { [weak self] in
       guard let self else { return }
       self.reportPersistenceFailure(self.saveFailureMessage)
-    }
+    })
   }
 
   /// Moves a collection that predates the row archive across, now that the first
@@ -57,17 +57,17 @@ extension MemoraModel {
   func stageRowArchive() {
     let startedAt = Date()
     let count = meetings.count
-    RecordStore.saveMeetings(meetings) { [weak self] in
+    RecordStore.saveMeetings(meetings, onFailure: { [weak self] in
       guard let self else { return }
       self.reportPersistenceFailure(self.saveFailureMessage)
-    } onComplete: { [weak self] in
+    }, onComplete: { [weak self] in
       guard let self else { return }
       self.performance.record(
         "保存（記録の移行）",
         milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
         count: count
       )
-    }
+    })
   }
 
   func persistSpaces() {

@@ -10,6 +10,8 @@ import { JobQueue } from "../src/jobs.js";
 import { createMCPToken, mcpTokenIsValid, revokeDevice, startPairing } from "../src/pairing.js";
 import { applySnapshot, disableSharing, getItem, searchItems, workspaceStatus } from "../src/mirror.js";
 import { createMCPServer } from "../src/mcp/server.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { sha256 } from "../src/crypto.js";
 import { runProcess } from "../src/security/process.js";
 
@@ -279,6 +281,11 @@ test("sharing disable revokes access, rejects stale snapshots and enforces expir
       items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "stale", revision: 2 }]
     }), /stale-share-policy/);
 
+    assert.throws(() => applySnapshot(db, "personal", {
+      sharePolicy: { enabled: true, revision: 3 },
+      items: [{ itemID: "record-1", kind: "record", recordID: "record-1", title: "Kickoff", body: "same", revision: 3 }]
+    }), /stale-share-policy/);
+
     applySnapshot(db, "personal", {
       expiresAt: "2099-01-01T00:00:00.000Z",
       sharePolicy: { enabled: true, revision: 4 },
@@ -364,6 +371,44 @@ test("mirror snapshot is workspace-scoped and searchable", () => {
     applySnapshot(db, "personal", { deletedIDs: ["record-1"] });
     assert.equal(searchItems(db, "personal", { query: "Kickoff" }).length, 1);
   } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("MCP returns shared decisions, open questions and history", async () => {
+  const dir = tempDirectory();
+  const db = openDatabase(path.join(dir, "bridge.sqlite"));
+  applySnapshot(db, "personal", {
+    sharePolicy: { enabled: true, revision: 1 },
+    items: [
+      { itemID: "decision:1", kind: "decision", projectID: "p1", recordID: "r1",
+        title: "Ship", body: "Ship in May", revision: 1, payload: { status: "active", kind: "decision" } },
+      { itemID: "question:1", kind: "open_question", projectID: "p1", recordID: "r1",
+        title: "Price?", body: "Price is open", revision: 1, payload: { status: "unresolved", kind: "openQuestion" } },
+      { itemID: "event:1", kind: "knowledge_event", projectID: "p1", recordID: "r1",
+        title: "Ship", body: "Ship in June", revision: 1,
+        payload: { knowledgeKind: "decision", eventType: "updated", previousValue: "Ship in May", newValue: "Ship in June" } }
+    ]
+  });
+  const { server } = createMCPServer({ db, workspaceId: "personal" });
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  const client = new Client({ name: "test", version: "1" });
+  await client.connect(clientTransport);
+  try {
+    const tools = await client.listTools();
+    assert.ok(tools.tools.some(tool => tool.name === "get_decisions"));
+    assert.ok(tools.tools.some(tool => tool.name === "get_open_questions"));
+    assert.ok(tools.tools.some(tool => tool.name === "get_decision_history"));
+    const decisions = JSON.parse((await client.callTool({ name: "get_decisions", arguments: {} })).content[0].text);
+    assert.equal(decisions.decisions[0].body, "Ship in May");
+    const questions = JSON.parse((await client.callTool({ name: "get_open_questions", arguments: {} })).content[0].text);
+    assert.equal(questions.questions[0].body, "Price is open");
+    const history = JSON.parse((await client.callTool({ name: "get_decision_history", arguments: {} })).content[0].text);
+    assert.equal(history.events[0].payload.newValue, "Ship in June");
+    await client.close();
+  } finally {
+    await server.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -45,8 +45,9 @@ export function applySnapshot(db, workspaceId, body) {
         sharingEnabled: false, policyRevision: resultRevision
       };
     }
-    if (meta && Number(meta.sharing_enabled) === 0 && body?.sharePolicy?.enabled !== true) {
-      throw new Error("sharing-disabled");
+    if (meta && Number(meta.sharing_enabled) === 0) {
+      if (body?.sharePolicy?.enabled !== true) throw new Error("sharing-disabled");
+      if (incomingRevision <= currentRevision) throw new Error("stale-share-policy");
     }
     for (const item of deduplicated.values()) {
       run(db, `INSERT INTO mirror_items

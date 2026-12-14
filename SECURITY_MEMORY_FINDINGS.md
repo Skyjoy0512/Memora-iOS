@@ -86,9 +86,10 @@ Baseline: `9232498f`
 
 - **Cause**: iOS sent every knowledge item as `kind: "knowledge"`, while MCP
   `get_decisions` and `get_open_questions` query `decision` and `open_question`.
-- **Fix (partial)**: decisions/open questions now use those kinds;
-  `search_knowledge` queries all three; change events use `knowledge_event`.
-  Runtime MCP contract tests are still pending.
+- **Fix**: decisions/open questions now use those kinds; `search_knowledge`
+  queries all three; change events use `knowledge_event`. An in-memory MCP
+  client test verifies `get_decisions`, `get_open_questions` and
+  `get_decision_history`.
 
 ### F9. Agent timeout/cancel could leave a child running
 
@@ -101,7 +102,7 @@ Baseline: `9232498f`
   marks restart-time running jobs failed, aborts running jobs on stop, and
   refuses to publish a result after cancellation.
 - **Verification**: Node tests cover a SIGTERM-ignoring child being killed and
-  split UTF-8 output; 12/12 Bridge tests pass.
+  split UTF-8 output; 14/14 Bridge tests pass.
 
 ### F10. iOS job polling/reconnect
 

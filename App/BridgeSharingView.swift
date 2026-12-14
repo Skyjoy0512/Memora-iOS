@@ -98,7 +98,7 @@ struct BridgeSharingView: View {
           LabeledContent("Bridge側のコピー",
                          value: store.settings.pendingRemoval ? "削除待ち" : "共有停止")
           if store.settings.pendingRemoval {
-            Text("Bridgeがオフラインのため、接続時に削除します。削除が完了するまで、Mac側の既存コピーは参照できる可能性があります。")
+            Text("Bridgeへの削除要求を確認しています。完了するまで、Mac側の既存コピーは参照できる可能性があります。")
               .font(.footnote)
               .foregroundStyle(.secondary)
           }

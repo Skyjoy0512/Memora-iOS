@@ -14,15 +14,16 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 | Remove HTTP pairing start | Verified | Node test: 401 |
 | Pairing attempt guard | Verified | Node test: 429 after failures |
 | Workspace validation | Verified | Node test: invalid workspace refused |
-| Sharing-off disable route | Implemented | Node policy test; iOS build |
+| Sharing-off disable route | Verified | Node policy test; iOS offline UI screenshot |
 | Pending removal retry | Implemented | iOS refresh retry; UI state |
+| Sharing-off UI | Verified at 375 | `docs/native-polish/after/bridge-sharing-off-375.png` |
 | Record body/summary/note scope | Implemented | source review; runtime snapshot test Not Run |
 | Knowledge source subset | Implemented | source review; runtime snapshot test Not Run |
 | MCP expiry enforcement | Verified | Node policy test |
 | MCP token expiry | Verified | Node test |
 | Bridge file permissions | Implemented | umask 0077; DB/WAL/SHM chmod 0600 |
 | OpenCode all-tool deny | Verified | Source contract test |
-| Knowledge kind/history | Implemented | source review; MCP runtime test Not Run |
+| Knowledge kind/history | Verified | in-memory MCP client test |
 | Paged 500+ sync | Implemented | byte-aware batches; final `keepIDs`; Node paging test |
 | Persistent sync cursor/session | Not Started | P1 |
 | Agent cancellation/timeout | Verified | Node SIGTERM/SIGKILL and split UTF-8 tests |
@@ -32,9 +33,9 @@ Status: Not Started / In Progress / Implemented / Verified / Blocked / Not Run
 
 ## Current test status
 
-- Bridge Node tests: 13/13 passing after the P0/P1 changes.
+- Bridge Node tests: 14/14 passing after the P0/P1 changes.
 - iOS Debug build: passed after the sharing UI/policy changes.
-- Full regression: pending after the P0 changes.
+- Full regression: final run pending after the last sharing-copy edit.
 - Runtime snapshot scope test: Not Run; a source contract test is planned.
 
 ## Next
