@@ -93,7 +93,7 @@ extension MemoraModel {
           let limit = tool == .searchRecords ? min(max(call.int("limit") ?? 8, 1), 8) : 8
           return register(Array(context.used.prefix(limit)))
         case .readKnowledge:
-          onStage("知識を確認しています")
+          onStage("決定事項を確認しています")
           let lines = projectKnowledgeLines(
             projectID: projectID, question: call.string("query"),
             kind: KnowledgeKind(rawValue: call.string("kind")))

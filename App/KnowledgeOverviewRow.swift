@@ -8,18 +8,18 @@ struct KnowledgeOverviewRow: View {
   var action: () -> Void
 
   private var label: String {
-    projection?.compactLabel ?? "記録から知識を作成"
+    projection?.compactLabel ?? "記録から整理"
   }
 
   var body: some View {
     Button(action: action) {
       HStack(spacing: MemoraSpacing.sm) {
-        Image(icon: .brain, size: 17)
+        Image(icon: .checklist, size: 17)
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: 24)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 1) {
-          Text("このフォルダの知識")
+          Text("決定事項と未解決")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
           Text(label)
@@ -37,7 +37,7 @@ struct KnowledgeOverviewRow: View {
     .buttonStyle(.plain)
     .padding(.horizontal, MemoraSpacing.screen)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("このフォルダの知識。\(label)")
+    .accessibilityLabel("決定事項と未解決事項。\(label)")
     .accessibilityHint("意思決定と未解決事項を開きます")
   }
 }

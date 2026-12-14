@@ -22,13 +22,13 @@ struct KnowledgeCorrectionSheet: View {
           TextEditor(text: $text)
             .font(MemoraTypography.body)
             .frame(minHeight: 180)
-            .accessibilityLabel("知識の内容")
+            .accessibilityLabel("項目の内容")
         } footer: {
-          Text("記録そのものは変更しません。この知識の内容だけを直します。")
+          Text("記録は変更しません。この項目の内容だけを直します。")
             .font(MemoraTypography.metadata)
         }
       }
-      .navigationTitle("内容を修正")
+      .navigationTitle("編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

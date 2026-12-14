@@ -616,7 +616,7 @@ extension MemoraModel {
       }
     }
 
-    let step = beginAgentStep(AgentStep(icon: .brain, title: "知識を確認"), on: messageID)
+    let step = beginAgentStep(AgentStep(icon: .checklist, title: "決定を確認"), on: messageID)
     if purpose == .onDeviceAI {
       recordArtifactReads(references, messageID: messageID)
       markCloudProvenanceIncomplete(messageID)

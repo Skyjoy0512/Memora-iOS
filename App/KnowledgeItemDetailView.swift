@@ -19,12 +19,12 @@ struct KnowledgeItemDetailView: View {
         if let item = model.knowledgeItems.first(where: { $0.id == itemID }) {
           content(item)
         } else {
-          MemoraEmptyState(icon: .brain, title: "この知識は見つかりません",
+          MemoraEmptyState(icon: .checkmarkCircle, title: "この項目は見つかりません",
                            message: "原本が削除されたか、別のワークスペースに移りました。")
         }
       }
       .background(MemoraPalette.background)
-      .navigationTitle("知識")
+      .navigationTitle(detailTitle)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
@@ -44,6 +44,10 @@ struct KnowledgeItemDetailView: View {
     } message: {
       Text(failure ?? "")
     }
+  }
+
+  private var detailTitle: String {
+    model.knowledgeItems.first { $0.id == itemID }?.kind.label ?? "内容"
   }
 
   @ViewBuilder
@@ -68,8 +72,6 @@ struct KnowledgeItemDetailView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
-      } header: {
-        Text(item.kind.label)
       } footer: {
         Text("\(item.status.label)・\(item.reviewState.label)・\(item.origin.label)")
           .font(MemoraTypography.metadata)
@@ -81,7 +83,7 @@ struct KnowledgeItemDetailView: View {
             Button {
               run { await model.confirmKnowledge(item.id) }
             } label: {
-              Label("この内容を確認する", icon: .checkmark)
+              Label("確認する", icon: .checkmark)
             }
             .disabled(isWorking)
           }
@@ -89,14 +91,14 @@ struct KnowledgeItemDetailView: View {
             Button(role: .destructive) {
               run { await model.rejectKnowledge(item.id) }
             } label: {
-              Label("この候補を却下する", icon: .xmark)
+              Label("却下", icon: .xmark)
             }
             .disabled(isWorking)
           }
           Button {
             isCorrecting = true
           } label: {
-            Label("内容を修正する", icon: .pencil)
+            Label("編集", icon: .pencil)
           }
           .disabled(isWorking)
         } footer: {
@@ -147,7 +149,7 @@ struct KnowledgeItemDetailView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
               if let previous = event.previousValue, previous != event.newValue {
-                Text("以前: \(previous)")
+                Text("以前：\(previous)")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .lineLimit(2)

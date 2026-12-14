@@ -18,9 +18,9 @@ struct KnowledgeProjection: Equatable, Sendable {
 
   var compactLabel: String? {
     var parts: [String] = []
-    if decisionCount > 0 { parts.append("意思決定\(decisionCount)件") }
+    if decisionCount > 0 { parts.append("決定\(decisionCount)件") }
     if openQuestionCount > 0 { parts.append("未解決\(openQuestionCount)件") }
-    if reviewCandidateCount > 0 { parts.append("確認候補\(reviewCandidateCount)件") }
+    if reviewCandidateCount > 0 { parts.append("確認待ち\(reviewCandidateCount)件") }
     return parts.isEmpty ? nil : parts.joined(separator: "・")
   }
 

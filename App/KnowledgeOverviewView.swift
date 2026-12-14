@@ -31,14 +31,14 @@ struct KnowledgeOverviewView: View {
         if items.isEmpty {
           let canBuild = model.canBuildKnowledge(forFolder: folderID) && !model.knowledgeLoadFailed
           MemoraEmptyState(
-            icon: .brain,
-            title: model.knowledgeLoadFailed ? "知識を読み込めませんでした" : "まだ知識はありません",
+            icon: .checklist,
+            title: model.knowledgeLoadFailed ? "決定事項を読み込めませんでした" : "まだ整理されていません",
             message: model.knowledgeLoadFailed
               ? "記録はそのまま残っています。アプリを開き直すと再び読み込みます。"
               : buildRequested
-                ? "記録から知識を作成しています。完了するとここに表示されます。"
-                : "会議を録音したり資料を追加して要約ができると、決定事項や未解決事項がここにまとまります。",
-            actionTitle: canBuild && !buildRequested ? "このフォルダの記録から作成" : nil,
+                ? "記録を整理中…"
+                : "会議を録音するか資料を追加して要約できると、決定事項と未解決事項がここにまとまります。",
+            actionTitle: canBuild && !buildRequested ? "記録から整理" : nil,
             actionIcon: .sparkles,
             action: canBuild && !buildRequested ? {
               let count = model.buildKnowledge(forFolder: folderID)
@@ -51,10 +51,10 @@ struct KnowledgeOverviewView: View {
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
         } else {
-          section("意思決定", items: decisions)
+          section("決定事項", items: decisions)
           section("未解決", items: questions)
           if !others.isEmpty { section("その他", items: others) }
-          Text("内容は記録から抽出したものです。確認すると、以降の自動処理で上書きされにくくなります。")
+          Text("記録から抽出しています。確認した項目は自動更新で上書きされにくくなります。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .listRowSeparator(.hidden)
@@ -64,12 +64,12 @@ struct KnowledgeOverviewView: View {
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
       .background(MemoraPalette.background)
-      .navigationTitle("知識")
+      .navigationTitle("決定事項と未解決")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {
-            Button("意思決定の履歴", icon: .clockArrowCirclepath) {
+            Button("決定の履歴", icon: .clockArrowCirclepath) {
               ledgerRequest = LedgerRequest(kind: .decision)
             }
             Button("未解決事項の履歴", icon: .questionmarkBubble) {
@@ -96,7 +96,7 @@ struct KnowledgeOverviewView: View {
             }
             if model.canBuildKnowledge(forFolder: folderID) {
               Divider()
-              Button("記録から知識を作成", icon: .sparkles) {
+              Button("記録から整理", icon: .sparkles) {
                 let count = model.buildKnowledge(forFolder: folderID)
                 if count > 0 {
                   buildRequested = true
@@ -109,7 +109,7 @@ struct KnowledgeOverviewView: View {
               .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .contentShape(Rectangle())
           }
-          .accessibilityLabel("知識の履歴")
+          .accessibilityLabel("決定の履歴")
         }
         ToolbarActionItem(usesSystemBackground: true) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
@@ -167,15 +167,14 @@ private struct KnowledgeItemRow: View {
         .lineLimit(4)
         .fixedSize(horizontal: false, vertical: true)
       HStack(spacing: MemoraSpacing.xs) {
-        if item.reviewState == .unreviewed {
-          Text("確認待ち")
-            .foregroundStyle(MemoraPalette.textSecondary)
+        if item.status == .disputed {
+          Text("要確認")
+        } else if item.reviewState == .unreviewed {
+          Text("未確認")
         } else if item.reviewState == .confirmed {
           Text("確認済み")
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
         if item.status == .proposed { Text("提案") }
-        if item.status == .disputed { Text("要確認") }
         Text("根拠\(evidenceCount)件")
       }
       .font(MemoraTypography.metadata)

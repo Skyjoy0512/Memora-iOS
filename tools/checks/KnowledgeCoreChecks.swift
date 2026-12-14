@@ -491,7 +491,7 @@ struct KnowledgeCoreChecks {
     precondition(projection.reviewCandidateCount == 3,
                  "rejected or historical items became review candidates")
     precondition(projection.recentChangeCount == 1, "an old event counted as recent")
-    precondition(projection.compactLabel == "意思決定1件・未解決1件・確認候補3件")
+    precondition(projection.compactLabel == "決定1件・未解決1件・確認待ち3件")
     precondition(KnowledgeProjection.make(items: [shared], events: [], sourceIDs: [UUID()]).isEmpty)
   }
 
