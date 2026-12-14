@@ -1,0 +1,19 @@
+{
+  "name": "@memora/bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Memora Bridge for external AI agents and the Memora MCP server",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node src/main.js serve",
+    "pair": "node src/main.js pair",
+    "mcp": "node src/main.js mcp",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "qrcode-terminal": "^0.12.0",
+    "zod": "^4.1.8"
+  }
+}

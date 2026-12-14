@@ -2,8 +2,9 @@ import SwiftUI
 
 /// The account screen from the approved Figma frame. Memora still works without
 /// an account; this screen only changes how the optional sign-in is presented.
-/// Apple and Google have no auth service behind them in this build, so tapping
-/// one explains that instead of creating a local account with a placeholder.
+/// Apple authentication is real and stores the returned identity on this
+/// iPhone. Google, email and ChatGPT are not connected; tapping one explains
+/// that rather than creating an account with a placeholder.
 struct AuthView: View {
   var showsClose = true
 
@@ -11,6 +12,8 @@ struct AuthView: View {
   @Environment(MemoraModel.self) private var model
   @State private var notice: String?
   @State private var legalDocument: LegalDocument?
+  @State private var appleSignIn = AppleSignInService()
+  @State private var isSigningIn = false
 
   var body: some View {
     ZStack(alignment: .topTrailing) {
@@ -113,7 +116,7 @@ struct AuthView: View {
     VStack(spacing: 12) {
       VStack(spacing: 11) {
         AuthProviderButton(provider: .apple) {
-          notice = "Appleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
+          Task { await signInWithApple() }
         }
         AuthProviderButton(provider: .google) {
           notice = "Googleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
@@ -145,6 +148,21 @@ struct AuthView: View {
     }
     .frame(maxHeight: .infinity, alignment: .bottom)
     .padding(.bottom, 24)
+  }
+
+  private func signInWithApple() async {
+    guard !isSigningIn else { return }
+    isSigningIn = true
+    defer { isSigningIn = false }
+    do {
+      let identity = try await appleSignIn.signIn()
+      model.signInWithApple(identity)
+      dismiss()
+    } catch AppleSignInError.cancelled {
+      // The person chose to stop; no error needs to cover the screen.
+    } catch {
+      notice = "Appleサインインを完了できませんでした。Sign in with AppleのCapability、Apple ID、通信状態を確認してください。\n\(error.localizedDescription)"
+    }
   }
 
   private func legalButton(_ title: String) -> some View {

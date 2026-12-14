@@ -292,6 +292,46 @@ never a second copy of a transcript, page or audio.
   and Large/AX XXXL Dynamic Type. Check that primary actions remain reachable,
   the composer/FAB do not overlap, and a sheet can scroll to its final control.
 
+## External AI agents and Memora MCP
+
+- `bridge/` is a local Node 22 service, not a Memora-hosted inference cloud.
+  It exposes an OpenAI-compatible `/v1/chat/completions`, an idempotent job API,
+  and a read-only MCP STDIO server. The iPhone reaches it over pinned HTTPS:
+  the pairing code is one-time and short-lived, the device token stays in the
+  Keychain, and only its hash is stored on the Mac.
+- Codex, Claude Code and OpenCode are adapters behind fixed executables and
+  argument arrays. Never accept a command or arbitrary argument from iOS, never
+  use a shell, and give each job a temporary folder, timeout, output cap and
+  cancellation. Codex uses an empty `CODEX_HOME` with only auth linked and a
+  read-only sandbox. OpenCode uses `--standalone` and deny-by-default
+  permissions. Claude Code requires an explicit Anthropic API key; never reuse
+  subscription OAuth tokens for this third-party bridge.
+- `BridgeStore` and `BridgeSettingsView` are the iOS control surface. A paired
+  agent is registered as a normal `RegisteredLLM` with a custom endpoint and
+  the Bridge token account; the existing cloud AI, summary and Ask AI paths
+  then use it without a second prompt pipeline. Do not add a parallel summary
+  implementation.
+- External AI memory is off by default. `BridgeSharingView` selects data types
+  and folders; audio, photos, API keys, conversations, location and
+  `sensitive` records are never included. `BridgeMemorySnapshot` builds the
+  mirror; the Bridge copy is not a source of truth and edits remain on iPhone.
+- The MCP server is read-only and serves only explicitly mirrored items. It
+  must return `not_found` rather than inventing a record, transcript, summary,
+  decision, task or evidence. Do not add commands, SQL, path reads, writes,
+  account or billing actions to the MCP tool surface.
+- The mirror and job ownership are workspace/device scoped. Re-pairing removes
+  registered models whose endpoint changed. Do not add unauthenticated HTTP MCP
+  or public port exposure; Tailscale is a deployment option only.
+- Keep the iOS bridge settings reachable at Settings › AIモデル ›
+  `Memora Bridge`. The connection test is a real harmless agent call, not a
+  fabricated success. If the Bridge is stopped, the app reports the failure and
+  keeps local records intact.
+- Auth: Apple sign-in uses `ASAuthorizationController` and stores the returned
+  Apple user ID, email or private-relay state and name on this iPhone. It does
+  not create a cloud session. Google and e-mail sign-in remain blocked until
+  OAuth/Firebase credentials are configured; never create a placeholder account
+  or show a successful sign-in for an unconnected provider.
+
 ## Known gaps (not bugs to fix silently)
 
 - Screen review samples are explicitly added from Settings › 診断とプレビュー ›
@@ -310,8 +350,10 @@ never a second copy of a transcript, page or audio.
 - A recording in progress keeps a draft; if the app stops, the audio is recovered
   as its own record and is never re-recorded automatically. Voice input is
   refused (with a reason) while a recording owns the audio session.
-- Sign-in and purchase are not connected: the screens say so, and no account is
-  created from them. Plans are ライト / Pro / アンリミテッド / チーム (`MemoraPlan`,
+- Apple sign-in is real but local-only; Google, e-mail and cloud account sync
+  are not connected. The screens say so and never create a placeholder account
+  for an unconnected provider. Purchase is not connected: the plan screen says
+  so. Plans are ライト / Pro / アンリミテッド / チーム (`MemoraPlan`,
   `choosePlan`, a local preference until StoreKit is connected); each caps its
   Memora Intelligence credits and cloud transcription so that, used to the
   full, it costs less than it earns — the numbers and the conditions that keep

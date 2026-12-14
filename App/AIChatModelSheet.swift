@@ -10,8 +10,9 @@ struct AIChatModelSheet: View {
         Section {
           modelRow("Auto", detail: "設定したAIエンジンに合わせて選択", id: nil)
           ForEach(model.registeredLLMs.models) { registered in
-            let isReady = EngineAvailability.hasKey(registered.provider.keychainAccount)
-            modelRow(registered.name, detail: isReady ? registered.provider.label : "\(registered.provider.label)（APIキー未設定）",
+            let isReady = EngineAvailability.hasKey(registered.keychainAccount)
+            let provider = registered.isBridge ? "Memora Bridge" : registered.provider.label
+            modelRow(registered.name, detail: isReady ? provider : "\(provider)（認証情報未設定）",
               id: registered.id, isReady: isReady)
           }
         } footer: {
@@ -41,7 +42,7 @@ struct AIChatModelSheet: View {
     Button {
       if let id {
         guard let current = model.registeredLLMs.models.first(where: { $0.id == id }),
-              EngineAvailability.hasKey(current.provider.keychainAccount) else { return }
+              EngineAvailability.hasKey(current.keychainAccount) else { return }
       }
       model.registeredLLMs.select(id)
       dismiss()

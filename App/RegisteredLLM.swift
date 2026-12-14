@@ -6,9 +6,16 @@ struct RegisteredLLM: Identifiable, Codable, Hashable {
   var provider: LLMProvider
   var modelID: String
   var name: String
+  var endpoint: URL? = nil
+  var credentialAccount: String? = nil
   var supportsToolCalling: Bool? = false
 
   var selection: LLMSelection {
-    LLMSelection(provider: provider, modelID: modelID, displayName: name, supportsToolCalling: supportsToolCalling ?? true)
+    LLMSelection(provider: provider, modelID: modelID, displayName: name,
+      endpoint: endpoint, credentialAccount: credentialAccount,
+      supportsToolCalling: supportsToolCalling ?? true)
   }
+
+  var keychainAccount: String { credentialAccount ?? provider.keychainAccount }
+  var isBridge: Bool { endpoint != nil && credentialAccount == BridgeStore.tokenAccount }
 }

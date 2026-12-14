@@ -1,0 +1,102 @@
+import fs from "node:fs";
+import { BaseAgent } from "./base.js";
+import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace } from "../security/process.js";
+
+const MAX_PROMPT_BYTES = 96_000;
+const FALLBACK_MODELS = ["opencode-go/deepseek-v4.1-flash"];
+
+export class OpenCodeAgent extends BaseAgent {
+  constructor() {
+    super({ id: "opencode", name: "OpenCode", command: "opencode" });
+  }
+
+  async check() {
+    if (!executablePath("opencode")) return { available: false, reason: "not-installed", models: [] };
+    const cwd = temporaryWorkspace();
+    try {
+      const result = await runProcess({
+        command: "opencode", args: ["models"], cwd, env: childEnvironment(), timeoutMs: 20_000
+      });
+      if (!processSucceeded(result)) {
+        return { available: false, reason: "opencode-unavailable", models: [] };
+      }
+      const models = result.stdout.split("\n")
+        .map(line => line.trim())
+        .filter(line => line && !/\s/.test(line) && line.includes("/"))
+        .slice(0, 40);
+      if (!models.length) {
+        return { available: false, reason: "no-opencode-models", models: [] };
+      }
+      return { available: true, reason: null, models };
+    } finally {
+      try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
+    }
+  }
+
+  async execute({ prompt, model, signal, timeoutMs }) {
+    const bytes = Buffer.byteLength(prompt, "utf8");
+    if (bytes > MAX_PROMPT_BYTES) throw new Error("opencode-prompt-too-large");
+    const cwd = temporaryWorkspace();
+    const selected = model && model !== "opencode" ? model : FALLBACK_MODELS[0];
+    const config = JSON.stringify({
+      permission: {
+        edit: "deny",
+        bash: "deny",
+        webfetch: "deny",
+        external_directory: "deny"
+      }
+    });
+    const env = childEnvironment({ OPENCODE_CONFIG_CONTENT: config });
+    try {
+      const result = await runProcess({
+        command: "opencode",
+        args: ["run", "--format", "json", "--standalone", "--model", selected, prompt],
+        cwd, env, signal, timeoutMs
+      });
+      this.requireSuccess(result, "opencode-exec");
+      const text = extractOpenCodeText(result.stdout);
+      return this.output(text);
+    } finally {
+      try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
+    }
+  }
+}
+
+export function extractOpenCodeText(stdout) {
+  const raw = String(stdout || "");
+  const whole = tryJSON(raw);
+  if (whole) {
+    const value = collectText(whole);
+    if (value) return value;
+  }
+  const parts = [];
+  for (const line of raw.split("\n")) {
+    const parsed = tryJSON(line.trim());
+    if (!parsed) continue;
+    const value = collectText(parsed);
+    if (value) parts.push(value);
+  }
+  return parts.join("").trim() || stripAnsi(raw).trim();
+}
+
+function tryJSON(value) {
+  try { return JSON.parse(value); } catch { return null; }
+}
+
+function collectText(value, depth = 0) {
+  if (depth > 8 || value == null) return "";
+  if (typeof value === "string") return "";
+  if (Array.isArray(value)) return value.map(item => collectText(item, depth + 1)).join("");
+  if (typeof value !== "object") return "";
+  if (value.type === "text" && typeof value.text === "string") return value.text;
+  if (value.part?.type === "text" && typeof value.part.text === "string") return value.part.text;
+  if (Array.isArray(value.parts)) return value.parts.map(item => collectText(item, depth + 1)).join("");
+  if (value.message && typeof value.message === "object") return collectText(value.message, depth + 1);
+  if (value.content) return collectText(value.content, depth + 1);
+  if (value.result && typeof value.result === "string") return value.result;
+  return "";
+}
+
+function stripAnsi(value) {
+  return String(value).replace(/\u001b\[[0-9;]*m/g, "");
+}

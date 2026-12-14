@@ -154,7 +154,7 @@ struct SettingsCategoryView: View {
         } header: {
           Text("アカウント")
         } footer: {
-          Text(model.chatGPTSignInFailureMessage ?? "クラウドAIのAPIキーは「AIと要約」で設定できます。")
+          Text(model.chatGPTSignInFailureMessage ?? "サインイン情報はこのiPhoneに保存されます。クラウド同期は未接続です。クラウドAIのAPIキーは「AIと要約」で設定できます。")
         }
 
         if model.isSignedIn {

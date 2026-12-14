@@ -9,4 +9,6 @@ struct MemoraAccount: Codable, Hashable {
   var email: String
   var provider: AuthProvider
   var createdAt: Date
+  /// Stable identifier from the provider. Missing on older local-only accounts.
+  var userID: String? = nil
 }

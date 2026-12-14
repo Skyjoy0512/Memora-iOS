@@ -9,6 +9,8 @@ struct ContentView: View {
   @State private var sampleUnavailable = false
   @State private var previewLegalDocument: LegalDocument?
   #if DEBUG
+  @State private var previewBridge = false
+  @State private var previewBridgeShare = false
   @State private var previewDeviceFlow = false
   @State private var previewDeviceState: OmiPairingManager.ConnectionState = .idle
   @State private var previewDeviceDetailFlow = false
@@ -82,6 +84,42 @@ struct ContentView: View {
       switch DebugUIPreview.requested {
       case "auth":
         model.isAuthPresented = true
+      case "bridge":
+        previewBridge = true
+      case "bridge-share":
+        previewBridgeShare = true
+      case "bridge-sync":
+        var settings = BridgeShareSettingsStore.shared.settings
+        settings.isEnabled = true
+        settings.includeSummaries = true
+        settings.includeTranscripts = true
+        BridgeShareSettingsStore.shared.settings = settings
+        do {
+          let snapshot = try BridgeMemorySnapshot.make(model: model, settings: settings)
+          let result = try await BridgeStore.shared.syncMemory(snapshot)
+          NSLog("Bridge mirror sync accepted: %d", result.accepted)
+        } catch {
+          NSLog("Bridge mirror sync failed: %@", error.localizedDescription)
+        }
+      case "bridge-chat":
+        if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
+          model.registeredLLMs.select(bridgeModel.id)
+        }
+        model.selectedTab = .askAI
+      case "bridge-chat-run":
+        if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
+          model.registeredLLMs.select(bridgeModel.id)
+          model.selectedTab = .askAI
+          let result = await AIEngineService.answer(
+            engine: .cloud, llm: bridgeModel.selection,
+            question: "Reply with exactly OK.", scopeLabel: "Bridge smoke test",
+            context: "", history: ""
+          )
+          switch result {
+          case .answer(let text): print("Bridge smoke answer: \(text.prefix(200))")
+          case .failure(let failure): print("Bridge smoke failure: \(failure)")
+          }
+        }
       case "recording", "recording-discard":
         model.recordingTitle = "新規のレコーディング"
         model.recordingElapsed = 1
@@ -143,6 +181,12 @@ struct ContentView: View {
       }
     }
     #if DEBUG
+    .sheet(isPresented: $previewBridge) {
+      NavigationStack { BridgeSettingsView() }
+    }
+    .sheet(isPresented: $previewBridgeShare) {
+      NavigationStack { BridgeSharingView() }
+    }
     .fullScreenCover(isPresented: $previewDeviceFlow) {
       OmiPairingView(
         manager: OmiPairingManager(reviewState: previewDeviceState),

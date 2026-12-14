@@ -123,4 +123,8 @@ bash tools/checks/run-artifact-provenance-checks.sh --interface-task-execution
 bash tools/checks/run-artifact-provenance-checks.sh --task-proposals
 bash tools/checks/run-artifact-provenance-checks.sh --calendar-interface
 
+if command -v npm >/dev/null 2>&1 && [ -f bridge/package.json ]; then
+  (cd bridge && npm test)
+fi
+
 bash tools/checks/run-branch-integration-checks.sh

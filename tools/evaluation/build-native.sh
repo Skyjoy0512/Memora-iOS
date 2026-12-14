@@ -33,7 +33,7 @@ swiftc -D MEMORA_SUMMARY_EVALUATION -enable-bare-slash-regex \
   App/LLMProvider.swift App/LLMModelOption.swift App/AIAnswerFailure.swift App/AIAnswerResult.swift App/SummaryDiagnostics.swift \
   App/ModelCapabilities.swift App/ModelCapabilityRegistry.swift App/SummaryProviderAdapter.swift App/SummaryGenerationPolicy.swift \
   App/SummaryTokenBudget.swift App/SummaryInputPartition.swift App/SummaryPartScheduler.swift App/SummarySourceIndex.swift \
-  App/SummaryRequestAdmission.swift App/SummaryRetryDelay.swift App/CloudHTTPTransport.swift App/LocalStore.swift \
+  App/SummaryRequestAdmission.swift App/SummaryRetryDelay.swift App/CloudHTTPTransport.swift App/BridgeTrustStore.swift App/LocalStore.swift \
   App/SummaryArtifactCache.swift App/SummaryArtifactIdentity.swift App/SummaryPartArtifact.swift App/SummaryCompositionPlan.swift \
   App/SummaryOptimizationGate.swift App/MeetingSummarizer+ParallelComposition.swift App/MeetingSummarizer.swift \
   App/JSONRenderPrompt.swift App/CloudAIService.swift App/CloudSummaryResponse.swift App/CloudTurnStreaming.swift App/CloudTurnStreamReader.swift \

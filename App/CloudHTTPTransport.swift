@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Security
 
 /// One inference job owns one connection pool. Credentials are request headers,
 /// never shared URLSession storage; a changed identity needs a new job.
@@ -38,7 +39,8 @@ final class CloudHTTPTransport: @unchecked Sendable {
     configuration.urlCredentialStorage = nil
     configuration.urlCache = nil
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-    session = URLSession(configuration: configuration, delegate: RedirectGuard(), delegateQueue: nil)
+    let pin = endpoint.host.flatMap { BridgeTrustStore.shared.fingerprint(for: $0) }
+    session = URLSession(configuration: configuration, delegate: RedirectGuard(pinnedFingerprint: pin), delegateQueue: nil)
   }
 
   deinit { session.invalidateAndCancel() }
@@ -153,12 +155,35 @@ final class CloudHTTPTransport: @unchecked Sendable {
   }
 
   private final class RedirectGuard: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let pinnedFingerprint: String?
+
+    init(pinnedFingerprint: String? = nil) {
+      self.pinnedFingerprint = pinnedFingerprint.map(BridgeTrustStore.normalize)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask,
       willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
       completionHandler: @escaping (URLRequest?) -> Void) {
       // A model endpoint is explicit. Redirects must not forward source text or
       // credentials to a URL the person never selected.
       completionHandler(nil)
+    }
+
+    func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+      completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+      guard let pinnedFingerprint, !pinnedFingerprint.isEmpty,
+            challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+            let trust = challenge.protectionSpace.serverTrust,
+            let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
+            let leaf = chain.first else {
+        completionHandler(.performDefaultHandling, nil)
+        return
+      }
+      guard BridgeTrustStore.fingerprint(of: leaf) == pinnedFingerprint else {
+        completionHandler(.cancelAuthenticationChallenge, nil)
+        return
+      }
+      completionHandler(.useCredential, URLCredential(trust: trust))
     }
   }
 }

@@ -5,7 +5,6 @@ struct AISettingsView: View {
   @State private var isAPIKeySheetPresented = false
   @State private var availability = EngineAvailability.Status()
   @State private var hasKey = false
-  @State private var readyProviders: Set<LLMProvider> = []
 
   var body: some View {
     MemoraForm {
@@ -42,10 +41,10 @@ struct AISettingsView: View {
         )) {
           Text("指定なし・標準のAIを使う").tag(UUID?.none)
           ForEach(model.registeredLLMs.models) { registered in
-            Text(readyProviders.contains(registered.provider)
-                 ? registered.name : "\(registered.name)（APIキー未設定）")
+            Text(EngineAvailability.hasKey(registered.keychainAccount)
+                 ? registered.name : "\(registered.name)（認証情報未設定）")
               .tag(Optional(registered.id))
-              .disabled(!readyProviders.contains(registered.provider))
+              .disabled(!EngineAvailability.hasKey(registered.keychainAccount))
           }
         } label: {
           SettingsLabel("登録済みモデルを指定", icon: .sparkles)
@@ -94,6 +93,20 @@ struct AISettingsView: View {
       }
 
       Section {
+        NavigationLink { BridgeSettingsView() } label: {
+          HStack(spacing: 12) {
+            SettingsIcon(icon: .link)
+            LabeledContent("Memora Bridge", value: BridgeStore.shared.isConnected ? "接続済み" : "未接続")
+              .foregroundStyle(.primary)
+          }
+        }
+      } header: {
+        Text("外部AIエージェント")
+      } footer: {
+        Text("Macなどで動作するMemora Bridge経由で、Codex・Claude Code・OpenCodeを要約やAsk AIに使います。")
+      }
+
+      Section {
         DisclosureGroup("詳細設定") {
           NavigationLink("モデルの上限") { ModelCapabilitiesView() }
           NavigationLink("Web検索・調査") { WebResearchSettingsView() }
@@ -122,7 +135,6 @@ struct AISettingsView: View {
     let configuration = model.askAIConfiguration
     availability = EngineAvailability.ai(configuration.llm.isMemoraIntelligence ? .memora : configuration.engine,
       provider: configuration.llm.provider)
-    readyProviders = Set(LLMProvider.allCases.filter { EngineAvailability.hasKey($0.keychainAccount) })
   }
 
   private var usesEffectiveCloud: Bool {

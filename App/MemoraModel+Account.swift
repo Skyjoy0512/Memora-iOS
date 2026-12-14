@@ -31,6 +31,20 @@ extension MemoraModel {
     )
   }
 
+  func signInWithApple(_ identity: AppleAccountIdentity) {
+    let email = identity.email?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let address = (email?.isEmpty == false ? email : nil) ?? "メール非公開"
+    persistAccount(
+      MemoraAccount(
+        displayName: identity.displayName ?? "Appleユーザー",
+        email: address,
+        provider: .apple,
+        createdAt: account?.createdAt ?? .now,
+        userID: identity.userID
+      )
+    )
+  }
+
   func signOut() {
     persistAccount(nil)
   }
