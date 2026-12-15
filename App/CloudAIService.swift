@@ -8,6 +8,7 @@ enum CloudAIService {
     context: String,
     history: String,
     llm: LLMSelection,
+    operationID: String? = nil,
     onText: (@MainActor (String) -> Void)? = nil,
     authorize: (@MainActor () -> Bool)? = nil
   ) async -> AIAnswerResult {
@@ -25,19 +26,24 @@ enum CloudAIService {
       context: context,
       history: history
     )
-    if let onText { return await streamedAnswer(system: system, user: user, llm: llm, onText: onText, authorize: authorize) }
-    return await complete(system: system, user: user, llm: llm, authorize: authorize)
+    if let onText {
+      return await streamedAnswer(system: system, user: user, llm: llm, operationID: operationID,
+        onText: onText, authorize: authorize)
+    }
+    return await complete(system: system, user: user, llm: llm, operationID: operationID, authorize: authorize)
   }
 
   @MainActor
   private static func streamedAnswer(system: String, user: String, llm: LLMSelection,
+                                     operationID: String?,
                                      onText: @escaping @MainActor (String) -> Void, authorize: (@MainActor () -> Bool)?) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
       return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
-      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key, authorize: authorize)
+      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
+        operationID: operationID, authorize: authorize)
       if case .answer(let text) = result { onText(text) }
       return result
     }
@@ -61,13 +67,15 @@ enum CloudAIService {
   /// summarizer share it, each with its own instructions.
   static func complete(system: String, user: String, llm: LLMSelection, maximumOutputTokens: Int? = nil,
     sessionConfiguration: URLSessionConfiguration = .ephemeral, admission: SummaryRequestAdmission = .shared,
+    operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
       return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
-      return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key, authorize: authorize)
+      return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
+        operationID: operationID, authorize: authorize)
     }
 
     do {
@@ -108,6 +116,7 @@ enum CloudAIService {
     admission: SummaryRequestAdmission = .shared,
     transport: CloudHTTPTransport? = nil,
     processingMode: SummaryProcessingMode = .balanced,
+    operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil,
     onActivity: (@MainActor () -> Void)? = nil,
     onProgress: @escaping @MainActor (Int) -> Void
@@ -118,7 +127,7 @@ enum CloudAIService {
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
       let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
-        authorize: authorize, onActivity: onActivity)
+        operationID: operationID, authorize: authorize, onActivity: onActivity)
       if case .answer(let text) = result { await onProgress(text.count) }
       return result
     }

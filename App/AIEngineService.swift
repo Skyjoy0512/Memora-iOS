@@ -58,6 +58,7 @@ enum AIEngineService {
     scopeLabel: String,
     context: String,
     history: String,
+    operationID: String? = nil,
     onText: (@MainActor (String) -> Void)? = nil,
     authorize: (@MainActor () -> Bool)? = nil
   ) async -> AIAnswerResult {
@@ -82,6 +83,7 @@ enum AIEngineService {
         context: context,
         history: history,
         llm: llm,
+        operationID: operationID,
         onText: onText, authorize: authorize
       )
     }

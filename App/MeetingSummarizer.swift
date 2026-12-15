@@ -186,6 +186,7 @@ enum MeetingSummarizer {
           llm: llm,
           transport: transport,
           processingMode: input.preferences.processingMode,
+          operationID: input.operationID,
           authorize: authorize,
           onActivity: { progress("長い会議を分けて整理中（\(index + 1)/\(parts.count)）") }
         ) { count in
@@ -222,7 +223,8 @@ enum MeetingSummarizer {
         let result = await CloudAIService.completeStreaming(
           system: SummaryPrompt.system,
           user: SummaryPrompt.intermediateMerge(for: input, notes: legend + group.joined(separator: "\n\n")),
-          llm: llm, transport: transport, processingMode: input.preferences.processingMode, authorize: authorize,
+          llm: llm, transport: transport, processingMode: input.preferences.processingMode,
+          operationID: input.operationID, authorize: authorize,
           onActivity: { progress("全体をまとめています") }
         ) { _ in progress("全体をまとめています") }
         switch result {
@@ -246,6 +248,7 @@ enum MeetingSummarizer {
       llm: llm,
       transport: transport,
       processingMode: input.preferences.processingMode,
+      operationID: input.operationID,
       authorize: authorize,
       onActivity: { progress("要約を作成しています") }
     ) { count in

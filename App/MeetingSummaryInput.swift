@@ -16,6 +16,9 @@ struct MeetingSummaryInput {
   var automaticCandidates: [SummaryTemplateChoice] = []
   var sourceContext: String?
   var artifactScope: SummaryArtifactScope?
+  /// Stable identity for one generation attempt: a retry resumes the same
+  /// Bridge job, while an explicit regeneration gets a new job.
+  var operationID: String?
 
   static func sourceSegmentID(sourceID: UUID, index: Int) -> UUID {
     SummarySourceSegmentID.make(sourceID: sourceID, index: index)

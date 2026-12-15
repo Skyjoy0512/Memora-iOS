@@ -4,6 +4,7 @@ import Foundation
 /// job client. Production builds compile App/BridgeJobRunner.swift instead.
 enum BridgeJobRunner {
   static func run(system: String, user: String, llm: LLMSelection, key: String,
+                  operationID: String? = nil,
                   authorize: (@MainActor () -> Bool)? = nil,
                   onActivity: (@MainActor () -> Void)? = nil,
                   onProgress: (@MainActor (Int) -> Void)? = nil) async -> AIAnswerResult {

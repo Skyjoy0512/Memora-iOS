@@ -49,10 +49,6 @@ struct BridgeShareSettings: Codable, Hashable, Sendable {
     lastSyncedDigest = try values.decodeIfPresent(String.self, forKey: .lastSyncedDigest)
   }
 
-  mutating func bumpPolicy() {
-    policyRevision = max(1, policyRevision &+ 1)
-  }
-
   /// Every access-control field is part of the policy. Presentation flags,
   /// the revision and sync status are not.
   var policyFingerprint: String {

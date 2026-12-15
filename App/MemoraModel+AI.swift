@@ -221,6 +221,7 @@ extension MemoraModel {
         tasks: Self.openTasks(in: scope, from: self.tasks, meetings: allowedMeetings),
         history: history,
         personal: personal,
+        operationID: requestID.uuidString,
         engine: engine,
         llm: llm,
         onContextReady: { [weak self] sources in
@@ -317,6 +318,7 @@ extension MemoraModel {
     tasks scopedTasks: [MemoraTask],
     history: String,
     personal: String = "",
+    operationID: String? = nil,
     engine: AIEngine,
     llm: LLMSelection,
     onContextReady: (([AIChatSource]) -> Void)? = nil,
@@ -497,7 +499,7 @@ extension MemoraModel {
     } else {
       result = await AIEngineService.answer(engine: engine, llm: llm,
         question: content.question, scopeLabel: scopeLabel, context: content.context,
-        history: content.history, onText: safeText, authorize: contextAvailable)
+        history: content.history, operationID: operationID, onText: safeText, authorize: contextAvailable)
     }
 
     guard !Task.isCancelled else { return outcome(.failure(.cancelled)) }
@@ -511,7 +513,8 @@ extension MemoraModel {
         return outcome(.failure(Task.isCancelled ? .cancelled : .contextChanged))
       }
       result = await AIEngineService.answer(engine: engine, llm: llm,
-        question: content.question, scopeLabel: scopeLabel, context: content.context, history: content.history, authorize: contextAvailable)
+        question: content.question, scopeLabel: scopeLabel, context: content.context, history: content.history,
+        operationID: operationID, authorize: contextAvailable)
     }
     if Task.isCancelled { result = .failure(.cancelled) }
     else if !contextAvailable() { result = .failure(.contextChanged) }

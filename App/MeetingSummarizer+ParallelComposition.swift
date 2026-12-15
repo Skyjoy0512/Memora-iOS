@@ -27,7 +27,8 @@ extension MeetingSummarizer {
     guard !Task.isCancelled else { return .failure(.cancelled) }
     await progress("内容を整理しています")
     let reply = await CloudAIService.completeStreaming(system: SummaryPrompt.system, user: prefix + planInstruction,
-      llm: llm, transport: transport, processingMode: input.preferences.processingMode, authorize: authorize,
+      llm: llm, transport: transport, processingMode: input.preferences.processingMode,
+      operationID: input.operationID, authorize: authorize,
       onActivity: { progress("内容を整理しています") }, onProgress: { _ in })
     let plan: SummaryCompositionPlan
     switch reply {
@@ -62,7 +63,8 @@ extension MeetingSummarizer {
     let generated = await SummaryPartScheduler.collect(count: prompts.count,
       maximumConcurrent: SummaryGenerationPolicy.parallelParts(input.preferences.processingMode, llm: llm)) { index in
       let reply = await CloudAIService.completeStreaming(system: SummaryPrompt.system, user: prompts[index],
-        llm: llm, transport: transport, processingMode: input.preferences.processingMode, authorize: authorize,
+        llm: llm, transport: transport, processingMode: input.preferences.processingMode,
+        operationID: input.operationID, authorize: authorize,
         onActivity: { progress("要約を作成しています") }, onProgress: { _ in progress("要約を作成しています") })
       switch reply {
       case .failure(let failure): return .failure(failure)

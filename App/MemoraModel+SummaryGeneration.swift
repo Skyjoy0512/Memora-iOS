@@ -80,6 +80,7 @@ extension MemoraModel {
     if pendingJob != nil && (job.cloudDisclosureConfirmed || job.requiresUserRetry == true || job.attemptStartedAt != nil) {
       return false
     }
+    input.operationID = job.id.uuidString
     if pendingJob == nil {
       guard enqueueBackgroundSummary(job) else { return false }
     } else {
