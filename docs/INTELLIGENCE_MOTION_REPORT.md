@@ -1,12 +1,13 @@
 # Memora — Intelligence Motion / B — Flow 実装レポート
 
-2026-12-15 / branch `main`（実装開始時点 `30f951151934933f527cf85dd649bb7c3976aafb`）
+2026-12-15（2026-12-16 本番反映） / branch `main`（実装開始時点 `30f951151934933f527cf85dd649bb7c3976aafb`）
 
 通常のMemoraはモノトーンのまま保ち、Ask AIが実際に処理している間だけ上部に
 色彩が現れる **B — Flow** を、SwiftUI + Metal Shaderでネイティブ実装した。
-今回はユーザー承認前の方針に従い、本番画面では
-`FeatureFlags.isIntelligenceMotionEnabled = false` のまま無効にしている。
-確認用の **Intelligence Motion Lab** は `#if DEBUG` のみに含まれる。
+ユーザー承認を受け、Ask AI本番画面へ反映済み
+（`FeatureFlags.isIntelligenceMotionEnabled = true`）。確認用の
+**Intelligence Motion Lab** は `#if DEBUG` のみに含まれる。フラグをfalseへ
+戻せば、本番画面は即座に従来のモノトーン背景へ戻る。
 
 ## 1. 既存コードの調査結果
 
@@ -139,10 +140,23 @@
   実際のAsk AI状態を解決。reasoningとrunning中の `agentSteps` は
   `.thinking`（toolExecution）、承認・質問待ちと本文の純粋なstreamingは
   `.streaming`（強度低下）、idleは `.idle`。既存UIの状態は削除・置換していない。
-- `App/SearchView.swift`: `FeatureFlags.isIntelligenceMotionEnabled` がtrueのときだけ
-  `IntelligenceMotionBackdrop` を既存背景へ差し込む。現在はフラグfalseなので
-  本番画面の見た目・レイアウトは変更なし。
-- `App/FeatureFlags.swift`: `isIntelligenceMotionEnabled = false` を追加。
+- `App/RootTabView.swift`: 共有 `IntelligenceMotionController` を保持し、
+  Ask AIタブへ渡す。`SidebarContainer` のステータスバー保護は、Ask AIの
+  モーションが実際に描画中（`intelligenceMotion.isEffectRunning`）だけ
+  `protectsStatusBar: false` となり、上部の色面がステータスバーまで
+  途切れずに連続する。Idle・他タブ・通常スクロール時は従来の保護を維持。
+- `App/SidebarContainer.swift`: `protectsStatusBar`（既定true）を追加。
+  Ask AIの背景がページのキャンバスを所有している間だけ、既存の
+  ステータスバー用背景ストリップを外す。スクロール本文はNavigationStackの
+  セーフエリア内に留まり、ステータスバーには色面とページ背景だけが入る。
+- `App/SearchView.swift`: `FeatureFlags.isIntelligenceMotionEnabled` がtrueのとき
+  `IntelligenceMotionBackdrop` を既存背景へ差し込む。タブ・モーダル・検索・
+  履歴などで隠れている間は `isIntelligenceMotionVisible` がfalseになり描画停止。
+- `App/FeatureFlags.swift`: `isIntelligenceMotionEnabled = true`（承認後反映）。
+- `App/ContentView.swift`: 本番背景フックの確認用にDEBUG限定の
+  `askai-motion-idle` / `askai-motion-thinking` / `askai-motion-streaming`
+  フィクスチャを追加。会話は永続化を一時停止してメモリ上だけに置き、
+  SQLite・バックアップ・実会話へ書き込まない。
 
 ## 5. DEBUG専用Motion Lab
 
@@ -171,7 +185,14 @@
 
 全証跡は `docs/native-polish/intelligence-motion/` に保存している。
 
-- 375 pt（iPhone 13 mini class）: `light-thinking-375.png`, `dark-thinking-375.png`,
+- **本番Ask AI画面（実SearchView + RootTabBar + composer）**:
+  `production-askai-idle-light.png`（完全モノトーン）,
+  `production-askai-thinking-light.png`, `production-askai-thinking-dark.png`,
+  `production-askai-streaming-light.png`。上部の色面がステータスバーから
+  ヘッダー・本文へ途切れず連続し、下端は背景へ消える。既存のLiquid Glass、
+  タブバー、停止ボタン、既存の待機表示を維持したまま動作することを確認。
+  本番確認用フィクスチャはDEBUG専用で、会話は永続化されない。
+- Lab 375 pt（iPhone 13 mini class）: `light-thinking-375.png`, `dark-thinking-375.png`,
   `light-streaming-375.png`, `dark-streaming-375.png`, `light-cancelled-375.png`
 - 393 pt: `light-thinking-393.png`, `dark-thinking-393.png`
 - 440 pt: `light-thinking-440.png`, `dark-thinking-440.png`
@@ -274,17 +295,22 @@
 
 既存ファイル変更:
 
-- `App/FeatureFlags.swift`: `isIntelligenceMotionEnabled = false`
-- `App/SearchView.swift`: フラグ付き背景フックとcontroller保持
+- `App/FeatureFlags.swift`: `isIntelligenceMotionEnabled = true`（承認後反映）
+- `App/RootTabView.swift`: 共有controller保持、SearchViewへの受け渡し、
+  Ask AIモーション中のステータスバー保護切替
+- `App/SidebarContainer.swift`: `protectsStatusBar`（既定true）を追加
+- `App/SearchView.swift`: フラグ付き背景フック、可視状態判定
 - `App/StateGalleryView.swift`: DEBUG Labへの導線（fullScreenCover）
-- `App/ContentView.swift`: DEBUG preview起動フック（`intelligence-motion-lab`）
+- `App/ContentView.swift`: DEBUG preview起動フック
+  （`intelligence-motion-lab` / `askai-motion-idle` / `askai-motion-thinking` /
+  `askai-motion-streaming`）
 - `tools/checks/run-design-refresh-checks.sh`: 新テストを追加
 - `docs/THIRD_PARTY.md`: 参考資料・ライセンス記録
 - 追加: `tools/checks/IntelligenceMotionChecks.swift`,
   `tools/checks/test_intelligence_motion_presentation.py`
 - 追加ドキュメント: `docs/INTELLIGENCE_MOTION_REPORT.md`, `docs/native-polish/intelligence-motion/*`
 
-新規実装ファイル（Productionでコンパイルされるがフラグfalseで未使用）:
+新規実装ファイル（Ask AI本番画面で使用。フラグfalseで背景のみ即時無効化）:
 
 - `App/AskAIProcessingState.swift`
 - `App/MemoraModel+IntelligenceMotion.swift`
@@ -328,32 +354,41 @@
   新規のレイアウト警告なし）。
 - **Simulator evidence**: 375/393/440 pt、Light/Dark Thinking、Streaming、
   Cancelled、Lab inspector、OS Reduce Motion、30fps起動を確認。
+  本番Ask AI画面（実RootTabView + SearchView + composer）でもIdle/Thinking/
+  Streaming/Dark Thinkingを確認。初回本番検証でステータスバー直下の境界を
+  発見し、`SidebarContainer` の保護ストリップをモーション実行中だけ外す修正後に
+  再撮影。ステータスバーからヘッダー・本文まで色面が連続し、Idleでは
+  完全モノトーン（#F8F8F8 / #212121）へ戻ることを確認。
   12秒ライフサイクル録画（Light/Dark）と15秒/12秒の継続Thinking抜粋で
   状態遷移・非反復・境界なし・可読性を確認。指タップ自動化ではなく
   DEBUGフック駆動。
 - **Full quality regression**: `bash tools/checks/run-quality-checks.sh
-  --output-dir /tmp/memora-intelligence-motion-quality` exit 0、**12/12スイート成功**
-  （`live-feature`, `summary-planning`, `summary-evaluation`, `next-generation`,
-  `design-refresh`, `background-summary`, `summary-reliability`,
-  `adaptive-summary`, `adaptive-summary-quality`, `composer-layout`,
-  `optimization`, `performance-contracts`）。ソーススナップショットSHA-256は
-  `9e66dc9b354cec2f7d672c56040f39a9bfc29b4b78fb568fd5413b567ccd96db`（4,732 files）。
+  --output-dir /tmp/memora-intelligence-motion-enabled-quality` exit 0、
+  **12/12スイート成功**（`live-feature`, `summary-planning`, `summary-evaluation`,
+  `next-generation`, `design-refresh`, `background-summary`,
+  `summary-reliability`, `adaptive-summary`, `adaptive-summary-quality`,
+  `composer-layout`, `optimization`, `performance-contracts`）。
+  ソーススナップショットSHA-256は
+  `e5c53097319b8af6c65e877e92c9aff0e783cfb165205ea9e81fd38cdd5f2e24`（4,732 files）。
   Debug/Releaseビルドは各1 warning（既存のAppIntentsメタデータ警告）のみ。
+  Releaseビルドの `Memora` バイナリにLab固有文字列は含まれない。
 
 ## 12. ロールバック方法
 
-1. **本番影響なし**: `FeatureFlags.isIntelligenceMotionEnabled` は `false`。
-   既存画面の見た目・状態は変わらないため、承認前はそのまま放置でも本番挙動に
-   影響しない。フラグを戻すだけで無効化できる。
+1. **即時無効化**: `FeatureFlags.isIntelligenceMotionEnabled` を `false` に戻す。
+   `SearchView` は従来の `MemoraPalette.background` に戻り、
+   `RootTabView` のステータスバー保護も常時trueへ戻る。既存データ・設定の
+   移行は不要で、公開済みの記録や会話は変更されない。
 2. **Labだけを隠す**: `App/StateGalleryView.swift` の導線と
    `App/ContentView.swift` のDEBUGフックを戻す（Labファイルは `#if DEBUG` のまま）。
-3. **実装を完全に取り除く**: 実装コミット `e3b42b117cd5acfe1674667d0afbc5cb13b7c952`
-   を通常の `git revert` で戻し、上記の新規ファイルを削除する。
-   UserDefaults/SQLite/バックアップへの設定保存やデータ移行はないため、
-   既存データへの復旧作業は不要。
-4. **承認後に有効化する場合**: 実機レビューとタップ/スクロール/Reduce Motion/
-   バッテリー検証を行ったうえで `isIntelligenceMotionEnabled` をtrueにし、
-   `SearchView` の背景フックを有効化する。既存の待機UI・状態管理は残る。
+3. **実装を完全に取り除く**: 実装コミット
+   `e3b42b117cd5acfe1674667d0afbc5cb13b7c952` と本反映コミット
+   `3a280c32a805b60510c387a5793737c8c182ef8f` を通常の `git revert` で
+   戻し、上記の新規ファイルを削除する。UserDefaults/SQLite/バックアップへの
+   設定保存やデータ移行はないため、既存データへの復旧作業は不要。
+4. **再調整する場合**: DEBUGビルドの Intelligence Motion Lab で状態とJSONを
+   比較しながら調整し、`IntelligenceMotionConfiguration` の初期値へ反映する。
+   承認済みの本番画面を即座にモノトーンへ戻したい場合は§12.1のフラグfalseを使う。
 
 ## 13. 未検証事項と残課題
 
@@ -363,9 +398,12 @@
 - **30fps/60fpsの実機品質比較**: Labに切替と自動低電力capはあるが、
   実機での体感・ドロップ率比較は未実施。Simulatorでは30fps設定で起動し
   スクリーンショットを確認した。
-- **本番Ask AIへの有効化**: 方針どおりフラグfalse。Labで同一コンポーネントの
-  見た目・ライフサイクルを確認した段階で、実会話でのON/OFF・連続送信・
-  画面遷移のタップE2Eはユーザー承認後に実施する。
+- **本番Ask AIの実モデルE2E**: 本番フックは有効化済みで、実SearchView +
+  RootTabView + composerのThinking/Streaming/Idle背景をDEBUGのメモリ内
+  フィクスチャで確認した。実モデルの応答時間・ストリーミング・連続送信・
+  途中キャンセルを実際の指操作で通すE2Eは、このローカル環境では未実施。
+  本番確認用フィクスチャは永続化を停止しており、SQLiteやバックアップへ
+  書き込まない。
 - **タップ操作E2E**: ローカル環境のXcode 27.3 / CoreSimulatorフレームワーク
   不整合で自動タッチランナーが使えないため、生命サイクル録画とスクリーン
   ショットはDEBUG環境フックで駆動している。指操作そのものの検証ではない。

@@ -2,9 +2,10 @@
 
 対象実装の詳細・参考比較・ロールバックは
 [`docs/INTELLIGENCE_MOTION_REPORT.md`](../../INTELLIGENCE_MOTION_REPORT.md) を参照。
-このディレクトリの画像・録画はすべて **DEBUG専用 Motion Lab** を
-Mac上のiOS Simulator（iPhone 13 mini class 375 pt、Figma 393 pt、
-iPhone 18 Pro Max 440 pt）で起動して取得した。Productionフラグはfalseのまま。
+このディレクトリの画像・録画は、Mac上のiOS Simulator（iPhone 13 mini class
+375 pt、Figma 393 pt、iPhone 18 Pro Max 440 pt）で取得した。Ask AI本番画面の
+背景フックは承認後に有効化済み（`FeatureFlags.isIntelligenceMotionEnabled = true`）。
+Lab用の画像・録画は **DEBUG専用 Motion Lab** を起動して取得している。
 
 ## 設定
 
@@ -21,7 +22,11 @@ iPhone 18 Pro Max 440 pt）で起動して取得した。Productionフラグはf
 
 | ファイル | 内容 |
 | --- | --- |
-| `light-thinking-375.png` / `dark-thinking-375.png` | 375 pt、Thinking（問い合わせ中・停止ボタン表示） |
+| `production-askai-idle-light.png` | **本番Ask AI画面**、Idle。RootTabBar・composer・ヘッダー込みで完全モノトーン |
+| `production-askai-thinking-light.png` | **本番Ask AI画面**、Thinking。ステータスバーから上部の色面が連続し、下端は背景へ溶ける |
+| `production-askai-thinking-dark.png` | 本番Ask AI画面、Dark Thinking。色反転ではない深いBlue/Violet/Cyan |
+| `production-askai-streaming-light.png` | 本番Ask AI画面、Streaming。本文表示中は色の強度を抑制 |
+| `light-thinking-375.png` / `dark-thinking-375.png` | Lab 375 pt、Thinking（問い合わせ中・停止ボタン表示） |
 | `light-streaming-375.png` / `dark-streaming-375.png` | 375 pt、Streaming（本文到着・色の強度を低下） |
 | `light-thinking-393.png` / `dark-thinking-393.png` | 393 pt、Thinking |
 | `light-thinking-440.png` / `dark-thinking-440.png` | 440 pt、Thinking |
@@ -36,6 +41,14 @@ iPhone 18 Pro Max 440 pt）で起動して取得した。Productionフラグはf
 
 ## 録画のタイミングと評価
 
+- 本番Ask AIの `production-askai-*.png` は、通常のルート画面で
+  `MEMORA_UI_PREVIEW=askai-motion-idle|thinking|streaming` を指定して取得した。
+  確認用の会話は `ContentView` のDEBUGフィクスチャがメモリ上だけに置き、
+  `conversationPersistenceReady` を一時停止してSQLite等へ保存しない。
+  実SearchViewの背景・ヘッダー・既存の停止ボタン・RootTabBarが表示されている。
+  初回の本番検証でステータスバー直下に不自然な境界が見つかったため、
+  共有controllerを `RootTabView` に置き、`SidebarContainer` の
+  ステータスバー保護をAsk AIモーション実行中だけ外す構成に修正して再撮影した。
 - `lifecycle-*.mp4` はLabのDEBUG環境フック
   （`MEMORA_UI_PREVIEW=intelligence-motion-lab`, `MEMORA_MOTION_LAB_CLEAN=1`,
   `MEMORA_MOTION_LAB_SCENARIO=lifecycle`）で、初期状態をモノトーンの終了画面にした
