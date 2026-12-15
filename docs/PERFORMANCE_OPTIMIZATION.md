@@ -202,3 +202,21 @@ Agentの新しい診断eventは要求/操作の事実と終了所要時間だけ
 Bitrig Release成果物を、Memora data containerがない標準iPhone 18 Pro Max / iOS 27.0で起動し、明示的なdevice ID + PIDでTime Profilerを取得できた。空状態のタブ操作2回で1,493/915 samples。UUID照合と部分的symbol/backtraceの検証を行う取得/解析toolを追加。静止画面の0行traceは評価対象から除外する。frame/遷移遅延/実機改善率ではない。再現手順・集計・制約は[SIMULATOR_PROFILING.md](SIMULATOR_PROFILING.md)。以前の内蔵simulatorでの接続失敗記録を、この標準simulatorの成功で書き換えない。
 
 追加確認では、同じ標準SimulatorのAnimation HitchesとSwiftUIテンプレートが`Hitches is not supported on this platform`で失敗した。Time ProfilerへSwiftUI instrumentだけ追加したrecordは終了したが、`Trace file had no SwiftUI data`のためbody/FPSの測定値にはできない。詳細と対照確認は上記文書の「描画計測の追加確認と環境の制約」参照。取得toolの失敗/timeout/対象取り違えをmockで検証し、timeoutの途中logを保持する。これらの失敗を0 hitchesや改善率に換算しない。実機Releaseの描画性能は引き続き未測定。
+
+## 2026-12-15 Homeの日付グループ化
+
+`HomeMinutes.groups` は、検索・全履歴で使うfull pathと、Homeの初期ページで使うpaged pathの両方で、日付見出しごとに配列を線形検索していた。見出し→位置の辞書と、`DateFormatter` ではなく `Calendar.dateComponents` の曜日名を使って同じ順序・同じ日本語見出しを組み立てる。
+
+固定日時・固定ID・同一会議配列、host Swift `-O`、ContinuousClock。1,000件以下は21回、5,000/10,000件は5回の中央値。これはCPU処理の比較で、iPhone Releaseの起動・描画・スクロール時間ではない。
+
+| 処理 | 変更前 (ja_JP) | 最終 (ja_JP) | 中央値短縮 |
+|---|---:|---:|---:|
+| HomeMinutes full 100件 | 0.912 ms | 0.268 ms | 70.6% |
+| HomeMinutes full 1,000件 | 58.676 ms | 2.047 ms | 96.5% |
+| HomeMinutes full 5,000件 | 594.571 ms | 9.670 ms | 98.4% |
+| HomeMinutes full 10,000件 | 1,422.880 ms | 18.858 ms | 98.7% |
+| HomeMinutes paged 10,000件 | 0.069 ms | 0.043 ms | — |
+
+`en_US` でも10,000件は1,468.835 → 18.841 ms（98.7%減）。paged pathは元から先頭ページで止まるため、主な改善はfull pathにある。グループの会議順、重複ID、日付境界、ページ件数、`hasMorePast`、日本語見出しの完全一致を `CollectionPerformanceChecks` で確認した。ランキングは変更せず、1,000件まで旧実装と完全一致する。
+
+再実行: `python3 tools/checks/run-performance-checks.py`。生の測定値は実行ごとに変動する。5,000/10,000件は5回のみで信頼区間は算出していない。
