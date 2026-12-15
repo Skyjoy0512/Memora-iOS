@@ -101,8 +101,10 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   partial content, failures and recovery actions stay visible. Source metadata
   forms one quiet line; summary, original and source links retain their roles.
 - New Ask AI chats show quiet prompt suggestions without a marketing heading,
-  repeated generic subtitles or a permanent explanation beneath them. Preserve
-  source titles, draft protection and approval at execution time.
+  repeated generic subtitles or a permanent explanation beneath them. The
+  three rows fade in from below sequentially starting at the bottom; Reduce
+  Motion shows them immediately. Preserve source titles, draft protection and
+  approval at execution time.
 - Marketplace follows the supplied catalog reference: visible content category tabs,
   active-item icon strip, and spacious icon/title/description rows with separate
   add and options controls. Search stays in a floating capsule at the bottom,
@@ -135,11 +137,19 @@ cards around these states.
 Sample notices are compact rows, not cards. A sample title that already contains
 （サンプル） needs no additional tag; renamed sample records retain their marker.
 Stored titles and sample identities are unchanged. The 要約 / 文字起こし / ノート
-tabs scroll away with the record content rather than pinning to the top. On the
-record detail the opaque root status-bar strip steps aside so the navigation
-bar's system material continues through the status bar. Ask AI suggestion rows
-appear only after a real summary exists (status ready and non-empty summary),
-not while transcription or summarization is pending or failed.
+tabs scroll away with the record content rather than pinning to the top. Top
+navigation bars share one continuous system material through the status bar;
+the root paints no opaque status-bar strip. On record detail, participant and
+folder rows omit trailing chevrons, toolbar actions (play / share / AI edit /
+more) each have their own circular glass shape, and the waiting state shows
+only its action button (no redundant 文字起こし前 title). Transcript controls
+for readable display and search are omitted; rows display the readable
+projection by default, speaker labels use the larger semibold subheadline size,
+and editing still opens the original text. Ask AI suggestion rows appear only
+after a real summary exists (status ready and non-empty summary), not while
+transcription or summarization is pending or failed. New-chat suggestion rows
+reveal from the bottom row upward with a short fade/lift; Reduce Motion shows
+them immediately.
 
 ## Cross-screen reading review — 2026-11-13
 

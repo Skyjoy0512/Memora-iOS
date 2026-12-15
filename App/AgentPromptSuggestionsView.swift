@@ -3,7 +3,9 @@ import SwiftUI
 struct AgentPromptSuggestionsView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var refusal: String?
+  @State private var revealedSuggestionIDs: Set<String> = []
   var isComposing = false
 
   var body: some View {
@@ -11,6 +13,7 @@ struct AgentPromptSuggestionsView: View {
     let suggestions = model.hasRecentKnowledgeChanges
       ? [AgentPromptSuggestion.knowledge] + baseline
       : baseline
+    let shown = Array(suggestions.prefix(typeSize.isAccessibilitySize ? 2 : 3))
     let showsSuggestions = !isComposing && model.composerDraft.isEmpty && model.composerAttachment == nil
     GeometryReader { proxy in
       let bottomInset = model.bottomContentClearance
@@ -29,9 +32,10 @@ struct AgentPromptSuggestionsView: View {
           } else {
             Spacer(minLength: MemoraSpacing.section)
           }
-          if showsSuggestions && !suggestions.isEmpty {
+          if showsSuggestions && !shown.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              ForEach(suggestions.prefix(typeSize.isAccessibilitySize ? 2 : 3)) { suggestion in
+              ForEach(shown) { suggestion in
+                let isRevealed = revealedSuggestionIDs.contains(suggestion.id) || reduceMotion
                 AgentPromptSuggestionRow(suggestion: suggestion) {
                   InteractionFeedback.shared.send(.selection)
                   if suggestion.kind == .knowledge {
@@ -42,6 +46,8 @@ struct AgentPromptSuggestionsView: View {
                     refusal = model.aiRequestRefusalMessage
                   }
                 }
+                .opacity(isRevealed ? 1 : 0)
+                .offset(y: isRevealed ? 0 : 10)
                 .disabled(model.isAIChatResponding)
               }
             }
@@ -58,10 +64,38 @@ struct AgentPromptSuggestionsView: View {
       }
       .scrollBounceBehavior(.basedOnSize)
     }
+    .task(id: revealKey(showsSuggestions: showsSuggestions, ids: shown.map(\.id))) {
+      await revealSuggestions(shown, showsSuggestions: showsSuggestions)
+    }
     .alert("送信できませんでした", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text(refusal ?? "")
+    }
+  }
+
+  private func revealKey(showsSuggestions: Bool, ids: [String]) -> String {
+    "\(showsSuggestions)-\(reduceMotion ? 1 : 0)-\(ids.joined(separator: ","))"
+  }
+
+  @MainActor
+  private func revealSuggestions(_ suggestions: [AgentPromptSuggestion], showsSuggestions: Bool) async {
+    let ids = suggestions.map(\.id)
+    guard showsSuggestions, !ids.isEmpty else {
+      revealedSuggestionIDs = []
+      return
+    }
+    if reduceMotion {
+      revealedSuggestionIDs = Set(ids)
+      return
+    }
+    revealedSuggestionIDs = []
+    let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.28)
+    // Reveal from the bottom candidate upward so the three rows arrive in order.
+    for id in ids.reversed() {
+      guard !Task.isCancelled else { return }
+      withAnimation(animation) { _ = revealedSuggestionIDs.insert(id) }
+      try? await Task.sleep(for: .milliseconds(95))
     }
   }
 }

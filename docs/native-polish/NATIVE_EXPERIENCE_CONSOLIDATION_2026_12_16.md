@@ -76,19 +76,34 @@ approved evidence were deleted.
 - **Section tabs**: removed `pinnedViews: [.sectionHeaders]` and the `.bar`
   background from the record detail so 要約 / 文字起こし / ノート scroll away
   with the header/content instead of staying fixed.
-- **Top translucency**: `RootTabView` now passes
-  `protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail`, so
-  the opaque status-bar strip steps aside on record detail and the navigation
-  bar's system material continues through the status bar. Simulator pixels
-  with the long-transcript fixture: old cover `#F8F8F8` (248,248,248) across the
-  status strip; with the fix the top shows the same 252–253 material range as
-  the navigation bar region.
-- **Checks**: detail presentation contract updated (no pinned views, no bar
-  background, ready-summary suggestion gate, status-bar cover condition);
+- **Top translucency (final global fix)**: the earlier detail-only
+  `protectsStatusBar` exception was superseded after simulator feedback that
+  Home's status bar was still opaque while its navigation bar/buttons were
+  translucent. `SidebarContainer` no longer paints an opaque status-bar strip
+  on any screen; navigation bar system material continues through the status
+  bar. Simulator pixels: old cover `#F8F8F8` (248,248,248); after removal the
+  top strip and navigation bar both sample 253–254 material on Home (and
+  252–253 on the record detail fixture). The Ask AI B Flow backdrop now shares
+  the same unoccluded top edge without a special-case flag.
+- **Transcript tab cleanup**: removed the 読みやすく表示 switch, transcript
+  search button/field, and the redundant 文字起こし前 waiting title; rows show
+  the readable projection by default (editing still opens the original text),
+  and speaker labels use semibold subheadline (one step larger than caption).
+  Deleted `TranscriptSearchControls.swift` and `TranscriptReadingOptions.swift`.
+- **Record detail chrome**: removed trailing chevrons from participant and
+  folder rows; each record toolbar action now has its own circular glass shape
+  (play/share/AI edit via the custom `ToolbarActionItem` glass; the native
+  menu via its system platter). Removed `.clipped()` from the floating capture
+  host so the 52 pt plus glass rim is not cut at its edges.
+- **Empty Ask AI suggestions**: the three rows reveal sequentially from the
+  bottom candidate upward (fade + 10 pt rise, 95 ms steps, 280 ms ease-out) and
+  appear immediately under Reduce Motion; removed the parent empty-state fade
+  that competed with the stagger. Structural motion test added.
+- **Checks**: detail presentation contract updated for all of the above;
   Debug/Release simulator builds, preview, design-refresh/native-polish/copy/
-  responsive gates rerun below. Device touch/VoiceOver validation remains Not
-  Run; simulator interaction was inspected with `bitrig preview` and the
-  built-in simulator.
+  responsive gates rerun. Device touch/VoiceOver validation remains Not Run;
+  simulator interaction was inspected with `bitrig preview` and the built-in
+  simulator.
 
 ## Decisions for accepted audit warnings
 

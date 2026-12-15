@@ -54,6 +54,9 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertIn("compactIdle: true", root)
         self.assertNotIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
         self.assertNotIn(".id(composerScope)\n", root)
+        capture_start = root.index("CaptureFloatingButtons(spaceID: model.visibleProjectID")
+        capture_block = root[capture_start:capture_start + 800]
+        self.assertNotIn(".clipped()", capture_block)
         native = (APP / "CaptureFloatingButtons.swift").read_text()
         self.assertIn("static let controlSize: CGFloat", native)
         self.assertIn(".frame(width: Self.controlSize, height: Self.controlSize)", native)
@@ -96,6 +99,21 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertLess(source.index("agentPromptSuggestions.contains(suggestion)"),
                         source.index("sendAIChat(suggestion.prompt)"))
         self.assertNotIn("Task {", source)
+
+    def test_empty_chat_suggestions_reveal_from_bottom_with_reduce_motion(self):
+        view = (APP / "AgentPromptSuggestionsView.swift").read_text()
+        self.assertIn("@Environment(\\.accessibilityReduceMotion)", view)
+        self.assertIn("for id in ids.reversed()", view)
+        self.assertIn("withAnimation(animation) { _ = revealedSuggestionIDs.insert(id) }", view)
+        self.assertIn("let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.28)", view)
+        self.assertIn(".opacity(isRevealed ? 1 : 0)", view)
+        self.assertIn(".offset(y: isRevealed ? 0 : 10)", view)
+        self.assertIn("Task.sleep(for: .milliseconds(95))", view)
+        self.assertIn("if reduceMotion {\n      revealedSuggestionIDs = Set(ids)", view)
+        self.assertNotIn("memoraEmptyStateAppear", view)
+        search = (APP / "SearchView.swift").read_text()
+        empty = search[search.index("private var chatEmptyState"):search.index("private var assistantHeader")]
+        self.assertNotIn("memoraEmptyStateAppear", empty)
 
     def test_workspace_selection_and_recorder_paths_are_direct_and_honest(self):
         workspace = (APP / "WorkspaceSwitcher.swift").read_text()

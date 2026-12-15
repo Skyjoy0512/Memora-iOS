@@ -11,8 +11,6 @@ struct MeetingTranscriptContent: View {
   /// The line being played. Kept here and set by `ActiveSegmentTracker`, so
   /// the list redraws when playback moves to another line, not on every tick.
   @State private var activeSegmentID: UUID?
-  @State private var query = ""
-  @AppStorage("memora.transcript.readable") private var usesReadableText = true
   @ScaledMetric(relativeTo: .caption) private var compactTimeWidth = TranscriptTimeMetrics.compactColumnWidth
   @ScaledMetric(relativeTo: .caption) private var extendedTimeWidth = TranscriptTimeMetrics.extendedColumnWidth
 
@@ -24,9 +22,6 @@ struct MeetingTranscriptContent: View {
     let seekAction = hasTimeline ? self.seekAction : nil
     let timeWidth = TranscriptTimeMetrics.usesExtendedColumn(duration: meeting.duration, segments: meeting.transcript)
       ? extendedTimeWidth : compactTimeWidth
-    let segments = CollectionSearch.hasQuery(query) ? meeting.transcript.filter {
-      CollectionSearch.matches(query, fields: [$0.text, $0.speaker])
-    } : meeting.transcript
     let activeIndex = hasTimeline && player != nil
       ? TranscriptActiveSegmentIndex(meeting.transcript)
       : TranscriptActiveSegmentIndex([])
@@ -47,7 +42,7 @@ struct MeetingTranscriptContent: View {
       if meeting.transcript.isEmpty {
         switch meeting.status {
         case .waitingForTranscription:
-          ManualAIProcessingCard(symbol: .textBubble, title: "文字起こし前", detail: "",
+          ManualAIProcessingCard(symbol: .textBubble, title: "", detail: "",
             actionTitle: "文字起こしする") { model.startTranscription(meeting.id) }
         case .importing, .transcribing:
           ProcessingOverview(meeting: meeting)
@@ -59,18 +54,12 @@ struct MeetingTranscriptContent: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         }
       } else {
-        TranscriptSearchControls(isReadable: $usesReadableText, query: $query)
-        if CollectionSearch.hasQuery(query) {
-          Text(segments.isEmpty ? "一致する発言はありません" : "\(segments.count)件の発言")
-            .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-        }
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-          ForEach(segments) { segment in
+          ForEach(meeting.transcript) { segment in
             TranscriptSegmentText(
               meetingID: meeting.id,
               segment: segment,
               showsSpeaker: showsSpeaker,
-              usesReadableText: usesReadableText,
               showsTime: meeting.audioURL != nil || meeting.duration > 0,
               timeWidth: timeWidth,
               isActive: segment.id == activeSegmentID || segment.id == focusedSegmentID,

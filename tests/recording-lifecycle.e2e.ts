@@ -221,7 +221,7 @@ test('a finalized AAC staged as a recovery draft still offers manual transcripti
     expect(Math.abs(recovered()[0].duration - audio.duration)).toBeLessThan(0.1);
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + draft.title) }).first());
-    await expect(screen.getByText('文字起こし前', { exact: true })).toBeVisible();
+    await expect(screen.getByText('文字起こし前', { exact: true })).toHaveCount(0);
     await expect(screen.getByRole('button', { name: '文字起こしする', exact: true })).toBeEnabled();
     await app.screenshot('recording-readable-recovery');
     await app.restart();

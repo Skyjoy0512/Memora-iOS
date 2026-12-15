@@ -184,7 +184,7 @@ struct MeetingDetailView: View {
           }
           playbackAndShareActions(meeting)
           if let field = aiEditField(meeting) {
-            ToolbarActionItem(usesSystemBackground: true) {
+            ToolbarActionItem(usesSystemBackground: false) {
               ToolbarIconButton("AIに編集を指示", icon: .pencil) {
                 model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
               }
@@ -346,12 +346,8 @@ struct MeetingDetailView: View {
     return Button { isAddingPeople = true } label: {
       layout {
         Text("参加者")
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          Text(names)
-            .frame(maxWidth: .infinity, alignment: .leading)
-          Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
-            .accessibilityHidden(true)
-        }
+        Text(names)
+          .frame(maxWidth: .infinity, alignment: .leading)
       }
       .font(MemoraTypography.secondary)
       .foregroundStyle(MemoraPalette.textSecondary)
@@ -489,7 +485,7 @@ struct MeetingDetailView: View {
     case .summary:
       switch meeting.status {
       case .waitingForTranscription:
-        ManualAIProcessingCard(symbol: .textBubble, title: "文字起こし前",
+        ManualAIProcessingCard(symbol: .textBubble, title: "",
           detail: "", actionTitle: "文字起こしする") {
           model.startTranscription(meeting.id)
         }
@@ -602,8 +598,6 @@ struct MeetingDetailView: View {
           }
         }
         Spacer(minLength: 0)
-        Image(icon: .chevronRight, size: 11)
-          .foregroundStyle(MemoraPalette.textSecondary)
       }
       .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())

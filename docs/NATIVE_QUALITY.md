@@ -154,11 +154,20 @@ instruction file.
   aligns with the first speaker line even when a long speaker name wraps; at
   accessibility sizes the layout stacks vertically and the time column stops
   reserving a horizontal width. Time text is monospaced-digit, single-line and
-  never clips. Record detail's section tabs (要約 / 文字起こし / ノート) scroll
-  with the record content instead of pinning; while the detail is on screen the
-  root status-bar cover steps aside so the navigation bar's system material
-  continues through the status bar. Ask AI suggestion questions appear only
-  for a ready record with a real summary, never for processing/failed notices.
+  never clips; speaker labels use the larger semibold subheadline role. Record
+  detail's section tabs (要約 / 文字起こし / ノート) scroll with the record
+  content instead of pinning. The root does not paint an opaque status-bar
+  strip: every navigation bar's system material continues through the status
+  bar, matching its toolbar surface. Transcript readability/search controls are
+  retired (rows show the readable projection by default and editing still uses
+  the original text); the transcript waiting state shows only its action, not a
+  redundant 文字起こし前 label. Record detail's participants and folder rows
+  have no trailing chevrons, and each toolbar action uses its own circular glass
+  shape (play/share/edit through `ToolbarActionItem` custom glass, the native
+  menu through its system platter). Ask AI suggestion questions appear only for
+  a ready record with a real summary, never for processing/failed notices; new
+  chat suggestions reveal one by one from the bottom row upward with a short
+  fade/lift and reduce immediately under Reduce Motion.
 
 ## Accessibility
 

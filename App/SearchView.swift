@@ -168,7 +168,6 @@ struct SearchView: View {
 
   private var chatEmptyState: some View {
     AgentPromptSuggestionsView(isComposing: isComposing)
-      .memoraEmptyStateAppear()
   }
 
   private var assistantHeader: some View {

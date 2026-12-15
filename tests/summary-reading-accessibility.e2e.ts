@@ -66,7 +66,7 @@ test('narrow summary supports larger text, horizontal tables, checklist and long
     if (!switcher) throw new Error('Record section switcher has no frame');
     expect(switcher.y).toBeLessThan(220);
     await tapControl(transcript);
-    await expect(screen.getByTestId('transcript.readable')).toBeVisible();
+    await expect(screen.getByRole('button', { name: paragraph + footer, exact: true })).toBeVisible();
   } finally {
     setSize(previous);
     await device.setAppearance('light');

@@ -141,14 +141,14 @@
   `.thinking`（toolExecution）、承認・質問待ちと本文の純粋なstreamingは
   `.streaming`（強度低下）、idleは `.idle`。既存UIの状態は削除・置換していない。
 - `App/RootTabView.swift`: 共有 `IntelligenceMotionController` を保持し、
-  Ask AIタブへ渡す。`SidebarContainer` のステータスバー保護は、Ask AIの
-  モーションが実際に描画中（`intelligenceMotion.isEffectRunning`）だけ
-  `protectsStatusBar: false` となり、上部の色面がステータスバーまで
-  途切れずに連続する。Idle・他タブ・通常スクロール時は従来の保護を維持。
-- `App/SidebarContainer.swift`: `protectsStatusBar`（既定true）を追加。
-  Ask AIの背景がページのキャンバスを所有している間だけ、既存の
-  ステータスバー用背景ストリップを外す。スクロール本文はNavigationStackの
-  セーフエリア内に留まり、ステータスバーには色面とページ背景だけが入る。
+  Ask AIタブへ渡す。（2026-12-16追記: 当初の `protectsStatusBar` 条件は
+  後に廃止し、ルートの不透明ステータスバー用ストリップ自体を全画面から
+  削除した。Ask AIの色面と通常画面のナビゲーションバー材質は、どちらも
+  ステータスバーまで途切れずに連続する。）
+- `App/SidebarContainer.swift`: 当初 `protectsStatusBar`（既定true）を追加
+  していたが、現在は不透明ストリップを持たない。スクロール本文は
+  NavigationStackのセーフエリア内に留まり、ステータスバーには各画面の
+  システムマテリアルが連続する。
 - `App/SearchView.swift`: `FeatureFlags.isIntelligenceMotionEnabled` がtrueのとき
   `IntelligenceMotionBackdrop` を既存背景へ差し込む。タブ・モーダル・検索・
   履歴などで隠れている間は `isIntelligenceMotionVisible` がfalseになり描画停止。
@@ -296,9 +296,10 @@
 既存ファイル変更:
 
 - `App/FeatureFlags.swift`: `isIntelligenceMotionEnabled = true`（承認後反映）
-- `App/RootTabView.swift`: 共有controller保持、SearchViewへの受け渡し、
-  Ask AIモーション中のステータスバー保護切替
-- `App/SidebarContainer.swift`: `protectsStatusBar`（既定true）を追加
+- `App/RootTabView.swift`: 共有controller保持、SearchViewへの受け渡し
+  （2026-12-16追記: 旧ステータスバー保護切替は廃止）
+- `App/SidebarContainer.swift`: 不透明ステータスバーストリップは削除し、
+  各画面のシステムマテリアルをそのまま連続させている
 - `App/SearchView.swift`: フラグ付き背景フック、可視状態判定
 - `App/StateGalleryView.swift`: DEBUG Labへの導線（fullScreenCover）
 - `App/ContentView.swift`: DEBUG preview起動フック

@@ -7,7 +7,6 @@ import PhotosUI
 struct RootTabView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var contrast
@@ -41,13 +40,11 @@ struct RootTabView: View {
   @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
-  @State private var thermalState = ProcessInfo.processInfo.thermalState
 
   var body: some View {
     @Bindable var model = model
 
     SidebarContainer(isOpen: $isSidebarOpen, isEnabled: canRevealSidebar,
-      protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail,
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
@@ -190,7 +187,6 @@ struct RootTabView: View {
       model.refreshRecordingResources()
     }
     .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
-      thermalState = ProcessInfo.processInfo.thermalState
       model.refreshRecordingResources()
     }
     .task { await model.refreshTeams() }
@@ -424,20 +420,6 @@ struct RootTabView: View {
     .background(MemoraPalette.background)
   }
 
-  /// The root status-bar cover protects scrolling content on every ordinary
-  /// screen. While Ask AI's active motion owns the shared canvas it steps
-  /// aside so the upper glow passes behind the status bar continuously. A
-  /// record detail also steps aside so the navigation bar's system material
-  /// continues through the status bar above the scrolling reading surface.
-  private var showsAskAIStatusBarMotion: Bool {
-    FeatureFlags.isIntelligenceMotionEnabled
-      && model.selectedTab == .askAI
-      && intelligenceMotion.isEffectRunning
-      && !model.hasBlockingRootPresentation
-      && !reduceTransparency
-      && thermalState != .critical
-  }
-
   private func rootTab<Content: View>(_ tab: RootTab, @ViewBuilder content: () -> Content) -> some TabContent<RootTab> {
     Tab(value: tab) {
       content()
@@ -556,7 +538,6 @@ struct RootTabView: View {
           .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
                  height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
           .padding(.leading, showsCaptureButtons ? MemoraSpacing.sm : 0)
-          .clipped()
           .opacity(showsCaptureButtons ? 1 : 0)
           .allowsHitTesting(showsCaptureButtons)
           .accessibilityHidden(!showsCaptureButtons)

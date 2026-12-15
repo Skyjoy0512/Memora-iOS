@@ -32,8 +32,8 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
   }
   try {
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
-    await screen.getByTestId('transcript.readable').uncheck();
-    await tapControl(screen.getByRole('button', { name: raw, exact: true }));
+    await tapControl(screen.getByRole('button', { name: '予算は10万円ではなく12万円です。', exact: true }));
+    await expect(field).toHaveValue(raw);
     await replaceEditorWithPaste(screen, device, field, firstEdit);
     const original = read();
     inject(false);
@@ -55,7 +55,7 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
-    await tapControl(screen.getByRole('button', { name: raw, exact: true }));
+    await tapControl(screen.getByRole('button', { name: firstEdit, exact: true }));
     await expect(field).toHaveValue(firstEdit);
     await expect(screen.getByText('書きかけの内容を復元しました', { exact: true })).toBeVisible();
     await app.screenshot('transcript-draft-restored-after-restart');

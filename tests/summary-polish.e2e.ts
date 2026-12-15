@@ -58,10 +58,9 @@ test('highlight decisions stay editable without transcript confirmation links', 
   const transcript = screen.getByRole('button', { name: '文字起こし', exact: true });
   await scrollToControl(screen, transcript, { minimumY: 90, maximumY: 750 });
   await tapControl(transcript);
-  await screen.getByTestId('transcript.readable').uncheck();
-  await expect(screen.getByRole('button', { name: raw, exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '予算は10万円ではなく12万円です。', exact: true })).toBeVisible();
   expect(normalizedTranscript(read()[0].transcript)).toEqual(originalTranscript);
-  await app.screenshot('original-transcript-still-available');
+  await app.screenshot('cleaned-transcript-preserves-original');
 });
 
 test('long summary images stay bounded while preserving the complete saved summary', { timeout: 180_000, skip: 'The one-page summary poster is compiled off (FeatureFlags.isInlineSummaryPosterEnabled is false).' }, async ({ app, device, screen }) => {

@@ -57,8 +57,31 @@ class DetailPresentationChecks(unittest.TestCase):
         condition = detail[max(0, suggestion_index - 500):suggestion_index]
         self.assertIn("meeting.status == .ready", condition)
         self.assertIn("!meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty", condition)
+        # The root no longer paints an opaque status-bar strip over the system
+        # navigation material: every top bar and its status-bar area share one
+        # translucent surface.
         root = (APP / "RootTabView.swift").read_text()
-        self.assertIn("protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail", root)
+        sidebar = (APP / "SidebarContainer.swift").read_text()
+        self.assertNotIn("protectsStatusBar", root)
+        self.assertNotIn("protectsStatusBar", sidebar)
+        self.assertNotIn("proxy.safeAreaInsets.top", sidebar)
+        # Remove trailing chevrons from the participants and folder rows.
+        participants = detail[detail.index("private func participantsRow"):detail.index("private func copyLink")]
+        folder = detail[detail.index("private func folderRow"):detail.index("private func insightContent")]
+        self.assertNotIn("chevronRight", participants)
+        self.assertNotIn("chevronRight", folder)
+        # The waiting label is gone; only the real action remains.
+        self.assertNotIn('title: "文字起こし前"', detail)
+        self.assertNotIn('title: "文字起こし前"', (APP / "MeetingTranscriptContent.swift").read_text())
+        # Record toolbar controls each render their own circular glass shape:
+        # the edit button and play/share use the explicit glass wrapper while
+        # the native Menu keeps its own system platter (custom glass on Menu
+        # rendered no ring in the simulator).
+        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: false)"), 1)
+        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: true)"), 1)
+        actions = (APP / "MeetingDetailToolbarActions.swift").read_text()
+        self.assertNotIn("ToolbarItemGroup", actions)
+        self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 2)
         # Sibling detail screens have no pinned strip; they use the native bar
         # over one opaque reading background and keep their reading entrance.
         for name in ("DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
@@ -66,6 +89,20 @@ class DetailPresentationChecks(unittest.TestCase):
             self.assertIn(".memoraReadingAppear()", source)
             self.assertIn(".background(MemoraPalette.background)", source)
             self.assertNotIn("pinnedViews:", source)
+
+    def test_transcript_controls_are_removed_and_speaker_label_is_larger(self):
+        transcript = (APP / "MeetingTranscriptContent.swift").read_text()
+        segment = (APP / "TranscriptSegmentText.swift").read_text()
+        self.assertNotIn("TranscriptSearchControls", transcript)
+        self.assertNotIn("usesReadableText", transcript)
+        self.assertNotIn("usesReadableText", segment)
+        self.assertIn("ForEach(meeting.transcript)", transcript)
+        self.assertIn("displayText: TranscriptReadability.cleaned(segment.text)", segment)
+        self.assertIn("Text(segment.speaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
+        self.assertFalse((APP / "TranscriptSearchControls.swift").exists())
+        self.assertFalse((APP / "TranscriptReadingOptions.swift").exists())
+        processing = (APP / "RecordProcessingStateView.swift").read_text()
+        self.assertIn("if !title.isEmpty {", processing)
 
     def test_completion_reveal_restores_visibility_after_cancellation(self):
         motion = (APP / "MemoraMotion.swift").read_text()

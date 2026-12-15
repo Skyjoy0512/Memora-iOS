@@ -9,7 +9,6 @@ struct TranscriptSegmentText: View {
   var meetingID: UUID
   var segment: TranscriptSegment
   var showsSpeaker: Bool
-  var usesReadableText = true
   var showsTime = true
   var timeWidth: CGFloat = TranscriptTimeMetrics.compactColumnWidth
   /// Highlighted while the recording is playing this line.
@@ -39,7 +38,7 @@ struct TranscriptSegmentText: View {
           minHeight: 60,
           draftKey: "meeting.\(meetingID).transcript.\(segment.id)",
           allowsStructure: false,
-          displayText: usesReadableText ? TranscriptReadability.cleaned(segment.text) : nil,
+          displayText: TranscriptReadability.cleaned(segment.text),
           onCommit: { text in
             await model.updateTranscriptSegment(meetingID: meetingID, segmentID: segment.id, text: text)
           }
@@ -108,7 +107,7 @@ struct TranscriptSegmentText: View {
   private var speakerLabel: some View {
     HStack(spacing: 4) {
       Text(segment.speaker)
-        .font(.caption.weight(.semibold))
+        .font(MemoraTypography.secondary.weight(.semibold))
         .fixedSize(horizontal: false, vertical: true)
       if !segment.speakerIsCertain {
         Image(icon: .questionmark, size: 11)

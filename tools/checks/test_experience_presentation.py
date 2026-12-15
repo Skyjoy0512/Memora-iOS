@@ -159,7 +159,9 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("RecorderStatusToolbarButton(compactWhenDisconnected: true)", source)
         self.assertNotIn('ToolbarIconButton("検索"', source)
         detail = (APP / "MeetingDetailToolbarActions.swift").read_text()
-        self.assertIn("ToolbarItemGroup", detail)
+        self.assertNotIn("ToolbarItemGroup", detail)
+        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: false"), 2)
+        self.assertIn("private var chatEmptyState: some View", (APP / "SearchView.swift").read_text())
         for obsolete in ("Task.sleep", "isPlayRevealed", "isSeparated", "glassEffectID"):
             self.assertNotIn(obsolete, detail)
         connection = (APP / "OmiPairingManager.swift").read_text()

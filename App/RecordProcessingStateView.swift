@@ -9,9 +9,11 @@ struct RecordProcessingStateView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-      Text(title)
-        .font(MemoraTypography.body.weight(.medium))
-        .fixedSize(horizontal: false, vertical: true)
+      if !title.isEmpty {
+        Text(title)
+          .font(MemoraTypography.body.weight(.medium))
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if !message.isEmpty {
         Text(message)
           .font(MemoraTypography.secondary)

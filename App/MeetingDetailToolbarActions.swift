@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Native toolbar items stay immediately available; UIKit owns their glass
-/// grouping and navigation transition instead of staged icon replacements.
+/// Record actions stay immediately available and each control keeps its own
+/// circular Liquid Glass shape rather than sharing one toolbar capsule.
 struct MeetingDetailToolbarActions: ToolbarContent {
   var hasAudio: Bool
   var isPlaying: Bool
@@ -10,12 +10,14 @@ struct MeetingDetailToolbarActions: ToolbarContent {
   var share: () -> Void
 
   var body: some ToolbarContent {
-    ToolbarItemGroup(placement: .topBarTrailing) {
-      if hasAudio {
+    if hasAudio {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
         ToolbarIconButton(isPlaying ? "一時停止" : "再生", icon: isPlaying ? .pauseFill : .playFill, action: play)
           .disabled(isRecording)
           .accessibilityIdentifier(isPlaying ? MemoraIcon.pauseFill.rawValue : MemoraIcon.playFill.rawValue)
       }
+    }
+    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
       ToolbarIconButton("共有", icon: .squareAndArrowUp, action: share)
         .accessibilityIdentifier(MemoraIcon.squareAndArrowUp.rawValue)
     }

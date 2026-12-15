@@ -2,10 +2,11 @@
 
 > Superseded in part 2026-12-16: the record detail's 要約 / 文字起こし / ノート
 > tabs now scroll with the content instead of pinning, the root status-bar cover
-> steps aside on the detail so the navigation bar material continues through the
-> status bar, and Ask AI suggestion rows are hidden until a real ready summary
-> exists. The images below remain historical evidence of the earlier pinned-tab
-> pass.
+> was removed globally so navigation material continues through the status bar,
+> transcript readability/search controls and row chevrons were removed, speaker
+> labels are larger, and Ask AI suggestion rows are hidden until a real ready
+> summary exists (new-chat suggestions reveal bottom-up). The images below
+> remain historical evidence of the earlier pinned-tab pass.
 
 Simulator: iPhone 13 mini class (375 pt, `Memora-Composer-375-Nov29`, 1080×2340
 video), Memora-Figma-393 and iPhone 18 Pro Max (440 pt) for responsive checks.
