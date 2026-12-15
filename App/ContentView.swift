@@ -7,6 +7,7 @@ struct ContentView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var appLock = AppLockService()
   @State private var sampleUnavailable = false
+  @State private var isRootRevealed = false
   @State private var previewLegalDocument: LegalDocument?
   #if DEBUG
   @State private var previewBridge = false
@@ -24,7 +25,7 @@ struct ContentView: View {
     Group {
       if model.hasCompletedOnboarding {
         RootTabView()
-          .transition(.opacity.combined(with: .scale(scale: 0.97)))
+          .transition(.opacity)
       } else {
         OnboardingView {
           await model.startCapture()
@@ -40,6 +41,8 @@ struct ContentView: View {
         .transition(.opacity)
       }
     }
+    .opacity(isRootRevealed ? 1 : 0)
+    .offset(y: isRootRevealed || reduceMotion ? 0 : 4)
     .animation(reduceMotion ? nil : MemoraMotion.screen, value: model.hasCompletedOnboarding)
     .background { GestureHapticsInstaller() }
     .accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)
@@ -66,12 +69,13 @@ struct ContentView: View {
     .overlay {
       #if DEBUG
       if DebugUIPreview.isRequested("splash") {
-        MemoraLaunchView(holdsForPreview: true, previewTime: DebugUIPreview.splashTime)
+        MemoraLaunchView(holdsForPreview: true, previewTime: DebugUIPreview.splashTime,
+          onFadeStart: revealRootContent)
       } else {
-        MemoraLaunchView()
+        MemoraLaunchView(onFadeStart: revealRootContent)
       }
       #else
-      MemoraLaunchView()
+      MemoraLaunchView(onFadeStart: revealRootContent)
       #endif
     }
     .overlay { lockOverlay }
@@ -99,6 +103,12 @@ struct ContentView: View {
           NSLog("Bridge mirror sync finished")
         } catch {
           NSLog("Bridge mirror sync failed: %@", error.localizedDescription)
+        }
+      case "motion-cycle":
+        try? await Task.sleep(for: .seconds(1))
+        for tab in [RootTab.library, .askAI, .home, .library, .askAI, .home] {
+          model.selectedTab = tab
+          try? await Task.sleep(for: .milliseconds(700))
         }
       case "bridge-chat":
         if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
@@ -423,6 +433,15 @@ struct ContentView: View {
       if !isPresented {
         model.deletionFailureMessage = nil
       }
+    }
+  }
+
+  private func revealRootContent() {
+    guard !isRootRevealed else { return }
+    if reduceMotion {
+      isRootRevealed = true
+    } else {
+      withAnimation(MemoraMotion.entrance) { isRootRevealed = true }
     }
   }
 

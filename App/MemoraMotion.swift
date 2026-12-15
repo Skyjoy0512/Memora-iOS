@@ -3,20 +3,67 @@ import SwiftUI
 /// Shared motion, so movement feels like one app and can be toned down for
 /// Reduce Motion in a single place.
 enum MemoraMotion {
-  /// Whole screens and sheets changing.
-  static let screen = Animation.smooth(duration: 0.32)
-  static let drawer = Animation.smooth(duration: 0.3)
+  /// Shared duration tokens (seconds). These are starting points verified on
+  /// the simulator; Reduce Motion uses immediate or short crossfades.
+  enum Duration {
+    static let micro = 0.10
+    static let fast = 0.16
+    static let standard = 0.22
+    static let entrance = 0.24
+    static let reading = 0.18
+    static let emptyState = 0.20
+    static let completion = 0.22
+    static let drawer = 0.30
+    static let screen = 0.32
+  }
+
+  /// Whole screens and sheets changing. Kept for the existing native
+  /// transitions; new entrances use the shorter tokens below.
+  static let screen = Animation.smooth(duration: Duration.screen)
+  static let drawer = Animation.smooth(duration: Duration.drawer)
   /// Controls responding to a tap.
-  static let control = Animation.snappy(duration: 0.22)
+  static let control = Animation.snappy(duration: Duration.standard)
   static let press = Animation.smooth(duration: 0.14)
   /// Moments worth celebrating, such as finishing a recording.
-  static let emphasis = Animation.smooth(duration: 0.32)
+  static let emphasis = Animation.smooth(duration: Duration.screen)
+  /// App/content entrance: ease-out fade with at most a 4 pt lift.
+  static let entrance = Animation.easeOut(duration: Duration.entrance)
+  /// Tab content crossfade: opacity only, no movement or scale.
+  static let tabFade = Animation.easeOut(duration: Duration.fast)
+  /// Reading surfaces entering for the first time: opacity only.
+  static let reading = Animation.easeOut(duration: Duration.reading)
+  static let emptyState = Animation.easeOut(duration: Duration.emptyState)
+  static let completion = Animation.easeOut(duration: Duration.completion)
+  static let standard = Animation.easeInOut(duration: Duration.standard)
+  /// Native interactive spring for gestures that follow the finger.
+  static let interactive = Animation.spring(duration: 0.25, bounce: 0.15)
 }
 
 extension View {
-  /// Fades and lifts a view into place on first appearance.
+  /// Fades and lifts a view into place once on first appearance (4 pt max).
   func memoraAppear(delay: Double = 0) -> some View {
     modifier(MemoraAppear(delay: delay))
+  }
+
+  /// Fades the selected tab's content with opacity only. The tab bar, glass
+  /// lens, toolbar and composer stay outside this modifier.
+  func memoraTabContent(isSelected: Bool) -> some View {
+    modifier(MemoraTabContentFade(isSelected: isSelected))
+  }
+
+  /// First appearance of a detail/reading surface: 180 ms opacity fade.
+  func memoraReadingAppear() -> some View {
+    modifier(MemoraReadingAppear())
+  }
+
+  /// First appearance of a top-level empty state: 200 ms opacity fade.
+  func memoraEmptyStateAppear() -> some View {
+    modifier(MemoraEmptyStateAppear())
+  }
+
+  /// Reveals a completed summary generation with a 220 ms fade and 4 pt lift.
+  func memoraCompletionReveal(revision: UUID?) -> some View {
+    modifier(MemoraCompletionReveal(revision: revision))
   }
 
   /// Lets important language resolve into place without turning reading into
@@ -36,6 +83,7 @@ private struct MemoraAppear: ViewModifier {
       .opacity(hasAppeared ? 1 : 0)
       .offset(y: hasAppeared || reduceMotion ? 0 : 4)
       .onAppear {
+        guard !hasAppeared else { return }
         withAnimation(animation) {
           hasAppeared = true
         }
@@ -44,8 +92,101 @@ private struct MemoraAppear: ViewModifier {
 
   private var animation: Animation {
     reduceMotion
-      ? .smooth(duration: 0.16)
-      : MemoraMotion.screen.delay(delay)
+      ? .linear(duration: 0.12).delay(delay)
+      : MemoraMotion.entrance.delay(delay)
+  }
+}
+
+private struct MemoraTabContentFade: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var isSelected: Bool
+  @State private var opacity: Double
+
+  init(isSelected: Bool) {
+    self.isSelected = isSelected
+    _opacity = State(initialValue: isSelected ? 1 : 0.55)
+  }
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(reduceMotion ? 1 : opacity)
+      .onChange(of: isSelected) { _, selected in
+        guard !reduceMotion else { opacity = 1; return }
+        if selected {
+          withAnimation(MemoraMotion.tabFade) { opacity = 1 }
+        } else {
+          withTransaction(Transaction(animation: nil)) { opacity = 0.55 }
+        }
+      }
+      .onChange(of: reduceMotion) { _, reduced in
+        withTransaction(Transaction(animation: nil)) {
+          opacity = reduced ? 1 : (isSelected ? 1 : 0.55)
+        }
+      }
+  }
+}
+
+private struct MemoraReadingAppear: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var isVisible = false
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isVisible ? 1 : 0)
+      .onAppear {
+        guard !isVisible else { return }
+        if reduceMotion {
+          isVisible = true
+        } else {
+          withAnimation(MemoraMotion.reading) { isVisible = true }
+        }
+      }
+  }
+}
+
+private struct MemoraEmptyStateAppear: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var isVisible = false
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isVisible ? 1 : 0)
+      .onAppear {
+        guard !isVisible else { return }
+        if reduceMotion {
+          isVisible = true
+        } else {
+          withAnimation(MemoraMotion.emptyState) { isVisible = true }
+        }
+      }
+  }
+}
+
+private struct MemoraCompletionReveal: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var revision: UUID?
+  @State private var isVisible = true
+  @State private var revealTask: Task<Void, Never>?
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(isVisible ? 1 : 0)
+      .offset(y: isVisible || reduceMotion ? 0 : 4)
+      .onChange(of: revision) { oldValue, newValue in
+        guard let newValue, newValue != oldValue else { return }
+        revealTask?.cancel()
+        guard !reduceMotion else { isVisible = true; return }
+        withTransaction(Transaction(animation: nil)) { isVisible = false }
+        revealTask = Task { @MainActor in
+          await Task.yield()
+          guard !Task.isCancelled else { return }
+          withAnimation(MemoraMotion.completion) { isVisible = true }
+        }
+      }
+      .onChange(of: reduceMotion) { _, reduced in
+        if reduced { revealTask?.cancel(); isVisible = true }
+      }
+      .onDisappear { revealTask?.cancel() }
   }
 }
 

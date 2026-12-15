@@ -8,6 +8,7 @@ struct MemoraLaunchView: View {
   /// captured without racing the first frame. Production always fades.
   var holdsForPreview = false
   var previewTime: TimeInterval? = nil
+  var onFadeStart: () -> Void = {}
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isVisible = true
 
@@ -21,6 +22,7 @@ struct MemoraLaunchView: View {
         // The bars are visible by 1.07 s; fade while the second bar finishes
         // growing instead of holding the first screen for the whole 2 s loop.
         try? await Task.sleep(for: .seconds(reduceMotion ? 0.45 : 1.12))
+        onFadeStart()
         if reduceMotion {
           isVisible = false
         } else {

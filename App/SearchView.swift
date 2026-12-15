@@ -27,7 +27,7 @@ struct SearchView: View {
           chatTranscript
         }
       }
-      .memoraAppear()
+      .memoraTabContent(isSelected: model.selectedTab == .askAI)
       .background(MemoraPalette.background)
       .safeAreaInset(edge: .top, spacing: 0) {
         VStack(spacing: MemoraSpacing.md) {
@@ -150,6 +150,7 @@ struct SearchView: View {
 
   private var chatEmptyState: some View {
     AgentPromptSuggestionsView(isComposing: isComposing)
+      .memoraEmptyStateAppear()
   }
 
   private var assistantHeader: some View {

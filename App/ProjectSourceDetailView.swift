@@ -121,6 +121,7 @@ struct ProjectSourceDetailView: View {
           .padding(ProjectLayout.horizontalInset)
           .frame(maxWidth: .infinity, alignment: .center)
         }
+        .memoraReadingAppear()
         .onChange(of: extracted) { _, blocks in
           guard let initialExcerpt, let index = blocks.firstIndex(where: { $0.text.contains(initialExcerpt) }) else { return }
           showsOriginal = true

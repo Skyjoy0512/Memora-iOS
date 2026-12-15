@@ -53,7 +53,7 @@ struct LibraryView: View {
         .padding(.bottom, model.bottomContentClearance)
       }
       .scrollDismissesKeyboard(.immediately)
-      .memoraAppear()
+      .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle("ライブラリ")
       .navigationBarTitleDisplayMode(.inline)
@@ -241,6 +241,7 @@ struct LibraryView: View {
         ) {
           presentFolderCreation(parentID: nil)
         }
+        .memoraEmptyStateAppear()
         .padding(.top, MemoraSpacing.lg)
       }
 

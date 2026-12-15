@@ -31,15 +31,15 @@ struct AIFollowUpList: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(isShown ? 1 : 0)
-        .offset(y: isShown || reduceMotion ? 0 : 6)
-        .animation(reduceMotion ? nil : MemoraMotion.screen.delay(Double(index) * 0.09), value: isShown)
         if index < prompts.count - 1 {
           Divider()
         }
       }
     }
     .padding(.top, MemoraSpacing.xs)
+    .opacity(isShown ? 1 : 0)
+    .offset(y: isShown || reduceMotion ? 0 : 4)
+    .animation(reduceMotion ? nil : MemoraMotion.standard, value: isShown)
     .onAppear { isShown = true }
   }
 }

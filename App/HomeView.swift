@@ -81,7 +81,7 @@ struct HomeView: View {
       .scrollContentBackground(.hidden)
       .contentMargins(.top, 0, for: .scrollContent)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-      .memoraAppear()
+      .memoraTabContent(isSelected: model.selectedTab == .home)
       .background(MemoraPalette.background)
       .navigationTitle("ホーム")
       .navigationBarTitleDisplayMode(.inline)
@@ -411,6 +411,7 @@ struct HomeView: View {
     ) {
       Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
     }
+    .memoraEmptyStateAppear()
   }
 
   /// The folder a row names. The leaf is enough for a row; the folder screen

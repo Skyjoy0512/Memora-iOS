@@ -30,6 +30,38 @@ assert 'if isVisible { menus.transition(.identity) }' in capture
 assert "navigationTransition" in (app / "LibraryView.swift").read_text()
 assert "matchedTransitionSource" in (app / "LibraryView.swift").read_text()
 
+# Shared motion tokens and one-shot entrance rules.
+for token in ("enum Duration", "static let tabFade", "static let entrance",
+              "static let reading", "static let emptyState", "static let completion"):
+    assert token in motion, token
+tab_block = motion[motion.index("private struct MemoraTabContentFade"):motion.index("private struct MemoraReadingAppear")]
+assert ".offset(" not in tab_block and ".scaleEffect(" not in tab_block
+assert ".opacity(" in tab_block and "accessibilityReduceMotion" in tab_block
+assert "withTransaction(Transaction(animation: nil))" in tab_block
+for name in ("HomeView.swift", "LibraryView.swift", "SearchView.swift"):
+    source = (app / name).read_text()
+    assert ".memoraTabContent(isSelected:" in source, name
+    assert ".memoraAppear(" not in source, name
+for name in ("MeetingDetailView.swift", "DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
+    assert ".memoraReadingAppear()" in (app / name).read_text(), name
+content = (app / "ContentView.swift").read_text()
+assert "isRootRevealed" in content and "revealRootContent" in content
+assert "onFadeStart: revealRootContent" in content
+assert "offset(y: isRootRevealed || reduceMotion ? 0 : 4)" in content
+for block_name in ("MemoraReadingAppear", "MemoraEmptyStateAppear"):
+    block = motion[motion.index("private struct " + block_name):]
+    block = block[:block.index("\n}\n", block.index("func body"))]
+    assert ".opacity(" in block and "accessibilityReduceMotion" in block, block_name
+    assert ".offset(" not in block and ".scaleEffect(" not in block, block_name
+completion_block = motion[motion.index("private struct MemoraCompletionReveal"):]
+completion_block = completion_block[:completion_block.index("private struct MemoraTextReveal")]
+assert "reduceMotion ? 0 : 4" in completion_block
+assert "revealTask?.cancel()" in completion_block
+assert ".memoraCompletionReveal(revision: meeting.activeSummaryVersionID)" in detail
+followups = (app / "AIFollowUpList.swift").read_text()
+assert "Double(index)" not in followups
+assert followups.count(".animation(reduceMotion ? nil :") == 1
+
 # Every animation that changes layout or journeys across a screen must be
 # gated by Reduce Motion. Shared press feedback is brief and the continuous
 # renderers pause themselves through their own `reduceMotion` checks.

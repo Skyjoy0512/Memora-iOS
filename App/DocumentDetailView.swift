@@ -96,6 +96,7 @@ struct DocumentDetailView: View {
         .padding(.vertical, MemoraSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .center)
       }
+      .memoraReadingAppear()
       .scrollFocusedEditorAboveKeyboard(in: proxy)
     }
     .contentMargins(.bottom, showsCloseButton ? 0 : model.bottomContentClearance, for: .scrollContent)

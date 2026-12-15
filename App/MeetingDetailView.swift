@@ -119,6 +119,7 @@ struct MeetingDetailView: View {
             // Room to scroll the last section clear of the floating AI composer.
             .padding(.bottom, reservesFooter ? MemoraSpacing.lg : model.bottomContentClearance)
           }
+          .memoraReadingAppear()
           // At larger text sizes the reading viewport ends above the
           // measured composer, so controls remain reachable while scrolling.
           .padding(.bottom, reservesFooter ? model.bottomControlsHeight : 0)
@@ -618,6 +619,7 @@ struct MeetingDetailView: View {
         onCommit: { await model.updateMeetingSummary(meeting.id, summary: $0) }
       )
     }
+    .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
 
     if hasTasks {
       CollapsibleInsightSection(.tasks) {
