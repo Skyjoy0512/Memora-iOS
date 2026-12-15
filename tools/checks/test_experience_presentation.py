@@ -36,7 +36,8 @@ class ExperiencePresentationChecks(unittest.TestCase):
         provider = (APP / "AuthProviderButton.swift").read_text()
         for option in (".apple", ".google", ".email"):
             self.assertIn(f"AuthProviderButton(provider: {option})", auth)
-        self.assertIn('Text("このiPhoneで続ける").frame(maxWidth: .infinity)', auth)
+        self.assertIn('Text("このiPhoneで続ける")', auth)
+        self.assertIn(".fixedSize(horizontal: false, vertical: true)", auth)
         self.assertLess(auth.index('"auth.continueLocal"'), auth.index("AuthProviderButton("))
         self.assertIn('Text("準備中")', provider)
         self.assertIn(".disabled(action == nil)", provider)
@@ -61,7 +62,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
 
     def test_one_empty_state_across_core_screens(self):
         self.assertFalse((APP / "ProjectWorkspaceEmptyState.swift").exists())
-        for name in ("LibraryView", "ProjectsView", "SpaceDetailView", "TasksView", "PeopleView", "DocumentsView", "JournalArchiveView"):
+        for name in ("LibraryView", "SpaceDetailView", "TasksView", "PeopleView", "DocumentsView", "JournalArchiveView"):
             self.assertIn("MemoraEmptyState(", (APP / f"{name}.swift").read_text(), name)
         state = (APP / "MemoraEmptyState.swift").read_text()
         self.assertNotIn("memoraCard", state)
@@ -75,22 +76,26 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("LifeLogEntryDetailView(entryID: entry.id)", archive)
         self.assertNotIn("LifeLogCreationSheet", archive)
         tab = (APP / "RootTab.swift").read_text()
+        self.assertIn("case home", tab)
         self.assertIn('case library = "files"', tab)
-        self.assertIn("case projects", tab)
         self.assertIn("case askAI", tab)
-        self.assertIn('case "home", "journal", "tasks": .projects', tab)
+        self.assertIn('case "projects", "library": .library', tab)
+        self.assertIn('case "journal", "tasks": .home', tab)
+        self.assertNotIn("case journal", tab)
         root = (APP / "RootTabView.swift").read_text()
-        self.assertIn("ProjectsRootView(", root)
-        self.assertNotIn("HomeView(", root)
+        self.assertIn("HomeView(", root)
+        self.assertIn("LibraryView(", root)
+        self.assertIn("SearchView(", root)
+        self.assertNotIn("ProjectsRootView(", root)
 
     def test_search_states_are_scoped_and_clear_real_bindings(self):
         library = (APP / "LibraryView.swift").read_text()
-        projects = (APP / "ProjectsRootView.swift").read_text()
-        self.assertIn("(isQuerying || !$0.isProjectOnlyInLibrary)", library)
-        self.assertIn("resultCount = sections.reduce", library)
-        self.assertIn("@Binding var query: String", (APP / "ProjectsView.swift").read_text())
-        self.assertIn("isAwaitingQuery || filter == .shared", (APP / "ProjectsView.swift").read_text())
-        self.assertIn("isSearching = true", projects)
+        self.assertIn('@State private var query = ""', library)
+        self.assertIn("if isSearching && !CollectionSearch.hasQuery(query)", library)
+        self.assertIn("} else if CollectionSearch.hasQuery(query)", library)
+        self.assertIn("isSearching = true", library)
+        for name in ("HomeView", "SpaceDetailView"):
+            self.assertIn("isSearching = true", (APP / f"{name}.swift").read_text(), name)
 
     def test_capture_unifies_notes_and_preserves_recording_dispatch(self):
         menu = (APP / "CaptureMenuPopover.swift").read_text()
@@ -132,7 +137,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn('accessibilityIdentifier("sidebar.search")', header)
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn("closeSidebar { model.sidebarSearchRequest = UUID() }", root)
-        for file in ("LibraryView.swift", "ProjectsRootView.swift", "ToolsView.swift", "SearchView.swift"):
+        for file in ("LibraryView.swift", "HomeView.swift", "ToolsView.swift", "SearchView.swift"):
             self.assertIn(".onChange(of: model.sidebarSearchRequest)", (APP / file).read_text())
         source = (APP / "LibraryView.swift").read_text()
         self.assertIn("RecorderStatusToolbarButton(compactWhenDisconnected: true)", source)

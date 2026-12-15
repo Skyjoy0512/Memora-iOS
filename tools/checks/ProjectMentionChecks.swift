@@ -20,7 +20,8 @@ struct ProjectMentionChecks {
     precondition(!selection.permits(.meeting(foreign)))
     precondition(model.projectMentionSelection(ids + ids, projectID: project) == selection)
     let skill = model.projectMentionSelection(["skill:project-reading"], projectID: project)!
-    precondition(skill.toolNames == ProjectMentionSelection.readingTools && !skill.guidance.isEmpty)
+    precondition(skill.toolNames == ["search_records", "read_record", "list_tasks"]
+      && skill.toolNames.isSubset(of: ProjectMentionSelection.readingTools) && !skill.guidance.isEmpty)
     precondition(skill.targets == nil)
     model.disabled = ["read_record"]
     precondition(model.projectMentionSelection(["skill:project-reading"], projectID: project) == nil)

@@ -141,6 +141,8 @@ struct Snapshot: Equatable { var meetings: [Meeting]; var tasks: [MemoraTask]; v
       ("journalTrash", RecordStore.encoded(trashedLifeLogEntries))])
   }
   func invalidateProjectEvidence(_ targets: [Target]) {}
+  func removeKnowledge(forMeeting id: UUID) async {}
+  func scheduleKnowledgeExtraction(meetingID id: UUID) {}
   enum Target { case task(UUID), meeting(UUID) }
   struct Processing { func cancel(_ id: UUID) {} }
 }

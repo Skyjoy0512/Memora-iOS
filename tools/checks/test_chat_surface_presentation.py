@@ -46,15 +46,13 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_composer_keeps_identity_while_capture_controls_yield_to_input(self):
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn(".frame(maxWidth: MemoraSpacing.readingWidth)", root)
-        # The composer clears the same measured control width and gap that the
-        # trailing overlay reserves, and gives that space back when hidden.
-        self.assertIn(
-            ".padding(.trailing, showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)",
-            root,
-        )
-        self.assertNotIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
-        self.assertIn(".overlay(alignment: .bottomTrailing)", root)
+        # The composer and capture control are siblings in one row; the hidden
+        # control collapses to zero width instead of leaving trailing padding.
+        self.assertIn("HStack(alignment: .bottom, spacing: 0)", root)
+        self.assertIn(".frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,", root)
+        self.assertIn(".padding(.leading, showsCaptureButtons ? MemoraSpacing.sm : 0)", root)
         self.assertIn("compactIdle: true", root)
+        self.assertNotIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
         self.assertNotIn(".id(composerScope)\n", root)
         native = (APP / "CaptureFloatingButtons.swift").read_text()
         self.assertIn("static let controlSize: CGFloat", native)
@@ -74,7 +72,7 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertIn('case .plan: "プランと利用状況"', settings_root)
         settings = footer.split("Button(action: onSettings) {")[1]
         self.assertIn(".frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)", settings)
-        self.assertIn(".contentShape(Circle())", settings)
+        self.assertIn(".contentShape(Rectangle())", settings)
 
     def test_attachment_plus_is_plain_without_changing_its_presentation(self):
         attachment = (APP / "AIComposerAttachmentButton.swift").read_text()
@@ -106,7 +104,7 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         row = (APP / "WorkspaceSelectionRow.swift").read_text()
         for contract in (".checkmark", ".isSelected", "MemoraSpacing.touchTarget"):
             self.assertIn(contract, row)
-        self.assertIn("ExternalRecorderSettingsView()", (APP / "RootTabView.swift").read_text())
+        self.assertIn("ExternalRecorderSettingsView()", (APP / "SettingsCategoryView.swift").read_text())
         importer = (APP / "RecorderAudioImportView.swift").read_text()
         for contract in ("LocalImportContext(in: model)",
                          "importInformationSources(url, context: context, presentsErrorsLocally: true)",

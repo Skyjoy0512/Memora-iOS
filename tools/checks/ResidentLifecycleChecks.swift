@@ -159,7 +159,13 @@ func precondition(awaitedFalse value: Bool) { precondition(!value) }
   var aiMessages: [AIChatMessage] = []
   var history: [String] = []
   var toolCalls = 0
+  var runningResidentMessageIDs: Set<UUID> = []
+  var agentPluginPolicies: [UUID: AIPluginExecutionPolicy] = [:]
+  var meetings: [Meeting] = []
+  var projectSources: [ProjectSource] = []
   var readTool: () async -> AgentToolOutcome = { .init(text: "本文") }
+  func space(id: UUID) -> MemoraSpace? { nil }
+  func aiEvidenceFolderIDs(for id: UUID) -> Set<UUID> { [] }
   func allowsRecordAccess(_ id: UUID, purpose: Purpose) -> Bool { true }
   enum Purpose { case automaticAgent }
   func personalContext(for: String, budget: Int, includesHistory: Bool) -> String { "" }
@@ -181,7 +187,9 @@ enum AIEngine { case cloud }
 enum AIEngineService { static func effectiveEngine(_ engine: AIEngine) -> AIEngine { engine } }
 enum KeychainStore { static func string(forKey: String) -> String? { "fixture-only" } }
 final class RegisteredLLMStore { var revision = UUID() }
-struct Meeting { var displayTitle = "fixture" }
+struct Meeting { var id = UUID(); var displayTitle = "fixture"; var folderIDs: [UUID] = [] }
+struct ProjectSource { var id = UUID(); var folderIDs: [UUID] = [] }
+struct MemoraSpace { var name = "fixture" }
 enum AgentTool: String { case readRecord = "read_record", listTasks = "list_tasks"; static var residentTools: [Self] { [.readRecord, .listTasks] }; var icon: MemoraIcon { .calendar } }
 enum AIChatScope { case all; var scopeLabel: String { "すべて" } }
 struct AIAnswerDetails { var scopeLabel: String; var engineLabel: String; var modelLabel: String; var sourceCount: Int; var generatedAt: Date }

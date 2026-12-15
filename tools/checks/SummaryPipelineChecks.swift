@@ -353,6 +353,7 @@ enum SummaryPipelineChecks {
   static var gate = SummaryFixtureGate()
   static func completeStreaming(system: String, user: String, llm: LLMSelection,
     transport: CloudHTTPTransport? = nil, processingMode: SummaryProcessingMode = .balanced,
+    operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil,
     onActivity: (@MainActor () -> Void)? = nil, onProgress: @escaping @MainActor (Int) -> Void) async -> AIAnswerResult {
     if let authorize, !authorize() { return .failure(.cancelled) }
