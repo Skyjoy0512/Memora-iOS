@@ -88,6 +88,9 @@ private struct MemoraAppear: ViewModifier {
           hasAppeared = true
         }
       }
+      .onChange(of: reduceMotion) { _, reduced in
+        if reduced { hasAppeared = true }
+      }
   }
 
   private var animation: Animation {
@@ -141,6 +144,9 @@ private struct MemoraReadingAppear: ViewModifier {
           withAnimation(MemoraMotion.reading) { isVisible = true }
         }
       }
+      .onChange(of: reduceMotion) { _, reduced in
+        if reduced { isVisible = true }
+      }
   }
 }
 
@@ -159,6 +165,9 @@ private struct MemoraEmptyStateAppear: ViewModifier {
           withAnimation(MemoraMotion.emptyState) { isVisible = true }
         }
       }
+      .onChange(of: reduceMotion) { _, reduced in
+        if reduced { isVisible = true }
+      }
   }
 }
 
@@ -167,6 +176,7 @@ private struct MemoraCompletionReveal: ViewModifier {
   var revision: UUID?
   @State private var isVisible = true
   @State private var revealTask: Task<Void, Never>?
+  @State private var revealGeneration: UUID?
 
   func body(content: Content) -> some View {
     content
@@ -175,18 +185,42 @@ private struct MemoraCompletionReveal: ViewModifier {
       .onChange(of: revision) { oldValue, newValue in
         guard let newValue, newValue != oldValue else { return }
         revealTask?.cancel()
-        guard !reduceMotion else { isVisible = true; return }
+        guard !reduceMotion else {
+          revealTask = nil
+          revealGeneration = nil
+          isVisible = true
+          return
+        }
+        let generation = UUID()
+        revealGeneration = generation
         withTransaction(Transaction(animation: nil)) { isVisible = false }
         revealTask = Task { @MainActor in
           await Task.yield()
-          guard !Task.isCancelled else { return }
+          guard !Task.isCancelled, revealGeneration == generation else { return }
           withAnimation(MemoraMotion.completion) { isVisible = true }
+          if revealGeneration == generation { revealTask = nil }
         }
       }
       .onChange(of: reduceMotion) { _, reduced in
-        if reduced { revealTask?.cancel(); isVisible = true }
+        if reduced {
+          revealTask?.cancel()
+          revealTask = nil
+          revealGeneration = nil
+          isVisible = true
+        }
       }
-      .onDisappear { revealTask?.cancel() }
+      .onAppear {
+        if revealTask == nil { isVisible = true }
+      }
+      // A tab switch or pop can cancel the deferred task while the navigation
+      // stack retains this view. Restore the finished state so returning never
+      // reveals an invisible summary.
+      .onDisappear {
+        revealTask?.cancel()
+        revealTask = nil
+        revealGeneration = nil
+        isVisible = true
+      }
   }
 }
 

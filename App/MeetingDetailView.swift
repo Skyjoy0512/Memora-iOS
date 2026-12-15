@@ -107,8 +107,12 @@ struct MeetingDetailView: View {
                   title: \.label
                 )
                 .padding(.vertical, MemoraSpacing.sm)
+                // The pinned tabs share the navigation bar's system bar
+                // material, so scrolled content passes behind both as one
+                // continuous header instead of meeting an opaque band.
                 .background {
-                  MemoraPalette.background
+                  Rectangle()
+                    .fill(.bar)
                     .padding(.horizontal, -MemoraSpacing.screen)
                 }
               }
@@ -120,6 +124,11 @@ struct MeetingDetailView: View {
             .padding(.bottom, reservesFooter ? MemoraSpacing.lg : model.bottomContentClearance)
           }
           .memoraReadingAppear()
+          #if DEBUG
+          .task(id: DebugUIPreview.requested) {
+            await runDebugScrollPreview(meeting: meeting, proxy: proxy)
+          }
+          #endif
           // At larger text sizes the reading viewport ends above the
           // measured composer, so controls remain reachable while scrolling.
           .padding(.bottom, reservesFooter ? model.bottomControlsHeight : 0)
@@ -429,6 +438,33 @@ struct MeetingDetailView: View {
       }
     }
   }
+
+  #if DEBUG
+  /// Internal evidence hook: drives the real transcript scroll view to its
+  /// pinned state or through a short scroll so a simulator recording can show
+  /// the header material without a user gesture. Never runs in Release.
+  private func runDebugScrollPreview(meeting: Meeting, proxy: ScrollViewProxy) async {
+    guard let preview = DebugUIPreview.requested,
+          preview.hasPrefix("detail-scroll") || preview.hasPrefix("transcript-long") else { return }
+    try? await Task.sleep(for: .seconds(5))
+    selectedSection = .transcript
+    guard preview != "transcript-long" else { return }
+    try? await Task.sleep(for: .milliseconds(450))
+    let segments = model.meeting(id: meetingID)?.transcript ?? []
+    guard let first = segments.first?.id else { return }
+    let target = segments[min(2, segments.count - 1)].id
+    switch preview {
+    case "detail-scroll-pinned", "transcript-long-pinned":
+      withTransaction(Transaction(animation: nil)) { proxy.scrollTo(target, anchor: .top) }
+    case "detail-scroll-video":
+      withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.6)) { proxy.scrollTo(target, anchor: .top) }
+      try? await Task.sleep(for: .seconds(2.4))
+      withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.5)) { proxy.scrollTo(first, anchor: .top) }
+    default:
+      break
+    }
+  }
+  #endif
 
   /// Brings the detail to its transcript at a time: plays from there when the
   /// record has audio, and otherwise just highlights the line so the source is

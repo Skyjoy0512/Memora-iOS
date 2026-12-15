@@ -11,7 +11,7 @@ struct TranscriptSegmentText: View {
   var showsSpeaker: Bool
   var usesReadableText = true
   var showsTime = true
-  var timeWidth: CGFloat = 50
+  var timeWidth: CGFloat = TranscriptTimeMetrics.compactColumnWidth
   /// Highlighted while the recording is playing this line.
   var isActive = false
   /// Set when the line's time can be played from.
@@ -19,26 +19,15 @@ struct TranscriptSegmentText: View {
   var onEditSpeaker: (() -> Void)?
 
   var body: some View {
-    let layout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
+    let stacked = typeSize.isAccessibilitySize
+    let layout = stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
       : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
     return layout {
-      if showsTime { timeLabel }
+      if showsTime { timeSlot }
 
-      VStack(alignment: .leading, spacing: 6) {
-        if showsSpeaker {
-          if let onEditSpeaker {
-            Button(action: onEditSpeaker) {
-              speakerLabel
-                .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("話者名を編集します")
-          } else {
-            speakerLabel
-          }
-        }
+      VStack(alignment: .leading, spacing: 0) {
+        if showsSpeaker { speakerSlot }
 
         InlineMarkdownEditor(
           text: segment.text,
@@ -53,6 +42,7 @@ struct TranscriptSegmentText: View {
           }
         )
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(.vertical, MemoraSpacing.xs)
     .padding(.horizontal, MemoraSpacing.sm)
@@ -66,20 +56,25 @@ struct TranscriptSegmentText: View {
   }
 
   /// The time is tappable only when the recording can actually play from it.
+  /// Both states reserve the same 44 pt slot and center the label vertically,
+  /// matching the speaker slot so their text baselines align.
   @ViewBuilder
-  private var timeLabel: some View {
+  private var timeSlot: some View {
     if let onSeek {
       Button {
         onSeek(segment.timestamp)
       } label: {
         timeText
-          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget, alignment: .topLeading)
+          .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
+          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel("\(MemoraFormat.duration(segment.timestamp)) から再生")
     } else {
       timeText
+        .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
+        .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
     }
   }
 
@@ -87,15 +82,34 @@ struct TranscriptSegmentText: View {
     Text(MemoraFormat.duration(segment.timestamp))
       .font(.caption.monospacedDigit().weight(isActive ? .bold : .medium))
       .foregroundStyle(isActive ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-      .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)
+      .lineLimit(1)
+      .fixedSize(horizontal: true, vertical: false)
+  }
+
+  @ViewBuilder
+  private var speakerSlot: some View {
+    if let onEditSpeaker {
+      Button(action: onEditSpeaker) {
+        speakerLabel
+          .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityHint("話者名を編集します")
+    } else {
+      speakerLabel
+        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+    }
   }
 
   private var speakerLabel: some View {
     HStack(spacing: 4) {
       Text(segment.speaker)
         .font(.caption.weight(.semibold))
+        .fixedSize(horizontal: false, vertical: true)
       if !segment.speakerIsCertain {
         Image(icon: .questionmark, size: 11)
+          .accessibilityHidden(true)
       }
     }
     .foregroundStyle(.primary)

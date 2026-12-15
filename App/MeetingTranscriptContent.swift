@@ -13,6 +13,8 @@ struct MeetingTranscriptContent: View {
   @State private var activeSegmentID: UUID?
   @State private var query = ""
   @AppStorage("memora.transcript.readable") private var usesReadableText = true
+  @ScaledMetric(relativeTo: .caption) private var compactTimeWidth = TranscriptTimeMetrics.compactColumnWidth
+  @ScaledMetric(relativeTo: .caption) private var extendedTimeWidth = TranscriptTimeMetrics.extendedColumnWidth
 
   var body: some View {
     // Each of these scans the transcript. Read once here rather than per line,
@@ -20,6 +22,8 @@ struct MeetingTranscriptContent: View {
     let showsSpeaker = !meeting.transcript.isEmpty
     let hasTimeline = self.hasTimeline
     let seekAction = hasTimeline ? self.seekAction : nil
+    let timeWidth = TranscriptTimeMetrics.usesExtendedColumn(duration: meeting.duration, segments: meeting.transcript)
+      ? extendedTimeWidth : compactTimeWidth
     let segments = CollectionSearch.hasQuery(query) ? meeting.transcript.filter {
       CollectionSearch.matches(query, fields: [$0.text, $0.speaker])
     } : meeting.transcript
@@ -65,7 +69,7 @@ struct MeetingTranscriptContent: View {
               showsSpeaker: showsSpeaker,
               usesReadableText: usesReadableText,
               showsTime: meeting.audioURL != nil || meeting.duration > 0,
-              timeWidth: 42,
+              timeWidth: timeWidth,
               isActive: segment.id == activeSegmentID || segment.id == focusedSegmentID,
               onSeek: seekAction,
               onEditSpeaker: showsSpeaker

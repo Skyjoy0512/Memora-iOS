@@ -45,7 +45,7 @@ struct ContentView: View {
     .offset(y: isRootRevealed || reduceMotion ? 0 : 4)
     .animation(reduceMotion ? nil : MemoraMotion.screen, value: model.hasCompletedOnboarding)
     .background { GestureHapticsInstaller() }
-    .accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)
+    .accessibilityHidden(!isRootRevealed || model.isImporting || appLock.isLocked || appLock.isCovered)
     .sheet(isPresented: $model.isCapturePresented, onDismiss: {
       model.completeCaptureDismissal()
     }) {
@@ -110,6 +110,40 @@ struct ContentView: View {
           model.selectedTab = tab
           try? await Task.sleep(for: .milliseconds(700))
         }
+      case "detail-scroll-pinned", "detail-scroll-video":
+        if let meeting = model.meetings.first(where: {
+          ScreenReviewSamples.meetingIDs.contains($0.id) && !$0.transcript.isEmpty
+        }) {
+          model.selectedTab = .home
+          model.homePath = [.meeting(meeting.id)]
+        }
+      case "transcript-long", "transcript-long-pinned":
+        // Debug-only visual fixture: stays in memory for the screenshot and is
+        // never persisted back to the store.
+        let previewID = UUID(uuidString: "A8E50000-0000-4000-8000-00000000F001")!
+        let preview = Meeting(id: previewID, title: "00 長時間録音（表示確認用）", createdAt: .now,
+          duration: 360_000, source: .recording, status: .ready, summary: "", keyPoints: [],
+          decisions: [], openQuestions: [], transcript: [
+            TranscriptSegment(id: UUID(uuidString: "A8E50000-0000-4000-8000-00000000F002")!,
+              speaker: "田中", speakerIsCertain: true, timestamp: 3_598,
+              text: "長時間の録音でも、話者と時刻の位置がそろって読みやすく表示されます。"),
+            TranscriptSegment(id: UUID(uuidString: "A8E50000-0000-4000-8000-00000000F003")!,
+              speaker: "佐藤（プロダクト企画モデレーター）", speakerIsCertain: true, timestamp: 3_600,
+              text: "一時間を超えても、時刻の桁数で本文の位置が動かないことを確認します。"),
+            TranscriptSegment(id: UUID(uuidString: "A8E50000-0000-4000-8000-00000000F004")!,
+              speaker: "話者3", speakerIsCertain: false, timestamp: 3_661,
+              text: "話者が不明な行にも同じ余白と再生位置が使われます。"),
+            TranscriptSegment(id: UUID(uuidString: "A8E50000-0000-4000-8000-00000000F005")!,
+              speaker: "田中", speakerIsCertain: true, timestamp: 360_000,
+              text: "百時間を超える時刻でも折り返さず、同じ列に収まります。")
+          ], spaceID: nil)
+        if let index = model.meetings.firstIndex(where: { $0.id == previewID }) {
+          model.meetings[index] = preview
+        } else {
+          model.meetings.append(preview)
+        }
+        model.selectedTab = .home
+        model.homePath = [.meeting(previewID)]
       case "bridge-chat":
         if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
           model.registeredLLMs.select(bridgeModel.id)

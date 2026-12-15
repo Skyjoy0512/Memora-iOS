@@ -57,6 +57,10 @@ completion_block = motion[motion.index("private struct MemoraCompletionReveal"):
 completion_block = completion_block[:completion_block.index("private struct MemoraTextReveal")]
 assert "reduceMotion ? 0 : 4" in completion_block
 assert "revealTask?.cancel()" in completion_block
+assert "revealGeneration == generation" in completion_block
+assert "if revealTask == nil { isVisible = true }" in completion_block
+assert "isVisible = true" in completion_block[completion_block.index(".onDisappear"):]
+assert ".accessibilityHidden(!isRootRevealed ||" in content
 assert ".memoraCompletionReveal(revision: meeting.activeSummaryVersionID)" in detail
 followups = (app / "AIFollowUpList.swift").read_text()
 assert "Double(index)" not in followups
