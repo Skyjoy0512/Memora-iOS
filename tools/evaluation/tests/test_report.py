@@ -74,6 +74,29 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(result['fieldAccuracy']['due']['accuracy'], 0.0)
         self.assertTrue(result['evidenceCompleteForAnnotatedClaims'])
 
+    def test_cross_model_mode_compares_fixed_models_under_shared_conditions(self):
+        _, before = self.run_fixture()
+        after = copy.deepcopy(before)
+        for run in (before, after):
+            run.update(measurementKind='real-provider', concurrency=1, cacheState='cold',
+                       summarySeconds=2.0, costUSD=0.01, costKind='reported-provider',
+                       endpointSHA256='endpoint')
+        after.update(provider='other-provider', model='other-model', endpointSHA256='other-endpoint')
+        base = [dict(before, runID=f'base-{i}') for i in range(3)]
+        candidate = [dict(after, runID=f'candidate-{i}') for i in range(3)]
+        paired = R.report(base, candidate)
+        self.assertIn('incomparable_conditions', paired['blockingReasons'])
+        cross = R.report(base, candidate, mode='cross-model')
+        self.assertEqual(cross['comparisonMode'], 'cross-model')
+        self.assertNotIn('incomparable_conditions', cross['blockingReasons'])
+        self.assertNotIn('observed_quality_regression', cross['blockingReasons'])
+        self.assertNotIn('speed_improvement_not_observed', cross['blockingReasons'])
+        self.assertFalse(cross['automaticAdoptionAllowed'])
+        self.assertTrue(cross['humanReleaseReviewRequired'])
+        # A provider change inside one cohort is still rejected.
+        mixed = candidate[:2] + [dict(candidate[2], model='third-model')]
+        self.assertIn('incomparable_conditions', R.report(base, mixed, mode='cross-model')['blockingReasons'])
+
     def test_conditions_and_review_are_required(self):
         _, before = self.run_fixture()
         after = copy.deepcopy(before)

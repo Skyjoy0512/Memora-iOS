@@ -71,7 +71,9 @@ def evaluate(case, run):
     }
 
 
-def report(baseline, candidate):
+def report(baseline, candidate, mode='paired-regression'):
+    if mode not in ('paired-regression', 'cross-model'):
+        raise ValueError('Unknown comparison mode')
     cases = {case['id']: case for case in load()}
     groups = []
     for runs in (baseline, candidate):
@@ -92,7 +94,21 @@ def report(baseline, candidate):
         if not before or not after:
             reasons.add('missing_paired_case')
         evaluated = [[evaluate(cases[case_id], run) for run in rows] for rows in (before, after)]
-        same_conditions = bool(before and after and all(comparable(before[0], r) for r in before + after))
+        within_cohorts = bool(before and after
+                              and all(comparable(before[0], r) for r in before)
+                              and all(comparable(after[0], r) for r in after))
+        if mode == 'paired-regression':
+            same_conditions = bool(before and after and all(comparable(before[0], r) for r in before + after))
+        else:
+            # Cross-model reports compare two fixed models under the same
+            # source/prompt/output/reasoning conditions, never mixing providers
+            # within one cohort. Provider/model/endpoint differences are the
+            # intended independent variable.
+            shared = ('sourceSHA256', 'instructionSHA256', 'reasoning', 'outputBudget',
+                      'datasetRevision', 'promptVersion', 'measurementKind')
+            same_conditions = bool(within_cohorts and all(
+                before[0].get(field) is not None and before[0].get(field) == after[0].get(field)
+                for field in shared))
         if not same_conditions:
             reasons.add('incomparable_conditions')
         if any(r.get('measurementKind') != 'real-provider' for r in before + after):
@@ -118,7 +134,7 @@ def report(baseline, candidate):
                 for metric in ('precision', 'recall', 'f1'):
                     old = min(v['scores'][category][metric] for v in evaluated[0])
                     new = min(v['scores'][category][metric] for v in evaluated[1])
-                    if new < old:
+                    if mode == 'paired-regression' and new < old:
                         reasons.add('observed_quality_regression')
             for field in ('owner', 'due', 'speaker', 'quote'):
                 old = [v['fieldAccuracy'][field]['accuracy'] for v in evaluated[0]]
@@ -126,9 +142,9 @@ def report(baseline, candidate):
                 if all(x is not None for x in old):
                     if any(x is None for x in new):
                         reasons.add('missing_field_accuracy')
-                    elif min(new) < min(old):
+                    elif mode == 'paired-regression' and min(new) < min(old):
                         reasons.add('observed_quality_regression')
-            if max(v['duplicateClaims'] for v in evaluated[1]) > max(v['duplicateClaims'] for v in evaluated[0]):
+            if mode == 'paired-regression' and max(v['duplicateClaims'] for v in evaluated[1]) > max(v['duplicateClaims'] for v in evaluated[0]):
                 reasons.add('duplicate_regression')
         cost_kinds = sorted({r.get('costKind', 'unknown') for r in before + after})
         if len(cost_kinds) != 1 or cost_kinds[0] not in ('reported-provider', 'rate-estimate'):
@@ -137,9 +153,9 @@ def report(baseline, candidate):
         for field in ('summarySeconds', 'costUSD'):
             if any(t[field]['unknownSamples'] or not t[field]['knownSamples'] for t in timings):
                 reasons.add('missing_' + field)
-            elif field == 'summarySeconds' and timings[1][field]['p50'] >= timings[0][field]['p50']:
+            elif mode == 'paired-regression' and field == 'summarySeconds' and timings[1][field]['p50'] >= timings[0][field]['p50']:
                 reasons.add('speed_improvement_not_observed')
-            elif field == 'costUSD' and timings[1][field]['p95'] > timings[0][field]['p95']:
+            elif mode == 'paired-regression' and field == 'costUSD' and timings[1][field]['p95'] > timings[0][field]['p95']:
                 reasons.add('observed_cost_regression')
         results.append({'caseID': case_id, 'sameConditions': same_conditions, 'costKinds': cost_kinds,
                         'runConditions': [{k: run.get(k) for k in ('runID', 'appCommit', 'engineRevision', 'provider', 'model',
@@ -151,7 +167,8 @@ def report(baseline, candidate):
         reasons.add('no_runs')
     # Passing this report is a necessary local gate, not an official J-MeetEval
     # result, statistical significance, or permission to enable a new API route.
-    return {'schemaVersion': 1, 'kind': 'memora-independent-offline-review', 'apiRequests': 0,
+    return {'schemaVersion': 1, 'kind': 'memora-independent-offline-review',
+            'comparisonMode': mode, 'apiRequests': 0,
             'officialJMeetEvalScore': None, 'blocksAutomaticAdoption': bool(reasons),
             'blockingReasons': sorted(reasons), 'automaticAdoptionAllowed': False,
             'humanReleaseReviewRequired': True, 'cases': results}
@@ -162,6 +179,9 @@ def main():
     parser.add_argument('--baseline', type=Path, required=True)
     parser.add_argument('--candidate', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--mode', choices=['paired-regression', 'cross-model'],
+                        default='paired-regression',
+                        help='paired-regression compares one model before/after; cross-model compares two fixed models under shared source and prompt conditions')
     args = parser.parse_args()
     def read(path):
         if path.stat().st_size > 16 * 1024 * 1024:
@@ -170,7 +190,7 @@ def main():
         if not isinstance(value, list) or len(value) > 2000:
             raise ValueError('Expected a bounded array of run metadata/annotations')
         return value
-    result = report(read(args.baseline), read(args.candidate))
+    result = report(read(args.baseline), read(args.candidate), mode=args.mode)
     with args.output.open('x') as output:
         json.dump(result, output, ensure_ascii=False, indent=2, allow_nan=False)
         output.write('\n')

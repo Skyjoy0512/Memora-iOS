@@ -32,7 +32,8 @@ real source segment IDs, and matching quotes. String/object tolerance for
 
 ## Evaluation set
 
-`tools/checks/fixtures/japanese-generation-evaluation.json` has 13 cases:
+`tools/checks/fixtures/japanese-generation-evaluation.json` has 18 cases
+(13 original cases plus five added in the 2026-12-15 quality pass):
 
 1. 定例会議
 2. 意思決定会議
@@ -47,6 +48,11 @@ real source segment IDs, and matching quotes. String/object tolerance for
 11. YouTube文字起こし
 12. 短い会議
 13. 長時間会議
+14. 技術的な議論
+15. 決定事項なしの会議
+16. 不明瞭な文字起こし
+17. 複数資料の横断質問
+18. 過去会議との比較
 
 Each case records a source excerpt, the expected decision/task/question counts,
 must-include facts, must-not-contain hallucinations, a concise good output, and
@@ -55,7 +61,7 @@ owner, deadline, price, or decision.
 
 ```text
 Generation quality audit
-  fixture cases: 13
+  fixture cases: 18
   failures: 0
 ```
 
@@ -68,7 +74,7 @@ model quality.
 The required procedure:
 
 - same provider/model, same prompt version, same input;
-- run the 13 cases before and after the policy change;
+- run the 18 cases before and after the policy change;
 - record faithfulness, decision accuracy, task accuracy, evidence accuracy,
   natural Japanese, length, token use, and latency;
 - do not call a textlint/static score a model-quality improvement.

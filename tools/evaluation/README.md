@@ -3,6 +3,48 @@
 No application data, BYOK credentials, network, model generation, or judge is
 used by the offline commands. The app never imports this directory.
 
+## Modes
+
+The contracts are also encoded in `evaluation_modes.py` (read-only; it never
+reads a key or opens a socket):
+
+```sh
+python3 tools/evaluation/evaluation_modes.py --mode live-model
+```
+
+| Mode | Network / spend | Required inputs | Runner |
+|---|---|---|---|
+| Offline / Fixture (`offline-fixture`) | none | fixture files | `run-summary-evaluation-checks.py`, generation audit, mocked `native_runner.py` |
+| Live Model (`live-model`) | explicit approved spend only | reviewed manifest, grant, external prepaid/billing-proxy guarantee, dedicated `MEMORA_EVALUATION_API_KEY` | `model_runner.py --execute --grant`, `native_runner.py --execute --grant` |
+| Cross-model (`cross-model`) | live runs use the Live boundary; comparison is offline | two fixed providers/models, saved `real-provider` runs with annotations | `summary_report.py --mode cross-model` |
+| Regression (`regression`) | offline | paired saved `real-provider` runs; same model/conditions | `summary_report.py --mode paired-regression` |
+| Performance (`performance`) | offline from saved runs; host checks are separate | timing/token/cost fields in saved real-provider runs, or mock/host labeled measurements | `summary_report.py`, `native_runner.py`, `run-performance-checks.py` |
+
+Cross-model comparison keeps source, instruction, reasoning, output budget,
+dataset/prompt revision and measurement kind identical; provider/model/endpoint
+may differ between the baseline and candidate cohorts, but never inside one
+cohort. It still reports missing evidence and never enables automatic adoption.
+
+## Dataset coverage
+
+The evaluation fixtures are synthetic/licensed and contain no user records:
+
+| Requested type | Fixture coverage |
+|---|---|
+| Short / long meetings (5–190 simulated minutes) | `gold_fixtures.py` `duration-*` cases; `japanese-generation-evaluation.json` `short`, `long` |
+| Multiple participants, roles, owners, dates | `multiple-people`, `sales`, `no-owner`, `no-due`, `superseded-assignment`, `name-variation`, `numbers` |
+| Regular, decision, 1on1, interview, sales, brainstorm, chat, lecture | `japanese-generation-evaluation.json` `weekly`, `decision`, `one-on-one`, `interview`, `sales`, `brainstorm`, `small-talk`, `lecture`; gold `retraction`, `conditions`, `daily` |
+| Technical discussion, no-decision meeting, unclear transcript | generation fixture `technical`, `no-decision-meeting`, `unclear-transcript` |
+| Missing / contradictory / retracted information | gold `retraction`, `changing-discussion`, `fillers`, `superseded-assignment`; generation fixture `cross-source-question`, `no-decision-meeting` |
+| Web article, PDF, YouTube transcript | generation fixture `web-article`, `pdf`, `youtube`; gold `web`, `pdf`, `youtube` |
+| Cross-document question, past-meeting comparison, contradictions | generation fixture `cross-source-question`, `past-comparison`; retrieval coverage in `project-search-quality.json` (`chronology-requested-day`, `budget-change`, `activity-compare`) and `memory-retrieval-evaluation.json` |
+| Retrieval/memory and prompt-injection traps | `project-search-quality.json` (28 queries), `memory-retrieval-evaluation.json` (11 cases), gold `injection` |
+| Pinned external benchmark | J-MeetEval vendored subset, 197 records / 16 categories; offline rules only unless responses are supplied |
+
+Adding a fixture case does not change a pass threshold or claim real-model
+quality. Real-model comparison remains unexecuted until an approved grant and
+credential exist.
+
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 tools/checks/run-summary-evaluation-checks.py
 PYTHONDONTWRITEBYTECODE=1 python3 tools/evaluation/jmeeteval_offline.py --output /external/new-audit.json
