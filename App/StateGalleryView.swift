@@ -3,11 +3,15 @@ import SwiftUI
 
 struct StateGalleryView: View {
   @Environment(MemoraModel.self) private var model
+  @State private var isIntelligenceMotionLabPresented = false
   var body: some View {
     MemoraList {
       #if DEBUG
       Section("表示（架空データ）") {
         NavigationLink("AI待機表示（状態遷移の確認）") { AIWaitingExampleView() }
+        Button("Intelligence Motion Lab（B Flow）") {
+          isIntelligenceMotionLabPresented = true
+        }
         NavigationLink("ブランドのモーション（比較）") { MemoraThinkingMotionExampleView() }
         NavigationLink("ブランド・デザインラボ（v2.2比較）") { BrandLabView() }
         NavigationLink("外部レコーダーの状態（表示確認）") { OmiPairingReviewView() }
@@ -190,6 +194,9 @@ struct StateGalleryView: View {
     .navigationTitle("状態と復旧")
     .memoraBackButton()
     .navigationBarTitleDisplayMode(.inline)
+    .fullScreenCover(isPresented: $isIntelligenceMotionLabPresented) {
+      IntelligenceMotionLab()
+    }
   }
 
   #if DEBUG

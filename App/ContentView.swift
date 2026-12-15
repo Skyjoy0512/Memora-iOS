@@ -16,6 +16,7 @@ struct ContentView: View {
   @State private var previewDeviceState: OmiPairingManager.ConnectionState = .idle
   @State private var previewDeviceDetailFlow = false
   @State private var previewDeviceDetailManager: OmiPairingManager?
+  @State private var previewIntelligenceMotionLab = false
   #endif
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
 
@@ -54,6 +55,11 @@ struct ContentView: View {
     .sheet(isPresented: $model.isSettingsPresented) {
       SettingsView()
     }
+    #if DEBUG
+    .fullScreenCover(isPresented: $previewIntelligenceMotionLab) {
+      IntelligenceMotionLab()
+    }
+    #endif
     .fullScreenCover(isPresented: $model.isAuthPresented) {
       AuthView()
     }
@@ -86,6 +92,8 @@ struct ContentView: View {
       await model.refreshWidgetSnapshot()
       #if DEBUG
       switch DebugUIPreview.requested {
+      case "intelligence-motion-lab":
+        previewIntelligenceMotionLab = true
       case "auth":
         model.isAuthPresented = true
       case "bridge":

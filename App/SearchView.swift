@@ -8,6 +8,7 @@ struct SearchView: View {
   @State private var isSearchSheetPresented = false
   @State private var screenshotShare: AIAnswerShareContent?
   @State private var filters = SearchFilters()
+  @State private var intelligenceMotion = IntelligenceMotionController()
   @Binding var isHistoryPresented: Bool
   var isComposing = false
   var onOpenSidebar: () -> Void
@@ -28,7 +29,18 @@ struct SearchView: View {
         }
       }
       .memoraTabContent(isSelected: model.selectedTab == .askAI)
-      .background(MemoraPalette.background)
+      .background {
+        if FeatureFlags.isIntelligenceMotionEnabled {
+          IntelligenceMotionBackdrop(
+            controller: intelligenceMotion,
+            activity: model.askAIIntelligenceActivity,
+            isVisible: model.selectedTab == .askAI && !model.isToolsPresented
+              && !isSearchSheetPresented && !isHistoryPresented
+          )
+        } else {
+          MemoraPalette.background
+        }
+      }
       .safeAreaInset(edge: .top, spacing: 0) {
         VStack(spacing: MemoraSpacing.md) {
           assistantHeader

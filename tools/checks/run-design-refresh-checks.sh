@@ -10,6 +10,7 @@ python3 -B tools/checks/pricing-scenarios.py --check
 python3 -B tools/checks/run-sample-preview-checks.py
 python3 tools/checks/test_chat_surface_presentation.py
 python3 -B tools/checks/test_detail_presentation.py
+python3 -B tools/checks/test_intelligence_motion_presentation.py
 python3 -B tools/checks/test_waiting_audio_presentation.py
 check_dir=$(mktemp -d "${TMPDIR:-/tmp}/memora-design-checks.XXXXXX")
 trap 'rm -rf "$check_dir"' EXIT
@@ -25,5 +26,9 @@ swiftc App/ProjectCitation.swift App/ProjectMentionSelection.swift App/AIPlugin.
 swiftc App/MemoraFormat.swift App/SpeakerIdentificationStatus.swift App/TranscriptSegment.swift \
   App/TranscriptTimeMetrics.swift tools/checks/TranscriptTimeMetricsChecks.swift -o "$check_dir/transcript-time"
 "$check_dir/transcript-time"
+swiftc -parse-as-library App/IntelligenceMotionConfiguration.swift App/IntelligenceMotionActivity.swift \
+  App/IntelligenceMotionColorMath.swift App/IntelligenceMotionShaderPalette.swift App/IntelligenceMotionTimeline.swift \
+  App/IntelligenceMotionController.swift tools/checks/IntelligenceMotionChecks.swift -o "$check_dir/intelligence-motion"
+"$check_dir/intelligence-motion"
 bash tools/checks/run-answer-presentation-checks.sh
 bash tools/checks/run-motion-loading-checks.sh

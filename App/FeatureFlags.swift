@@ -12,6 +12,12 @@ enum FeatureFlags {
 
   static let isOnlineMeetingCaptureEnabled = false
 
+  /// B — Flow intelligence motion is built with its DEBUG-only Motion Lab and
+  /// opt-in Ask AI hook, but stays off in production until the motion review
+  /// is approved by the person. Turning this on enables the existing Ask AI
+  /// background hook without changing the Lab.
+  static let isIntelligenceMotionEnabled = false
+
   /// Level 2 (semantic) knowledge extraction is built and measured, but stays
   /// off until its precision is reviewed on the fixed evaluation set. Level 1
   /// remains the only automatic producer while this is false.
