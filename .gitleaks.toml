@@ -1,0 +1,18 @@
+[extend]
+useDefault = true
+
+[allowlist]
+regexTarget = "line"
+description = "Reviewed non-secret fixtures, documentation log text and generated local artifacts"
+regexes = [
+  '''(?i)secret-free GET''',
+  '''APIKeySheet\.swift''',
+  '''RecordAccessPolicy\.swift''',
+]
+paths = [
+  '''(^|/)\.e2e/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)tools/evaluation/\.venv/''',
+  '''(^|/)tools/evaluation/\.pytest_cache/''',
+  '''(^|/)tools/json-render/\.regression-output\.log$''',
+]
