@@ -17,16 +17,18 @@
   したがってタッチE2E・XCUITest・`performAccessibilityAudit`・xctraceの
   実機/シミュレーター検証は **Blocked**。`simctl` が直るまで、あるいは
   実機/別環境で再検証する。
-- 実機署名のブロッカー: `Project.json` は Appleサインインのため
-  `com.apple.developer.applesignin` を持つが、このMacのPersonal Team
-  (KENICHI HASHIMOTO / 4R82H2PVGL) はこのcapabilityを含むprovisioning
-  profileを作れない。実機向けBitrigビルドは
-  「Personal development teams do not support the Sign In with Apple capability」
-  で失敗し、シミュレーター向けビルドは成功する。Appleサインインを壊す
-  entitlement削除はせず、**Blocked**として記録する。解決は有料の Apple
-  Developer Program teamを選択し、App IDでSign In with Appleを有効化して
-  provisioning profileを更新するか、実機テスト専用にAppleサインインを外した
-  構成を明示的に許可した場合のみ行う。
+- Appleサインインは開発中OFF: このMacのPersonal Team
+  (KENICHI HASHIMOTO / 4R82H2PVGL) は Sign In with Apple のprovisioning
+  profileを作れない。ユーザーの許可により、開発中は
+  `Project.json` から `com.apple.developer.applesignin` を外し、
+  `FeatureFlags.isAppleSignInEnabled = false` として、承認済みAuth画面の
+  Apple行を「準備中」の無効状態にした。`AppleSignInService` と画面は保持する。
+  最終版前に、有料の Apple Developer Program teamでApp IDのSign In with
+  Appleを有効化して entitlement を復元し、同じ変更で flag を true にする
+  （片方だけではビルド/認証が不整合になる）。この状態で
+  `bitrig build -destination 'generic/platform=iOS' -configuration Debug` は
+  **成功**（既存のAppIntents metadata warning 1件のみ）。実機へのインストール・
+  起動・Appleサインイン実認証は未実行。
 - 追加ホスト検証:
   - `TranscriptActiveSegmentChecks`: 空・重複・欠落・未整列・NaN・負値・
     無限大と1/3/8/24時間の合成transcriptで旧 `last { timestamp <= time }`

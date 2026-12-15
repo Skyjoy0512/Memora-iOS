@@ -12,6 +12,12 @@ enum FeatureFlags {
 
   static let isOnlineMeetingCaptureEnabled = false
 
+  /// Apple Sign-In is implemented, but OFF during development so device builds
+  /// work with a Personal Team (which cannot provision Sign in with Apple).
+  /// Before release: restore `com.apple.developer.applesignin` in Project.json
+  /// with a paid team/provisioning profile, then turn this ON together with it.
+  static let isAppleSignInEnabled = false
+
   /// B — Flow intelligence motion is enabled on Ask AI after review. The
   /// DEBUG-only Motion Lab remains separate. Setting this to false returns the
   /// Ask AI canvas to its plain monochrome background immediately.

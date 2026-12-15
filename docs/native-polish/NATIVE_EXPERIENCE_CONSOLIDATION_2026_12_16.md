@@ -49,7 +49,8 @@ approved evidence were deleted.
 | Bitrig iOS preview | **Verified**: `Previewing iOS in Bitrig's simulator`, simulator build succeeded (1 existing AppIntents warning), exit 0 | `bitrig preview -platform iOS`; log `2026-12-16T07-29-42-dd95dadd` |
 | Leak scan / quality runner tests | **Verified**: gitleaks no leaks (worktree 67 MB + 1,487 commits); `test_quality_runner.py` 9 tests passed | `bash tools/checks/run-leak-scan.sh`; `python3 -B tools/checks/test_quality_runner.py` |
 | Touch E2E / XCUITest / accessibility audit / xctrace | **Blocked**: Xcode 27.3 `simctl` wrapper expects CoreSimulator 1215.3, installed framework is 1174.21; `xcrun simctl list ...` hangs with no output (timeout 124); `idb` absent; no XCTest target in `Project.json` | Rechecked 2026-12-16; see `docs/QUALITY_TESTING.md` |
-| Physical-device signing / preview | **Blocked**: `Project.json` carries `com.apple.developer.applesignin`; the Mac's Personal Team (KENICHI HASHIMOTO / 4R82H2PVGL) cannot create a provisioning profile with Sign In with Apple. Simulator preview succeeds; do not delete the entitlement because Apple sign-in is a real app feature. Resolve by selecting a paid Apple Developer Program team and enabling Sign In with Apple for the App ID, or explicitly authorizing a device-test-only variant without Apple sign-in | Bitrig device build log `BitrigBuild-FA9CD7BB-…`; `docs/QUALITY_TESTING.md` |
+| Physical-device build / preview | **Verified (build)**: per user approval Apple sign-in is OFF during development (`FeatureFlags.isAppleSignInEnabled = false`, `com.apple.developer.applesignin` removed from `Project.json`); `bitrig build -destination 'generic/platform=iOS' -configuration Debug` succeeded with 1 existing AppIntents warning. Actual device install/run and Apple sign-in authorization are **Not Run**; before release restore entitlement + flag together with a paid team | `bitrig build` log `2026-12-16T07-40-27-1924c081`; `docs/QUALITY_TESTING.md` |
+| Auth toggle follow-up checks | **Verified**: design-refresh (13 auth presentation tests + all suites), native polish/anti-slop/UI copy/responsive/generation, live feature 4 compile configurations + 2 refusal runs, branch integration; Debug + Release simulator builds and simulator preview succeeded | `run-design-refresh-checks.sh`, `run-live-feature-checks.sh`, `run-native-polish-checks.sh`, `bitrig preview -platform iOS` (`2026-12-16T07-46-25-e8ac5aa1`) |
 | Device / real service / VoiceOver / GPU / thermal / battery | **Not Run**: no physical device or paid API permission in this session | `docs/QUALITY_TESTING.md` |
 
 ### Host fixture numbers (not device claims)
@@ -86,9 +87,12 @@ approved evidence were deleted.
 - The local simulator runtime/tool mismatch is an environment blocker, not an
   app test pass; do not count DEBUG hooks, programmatic renders or host
   fixtures as touch E2E.
-- The physical-device provisioning failure is Apple's Personal Team capability
-  limit for Sign In with Apple, not an app compile failure. Use a paid team with
-  the capability enabled, or build for the Bitrig simulator; removing the
-  entitlement without explicit approval would disable real Apple sign-in.
+- Apple sign-in is intentionally OFF during development while testing with a
+  Personal Team: the entitlement is removed and the approved Auth row shows
+  「準備中」 without requesting authorization. Before release, use a paid Apple
+  Developer Program team, enable Sign In with Apple for the App ID, restore
+  `com.apple.developer.applesignin` in `Project.json`, and set
+  `FeatureFlags.isAppleSignInEnabled = true` together. Removing only the
+  entitlement while leaving the flag on would still fail authorization.
 - No paid AI/API calls were made; model-quality/latency comparisons remain
   unmeasured.

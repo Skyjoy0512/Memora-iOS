@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A single sign-in row. Apple, Google and e-mail have no service behind them
-/// in this build, so a nil action stays disabled and says 準備中 instead of
-/// creating a local account that looks connected.
+/// A single sign-in row. A nil action means the provider is unavailable in this
+/// build, so it stays disabled and says 準備中 instead of creating a local
+/// account that looks connected.
 struct AuthProviderButton: View {
   var provider: AuthProvider
   var action: (() -> Void)?
@@ -29,7 +29,7 @@ struct AuthProviderButton: View {
     }
     .buttonStyle(.plain)
     .disabled(action == nil)
-    .accessibilityHint(action == nil ? "このサインインはまだ接続されていません" : "")
+    .accessibilityHint(action == nil ? "このサインインは現在利用できません" : "")
   }
 
   @ViewBuilder private var providerIcon: some View {

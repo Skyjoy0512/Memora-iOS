@@ -1,4 +1,5 @@
 """Presentation contracts supplement simulator interaction tests, not a visual audit."""
+import json
 from pathlib import Path
 import unittest
 
@@ -35,7 +36,10 @@ class ExperiencePresentationChecks(unittest.TestCase):
         auth = (APP / "AuthView.swift").read_text()
         provider = (APP / "AuthProviderButton.swift").read_text()
         for option in (".apple", ".google", ".email"):
-            self.assertIn(f"AuthProviderButton(provider: {option})", auth)
+            self.assertIn(f"AuthProviderButton(provider: {option}", auth)
+        self.assertIn("AuthProviderButton(provider: .apple, action: appleSignInAction)", auth)
+        self.assertIn("private var appleSignInAction: (() -> Void)?", auth)
+        self.assertIn("guard FeatureFlags.isAppleSignInEnabled else { return nil }", auth)
         self.assertIn('Text("このiPhoneで続ける")', auth)
         self.assertIn(".fixedSize(horizontal: false, vertical: true)", auth)
         self.assertLess(auth.index('"auth.continueLocal"'), auth.index("AuthProviderButton("))
@@ -46,6 +50,18 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("model.signInWithChatGPT()", auth)
         self.assertNotIn("model.signIn(", auth)
         self.assertNotIn("SecureField", auth)
+
+    def test_apple_sign_in_is_off_without_entitlement_during_development(self):
+        flags = (APP / "FeatureFlags.swift").read_text()
+        self.assertIn("static let isAppleSignInEnabled = false", flags)
+        self.assertIn("restore `com.apple.developer.applesignin` in Project.json", flags)
+        project = json.loads((APP.parent / "Project.json").read_text())
+        properties = project["targets"]["Memora"]["entitlements"]["properties"]
+        self.assertNotIn("com.apple.developer.applesignin", properties)
+        self.assertIn("com.apple.developer.healthkit", properties)
+        self.assertIn("com.apple.security.application-groups", properties)
+        # The service stays compiled so re-enabling only needs the entitlement + flag.
+        self.assertTrue((APP / "AppleSignInService.swift").exists())
 
     def test_plans_separate_future_products_from_local_selection(self):
         plan = (APP / "PaywallView.swift").read_text()

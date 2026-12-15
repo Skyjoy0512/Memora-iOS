@@ -2,8 +2,11 @@ import SwiftUI
 
 /// The account screen from the approved Figma frame. Memora still works without
 /// an account; this screen only changes how the optional sign-in is presented.
-/// Apple authentication is real and stores the returned identity on this
-/// iPhone. Google, email and ChatGPT are not connected; tapping one explains
+/// Apple authentication stores the returned identity on this iPhone, but stays
+/// disabled during development while `FeatureFlags.isAppleSignInEnabled` is
+/// false so Personal Team device builds can run without the capability
+/// entitlement. Before release, restore the entitlement and enable the flag
+/// together. Google, email and ChatGPT are not connected; tapping one explains
 /// that rather than creating an account with a placeholder.
 struct AuthView: View {
   var showsClose = true
@@ -117,9 +120,7 @@ struct AuthView: View {
   private var bottomContent: some View {
     VStack(spacing: 12) {
       VStack(spacing: 11) {
-        AuthProviderButton(provider: .apple) {
-          Task { await signInWithApple() }
-        }
+        AuthProviderButton(provider: .apple, action: appleSignInAction)
         AuthProviderButton(provider: .google) {
           notice = "Googleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
         }
@@ -150,6 +151,14 @@ struct AuthView: View {
     }
     .frame(maxHeight: .infinity, alignment: .bottom)
     .padding(.bottom, 24)
+  }
+
+  /// Disabled while development builds omit the Sign in with Apple capability;
+  /// a nil action keeps the approved row visible with its 準備中 state instead
+  /// of starting an authorization request that cannot finish.
+  private var appleSignInAction: (() -> Void)? {
+    guard FeatureFlags.isAppleSignInEnabled else { return nil }
+    return { Task { await signInWithApple() } }
   }
 
   private func signInWithApple() async {

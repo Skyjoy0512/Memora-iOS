@@ -63,9 +63,6 @@
       "entitlements" : {
         "path" : "App\/Memora.entitlements",
         "properties" : {
-          "com.apple.developer.applesignin" : [
-            "Default"
-          ],
           "com.apple.developer.healthkit" : true,
           "com.apple.security.application-groups" : [
             "group.app.bitrig.new.memora"

@@ -58,9 +58,15 @@ in `docs/QUALITY_TESTING.md`.
   their drafts in the same transaction. Inline editors retain drafts and restore
   them when reopened.
 - Local App Lock (Face ID/passcode) fails closed; exceptions and re-lock timing
-  remain documented in code. Sign-in is local-only: Apple is real on this iPhone;
-  Google/e-mail/cloud/StoreKit are not connected and must say so rather than
-  inventing an account, purchase or sync success.
+  remain documented in code. Sign-in is local-only. Apple sign-in remains
+  implemented (`AppleSignInService`), but during development
+  `FeatureFlags.isAppleSignInEnabled` is `false` and
+  `com.apple.developer.applesignin` is omitted from `Project.json` so a Personal
+  Team can build for a physical device; the approved Apple row shows 準備中 and
+  does not request authorization. Before release, with a paid Apple Developer
+  Program team, enable Sign In with Apple for the App ID and restore the
+  entitlement and flag together. Google/e-mail/cloud/StoreKit are not connected
+  and must say so rather than inventing an account, purchase or sync success.
 - `SECURITY_MEMORY_FINDINGS.md` under `docs/security/` records the audited
   Bridge/MCP P0/P1 findings (pairing issuance, rate limits, sharing revocation,
   snapshot categories, MCP expiry, file permissions, privacy manifest). Keep its
