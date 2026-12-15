@@ -50,6 +50,65 @@ struct HomeMinutesChecks {
                                      calendar: calendar, pastLimit: nil)
     precondition(earlier.past.first?.title == "11月1日（日）")
 
-    print("HomeMinutesChecks: passed (actual date headings, recent first, bounded history page, has-more signal, full search, empty and weekly boundaries)")
+    // Same month/day/weekday in different years are distinct days, not one group.
+    let laterNow = calendar.date(from: DateComponents(year: 2026, month: 12, day: 20, hour: 15))!
+    let currentYearDate = calendar.date(from: DateComponents(year: 2026, month: 12, day: 11, hour: 10))!
+    let olderYearDate = calendar.date(from: DateComponents(year: 2015, month: 12, day: 11, hour: 10))!
+    let repeated = HomeMinutes.groups(
+      [Meeting(id: UUID(), createdAt: currentYearDate), Meeting(id: UUID(), createdAt: olderYearDate)],
+      now: laterNow, calendar: calendar, pastLimit: nil)
+    precondition(repeated.past.count == 2, "same month/day in different years merged")
+    precondition(repeated.past[0].title == "12月11日（金）")
+    precondition(repeated.past[1].title == "2015年12月11日（金）")
+    precondition(repeated.past[0].id != repeated.past[1].id)
+    precondition(repeated.past[0].meetings.count == 1 && repeated.past[1].meetings.count == 1)
+
+    // Year boundary: today/yesterday stay recent, and an older year is labelled.
+    let newYearNow = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 0, minute: 30))!
+    let newYearToday = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 0, minute: 10))!
+    let newYearYesterday = calendar.date(from: DateComponents(year: 2025, month: 12, day: 31, hour: 23, minute: 50))!
+    let twoYearsAgo = calendar.date(from: DateComponents(year: 2024, month: 12, day: 31, hour: 23, minute: 50))!
+    let newYear = HomeMinutes.groups(
+      [Meeting(id: UUID(), createdAt: newYearToday), Meeting(id: UUID(), createdAt: newYearYesterday),
+       Meeting(id: UUID(), createdAt: twoYearsAgo)],
+      now: newYearNow, calendar: calendar, pastLimit: nil)
+    precondition(newYear.recent.map(\.title) == ["1月1日（木）", "2025年12月31日（水）"])
+    precondition(newYear.past.map(\.title) == ["2024年12月31日（火）"])
+
+    // Leap day remains its own date heading.
+    let leapNow = calendar.date(from: DateComponents(year: 2024, month: 3, day: 2, hour: 12))!
+    let leapDay = calendar.date(from: DateComponents(year: 2024, month: 2, day: 29, hour: 10))!
+    let dayBeforeLeap = calendar.date(from: DateComponents(year: 2024, month: 2, day: 28, hour: 10))!
+    let leap = HomeMinutes.groups(
+      [Meeting(id: UUID(), createdAt: leapDay), Meeting(id: UUID(), createdAt: dayBeforeLeap)],
+      now: leapNow, calendar: calendar, pastLimit: nil)
+    precondition(leap.past.map(\.title) == ["2月29日（木）", "2月28日（水）"])
+
+    // The same instant is a different calendar day in another timezone.
+    let instant = calendar.date(from: DateComponents(year: 2026, month: 12, day: 11, hour: 9, minute: 30))!
+    let tokyoLater = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 12))!
+    var newYork = Calendar(identifier: .gregorian)
+    newYork.timeZone = TimeZone(identifier: "America/New_York")!
+    let tokyoGroup = HomeMinutes.groups([Meeting(id: UUID(), createdAt: instant)],
+      now: tokyoLater, calendar: calendar, pastLimit: nil)
+    let newYorkGroup = HomeMinutes.groups([Meeting(id: UUID(), createdAt: instant)],
+      now: tokyoLater, calendar: newYork, pastLimit: nil)
+    precondition(tokyoGroup.recent.first?.title == "12月11日（金）")
+    precondition(newYorkGroup.recent.first?.title == "12月10日（木）")
+
+    // Large same-day histories stay in one group, with their input order.
+    let sameDay = (0..<500).map { Meeting(id: UUID(), createdAt: laterNow.addingTimeInterval(-Double($0) * 60)) }
+    let sameDayGroups = HomeMinutes.groups(sameDay, now: laterNow, calendar: calendar, pastLimit: nil)
+    precondition(sameDayGroups.recent.count == 1 && sameDayGroups.recent[0].meetings.count == 500)
+    precondition(sameDayGroups.recent[0].meetings.map(\.id) == sameDay.map(\.id))
+
+    // Paging boundary: exactly 20 older records has no "more" affordance.
+    let exactlyPage = (0..<HomeMinutes.pageSize).map { offset in
+      Meeting(id: UUID(), createdAt: now.addingTimeInterval(-Double(offset + 3) * 86_400))
+    }
+    let exact = HomeMinutes.groups(exactlyPage, now: now, calendar: calendar)
+    precondition(exact.past.flatMap(\.meetings).count == HomeMinutes.pageSize && !exact.hasMorePast)
+
+    print("HomeMinutesChecks: passed (date identity across years, year labels, year boundaries, leap day, timezone, same-day order, exact paging boundary, recent first, has-more, full search, empty)")
   }
 }

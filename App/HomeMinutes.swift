@@ -1,8 +1,10 @@
 import Foundation
 
-/// One date heading on Home.
+/// One date heading on Home. The identity is the calendar day itself, not the
+/// display title: the same month/day recurs every year, and grouping by the
+/// title would merge two different years into one section.
 struct HomeMinuteGroup: Identifiable {
-  var id: String { title }
+  var id: Date
   var title: String
   var meetings: [Meeting]
 }
@@ -24,55 +26,58 @@ enum HomeMinutes {
                      calendar: Calendar = .current, pastLimit: Int? = pageSize) -> Groups {
     var recent: [HomeMinuteGroup] = []
     var past: [HomeMinuteGroup] = []
-    var recentIndex: [String: Int] = [:]
-    var pastIndex: [String: Int] = [:]
+    var recentIndex: [Date: Int] = [:]
+    var pastIndex: [Date: Int] = [:]
     var pastCount = 0
     var hasMorePast = false
-    let yesterday = calendar.date(byAdding: .day, value: -1, to: now)
+    let today = calendar.startOfDay(for: now)
+    let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
+    let currentYear = calendar.component(.year, from: now)
     var titleCache: [Date: String] = [:]
     for meeting in meetings {
-      let isToday = calendar.isDate(meeting.createdAt, inSameDayAs: now)
-      let isYesterday = yesterday.map { calendar.isDate(meeting.createdAt, inSameDayAs: $0) } ?? false
-      let isRecent = isToday || isYesterday
       let day = calendar.startOfDay(for: meeting.createdAt)
+      let isRecent = day == today || day == yesterday
       let title: String
       if let cached = titleCache[day] {
         title = cached
       } else {
-        title = groupTitle(for: meeting.createdAt, calendar: calendar)
+        let year = calendar.component(.year, from: day)
+        title = groupTitle(for: day, includesYear: year != currentYear, calendar: calendar)
         titleCache[day] = title
       }
       if isRecent {
-        append(meeting, to: &recent, index: &recentIndex, title: title)
+        append(meeting, day: day, to: &recent, index: &recentIndex, title: title)
       } else {
         if let pastLimit, pastCount >= pastLimit {
           hasMorePast = true
           break
         }
-        append(meeting, to: &past, index: &pastIndex, title: title)
+        append(meeting, day: day, to: &past, index: &pastIndex, title: title)
         pastCount += 1
       }
     }
     return Groups(recent: recent, past: past, hasMorePast: hasMorePast)
   }
 
-  private static func append(_ meeting: Meeting, to groups: inout [HomeMinuteGroup],
-                             index: inout [String: Int], title: String) {
-    if let position = index[title] {
+  private static func append(_ meeting: Meeting, day: Date, to groups: inout [HomeMinuteGroup],
+                             index: inout [Date: Int], title: String) {
+    if let position = index[day] {
       groups[position].meetings.append(meeting)
     } else {
-      index[title] = groups.count
-      groups.append(HomeMinuteGroup(title: title, meetings: [meeting]))
+      index[day] = groups.count
+      groups.append(HomeMinuteGroup(id: day, title: title, meetings: [meeting]))
     }
   }
 
   /// Home uses the actual meeting date, matching the Figma's date headings,
-  /// instead of relative labels such as 今日/昨日. Calendar components avoid a
-  /// DateFormatter allocation for every row in a large search result.
-  private static func groupTitle(for date: Date, calendar: Calendar) -> String {
-    let components = calendar.dateComponents([.month, .day, .weekday], from: date)
+  /// instead of relative labels such as 今日/昨日. Dates outside the current
+  /// year include the year so archives cannot look like duplicate days.
+  /// Calendar components avoid a DateFormatter allocation per row.
+  private static func groupTitle(for date: Date, includesYear: Bool, calendar: Calendar) -> String {
+    let components = calendar.dateComponents([.year, .month, .day, .weekday], from: date)
     let weekday = components.weekday.map { weekdayNames[($0 - 1) % weekdayNames.count] } ?? ""
-    return "\(components.month ?? 0)月\(components.day ?? 0)日（\(weekday)）"
+    let yearPrefix = includesYear ? "\(components.year ?? 0)年" : ""
+    return "\(yearPrefix)\(components.month ?? 0)月\(components.day ?? 0)日（\(weekday)）"
   }
 
   private static let weekdayNames = ["日", "月", "火", "水", "木", "金", "土"]

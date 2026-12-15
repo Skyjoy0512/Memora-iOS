@@ -12,7 +12,7 @@ struct CollectionPerformanceChecks {
   static func main() {
     FileHandle.standardError.write(Data("CollectionPerformanceChecks locale=\(Locale.current.identifier)\n".utf8))
     let longTitle = String(repeating: "日本語の長い会議タイトル", count: 4)
-    for count in [0, 10, 100, 1_000, 5_000, 10_000] {
+    for count in [0, 10, 100, 1_000, 5_000, 10_000, 50_000] {
       let meetings = (0..<count).map { number in
         Meeting(id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", number + 1))!,
           title: "\(longTitle) \(number)",
@@ -60,7 +60,7 @@ struct CollectionPerformanceChecks {
         }
       }
     }
-    print("CollectionPerformanceChecks: passed (0/10/100/1,000/5,000/10,000; ranking parity through 1,000; paging correctness and timing recorded)")
+    print("CollectionPerformanceChecks: passed (0/10/100/1,000/5,000/10,000/50,000; ranking parity through 1,000; paging correctness and timing recorded)")
   }
 
   static func benchmark(_ name: String, count: Int, samples sampleCount: Int, work: () -> Int) {
