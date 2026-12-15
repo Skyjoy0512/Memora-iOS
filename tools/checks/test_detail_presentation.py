@@ -11,9 +11,13 @@ class DetailPresentationChecks(unittest.TestCase):
         segment = (APP / "TranscriptSegmentText.swift").read_text()
         transcript = (APP / "MeetingTranscriptContent.swift").read_text()
         # Both text slots reserve the same 44 pt height and center their label;
-        # the body and speaker live in one remaining-width column.
-        self.assertIn("HStackLayout(alignment: .top, spacing: MemoraSpacing.md)", segment)
+        # the time follows the first speaker line's baseline so a wrapped name
+        # cannot drag the timestamp down. The body and speaker live in one
+        # remaining-width column.
+        self.assertIn("HStackLayout(alignment: .firstTextBaseline, spacing: MemoraSpacing.md)", segment)
         self.assertIn("VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs)", segment)
+        self.assertIn("if let onSeek {\n      Button {\n        onSeek(segment.timestamp)", segment)
+        self.assertIn("timeText\n          .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)\n          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)", segment)
         self.assertIn("if showsTime { timeSlot }", segment)
         self.assertIn("if showsSpeaker { speakerSlot }", segment)
         self.assertIn("VStack(alignment: .leading, spacing: 0)", segment)

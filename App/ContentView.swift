@@ -45,7 +45,6 @@ struct ContentView: View {
     .opacity(isRootRevealed ? 1 : 0)
     .offset(y: isRootRevealed || reduceMotion ? 0 : 4)
     .animation(reduceMotion ? nil : MemoraMotion.screen, value: model.hasCompletedOnboarding)
-    .background { GestureHapticsInstaller() }
     .accessibilityHidden(!isRootRevealed || model.isImporting || appLock.isLocked || appLock.isCovered)
     .sheet(isPresented: $model.isCapturePresented, onDismiss: {
       model.completeCaptureDismissal()

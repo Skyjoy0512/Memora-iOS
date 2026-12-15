@@ -20,9 +20,12 @@ struct TranscriptSegmentText: View {
 
   var body: some View {
     let stacked = typeSize.isAccessibilitySize
+    // Align the time with the first speaker line's baseline, even when a long
+    // speaker name wraps to several lines. At accessibility sizes the time sits
+    // above the speaker instead of competing for the same horizontal row.
     let layout = stacked
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MemoraSpacing.md))
     return layout {
       if showsTime { timeSlot }
 

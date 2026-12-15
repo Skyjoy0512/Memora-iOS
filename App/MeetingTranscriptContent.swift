@@ -27,6 +27,9 @@ struct MeetingTranscriptContent: View {
     let segments = CollectionSearch.hasQuery(query) ? meeting.transcript.filter {
       CollectionSearch.matches(query, fields: [$0.text, $0.speaker])
     } : meeting.transcript
+    let activeIndex = hasTimeline && player != nil
+      ? TranscriptActiveSegmentIndex(meeting.transcript)
+      : TranscriptActiveSegmentIndex([])
 
     VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
@@ -85,7 +88,7 @@ struct MeetingTranscriptContent: View {
       if hasTimeline, let player {
         ActiveSegmentTracker(
           player: player,
-          transcript: meeting.transcript,
+          index: activeIndex,
           activeSegmentID: $activeSegmentID
         )
       }
@@ -113,11 +116,11 @@ struct MeetingTranscriptContent: View {
 /// on only the line it falls in.
 private struct ActiveSegmentTracker: View {
   var player: AudioPlayerService
-  var transcript: [TranscriptSegment]
+  var index: TranscriptActiveSegmentIndex
   @Binding var activeSegmentID: UUID?
 
   var body: some View {
-    let current = transcript.last { $0.timestamp <= player.currentTime }?.id
+    let current = index.activeSegmentID(at: player.currentTime)
     Color.clear
       .onChange(of: current, initial: true) { _, newValue in
         activeSegmentID = newValue

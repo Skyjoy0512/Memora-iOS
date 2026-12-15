@@ -193,6 +193,25 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("if await importInformationFile(url, context: context) != nil", audio)
         self.assertIn("removeInboxCopyIfNeeded(url)", audio)
 
+    def test_haptics_are_semantic_and_recording_safe(self):
+        self.assertFalse((APP / "GestureHapticsInstaller.swift").exists())
+        self.assertFalse((APP / "GlobalGestureFeedbackPolicy.swift").exists())
+        content = (APP / "ContentView.swift").read_text()
+        self.assertNotIn("GestureHapticsInstaller", content)
+        app = (APP / "App.swift").read_text()
+        self.assertIn("InteractionFeedbackView()", app)
+        feedback = (APP / "InteractionFeedback.swift").read_text()
+        for contract in ("static let settingsKey = \"memora.haptics.enabled\"",
+                         "UIApplication.shared.applicationState == .active",
+                         "case .recording, .speechInput, .voiceEnrollment: true",
+                         ".milliseconds(90)"):
+            self.assertIn(contract, feedback, contract)
+        sidebar = (APP / "SidebarContainer.swift").read_text()
+        self.assertIn("if shouldOpen != wasOpen { InteractionFeedback.shared.send(.selection) }", sidebar)
+        self.assertIn("SidebarDrawerMotion.shouldOpen(", sidebar)
+        self.assertIn("SidebarDrawerMotion.springVelocity(for: velocity, width: width)", sidebar)
+        self.assertNotIn("UIGestureRecognizer", content + feedback)
+
 
 if __name__ == "__main__":
     unittest.main()

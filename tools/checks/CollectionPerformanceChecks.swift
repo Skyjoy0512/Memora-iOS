@@ -42,6 +42,10 @@ struct CollectionPerformanceChecks {
       let expectedPaged = min(count, HomeMinutes.pageSize)
       precondition(pagedCount == expectedPaged, "paged grouping expected \(expectedPaged), got \(pagedCount) at \(count)")
       precondition(paged.hasMorePast == (count > HomeMinutes.pageSize))
+      precondition(paged.past.flatMap(\.meetings).map(\.id)
+                   == Array(full.past.flatMap(\.meetings).map(\.id).prefix(HomeMinutes.pageSize)),
+                   "paged early stop lost or reordered records at \(count)")
+      precondition(paged.recent.map(\.id) == full.recent.map(\.id))
 
       if count >= 10 {
         let samples = count <= 1_000 ? 21 : 5
@@ -60,7 +64,7 @@ struct CollectionPerformanceChecks {
         }
       }
     }
-    print("CollectionPerformanceChecks: passed (0/10/100/1,000/5,000/10,000/50,000; ranking parity through 1,000; paging correctness and timing recorded)")
+    print("CollectionPerformanceChecks: passed (0/10/100/1,000/5,000/10,000/50,000; ranking parity through 1,000; paged prefix parity; timing recorded; host fixture only)")
   }
 
   static func benchmark(_ name: String, count: Int, samples sampleCount: Int, work: () -> Int) {

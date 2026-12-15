@@ -1,6 +1,19 @@
 import Foundation
 
 extension MemoraModel {
+  /// Surfaces that replace or cover the tab canvas. Ask AI's motion and the
+  /// shared status-bar canvas consult this one list instead of each screen
+  /// growing its own stack of visibility booleans. Local sheet state (search,
+  /// history) stays with the screen that owns it.
+  var hasBlockingRootPresentation: Bool {
+    isToolsPresented || isSettingsPresented || isAuthPresented || isPaywallPresented
+      || isCapturePresented || isCaptureSourcePresented || isOnlineMeetingCapturePresented
+      || isSourceAddPresented || sourceAddProjectID != nil || isFileCreationPresented
+      || isAddTaskPresented || isTeamCreationPresented || isTeamJoinPresented
+      || isCallSetupPresented || isDialerPresented || activeCall != nil
+      || isInlineEditing || isRestoring
+  }
+
   /// The current Ask AI phase from the live reply. Reasoning and every tool
   /// step stay in the thinking state; only pure answer streaming (and waiting
   /// on the person) softens the field. No new state machine is introduced.

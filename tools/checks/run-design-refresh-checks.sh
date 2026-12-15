@@ -26,6 +26,11 @@ swiftc App/ProjectCitation.swift App/ProjectMentionSelection.swift App/AIPlugin.
 swiftc App/MemoraFormat.swift App/SpeakerIdentificationStatus.swift App/TranscriptSegment.swift \
   App/TranscriptTimeMetrics.swift tools/checks/TranscriptTimeMetricsChecks.swift -o "$check_dir/transcript-time"
 "$check_dir/transcript-time"
+swiftc -O -swift-version 6 App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
+  App/TranscriptActiveSegmentIndex.swift tools/checks/TranscriptActiveSegmentChecks.swift -o "$check_dir/transcript-active"
+"$check_dir/transcript-active"
+swiftc -O -swift-version 6 App/SidebarDrawerMotion.swift tools/checks/SidebarDrawerMotionChecks.swift -o "$check_dir/sidebar-motion"
+"$check_dir/sidebar-motion"
 swiftc -parse-as-library App/IntelligenceMotionConfiguration.swift App/IntelligenceMotionActivity.swift \
   App/IntelligenceMotionColorMath.swift App/IntelligenceMotionShaderPalette.swift App/IntelligenceMotionTimeline.swift \
   App/IntelligenceMotionController.swift tools/checks/IntelligenceMotionChecks.swift -o "$check_dir/intelligence-motion"

@@ -17,7 +17,7 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertIn('@State private var intelligenceMotion = IntelligenceMotionController()', root)
         self.assertIn('onOpenSidebar: openSidebar, intelligenceMotion: intelligenceMotion', root)
         self.assertIn('protectsStatusBar: !showsAskAIStatusBarMotion', root)
-        self.assertIn('FeatureFlags.isIntelligenceMotionEnabled\n      && model.selectedTab == .askAI\n      && intelligenceMotion.isEffectRunning', root)
+        self.assertIn('FeatureFlags.isIntelligenceMotionEnabled\n      && model.selectedTab == .askAI\n      && intelligenceMotion.isEffectRunning\n      && !model.hasBlockingRootPresentation\n      && !reduceTransparency\n      && thermalState != .critical', root)
         self.assertIn('.background(MemoraPalette.background)\n  }\n\n  /// The root status-bar cover', root)
         sidebar = text('SidebarContainer.swift')
         self.assertIn('var protectsStatusBar = true', sidebar)
@@ -28,9 +28,16 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertIn('IntelligenceMotionBackdrop(', search)
         self.assertIn('activity: model.askAIIntelligenceActivity', search)
         self.assertIn('isVisible: isIntelligenceMotionVisible', search)
-        self.assertIn('model.selectedTab == .askAI && !model.isToolsPresented', search)
-        self.assertIn('!model.isSettingsPresented && !model.isAuthPresented', search)
-        self.assertIn('!model.isInlineEditing && !model.isRestoring', search)
+        self.assertIn('model.selectedTab == .askAI && !model.hasBlockingRootPresentation', search)
+        self.assertIn('&& !isSearchSheetPresented && !isHistoryPresented', search)
+        resolver = text('MemoraModel+IntelligenceMotion.swift')
+        for flag in ('isToolsPresented', 'isSettingsPresented', 'isAuthPresented', 'isPaywallPresented',
+                     'isCapturePresented', 'isCaptureSourcePresented', 'isOnlineMeetingCapturePresented',
+                     'isSourceAddPresented', 'sourceAddProjectID != nil', 'isFileCreationPresented',
+                     'isAddTaskPresented', 'isTeamCreationPresented', 'isTeamJoinPresented',
+                     'isCallSetupPresented', 'isDialerPresented', 'activeCall != nil',
+                     'isInlineEditing', 'isRestoring'):
+            self.assertIn(flag, resolver, flag)
         self.assertIn('} else {\n          MemoraPalette.background\n        }', search)
         # Production fixture hooks for verifying the real Ask AI background are DEBUG-only.
         preview = text('ContentView.swift')
@@ -88,10 +95,13 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertNotIn('systemImage', production)
 
         view = text('IntelligenceMotionView.swift')
-        self.assertIn('let shouldRender = controller.isEffectRunning && isVisible && scenePhase == .active && !reduceMotion', view)
+        self.assertIn('let shouldRender = controller.isEffectRunning && isVisible && scenePhase == .active\n        && !reduceMotion && !reduceTransparency && thermalState != .critical', view)
         self.assertIn('TimelineView(.animation(minimumInterval: effectiveInterval, paused: false))', view)
         self.assertIn('} else {\n        MemoraPalette.background\n      }', view)
-        self.assertIn('let fps = isLowPowerMode ? min(selected, 30) : selected', view)
+        self.assertIn('let isConstrained = isLowPowerMode || thermalState == .serious || thermalState == .critical', view)
+        self.assertIn('let fps = isConstrained ? min(selected, 30) : selected', view)
+        self.assertIn('thermalStateDidChangeNotification', view)
+        self.assertIn('accessibilityReduceTransparency', view)
         self.assertIn('shader.dithersColor = false', view)
         self.assertIn('colorEffect(shader)', view)
         self.assertNotIn('Task.sleep', view)

@@ -1,10 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The GPU surface for B — Flow. While idle, hidden, backgrounded or beneath
-/// Reduce Motion it renders only the page background and creates no TimelineView
-/// or shader. While active, only this small leaf re-evaluates each frame; chat
-/// text and scroll views are outside its body.
+/// The GPU surface for B — Flow. While idle, hidden, backgrounded, under
+/// Reduce Motion/Transparency, or critically thermal it renders only the page
+/// background and creates no TimelineView or shader. While active, only this
+/// small leaf re-evaluates each frame; chat text and scroll views are outside
+/// its body.
 struct IntelligenceMotionView: View {
   var controller: IntelligenceMotionController
   var isVisible = true
@@ -13,11 +14,14 @@ struct IntelligenceMotionView: View {
   @Environment(\.displayScale) private var displayScale
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @State private var isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+  @State private var thermalState = ProcessInfo.processInfo.thermalState
 
   var body: some View {
     GeometryReader { proxy in
-      let shouldRender = controller.isEffectRunning && isVisible && scenePhase == .active && !reduceMotion
+      let shouldRender = controller.isEffectRunning && isVisible && scenePhase == .active
+        && !reduceMotion && !reduceTransparency && thermalState != .critical
       let appearance = resolvedAppearance
       let scheme = controller.configuration.scheme(for: appearance)
       let palette = IntelligenceMotionShaderPalette(
@@ -41,6 +45,9 @@ struct IntelligenceMotionView: View {
     .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
       isLowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
     }
+    .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+      thermalState = ProcessInfo.processInfo.thermalState
+    }
   }
 
   private var resolvedAppearance: IntelligenceMotionConfiguration.Appearance {
@@ -49,7 +56,8 @@ struct IntelligenceMotionView: View {
 
   private var effectiveInterval: Double {
     let selected = controller.configuration.frameRate.rawValue
-    let fps = isLowPowerMode ? min(selected, 30) : selected
+    let isConstrained = isLowPowerMode || thermalState == .serious || thermalState == .critical
+    let fps = isConstrained ? min(selected, 30) : selected
     return 1 / Double(max(fps, 1))
   }
 

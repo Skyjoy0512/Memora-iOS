@@ -109,6 +109,21 @@ struct HomeMinutesChecks {
     let exact = HomeMinutes.groups(exactlyPage, now: now, calendar: calendar)
     precondition(exact.past.flatMap(\.meetings).count == HomeMinutes.pageSize && !exact.hasMorePast)
 
-    print("HomeMinutesChecks: passed (date identity across years, year labels, year boundaries, leap day, timezone, same-day order, exact paging boundary, recent first, has-more, full search, empty)")
+    // The paged path must be an exact prefix of the full scan, including when
+    // recent records are interleaved with older history at the input boundary.
+    let mixed = [meeting(minutesAgo: 5), meeting(minutesAgo: 2 * 1_440),
+      meeting(minutesAgo: 26 * 1_440), meeting(minutesAgo: 3 * 1_440)]
+      + (0..<40).map { meeting(minutesAgo: (10 + $0) * 1_440) }
+    let mixedFull = HomeMinutes.groups(mixed, now: now, calendar: calendar, pastLimit: nil)
+    let mixedPage = HomeMinutes.groups(mixed, now: now, calendar: calendar)
+    let fullPastIDs = mixedFull.past.flatMap(\.meetings).map(\.id)
+    let pagedPastIDs = mixedPage.past.flatMap(\.meetings).map(\.id)
+    precondition(pagedPastIDs == Array(fullPastIDs.prefix(HomeMinutes.pageSize)),
+                 "the paged path diverged from the full scan")
+    precondition(mixedPage.recent.flatMap(\.meetings).map(\.id)
+                 == mixedFull.recent.flatMap(\.meetings).map(\.id))
+    precondition(mixedPage.hasMorePast)
+
+    print("HomeMinutesChecks: passed (date identity across years, year labels, year boundaries, leap day, timezone, same-day order, exact paging boundary, paged prefix parity, recent first, has-more, full search, empty)")
   }
 }

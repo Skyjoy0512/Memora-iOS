@@ -21,6 +21,7 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var dragTranslation: CGFloat = 0
+  @State private var dragAxis: SidebarDrawerMotion.Axis = .undecided
 
   var body: some View {
     GeometryReader { proxy in
@@ -110,18 +111,27 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   }
 
   private func resolvedOffset(width: CGFloat) -> CGFloat {
-    min(max((isOpen ? width : 0) + dragTranslation, 0), width)
+    SidebarDrawerMotion.offset(isOpen: isOpen, translation: dragTranslation, width: width)
   }
 
   private func openDrag(width: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 12)
       .onChanged { value in
         guard !isOpen, isEnabled else { return }
-        // A mostly vertical swipe belongs to the list underneath.
-        guard abs(value.translation.width) > abs(value.translation.height) else { return }
-        dragTranslation = max(0, min(width, value.translation.width))
+        // A mostly vertical swipe belongs to the list underneath. Once locked,
+        // the drawer keeps ignoring that touch instead of grabbing it later.
+        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: dragAxis)
+        if dragAxis == .undecided { dragAxis = axis }
+        guard axis == .horizontal else { return }
+        let next = SidebarDrawerMotion.offset(isOpen: false, translation: value.translation.width, width: width)
+        if next != dragTranslation { dragTranslation = next }
       }
       .onEnded { value in
+        guard dragAxis == .horizontal else {
+          dragAxis = .undecided
+          dragTranslation = 0
+          return
+        }
         settle(value, width: width, wasOpen: false)
       }
   }
@@ -130,32 +140,53 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
     DragGesture(minimumDistance: 12)
       .onChanged { value in
         guard isOpen else { return }
-        dragTranslation = min(0, max(-width, value.translation.width))
+        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: dragAxis)
+        if dragAxis == .undecided { dragAxis = axis }
+        guard axis == .horizontal else { return }
+        let next = SidebarDrawerMotion.offset(isOpen: true, translation: value.translation.width, width: width)
+        if next != dragTranslation { dragTranslation = next }
       }
       .onEnded { value in
+        guard dragAxis == .horizontal else {
+          dragAxis = .undecided
+          dragTranslation = 0
+          return
+        }
         settle(value, width: width, wasOpen: true)
       }
   }
 
   private func settle(_ value: DragGesture.Value, width: CGFloat, wasOpen: Bool) {
-    let flick = value.predictedEndTranslation.width - value.translation.width
-    let travelled = dragTranslation
-    let shouldOpen = wasOpen
-      ? !(travelled < -width / 3 || flick < -120)
-      : (travelled > width / 3 || flick > 120)
-
-    slide(to: shouldOpen)
+    let shouldOpen = SidebarDrawerMotion.shouldOpen(
+      wasOpen: wasOpen,
+      translation: value.translation.width,
+      predictedTranslation: value.predictedEndTranslation.width,
+      width: width
+    )
+    if shouldOpen != wasOpen { InteractionFeedback.shared.send(.selection) }
+    slide(to: shouldOpen, width: width, velocity: value.velocity.width)
   }
 
   private func setOpen(_ open: Bool) {
     slide(to: open)
   }
 
-  private func slide(to open: Bool) {
-    withAnimation(reduceMotion ? nil : MemoraMotion.drawer) {
+  private func slide(to open: Bool, width: CGFloat? = nil, velocity: CGFloat = 0) {
+    let animation: Animation? = reduceMotion ? nil : drawerAnimation(width: width, velocity: velocity)
+    withAnimation(animation) {
       dragTranslation = 0
+      dragAxis = .undecided
       isOpen = open
     }
+  }
+
+  private func drawerAnimation(width: CGFloat?, velocity: CGFloat) -> Animation {
+    guard let width, velocity != 0 else { return MemoraMotion.drawer }
+    return .interpolatingSpring(
+      duration: MemoraMotion.Duration.drawer,
+      bounce: 0.06,
+      initialVelocity: SidebarDrawerMotion.springVelocity(for: velocity, width: width)
+    )
   }
 }
 

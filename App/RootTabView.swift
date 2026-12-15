@@ -7,6 +7,7 @@ import PhotosUI
 struct RootTabView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var contrast
@@ -40,6 +41,7 @@ struct RootTabView: View {
   @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
+  @State private var thermalState = ProcessInfo.processInfo.thermalState
 
   var body: some View {
     @Bindable var model = model
@@ -188,6 +190,7 @@ struct RootTabView: View {
       model.refreshRecordingResources()
     }
     .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+      thermalState = ProcessInfo.processInfo.thermalState
       model.refreshRecordingResources()
     }
     .task { await model.refreshTeams() }
@@ -428,6 +431,9 @@ struct RootTabView: View {
     FeatureFlags.isIntelligenceMotionEnabled
       && model.selectedTab == .askAI
       && intelligenceMotion.isEffectRunning
+      && !model.hasBlockingRootPresentation
+      && !reduceTransparency
+      && thermalState != .critical
   }
 
   private func rootTab<Content: View>(_ tab: RootTab, @ViewBuilder content: () -> Content) -> some TabContent<RootTab> {
