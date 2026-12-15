@@ -73,7 +73,7 @@ struct MeetingDetailView: View {
       if let meeting = model.meeting(id: meetingID) {
         ScrollViewReader { proxy in
           ScrollView {
-            LazyVStack(alignment: .leading, spacing: MemoraSpacing.xxl, pinnedViews: [.sectionHeaders]) {
+            LazyVStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
               meetingHeader(meeting)
                 .id(ScrollTarget.top)
 
@@ -86,14 +86,9 @@ struct MeetingDetailView: View {
                   onDelete: { model.removeMeetingRecordingMarker(meetingID: meeting.id, markerID: $0) })
               }
 
-              Section {
-                VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-                  sectionContent(meeting)
-                  if selectedSection == .summary, !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    MeetingQuestionSuggestionsView(meetingID: meeting.id)
-                  }
-                }
-              } header: {
+              // The section tabs belong to the record content and scroll away
+              // with it instead of sticking to the top while reading.
+              VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
                 MemoraSectionPicker(
                   items: MeetingDetailSection.allCases,
                   selection: Binding(get: { selectedSection }, set: { section in
@@ -107,13 +102,13 @@ struct MeetingDetailView: View {
                   title: \.label
                 )
                 .padding(.vertical, MemoraSpacing.sm)
-                // The pinned tabs share the navigation bar's system bar
-                // material, so scrolled content passes behind both as one
-                // continuous header instead of meeting an opaque band.
-                .background {
-                  Rectangle()
-                    .fill(.bar)
-                    .padding(.horizontal, -MemoraSpacing.screen)
+
+                sectionContent(meeting)
+                // Ask AI suggestions need a real generated summary, not a
+                // processing notice or placeholder stored while waiting.
+                if selectedSection == .summary, meeting.status == .ready,
+                   !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                  MeetingQuestionSuggestionsView(meetingID: meeting.id)
                 }
               }
             }
@@ -440,8 +435,8 @@ struct MeetingDetailView: View {
   }
 
   #if DEBUG
-  /// Internal evidence hook: drives the real transcript scroll view to its
-  /// pinned state or through a short scroll so a simulator recording can show
+  /// Internal evidence hook: drives the real transcript scroll view to a
+  /// scrolled state or through a short scroll so a simulator recording can show
   /// the header material without a user gesture. Never runs in Release.
   private func runDebugScrollPreview(meeting: Meeting, proxy: ScrollViewProxy) async {
     guard let preview = DebugUIPreview.requested,

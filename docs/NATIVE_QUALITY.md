@@ -154,8 +154,11 @@ instruction file.
   aligns with the first speaker line even when a long speaker name wraps; at
   accessibility sizes the layout stacks vertically and the time column stops
   reserving a horizontal width. Time text is monospaced-digit, single-line and
-  never clips. Pinned detail tabs use system bar material, not an opaque page
-  background.
+  never clips. Record detail's section tabs (要約 / 文字起こし / ノート) scroll
+  with the record content instead of pinning; while the detail is on screen the
+  root status-bar cover steps aside so the navigation bar's system material
+  continues through the status bar. Ask AI suggestion questions appear only
+  for a ready record with a real summary, never for processing/failed notices.
 
 ## Accessibility
 

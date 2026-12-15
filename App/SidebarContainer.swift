@@ -12,8 +12,9 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   /// Screens that own the leading edge — a pushed detail, another tab — opt out
   /// so the drawer never competes with their own back gesture.
   var isEnabled: Bool
-  /// Ask AI's active flow backdrop shares the exact page canvas behind the
-  /// status bar, so the opaque strip steps aside only while that effect owns it.
+  /// Ask AI's active flow backdrop and the record detail's system navigation
+  /// material share the exact page canvas behind the status bar, so the opaque
+  /// strip steps aside only while one of those surfaces owns the top edge.
   var protectsStatusBar = true
   var onCloseAnimationCompleted: () -> Void = {}
   @ViewBuilder var sidebar: () -> Sidebar

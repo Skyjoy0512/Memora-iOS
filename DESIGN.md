@@ -134,7 +134,12 @@ cards around these states.
 
 Sample notices are compact rows, not cards. A sample title that already contains
 （サンプル） needs no additional tag; renamed sample records retain their marker.
-Stored titles and sample identities are unchanged.
+Stored titles and sample identities are unchanged. The 要約 / 文字起こし / ノート
+tabs scroll away with the record content rather than pinning to the top. On the
+record detail the opaque root status-bar strip steps aside so the navigation
+bar's system material continues through the status bar. Ask AI suggestion rows
+appear only after a real summary exists (status ready and non-empty summary),
+not while transcription or summarization is pending or failed.
 
 ## Cross-screen reading review — 2026-11-13
 

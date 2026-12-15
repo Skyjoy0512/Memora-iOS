@@ -47,7 +47,7 @@ struct RootTabView: View {
     @Bindable var model = model
 
     SidebarContainer(isOpen: $isSidebarOpen, isEnabled: canRevealSidebar,
-      protectsStatusBar: !showsAskAIStatusBarMotion,
+      protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail,
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
@@ -426,7 +426,9 @@ struct RootTabView: View {
 
   /// The root status-bar cover protects scrolling content on every ordinary
   /// screen. While Ask AI's active motion owns the shared canvas it steps
-  /// aside so the upper glow passes behind the status bar continuously.
+  /// aside so the upper glow passes behind the status bar continuously. A
+  /// record detail also steps aside so the navigation bar's system material
+  /// continues through the status bar above the scrolling reading surface.
   private var showsAskAIStatusBarMotion: Bool {
     FeatureFlags.isIntelligenceMotionEnabled
       && model.selectedTab == .askAI

@@ -16,7 +16,7 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         root = text('RootTabView.swift')
         self.assertIn('@State private var intelligenceMotion = IntelligenceMotionController()', root)
         self.assertIn('onOpenSidebar: openSidebar, intelligenceMotion: intelligenceMotion', root)
-        self.assertIn('protectsStatusBar: !showsAskAIStatusBarMotion', root)
+        self.assertIn('protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail', root)
         self.assertIn('FeatureFlags.isIntelligenceMotionEnabled\n      && model.selectedTab == .askAI\n      && intelligenceMotion.isEffectRunning\n      && !model.hasBlockingRootPresentation\n      && !reduceTransparency\n      && thermalState != .critical', root)
         self.assertIn('.background(MemoraPalette.background)\n  }\n\n  /// The root status-bar cover', root)
         sidebar = text('SidebarContainer.swift')

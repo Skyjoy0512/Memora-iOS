@@ -66,6 +66,30 @@ approved evidence were deleted.
   statement reuse, recording recovery/resource lifecycle, search index and
   source lookup checks passed; these are host fixtures only.
 
+## Record detail follow-up (user simulator feedback)
+
+- **Ask AI questions before summary**: the summary field can hold a processing
+  or failure notice, so non-empty text alone was not enough. `MeetingQuestionSuggestionsView`
+  now mounts only for `meeting.status == .ready` with a non-empty summary; the
+  failed/processing record in the built-in simulator showed no suggestion rows
+  after the change.
+- **Section tabs**: removed `pinnedViews: [.sectionHeaders]` and the `.bar`
+  background from the record detail so 要約 / 文字起こし / ノート scroll away
+  with the header/content instead of staying fixed.
+- **Top translucency**: `RootTabView` now passes
+  `protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail`, so
+  the opaque status-bar strip steps aside on record detail and the navigation
+  bar's system material continues through the status bar. Simulator pixels
+  with the long-transcript fixture: old cover `#F8F8F8` (248,248,248) across the
+  status strip; with the fix the top shows the same 252–253 material range as
+  the navigation bar region.
+- **Checks**: detail presentation contract updated (no pinned views, no bar
+  background, ready-summary suggestion gate, status-bar cover condition);
+  Debug/Release simulator builds, preview, design-refresh/native-polish/copy/
+  responsive gates rerun below. Device touch/VoiceOver validation remains Not
+  Run; simulator interaction was inspected with `bitrig preview` and the
+  built-in simulator.
+
 ## Decisions for accepted audit warnings
 
 - `unvirtualized-list` warnings (26): bounded form/detail/dialog `ScrollView`s

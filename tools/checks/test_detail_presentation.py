@@ -43,17 +43,22 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertIn("segment.timestamp >= 3_600", metrics)
         self.assertIn("segment.endTime ?? 0", metrics)
 
-    def test_pinned_detail_tabs_use_system_bar_material(self):
+    def test_detail_tabs_scroll_with_content_and_top_stays_translucent(self):
         detail = (APP / "MeetingDetailView.swift").read_text()
-        self.assertIn("pinnedViews: [.sectionHeaders]", detail)
-        header_start = detail.index("pinnedViews: [.sectionHeaders]")
-        header = detail[header_start:detail.index(".frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)", header_start)]
-        self.assertIn("MemoraSectionPicker(", header)
-        self.assertIn("Rectangle()", header)
-        self.assertIn(".fill(.bar)", header)
-        self.assertIn(".padding(.horizontal, -MemoraSpacing.screen)", header)
-        self.assertNotIn("MemoraPalette.background", header)
+        self.assertNotIn("pinnedViews:", detail)
+        self.assertIn("MemoraSectionPicker(", detail)
+        self.assertIn("items: MeetingDetailSection.allCases", detail)
+        self.assertIn("title: \\.label", detail)
+        self.assertNotIn(".fill(.bar)", detail)
         self.assertIn('.navigationTitle("記録")', detail)
+        # Ask AI suggestions wait for a real generated summary, not a
+        # processing notice stored in the summary field.
+        suggestion_index = detail.index("MeetingQuestionSuggestionsView(meetingID: meeting.id)")
+        condition = detail[max(0, suggestion_index - 500):suggestion_index]
+        self.assertIn("meeting.status == .ready", condition)
+        self.assertIn("!meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty", condition)
+        root = (APP / "RootTabView.swift").read_text()
+        self.assertIn("protectsStatusBar: !showsAskAIStatusBarMotion && !isShowingMeetingDetail", root)
         # Sibling detail screens have no pinned strip; they use the native bar
         # over one opaque reading background and keep their reading entrance.
         for name in ("DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
