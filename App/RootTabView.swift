@@ -39,11 +39,13 @@ struct RootTabView: View {
   @State private var shouldStartOnlineMeeting = false
   @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
   @State private var isAskHistoryPresented = false
+  @State private var intelligenceMotion = IntelligenceMotionController()
 
   var body: some View {
     @Bindable var model = model
 
     SidebarContainer(isOpen: $isSidebarOpen, isEnabled: canRevealSidebar,
+      protectsStatusBar: !showsAskAIStatusBarMotion,
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
@@ -373,7 +375,8 @@ struct RootTabView: View {
       rootTab(.home) { HomeView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
       rootTab(.library) { LibraryView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
       rootTab(.askAI) {
-        SearchView(isHistoryPresented: $isAskHistoryPresented, isComposing: isComposing, onOpenSidebar: openSidebar)
+        SearchView(isHistoryPresented: $isAskHistoryPresented, isComposing: isComposing,
+          onOpenSidebar: openSidebar, intelligenceMotion: intelligenceMotion)
       }
     }
     .overlay(alignment: .bottom) { bottomFooter }
@@ -416,6 +419,15 @@ struct RootTabView: View {
     }
     .accessibilityHidden(model.isCaptureSourcePresented)
     .background(MemoraPalette.background)
+  }
+
+  /// The root status-bar cover protects scrolling content on every ordinary
+  /// screen. While Ask AI's active motion owns the shared canvas it steps
+  /// aside so the upper glow passes behind the status bar continuously.
+  private var showsAskAIStatusBarMotion: Bool {
+    FeatureFlags.isIntelligenceMotionEnabled
+      && model.selectedTab == .askAI
+      && intelligenceMotion.isEffectRunning
   }
 
   private func rootTab<Content: View>(_ tab: RootTab, @ViewBuilder content: () -> Content) -> some TabContent<RootTab> {

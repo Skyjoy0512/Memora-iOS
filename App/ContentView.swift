@@ -94,6 +94,12 @@ struct ContentView: View {
       switch DebugUIPreview.requested {
       case "intelligence-motion-lab":
         previewIntelligenceMotionLab = true
+      case "askai-motion-idle":
+        model.selectedTab = .askAI
+      case "askai-motion-thinking":
+        previewAskAIMotion(streaming: false)
+      case "askai-motion-streaming":
+        previewAskAIMotion(streaming: true)
       case "auth":
         model.isAuthPresented = true
       case "bridge":
@@ -488,6 +494,29 @@ struct ContentView: View {
   }
 
   #if DEBUG
+  /// In-memory Ask AI fixture for checking the production background hook.
+  /// Conversation persistence is suspended around the assignment, so the
+  /// preview is never written to SQLite or treated as a real answer.
+  private func previewAskAIMotion(streaming: Bool) {
+    let question = "来週の打ち合わせに向けて、決まったことを整理して。"
+    let partial = """
+    来週の打ち合わせに向けて、記録から確認できた点を整理しました。
+
+    - 公開範囲は社内に限定し、来週水曜までに田中さんが最終確認します。
+    """
+    var reply = AIChatMessage(role: .assistant, text: streaming ? partial : "", isThinking: true)
+    reply.isAgentReply = true
+    reply.traceQuery = question
+    reply.createdAt = .now
+    let user = AIChatMessage(role: .user, text: question)
+    let wasReady = model.conversationPersistenceReady
+    model.conversationPersistenceReady = false
+    model.aiMessages = [user, reply]
+    model.conversationPersistenceReady = wasReady
+    model.isAIChatResponding = true
+    model.selectedTab = .askAI
+  }
+
   /// Internal recording-sheet cycle for the motion check. It never writes a
   /// record; the levels are a display fixture, not microphone input.
   private func runRecordingCycle() async {

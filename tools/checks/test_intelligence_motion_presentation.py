@@ -1,4 +1,4 @@
-"""Structural guards for the opt-in B — Flow motion and DEBUG-only Motion Lab."""
+"""Structural guards for the B — Flow motion and DEBUG-only Motion Lab."""
 from pathlib import Path
 import unittest
 
@@ -10,18 +10,34 @@ def text(name):
 
 
 class IntelligenceMotionPresentationChecks(unittest.TestCase):
-    def test_feature_is_off_and_only_hooked_into_ask_ai_behind_flag(self):
+    def test_feature_is_enabled_on_ask_ai_and_keeps_plain_fallback(self):
         flags = text('FeatureFlags.swift')
-        self.assertIn('static let isIntelligenceMotionEnabled = false', flags)
+        self.assertIn('static let isIntelligenceMotionEnabled = true', flags)
+        root = text('RootTabView.swift')
+        self.assertIn('@State private var intelligenceMotion = IntelligenceMotionController()', root)
+        self.assertIn('onOpenSidebar: openSidebar, intelligenceMotion: intelligenceMotion', root)
+        self.assertIn('protectsStatusBar: !showsAskAIStatusBarMotion', root)
+        self.assertIn('FeatureFlags.isIntelligenceMotionEnabled\n      && model.selectedTab == .askAI\n      && intelligenceMotion.isEffectRunning', root)
+        self.assertIn('.background(MemoraPalette.background)\n  }\n\n  /// The root status-bar cover', root)
+        sidebar = text('SidebarContainer.swift')
+        self.assertIn('var protectsStatusBar = true', sidebar)
+        self.assertIn('if protectsStatusBar {', sidebar)
         search = text('SearchView.swift')
-        self.assertIn('@State private var intelligenceMotion = IntelligenceMotionController()', search)
+        self.assertIn('var intelligenceMotion: IntelligenceMotionController', search)
         self.assertIn('if FeatureFlags.isIntelligenceMotionEnabled {', search)
         self.assertIn('IntelligenceMotionBackdrop(', search)
         self.assertIn('activity: model.askAIIntelligenceActivity', search)
-        self.assertLess(search.index('if FeatureFlags.isIntelligenceMotionEnabled {'),
-                        search.index('IntelligenceMotionBackdrop('))
-        # The production flag path falls back to the approved plain canvas.
+        self.assertIn('isVisible: isIntelligenceMotionVisible', search)
+        self.assertIn('model.selectedTab == .askAI && !model.isToolsPresented', search)
+        self.assertIn('!model.isSettingsPresented && !model.isAuthPresented', search)
+        self.assertIn('!model.isInlineEditing && !model.isRestoring', search)
         self.assertIn('} else {\n          MemoraPalette.background\n        }', search)
+        # Production fixture hooks for verifying the real Ask AI background are DEBUG-only.
+        preview = text('ContentView.swift')
+        self.assertIn('case "askai-motion-thinking":', preview)
+        self.assertIn('case "askai-motion-streaming":', preview)
+        self.assertIn('model.conversationPersistenceReady = false', preview)
+        self.assertIn('model.conversationPersistenceReady = wasReady', preview)
 
     def test_motion_lab_is_debug_only_and_uses_real_ask_ai_components(self):
         for name in ('IntelligenceMotionLab.swift', 'IntelligenceMotionLabConversation.swift',

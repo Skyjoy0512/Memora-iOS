@@ -8,10 +8,10 @@ struct SearchView: View {
   @State private var isSearchSheetPresented = false
   @State private var screenshotShare: AIAnswerShareContent?
   @State private var filters = SearchFilters()
-  @State private var intelligenceMotion = IntelligenceMotionController()
   @Binding var isHistoryPresented: Bool
   var isComposing = false
   var onOpenSidebar: () -> Void
+  var intelligenceMotion: IntelligenceMotionController
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -34,8 +34,7 @@ struct SearchView: View {
           IntelligenceMotionBackdrop(
             controller: intelligenceMotion,
             activity: model.askAIIntelligenceActivity,
-            isVisible: model.selectedTab == .askAI && !model.isToolsPresented
-              && !isSearchSheetPresented && !isHistoryPresented
+            isVisible: isIntelligenceMotionVisible
           )
         } else {
           MemoraPalette.background
@@ -94,6 +93,20 @@ struct SearchView: View {
         AIAnswerShareSheet(content: content)
       }
     }
+  }
+
+  /// Stop the background GPU loop while Ask AI is covered or replaced by
+  /// another surface, not only when the tab itself is switched.
+  private var isIntelligenceMotionVisible: Bool {
+    model.selectedTab == .askAI && !model.isToolsPresented
+      && !isSearchSheetPresented && !isHistoryPresented
+      && !model.isSettingsPresented && !model.isAuthPresented && !model.isPaywallPresented
+      && !model.isCapturePresented && !model.isCaptureSourcePresented
+      && !model.isOnlineMeetingCapturePresented && !model.isSourceAddPresented
+      && model.sourceAddProjectID == nil && !model.isFileCreationPresented
+      && !model.isAddTaskPresented && !model.isTeamCreationPresented && !model.isTeamJoinPresented
+      && !model.isCallSetupPresented && !model.isDialerPresented && model.activeCall == nil
+      && !model.isInlineEditing && !model.isRestoring
   }
 
   private func presentScreenshotShare() {

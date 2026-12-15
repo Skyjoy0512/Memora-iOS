@@ -12,6 +12,9 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   /// Screens that own the leading edge — a pushed detail, another tab — opt out
   /// so the drawer never competes with their own back gesture.
   var isEnabled: Bool
+  /// Ask AI's active flow backdrop shares the exact page canvas behind the
+  /// status bar, so the opaque strip steps aside only while that effect owns it.
+  var protectsStatusBar = true
   var onCloseAnimationCompleted: () -> Void = {}
   @ViewBuilder var sidebar: () -> Sidebar
   @ViewBuilder var content: () -> Content
@@ -44,13 +47,15 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
         content()
           .frame(width: proxy.size.width, height: proxy.size.height)
           .overlay(alignment: .top) {
-            // Keep scrolling text out of the status-bar strip, including the
-            // part of the presenting screen visible above a sheet.
-            MemoraPalette.background
-              .frame(height: proxy.safeAreaInsets.top)
-              .offset(y: -proxy.safeAreaInsets.top)
-              .allowsHitTesting(false)
-              .accessibilityHidden(true)
+            if protectsStatusBar {
+              // Keep scrolling text out of the status-bar strip, including the
+              // part of the presenting screen visible above a sheet.
+              MemoraPalette.background
+                .frame(height: proxy.safeAreaInsets.top)
+                .offset(y: -proxy.safeAreaInsets.top)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
           }
           .accessibilityHidden(isOpen)
           .overlay {
