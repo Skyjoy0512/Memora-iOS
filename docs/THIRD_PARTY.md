@@ -163,3 +163,23 @@ and `JSONRenderLicenses.txt`. The latter is readable from Settings' open-source
 licenses. Upstream: https://github.com/vercel-labs/json-render (Apache-2.0).
 This integration does not import the monorepo's separate framework/platform,
 3D, video, email, PDF or server adapters.
+
+## Intelligence Motion 参考調査（2026-12-15）
+
+B — Flowの描画方式を検討するため、次の公開資料とリポジトリを参照した。
+**コード・プリセット・画像・依存パッケージはアプリへ同梱していない**
+（`IntelligenceMotionShader.metal` はMemoraの仕様に合わせて新規に記述）。
+研究成果は `docs/INTELLIGENCE_MOTION_REPORT.md` に記録している。
+
+| 参照 | 確認した内容 | ライセンス |
+| --- | --- | --- |
+| [Illustrating the Gemini App](https://design.google/library/gemini-ai-visual-design) | 思考状態の流体的なグラデーション、方向性、柔らかさの設計思想 | 公開記事（参照のみ） |
+| [The Next Interface](https://design.google/library/the-next-interface-gemini) | 有機的な動きと生成UIの考え方 | 公開記事（参照のみ） |
+| [Meet Neural Expressive](https://www.youtube.com/watch?v=fQqDN-3dfB4) | タイトル・概要の確認のみ（動画本体は視聴していない） | 公開動画（参照のみ） |
+| [Google Gemini Response Gradient Animation](https://60fps.design/shots/google-gemini-response-gradient-animation) | 背景色の緩やかな色遷移とAI活動中の雰囲気 | 公開記事（参照のみ） |
+| [Gemini gets two new voices](https://www.androidauthority.com/google-gemini-new-voices-3668567/) | 思考中のグラデーションアニメーションに関する報道 | 公開記事（参照のみ） |
+| [foil-shaders](https://github.com/reidbarber/foil-shaders) `8d567db89d7b991d6ee55b675d4830ed4297191f` | `MeshGradient.metal`, `GrainGradient.metal`, `Common.h` | Apache-2.0 |
+| [Paper Shaders](https://github.com/paper-design/shaders) `0b37965274993bdc37217cdb70bbbed6360a3b40` | `mesh-gradient.ts`, `grain-gradient.ts`, `shader-color-spaces.ts`, `shader-utils.ts` | Apache-2.0 |
+| [paper-shaders-swift](https://github.com/AndreFrelicot/paper-shaders-swift) `5908eea66236137645cd3f86c80200f43e1f7a19` | `MeshGradient.swift`, `GrainGradient.swift`（Swift/Metal移植の構成確認） | Apache-2.0 |
+| [BottomGradientShader](https://github.com/radiofun/BottomGradientShader) `ab2f9da657d14e9d631ddccd02ac07326aa65a05` | `BottomAmbientShader.metal` | MIT |
+| [Aurora](https://github.com/tornikegomareli/Aurora) `a3f9296a1e7744529b69d8a9f9e360bf3c8c81bf` | `AuroraGlow.metal`, README（ライセンス記載を確認できなかったため不採用） | 記載なし |

@@ -1,0 +1,42 @@
+{
+  "dark" : {
+    "brightness" : 1.1,
+    "colorIntensity" : 0.9,
+    "colors" : [
+      "#214299",
+      "#57338C",
+      "#1F667D",
+      "#75384F"
+    ],
+    "contrast" : 1.03,
+    "diffusion" : 0.48,
+    "fieldPosition" : 0.4,
+    "horizontalDistribution" : 0.52,
+    "saturation" : 1.02,
+    "verticalExtent" : 0.57
+  },
+  "dithering" : 0.25,
+  "domainWarp" : 0.34,
+  "entryDuration" : 0.6,
+  "exitDuration" : 0.9,
+  "frameRate" : 60,
+  "light" : {
+    "brightness" : 1,
+    "colorIntensity" : 0.86,
+    "colors" : [
+      "#699CF5",
+      "#AB91E6",
+      "#82CAE3",
+      "#EDB8C2"
+    ],
+    "contrast" : 1,
+    "diffusion" : 0.45,
+    "fieldPosition" : 0.42,
+    "horizontalDistribution" : 0.5,
+    "saturation" : 1,
+    "verticalExtent" : 0.55
+  },
+  "motionSpeed" : 1,
+  "schemaVersion" : 1,
+  "streamingIntensity" : 0.38
+}
