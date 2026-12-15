@@ -1,5 +1,10 @@
 # Motion / Loading / Native Harness 改善（2026-10-16）
 
+> 2026-12-15 follow-up: the restrained entrance/tab/reading/completion tokens
+> and their simulator frame evidence are recorded in
+> [docs/native-polish/motion-system-2026-12-15.md](native-polish/motion-system-2026-12-15.md).
+> This document keeps the earlier loading/streaming/scroll audit.
+
 ## Phase 0 — 現行監査
 
 基準: `5dc9774a5e8cbf2ca6994c7698618f8a69240504`。GitHub main、Bitrig origin/main、ローカルmainの一致をfetchで確認。開始時クリーン。iOS 18、iOS SDK 27.1。設定・保存形式の変更は予定しない。

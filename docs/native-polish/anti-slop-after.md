@@ -37,3 +37,8 @@ detail forms. They are not large record lists and are recorded as accepted in
 
 `bash tools/checks/run-anti-slop-checks.sh` exits 0 with 0 blockers. The
 accepted exceptions are explicit in the check, not silenced globally.
+
+Follow-up (2026-12-15): the same 100 findings remain accepted; motion,
+reliability and test evidence are in
+`docs/native-polish/AI_SLOP_AUDIT_2026_12_15.md` and
+`docs/native-polish/motion-system-2026-12-15.md`.
