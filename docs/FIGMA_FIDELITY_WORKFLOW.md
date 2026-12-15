@@ -143,9 +143,9 @@ and `idb ui swipe` are the reproducible taps in this workspace.
 ## 6. Persist the result
 
 - Commit the code, assets, screenshots and docs in meaningful units.
-- Update `UI_PRESENTATION_AUDIT.md`, `UI_VISUAL_VALIDATION.md`,
-  `UI_IMPLEMENTATION_PROGRESS.md` and `UI_FINAL_REPORT.md` with measured values,
-  not claims.
+- Update `docs/UI_PRESENTATION_AUDIT.md`,
+  `docs/figma-work/UI_VISUAL_VALIDATION.md` and
+  `docs/figma-work/UI_FINAL_REPORT.md` with measured values, not claims.
 - Push the branch, then run `bitrig preview -platform iOS` so the user's
   preview matches the commit.
 - Leave the simulator in the normal content size and reselect the real device

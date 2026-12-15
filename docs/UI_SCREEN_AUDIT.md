@@ -195,7 +195,7 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [DocumentDetailView.swift](../App/DocumentDetailView.swift) — ScrollView・ネイティブメディア
 - [DocumentEditSheet.swift](../App/DocumentEditSheet.swift) — NavigationStack / MemoraForm
 - [DocumentsView.swift](../App/DocumentsView.swift) — List / ScrollView
-- [EmailAuthView.swift](../App/EmailAuthView.swift) — MemoraForm
+- `EmailAuthView.swift` — MemoraForm
 - [ExcludedPlacesView.swift](../App/ExcludedPlacesView.swift) — MemoraForm
 - [ExternalRecorderSettingsView.swift](../App/ExternalRecorderSettingsView.swift) — MemoraForm
 - [FileCreationSheet.swift](../App/FileCreationSheet.swift) — NavigationStack / MemoraForm
@@ -251,7 +251,7 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [PhoneNumberEntryView.swift](../App/PhoneNumberEntryView.swift) — 専用ビュー
 - [PhoneVerificationView.swift](../App/PhoneVerificationView.swift) — 専用ビュー
 - [PhotoEditorView.swift](../App/PhotoEditorView.swift) — NavigationStack
-- [PlaudConnectionView.swift](../App/PlaudConnectionView.swift) — NavigationStack / MemoraList
+- `PlaudConnectionView.swift` — NavigationStack / MemoraList
 - [PrivacyStorageView.swift](../App/PrivacyStorageView.swift) — MemoraForm
 - [ProfileEditorView.swift](../App/ProfileEditorView.swift) — NavigationStack / MemoraForm・ネイティブメディア
 - [ProjectChatRenameSheet.swift](../App/ProjectChatRenameSheet.swift) — NavigationStack / MemoraForm
@@ -265,7 +265,7 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [ProjectSourceOperationCheckView.swift](../App/ProjectSourceOperationCheckView.swift) — MemoraList / NavigationStack
 - [ProjectSourcePrivacySheet.swift](../App/ProjectSourcePrivacySheet.swift) — NavigationStack / MemoraForm
 - [ProjectSourcesView.swift](../App/ProjectSourcesView.swift) — List
-- [ProjectsView.swift](../App/ProjectsView.swift) — ScrollView / NavigationStack
+- `ProjectsView.swift` — ScrollView / NavigationStack
 - [ProjectTaskOperationCheckView.swift](../App/ProjectTaskOperationCheckView.swift) — MemoraList / NavigationStack
 - [ProjectTasksView.swift](../App/ProjectTasksView.swift) — List
 - [RealtimeTranscriptView.swift](../App/RealtimeTranscriptView.swift) — ScrollView
@@ -293,7 +293,7 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [SkillsView.swift](../App/SkillsView.swift) — MemoraForm
 - [SlideView.swift](../App/SlideView.swift) — 専用ビュー
 - [SpaceDetailView.swift](../App/SpaceDetailView.swift) — ScrollView
-- [SpacePickerSheet.swift](../App/SpacePickerSheet.swift) — NavigationStack / MemoraList
+- `SpacePickerSheet.swift` — NavigationStack / MemoraList
 - [SpeakerEditSheet.swift](../App/SpeakerEditSheet.swift) — NavigationStack / MemoraForm
 - [SpeakerIdentificationSettingsView.swift](../App/SpeakerIdentificationSettingsView.swift) — MemoraForm
 - [SpeechRecognitionSettingsView.swift](../App/SpeechRecognitionSettingsView.swift) — MemoraForm
@@ -312,7 +312,7 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [TeamJoinSheet.swift](../App/TeamJoinSheet.swift) — NavigationStack / MemoraForm
 - [TeamSharesView.swift](../App/TeamSharesView.swift) — MemoraList
 - [TeamTaskBoardView.swift](../App/TeamTaskBoardView.swift) — ScrollView
-- [ThinkingOrbView.swift](../App/ThinkingOrbView.swift) — 専用ビュー
+- `ThinkingOrbView.swift` — 専用ビュー
 - [ThinkingTraceView.swift](../App/ThinkingTraceView.swift) — 専用ビュー
 - [ToolsView.swift](../App/ToolsView.swift) — 専用ビュー
 - [TranscriptView.swift](../App/TranscriptView.swift) — ScrollView
@@ -322,5 +322,5 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [WebResearchDetailView.swift](../App/WebResearchDetailView.swift) — List
 - [WebResearchSaveSheet.swift](../App/WebResearchSaveSheet.swift) — NavigationStack / MemoraForm
 - [WebResearchSettingsView.swift](../App/WebResearchSettingsView.swift) — MemoraForm
-- [WebResearchView.swift](../App/WebResearchView.swift) — NavigationStack / MemoraForm
+- `WebResearchView.swift` — NavigationStack / MemoraForm
 - [WorkspaceSettingsView.swift](../App/WorkspaceSettingsView.swift) — MemoraForm

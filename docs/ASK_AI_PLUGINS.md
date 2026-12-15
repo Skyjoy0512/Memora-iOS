@@ -4,7 +4,7 @@
 ON/OFFと最終選択の確認。本文と選択履歴はSQLite、ON/OFFは設定に保存。
 最大2スキルを組み合わせ、宣言したpermissionsで権限を付与しない。
 MCPツールは名前・説明と依頼のローカル検索で選ぶ。
-最新の設計・検証・未対応範囲は [NEXT_GENERATION_AI.md](NEXT_GENERATION_AI.md)。
+最新の設計・検証・未対応範囲は [ASK_AI_2_IMPLEMENTATION.md](ASK_AI_2_IMPLEMENTATION.md)。
 
 ## 2026-10-21: 作業手順としてのスキル
 
@@ -108,7 +108,7 @@ AIComposerBarはTextSelection、入力observer、IME未確定中の送信停止�
 グローバルAsk AIの@指定・スキル・MCP・承認経路は維持し、スコープ付き会話へ
 外部プラグインや変更ツールを自動で持ち込まない。実registry・schema・現在の
 所属／送信許可を毎回確認する。実接続のE2Eは未確認。
-詳細と上限は[NEXT_GENERATION_AI.md](NEXT_GENERATION_AI.md)を参照。
+詳細と上限は[ASK_AI_2_IMPLEMENTATION.md](ASK_AI_2_IMPLEMENTATION.md)を参照。
 
 ## 2026-10-16: 記憶・成果物の拡張
 
@@ -126,7 +126,7 @@ Artifactは保存した成果物。Skillの宣言をアクセス許可として�
   120秒。回数・token上限は請求額保証ではない。中断/不足/不明日時を残す。
 - 長期記憶は明示/承認のみ。Semanticと会話引用のEpisodeを分離し、FTS5/2-gramで
   関連候補を選ぶ。出典・許可・workspaceを再検証する。詳細は
-  [実装と検証記録](ASK_AI_NEXT_IMPLEMENTATION.md) を参照。
+  [実装と検証記録](ASK_AI_2_IMPLEMENTATION.md) を参照。
 
 ## 2026-10-19: デザイン刷新とプロジェクト内の@指定
 

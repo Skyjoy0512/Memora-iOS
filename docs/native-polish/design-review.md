@@ -3,6 +3,9 @@
 Date: 2026-12-14
 Reviewer: OpenCode (DeepSeek V4.1 Flash 1017) with the Memora design skill.
 
+2026-12-16 follow-up: [Native Experience & Repository Consolidation](NATIVE_EXPERIENCE_CONSOLIDATION_2026_12_16.md).
+The canonical quality standard is now [`../NATIVE_QUALITY.md`](../NATIVE_QUALITY.md).
+
 ## Priority screens
 
 ### Home

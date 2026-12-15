@@ -117,8 +117,8 @@ Settings › 診断とプレビュー › 状態と復旧UIを確認 ›
 symbol at production sizes, the app-icon studies, the Paper and Monochrome
 palettes, typography, the eight covers, the DEBUG motion candidates, the eight
 review gates and the 30-item decision register. It writes no setting and offers
-no apply action. See `MONOCHROME_DECISIONS.md` and
-`docs/development/monochrome-brand/`.
+no apply action. The production contract is this document, `DESIGN.md` and the
+two brand checks below; earlier monochrome research lives in Git history.
 
 ## Verification
 

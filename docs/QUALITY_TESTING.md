@@ -1,5 +1,52 @@
 # 品質チェック
 
+正本の基準は [`NATIVE_QUALITY.md`](NATIVE_QUALITY.md)。ホスト検証・ビルド・
+シミュレーター・実機・実サービスを混同せず、`Verified` / `Implemented` /
+`Blocked` / `Not Run` / `Failed` を分けて記録する。
+
+## 2026-12-16 Native Quality 統合時の環境と検証
+
+- ホスト: Xcode 27.3 (27C47)、iOS Simulator SDK 27.3、Bitrig ビルド成功。
+- ローカルタッチE2Eのブロッカー: Xcode 27.3 の `simctl` ラッパーは
+  CoreSimulator `1215.3` を期待するが、`/Library/Developer/PrivateFrameworks/
+  CoreSimulator.framework` は `1174.21`。ラッパーが `xcodebuild -runFirstLaunch`
+  を呼び、`xcrun simctl list ...` は出力なしでタイムアウトする（12秒で exit 124）。
+  `idb` は未導入、`Project.json` にXCTestターゲットはない
+  (`bitrig test -list -json` はテストターゲットなしを返す)。ホスト環境を
+  変更しないためXcode再インストール/初回起動修復は実施していない。
+  したがってタッチE2E・XCUITest・`performAccessibilityAudit`・xctraceの
+  実機/シミュレーター検証は **Blocked**。`simctl` が直るまで、あるいは
+  実機/別環境で再検証する。
+- 実機署名のブロッカー: `Project.json` は Appleサインインのため
+  `com.apple.developer.applesignin` を持つが、このMacのPersonal Team
+  (KENICHI HASHIMOTO / 4R82H2PVGL) はこのcapabilityを含むprovisioning
+  profileを作れない。実機向けBitrigビルドは
+  「Personal development teams do not support the Sign In with Apple capability」
+  で失敗し、シミュレーター向けビルドは成功する。Appleサインインを壊す
+  entitlement削除はせず、**Blocked**として記録する。解決は有料の Apple
+  Developer Program teamを選択し、App IDでSign In with Appleを有効化して
+  provisioning profileを更新するか、実機テスト専用にAppleサインインを外した
+  構成を明示的に許可した場合のみ行う。
+- 追加ホスト検証:
+  - `TranscriptActiveSegmentChecks`: 空・重複・欠落・未整列・NaN・負値・
+    無限大と1/3/8/24時間の合成transcriptで旧 `last { timestamp <= time }`
+    と完全一致。ホスト計測のみで端末フレーム性能ではない。
+  - `SidebarDrawerMotionChecks`: 軸ロック、クランプ、距離/投影の開閉判定、
+    反転、速度正規化。
+  - `HomeMinutesChecks` / `CollectionPerformanceChecks`: 0/10/100/1,000/
+    5,000/10,000/50,000件でページング結果が全走査の先頭20件と完全一致。
+  - `run-branch-integration-checks.sh`: グローバルタップ/スワイプ触覚の
+    再導入を禁止し、意味的フィードバックのみを確認。
+  - `test_intelligence_motion_presentation.py`: B — Flow の表示状態を
+    `hasBlockingRootPresentation` に集約、Reduce Transparency/重大な熱状態で
+    停止、低電力/深刻な熱状態で30fps上限を確認。
+- 2026-12-16 の12スイート実行結果と Debug/Release ビルド結果は
+  `docs/native-polish/NATIVE_EXPERIENCE_CONSOLIDATION_2026_12_16.md` に記録する。
+- 未検証: 実機（録音/音声セッション/背景復帰/マイク・音声認識/Live Activity/
+  Omi/HealthKit/権限）、VoiceOver、実キーボード/IME、端末でのDynamic Type・
+  Reduce Motion/Transparency/Increase Contrast、GPU/熱/電池/FPS、
+  StoreKit/サインイン、実AI/Gmail/Notion/Calendar/CloudKit、有料API比較。
+
 ## 2026-12-12のIntelligence Layer検証
 
 `bash tools/checks/run-knowledge-core-checks.sh` は本番の知識モデル・照合・
@@ -9,11 +56,12 @@
 
 これはホスト検証であり、実LLM抽出、実カレンダー、UI、実機、性能測定ではない。
 知識抽出のモデル経路は未接続のため、抽出精度の評価値は存在しない。
-詳細と未検証境界は `INTELLIGENCE_VALIDATION.md` に記録する。
+詳細と未検証境界は `docs/ARCHITECTURE.md` と
+`docs/native-polish/intelligence-motion/README.md` に記録する。
 
 ## 2026-10-27の追加検証
 
-6 suiteを維持しskipなしで全pass。[実際のhost結果](comprehensive-improvement/host-suites-20261027.json)。
+6 suiteを維持しskipなしで全pass。当時のhost結果はGit履歴に保存している。
 最初のrunでは新しい原本保護で必要なcompanyTemplatesがprovenance用fixtureに不足しnext-generationが失敗した。
 fixtureの境界を追加して全suiteを再実行した。failをskip/合格へ書換えていない。
 
@@ -39,7 +87,7 @@ PPTXWriterを実行し、9ケースで文字順序・欠落/重複・改ペー�
 共通next-generation → artifact suiteにも含まれる。
 
 Officeアプリのfont fallback、描画、編集・再保存、PDFの実ファイル描画は別の検証。
-`docs/COMPREHENSIVE_IMPROVEMENT.md`に今回の画面と検証境界を記録する。
+画面と検証境界は `docs/PRESENTATION_QUALITY_2026_10.md` に記録する。
 python-pptx 1.0.2による読込PoCは外部の隔離venvで実施し、アプリ/CIに依存を加えない。
 このProject.jsonプロジェクトにはXcodeのテストターゲットがないため、
 `bitrig test -list -json`は78を返す。host suiteの成功とXcodeテスト実行を混同しない。

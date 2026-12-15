@@ -24,4 +24,5 @@ python3 tools/evaluation/jmeeteval_offline.py --output /path/to/new-audit.json
 
 上流はJudgeを複数回実行し、失敗時の再試行も持つ。そのまま通常CIから呼ばない。Level 2/3の実行には独立した評価用資格情報、明示的なモデル・エンドポイント、リクエスト上限、入力/出力/推論を含む費用上限が必要。実際の請求上限を保証できない未知モデルでは課金ランナーを有効にしない。通常CIはキー・ユーザー原文・BYOKキーチェーンを参照しない。
 
-初回の統合結果は[2026-11-15統合検証](summary-performance/VALIDATION_2026_11_15.md)、以後の実装・残タスク・未検証事項は[現況一覧](summary-performance/STATUS.md)を参照。
+過去の統合検証記録はGit履歴にあり、現在の検証境界は
+[QUALITY_TESTING.md](QUALITY_TESTING.md)を参照。

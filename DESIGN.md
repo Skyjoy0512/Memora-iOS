@@ -7,9 +7,13 @@ requires an explicit development compile condition, without an experimental
 preference. Earlier Live sections describe retained implementation, not normal
 availability. Recording Live Activity remains independent.
 
-Updated 2026-12-14. This is the current design specification. Product behavior
-and access constraints remain in AGENTS.md and domain documents under docs/.
-Historical visual experiments are superseded.
+Updated 2026-12-16. This is the current design specification. Product behavior
+and access constraints live in `AGENTS.md`, `docs/ARCHITECTURE.md` and domain
+documents under `docs/`. The single canonical standard for native UI, Liquid
+Glass, interaction, motion, haptics, reading, accessibility, performance,
+testing and anti-slop is [`docs/NATIVE_QUALITY.md`](docs/NATIVE_QUALITY.md);
+apply its UI definition of done to every visual change. Historical visual
+experiments are superseded.
 
 ## Current information architecture (2026-12-14)
 

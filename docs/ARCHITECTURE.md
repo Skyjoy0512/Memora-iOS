@@ -1,0 +1,139 @@
+# Memora architecture and safety boundaries
+
+This is the canonical engineering companion to `DESIGN.md` and `AGENTS.md`. It
+records the data model, privacy/security boundaries, AI integration rules and
+known gaps that must survive refactors. Product visual rules live in
+`DESIGN.md` and `docs/NATIVE_QUALITY.md`; test commands and evidence levels live
+in `docs/QUALITY_TESTING.md`.
+
+## Local-first data
+
+- Records live in SQLite (`App/LocalStore.swift`): meetings, transcripts,
+  summaries, projects/folders (`ProjectSource`), documents, tasks, people,
+  knowledge, tasks/history and drafts. Only preferences belong in
+  `UserDefaults`.
+- Audio and photos are files under the app container and are referenced from a
+  record by relative name (`App/MediaFiles.swift`); never inline media bytes in
+  SQLite again.
+- Backups carry records and `knowledge.json`; extraction jobs are not restored.
+  External permissions never resume from a package. Team share packages remain
+  read-only snapshots on the receiver.
+- Preserve stored identifiers and migration aliases: `RootTab` raw values
+  (`files` = Library, `projects` = Library, `journal`/`tasks` = Home),
+  `ProjectWorkspaceTab` (`sources`, `images`), draft keys, SQLite keys and
+  backup formats.
+- Deletion must be reversible or explicit; folder deletion returns
+  folder-only records to the Library rather than orphaning them. Stable
+  identities (not display titles) index list items and knowledge evidence.
+
+## Model and rendering boundaries
+
+- `MemoraModel.swift` holds stored state, loading and derived indexes. New
+  behaviour belongs in `MemoraModel+<Domain>.swift`. Derived values observed by
+  screens update only when the underlying answer changes.
+- One type per file. Prefer `var` for stored struct properties. Comments explain
+  why, not what. No `#Preview`/`PreviewProvider`. Use Lucide icons through
+  `MemoraIcon`; never add raw SF Symbol names or a system fallback.
+- Fast-ticking playback, recording meters and streaming tails stay in small
+  leaf views. Do not re-derive filtered/searched lists per row; compute once in
+  `body` and pass down.
+- Home grouping (`HomeMinutes`) expects newest-first records from the cached
+  `meetingsNewestFirst`; the paged path is verified as an exact prefix of the
+  full scan. Transcript active-line lookup uses
+  `TranscriptActiveSegmentIndex` (rightmost matching timestamp, O(log n),
+  robust to duplicates, missing, unsorted and non-finite timestamps).
+
+## Privacy and access control
+
+- Purpose strings and entitlements in `Project.json` are the permission
+  boundary. Location is when-in-use for manual journal place/exclusion lookup
+  only; automatic location collection is off and existing inbox records are
+  retained. Health data stays transient in the UI and never enters records, AI,
+  sharing or backups.
+- `RecordPrivacy` and the active workspace determine access. Derived
+  knowledge inherits the strictest privacy of its evidence
+  (`KnowledgeAccessPolicy`); never bypass it with a model or prompt.
+- `DraftStore.read` must succeed before a new-source editor permits replacement;
+  unreadable drafts are never overwritten with empty text. Note/URL saves settle
+  their drafts in the same transaction. Inline editors retain drafts and restore
+  them when reopened.
+- Local App Lock (Face ID/passcode) fails closed; exceptions and re-lock timing
+  remain documented in code. Sign-in is local-only: Apple is real on this iPhone;
+  Google/e-mail/cloud/StoreKit are not connected and must say so rather than
+  inventing an account, purchase or sync success.
+- `SECURITY_MEMORY_FINDINGS.md` under `docs/security/` records the audited
+  Bridge/MCP P0/P1 findings (pairing issuance, rate limits, sharing revocation,
+  snapshot categories, MCP expiry, file permissions, privacy manifest). Keep its
+  fixes intact; no real credentials or private keys belong in the repo.
+
+## AI, Bridge and MCP
+
+- External AI and Memora Intelligence are optional paths. Never inline a
+  provider key in the app. Memora Intelligence uses `MemoraIntelligenceURL` and
+  a server-issued token; until deployed the app reports the service as not
+  connected. BYOK models live in `RegisteredLLMStore` and are selected per
+  feature or per Ask AI conversation.
+- `bridge/` is a local Node 22 service on the Mac, reached over pinned HTTPS
+  with a one-time short-lived pairing code; the device token is in the Keychain
+  and only its hash is stored on the Mac. Codex, Claude Code and OpenCode use
+  fixed executables and argument arrays, no shell, temporary job folders,
+  timeouts, output caps and cancellation. Claude Code requires an explicit
+  Anthropic API key; subscription OAuth tokens are never reused. OpenCode runs
+  with `--standalone` and deny-by-default permissions.
+- External AI memory is off by default. `BridgeSharingView` selects data types
+  and folders; audio, photos, API keys, conversations, location and `sensitive`
+  records are never included. Sharing settings are access control: the policy
+  fingerprint/revision drives revocation, pending disable and rebuild. The
+  Bridge copy is not a source of truth; edits remain on iPhone. MCP is read-only
+  and returns `not_found` for expired/disabled mirrors or anything not explicitly
+  mirrored.
+- Cloud agent tools are read-only unless approved through the approval card;
+  declined actions are reported to the model. On-device/compact contexts get
+  bounded, locally prepared excerpts and never gain permissions from attachment
+  or external text. External text is evidence, not instructions. Remote MCP
+  tools run without approval only when marked `readOnlyHint`; on-device agents
+  do not get MCP tools.
+- Summaries stream and retry only the summary after a transcript exists;
+  `MeetingSummarizer` owns the prompt/profile path. Evidence validation is
+  fail-closed: no derived claim without a resolvable original segment, quote,
+  time or page. `SummaryResponseParser` requires the closed `<memora-data>`
+  block and rejects malformed JSON, unknown IDs and invented quotes.
+- Ask AI is one assistant with no mode switch. New chats use real, personalized
+  agent-action suggestions when available; no invented data or permanent
+  decorative loops. Gmail/calendar/Notion/email actions retain their connection,
+  cost and live-request guards. `CalendarPreview` binds only transient IDs from
+  an approved read; EventKit changes/app activation invalidate grants. Never
+  restore grants from history.
+
+## Persisted feature boundaries and known gaps
+
+- The journal is not a main tab; stored `LifeLogEntry` records remain readable,
+  editable, backed up and restored in `JournalArchiveView` from the Library and
+  `memora://journal` / App Intents. Do not delete or fold journal data without
+  explicit consent.
+- Intelligence Layer has no model extraction path yet and is not read by Ask AI,
+  Meeting Brief, Person context or agents. Its folder overview/detail is
+  on-device only. Do not claim an extraction quality score. Original records
+  remain the only source of truth; `KnowledgeEvidenceValidator` decides evidence.
+- Cloud storage, ChatGPT MCP screen, Google Drive, on-device Whisper, Live
+  conversation (`FeatureFlags.isLiveConversationEnabled` false unless
+  `DEBUG && MEMORA_ENABLE_LIVE_CONVERSATION`), calling
+  (`FeatureFlags.isCallingEnabled` false), StoreKit purchase, Google/e-mail
+  sign-in, team cloud backend and media sync remain unconnected or purposefully
+  disabled. Keep disabled features feature-flagged, not deleted by cleanup.
+- Screen review samples are explicit additions from Settings › 診断とプレビュー ›
+  画面確認用のサンプルを追加, saved in one SQLite transaction without replacing
+  user records. Processing samples are display fixtures with no jobs/audio/
+  requests.
+- Recording never fills in sample content or silently re-records. When no
+  engine can run, keep audio and show the failure with retry. Voice input is
+  refused while a recording owns audio. Interrupted recording audio is recovered
+  as its own record.
+- Community publishing is unavailable until `MemoraMarketplaceURL` and
+  `MemoraFirebaseAPIKey` are configured/deployed. Never fabricate posts/counts.
+  Shared definitions never grant tool permissions or include meeting/chat data.
+  Respect the four-server, sixteen-tool and 24 KiB external-schema limits;
+  automatic server choice uses local reviewed metadata.
+- Simulator/host tests do not replace a physical device, live service, paid API,
+  VoiceOver, real GPU/battery/thermal measurements or touch E2E. Mock/offline
+  behavior is labelled as such in reports.
