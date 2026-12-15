@@ -22,8 +22,18 @@ extension MemoraModel {
     let cloud = effective == .cloud || effective == .memora
     projectSourceProcessingIDs.insert(id)
     defer { projectSourceProcessingIDs.remove(id); recoverInterruptedProjectSources() }
+    let operationConfiguration = [resolution.engine.rawValue, resolution.llm.modelID,
+      resolution.llm.baseURL.absoluteString, options.templateID ?? ""].joined(separator: "|")
+    let resumableOperation = context.source.summaryStatus == .failed
+      && context.source.summaryOperationID != nil
+      && context.source.summaryAttemptTextReference == reference
+      && context.source.summaryOperationConfiguration == operationConfiguration
+    let operationID = resumableOperation ? context.source.summaryOperationID! : UUID()
+    BridgeCancellationRegistry.shared.clear(operationID: operationID.uuidString)
     context.source.summaryStatus = .processing
     context.source.summaryAttemptTextReference = reference
+    context.source.summaryOperationID = operationID
+    context.source.summaryOperationConfiguration = operationConfiguration
     context.source.summaryError = nil
     guard storeProjectSource(context.source) else { return }
     do {
@@ -54,7 +64,7 @@ extension MemoraModel {
         participantNames: [], transcript: segments, template: resolution.template,
         preferences: resolution.preferences)
       input.artifactScope = cloud ? summaryArtifactScope(ownerID: id, privacy: context.source.privacy, llm: configuration.llm, projectID: context.source.projectID) : nil
-      input.operationID = UUID().uuidString
+      input.operationID = operationID.uuidString
       let sourceContext = [context.source.originalURL?.absoluteString,
         context.source.textCoverage == .complete ? "抽出本文を参照。" : "一部の文字を参照。未取得部分を読んだと表現しない。",
         context.source.errorInformation].compactMap { $0 }.joined(separator: "\n")
@@ -88,14 +98,23 @@ extension MemoraModel {
         context.source.summaryStatus = .ready
         context.source.summaryUpdatedAt = .now
         context.source.summaryError = nil
+        context.source.summaryOperationID = nil
+        context.source.summaryOperationConfiguration = nil
       case .failure(let failure):
         context.source.summaryStatus = .failed
         context.source.summaryError = failure.message
+        context.source.summaryOperationID = nil
+        context.source.summaryOperationConfiguration = nil
       }
       _ = storeProjectSource(context.source)
     } catch {
       guard context.isCurrent(in: self, allowsCancellation: true) else { return }
+      // A cancelled task leaves the persisted processing state to recovery,
+      // which keeps the operation identity for one safe resume attempt.
+      if Task.isCancelled { return }
       context.source.summaryStatus = .failed
+      context.source.summaryOperationID = nil
+      context.source.summaryOperationConfiguration = nil
       context.source.summaryError = "要約できませんでした。原文は保存されています。再試行できます。"
       _ = storeProjectSource(context.source)
     }

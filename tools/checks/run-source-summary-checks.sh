@@ -14,7 +14,7 @@ swiftc App/SummaryKnowledge.swift -D MEMORA_HOST_CHECKS Shared/MemoraIcon.swift 
   App/ProjectSourceText.swift App/ProjectSourceFiles.swift App/ProjectSourceTextReader.swift App/IdentifiableIndex.swift \
   App/ProjectCitation.swift App/PersistenceFailurePresentation.swift App/MemoraModel+ProjectSourceStorage.swift \
   App/ProjectSourcePreparationContext.swift App/MemoraModel+ProjectSourceRecovery.swift \
-  App/MemoraModel+SourceSummaryOptions.swift App/MemoraModel+SourceSummary.swift \
+  App/BridgeCancelReason.swift App/BridgeCancellationRegistry.swift App/MemoraModel+SourceSummaryOptions.swift App/MemoraModel+SourceSummary.swift \
   tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/SourceSummaryModelFixture.swift tools/checks/SourceSummaryChecks.swift \
   -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

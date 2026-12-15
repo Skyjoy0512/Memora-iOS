@@ -171,18 +171,20 @@ extension MemoraModel {
     return false
   }
 
-  func interruptPendingSummaries(requiresUserRetry: Bool) {
+  func interruptPendingSummaries(requiresUserRetry: Bool, reason: BridgeCancelReason = .contextRevoked) {
     for job in pendingSummaryJobs {
-      pauseBackgroundSummary(job, requiresUserRetry: requiresUserRetry)
+      pauseBackgroundSummary(job, requiresUserRetry: requiresUserRetry, reason: reason)
     }
     scheduleBackgroundSummary()
   }
 
   /// Stops the processing task and puts the record back where it can be retried
   /// instead of leaving the spinner on screen.
-  func pauseBackgroundSummary(_ job: PendingSummaryJob, requiresUserRetry: Bool) {
+  func pauseBackgroundSummary(_ job: PendingSummaryJob, requiresUserRetry: Bool,
+                              reason: BridgeCancelReason = .contextRevoked) {
     guard let index = pendingSummaryJobs.firstIndex(where: { $0.id == job.id }) else { return }
     if let run = activeSummaryRuns.removeValue(forKey: job.id), processing.runID(for: job.meetingID) == run {
+      BridgeCancellationRegistry.shared.mark(operationID: job.id.uuidString, reason: reason)
       processing.cancel(job.meetingID)
     }
     summaryBackgroundScheduler.finish(jobID: job.id, success: false)
@@ -202,7 +204,7 @@ extension MemoraModel {
       guard let run = activeSummaryRuns[job.id] else { return false }
       return processing.runID(for: job.meetingID) != run
     }
-    for job in interrupted { pauseBackgroundSummary(job, requiresUserRetry: true) }
+    for job in interrupted { pauseBackgroundSummary(job, requiresUserRetry: true, reason: .appTerminated) }
   }
 
   private func persistPendingSummaryJobs(_ jobs: [PendingSummaryJob]) -> Bool {

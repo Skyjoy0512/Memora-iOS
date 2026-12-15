@@ -46,6 +46,11 @@ struct ProjectSource: Identifiable, Hashable, Codable, Sendable {
   /// no mode claimed for their existing summary.
   var summaryModeID: String?
   var summaryAttemptTextReference: String?
+  /// Persisted operation identity for an in-flight summary so a retry after
+  /// process interruption resumes the same Bridge job instead of buying a
+  /// second one. Cleared on every terminal outcome.
+  var summaryOperationID: UUID?
+  var summaryOperationConfiguration: String?
   var summaryUpdatedAt: Date?
   var summaryError: String?
   var summaryHistory: [String]?

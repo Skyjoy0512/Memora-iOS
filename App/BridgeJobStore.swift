@@ -46,6 +46,27 @@ final class BridgeJobStore: @unchecked Sendable {
     persistLocked()
   }
 
+  /// Called once when a new app process starts. Jobs that were still waiting
+  /// in the previous process cannot have a live local task any more; mark them
+  /// suspended with the inferred reason so a foreground retry resumes the same
+  /// Bridge job. Existing background suspensions keep their own reason.
+  func reconcileAfterRelaunch(at date: Date = .now) {
+    lock.lock()
+    defer { lock.unlock() }
+    loadLocked()
+    var changed = false
+    for key in Array(memory.keys) {
+      guard var record = memory[key], !BridgeJobLifecycle.isLegacy(record),
+            !record.state.isTerminal, record.state != .suspended,
+            record.state != .cancelRequested, record.state != .expired else { continue }
+      if record.transition(to: .suspended, reason: .appTerminated, at: date) {
+        memory[key] = record
+        changed = true
+      }
+    }
+    if changed { persistLocked() }
+  }
+
   private func loadLocked() {
     guard !loaded else { return }
     loaded = true
@@ -57,8 +78,7 @@ final class BridgeJobStore: @unchecked Sendable {
   private func pruneLocked() {
     let cutoff = Date.now.addingTimeInterval(-7 * 86_400)
     memory = memory.filter { _, value in
-      let terminal = value.state == "completed" || value.state == "failed" || value.state == "cancelled"
-      return !terminal || value.updatedAt > cutoff
+      return !value.state.isTerminal || value.updatedAt > cutoff
     }
     if memory.count > 200 {
       let sorted = memory.values.sorted { $0.updatedAt > $1.updatedAt }

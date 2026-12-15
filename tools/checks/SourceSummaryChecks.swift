@@ -7,9 +7,10 @@ import SQLite3
     try await defaultsAndExplicitChoices(root)
     try await refusals(root)
     try await failuresAndAttribution(root)
+    try await operationResume(root)
     try await sqlFailure(root)
     for change in 0..<13 { try await race(root, change: change) }
-    print("SourceSummaryChecks: PASS. Production source-summary admission/orchestration, adaptive and stored explicit choices, strict cloud privacy, stale/deleted model/template refusal, length constraints, original-summary attribution, retry/history, SQLite admission/final-write failure and13 suspended context/config races. SQLite and file reads are real; model state, registry and summarizer are fixtures, no network/model/device claim.")
+    print("SourceSummaryChecks: PASS. Production source-summary admission/orchestration, adaptive and stored explicit choices, strict cloud privacy, stale/deleted model/template refusal, length constraints, original-summary attribution, retry/history, persisted operation identity resume, SQLite admission/final-write failure and13 suspended context/config races. SQLite and file reads are real; model state, registry and summarizer are fixtures, no network/model/device claim.")
   }
 
   @MainActor static func fixture(_ root: URL, _ label: String) async throws -> (MemoraModel, UUID) {
@@ -167,6 +168,43 @@ import SQLite3
     await model.summarizeProjectSource(id, retry: true)
     precondition(model.source(id: id)?.summaryStatus == .unavailable && MeetingSummarizer.calls.count == 2)
     precondition(model.source(id: id)?.summaryTextReference == source.extractedTextReference)
+  }
+
+  @MainActor static func operationResume(_ root: URL) async throws {
+    MeetingSummarizer.reset()
+    let (model, id) = try await fixture(root, "operation-resume")
+    let options = SourceSummaryOptions()
+    let resolution = model.sourceSummaryResolution(for: options)!
+    let configuration = [resolution.engine.rawValue, resolution.llm.modelID,
+      resolution.llm.baseURL.absoluteString, options.templateID ?? ""].joined(separator: "|")
+    let operationID = UUID()
+    var interrupted = model.source(id: id)!
+    interrupted.summaryStatus = .failed
+    interrupted.summaryAttemptTextReference = interrupted.extractedTextReference
+    interrupted.summaryOperationID = operationID
+    interrupted.summaryOperationConfiguration = configuration
+    precondition(model.storeProjectSource(interrupted))
+    MeetingSummarizer.outcome = .success(.init(markdown: "再開した要約"))
+    await model.summarizeProjectSource(id, retry: true)
+    precondition(MeetingSummarizer.calls.last?.input.operationID == operationID.uuidString)
+    let completed = model.source(id: id)!
+    precondition(completed.summaryStatus == .ready && completed.summaryOperationID == nil
+      && completed.summaryOperationConfiguration == nil)
+
+    // A changed model/configuration is not the interrupted operation; the
+    // retry starts a new operation identity instead of reusing the old one.
+    let changedOperation = UUID()
+    var changed = model.source(id: id)!
+    changed.summaryStatus = .failed
+    changed.summaryAttemptTextReference = changed.extractedTextReference
+    changed.summaryOperationID = changedOperation
+    changed.summaryOperationConfiguration = "old-configuration"
+    precondition(model.storeProjectSource(changed))
+    MeetingSummarizer.outcome = .success(.init(markdown: "新しい設定の要約"))
+    await model.summarizeProjectSource(id, retry: true)
+    precondition(MeetingSummarizer.calls.last?.input.operationID != changedOperation.uuidString)
+    precondition(model.source(id: id)?.summaryOperationID == nil
+      && model.source(id: id)?.summaryOperationConfiguration == nil)
   }
 
   @MainActor static func sqlFailure(_ root: URL) async throws {

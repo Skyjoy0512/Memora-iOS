@@ -81,6 +81,7 @@ extension MemoraModel {
       return false
     }
     input.operationID = job.id.uuidString
+    BridgeCancellationRegistry.shared.clear(operationID: job.id.uuidString)
     if pendingJob == nil {
       guard enqueueBackgroundSummary(job) else { return false }
     } else {
@@ -104,7 +105,7 @@ extension MemoraModel {
     if hasForegroundLease {
       summaryBackgroundScheduler.begin(jobID: job.id, requestsContinuedProcessing: pendingJob == nil) { [weak self] in
         diagnostics.record(.backgroundExpiration)
-        self?.pauseBackgroundSummary(job, requiresUserRetry: true)
+        self?.pauseBackgroundSummary(job, requiresUserRetry: true, reason: .backgroundSuspended)
       } onFailure: { [weak self] message in
         self?.backgroundSummaryNotice = message
       }

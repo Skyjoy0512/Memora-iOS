@@ -120,6 +120,7 @@ struct Snapshot: Equatable { var meetings: [Meeting]; var tasks: [MemoraTask]; v
   var trashedRecords: [TrashedRecord] = []; var trashedLifeLogEntries: [TrashedLifeLogEntry] = []
   var currentTeamID: String?; var isRestoring = false; var isStoreProtected = false
   var pendingUndo: UndoAction?; var undoDismissTask: Task<Void, Never>?
+  var pendingSummaryJobs: [PendingSummaryJob] = []
   var processing = Processing(); var deletionFailureMessage: String?; var failures = 0
   var snapshot: Snapshot { .init(meetings: meetings, tasks: tasks, entries: lifeLogEntries, trash: trashedRecords, journalTrash: trashedLifeLogEntries) }
   enum StorageKey { static let meetings = "meetings", tasks = "tasks", lifeLogEntries = "journal", trash = "trash", lifeLogTrash = "journalTrash" }
@@ -149,5 +150,6 @@ struct Snapshot: Equatable { var meetings: [Meeting]; var tasks: [MemoraTask]; v
 enum RecordStore { static func encoded<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) } }
 struct Meeting: Identifiable, Codable, Hashable { var id = UUID(); var title: String; var createdAt: Date; var displayTitle: String { title } }
 struct LifeLogEntry: Identifiable, Codable, Hashable { var id = UUID(); var title: String; var meetingID: UUID? }
+struct PendingSummaryJob { var id = UUID(); var meetingID: UUID }
 enum TaskReminderScheduler { static func cancel(taskID: UUID) {}; static func refresh(_ task: MemoraTask) {} }
 enum UIAccessibility { static var isVoiceOverRunning: Bool { false }; static var isSwitchControlRunning: Bool { false } }

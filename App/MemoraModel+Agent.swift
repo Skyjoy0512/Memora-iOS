@@ -83,10 +83,12 @@ extension MemoraModel {
       return true
     }
 
+    let previousRequestID = aiChatRequestID
     let requestID = UUID()
     let limitsSources = pluginPolicy?.limitsRecordReads == true
     let safeHistory = runner.isOnDevice || limitsSources ? (text: "", references: [AIRecordReference]()) : cloudConversationContext(for: trimmed)
     aiChatRequestID = requestID
+    BridgeCancellationRegistry.shared.clear(operationID: requestID.uuidString)
     // Old messages retain their IDs and fail closed once their grants are gone.
     mcpResultAuthorizations.removeAll()
     gmailResultAuthorizations.removeAll()
@@ -188,6 +190,7 @@ extension MemoraModel {
       }
     }
 
+    BridgeCancellationRegistry.shared.mark(operationID: previousRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
     aiChatTask = Task { [weak self] in
       guard let self else { return }

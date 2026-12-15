@@ -256,3 +256,39 @@ Original pre-bridge tag remains `backup/pre-external-ai-2026-12-14` → `63596b4
 - `docs/native-polish/after/bridge-sharing-copy-{375,393,440,dark-375,xxxl-375}.png`
   — latest sharing copy verification at 375/393/440, Dark and AX XXXL.
 - `docs/figma-work/after/auth-apple-blocked-375.png` — honest Apple capability failure, no account created.
+
+### 2026-12-15 cancellation lifecycle and legacy recovery
+
+- `BridgeCancelReason` now carries explicit caller intent through
+  `BridgeCancellationRegistry` (operation-ID keyed, bounded, expiring):
+  `userCancelled`, `backgroundSuspended`, `contextRevoked`, `superseded`,
+  `appTerminated`, `timeout`, `transportFailure`. `BridgeJobRunner` no longer
+  infers cancellation from UIApplication state. Explicit stops, revocation,
+  supersession and timeout delete remote work; background/app interruption keeps
+  the remote job ID and records a suspended state for a foreground resume.
+- `BridgeJobState` defines queued/running/suspended/reconnecting/completed/
+  failed/cancelRequested/cancelled/expired with guarded transitions.
+  `BridgeJobLifecycle` rejects terminal-to-running and other invalid moves
+  without mutating the record. `BridgeJobRecord` stores schema version 2,
+  operation ID and cancel reason; `BridgeJobStore.reconcileAfterRelaunch()`
+  marks in-flight v2 work suspended with the inferred `appTerminated` reason
+  once per new app process.
+- Source summaries persist `summaryOperationID` and
+  `summaryOperationConfiguration` on `ProjectSource`. A manual retry after
+  process interruption resumes the same Bridge job only when source reference,
+  template, model and base URL still match; terminal outcomes clear the fields.
+  Meeting summaries use the persisted pending job ID; Ask AI uses its per-send
+  request ID. Parallel parts share the logical operation identity while their
+  request key still includes each step's prompt content.
+- Legacy records written under the old v1 request key (`schemaVersion == nil`)
+  are detected by base URL and cleaned once instead of being orphaned by v2
+  keys. Cancel-requested and timeout-expired records share the same base-URL
+  cleanup; `not_found` deletes drop the local entry, while terminal legacy
+  records are removed locally.
+- Host evidence: `BridgeJobLifecycleChecks` (all 9 states, transitions, terminal
+  lock, cancel policy, registry, legacy/cleanup predicates),
+  `BridgeJobStoreChecks` (SQLite reopen, relaunch suspension, legacy boundary,
+  terminal expiry), updated `run-bridge-snapshot-checks.py`; full regression and
+  live second-Mac/physical-device validation are recorded in
+  `docs/PRODUCT_QUALITY_REFINEMENT.md`. Live Mac/iPhone pairing, background job
+  resume and server restart remain **Not Run** here.

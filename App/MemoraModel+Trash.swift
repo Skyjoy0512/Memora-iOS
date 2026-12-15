@@ -9,6 +9,9 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return }
     guard let index = meetings.firstIndex(where: { $0.id == id }) else { return }
 
+    for job in pendingSummaryJobs where job.meetingID == id {
+      BridgeCancellationRegistry.shared.mark(operationID: job.id.uuidString, reason: .contextRevoked)
+    }
     processing.cancel(id)
 
     var candidateMeetings = meetings
@@ -68,6 +71,9 @@ extension MemoraModel {
 
     let removed = meetings.filter { ids.contains($0.id) }
     guard !removed.isEmpty else { return }
+    for job in pendingSummaryJobs where ids.contains(job.meetingID) {
+      BridgeCancellationRegistry.shared.mark(operationID: job.id.uuidString, reason: .contextRevoked)
+    }
     for meeting in removed {
       processing.cancel(meeting.id)
     }

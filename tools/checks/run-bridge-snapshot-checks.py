@@ -31,8 +31,16 @@ with tempfile.TemporaryDirectory(prefix="memora-bridge-snapshot-", dir=os.enviro
                     "App/BridgeSyncPlanner.swift", "tools/checks/BridgeSyncPlannerChecks.swift",
                     "-o", str(planner_binary)], check=True)
     subprocess.run([str(planner_binary)], check=True)
+    lifecycle_binary = work / "bridge-job-lifecycle-check"
+    subprocess.run(["swiftc", "App/BridgeCancelReason.swift", "App/BridgeJobState.swift",
+                    "App/BridgeJobLifecycle.swift", "App/BridgeCancellationRegistry.swift",
+                    "App/BridgeJobRecord.swift", "tools/checks/BridgeJobLifecycleChecks.swift",
+                    "-o", str(lifecycle_binary)], check=True)
+    subprocess.run([str(lifecycle_binary)], check=True)
     job_binary = work / "bridge-job-store-check"
-    subprocess.run(["swiftc", "App/LocalStore.swift", "App/LocalSaveFailure.swift", "App/BridgeJobRecord.swift",
+    subprocess.run(["swiftc", "App/LocalStore.swift", "App/LocalSaveFailure.swift",
+                    "App/BridgeCancelReason.swift", "App/BridgeJobState.swift",
+                    "App/BridgeJobLifecycle.swift", "App/BridgeJobRecord.swift",
                     "App/BridgeJobStore.swift", "tools/checks/BridgeJobStoreChecks.swift",
                     "-o", str(job_binary)], check=True)
     subprocess.run([str(job_binary), str(work)], check=True)

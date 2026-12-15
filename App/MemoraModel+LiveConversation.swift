@@ -12,6 +12,7 @@ extension MemoraModel {
     guard !question.isEmpty else { return false }
     let history = aiMessages.suffix(8).filter { !$0.isThinking && !$0.text.isEmpty }
       .map { ($0.role == .user ? "利用者: " : "Memora: ") + $0.text }.joined(separator: "\n")
+    let previousRequestID = aiChatRequestID
     let requestID = UUID()
     let workspace = aiWorkspaceGeneration
     let conversation = aiConversationID
@@ -22,6 +23,7 @@ extension MemoraModel {
     let replyID = reply.id
     aiMessages.append(reply)
     isAIChatResponding = true
+    BridgeCancellationRegistry.shared.mark(operationID: previousRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
     aiChatTask = Task { [weak self] in
       guard let self else { return }

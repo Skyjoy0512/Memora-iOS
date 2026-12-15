@@ -9,6 +9,7 @@ struct MemoraApp: App {
     #if DEBUG
     NavigationEngine.migrateIfNeeded()
     #endif
+    BridgeJobStore.shared.reconcileAfterRelaunch()
     let model = MemoraAppRuntime.shared.model
     AppDependencyManager.shared.add(dependency: model)
   }

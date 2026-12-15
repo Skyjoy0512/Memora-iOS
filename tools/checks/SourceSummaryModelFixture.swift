@@ -74,7 +74,11 @@ struct SourceSummaryRegisteredModel {
   var selection: LLMSelection
 }
 enum AIEngine: String, Codable { case automatic, foundation, local, cloud, memora }
-struct LLMSelection: Equatable { var modelID: String }
+struct LLMSelection: Equatable {
+  var modelID: String
+  var baseURL: URL = URL(string: "https://fixture.example/v1")!
+  var keychainAccount = "fixture-summary-key"
+}
 enum AIEngineService {
   static func effectiveEngine(_ engine: AIEngine) -> AIEngine {
     engine == .memora ? .cloud : (engine == .automatic ? .foundation : engine)

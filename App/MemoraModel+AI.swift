@@ -18,6 +18,7 @@ extension MemoraModel {
     resolveAgentApproval(false)
     resolveAgentQuestions(nil)
     stopAnswerSpeech()
+    BridgeCancellationRegistry.shared.mark(operationID: aiChatRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
     aiChatTask = nil
     aiChatRequestID = nil
@@ -41,6 +42,7 @@ extension MemoraModel {
   /// that still arrives is treated as stale and never fills the message in.
   func stopAIChat() {
     guard isAIChatResponding else { return }
+    BridgeCancellationRegistry.shared.mark(operationID: aiChatRequestID?.uuidString, reason: .userCancelled)
     aiChatRequestID = nil
     aiChatTask?.cancel()
     aiChatTask = nil
@@ -188,8 +190,10 @@ extension MemoraModel {
     let llm = configuration.llm
     let scope = AIChatScope.all
     let history = aiConversationContext()
+    let previousRequestID = aiChatRequestID
     let requestID = UUID()
     aiChatRequestID = requestID
+    BridgeCancellationRegistry.shared.clear(operationID: requestID.uuidString)
 
     let userMessage = AIChatMessage(role: .user, text: trimmed, attachment: attachment)
     aiMessages.append(userMessage)
@@ -209,6 +213,7 @@ extension MemoraModel {
     aiMessages.append(placeholder)
     isAIChatResponding = true
 
+    BridgeCancellationRegistry.shared.mark(operationID: previousRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
     aiChatTask = Task { [weak self] in
       guard let self else { return }

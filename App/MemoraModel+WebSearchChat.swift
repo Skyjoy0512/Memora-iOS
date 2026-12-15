@@ -31,12 +31,14 @@ extension MemoraModel {
       aiMessages.append(AIChatMessage(role: .assistant, text: error.localizedDescription))
       return true
     }
+    let previousRequestID = aiChatRequestID
     let requestID = UUID()
     aiChatRequestID = requestID
     var reply = AIChatMessage(role: .assistant, text: "", isThinking: true)
     reply.webResearchReportIDs = [reportID]
     aiMessages.append(reply)
     isAIChatResponding = true
+    BridgeCancellationRegistry.shared.mark(operationID: previousRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
     aiChatTask = Task { [weak self] in
       guard let self else { return }
