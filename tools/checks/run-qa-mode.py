@@ -606,6 +606,12 @@ def select_simulator_udid() -> tuple[str | None, str]:
     return udid, "Xcode simulator (never a physical device)"
 
 
+def is_runner_preparation_failure(output: str) -> bool:
+    """The XCTest runner failed to start before the test's own assertions."""
+    return ("automation runner not prepared" in output
+            or "prepare ios-runner failed" in output)
+
+
 def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
             simulator_udid: str, run_dir: Path, timeout: int = 1200) -> dict:
     log_path = run_dir / "logs" / f"{label}.log"
@@ -623,6 +629,19 @@ def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
         MEMORA_E2E_APP_PATH=app_path,
     )
     code, output = run_command(command, log_path, env=env, timeout=timeout)
+    attempts = 1
+    first_attempt_log = None
+    if code != 0 and is_runner_preparation_failure(output):
+        # One retry after the driver's own runner preparation timeout. The
+        # first log is kept and the retry is recorded; assertion failures are
+        # never retried here.
+        attempts = 2
+        first_attempt_log = run_dir / "logs" / f"{label}-attempt1.log"
+        if log_path.exists():
+            shutil.copyfile(log_path, first_attempt_log)
+        if state_dir.exists():
+            shutil.rmtree(state_dir)
+        code, output = run_command(command, log_path, env=env, timeout=timeout)
     summary = None
     report_path = state_dir / "report.json"
     if report_path.is_file():
@@ -643,16 +662,20 @@ def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
             pass
     passed = code == 0 and summary is not None and summary.get("failed", 1) == 0 \
         and summary.get("passed", 0) > 0 and summary.get("executed", 0) > 0
-    return {
+    step = {
         "name": label,
         "level": "Simulator",
         "command": command,
         "status": "Verified" if passed else "Failed",
         "exitCode": code,
+        "attempts": attempts,
         "log": str(log_path),
         "e2eOutput": str(destination),
         "summary": summary,
     }
+    if first_attempt_log:
+        step["firstAttemptLog"] = str(first_attempt_log)
+    return step
 
 
 def visual_compare(capture_widths: dict[str, Path], run_dir: Path, label: str) -> dict:
@@ -739,12 +762,20 @@ def run_visual_matrix(app_path: str, run_dir: Path, standard_udid: str,
         steps.append(step)
         if step["status"] == "Verified":
             captures[width] = Path(step["e2eOutput"])
-    if captures:
+    expected = [width for width in widths if width in {"440", "393", "375"}]
+    if captures and len(captures) == len(expected):
         steps.append(visual_compare(captures, run_dir, "visual-regression"))
-    elif not any(step["name"].startswith("visual capture") for step in steps):
+    elif expected:
+        missing = [width for width in expected if width not in captures]
         steps.append({
             "name": "visual regression", "level": "Simulator/Visual",
-            "status": "Not Run", "reason": "No visual captures were produced",
+            "status": "Failed",
+            "reason": "Missing visual captures for widths: " + ", ".join(missing),
+        })
+    else:
+        steps.append({
+            "name": "visual regression", "level": "Simulator/Visual",
+            "status": "Not Run", "reason": "No visual captures were requested",
         })
     return steps
 

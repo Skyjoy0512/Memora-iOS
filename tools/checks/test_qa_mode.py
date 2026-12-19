@@ -38,6 +38,13 @@ class QaModeChecks(unittest.TestCase):
         self.assertIn("tests/polish-accessibility.e2e.ts", files)
         self.assertEqual(qa_mode.scope_selectors([]), [("tests/design-accessibility.e2e.ts", None)])
 
+    def test_only_runner_preparation_timeouts_are_retryable(self):
+        self.assertTrue(qa_mode.is_runner_preparation_failure(
+            "automation runner not prepared (prepare ios-runner failed: timed out)"))
+        self.assertFalse(qa_mode.is_runner_preparation_failure(
+            "ASSERTION_FAILED: expect.toBeVisible failed"))
+        self.assertFalse(qa_mode.is_runner_preparation_failure(""))
+
     def test_bitrig_build_output_parser_ignores_warning_text(self):
         payload = {
             "builds": [{"apps": ["/tmp/Memora.app/123/Memora.app"], "result": "succeeded"}],
