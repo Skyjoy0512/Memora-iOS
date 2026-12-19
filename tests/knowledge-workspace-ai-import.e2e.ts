@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, tapControl, tapTab } from './ui-helpers';
 
 const bundleID = 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4';
 
@@ -25,15 +26,13 @@ function sql(database: string, statement: string) {
     { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-async function createProject(screen: any) {
+async function createFolder(screen: any) {
   await tapTab(screen, 'ライブラリ');
-  const back = screen.getByTestId('BackButton');
-  if (await back.isVisible()) await tapControl(screen, back);
-  await selectLibrarySection(screen, 'プロジェクト');
-  await tapControl(screen, screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill('E2E 履歴の取り込み');
-  await tapControl(screen, screen.getByRole('button', { name: '作成' }));
-  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill('E2E 履歴の取り込み ' + randomUUID().slice(0, 8));
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
 }
 
 test('an existing Ask AI exchange can be added to a workspace chat', { timeout: 240_000 }, async ({ app, device, screen }) => {
@@ -56,12 +55,12 @@ test('an existing Ask AI exchange can be added to a workspace chat', { timeout: 
   sql(database, `INSERT OR REPLACE INTO documents (key,data,updated_at) VALUES ('memoraAIHistory', X'${hex}', 0);`);
   await app.restart();
 
-  await createProject(screen);
-  await tapControl(screen, screen.getByRole('button', { name: 'チャット', exact: true }));
-  await tapControl(screen, screen.getByRole('button', { name: 'その他', exact: true }));
-  await tapControl(screen, screen.getByRole('button', { name: 'Ask AIの履歴から追加', exact: true }));
+  await createFolder(screen);
+  await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'Ask AIの履歴から追加', exact: true }));
   await expect(screen.getByText(question).first()).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: new RegExp(question) }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp(question) }).first());
 
   await expect(screen.getByText(question, { exact: true }).first()).toBeVisible();
   await expect(screen.getByText(answer, { exact: true }).first()).toBeVisible();

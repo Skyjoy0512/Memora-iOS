@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // The attach sheet must save sources in the order they were tapped, survive a
@@ -10,18 +10,23 @@ import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 test('a note saves attached sources in tap order and keeps it after restart', { timeout: 300_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const project = 'Attach-' + randomUUID().slice(0, 8);
-  const marker = 'AttachOrder-' + randomUUID().slice(0, 8);
-  const titles = [marker + '-A', marker + '-B', marker + '-C'];
-  const sourceAdd = screen.getByRole('button', { name: 'ソースを追加', exact: true }).first();
+  const marker = randomUUID().slice(0, 8);
+  const titles = [0, 1, 2].map(index => `AttachOrder-${marker}-${index}`);
+
   async function openNoteEditor() {
-    await tapControl(sourceAdd);
+    await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+    await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+    await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   }
   const titleField = screen.getByRole('textbox', { name: 'タイトル', exact: true });
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
 
-  async function openReferences() {
-      await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
+  async function closeKeyboard() {
+    for (const label of ['キーボードを閉じる', '完了']) {
+      const control = screen.getByRole('button', { name: label, exact: true }).first();
+      if (await control.isVisible()) { await tapControl(control); break; }
+    }
+    await expect(screen.getByRole('keyboard')).not.toBeVisible();
   }
 
   async function addNote(title: string, body: string) {
@@ -30,10 +35,9 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
     const bodyField = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, bodyField);
     await bodyField.pressSequentially(body);
-    if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
-    await expect(screen.getByRole('keyboard')).not.toBeVisible();
+    await closeKeyboard();
     await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
-    await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、メモ') }).first())
+    await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first())
       .toBeVisible({ timeout: 60_000 });
   }
 
@@ -41,13 +45,14 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
     return JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraProjectSources.v2';"));
   }
 
-  await selectLibrarySection(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(project);
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await openReferences();
-  for (const [index, title] of titles.entries()) {
-    await addNote(title, `本文 ${index} ${marker}`);
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  for (const [index, noteTitle] of titles.entries()) {
+    await addNote(noteTitle, `本文 ${index} ${marker}`);
   }
 
   const identity = await device.foregroundApp();
@@ -61,11 +66,11 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   const attached = (title: string) => (byTitle().get(title)?.attachedSourceIDs ?? []) as string[];
 
   // Attach B, then C, so the chosen order is B, C rather than any set order.
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[0] + '、メモ') }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[0] + '、') }).first());
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '資料を添付', exact: true }));
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[1] + '、メモ') }).first());
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[2] + '、メモ') }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[1]) }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[2]) }).first());
   await tapControl(screen.getByRole('button', { name: '添付', exact: true }));
   await expect.poll(() => attached(titles[0]).length).toBe(2);
   expect(attached(titles[0])).toEqual([idFor(titles[1]), idFor(titles[2])]);
@@ -74,10 +79,9 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   // Order and links survive a relaunch from SQLite.
   await app.restart();
   await tapTab(screen, 'ライブラリ');
-  await selectLibrarySection(screen, 'プロジェクト');
-  await tapControl(screen.getByText(project, { exact: true }).first());
-  await openReferences();
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[0] + '、メモ') }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[0] + '、') }).first());
   await expect(screen.getByText(titles[1], { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(screen.getByText(titles[2], { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   expect(attached(titles[0])).toEqual([idFor(titles[1]), idFor(titles[2])]);

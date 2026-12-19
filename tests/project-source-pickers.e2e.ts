@@ -5,18 +5,24 @@ import { launchMemora, tapControl, tapTab } from './ui-helpers';
 
 test('source native photo and file pickers cancel without losing the note text', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill('Picker-' + randomUUID().slice(0, 8));
+
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill('Picker-' + randomUUID().slice(0, 8));
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
-  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   const draft = 'Picker draft ' + randomUUID();
   await title.fill(draft);
-  await screen.tapAt({ x: 215, y: 180 });
+  await screen.tapAt({ x: 220, y: 180 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
+
   const cancel = screen.getByRole('button', { name: /^(Cancel|キャンセル)$/ }).first();
   const addAttachment = screen.getByLabel('資料を追加').first();
   await tapControl(addAttachment);
@@ -28,6 +34,7 @@ test('source native photo and file pickers cancel without losing the note text',
   await app.screenshot('source-native-photo-picker');
   await tapControl(cancel);
   await expect(title).toHaveValue(draft);
+
   await tapControl(addAttachment);
   await tapControl(screen.getByRole('button', { name: 'ファイルを追加', exact: true }));
   await expect(screen.getByTestId('FullDocumentManagerViewControllerNavigationBar')).toBeVisible();

@@ -124,9 +124,17 @@ deferrals and pointers to the canonical decision documents.
   synced to the current Home-default tabs, folder Library, onboarding and auth
   copy; all 8 tests pass and the file joined `FULL_E2E_FILES` together with
   `settings-polish` (5), `people-management` (1), `source-web-citation` (1),
-  `ia-folders` (3), `project-source-note` (1), `project-source-office` (1) and
-  `knowledge-library-visibility` (2), all verified on the final Debug build
-  (Full set: 19 files / 50 tests).
+  `ia-folders` (3), `project-source-note` (1), `project-source-office` (1),
+  `knowledge-library-visibility` (2), `knowledge-page-history` (1),
+  `knowledge-page-url-card` (1), `knowledge-page-workspace-move` (1),
+  `knowledge-workspace-ai-import` (1), `project-source-interruption` (1),
+  `project-source-note-attach-order` (1), `project-source-recovery` (1),
+  `project-source-photo` (1), `project-source-pickers` (1) and `source-ask-ai`
+  (1), all verified on the final Debug build (Full set: 29 files / 60 tests).
+  `project-source-photo` works around a known e2e driver AX gap: after a saved
+  photo note's nested sheet closes, the driver reads a 3-node empty scene while
+  the simulator screenshot still shows the folder; the test restarts the app
+  between forms and verifies SQLite, OCR, dedup and files directly.
   Other older files that still reference retired Projects creation, Omi pairing
   copy or retired recording-power controls remain unupdated drift and are not
   counted as passes; update or retire them explicitly.

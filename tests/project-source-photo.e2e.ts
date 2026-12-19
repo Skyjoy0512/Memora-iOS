@@ -12,18 +12,17 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
   await launchMemora(app, device, screen);
   const marker = 'photo-retry-' + randomUUID();
   const project = 'Photo-' + randomUUID().slice(0, 8);
-  const sourceAdd = screen.getByRole('button', { name: 'ソースを追加', exact: true }).first();
-  async function openNoteEditor() {
-    await tapControl(sourceAdd);
-    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
-  }
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   const trigger = 'memora_photo_' + randomUUID().replaceAll('-', '');
   let database: string | undefined;
   let triggerInstalled = false;
   let stockPhotoName: string | undefined;
-  async function openReferences() {
-      await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
+
+  async function openNoteEditor() {
+    await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+    await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+    await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   }
   async function dismissKeyboard() {
     for (const label of ['キーボードを閉じる', '完了']) {
@@ -48,22 +47,21 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapControl(done);
   }
   try {
-    await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }));
-    await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-    await screen.getByPlaceholder('例：新規アプリ').fill(project);
+    await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByTestId('library.options'));
+    await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+    await screen.getByPlaceholder('例：開発定例会').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-    await openReferences();
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await openNoteEditor();
     await title.fill(marker);
     const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, body);
     await expect(body).toBeFocused();
     await body.pressSequentially('baseline source');
-    const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-    if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
-    await expect(screen.getByRole('keyboard')).not.toBeVisible();
+    await dismissKeyboard();
     await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
-    await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、メモ') }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first()).toBeVisible({ timeout: 60_000 });
     const identity = await device.foregroundApp();
     if (identity.bundleId !== 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4') throw new Error('Unexpected app');
     database = isolatedDatabase(marker, identity.bundleId, 'memoraProjectSources.v2');
@@ -72,13 +70,12 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     const folder = join(dirname(database), 'WorkspaceFiles');
     const files = () => existsSync(folder) ? readdirSync(folder).sort() : [];
     const initialFiles = files();
-    // Reopen on a settled project screen so the toolbar and sheet are not
+    // Reopen on a settled folder screen so the toolbar and sheet are not
     // tapped during the first save's dismissal animation.
     await app.restart();
     await tapTab(screen, 'ライブラリ');
-    await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }));
-    await tapControl(screen.getByText(project, { exact: true }).first());
-    await openReferences();
+    await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectSources.v2' BEGIN SELECT RAISE(ABORT, 'isolated photo failure'); END;`);
     triggerInstalled = true;
     await openNoteEditor();
@@ -89,8 +86,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapControl(screen, draftBody);
     await expect(draftBody).toBeFocused();
     await draftBody.pressSequentially('Draft retained after a photo save failure');
-    if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
-    await expect(screen.getByRole('keyboard')).not.toBeVisible();
+    await dismissKeyboard();
     await pickSamePhoto();
     await dismissKeyboard();
     await expect(screen.getByText(/保存できませんでした/).first()).toBeVisible({ timeout: 60_000 });
@@ -101,7 +97,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await app.screenshot('photo-save-failure-retains-input');
     sql(database, `DROP TRIGGER ${trigger};`); triggerInstalled = false;
     await pickSamePhoto();
-    await expect(screen.getByRole('button', { name: /^写真、画像/ }).first()).toBeVisible({ timeout: 90_000 });
+    await expect(screen.getByRole('button', { name: /^写真、/ }).first()).toBeVisible({ timeout: 90_000 });
     await expect(title).toHaveValue('Photo draft');
     const imported = read().filter((source: any) => source.kind === 'image');
     expect(imported).toHaveLength(1);
@@ -120,23 +116,28 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     const retainedFiles = files();
     // A fresh form has no previous success label that could satisfy the next
     // assertion before the third transfer has actually completed.
-    await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+    await app.restart();
+    await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await openNoteEditor();
     await pickSamePhoto();
-    await expect(screen.getByRole('button', { name: /^写真、画像/ }).first()).toBeVisible({ timeout: 60_000 });
+    await expect(screen.getByRole('button', { name: /^写真、/ }).first()).toBeVisible({ timeout: 60_000 });
     expect(read()).toEqual(saved);
     expect(files()).toEqual(retainedFiles);
     expect(readFileSync(join(folder, photo.localFileReference))).toEqual(original);
-    await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+    await app.restart();
+    await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await tapControl(screen.getByRole('button', { name: /^写真、/ }).first());
     await expect(screen.getByText(photo.errorInformation, { exact: true })).toBeVisible();
     await expect(screen.getByRole('button', { name: '元のファイルを開く', exact: true })).toBeVisible();
     await app.screenshot('photo-import-ocr-scope');
     await app.restart();
     await tapTab(screen, 'ライブラリ');
-    await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }));
-    await tapControl(screen.getByText(project, { exact: true }).first());
-    await openReferences();
+    await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await tapControl(screen.getByRole('button', { name: /^写真、/ }).first());
     await expect(screen.getByText(photo.errorInformation, { exact: true })).toBeVisible();
     expect(read()).toEqual(saved);

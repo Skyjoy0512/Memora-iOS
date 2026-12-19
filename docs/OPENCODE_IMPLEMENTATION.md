@@ -80,9 +80,13 @@ progress remains in Git history. The canonical standards are
   marketplace discovery, project chat citation and journal archive.
   `screen-polish` was synced to the current Home/folder/auth/onboarding flow
   (8/8), and `settings-polish`, `people-management`, `source-web-citation`,
-  `ia-folders` (3/3), `project-source-note`, `project-source-office` and
-  `knowledge-library-visibility` (2/2) were verified, bringing the maintained
-  Full E2E set to 19 files / 50 tests. `release-readiness` now also scans widget/share
+  `ia-folders` (3/3), `project-source-note`, `project-source-office`,
+  `knowledge-library-visibility` (2/2), `knowledge-page-history`,
+  `knowledge-page-url-card`, `knowledge-page-workspace-move`,
+  `knowledge-workspace-ai-import`, `project-source-interruption`,
+  `project-source-note-attach-order`, `project-source-recovery`,
+  `project-source-photo`, `project-source-pickers` and `source-ask-ai` were
+  verified, bringing the maintained Full E2E set to 29 files / 60 tests. `release-readiness` now also scans widget/share
   extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
   Release binary was checked to exclude debug sample strings and symbols.
   Remaining legacy drift (Omi/recording-power and other old Projects-screen

@@ -11,19 +11,29 @@ test('interrupted source status recovers on launch without fetching content', { 
   const marker = 'source-interrupted-' + randomUUID();
   const project = 'Interrupted-' + randomUUID().slice(0, 8);
   const url = 'https://example.com/' + marker;
-  await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }));
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(project);
-  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
-  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+
+  async function createFolder() {
+    await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByTestId('library.options'));
+    await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+    await screen.getByPlaceholder('例：開発定例会').fill(project);
+    await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  }
+
+  await createFolder();
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
   await expect(body).toBeFocused();
   await body.pressSequentially(url);
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
+  for (const label of ['キーボードを閉じる', '完了']) {
+    const control = screen.getByRole('button', { name: label, exact: true }).first();
+    if (await control.isVisible()) { await tapControl(control); break; }
+  }
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByRole('button', { name: /^example\.com/ }).first()).toBeVisible({ timeout: 60_000 });
@@ -40,11 +50,11 @@ test('interrupted source status recovers on launch without fetching content', { 
   const bytes = Buffer.from(JSON.stringify(sources), 'utf8').toString('hex');
   sql(database, `UPDATE documents SET data=X'${bytes}' WHERE key='memoraProjectSources.v2' AND instr(CAST(data AS TEXT), '${marker}')>0;`);
   expect(read().find((source: any) => source.id === original.id).processingStatus).toBe('processing');
+
   await app.restart();
   await tapTab(screen, 'ライブラリ');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクト', exact: true }));
-  await tapControl(screen.getByText(project, { exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: /^example\.com/ }).first());
   const notice = '処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。';
   await expect(screen.getByText(notice, { exact: true })).toBeVisible();

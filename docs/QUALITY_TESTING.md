@@ -143,7 +143,12 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `project-move-persistence` / `screen-polish` / `settings-polish` /
   `people-management` / `source-web-citation` / `ia-folders` /
   `project-source-note` / `project-source-office` /
-  `knowledge-library-visibility`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
+  `knowledge-library-visibility` / `knowledge-page-history` /
+  `knowledge-page-url-card` / `knowledge-page-workspace-move` /
+  `knowledge-workspace-ai-import` / `project-source-interruption` /
+  `project-source-note-attach-order` / `project-source-recovery` /
+  `project-source-photo` / `project-source-pickers` / `source-ask-ai`）、
+  `tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
   緩和で合格にしない。同一原因の失敗は最大2回の修正で打ち切り、原因・試行・残課題を
@@ -201,8 +206,18 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   および `ia-folders`（3）、`project-source-note`（1、フォルダ内メモの保存・抽出・
   再起動復元）、`project-source-office`（1、Office 取込・部分カバレッジ・再読込）、
   `knowledge-library-visibility`（2、プロジェクト専用資料の表示境界とページの
-  フォルダ追加）が合格し、8 ファイルを `FULL_E2E_FILES` に追加した
-  （Full 対象は 19 ファイル 50 テスト）。`screen-review-samples` と視覚回帰テストも
+  フォルダ追加）、`knowledge-page-history`（1、ページ版履歴と復元）、
+  `knowledge-page-url-card`（1、URL のみページの自動保存とリンクカード）、
+  `knowledge-page-workspace-move`（1、ページのフォルダ間移動）、
+  `knowledge-workspace-ai-import`（1、Ask AI 履歴のチャット取込）、
+  `project-source-interruption`（1、中断状態の起動時回復・自動再開なし）、
+  `project-source-note-attach-order`（1、添付順序の保存・再起動・解除）、
+  `project-source-recovery`（1、SQLite 失敗時の下書き保持と再起動回復）、
+  `project-source-photo`（1、写真取込の失敗保持・同一写真再試行・重複排除・再起動）、
+  `project-source-pickers`（1、システム写真/ファイル選択キャンセル時の入力保持）、
+  `source-ask-ai`（1、オンデバイス回答・引用リンク・再起動復元）が合格し、
+  さらに 10 ファイルを `FULL_E2E_FILES` に追加した（Full 対象は 29 ファイル
+  60 テスト）。`screen-review-samples` と視覚回帰テストも
   合格。これらは最終ビルドで直接実行して確認した。残る旧 IA 前提のファイル
   （Omi ペアリング、録音電力、旧 Projects 画面参照など）は未更新のドリフトとして
   合格に算入しない。
@@ -239,8 +254,16 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   Full E2E 集合は 11 ファイル 28 件で、その後 `screen-polish` / `settings-polish` /
   `people-management` / `source-web-citation` / `ia-folders` /
   `project-source-note` / `project-source-office` / `knowledge-library-visibility`
-  を追加し、同一ビルドで追加 8 ファイル 22 テストの合格を確認して Full 集合を
-  **19 ファイル 50 テスト**に拡張した。
+  / `knowledge-page-history` / `knowledge-page-url-card` /
+  `knowledge-page-workspace-move` / `knowledge-workspace-ai-import` /
+  `project-source-interruption` / `project-source-note-attach-order` /
+  `project-source-recovery` / `project-source-photo` /
+  `project-source-pickers` / `source-ask-ai` を追加し、同一ビルドで追加 18
+  ファイル 32 テストの合格を確認して Full 集合を **29 ファイル 60 テスト**に
+  拡張した。`project-source-photo` では写真保存後に入れ子シートを閉じると
+  e2e ドライバの AX スナップショットが 3 ノードの空シーンになる既知の
+  ドライバ不具合を確認したため、UI スクリーンショットでフォルダ表示を確認しつつ
+  フォーム間をアプリ再起動で区切って SQLite・OCR・重複排除を検証した。
   `launchMemora` は fresh install 直後の AX 読み取りタイムアウト時に再起動して
   1 回だけ再確認するよう強化し、変更後に `polish-accessibility` を再実行して合格した。
 - **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで

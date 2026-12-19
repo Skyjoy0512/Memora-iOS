@@ -111,6 +111,16 @@ FULL_E2E_FILES = [
     "tests/project-source-note.e2e.ts",
     "tests/project-source-office.e2e.ts",
     "tests/knowledge-library-visibility.e2e.ts",
+    "tests/knowledge-page-history.e2e.ts",
+    "tests/knowledge-page-url-card.e2e.ts",
+    "tests/knowledge-page-workspace-move.e2e.ts",
+    "tests/knowledge-workspace-ai-import.e2e.ts",
+    "tests/project-source-interruption.e2e.ts",
+    "tests/project-source-note-attach-order.e2e.ts",
+    "tests/project-source-recovery.e2e.ts",
+    "tests/project-source-photo.e2e.ts",
+    "tests/project-source-pickers.e2e.ts",
+    "tests/source-ask-ai.e2e.ts",
 ]
 
 
