@@ -200,3 +200,54 @@ Evidence: `after/settings-375.png`.
 - Approved Figma sheet geometry.
 - Knowledge/evidence model and access policy.
 - Bridge TLS, token, sharing, MCP boundaries.
+
+## 2026-12-19 Autonomous QA follow-up
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill.
+
+- Capture sheet action buttons had lost explicit accessible labels/hints after
+  the sheet redesign; VoiceOver read title and subtitle as one long button name
+  and existing accessible-name journeys broke. Restored
+  `.accessibilityLabel(action.title)` and
+  `.accessibilityHint(action.subtitle ?? "")`; visual layout is unchanged.
+  Verified with `tests/capture-menu-layout.e2e.ts` and the built-in simulator.
+- Ask AI new-chat suggestion rows could take taps or VoiceOver focus while still
+  transparent. Added `allowsHitTesting(isRevealed)` and
+  `accessibilityHidden(!isRevealed)`; normal-motion reveal frames show the rows
+  arriving from the bottom upward, Reduce Motion reveals immediately, and the
+  Ask AI suggestion E2E passed.
+- `MeetingTranscriptContent` now gets its playback index from
+  `TranscriptActiveSegmentIndexCache`, which compares segment ids/timestamps
+  (including NaN bit patterns) and rebuilds only on change. Host checks cover
+  reuse, speaker/text edits, timestamp/id/reorder/remove/append and disabled
+  mutation with no stale active segment.
+- Status-bar/transparency audit: scrolled Home, record detail summary and
+  transcript, Tasks, Documents, People, Marketplace, Settings and dark detail
+  captures show navigation material continuous through the status bar with no
+  text overlap or unreadable contrast. The 375/393/440 pt Light/Dark visual
+  baselines cover the primary empty Library, Ask AI and Settings surfaces. No
+  visual change was required.
+- E2E sync: Skip uses the semantic control with a retry; unpinned detail tabs
+  scroll back into view at accessibility sizes; archive checks use
+  `readMeetings`; sample/archive flows navigate the current folder browser and
+  Home timeline. `summary-polish` now writes through `writeMeetings`, and
+  `summary-recovery` taps the readable stored row after relaunch (the draft is
+  restored when the editor opens), matching the archive and readable-transcript
+  behavior. The existing E2E suite now runs on a dedicated Xcode simulator
+  with the Bitrig-built app. Native document-picker cancellation was verified
+  manually in the built-in simulator after the XCTest driver detached on close;
+  `capture-audio-picker.e2e.ts` remains Blocked there after two attempts
+  (empty 3-node AX scene, then an `app.open()` reattach that exposed only a
+  partial tree and a microphone alert) and is not counted as a pass.
+- QA tooling found during the actual Standard run: `run-qa-mode.py` now parses
+  the Bitrig JSON block with `raw_decode` (it had rejected valid output that
+  appended log lines after the JSON), and the visual manifest ignores the
+  OS-drawn bottom home-indicator strip (440/393) without changing baselines.
+  Standard exited 0 with 8 Verified / 0 Failed / 0 Blocked / 1 Device Pending;
+  all 11 Full-mode E2E files (28 tests) plus the Quick smoke passed on the
+  final Debug build.
+- Remaining: physical-device checks (recording/Audio Session, Bluetooth, Live
+  Activity, haptics, Face ID, thermal/battery/GPU/FPS, on-device transcription),
+  real VoiceOver speech/IME, and real external services are `Device Pending` or
+  `Not Run`; no paid API or model calls were used.

@@ -18,6 +18,7 @@ test('summary has one Generate action and discloses only external destinations',
   await device.back();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '要約し直す', exact: true }));

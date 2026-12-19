@@ -60,6 +60,73 @@ struct TranscriptActiveSegmentChecks {
       precondition(hits > 0)
       print(String(format: "TranscriptActiveSegmentChecks %dh: %d segments, lookup median=%.4fms", hours, count, ms / Double(iterations)))
     }
-    print("TranscriptActiveSegmentChecks: passed (empty, sorted, duplicate, missing, unsorted, NaN, negative, infinite, 1/3/8/24h parity with last-where semantics)")
+    // Cache update/invalidation: unchanged playback inputs reuse the tree;
+    // unrelated text/speaker edits keep it; identity, order or timestamp
+    // changes rebuild and can never return a stale active segment.
+    let cacheIDs = (0..<4).map { _ in UUID() }
+    var cachedSegments = [
+      TranscriptSegment(id: cacheIDs[0], speaker: "話者", speakerIsCertain: true, timestamp: 0, text: "旧テキスト"),
+      TranscriptSegment(id: cacheIDs[1], speaker: "話者", speakerIsCertain: true, timestamp: 10, text: "二行目"),
+      TranscriptSegment(id: cacheIDs[2], speaker: "話者", speakerIsCertain: true, timestamp: 20, text: "三行目"),
+    ]
+    let cache = TranscriptActiveSegmentIndexCache()
+    let first = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 1, "first enabled lookup must build once")
+    precondition(first.activeSegmentID(at: 15) == cacheIDs[1])
+    let second = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 1, "unchanged transcript must reuse cache")
+    precondition(second.activeSegmentID(at: 15) == cacheIDs[1])
+
+    // Disabled playback returns an empty index without invalidating the cache.
+    let disabled = cache.index(for: cachedSegments, isEnabled: false)
+    precondition(disabled.isEmpty)
+    precondition(cache.rebuildCount == 1)
+
+    // Text and speaker edits do not affect the lookup index.
+    cachedSegments[1].text = "編集後"
+    cachedSegments[1].speaker = "別の話者"
+    let edited = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 1, "text/speaker edits must not rebuild")
+    precondition(edited.activeSegmentID(at: 15) == cacheIDs[1])
+
+    // A timestamp change invalidates and changes the active line.
+    cachedSegments[1].timestamp = 25
+    let retimed = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 2)
+    precondition(retimed.activeSegmentID(at: 15) == cacheIDs[0], "stale timestamp must not be returned")
+    precondition(retimed.activeSegmentID(at: 22) == cacheIDs[2])
+
+    // Replacing an id invalidates and exposes only the new identity.
+    let replacementID = UUID()
+    cachedSegments[2].id = replacementID
+    let replaced = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 3)
+    precondition(replaced.activeSegmentID(at: 22) == replacementID)
+
+    // Reordering, removal and append all invalidate while preserving legacy
+    // rightmost semantics.
+    cachedSegments.swapAt(0, 1)
+    let reordered = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 4)
+    precondition(reordered.activeSegmentID(at: 22) == replacementID)
+    cachedSegments.removeLast()
+    let removed = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 5)
+    precondition(removed.activeSegmentID(at: 22) == cacheIDs[0])
+    cachedSegments.append(TranscriptSegment(id: cacheIDs[3], speaker: "話者", speakerIsCertain: false, timestamp: 22, text: "追加"))
+    let appended = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 6)
+    precondition(appended.activeSegmentID(at: 22) == cacheIDs[3])
+
+    // Mutating while disabled must be detected on the next enabled lookup.
+    let mutatedDisabled = cache.index(for: cachedSegments, isEnabled: false)
+    precondition(mutatedDisabled.isEmpty)
+    cachedSegments[0].timestamp = .nan
+    let afterDisabledMutation = cache.index(for: cachedSegments, isEnabled: true)
+    precondition(cache.rebuildCount == 7)
+    precondition(afterDisabledMutation.activeSegmentID(at: 22) == cacheIDs[3])
+    precondition(afterDisabledMutation.activeSegmentID(at: 30) == cacheIDs[3])
+
+    print("TranscriptActiveSegmentChecks: passed (empty, sorted, duplicate, missing, unsorted, NaN, negative, infinite, 1/3/8/24h parity with last-where semantics, cache reuse/invalidation)")
   }
 }

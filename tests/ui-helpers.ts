@@ -171,10 +171,14 @@ export async function launchMemora(app: any, device: any, screen: any) {
   }
   await expect.poll(async () => (await skip.isVisible()) || (await menu.isVisible())).toBe(true);
   if (await skip.isVisible()) {
-    // Skip stays still while the onboarding waveform animates.
-    const box = await skip.boundingBox();
-    if (!box) throw new Error('onboarding skip has no frame');
-    await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    // Tap the semantic control so the driver targets its resting element
+    // frame. Retry once if the launch fade still swallows the first tap.
+    await tapControl(screen, skip);
+    try {
+      await expect(menu).toBeVisible({ timeout: 2_000 });
+    } catch {
+      if (await skip.isVisible()) await tapControl(screen, skip);
+    }
   }
   await requireRootMenu(app, screen);
 }

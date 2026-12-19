@@ -6,7 +6,10 @@
 > transcript readability/search controls and row chevrons were removed, speaker
 > labels are larger, and Ask AI suggestion rows are hidden until a real ready
 > summary exists (new-chat suggestions reveal bottom-up). The images below
-> remain historical evidence of the earlier pinned-tab pass.
+> remain historical evidence of the earlier pinned-tab pass. 2026-12-19
+> follow-up: the Xcode 27.3 / CoreSimulator mismatch was resolved (CoreSimulator
+> 1215.3), so the touch-automation limitation below is historical; the existing
+> `tests/` E2E runner and Bitrig Simulator Use now perform real simulator taps.
 
 Simulator: iPhone 13 mini class (375 pt, `Memora-Composer-375-Nov29`, 1080×2340
 video), Memora-Figma-393 and iPhone 18 Pro Max (440 pt) for responsive checks.

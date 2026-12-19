@@ -39,7 +39,7 @@ Read only what the task needs; do not duplicate these rules in new files.
 | Current IA, visual system, copy and approved layouts | `DESIGN.md` |
 | Native UI, Liquid Glass, interaction, motion, haptics, reading, accessibility, performance, anti-slop, UI DoD | `docs/NATIVE_QUALITY.md` |
 | Local data, privacy/security, AI/Bridge/MCP, feature flags and known gaps | `docs/ARCHITECTURE.md` |
-| Host checks, evidence levels and environment limits | `docs/QUALITY_TESTING.md` |
+| Host/simulator/device checks, execution modes, evidence levels, artifact policy and environment limits | `docs/QUALITY_TESTING.md` |
 | Current open items and deliberate deferrals | `docs/IMPROVEMENT_BACKLOG.md` |
 | Workflow/phase status | `docs/OPENCODE_IMPLEMENTATION.md` |
 | Codex/OpenCode supervisor workflow | `docs/CODEX_OPENCODE_WORKFLOW.md` |
@@ -73,10 +73,39 @@ audio cloud (`docs/AUDIO_CLOUD_OPERATIONS.md`), Figma mapping
   Show app-affecting changes with `bitrig preview -platform iOS` from the Bitrig
   agent session. Never use xcodebuild or `swift test` to bypass Bitrig; use
   `bitrig test` for Xcode test targets (this project has none in `Project.json`).
+- Autonomous QA loop: understand the request and existing spec → identify
+  impacted screens/tests → implement → affected host/static checks → `bitrig
+  build` → install/launch in a dedicated simulator → operate the real UI →
+  capture screenshots/logs and evaluate visual/native quality → run related
+  regression journeys → fix and re-verify within the two-attempt repair budget →
+  review the final diff → commit/push `main`. Do not stop at compilation or host
+  tests when an app surface changed.
+- Simulator-first, device-optional: use Bitrig Simulator Use
+  (`tools.bitrig.simulator_exec`) for built-in simulator operation and the
+  existing `tests/` E2E runner (`@e2e-dev/mobile` / agent-device) on a dedicated
+  Xcode simulator with a Bitrig-built app. Never use external tools to bypass
+  the Bitrig build/preview path. Do not assume a test iPhone exists, do not poll
+  for a device, and mark real-device-only checks `Device Pending`; operate a
+  physical device only with explicit user permission and never inspect the
+  personal apps, photos, contacts, notifications, accounts or data on it.
+- Choose the execution mode from the change scope and record the rationale:
+  Quick (affected static/logic checks, Debug build, targeted smoke), Standard
+  (Quick + related E2E and Light/Dark/responsive/accessibility checks), or Full
+  (all host suites, Debug/Release builds, deterministic journeys, visual matrix,
+  performance/security fixtures). Prefer `python3 tools/checks/run-qa-mode.py
+  --mode auto` or the mode definitions in `docs/QUALITY_TESTING.md`. Fix a
+  failed implementation; never delete, disable, skip or weaken a failing test
+  to make a run pass. If the same cause fails twice, stop retrying, record the
+  cause/attempts/remaining gap, and continue independent work.
 - Full host regression: `bash tools/checks/run-quality-checks.sh --output-dir
-  <external-new-directory>`. Output must stay outside the repository. Keep host
-  suites, simulator, device and real-service claims separate (`Verified`,
-  `Implemented`, `Blocked`, `Not Run`, `Failed`).
+  <external-new-directory>`. Test logs, screenshots and videos belong in
+  external or git-ignored output (never commit user data or credentials); keep
+  only minimal reviewed visual baselines/fixtures in Git and never auto-update
+  baselines. Follow the retention/cap rules in `docs/QUALITY_TESTING.md`. Keep
+  host suites, simulator, device and real-service claims separate with
+  `Verified`, `Implemented`, `Blocked`, `Device Pending`, `Not Run`, `Failed`.
+  Do not use paid APIs, device farms or new paid services without permission;
+  deterministic mock/fixture results are not real-service success.
 - When delegating implementation to OpenCode Go, act as supervisor: inspect
   scope and read `docs/CODEX_OPENCODE_WORKFLOW.md`, then invoke
   `/opt/homebrew/bin/python3.12 tools/supervisor/run.py` with a bounded task and
@@ -99,7 +128,9 @@ audio cloud (`docs/AUDIO_CLOUD_OPERATIONS.md`), Figma mapping
   `ProjectWorkspaceTab` raw values and backup compatibility.
 - Read `docs/NATIVE_QUALITY.md` before changing interaction, motion, haptics,
   reading/accessibility, performance or UI tests. Its checklist is the UI
-  definition of done.
+  definition of done. Ordinary tasks may integrate with `Device Pending` items
+  explicitly listed, but changes touching recording or data loss risk are not
+  release-ready until the required device verification is done.
 
 ## Non-negotiable product invariants
 

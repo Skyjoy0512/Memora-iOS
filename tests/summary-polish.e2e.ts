@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { seedSummaryFixture } from './summary-fixture-helpers';
-import { sql } from './sqlite-fixture-helpers';
+import { readMeetings, sql, writeMeetings } from './sqlite-fixture-helpers';
 import { tapControl, tapTab, scrollToControl, openSummaryPoster } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
@@ -12,7 +12,7 @@ afterEach(async ({ device }) => { await device.setAppearance('light'); });
 // the old summary sections were replaced by one editable Markdown document.
 test('highlight decisions stay editable without transcript confirmation links', { timeout: 240_000 }, async ({ app, device, screen }) => {
   const { database, title, fixture, raw, summary } = await seedSummaryFixture(app, device, screen);
-  const read = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraMeetings';"));
+  const read = () => readMeetings(database)!;
   // This UUID-marked, fresh test database is owned by the fixture helper.
   await device.closeApp();
   const records = read();
@@ -29,10 +29,10 @@ test('highlight decisions stay editable without transcript confirmation links', 
   const originalTranscript = normalizedTranscript(records[0].transcript);
   const unmatched = '次回の確認日は未定です。';
   records[0].decisions = [raw, unmatched];
-  const bytes = Buffer.from(JSON.stringify(records), 'utf8').toString('hex');
-  sql(database, `UPDATE documents SET data=X'${bytes}' WHERE key='memoraMeetings';`);
+  writeMeetings(database, records);
   await app.restart();
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await expect(screen.getByRole('button', { name: /^(文字起こしを確認|一致する発言：)/ })).toHaveCount(0);
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
@@ -48,6 +48,7 @@ test('highlight decisions stay editable without transcript confirmation links', 
   expect(normalizedTranscript(read()[0].transcript)).toEqual(originalTranscript);
   await app.restart();
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await expect(screen.getByRole('button', { name: /^(文字起こしを確認|一致する発言：)/ })).toHaveCount(0);
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));

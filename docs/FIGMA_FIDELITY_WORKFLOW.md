@@ -120,9 +120,13 @@ keyboard and dismissal.
 
 ## 5. Verification
 
-Capture from a normal launch, after the home has settled, and open the sheet by
-tapping the real home control (do not open it during the splash). `idb ui tap`
-and `idb ui swipe` are the reproducible taps in this workspace.
+First verify `node.devStatus` with a read-only `use_figma` call again (approval
+is not inferred from older notes). Capture from a normal launch, after the home
+has settled, and open the sheet by tapping the real home control (do not open it
+during the splash). Use Bitrig Simulator Use (`tools.bitrig.simulator_exec`) for
+taps/swipes/screenshots on the built-in simulator, or the existing `tests/` E2E
+runner on a dedicated Xcode simulator for reproducible captures of the
+Bitrig-built app; `idb` is not installed in this workspace.
 
 - Static: reference, implementation, side-by-side, 50 % overlay, amplified
   difference, component position table and SSIM.
@@ -138,7 +142,9 @@ and `idb ui swipe` are the reproducible taps in this workspace.
 - Real permission prompts: reset with `simctl privacy reset calendar <bundle>`,
   then allow and deny. Capture both outcomes. A real prompt is not a fixture.
 - Build Debug and Release, run the full check script, and record the exact
-  failures. Do not edit or disable a stale test to make the run green.
+  failures. Do not edit or disable a stale test to make the run green. Reserve
+  visual regression baselines for minimal reviewed fixtures; never auto-update
+  baselines to pass.
 
 ## 6. Persist the result
 

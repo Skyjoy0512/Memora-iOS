@@ -27,7 +27,8 @@ swiftc App/MemoraFormat.swift App/SpeakerIdentificationStatus.swift App/Transcri
   App/TranscriptTimeMetrics.swift tools/checks/TranscriptTimeMetricsChecks.swift -o "$check_dir/transcript-time"
 "$check_dir/transcript-time"
 swiftc -O -swift-version 6 App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
-  App/TranscriptActiveSegmentIndex.swift tools/checks/TranscriptActiveSegmentChecks.swift -o "$check_dir/transcript-active"
+  App/TranscriptActiveSegmentIndex.swift App/TranscriptActiveSegmentIndexCache.swift \
+  tools/checks/TranscriptActiveSegmentChecks.swift -o "$check_dir/transcript-active"
 "$check_dir/transcript-active"
 swiftc -O -swift-version 6 App/SidebarDrawerMotion.swift tools/checks/SidebarDrawerMotionChecks.swift -o "$check_dir/sidebar-motion"
 "$check_dir/sidebar-motion"

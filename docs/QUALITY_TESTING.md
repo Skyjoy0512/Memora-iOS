@@ -2,52 +2,226 @@
 
 正本の基準は [`NATIVE_QUALITY.md`](NATIVE_QUALITY.md)。ホスト検証・ビルド・
 シミュレーター・実機・実サービスを混同せず、`Verified` / `Implemented` /
-`Blocked` / `Not Run` / `Failed` を分けて記録する。
+`Blocked` / `Device Pending` / `Not Run` / `Failed` を分けて記録する。
 
-## 2026-12-16 Native Quality 統合時の環境と検証
+## 2026-12-19 現在の検証環境と自律QA基盤
 
-- ホスト: Xcode 27.3 (27C47)、iOS Simulator SDK 27.3、Bitrig ビルド成功。
-- ローカルタッチE2Eのブロッカー: Xcode 27.3 の `simctl` ラッパーは
-  CoreSimulator `1215.3` を期待するが、`/Library/Developer/PrivateFrameworks/
-  CoreSimulator.framework` は `1174.21`。ラッパーが `xcodebuild -runFirstLaunch`
-  を呼び、`xcrun simctl list ...` は出力なしでタイムアウトする（12秒で exit 124）。
-  `idb` は未導入、`Project.json` にXCTestターゲットはない
-  (`bitrig test -list -json` はテストターゲットなしを返す)。ホスト環境を
-  変更しないためXcode再インストール/初回起動修復は実施していない。
-  したがってタッチE2E・XCUITest・`performAccessibilityAudit`・xctraceの
-  実機/シミュレーター検証は **Blocked**。`simctl` が直るまで、あるいは
-  実機/別環境で再検証する。
-- Appleサインインは開発中OFF: このMacのPersonal Team
-  (KENICHI HASHIMOTO / 4R82H2PVGL) は Sign In with Apple のprovisioning
-  profileを作れない。ユーザーの許可により、開発中は
-  `Project.json` から `com.apple.developer.applesignin` を外し、
-  `FeatureFlags.isAppleSignInEnabled = false` として、承認済みAuth画面の
-  Apple行を「準備中」の無効状態にした。`AppleSignInService` と画面は保持する。
-  最終版前に、有料の Apple Developer Program teamでApp IDのSign In with
-  Appleを有効化して entitlement を復元し、同じ変更で flag を true にする
-  （片方だけではビルド/認証が不整合になる）。この状態で
-  `bitrig build -destination 'generic/platform=iOS' -configuration Debug` は
-  **成功**（既存のAppIntents metadata warning 1件のみ）。実機へのインストール・
-  起動・Appleサインイン実認証は未実行。
-- 追加ホスト検証:
-  - `TranscriptActiveSegmentChecks`: 空・重複・欠落・未整列・NaN・負値・
-    無限大と1/3/8/24時間の合成transcriptで旧 `last { timestamp <= time }`
-    と完全一致。ホスト計測のみで端末フレーム性能ではない。
-  - `SidebarDrawerMotionChecks`: 軸ロック、クランプ、距離/投影の開閉判定、
-    反転、速度正規化。
-  - `HomeMinutesChecks` / `CollectionPerformanceChecks`: 0/10/100/1,000/
-    5,000/10,000/50,000件でページング結果が全走査の先頭20件と完全一致。
-  - `run-branch-integration-checks.sh`: グローバルタップ/スワイプ触覚の
-    再導入を禁止し、意味的フィードバックのみを確認。
-  - `test_intelligence_motion_presentation.py`: B — Flow の表示状態を
-    `hasBlockingRootPresentation` に集約、Reduce Transparency/重大な熱状態で
-    停止、低電力/深刻な熱状態で30fps上限を確認。
-- 2026-12-16 の12スイート実行結果と Debug/Release ビルド結果は
-  `docs/native-polish/NATIVE_EXPERIENCE_CONSOLIDATION_2026_12_16.md` に記録する。
-- 未検証: 実機（録音/音声セッション/背景復帰/マイク・音声認識/Live Activity/
-  Omi/HealthKit/権限）、VoiceOver、実キーボード/IME、端末でのDynamic Type・
-  Reduce Motion/Transparency/Increase Contrast、GPU/熱/電池/FPS、
-  StoreKit/サインイン、実AI/Gmail/Notion/Calendar/CloudKit、有料API比較。
+### 環境（再確認）
+
+- このセッションの OpenCode 設定モデル: provider `opencode-go`、model
+  `deepseek-v4.1-flash`（表示 DeepSeek V4.1 Flash 1214）。別プロバイダー・
+  別モデルへは切り替えていない。ディスク上の設定ファイルは見つからず、harness の
+  表示で確認した。
+- ツール: Bitrig 0.37.2 (3702)、Xcode 27.3 (27C47)、iOS Simulator SDK 27.3、
+  `xctrace` 27.3 (27C47)、`gh` 利用可、`idb` は未導入。
+- **CoreSimulator 問題は解消済み**: 2026-12-16 時点では Xcode 27.3 の `simctl`
+  ラッパーが CoreSimulator `1215.3` を期待する一方、フレームワークが `1174.21`
+  で、`xcrun simctl list ...` が出力なしでタイムアウトしていた（exit 124）。
+  2026-12-19 の再確認では CoreSimulator は `1215.3`、`simctl` の期待値も
+  `1215.3`。`xcrun simctl list runtimes`（iOS 27.3 `24C64`・watchOS 27.0）と
+  `xcrun simctl list devices` は exit 0、`xctrace version` も 27.3 で動作した。
+  OS/Xcode/シミュレーターランタイム/署名設定の再インストールや管理者権限操作、
+  `xcodebuild -runFirstLaunch` は実施していない。以前の Blocked は解消され、
+  以下を実測で再検証した。
+- **Bitrig Simulator Use（OpenCode から呼び出し可）**: `tools.bitrig.simulator_exec`
+  で built-in simulator `builtin/iphone`（iPhone 18 Pro Max、440 pt）を操作した。
+  アクセシビリティツリー取得、tap、drag/scroll、type/key/setValue、long press
+  （`touchHold`）、screenshot、画面録画、run log、settings（appearance /
+  text_size / reduce_motion / reduce_transparency / increase_contrast /
+  voice_over）が API として利用できる。アプリのインストール・起動は
+  `bitrig preview -platform iOS` / `bitrig run` が担当し、外部ツールでビルド経路を
+  迂回しない。実操作ではオンボーディング完了 → Home → Library / Ask AI タブ →
+  サイドバー開閉 → Settings → 画面確認用サンプル追加 → 記録詳細（要約・文字起こし
+  のスクロール）→ Tasks / Documents / People / Marketplace / Settings の各画面を
+  遷移し、AX とスクリーンショットで確認した（記録は最終報告と外部証拠参照）。
+- **既存 E2E ランナー（Simulator 実操作・回帰）**: `e2e` 0.21.2 +
+  `@e2e-dev/mobile` 0.12.3 + agent-device 0.21.28 が `tests/*.e2e.ts` を実行可能。
+  専用 Xcode simulator（既定 `iPhone 18 Pro Max`、追加のテスト専用
+  `Memora QA 375` / `Memora QA 393`）に Bitrig ビルド済み Debug app を入れ、
+  `launchMemora` は `device.installApp(..., { reinstall: true })` で fresh install
+  する。物理デバイスは使わない。実行時は `DEEPSEEK_API_KEY` 等の API キー環境変数を
+  外し、`agent.act` を使わない決定論的テストだけを選ぶ。`tests/ui-helpers.ts` の
+  Skip タップは、ランチフェード中の座標タップ失敗に対して semantic control を
+  再タップするよう修正した。
+- **限界**: `Project.json` には XCTest/XCUITest ターゲットがないため、ネイティブ
+  XCUITest や `performAccessibilityAudit` は実行していない。`idb` は未導入。
+  Xcode MCP（`xcrun mcpbridge`）は Xcode を開き Intelligence 設定で有効化する
+  必要があり、ビルド/テスト操作が Bitrig 経路を迂回し得るため採用していない。
+  シミュレーターの設定変更や VoiceOver 設定は実機の音声読み上げ・実 IME・GPU・
+  熱・電池・マイクを証明しない。
+- **物理デバイス**: 接続検出上は個人の iPhone がローカルネットワークで ready と
+  見えたが、テスト専用端末ではなく、ユーザーの明示許可もないため一切操作していない。
+  実機待ちのポーリングはしない。実機固有の項目はすべて `Device Pending` とし、
+  通常のタスクは他の完了条件を満たせば統合可、録音データ消失等の重大リスクに
+  関わる変更は実機検証までリリース可としない。
+- **GitHub Actions**: `.github/workflows/quality.yml` は `workflow_dispatch` と
+  軽量 PR ゲートを持つ。2026-12-19 に `gh run list` で確認した範囲では、main の
+  最新成功記録は 2026-10-28（run 40786983940）、直近の PR 実行は 2026-12-05 の
+  失敗（別ブランチ `review/collection-search`、run 47464448610）で、手動の全スイートは
+  予算上限コメントにより常時自動実行されない。ローカル検証の代替証拠にはしない。
+- **Appleサインインは開発中OFF**: Personal Team では Sign In with Apple の
+  provisioning profile を作れないため、ユーザーの許可により `Project.json` から
+  `com.apple.developer.applesignin` を外し、`FeatureFlags.isAppleSignInEnabled = false`
+  として Auth 画面の Apple 行を「準備中」の無効状態にしている。`AppleSignInService`
+  と画面は保持する。リリース前に有料の Apple Developer Program team で App ID の
+  Sign In with Apple を有効化し、entitlement と flag を同じ変更で復元する。
+  実機インストール・起動・実認証は未実行。Debug の実機向けビルドは既存の
+  AppIntents metadata warning 1件のみで成功と記録されている。
+
+### AI 操作ツールの比較と採用判断
+
+| 候補 | 判断 | 理由 |
+| --- | --- | --- |
+| Bitrig Simulator Use（公式ブログ [Simulator Use](https://bitrig.com/blog/bitrig-simulator-use) / [Real Devices](https://bitrig.com/blog/test-apps-on-real-devices)） | **採用（第一候補）** | OpenCode から `tools.bitrig.simulator_exec` で built-in simulator を直接操作できる。AX、tap/drag/scroll、文字入力、screenshot/録画、settings、run log を実測確認。Bitrig の build/preview 経路と一体化。 |
+| 既存 `e2e` + `@e2e-dev/mobile` + `agent-device` | **採用（決定論的回帰）** | `tests/` の既存スイートをそのまま利用でき、専用 Xcode simulator で実タップ回帰・複数画面遷移・再起動・失敗判定が動くことを確認。ベースは agent-device だが Bitrig ビルド済み app を install するだけでビルドは迂回しない。 |
+| agent-device 単体 CLI/MCP | **e2e の基盤として利用（個別 MCP は未接続）** | 既存 `node_modules` に 0.21.28 があり、CLI で UDID 指定 open / snapshot / `press @ref --settle` を実操作確認。e2e が同一経路をラップするため二重導入しない。 |
+| MobileBuildMCP（旧 XcodeBuildMCP） | **不採用** | `xcodebuild` ベースのビルド/テスト/Simulator 操作が中心で、Bitrig ビルド経路を迂回し得る。既存の Bitrig ビルドと E2E で能力を満たし、二重のビルド基盤・テレメトリー依存を増やさない。 |
+| Maestro | **不採用** | Java 17 と独立 YAML フレームワークの追加が必要で、iOS 実機は未対応。既存 `tests/` と重複し、この環境の Bitrig 経路を補完しない。 |
+| Appium XCUITest driver | **不採用** | Appium サーバー + WebDriverAgent の重い運用が必要で、既存 e2e/agent-device と重複。ローカル検証に追加価値がない。 |
+| Apple Xcode MCP（`xcrun mcpbridge`） | **不採用（将来候補）** | Xcode を開いた状態と Intelligence 設定の有効化が必要で、ビルド/テスト系ツールは Bitrig 経路を迂回し得る。公式に存在することは確認したが、Bitrig Simulator Use が必須操作を満たす。 |
+| XCUITest / XCUIAutomation | **未導入（将来候補）** | Apple 公式の UI テストと `performAccessibilityAudit` は強力だが、`Project.json` に XCTest ターゲットがなく、追加はプロジェクト構成変更になる。現時点はシミュレーター操作と E2E で代替し、アクセシビリティ監査は未実行と明記する。 |
+
+### 必須能力の確認結果（2026-12-19）
+
+| 能力 | 確認経路と結果 |
+| --- | --- |
+| Simulator 起動 / app install・起動・終了 | `bitrig preview` / `bitrig run` で built-in simulator に install/起動、`app.restart` / `device.closeApp` で終了・再起動。Xcode simulator は `simctl boot` と e2e の `installApp(reinstall:true)` を確認。 |
+| 画面構造・AX 要素 | Simulator Use の AX ツリーと e2e/agent-device の snapshot の双方で確認。 |
+| tap / long press / swipe / scroll / text / keyboard | Simulator Use の tap/drag/typeText/pressKey と e2e の tap、swipe、fill、pressSequentially、keyboard 操作を実行。long press は E2E の既存ポスター長押しテスト経路がある。 |
+| screenshot / 画面遷移 | Simulator Use の `saveScreenshot`、e2e の `app.screenshot`、録画 API を確認。オンボーディング→Home→各タブ→Settings→詳細の遷移を実測。 |
+| app log / crash log | Simulator Use の `getRunLog` と Bitrig build/run log を取得可能。クラッシュ検出は e2e 失敗・ログ確認で扱い、専用クラッシュ収集基盤は未構築。 |
+| Light/Dark / Dynamic Type / Reduce Motion / Reduce Transparency / Increase Contrast | Simulator Use `setSetting`、`device.setAppearance`、`xcrun simctl ui <udid> content_size` を既存テスト/検証で使用。 |
+| background / 復帰 | E2E の `app.restart` による永続化確認と Simulator Use の home/app_switcher 系アクションを利用可能。実機のバックグラウンド録音復帰は `Device Pending`。 |
+| 成否判定 | e2e の `expect` と `report.json`（passed/failed/skipped/exit code）、host runner の exit code、visual comparator の差分指標で判定。 |
+
+### 3階層の検証アーキテクチャ
+
+| Level | 対象 | 主な経路 | この環境の状態 |
+| --- | --- | --- | --- |
+| **Level 1: Host Test** | 静的解析、Swift ロジック、SQLite/バックアップ、セキュリティ、パフォーマンスfixture、既存品質チェック、Debug/Release ビルド | `tools/checks/run-quality-checks.sh`、個別 `tools/checks/*.sh`/`.py`、`bitrig build` | 実行可能・`Verified`。結果は外部新規ディレクトリへ保存。 |
+| **Level 2: Simulator Test** | UI 操作、画面遷移、レスポンシブ、アクセシビリティ設定、モーション、データ操作、エラー処理、回帰、視覚品質評価 | Bitrig Simulator Use（built-in simulator）、既存 `tests/*.e2e.ts`（専用 Xcode simulator、Bitrig-built app）、`tools/checks/visual_regression.py` | 実行可能・`Verified`。シミュレーター固有の表示・AX 操作は実機の音声/GPU/マイクを代替しない。 |
+| **Level 3: Physical Device Test** | マイク/録音品質、Audio Session、Bluetooth/Omi、バックグラウンド録音、電話・音声割り込み、Live Activity、ハプティクス、Face ID、バッテリー/熱/GPU/フレームレート、オンデバイス文字起こし実性能 | ユーザー明示許可時のテスト専用実機のみ。`bitrig run` / `xcrun devicectl` 等は自動実行しない | **Device Pending**（未接続扱い・許可待ち。ポーリングしない）。 |
+
+### 実行モード（Quick / Standard / Full）
+
+`python3 tools/checks/run-qa-mode.py --mode auto|quick|standard|full` が変更ファイルと
+依存関係からモード・スコープを決め、`plan.json` に判定根拠（変更ファイル、行数、
+scope）と各ステップの状態を記録する。`--plan-only` で実行前確認、`--files <path>` で
+変更ファイル明示、`--output-dir <external-new-dir>` で出力先指定、`--no-simulator` で
+シミュレーター工程を `Not Run` にして host のみ実行できる。
+
+- **Quick**（小さな修正・ドキュメント変更・単一ファイル小変更）: 影響範囲の
+  静的/ロジック検査（`run-design-refresh-checks.sh`、`run-native-polish-checks.sh`）、
+  `bitrig build` Debug（iOS Simulator）、決定論的スモーク E2E
+  （`tests/agent-entry.e2e.ts --grep 'suggestions stage an editable request'`）。
+  変更画面に応じた追加スモークはエージェントが Simulator Use で実施する。
+- **Standard**（通常の機能開発）: Quick に加え、scope に応じた関連 E2E
+  （transcript → `summary-reading-accessibility` / `polish-accessibility`、
+  chat → `agent-entry` / `chat-surface`、chrome/ui → `root-tab-navigation` /
+  `design-accessibility`、library → `screen-review-samples`）、
+  `tests/visual-regression.e2e.ts` の 440 pt Light/Dark キャプチャと承認済み
+  ベースライン比較。必要なレスポンシブ・アクセシビリティ検証を追加する。
+- **Full**（大規模改修・リリース準備）: `run-quality-checks.sh` の全12ホスト
+  スイート、`run-native-polish-checks.sh`、Debug/Release の iOS Simulator ビルド、
+  Quick スモーク + 決定論的 E2E 集合（`agent-approval` / `chat-surface` /
+  `design-accessibility` / `root-tab-navigation` / `screen-review-samples` /
+  `summary-reading-accessibility` / `polish-accessibility` / `capture-menu-layout` /
+  `meeting-archive-protection` / `meeting-archive-undo` /
+  `project-move-persistence`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
+  マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
+  fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
+  緩和で合格にしない。同一原因の失敗は最大2回の修正で打ち切り、原因・試行・残課題を
+  記録する。`python3 -B tools/checks/test_qa_mode.py` はモード判定・成果物削除・
+  Bitrig 出力解析のユニットテストで、GitHub Actions の host-checks でも実行する。
+
+2026-12-19 の実測では、最終 Debug ビルド上で Full 対象 E2E 11ファイル28件、
+Quick スモーク1件、scope の `summary-reading-accessibility` / `polish-accessibility`
+各1件が合格した。Standard モードは `--files App/MeetingTranscriptContent.swift
+--mode standard` で実際に実行し、`design-refresh-checks` / `native-polish-checks` /
+Debug ビルド / Quick スモーク / scope E2E 2件 / 440 pt visual キャプチャ /
+visual 比較の 8 ステップが `Verified`、`Failed` 0、`Blocked` 0、
+物理デバイス 1件が `Device Pending` となった（`plan.json` は外部成果物
+`memora-qa-standard-2026-12-19-final3`）。この実行中に `run-qa-mode.py` の
+Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発見し、`raw_decode` で
+オブジェクト単位に読むよう修正して単体テストを追加した。
+追加で `recording-lifecycle`（3件）、`background-summary`、`draft-protection`（2件）、
+`summary-modes`、`summary-one-tap`、`summary-polish`、`summary-recovery`
+（poster 2件は機能フラグOFFのため明示 skip）が専用 Xcode simulator で合格した。
+`summary-polish` と `summary-recovery` は、保存形式が record ごとの archive 文書へ
+移行したことと、再起動後の行が読みやすく整形した保存文を表示し編集開始時に
+下書きを復元する現行仕様に合わせてテストを同期した（アプリ側の不具合修正ではない）。
+
+### 証拠・成果物の保存と自動削除
+
+- ホスト検証は `run-quality-checks.sh --output-dir <repo外の新規ディレクトリ>` に
+  ログと `summary.json` を保存する。リポジトリ内・既存ディレクトリ・symlink は拒否される。
+- `run-qa-mode.py` の既定出力ルートは
+  `${MEMORA_QA_ARTIFACT_ROOT:-$TMPDIR/memora-qa-artifacts}`（リポジトリ外）。
+  実行ごとに `run-<UTC時刻>-<pid>/` を作り、`plan.json`、ログ、E2E コピー、
+  visual 差分を置く。`--output-dir` 指定時は呼び出し側管理の新規外部ディレクトリ。
+- `e2e run --output` はプロジェクト内パスを要求するため、`run-qa-mode.py` は
+  自動で git-ignore 済み `.e2e/<run>/<label>` に実行し、終了後に外部成果物ディレクトリへ
+  移動する。手動実行時も `.e2e/` は一時出力のみとし、検証済み証拠は外部へコピーする。
+  `.e2e/` 配下やログ・動画・スクリーンショットをコミットしない。
+- 自動削除ルール: 既定ルート直下の `run-*` ディレクトリを **14日** より古い順に削除し、
+  合計が **2 GiB** を超える場合は古い順に削除して上限内に収める。長期保存が必要な
+  証拠は期限前に外部の保管先へ移す。`--output-dir` 指定分は呼び出し側で管理する。
+- Git 管理するのは承認済みの最小ベースライン画像と必要最小限の fixture のみ。
+  ユーザーデータ、実機データ、認証情報、一時ログ/動画はコミットしない。
+
+### Visual Regression と探索的 QA
+
+- 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
+  Library 空状態・Ask AI 空状態・Settings root を Light/Dark で撮影する。
+  動的なステータスバー（時刻・電池）は manifest の宣言済みマスクで除外する。
+  ホームインジケーターを表示する端末（440/393 pt）では OS 描画の最下部
+  16 px もマスクする（アプリ内容は安全領域の上にあり、この帯には入らない）。
+  レイアウト・文字・余白・コントロールはマスクしない。2026-12-19 の Standard
+  実行では、以前のキャプチャで非表示だったホームインジケーターが表示され
+  差分 786 px（比率 0.001947 > 上限 0.0015）で比較が失敗したため、ベースライン
+  画像は更新せず manifest に同帯を追加し、同じ 440 pt キャプチャで差分 0 を
+  再確認した。
+- 比較: `python3 tools/checks/visual_regression.py compare --capture 440=<dir>
+  --report <external.json> --diff-dir <external-diffs>`。基準は
+  `tools/checks/fixtures/visual-baselines/manifest.json` と `baselines/`。
+  画像サイズ不一致は失敗、manifest の `maxDifferingRatio` / `minSSIM` を満たさない
+  場合は失敗し、差分 PNG を外部へ出力する。**ベースラインの自動更新機能は持たない**。
+  更新は目視確認したレビュー担当が候補 PNG を手動コピーし、理由をコミットに記録する。
+  Standard は 440 pt、Full は 375/393/440 pt のキャプチャを比較する。幅別の
+  専用シミュレーターは `iPhone 18 Pro Max`（440 pt の既定端末）、
+  `Memora QA 393`（iPhone 15 Pro クラス）、`Memora QA 375`
+  （iPhone SE 3rd generation クラス）を使い、別名の場合は
+  `MEMORA_QA_SIMULATOR_393` / `MEMORA_QA_SIMULATOR_375` で UDID を指定する。
+- マトリクスの選択基準と検出したい問題一覧は `NATIVE_QUALITY.md` の
+  「Visual QA and exploratory testing」を正本とする。375/393/440 pt、Light/Dark、
+  AX XXXL、Reduce Motion/Transparency、Increase Contrast、キーボード表示を
+  影響範囲に応じて選び、モーション・シート・キーボードは必要に応じて連続フレームや
+  録画（Simulator Use の録画や `simctl io recordVideo`、`tools/video-frames.swift`）で確認する。
+- 探索的 QA はエージェントが一般ユーザー視点で実操作し、発見事項を
+  再現手順・期待結果・実際の結果・重大度・関連コードで記録する。主観的な改善提案と
+  明確な不具合を分け、承認済み UI を主観だけで変更しない。
+
+### パフォーマンス・セキュリティの実行
+
+- パフォーマンス: `optimization` スイート（100/1,000/10,000/50,000件の
+  `MeetingRanking`/`HomeMinutes`/`CollectionPerformance`/`SourceLookup` 等）と
+  `performance-contracts` スイート、および `run-design-refresh-checks.sh` 内の
+  `TranscriptActiveSegmentChecks`（1/3/8/24時間）がホストで実測ログを出す。
+  ホストの処理時間・fixture の数値を端末の FPS・体感速度・電池・GPU の値として
+  報告しない。実機のフレームレート/熱/電池は `Device Pending`。
+- セキュリティ: 既存のプライバシー/権限/バックアップ/トークン境界テスト群と
+  `run-leak-scan.sh`（`gitleaks` 未導入時は明示的に skip と出力）を実行する。
+  実サービス認証情報・有料 API は使わない。
+
+### 2026-12-16 時点の履歴メモ
+
+以前の記録では CoreSimulator `1174.21` と Xcode 27.3 の不整合によりローカルの
+タッチ E2E が Blocked だったが、上記の通り 2026-12-19 に `1215.3` で解消した。
+2026-12-16 の12スイート結果と当時のビルド結果は
+`docs/native-polish/NATIVE_EXPERIENCE_CONSOLIDATION_2026_12_16.md` に残す。
+当時未検証とされた実機・VoiceOver・実 IME・端末設定・GPU/熱/電池/FPS・
+StoreKit/サインイン・実サービス・有料 API は引き続き未検証（実機項目は
+`Device Pending`）である。
 
 ## 2026-12-12のIntelligence Layer検証
 
@@ -169,6 +343,12 @@ FileRepresentation転送・SQLite保存失敗・同一写真の再選択・SHA�
 `capture-audio-picker.e2e.ts`はLibraryの右上作成から音声Pickerを開いて取り消し、
 Libraryと既存のメモ作成・取消のmorphをLight/Darkで確認する。プロジェクト詳細の
 専用作成操作とは区別し、実音声の選択・再生は含まない。
+2026-12-19 の専用 Xcode simulator 実行では、native document picker の Cancel 後に
+e2e の AX ブリッジが 3 ノードの空シーンしか返さなくなり、`app.open()` で再接続する
+フォールバックを追加しても sheet の AX ツリーが復元されずマイク許可 alert の画面で
+失敗した（同一原因2回失敗のため打ち切り、`Blocked` 扱いで合格に算入しない）。
+一方 built-in simulator（Bitrig Simulator Use）では Cancel 後に Home へ戻り、
+追加メニューと plus が表示され、インポートエラーが出ないことを実操作で確認している。
 対応するhost AudioImportChecksは、表示前contextを使う本番importPickedAudio入口で
 8つの選択待ちraceとnil contextの拒否を追加し、正常な個人/プロジェクト保存も確認する。
 ソース登録のローカルエラー処理は同期storeProjectSourceだけを囲む。await越しに

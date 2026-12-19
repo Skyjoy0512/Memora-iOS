@@ -11,6 +11,7 @@ struct MeetingTranscriptContent: View {
   /// The line being played. Kept here and set by `ActiveSegmentTracker`, so
   /// the list redraws when playback moves to another line, not on every tick.
   @State private var activeSegmentID: UUID?
+  @State private var activeIndexCache = TranscriptActiveSegmentIndexCache()
   @ScaledMetric(relativeTo: .caption) private var compactTimeWidth = TranscriptTimeMetrics.compactColumnWidth
   @ScaledMetric(relativeTo: .caption) private var extendedTimeWidth = TranscriptTimeMetrics.extendedColumnWidth
 
@@ -22,9 +23,10 @@ struct MeetingTranscriptContent: View {
     let seekAction = hasTimeline ? self.seekAction : nil
     let timeWidth = TranscriptTimeMetrics.usesExtendedColumn(duration: meeting.duration, segments: meeting.transcript)
       ? extendedTimeWidth : compactTimeWidth
-    let activeIndex = hasTimeline && player != nil
-      ? TranscriptActiveSegmentIndex(meeting.transcript)
-      : TranscriptActiveSegmentIndex([])
+    let activeIndex = activeIndexCache.index(
+      for: meeting.transcript,
+      isEnabled: hasTimeline && player != nil
+    )
 
     VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {

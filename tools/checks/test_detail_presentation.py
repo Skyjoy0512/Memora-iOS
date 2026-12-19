@@ -93,6 +93,17 @@ class DetailPresentationChecks(unittest.TestCase):
     def test_transcript_controls_are_removed_and_speaker_label_is_larger(self):
         transcript = (APP / "MeetingTranscriptContent.swift").read_text()
         segment = (APP / "TranscriptSegmentText.swift").read_text()
+        # The playback-line index is cached across body re-evaluations and only
+        # rebuilt when the transcript identity/timestamps change.
+        self.assertIn("activeIndexCache.index(", transcript)
+        self.assertIn("for: meeting.transcript,", transcript)
+        self.assertNotIn("TranscriptActiveSegmentIndex(meeting.transcript)", transcript)
+        self.assertIn("@State private var activeIndexCache = TranscriptActiveSegmentIndexCache()", transcript)
+        cache = (APP / "TranscriptActiveSegmentIndexCache.swift").read_text()
+        for contract in ("segment.id != cachedIDs[position]",
+                         "segment.timestamp.bitPattern != cachedTimestamps[position].bitPattern",
+                         "cachedIndex = TranscriptActiveSegmentIndex(segments)"):
+            self.assertIn(contract, cache)
         self.assertNotIn("TranscriptSearchControls", transcript)
         self.assertNotIn("usesReadableText", transcript)
         self.assertNotIn("usesReadableText", segment)

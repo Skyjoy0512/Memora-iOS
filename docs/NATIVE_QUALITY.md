@@ -110,9 +110,9 @@ instruction file.
   thermal states cap to 30 fps. It preserves approved palette, OKLab shader,
   attenuation and continuity. Visibility is centralized in
   `MemoraModel.hasBlockingRootPresentation` + SearchView's local
-  search/history sheets; the root status-bar cover uses the same blocking state
-  plus the same Reduce Transparency/critical-thermal stops. Do not grow another
-  stack of one-off visibility Bools.
+  search/history sheets. Do not grow another stack of one-off visibility Bools.
+  There is no root status-bar cover: the B — Flow canvas and every navigation
+  bar own the top edge through the status bar.
   DEBUG Motion Lab stays `#if DEBUG` and never ships in Release.
 
 ## Haptics policy
@@ -158,7 +158,10 @@ instruction file.
   detail's section tabs (要約 / 文字起こし / ノート) scroll with the record
   content instead of pinning. The root does not paint an opaque status-bar
   strip: every navigation bar's system material continues through the status
-  bar, matching its toolbar surface. Transcript readability/search controls are
+  bar, matching its toolbar surface. Scrolling content may pass under that
+  material but must never overlap status-bar text or lose legibility/contrast
+  on any main screen (Home, Library, Ask AI, record detail, Settings,
+  Marketplace, Tasks, Documents, People); verify top regions while scrolled. Transcript readability/search controls are
   retired (rows show the readable projection by default and editing still uses
   the original text); the transcript waiting state shows only its action, not a
   redundant 文字起こし前 label. Record detail's participants and folder rows
@@ -196,12 +199,14 @@ instruction file.
   page is full; tests verify 0/10/100/1,000/5,000/10,000/50,000 fixtures and
   exact paged-prefix parity, including recent records. Search/full paths scan
   every record. No early break may silently drop records.
-- Transcript playback lookup uses `TranscriptActiveSegmentIndex`: built with the
-  transcript content (not on every playback tick), queried in O(log n) per tick,
-  and preserving `last { timestamp <= time }` semantics for sorted, duplicate,
-  missing, unsorted, NaN, negative and infinite timestamps. Synthetic 1 h, 3 h,
-  8 h and 24 h transcripts are checked on the host; that is a correctness/host
-  timing log, not a device frame-rate claim.
+- Transcript playback lookup uses `TranscriptActiveSegmentIndex` through
+  `TranscriptActiveSegmentIndexCache`: the min-tree is rebuilt only when segment
+  identities or timestamps change (never on unrelated body updates or playback
+  ticks), queried in O(log n) per tick, and preserves `last { timestamp <= time }`
+  semantics for sorted, duplicate, missing, unsorted, NaN, negative and
+  infinite timestamps. Synthetic 1 h, 3 h, 8 h and 24 h transcripts are checked
+  on the host; that is a correctness/host timing log, not a device frame-rate
+  claim.
 - Keep `@Observable` access narrow: fast-ticking playback/meter/streaming values
   are read only in small leaf views; fast-ticking values do not sit in a parent
   body that re-renders large lists. Avoid `AnyView` erasure, unstable `ForEach`
@@ -239,16 +244,58 @@ instruction file.
   the implementation.
 - Evidence vocabulary: `Verified` (specific check ran and passed on named
   surface), `Implemented` (code exists), `Blocked` (environment prevents),
-  `Not Run`, `Failed`. Compilation is not visual validation; simulator is not
-  device; host fixture is not real API; static text check is not model quality;
-  mocked service is not authenticated E2E. Never make paid calls without
-  permission. Record exact simulator/Xcode/CoreSimulator blockers and what could
-  not be validated.
+  `Device Pending` (real-device check not connected or permission not granted;
+  never wait/poll for it), `Not Run`, `Failed`. Compilation is not visual
+  validation; simulator is not device; host fixture is not real API; static
+  text check is not model quality; mocked service is not authenticated E2E.
+  Never make paid calls without permission. Record exact simulator/Xcode/
+  CoreSimulator blockers and what could not be validated.
 - Prefer small, independent host suites and Swift state tests for algorithms;
   use simulator screenshots/video at 375/393/440 Light/Dark/AX/Reduce
-  Motion/Reduce Transparency when the runtime supports it; use XCUITest/XCUITest
-  audit only when the runner works. DEBUG hooks and programmatic scroll are not
-  touch E2E.
+  Motion/Reduce Transparency/Increase Contrast/keyboard as selected by scope.
+  The simulator can run deterministic touch journeys but cannot validate
+  VoiceOver speech, real IME, GPU/thermal/battery/FPS, microphone/audio session
+  or physical-device haptics. DEBUG hooks and programmatic scroll are not touch
+  E2E.
+
+## Visual QA and exploratory testing
+
+Use this section as the evaluation standard for screenshots, recordings and
+agent-driven UI review. Commands, modes and artifact retention live in
+`docs/QUALITY_TESTING.md`.
+
+- **Visual regression**: deterministic captures use real app navigation and
+  fixture/sample data, never synthetic in-app overlays. Compare selected
+  surfaces with `tools/checks/visual_regression.py` against the minimal
+  reviewed baselines in `tools/checks/fixtures/visual-baselines/`. Never
+  auto-update a baseline; a reviewer visually inspects the new capture, then
+  copies it and records the reason in the change. Exclude only explicit dynamic
+  chrome (clock/battery/cursor) via manifest masks; a masking change cannot be
+  used to hide a layout/text regression.
+- **Matrix selection**: widths 375/393/440 pt, Light/Dark, standard and
+  near-maximum accessibility text, Reduce Motion, Reduce Transparency, Increase
+  Contrast and keyboard-visible states. Pick the affected combinations for
+  each change; run the full matrix for shared chrome, tab/composer/detail
+  layout, accessibility or motion changes. Capture 50 ms frames or simulator
+  video for motion, sheet, keyboard or transition changes where a still is not
+  enough.
+- **Inspect for**: clipped content, button overflow, awkward text wrapping,
+  unintended whitespace, icon/baseline drift, safe-area violations, FAB or
+  composer overlap, double Liquid Glass, clipped glass rims, status-bar/
+  navigation-bar transparency mismatch, scroll-time layout breakage, keyboard
+  hiding inputs, unnatural sheet motion, unnecessary decoration/cards/badges,
+  AI slop and cross-screen design-system drift.
+- **Exploratory journeys**: evaluate first-run comprehension, clear next
+  action, natural feedback, navigation continuity, unnecessary taps,
+  discoverability, Apple-native feel, easy error recovery, data-loss risk and
+  long-session comfort. Stress high-rate taps, tab switching, modal churn,
+  navigation during processing, repeated back, long titles/speaker names,
+  emoji/special characters, empty and large collections, invalid input,
+  unavailable network/engine states and background resume.
+- **Recording findings**: every defect records reproduction steps, expected
+  result, actual result, severity and related source; separate clear defects
+  from design/product proposals. Never change approved UI or copy on a
+  subjective exploratory preference alone.
 
 ## Anti-slop checklist
 
@@ -301,9 +348,11 @@ reading surfaces, real service logos, functional color, and approved B — Flow.
       per-row list recomputation, bounded GPU work, tests for large fixtures
       100/1,000/10,000/50,000 and transcript 1/3/8/24 h pass where applicable.
 - [ ] Checks/builds ran; Debug/Release built after changes; preview updated;
-      status is honestly recorded as Verified/Implemented/Blocked/Not Run/Failed
-      with environment (host/simulator/device/static) and model ID where the
-      project requires it.
+      affected UI was operated in a simulator and visually inspected; status is
+      honestly recorded as Verified/Implemented/Blocked/Device Pending/Not Run/
+      Failed with environment (host/simulator/device/static) and model ID where
+      the project requires it. Release verification confirms no DEBUG/test UI
+      or fixtures ship.
 - [ ] Docs/evidence updated without duplicating the canonical standard; no
       stale links, unreferenced historical plans or dead debug assets added.
 

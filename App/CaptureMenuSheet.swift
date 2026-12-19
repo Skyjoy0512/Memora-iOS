@@ -38,6 +38,8 @@ struct CaptureMenuSheet: View {
             .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .contentShape(Rectangle())
           }
+          .accessibilityLabel(action.title)
+          .accessibilityHint(action.subtitle ?? "")
         }
       }
       .padding(.horizontal, 24)

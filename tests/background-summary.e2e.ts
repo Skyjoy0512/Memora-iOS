@@ -23,6 +23,7 @@ test('paused background summary preserves text and offers explicit retry after r
   const storedRecord = () => readMeetings(database)![0];
   await app.restart();
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await scrollToControl(screen, screen.getByText('要約が途中で止まりました', { exact: true }));
   await expect(screen.getByText('要約が途中で止まりました', { exact: true })).toBeVisible();
@@ -44,6 +45,7 @@ test('paused background summary preserves text and offers explicit retry after r
   expect(storedRecord().transcript[0].text).toBe(raw);
   await app.restart();
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await scrollToControl(screen, screen.getByText('要約が途中で止まりました', { exact: true }));
   await expect(screen.getByText('要約が途中で止まりました', { exact: true })).toBeVisible();

@@ -48,6 +48,8 @@ struct AgentPromptSuggestionsView: View {
                 }
                 .opacity(isRevealed ? 1 : 0)
                 .offset(y: isRevealed ? 0 : 10)
+                .allowsHitTesting(isRevealed)
+                .accessibilityHidden(!isRevealed)
                 .disabled(model.isAIChatResponding)
               }
             }

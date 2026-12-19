@@ -108,6 +108,9 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertIn("let animation: Animation? = reduceMotion ? nil : .easeOut(duration: 0.28)", view)
         self.assertIn(".opacity(isRevealed ? 1 : 0)", view)
         self.assertIn(".offset(y: isRevealed ? 0 : 10)", view)
+        # A row that is still transparent must not take taps or VoiceOver focus.
+        self.assertIn(".allowsHitTesting(isRevealed)", view)
+        self.assertIn(".accessibilityHidden(!isRevealed)", view)
         self.assertIn("Task.sleep(for: .milliseconds(95))", view)
         self.assertIn("if reduceMotion {\n      revealedSuggestionIDs = Set(ids)", view)
         self.assertNotIn("memoraEmptyStateAppear", view)

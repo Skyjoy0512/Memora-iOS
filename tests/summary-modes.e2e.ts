@@ -27,6 +27,7 @@ test('summary processing mode is separate from detail and never regenerates on s
   await device.back();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByTestId('meeting.summary.regenerate'));

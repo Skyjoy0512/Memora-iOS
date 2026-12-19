@@ -53,9 +53,12 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
     recover();
     await app.restart();
     await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
-    await tapControl(screen.getByRole('button', { name: firstEdit, exact: true }));
+    // After a relaunch the row shows the stored readable text; the editor
+    // restores the unsaved draft when it opens.
+    await tapControl(screen.getByRole('button', { name: '予算は10万円ではなく12万円です。', exact: true }));
     await expect(field).toHaveValue(firstEdit);
     await expect(screen.getByText('書きかけの内容を復元しました', { exact: true })).toBeVisible();
     await app.screenshot('transcript-draft-restored-after-restart');
@@ -64,7 +67,7 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
     await expect.poll(draft).toBe('');
     const committed = read();
     inject(true);
-    await tapControl(screen.getByRole('button', { name: firstEdit, exact: true }));
+    await tapControl(screen.getByRole('button', { name: '訂正：12万円ではなく10万円です。', exact: true }));
     await replaceEditorWithPaste(screen, device, field, secondEdit);
     // The debounced draft write now fails too. Its alert resigns the editor,
     // so waiting for the keyboard's Done button would target a dismissed UI.

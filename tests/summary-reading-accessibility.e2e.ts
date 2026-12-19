@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { seedSummaryFixture } from './summary-fixture-helpers';
-import { sql } from './sqlite-fixture-helpers';
+import { readMeetings } from './sqlite-fixture-helpers';
 import { scrollToControl, tapControl } from './ui-helpers';
 
 test('narrow summary supports larger text, horizontal tables, checklist and long reading', { timeout: 360_000 }, async ({ app, device, screen }) => {
@@ -57,14 +57,17 @@ test('narrow summary supports larger text, horizontal tables, checklist and long
     await expect(end).toBeVisible();
     await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
     await app.screenshot('summary-long-final-state');
-    const stored = JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraMeetings';"));
-    expect(stored[0].summary).toBe(summary);
-    expect(stored[0].transcript[0].text).toBe(paragraph + footer);
+    const stored = readMeetings(database);
+    expect(stored).toHaveLength(1);
+    expect(stored![0].summary).toBe(summary);
+    expect(stored![0].transcript[0].text).toBe(paragraph + footer);
+    // Section tabs scroll with the record content; scroll back toward the
+    // record header to reach them instead of expecting a pinned tab bar.
     const transcript = screen.getByRole('button', { name: '文字起こし', exact: true });
+    for (let attempt = 0; attempt < 12 && !(await transcript.isVisible()); attempt++) {
+      await screen.swipe({ from: { x: 215, y: 260 }, to: { x: 215, y: 720 }, duration: 500 });
+    }
     await expect(transcript).toBeVisible();
-    const switcher = await transcript.boundingBox();
-    if (!switcher) throw new Error('Record section switcher has no frame');
-    expect(switcher.y).toBeLessThan(220);
     await tapControl(transcript);
     await expect(screen.getByRole('button', { name: paragraph + footer, exact: true })).toBeVisible();
   } finally {

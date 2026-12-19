@@ -4,6 +4,16 @@ Figma file: `EoiMnxa7Htd1wSWobEjYCP`, page `Work_v2` (`57:1529`).
 Design basis: 393 × 852 pt. Layout values are guidance; SwiftUI safe area,
 Dynamic Type and device width decide the final frame.
 
+2026-12-19 QA recheck: a read-only `use_figma` call re-read `node.devStatus`
+on `Work_v2`; the approved frames in this table (for example `84:53`,
+`57:1682`, `57:1810`, `92:2916`) returned `READY_FOR_DEV`, and no Figma node
+was edited. The Ask AI suggestion and transcript surfaces changed in this pass
+have no `READY_FOR_DEV` frame, so they were checked against `DESIGN.md` /
+`NATIVE_QUALITY.md` and simulator captures rather than treated as approved
+Figma specs. The existing `84:53` pilot measurements remain in
+`UI_PRESENTATION_AUDIT.md`; the current built-in-simulator capture matches its
+relative structure and native-sheet deviations.
+
 ## Node → SwiftUI
 
 | Figma node | Screen | SwiftUI owner | State |

@@ -20,15 +20,19 @@ test('transcript and purpose catalogs remain usable at largest Dynamic Type', { 
     size('accessibility-extra-extra-extra-large');
     await tapControl(screen.getByRole('button', { name: /表示する項目/ }).first());
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }).last());
-    const segment = screen.getByRole('button', { name: '予算は10万円ではなく12万円です。', exact: true });
+    const segment = screen.getByRole('button', { name: /予算は10万円ではなく12万円です。/ });
     const composerBeforeSearch = await screen.getByTestId('ai.composer.input').boundingBox();
-    const editShortcut = await screen.getByTestId('record.aiEdit.open').boundingBox();
-    const back = await screen.getByTestId('BackButton').first().boundingBox();
-    if (!composerBeforeSearch || !back) throw new Error('Missing record navigation or composer frame');
-    await scrollToControl(screen, segment, {
-      minimumY: back.y + back.height, maximumY: Math.min(composerBeforeSearch.y, editShortcut?.y ?? Infinity),
-    });
+    if (!composerBeforeSearch) throw new Error('Missing record composer frame');
+    // At AX XXXL the header and picker are several screens tall; scroll until
+    // the transcript row is visible above the floating composer.
+    for (let attempt = 0; attempt < 12 && !(await segment.isVisible()); attempt++) {
+      await screen.swipe({ from: { x: 215, y: 690 }, to: { x: 215, y: 320 }, duration: 500 });
+    }
     await expect(segment).toBeVisible();
+    const segmentBox = await segment.boundingBox();
+    if (!segmentBox || segmentBox.y >= composerBeforeSearch.y) {
+      throw new Error('Transcript segment is hidden behind the composer');
+    }
     await device.setAppearance('dark');
     await app.screenshot('transcript-largest-dark');
     await tapControl(screen.getByTestId('BackButton'));

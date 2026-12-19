@@ -92,6 +92,10 @@ function expectPayloadRestored(actual: any, expected: any) {
   expect(normalized(actual)).toEqual(normalized(expected));
 }
 
+async function openAllLibraryFiles(screen: any) {
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
+}
+
 test('Library delete and Undo restore the exact archive payload and order across relaunch', { timeout: 300_000 }, async ({ app, device, screen }) => {
   const { database } = await seedSummaryFixture(app, device, screen);
   await device.closeApp();
@@ -107,6 +111,8 @@ test('Library delete and Undo restore the exact archive payload and order across
   const expectedOrder = recordIDs(records);
 
   await restartToLibrary(app, screen);
+  // Library is a folder browser; open the cross-folder file list explicitly.
+  await openAllLibraryFiles(screen);
   const targetRow = screen.getByRole('button', { name: titlePrefix(targetTitle) }).first();
   await expect(targetRow).toBeVisible({ timeout: 15_000 });
 
@@ -166,6 +172,7 @@ test('Library delete and Undo restore the exact archive payload and order across
   expect(recordIDs(afterRelaunch)).toEqual(expectedOrder);
   expectPayloadRestored(afterRelaunch[1], target);
 
+  await openAllLibraryFiles(screen);
   const relaunchedRow = screen.getByRole('button', { name: titlePrefix(targetTitle) }).first();
   await expect(relaunchedRow).toBeVisible({ timeout: 15_000 });
   await expect(relaunchedRow.getByText(targetTitle, { exact: true })).toBeVisible();

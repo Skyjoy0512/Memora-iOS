@@ -141,5 +141,40 @@ in `docs/QUALITY_TESTING.md`.
   Respect the four-server, sixteen-tool and 24 KiB external-schema limits;
   automatic server choice uses local reviewed metadata.
 - Simulator/host tests do not replace a physical device, live service, paid API,
-  VoiceOver, real GPU/battery/thermal measurements or touch E2E. Mock/offline
-  behavior is labelled as such in reports.
+  VoiceOver, real GPU/battery/thermal measurements or real-device touch/audio
+  behavior. Mock/offline behavior is labelled as such in reports.
+
+## Test and QA environment isolation
+
+- Host checks compile production Swift sources against the host into temporary
+  directories under `MEMORA_CHECK_ROOT`/`MEMORA_CHECK_TMPDIR` (or the OS
+  temporary directory); they do not read credentials, contact the network or
+  touch app containers. Run outputs and logs stay outside the repository.
+- Agent-driven visual QA uses Bitrig's built-in simulator with the app installed
+  through `bitrig preview`/`bitrig run`. The built-in preview's on-device sample
+  data comes only from the explicit DEBUG-only Settings › 診断とプレビュー sample
+  action (or fresh empty data); it is never seeded from real user records or a
+  paired iPhone. The agent restores appearance/text-size settings it changes.
+- Deterministic E2E checks run on dedicated Xcode simulators (the default
+  `iPhone 18 Pro Max`, plus test-only `Memora QA 375`/`Memora QA 393` devices
+  when width coverage is needed) using a Bitrig-built Debug app. Each scenario
+  reinstalls the app for fresh data; database fixtures are written only after a
+  UI-created UUID marker uniquely identifies one booted dedicated simulator's
+  app container (`tests/sqlite-fixture-helpers.ts`). The user's Bitrig preview
+  data and personal devices are excluded by path and container checks.
+- Physical-device testing is Device Pending by default: no test iPhone is
+  assumed, never poll for one, and never access personal apps, photos,
+  contacts, notifications, accounts or other data. Run real-device checks only
+  on a test build with the user's explicit permission; microphone/Audio
+  Session/Bluetooth/background recording/interruptions/Live Activity/haptics/
+  Face ID/battery/thermal/GPU/FPS and on-device transcription performance stay
+  in that tier.
+- Release builds contain no test harness UI, DEBUG preview hooks, sample
+  injection or performance-log screens. `FeatureFlags` keep disabled services
+  honest (Apple Sign-In remains OFF during Personal Team development; restore
+  entitlement and flag together with a paid team). Mock/fixture providers are
+  clearly labelled and never counted as real API, account or service success.
+- Test logs, screenshots and videos are produced externally or in git-ignored
+  `.e2e/` output, then retained under the artifact policy in
+  `docs/QUALITY_TESTING.md`; only minimal reviewed baselines/fixtures live in
+  Git. Secrets and user data are never written to test artifacts.

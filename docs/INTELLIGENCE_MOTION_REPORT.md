@@ -377,9 +377,9 @@
 ## 12. ロールバック方法
 
 1. **即時無効化**: `FeatureFlags.isIntelligenceMotionEnabled` を `false` に戻す。
-   `SearchView` は従来の `MemoraPalette.background` に戻り、
-   `RootTabView` のステータスバー保護も常時trueへ戻る。既存データ・設定の
-   移行は不要で、公開済みの記録や会話は変更されない。
+   `SearchView` は従来の `MemoraPalette.background` に戻る。2026-12-16以降は
+   ルートの不透明ステータスバー用ストリップ自体を削除済みのため、旧保護条件の
+   復元は不要。既存データ・設定の移行は不要で、公開済みの記録や会話は変更されない。
 2. **Labだけを隠す**: `App/StateGalleryView.swift` の導線と
    `App/ContentView.swift` のDEBUGフックを戻す（Labファイルは `#if DEBUG` のまま）。
 3. **実装を完全に取り除く**: 実装コミット
@@ -405,9 +405,12 @@
   途中キャンセルを実際の指操作で通すE2Eは、このローカル環境では未実施。
   本番確認用フィクスチャは永続化を停止しており、SQLiteやバックアップへ
   書き込まない。
-- **タップ操作E2E**: ローカル環境のXcode 27.3 / CoreSimulatorフレームワーク
-  不整合で自動タッチランナーが使えないため、生命サイクル録画とスクリーン
-  ショットはDEBUG環境フックで駆動している。指操作そのものの検証ではない。
+- **タップ操作E2E**: 当時はローカル環境のXcode 27.3 / CoreSimulatorフレームワーク
+  不整合で自動タッチランナーが使えなかったため、生命サイクル録画とスクリーン
+  ショットはDEBUG環境フックで駆動していた。指操作そのものの検証ではない。
+  （2026-12-19追記: CoreSimulator `1215.3` で不整合は解消し、Bitrig Simulator Use
+  と既存 `tests/` E2E ランナーによる実タップ検証を再開した。当該録画は引き続き
+  DEBUGフック由来の履歴証拠である。）
 - **Reduce Transparency / Increase Contrast / VoiceOver実機**: Reduce Motionは
   SimulatorのOS設定で色面が消えることを確認し、設定を元に戻した。
   Reduce Transparency、Increase Contrast、実機VoiceOverの読み上げは未検証。

@@ -19,13 +19,13 @@ test('attachment menu retains the composer and capture sheet shows three actions
   await expect(screen.getByRole('button', { name: 'ファイルを選択…', exact: true })).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '追加メニュー', exact: true }));
   for (const name of ['録音する', '音声を取り込む', 'ノートを追加']) {
-    await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
+    await expect(screen.getByRole('button', { name: new RegExp(`^${name}(、|$)`) })).toBeVisible();
   }
   for (const name of ['オンライン会議を録音', 'カメラ', '写真', 'ファイル', 'リンク', '閉じる']) {
     await expect(screen.getByRole('button', { name, exact: true })).not.toBeVisible();
   }
   await app.screenshot('capture-sheet-three-actions');
-  await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(composer).toBeVisible();

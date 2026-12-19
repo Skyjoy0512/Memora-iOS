@@ -24,18 +24,24 @@ test('screen review samples persist without replacing existing content or duplic
   await scrollToControl(screen, sample);
   await tapControl(sample);
   await tapControl(screen.getByTestId('BackButton'));
+  // Home is the record timeline after the Library became a folder browser.
+  await tapTab(screen, 'ホーム');
   const original = screen.getByRole('button', { name: /^発売準備ミーティング（サンプル）、/ });
   await expect(original).toBeVisible();
   await addSamples(screen);
+  // Adding review samples routes to the Library folder browser.
+  await tapTab(screen, 'ホーム');
   const first = screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ });
   await expect(first).toBeVisible();
   await addSamples(screen);
+  await tapTab(screen, 'ホーム');
   await screen.swipe({ from: { x: 220, y: 300 }, to: { x: 220, y: 750 }, duration: 500 });
   await screen.swipe({ from: { x: 220, y: 300 }, to: { x: 220, y: 750 }, duration: 500 });
   await expect(first).toBeVisible();
   await expect(first).toHaveCount(1);
   await app.restart();
   await requireRootMenu(app, screen);
+  await tapTab(screen, 'ホーム');
   await expect(first).toBeVisible();
   await app.screenshot('screen-review-library');
 
@@ -93,11 +99,12 @@ test('screen review samples persist without replacing existing content or duplic
 
   await tapTab(screen, 'プロジェクト');
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
-  await expect(screen.getByTestId('project.workspace.sections')).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
-  await app.screenshot('screen-review-project-sources');
+  await app.screenshot('screen-review-folder-files');
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
-  await expect(screen.getByText('チャットを始める', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
 });

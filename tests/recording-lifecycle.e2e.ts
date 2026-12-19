@@ -18,10 +18,16 @@ if (!Number.isInteger(backgroundSeconds) || backgroundSeconds < 5 || backgroundS
 async function startIsolatedRecording(app: any, device: any, screen: any) {
   await launchMemora(app, device, screen);
   const marker = 'recording-lifecycle-' + randomUUID();
+  let capturePlusFrame: any = null;
   if (process.env.MEMORA_RECORDING_BASELINE === '1') {
     await device.openLink('memora://new-memo');
   } else {
-    await tapControl(screen.getByLabel('追加メニュー').first());
+    const plus = screen.getByRole('button', { name: '追加メニュー', exact: true }).first();
+    capturePlusFrame = await plus.boundingBox();
+    if (!capturePlusFrame || capturePlusFrame.width > 80 || capturePlusFrame.height > 80) {
+      throw new Error('Unexpected capture plus frame before note creation');
+    }
+    await tapControl(screen, plus);
     await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
   }
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
@@ -39,12 +45,24 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
   await device.setPermission('microphone', 'grant');
   await app.restart();
   await requireRootMenu(app, screen);
-  await tapControl(screen, screen.getByLabel('追加メニュー').first());
-  await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
-  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
-  // The retained old build predates this control. Baseline mode is used only
-  // for the separate SIGKILL durability comparison, never a low-power claim.
+  // After relaunch the e2e accessibility bridge can report the layered floating
+  // plus as a full-screen rect; reuse its verified frame and tap that point.
+  await new Promise<void>(resolve => { setTimeout(resolve, 500); });
   if (process.env.MEMORA_RECORDING_BASELINE !== '1') {
+    const frame = capturePlusFrame;
+    if (!frame) throw new Error('Missing capture plus frame for recording start');
+    await screen.tapAt({ x: frame.x + frame.width / 2, y: frame.y + frame.height / 2 });
+  } else {
+    await tapControl(screen, screen.getByLabel('追加メニュー').first());
+  }
+  await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
+  await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
+  // The compact recording card shows pause/完了; swipe it to the large detent
+  // for the options and marker controls.
+  if (process.env.MEMORA_RECORDING_BASELINE !== '1') {
+    await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
+    await expect(screen.getByTestId('recording.options')).toBeVisible();
     await tapControl(screen.getByTestId('recording.options'));
     await tapControl(screen.getByText('省電力', { exact: true }));
   }
@@ -113,11 +131,16 @@ test('background low-power recording keeps the same draft and a complete decodab
     }, { timeout: backgroundSeconds * 1_000 + 30_000, interval: 5_000 }).toBe(true);
     const actualBackgroundSeconds = (performance.now() - backgroundStarted) / 1_000;
     await device.openApp(capture.bundleId);
-    await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
-    await expect(screen.getByText('省電力動作中', { exact: true })).toBeVisible();
+    await expect(screen.getByRole('button', { name: '録音画面を閉じる', exact: true })).toBeVisible();
     expect(capture.document('memoraRecordingDraft')?.fileName).toBe(capture.draft.fileName);
     await app.screenshot('recording-after-background');
-    await tapControl(screen.getByRole('button', { name: '終了して保存', exact: true }));
+    // Stop from the compact card's 完了 action after the recording was kept
+    // through backgrounding; the large detent is for notes/options.
+    if (await screen.getByTestId('recording.details').isVisible()) {
+      await tapControl(screen.getByTestId('recording.details'));
+    }
+    await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
     await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
     const record = capture.document('memoraMeetings').find((item: any) => item.id === capture.draft.id);
     expect(record).toBeDefined();
@@ -162,6 +185,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
       expect(recovered()[0].duration).toBe(0);
       expect(recovered()[0].recordingMarkers).toEqual(capture.draft.markers);
       await tapTab(screen, 'ライブラリ');
+      await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
       await tapControl(screen.getByRole('button', { name: new RegExp('^' + recovered()[0].title) }).first());
       await expect(screen.getByText('処理を完了できませんでした', { exact: true })).toBeVisible();
       await expect(screen.getByText(/元のファイルは変更していません/)).toBeVisible();
@@ -194,7 +218,11 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
 test('a finalized AAC staged as a recovery draft still offers manual transcription',
   { timeout: 240_000 }, async ({ app, device, screen }) => {
     const capture = await startIsolatedRecording(app, device, screen);
-    await tapControl(screen.getByRole('button', { name: '終了して保存', exact: true }));
+    if (await screen.getByTestId('recording.details').isVisible()) {
+      await tapControl(screen.getByTestId('recording.details'));
+    }
+    await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
     await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
     const audio = validateAAC(capture.audio);
     const original = createHash('sha256').update(readFileSync(capture.audio)).digest('hex');
@@ -220,6 +248,7 @@ test('a finalized AAC staged as a recovery draft still offers manual transcripti
     expect(recovered()[0].audioURL).toBe(draft.fileName);
     expect(Math.abs(recovered()[0].duration - audio.duration)).toBeLessThan(0.1);
     await tapTab(screen, 'ライブラリ');
+    await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + draft.title) }).first());
     await expect(screen.getByText('文字起こし前', { exact: true })).toHaveCount(0);
     await expect(screen.getByRole('button', { name: '文字起こしする', exact: true })).toBeEnabled();

@@ -1,0 +1,750 @@
+#!/usr/bin/env python3
+"""Run Memora's autonomous QA loop at the selected execution mode.
+
+Quick    affected static/logic checks, Debug simulator build and a targeted
+         deterministic simulator smoke test.
+Standard Quick plus scope-relevant E2E journeys and the reviewed visual
+         regression comparison.
+Full     all host quality suites, Debug/Release simulator builds, deterministic
+         E2E journeys, three-width visual regression matrix, and leak scan.
+
+Host, simulator and physical-device results are reported separately. A
+physical device is never touched, discovered or polled by this script.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+E2E_BIN = ROOT / "node_modules/.bin/e2e"
+DEFAULT_ARTIFACT_ROOT_NAME = "memora-qa-artifacts"
+ARTIFACT_RETENTION_DAYS = 14
+ARTIFACT_MAX_BYTES = 2 * 1024 ** 3
+
+API_KEY_ENV_NAMES = (
+    "DEEPSEEK_API_KEY",
+    "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY",
+    "AI_GATEWAY_API_KEY",
+    "GEMINI_API_KEY",
+)
+
+FULL_TRIGGER_PATHS = (
+    "Project.json",
+    ".github/",
+    "Shared/",
+    "App/FeatureFlags.swift",
+    "App/LocalStore.swift",
+    "App/MediaFiles.swift",
+    "App/Knowledge",
+    "App/Backup",
+    "App/Recording",
+    "tools/checks/run-quality-checks.py",
+    "tools/checks/run-qa-mode.py",
+)
+
+QUICK_SMOKE_FILE = "tests/agent-entry.e2e.ts"
+QUICK_SMOKE_GREP = "suggestions stage an editable request"
+
+SCOPE_E2E = {
+    "transcript": [
+        ("tests/summary-reading-accessibility.e2e.ts", None),
+        ("tests/polish-accessibility.e2e.ts", None),
+    ],
+    "chat": [
+        ("tests/agent-entry.e2e.ts", "suggestions stage an editable request"),
+        ("tests/chat-surface.e2e.ts", None),
+    ],
+    "chrome": [
+        ("tests/root-tab-navigation.e2e.ts", "bottom tabs keep three equally spaced destinations"),
+        ("tests/design-accessibility.e2e.ts", None),
+    ],
+    "library": [
+        ("tests/screen-review-samples.e2e.ts", None),
+    ],
+    "ui": [
+        ("tests/design-accessibility.e2e.ts", None),
+    ],
+}
+
+FULL_E2E_FILES = [
+    "tests/agent-approval.e2e.ts",
+    "tests/chat-surface.e2e.ts",
+    "tests/design-accessibility.e2e.ts",
+    "tests/root-tab-navigation.e2e.ts",
+    "tests/screen-review-samples.e2e.ts",
+    "tests/summary-reading-accessibility.e2e.ts",
+    "tests/polish-accessibility.e2e.ts",
+    "tests/capture-menu-layout.e2e.ts",
+    "tests/meeting-archive-protection.e2e.ts",
+    "tests/meeting-archive-undo.e2e.ts",
+    "tests/project-move-persistence.e2e.ts",
+]
+
+
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def git_output(*args: str) -> str:
+    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+    return result.stdout.strip()
+
+
+def changed_files_from_git() -> list[str]:
+    result = subprocess.run(
+        ["git", "status", "--porcelain", "--untracked-files=all"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    files: list[str] = []
+    for line in result.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        path = line[3:].strip()
+        if " -> " in path:
+            path = path.split(" -> ", 1)[1]
+        path = path.strip('"')
+        if path:
+            files.append(path)
+    return sorted(set(files))
+
+
+def lines_changed_for(files: list[str]) -> int:
+    if not files:
+        return 0
+    total = 0
+    numstat = subprocess.run(
+        ["git", "diff", "--numstat", "HEAD", "--", *files],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    for line in numstat.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 2:
+            for value in parts[:2]:
+                if value.isdigit():
+                    total += int(value)
+    tracked = set()
+    for line in numstat.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3:
+            tracked.add(parts[2].strip())
+    for name in files:
+        if name in tracked:
+            continue
+        path = ROOT / name
+        if path.is_file():
+            try:
+                total += len(path.read_text(errors="ignore").splitlines())
+            except OSError:
+                pass
+    return total
+
+
+def classify_scope(files: list[str]) -> list[str]:
+    if not files:
+        return []
+    tags: set[str] = set()
+    if files and all(name.endswith(".md") for name in files):
+        tags.add("docs")
+    for name in files:
+        if any(key in name for key in (
+            "Transcript", "MeetingTranscript", "TranscriptReadability",
+        )):
+            tags.add("transcript")
+        if any(key in name for key in (
+            "AgentPromptSuggestions", "SearchView", "AIComposer", "MemoraModel+Agent",
+            "AgentRun", "AgentConversation", "Chat",
+        )):
+            tags.add("chat")
+        if any(key in name for key in (
+            "RootTab", "Sidebar", "Settings", "Toolbar", "MemoraPalette",
+            "MemoraTypography", "MemoraMotion", "Capture", "Glass", "Onboarding",
+        )):
+            tags.add("chrome")
+        if any(key in name for key in (
+            "Library", "Folder", "Space", "Project", "Knowledge", "Document",
+        )):
+            tags.add("library")
+        if name.startswith("App/") and not any(tag in tags for tag in ("transcript", "chat", "chrome", "library")):
+            tags.add("ui")
+        if name.startswith(("tools/checks/", "tests/", "e2e.")):
+            tags.add("tooling")
+        if name.startswith(("Project.json", "Shared/", ".github/", "bridge/")):
+            tags.add("platform")
+    return sorted(tags)
+
+
+def decide_mode(requested: str, files: list[str], lines_changed: int) -> tuple[str, str]:
+    if requested in {"quick", "standard", "full"}:
+        return requested, f"explicit --mode {requested}"
+    if any(any(trigger in name for trigger in FULL_TRIGGER_PATHS) for name in files):
+        return "full", "full trigger path changed (project/build/shared/data/security/QA harness)"
+    if len(files) > 8 or lines_changed > 300:
+        return "standard", f"wide change ({len(files)} files, {lines_changed} lines)"
+    if not files:
+        return "quick", "no uncommitted changes supplied; Quick is the low-cost baseline"
+    if all(name.endswith(".md") for name in files):
+        return "quick", "documentation-only change"
+    if len(files) == 1 and lines_changed <= 80:
+        return "quick", f"small single-file change ({lines_changed} lines)"
+    return "standard", f"multi-file or moderate change ({len(files)} files, {lines_changed} lines)"
+
+
+def directory_size(path: Path) -> int:
+    total = 0
+    for item in path.rglob("*"):
+        if item.is_symlink() or not item.is_file():
+            continue
+        try:
+            total += item.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def prune_artifacts(root: Path, now: float | None = None) -> list[str]:
+    """Apply the documented retention and 2 GiB cap to run-* directories."""
+    if not root.is_dir():
+        return []
+    current = time.time() if now is None else now
+    removed: list[str] = []
+    runs = [item for item in root.iterdir()
+            if item.is_dir() and not item.is_symlink() and item.name.startswith("run-")]
+    for item in list(runs):
+        try:
+            age_days = (current - item.stat().st_mtime) / 86400
+        except OSError:
+            continue
+        if age_days > ARTIFACT_RETENTION_DAYS:
+            shutil.rmtree(item, ignore_errors=True)
+            removed.append(item.name)
+            runs.remove(item)
+    total = sum(directory_size(item) for item in runs)
+    if total > ARTIFACT_MAX_BYTES:
+        for item in sorted(runs, key=lambda candidate: candidate.stat().st_mtime):
+            if total <= ARTIFACT_MAX_BYTES:
+                break
+            size = directory_size(item)
+            shutil.rmtree(item, ignore_errors=True)
+            removed.append(item.name)
+            total -= size
+    return removed
+
+
+def external_directory(value: str, label: str, must_not_exist: bool) -> Path:
+    path = Path(value).expanduser().resolve()
+    if path == ROOT or ROOT in path.parents:
+        raise SystemExit(f"{label} must be outside the repository")
+    if must_not_exist:
+        if path.exists():
+            raise SystemExit(f"{label} already exists; choose a new external directory")
+        path.mkdir(mode=0o700, parents=True)
+    else:
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return path
+
+
+def prepare_run_directory(args: argparse.Namespace) -> tuple[Path, Path | None]:
+    if args.output_dir:
+        run_dir = external_directory(args.output_dir, "--output-dir", must_not_exist=True)
+        return run_dir, None
+    root_value = os.environ.get("MEMORA_QA_ARTIFACT_ROOT")
+    if root_value:
+        root = external_directory(root_value, "MEMORA_QA_ARTIFACT_ROOT", must_not_exist=False)
+    else:
+        temp = os.environ.get("TMPDIR") or tempfile.gettempdir()
+        root = external_directory(str(Path(temp) / DEFAULT_ARTIFACT_ROOT_NAME),
+                                  "artifact root", must_not_exist=False)
+    removed = prune_artifacts(root)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    run_dir = root / f"run-{stamp}-{os.getpid()}"
+    run_dir.mkdir(mode=0o700)
+    return run_dir, root if removed else None
+
+
+def clean_env(**updates: str) -> dict[str, str]:
+    env = os.environ.copy()
+    for key in API_KEY_ENV_NAMES:
+        env.pop(key, None)
+    env.update(updates)
+    return env
+
+
+def write_log(log_path: Path, text: str) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(text)
+
+
+def run_command(command: list[str], log_path: Path, env: dict[str, str] | None = None,
+                timeout: int = 1800) -> tuple[int, str]:
+    started = time.time()
+    try:
+        process = subprocess.run(
+            command, cwd=ROOT, env=env or clean_env(), capture_output=True,
+            text=True, timeout=timeout, check=False,
+        )
+        output = (process.stdout or "") + (process.stderr or "")
+        code = process.returncode
+    except subprocess.TimeoutExpired as error:
+        output = f"TIMEOUT after {timeout}s\n{error.stdout or ''}{error.stderr or ''}"
+        code = 124
+    except OSError as error:
+        output = f"FAILED TO START: {error}\n"
+        code = 127
+    elapsed = time.time() - started
+    write_log(log_path, f"$ {' '.join(command)}\n# exit={code} elapsed={elapsed:.1f}s\n{output}")
+    return code, output
+
+
+def parse_bitrig_build_output(output: str) -> dict | None:
+    # Bitrig prints the JSON result first and may append human-readable log
+    # lines after it, so parse one object at each opening brace rather than
+    # requiring the whole remaining string to be JSON.
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r"\{", output):
+        try:
+            candidate, _ = decoder.raw_decode(output, match.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(candidate, dict) and "builds" in candidate:
+            return candidate
+    return None
+
+
+def build_app(configuration: str, run_dir: Path, label: str) -> tuple[dict, str | None]:
+    log_path = run_dir / "logs" / f"{label}.log"
+    code, output = run_command([
+        "bitrig", "build", "-destination", "generic/platform=iOS Simulator",
+        "-configuration", configuration,
+    ], log_path, timeout=1200)
+    payload = parse_bitrig_build_output(output)
+    step = {
+        "name": f"bitrig build ({configuration}, iOS Simulator)",
+        "level": "Host/Build",
+        "status": "Verified" if code == 0 and payload and payload.get("result") == "success" else "Failed",
+        "exitCode": code,
+        "log": str(log_path),
+    }
+    app_path = None
+    if payload:
+        for build in payload.get("builds", []):
+            step["diagnostics"] = build.get("diagnostics", [])
+            for app in build.get("apps", []):
+                if app.endswith(".app"):
+                    app_path = app
+                    step["appPath"] = app
+                    break
+            if app_path:
+                break
+    return step, app_path
+
+
+def select_simulator_udid() -> tuple[str | None, str]:
+    explicit = os.environ.get("MEMORA_E2E_SIMULATOR")
+    listing = subprocess.run(
+        ["xcrun", "simctl", "list", "devices", "available", "--json"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    if listing.returncode != 0:
+        return None, "xcrun simctl unavailable: " + (listing.stderr or "").strip()[:240]
+    try:
+        data = json.loads(listing.stdout)
+    except json.JSONDecodeError as error:
+        return None, f"simctl JSON unreadable: {error}"
+    devices = []
+    for runtime_devices in data.get("devices", {}).values():
+        for device in runtime_devices:
+            if device.get("isAvailable", True):
+                devices.append(device)
+    selected = None
+    if explicit:
+        selected = next((d for d in devices if explicit in (d.get("udid"), d.get("name"))), None)
+        if selected is None:
+            return None, f"MEMORA_E2E_SIMULATOR {explicit!r} is not an available Xcode simulator"
+    else:
+        preferred = ["iPhone 18 Pro Max", "iPhone 18 Pro"]
+        for name in preferred:
+            matches = [d for d in devices if d.get("name") == name]
+            if matches:
+                selected = sorted(matches, key=lambda d: d.get("state") != "Booted")[0]
+                break
+        if selected is None:
+            return None, "no dedicated Xcode simulator found (set MEMORA_E2E_SIMULATOR)"
+    udid = selected["udid"]
+    if selected.get("state") != "Booted":
+        boot = subprocess.run(["xcrun", "simctl", "boot", udid],
+                              cwd=ROOT, capture_output=True, text=True, check=False)
+        if boot.returncode != 0:
+            return None, f"could not boot simulator {udid}: {(boot.stdout + boot.stderr).strip()[:240]}"
+        status = subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"],
+                                cwd=ROOT, capture_output=True, text=True, timeout=240, check=False)
+        if status.returncode != 0:
+            return None, f"simulator {udid} did not finish booting"
+    return udid, "Xcode simulator (never a physical device)"
+
+
+def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
+            simulator_udid: str, run_dir: Path, timeout: int = 1200) -> dict:
+    log_path = run_dir / "logs" / f"{label}.log"
+    state_dir = ROOT / ".e2e" / run_dir.name / label
+    if state_dir.exists():
+        shutil.rmtree(state_dir)
+    state_dir.parent.mkdir(parents=True, exist_ok=True)
+    relative_output = str(state_dir.relative_to(ROOT))
+    command = [str(E2E_BIN), "run", *files, "--output", relative_output,
+               "--workers", "1", "--retries", "0"]
+    if grep:
+        command += ["--grep", grep]
+    env = clean_env(
+        MEMORA_E2E_SIMULATOR=simulator_udid,
+        MEMORA_E2E_APP_PATH=app_path,
+    )
+    code, output = run_command(command, log_path, env=env, timeout=timeout)
+    summary = None
+    report_path = state_dir / "report.json"
+    if report_path.is_file():
+        try:
+            report = json.loads(report_path.read_text()).get("run", {})
+            summary = report.get("summary")
+        except (OSError, json.JSONDecodeError):
+            summary = None
+    destination = run_dir / "e2e" / label
+    if state_dir.exists():
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(state_dir), str(destination))
+        try:
+            parent = state_dir.parent
+            if parent.exists() and not any(parent.iterdir()):
+                parent.rmdir()
+        except OSError:
+            pass
+    passed = code == 0 and summary is not None and summary.get("failed", 1) == 0 \
+        and summary.get("passed", 0) > 0 and summary.get("executed", 0) > 0
+    return {
+        "name": label,
+        "level": "Simulator",
+        "command": command,
+        "status": "Verified" if passed else "Failed",
+        "exitCode": code,
+        "log": str(log_path),
+        "e2eOutput": str(destination),
+        "summary": summary,
+    }
+
+
+def visual_compare(capture_widths: dict[str, Path], run_dir: Path, label: str) -> dict:
+    log_path = run_dir / "logs" / f"{label}.log"
+    report_path = run_dir / "visual" / f"{label}.json"
+    diff_dir = run_dir / "visual" / f"{label}-diffs"
+    command = [
+        sys.executable, str(ROOT / "tools/checks/visual_regression.py"), "compare",
+        "--report", str(report_path), "--diff-dir", str(diff_dir),
+    ]
+    for width, directory in capture_widths.items():
+        command += ["--capture", f"{width}={directory}"]
+    code, output = run_command(command, log_path, timeout=600)
+    return {
+        "name": label,
+        "level": "Simulator/Visual",
+        "status": "Verified" if code == 0 else "Failed",
+        "exitCode": code,
+        "log": str(log_path),
+        "report": str(report_path) if report_path.exists() else None,
+    }
+
+
+def simulator_device_udid(name: str, env_name: str | None = None) -> str | None:
+    if env_name and os.environ.get(env_name):
+        return os.environ[env_name]
+    listing = subprocess.run(
+        ["xcrun", "simctl", "list", "devices", "available", "--json"],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    if listing.returncode != 0:
+        return None
+    try:
+        data = json.loads(listing.stdout)
+    except json.JSONDecodeError:
+        return None
+    for runtime_devices in data.get("devices", {}).values():
+        for device in runtime_devices:
+            if device.get("name") == name and device.get("isAvailable", True):
+                return device.get("udid")
+    return None
+
+
+def ensure_device_booted(udid: str) -> bool:
+    boot = subprocess.run(["xcrun", "simctl", "boot", udid],
+                          cwd=ROOT, capture_output=True, text=True, check=False)
+    if boot.returncode != 0 and "Unable to boot device in current state: Booted" not in (boot.stdout + boot.stderr):
+        return False
+    status = subprocess.run(["xcrun", "simctl", "bootstatus", udid, "-b"],
+                            cwd=ROOT, capture_output=True, text=True, timeout=240, check=False)
+    return status.returncode == 0
+
+
+def run_visual_matrix(app_path: str, run_dir: Path, standard_udid: str,
+                      widths: list[str]) -> list[dict]:
+    steps: list[dict] = []
+    captures: dict[str, Path] = {}
+    for width in widths:
+        if width == "440":
+            udid = standard_udid
+            label = "visual-440"
+        elif width == "393":
+            udid = simulator_device_udid("Memora QA 393", "MEMORA_QA_SIMULATOR_393")
+            label = "visual-393"
+        elif width == "375":
+            udid = simulator_device_udid("Memora QA 375", "MEMORA_QA_SIMULATOR_375")
+            label = "visual-375"
+        else:
+            continue
+        if not udid:
+            steps.append({
+                "name": f"visual capture {width}pt", "level": "Simulator/Visual",
+                "status": "Blocked",
+                "reason": f"No dedicated {width}pt simulator device is available",
+            })
+            continue
+        if not ensure_device_booted(udid):
+            steps.append({
+                "name": f"visual capture {width}pt", "level": "Simulator/Visual",
+                "status": "Blocked", "reason": f"Could not boot simulator {udid}",
+            })
+            continue
+        step = run_e2e(label, ["tests/visual-regression.e2e.ts"], None, app_path, udid, run_dir)
+        steps.append(step)
+        if step["status"] == "Verified":
+            captures[width] = Path(step["e2eOutput"])
+    if captures:
+        steps.append(visual_compare(captures, run_dir, "visual-regression"))
+    elif not any(step["name"].startswith("visual capture") for step in steps):
+        steps.append({
+            "name": "visual regression", "level": "Simulator/Visual",
+            "status": "Not Run", "reason": "No visual captures were produced",
+        })
+    return steps
+
+
+def run_quick_static(run_dir: Path) -> list[dict]:
+    steps = []
+    for label, script in (
+        ("design-refresh-checks", "bash tools/checks/run-design-refresh-checks.sh"),
+        ("native-polish-checks", "bash tools/checks/run-native-polish-checks.sh"),
+    ):
+        log_path = run_dir / "logs" / f"{label}.log"
+        code, _ = run_command(script.split(), log_path, timeout=1200)
+        steps.append({
+            "name": label, "level": "Host/Static",
+            "status": "Verified" if code == 0 else "Failed",
+            "exitCode": code, "log": str(log_path),
+        })
+    return steps
+
+
+def add_physical_device_status(steps: list[dict], note: str) -> None:
+    steps.append({
+        "name": "Physical device checks",
+        "level": "Physical Device",
+        "status": "Device Pending",
+        "reason": note,
+    })
+
+
+def baseline_plan(args: argparse.Namespace) -> tuple[dict, Path | None]:
+    files = list(args.files or [])
+    if not files:
+        files = changed_files_from_git()
+    lines = lines_changed_for(files) if files else 0
+    mode, rationale = decide_mode(args.mode, files, lines)
+    scope = classify_scope(files)
+    return {
+        "schemaVersion": 1,
+        "createdAt": utc_now(),
+        "git": {
+            "head": git_output("rev-parse", "HEAD"),
+            "branch": git_output("rev-parse", "--abbrev-ref", "HEAD"),
+            "changedFiles": files,
+            "linesChanged": lines,
+        },
+        "mode": mode,
+        "modeRationale": rationale,
+        "scope": scope,
+        "steps": [],
+        "device": {
+            "status": "Device Pending",
+            "note": "Physical devices are never accessed or polled automatically; run device checks only with explicit permission.",
+        },
+    }, None
+
+
+def scope_selectors(scope: list[str]) -> list[tuple[str, str | None]]:
+    selected: list[tuple[str, str | None]] = []
+    for tag in scope:
+        for item in SCOPE_E2E.get(tag, []):
+            if item not in selected:
+                selected.append(item)
+    if not selected:
+        selected = [("tests/design-accessibility.e2e.ts", None)]
+    return selected
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--mode", choices=["auto", "quick", "standard", "full"], default="auto")
+    parser.add_argument("--files", action="append", default=[],
+                        help="changed path(s) for scope/mode selection; repeatable; defaults to git status")
+    parser.add_argument("--output-dir", default=None,
+                        help="new external directory for this run's logs/plans")
+    parser.add_argument("--plan-only", action="store_true",
+                        help="print the selected mode, scope and planned steps without running")
+    parser.add_argument("--no-simulator", action="store_true",
+                        help="run host checks/build planning only; simulator steps are Not Run")
+    args = parser.parse_args(argv)
+
+    plan, _ = baseline_plan(args)
+    selectors = scope_selectors(plan["scope"])
+    if plan["mode"] == "full":
+        plan["plannedSteps"] = [
+            "run-native-polish-checks.sh",
+            "run-quality-checks.sh (12 host suites)",
+            "bitrig build Debug iOS Simulator",
+            "bitrig build Release iOS Simulator",
+            "deterministic E2E journeys on dedicated simulator",
+            "visual regression matrix 375/393/440 pt with reviewed baselines",
+            "run-leak-scan.sh",
+            "physical device checks: Device Pending",
+        ]
+    elif plan["mode"] == "standard":
+        plan["plannedSteps"] = [
+            "Quick static checks",
+            "bitrig build Debug iOS Simulator",
+            "Quick smoke E2E",
+            "scope-related E2E journeys: " + ", ".join(path for path, _ in selectors),
+            "visual regression comparison (440 pt reviewed baselines)",
+            "physical device checks: Device Pending",
+        ]
+    else:
+        plan["plannedSteps"] = [
+            "affected static/logic checks",
+            "bitrig build Debug iOS Simulator",
+            "targeted smoke E2E",
+            "physical device checks: Device Pending",
+        ]
+    if args.plan_only:
+        print(json.dumps(plan, ensure_ascii=False, indent=2))
+        return 0
+
+    run_dir, _ = prepare_run_directory(args)
+    plan_path = run_dir / "plan.json"
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
+    print(f"QA artifacts: {run_dir}", flush=True)
+    print(f"Mode: {plan['mode']} ({plan['modeRationale']}); scope: {plan['scope']}", flush=True)
+    steps: list[dict] = []
+
+    # Host/static gates.
+    if plan["mode"] in {"quick", "standard"}:
+        steps.extend(run_quick_static(run_dir))
+    else:
+        polish_log = run_dir / "logs" / "native-polish-checks.log"
+        polish_code, _ = run_command(["bash", "tools/checks/run-native-polish-checks.sh"],
+                                     polish_log, timeout=1200)
+        steps.append({
+            "name": "run-native-polish-checks.sh", "level": "Host/Static",
+            "status": "Verified" if polish_code == 0 else "Failed",
+            "exitCode": polish_code, "log": str(polish_log),
+        })
+        host_log = run_dir / "logs" / "run-quality-checks.log"
+        host_output = run_dir / "host-quality"
+        code, _ = run_command([
+            "bash", "tools/checks/run-quality-checks.sh", "--output-dir", str(host_output),
+        ], host_log, timeout=7200)
+        steps.append({
+            "name": "run-quality-checks.sh (12 host suites)", "level": "Host/Full",
+            "status": "Verified" if code == 0 else "Failed",
+            "exitCode": code, "log": str(host_log), "summary": str(host_output / "summary.json"),
+        })
+        leak_log = run_dir / "logs" / "leak-scan.log"
+        leak_code, leak_output = run_command(["bash", "tools/checks/run-leak-scan.sh"], leak_log, timeout=600)
+        steps.append({
+            "name": "run-leak-scan.sh", "level": "Host/Security",
+            "status": "Verified" if leak_code == 0 else "Failed",
+            "exitCode": leak_code, "log": str(leak_log),
+            "note": "gitleaks is skipped with exit 0 when not installed" if "skipped: gitleaks" in leak_output else "",
+        })
+
+    # Builds.
+    build_step, app_path = build_app("Debug", run_dir, "build-Debug")
+    steps.append(build_step)
+    if plan["mode"] == "full":
+        release_step, _ = build_app("Release", run_dir, "build-Release")
+        steps.append(release_step)
+
+    # Simulator UI verification.
+    if args.no_simulator:
+        steps.append({
+            "name": "Simulator verification", "level": "Simulator",
+            "status": "Not Run", "reason": "--no-simulator was requested",
+        })
+    elif not app_path:
+        steps.append({
+            "name": "Simulator UI verification", "level": "Simulator",
+            "status": "Blocked", "reason": "Debug simulator build produced no app path",
+        })
+    else:
+        udid, reason = select_simulator_udid()
+        if not udid:
+            steps.append({
+                "name": "Simulator UI verification", "level": "Simulator",
+                "status": "Blocked", "reason": reason,
+            })
+        else:
+            print(f"Simulator: {udid}", flush=True)
+            if plan["mode"] == "quick":
+                steps.append(run_e2e("quick-smoke", [QUICK_SMOKE_FILE],
+                                     QUICK_SMOKE_GREP, app_path, udid, run_dir))
+            elif plan["mode"] == "standard":
+                steps.append(run_e2e("quick-smoke", [QUICK_SMOKE_FILE],
+                                     QUICK_SMOKE_GREP, app_path, udid, run_dir))
+                for index, (test_file, grep) in enumerate(selectors):
+                    if test_file == QUICK_SMOKE_FILE and grep == QUICK_SMOKE_GREP:
+                        continue
+                    label = f"scope-e2e-{index + 1}-{Path(test_file).stem}"
+                    steps.append(run_e2e(label, [test_file], grep, app_path, udid, run_dir))
+                steps.extend(run_visual_matrix(app_path, run_dir, udid, ["440"]))
+            else:
+                steps.append(run_e2e("quick-smoke", [QUICK_SMOKE_FILE],
+                                     QUICK_SMOKE_GREP, app_path, udid, run_dir))
+                steps.append(run_e2e("full-e2e", FULL_E2E_FILES, None, app_path, udid, run_dir, timeout=3600))
+                steps.extend(run_visual_matrix(app_path, run_dir, udid, ["440", "393", "375"]))
+
+    add_physical_device_status(steps, plan["device"]["note"])
+
+    plan["steps"] = steps
+    plan["summary"] = {
+        "verified": sum(1 for step in steps if step["status"] == "Verified"),
+        "failed": sum(1 for step in steps if step["status"] == "Failed"),
+        "blocked": sum(1 for step in steps if step["status"] == "Blocked"),
+        "devicePending": sum(1 for step in steps if step["status"] == "Device Pending"),
+        "notRun": sum(1 for step in steps if step["status"] == "Not Run"),
+    }
+    plan["artifactDirectory"] = str(run_dir)
+    plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
+    print(json.dumps(plan["summary"], ensure_ascii=False))
+    failed = plan["summary"]["failed"]
+    blocked = plan["summary"]["blocked"]
+    return 0 if failed == 0 and blocked == 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

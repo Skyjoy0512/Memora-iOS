@@ -48,7 +48,9 @@ Lab用の画像・録画は **DEBUG専用 Motion Lab** を起動して取得し�
   実SearchViewの背景・ヘッダー・既存の停止ボタン・RootTabBarが表示されている。
   初回の本番検証でステータスバー直下に不自然な境界が見つかったため、
   共有controllerを `RootTabView` に置き、`SidebarContainer` の
-  ステータスバー保護をAsk AIモーション実行中だけ外す構成に修正して再撮影した。
+  ステータスバー保護をAsk AIモーション実行中だけ外す構成に修正して再撮影した
+  （2026-12-16追記: その後、ルートの不透明ステータスバー用ストリップ自体を
+  全画面から削除したため、現在この保護切替は存在しない）。
 - `lifecycle-*.mp4` はLabのDEBUG環境フック
   （`MEMORA_UI_PREVIEW=intelligence-motion-lab`, `MEMORA_MOTION_LAB_CLEAN=1`,
   `MEMORA_MOTION_LAB_SCENARIO=lifecycle`）で、初期状態をモノトーンの終了画面にした

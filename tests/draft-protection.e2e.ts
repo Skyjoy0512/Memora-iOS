@@ -13,6 +13,7 @@ test('an unreadable summary draft blocks editing and retains its original bytes'
   sql(database, `INSERT OR REPLACE INTO documents (key,data,updated_at) VALUES ('${key}',X'01FF',0);`);
   await app.restart();
   await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   const notice = '下書きを読み込めなかったため、上書きを止めています。画面を閉じて、もう一度開いてください。';
   await expect(screen.getByText(notice, { exact: true })).toBeVisible();
