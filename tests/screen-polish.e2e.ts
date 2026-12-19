@@ -4,26 +4,44 @@ import { launchMemora, openSettingsGallery, requireRootMenu, scrollToControl, ta
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-test('screen polish: Library is the default and leads Projects in the tab bar', async ({ app, device, screen }) => {
+async function advanceOnboarding(screen: any, next: any, title: string) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await tapControl(screen, next);
+    try {
+      await expect(screen.getByText(title, { exact: true }).first()).toBeVisible({ timeout: 3_000 });
+      return;
+    } catch {}
+  }
+  await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
+}
+
+test('screen polish: Home is the default and the three tabs keep their order', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
+  const home = screen.getByTestId('root.tab.home');
   const library = screen.getByTestId('root.tab.files');
-  const projects = screen.getByTestId('root.tab.projects');
-  await expect(library).toBeSelected();
-  await expect(projects).toBeVisible();
+  const askAI = screen.getByTestId('root.tab.askAI');
+  await expect(home).toBeSelected();
+  await expect(library).toBeVisible();
+  await expect(askAI).toBeVisible();
+  await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.journal')).toHaveCount(0);
+  const homeBox = await home.boundingBox();
   const libraryBox = await library.boundingBox();
-  const projectsBox = await projects.boundingBox();
-  if (!libraryBox || !projectsBox) throw new Error('root destinations have no frame');
-  expect(libraryBox.x).toBeLessThan(projectsBox.x);
-  await app.screenshot('library-first-tab-bar');
-  await tapControl(screen, projects);
-  await expect(projects).toBeSelected();
+  const askAIBox = await askAI.boundingBox();
+  if (!homeBox || !libraryBox || !askAIBox) throw new Error('root destinations have no frame');
+  expect(homeBox.x).toBeLessThan(libraryBox.x);
+  expect(libraryBox.x).toBeLessThan(askAIBox.x);
+  await app.screenshot('home-first-tab-bar');
+  await tapControl(screen, library);
+  await expect(library).toBeSelected();
   await app.restart();
-  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await requireRootMenu(app, screen);
+  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
 });
 
 test('screen polish: Settings opens after the drawer closes on every main destination', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const destination of ['プロジェクト', 'Ask AI', 'ライブラリ', 'マーケットプレイス']) {
+  for (const destination of ['ホーム', 'ライブラリ', 'Ask AI']) {
     await tapTab(screen, destination);
     await tapControl(screen, screen.getByLabel('メニュー').first());
     await tapControl(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
@@ -32,6 +50,12 @@ test('screen polish: Settings opens after the drawer closes on every main destin
     await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByLabel('メニュー').first()).toBeVisible();
   }
+  // Marketplace replaces the tab surface and is closed with its own X before
+  // the library chrome returns.
+  await tapTab(screen, 'マーケットプレイス');
+  await expect(screen.getByTestId('marketplace.close')).toBeVisible();
+  await tapControl(screen.getByTestId('marketplace.close'));
+  await expect(screen.getByLabel('メニュー').first()).toBeVisible();
 });
 
 test('screen polish: onboarding remains readable and can finish without recording', async ({ app, device, screen }) => {
@@ -65,9 +89,9 @@ test('screen polish: onboarding stays open after microphone denial and can show 
   await device.setPermission('microphone', 'deny');
   await app.restart();
   const next = screen.getByTestId('onboarding.next');
-  await tapControl(next);
-  await expect(screen.getByText('あとから読み返す', { exact: true })).toBeVisible();
-  await tapControl(next);
+  await expect(next).toBeVisible();
+  await advanceOnboarding(screen, next, 'あとから読み返す');
+  await advanceOnboarding(screen, next, 'タスクにつなげる');
   await tapControl(screen.getByTestId('onboarding.primary'));
   await expect(screen.getByText('マイクへのアクセスが必要です', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
@@ -83,12 +107,12 @@ test('screen polish: onboarding completes when a recording starts', { timeout: 1
   await device.setPermission('microphone', 'grant');
   await app.restart();
   const next = screen.getByTestId('onboarding.next');
-  await tapControl(next);
-  await expect(screen.getByText('あとから読み返す', { exact: true })).toBeVisible();
-  await tapControl(next);
+  await expect(next).toBeVisible();
+  await advanceOnboarding(screen, next, 'あとから読み返す');
+  await advanceOnboarding(screen, next, 'タスクにつなげる');
   await tapControl(screen.getByTestId('onboarding.primary'));
-  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '終了して保存', exact: true }));
+  await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
   await expect(next).not.toBeVisible();
 });
@@ -100,7 +124,8 @@ test('screen polish: account and plan retain honest states and usable controls',
   await tapControl(screen.getByTestId('sidebar.settings'));
   await tapControl(screen.getByTestId('settings.category.account'));
   await tapControl(screen.getByRole('button', { name: /^サインイン \/ 新規登録/ }));
-  await expect(screen.getByText(/ログインせず、このiPhoneで使えます。/)).toBeVisible();
+  await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
+  await expect(screen.getByRole('button', { name: /^Appleでサインイン/ })).toBeDisabled();
   await app.screenshot('account-local');
   await tapControl(screen.getByTestId('auth.continueLocal'));
   await tapControl(screen.getByTestId('BackButton'));

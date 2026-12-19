@@ -120,12 +120,19 @@ deferrals and pointers to the canonical decision documents.
   commit, CI base or HEAD parent, promotes high-risk production edits to Full,
   and retries one e2e runner-preparation timeout while failing closed if a
   requested visual width is missing.
-- **Legacy E2E drift (2026-12-19)**: `tests/screen-polish.e2e.ts` is an older
-  pre-Home-default test file (expects a Projects tab, old onboarding wording and
-  old auth copy); 5 of its 8 tests failed and it is not in the selected current
-  suites. Older Omi pairing and retired recording-power tests remain unupdated.
-  The current Full/selected journeys and deterministic visual matrix are the
-  maintained set; update or retire legacy files explicitly before counting them.
+- **Legacy E2E drift (updated 2026-12-20)**: `tests/screen-polish.e2e.ts` was
+  synced to the current Home-default tabs, folder Library, onboarding and auth
+  copy; all 8 tests pass and the file joined `FULL_E2E_FILES` together with
+  `settings-polish` (5), `people-management` (1) and `source-web-citation` (1),
+  all verified on the final Debug build (Full set: 15 files / 43 tests).
+  Other older files that still reference retired Projects creation, Omi pairing
+  copy or retired recording-power controls remain unupdated drift and are not
+  counted as passes; update or retire them explicitly.
+- **E2E launch resilience (2026-12-20)**: `launchMemora` now rechecks the launch
+  surface once after an app restart when the first fresh-install AX read times
+  out (`no read completed`), covering the one transient Full QA failure without
+  changing any test assertion. `polish-accessibility` passed again after the
+  helper change.
 - **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
   30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
   tasks from production value types in memory and checks edge cases, Codable

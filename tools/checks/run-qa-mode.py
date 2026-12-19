@@ -103,6 +103,10 @@ FULL_E2E_FILES = [
     "tests/meeting-archive-protection.e2e.ts",
     "tests/meeting-archive-undo.e2e.ts",
     "tests/project-move-persistence.e2e.ts",
+    "tests/screen-polish.e2e.ts",
+    "tests/settings-polish.e2e.ts",
+    "tests/people-management.e2e.ts",
+    "tests/source-web-citation.e2e.ts",
 ]
 
 

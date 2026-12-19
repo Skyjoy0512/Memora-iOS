@@ -77,9 +77,13 @@ progress remains in Git history. The canonical standards are
   opened from Settings, and excluded review sample injection/debug reset code
   from Release-active code. Added integration E2E passes for answer actions,
   calendar context, connectors, Gmail/MCP/Notion unconfigured states,
-  marketplace discovery, project chat citation and journal archive. Remaining
-  legacy E2E drift (`screen-polish` old IA/copy, Omi/recording power files) and
-  the document-picker Cancel driver gap are recorded in the backlog; App Store
+  marketplace discovery, project chat citation and journal archive.
+  `screen-polish` was synced to the current Home/folder/auth/onboarding flow
+  (8/8), and `settings-polish`, `people-management` and `source-web-citation`
+  were verified, bringing the maintained Full E2E set to 15 files / 43 tests.
+  Remaining legacy drift (Omi/recording-power and other old Projects-screen
+  files) and the document-picker Cancel driver gap are recorded in the backlog;
+  App Store
   release blockers (production identifiers, paid-team Apple Sign-In, StoreKit 2,
   cloud/team backend, physical-device checks) are listed there and in
   `ARCHITECTURE.md`. The final detached Full QA run completed all steps with

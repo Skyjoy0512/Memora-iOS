@@ -140,7 +140,8 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `design-accessibility` / `root-tab-navigation` / `screen-review-samples` /
   `summary-reading-accessibility` / `polish-accessibility` / `capture-menu-layout` /
   `meeting-archive-protection` / `meeting-archive-undo` /
-  `project-move-persistence`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
+  `project-move-persistence` / `screen-polish` / `settings-polish` /
+  `people-management` / `source-web-citation`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
   緩和で合格にしない。同一原因の失敗は最大2回の修正で打ち切り、原因・試行・残課題を
@@ -190,10 +191,13 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 - **追加 E2E（現行機能）**: `answer-actions`（3）、`calendar-context`、
   `connector-presets`、`gmail-connection`、`journal-failure`（2、フォルダ IA に同期後）、
   `marketplace-discovery`、`mcp-connection`、`notion-connection`、
-  `project-chat-citation` の 9 ファイル 12 テストが合格。
-  `screen-review-samples` と視覚回帰テストも合格。`screen-polish.e2e.ts` は旧タブ/
-  旧文言を前提にした 5/8 テストが失敗し、製品不具合ではなく歴史的テスト drift として
-  `docs/IMPROVEMENT_BACKLOG.md` に記録した（合計に算入しない）。
+  `project-chat-citation` の 9 ファイル 12 テストが合格。加えて `screen-polish`
+  （8、旧 Projects タブ・旧文言から現行仕様へ同期）、`settings-polish`（5）、
+  `people-management`（1）、`source-web-citation`（1）の 4 ファイル 15 テストが
+  合格し、4 ファイルを `FULL_E2E_FILES` に追加した（Full 対象は 15 ファイル
+  43 テスト）。`screen-review-samples` と視覚回帰テストも合格。これらは最終ビルドで
+  直接実行して確認した。残る旧 IA 前提のファイル（Omi ペアリング、録音電力、
+  旧 Projects 画面参照など）は未更新のドリフトとして合格に算入しない。
 - **視覚回帰**: 16画面 × 375/393/440 pt × Light/Dark の 96 ベースラインを登録。
   440 pt の再キャプチャで 32/32 一致（決定性確認）、最終ビルドの 3 幅キャプチャで
   96/96 合格。うち 393/375 pt は最初の Full 実行で e2e ランナー準備タイムアウトに
@@ -223,7 +227,12 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   27件は run3 で合格、同一アプリコードの run2 では Full E2E 28/28 が合格して
   いた。一連の Full 実行でのゼロ失敗は e2e ドライバの一過性読み取り不具合で
   未達のため、`Failed` を残したまま記録し、成功に丸めない。`plan.json` とログは
-  外部成果物 `memora-qa-full-pre-release-2026-12-20b` に保存している。
+  外部成果物 `memora-qa-full-pre-release-2026-12-20b` に保存している。run3 時点の
+  Full E2E 集合は 11 ファイル 28 件で、その後 `screen-polish` / `settings-polish` /
+  `people-management` / `source-web-citation` を追加し、同一ビルドで追加 4 ファイル
+  15 テストの合格を確認して Full 集合を **15 ファイル 43 テスト**に拡張した。
+  `launchMemora` は fresh install 直後の AX 読み取りタイムアウト時に再起動して
+  1 回だけ再確認するよう強化し、変更後に `polish-accessibility` を再実行して合格した。
 - **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで
   失敗（その後、準備タイムアウト限定の1回再試行を実装）、run2 は 440/393 視覚
   合格後にツールの実行時間上限で 375 実行中に終了した。run3 で全工程が完走し、

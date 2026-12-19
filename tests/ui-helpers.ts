@@ -160,7 +160,15 @@ export async function launchMemora(app: any, device: any, screen: any) {
       return false;
     }
   };
-  await expect.poll(ready).toBe(true);
+  try {
+    await expect.poll(ready).toBe(true);
+  } catch {
+    // The AX bridge can answer "no read completed" on the first launch after
+    // a fresh install. Relaunch once and re-check the same launch surface;
+    // a real onboarding failure still fails on the second read.
+    await app.restart();
+    await expect.poll(ready, { timeout: 15_000 }).toBe(true);
+  }
   if (await denyMicrophone.isVisible()) await denyMicrophone.tap();
   await expect.poll(async () => (await skip.isVisible()) || (await menu.isVisible()) || (await open.isVisible())).toBe(true);
   if (!await skip.isVisible() && !await menu.isVisible() && await open.isVisible()) {
