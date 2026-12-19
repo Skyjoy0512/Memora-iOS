@@ -17,10 +17,11 @@ async function makeReview(app: any, device: any, screen: any) {
   // A meeting is what a weekly review counts now that the journal no longer
   // creates entries. Seed one into the isolated store, then restart.
   const marker = 'weekly-review-' + randomUUID();
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(marker);
-  await tapControl(screen.getByRole('button', { name: '作成' }));
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
   const identity = await device.foregroundApp();
   const database = isolatedDatabase(marker, identity.bundleId, 'memoraSpaces');
@@ -33,6 +34,9 @@ async function makeReview(app: any, device: any, screen: any) {
   }]);
   sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraMeetings',X'${Buffer.from(meeting).toString('hex')}',${createdAt});`);
   await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  const back = screen.getByTestId('BackButton').first();
+  if (await back.isVisible()) await tapControl(back);
   await openCollection(screen, '資料');
   await tapControl(screen, screen.getByLabel('資料の操作'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));

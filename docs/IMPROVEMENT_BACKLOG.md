@@ -129,15 +129,16 @@ deferrals and pointers to the canonical decision documents.
   `knowledge-page-url-card` (1), `knowledge-page-workspace-move` (1),
   `knowledge-workspace-ai-import` (1), `project-source-interruption` (1),
   `project-source-note-attach-order` (1), `project-source-recovery` (1),
-  `project-source-photo` (1), `project-source-pickers` (1) and `source-ask-ai`
-  (1), all verified on the final Debug build (Full set: 29 files / 60 tests).
+  `project-source-photo` (1), `project-source-pickers` (1), `source-ask-ai`
+  (1), `workspace-journal` (5), `collection-polish` (4) and `recording-power`
+  (1), all verified on the final Debug build (Full set: 32 files / 70 tests).
   `project-source-photo` works around a known e2e driver AX gap: after a saved
   photo note's nested sheet closes, the driver reads a 3-node empty scene while
   the simulator screenshot still shows the folder; the test restarts the app
   between forms and verifies SQLite, OCR, dedup and files directly.
-  Other older files that still reference retired Projects creation, Omi pairing
-  copy or retired recording-power controls remain unupdated drift and are not
-  counted as passes; update or retire them explicitly.
+  Other older files that still reference retired Projects creation or Omi
+  pairing copy remain unupdated drift and are not counted as passes; update or
+  retire them explicitly.
 - **E2E launch resilience (2026-12-20)**: `launchMemora` now rechecks the launch
   surface once after an app restart when the first fresh-install AX read times
   out (`no read completed`), covering the one transient Full QA failure without

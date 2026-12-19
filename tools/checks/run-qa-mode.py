@@ -121,6 +121,9 @@ FULL_E2E_FILES = [
     "tests/project-source-photo.e2e.ts",
     "tests/project-source-pickers.e2e.ts",
     "tests/source-ask-ai.e2e.ts",
+    "tests/workspace-journal.e2e.ts",
+    "tests/collection-polish.e2e.ts",
+    "tests/recording-power.e2e.ts",
 ]
 
 

@@ -147,7 +147,8 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `knowledge-page-url-card` / `knowledge-page-workspace-move` /
   `knowledge-workspace-ai-import` / `project-source-interruption` /
   `project-source-note-attach-order` / `project-source-recovery` /
-  `project-source-photo` / `project-source-pickers` / `source-ask-ai`）、
+  `project-source-photo` / `project-source-pickers` / `source-ask-ai` /
+  `workspace-journal` / `collection-polish` / `recording-power`）、
   `tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
@@ -215,9 +216,13 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `project-source-recovery`（1、SQLite 失敗時の下書き保持と再起動回復）、
   `project-source-photo`（1、写真取込の失敗保持・同一写真再試行・重複排除・再起動）、
   `project-source-pickers`（1、システム写真/ファイル選択キャンセル時の入力保持）、
-  `source-ask-ai`（1、オンデバイス回答・引用リンク・再起動復元）が合格し、
-  さらに 10 ファイルを `FULL_E2E_FILES` に追加した（Full 対象は 29 ファイル
-  60 テスト）。`screen-review-samples` と視覚回帰テストも
+  `source-ask-ai`（1、オンデバイス回答・引用リンク・再起動復元）、
+  `workspace-journal`（5、フォルダ 3 タブ・空状態・資料の表示境界・
+  ライブラリオプション・追加メニュー）、`collection-polish`（4、人物検索・
+  資料メニュー・下書き・編集破棄・検索）、`recording-power`（1、省電力切替・
+  一時停止/再開・タブ移動後の AAC 録音と SQLite 下書き・完了保存）が合格し、
+  さらに 13 ファイルを `FULL_E2E_FILES` に追加した（Full 対象は 32 ファイル
+  70 テスト）。`screen-review-samples` と視覚回帰テストも
   合格。これらは最終ビルドで直接実行して確認した。残る旧 IA 前提のファイル
   （Omi ペアリング、録音電力、旧 Projects 画面参照など）は未更新のドリフトとして
   合格に算入しない。
@@ -258,8 +263,9 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `knowledge-page-workspace-move` / `knowledge-workspace-ai-import` /
   `project-source-interruption` / `project-source-note-attach-order` /
   `project-source-recovery` / `project-source-photo` /
-  `project-source-pickers` / `source-ask-ai` を追加し、同一ビルドで追加 18
-  ファイル 32 テストの合格を確認して Full 集合を **29 ファイル 60 テスト**に
+  `project-source-pickers` / `source-ask-ai` / `workspace-journal` /
+  `collection-polish` / `recording-power` を追加し、同一ビルドで追加 21
+  ファイル 42 テストの合格を確認して Full 集合を **32 ファイル 70 テスト**に
   拡張した。`project-source-photo` では写真保存後に入れ子シートを閉じると
   e2e ドライバの AX スナップショットが 3 ノードの空シーンになる既知の
   ドライバ不具合を確認したため、UI スクリーンショットでフォルダ表示を確認しつつ

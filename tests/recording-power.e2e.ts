@@ -11,14 +11,20 @@ import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
 test('power mode changes and pause preserve the AAC recording and SQLite draft', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const marker = 'recording-power-' + randomUUID();
-  await tapControl(screen.getByLabel('追加メニュー').first());
+  const plus = screen.getByRole('button', { name: '追加メニュー', exact: true }).first();
+  const plusFrame = await plus.boundingBox();
+  if (!plusFrame) throw new Error('Missing capture plus frame before note creation');
+  await tapControl(plus);
   await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, noteBody);
   await noteBody.pressSequentially('recording power ' + marker);
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
+  for (const label of ['キーボードを閉じる', '完了']) {
+    const control = screen.getByRole('button', { name: label, exact: true }).first();
+    if (await control.isVisible()) { await tapControl(control); break; }
+  }
+  await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText('ライフログを追加', { exact: true })).not.toBeVisible();
   const identity = await device.foregroundApp();
@@ -26,9 +32,13 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await device.setPermission('microphone', 'grant');
   await app.restart();
   await requireRootMenu(app, screen);
-  await tapControl(screen, screen.getByLabel('追加メニュー').first());
+  // After relaunch the e2e accessibility bridge can report the layered floating
+  // plus as a full-screen rect; reuse its verified frame and tap that point.
+  await new Promise<void>(resolve => { setTimeout(resolve, 500); });
+  await screen.tapAt({ x: plusFrame.x + plusFrame.width / 2, y: plusFrame.y + plusFrame.height / 2 });
+  await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
-  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   const draft = () => {
     const value = sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraRecordingDraft';");
     return value ? JSON.parse(value) : null;
@@ -38,48 +48,53 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   const root = dirname(dirname(dirname(dirname(database))));
   const audio = join(root, 'Documents', 'Recordings', firstDraft.fileName.split('/').pop());
   expect(existsSync(audio)).toBe(true);
-  const details = screen.getByTestId('recording.details');
+  await app.screenshot('recording-compact');
+
+  // The compact card holds pause/完了; swipe to the large detent for the
+  // recording options and detail sections.
+  await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
+  await expect(screen.getByTestId('recording.options')).toBeVisible();
   const title = screen.getByTestId('recording.title');
-  await expect(title).not.toBeVisible();
-  await app.screenshot('recording-overview');
-  await tapControl(details);
   await expect(title).toBeVisible();
+  const recordingTitle = 'Recording ' + marker;
+  await title.fill(recordingTitle);
   await expect(screen.getByRole('textbox', { name: '録音中のメモ' })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
   await expect(title).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '重要マーク', exact: true }));
   await expect(screen.getByText('重要マークはありません', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
-  await expect(title).toBeVisible();
-  await app.screenshot('recording-details');
-  const recordingTitle = 'Recording ' + marker;
-  await title.fill(recordingTitle);
-  await tapControl(details);
-  await expect(title).not.toBeVisible();
-  await tapControl(details);
   await expect(title).toHaveValue(recordingTitle);
-  await tapControl(details);
+  await app.screenshot('recording-details');
+
   await tapControl(screen.getByTestId('recording.options'));
   await tapControl(screen.getByText('省電力', { exact: true }));
-  await expect(screen.getByText('省電力動作中', { exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
+  await expect(screen.getByText('省電力動作中です。音声は同じ品質で録音し、保存後に文字起こしします。', { exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
+
+  await tapControl(screen.getByTestId('recording.details'));
+  await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
+  expect(draft().fileName).toBe(firstDraft.fileName);
   await tapControl(screen.getByRole('button', { name: '一時停止', exact: true }));
   await expect(screen.getByRole('button', { name: '再開', exact: true })).toBeVisible();
-  await expect(screen.getByText('一時停止中', { exact: true })).toBeVisible();
   expect(draft().fileName).toBe(firstDraft.fileName);
   await tapControl(screen.getByRole('button', { name: '再開', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音画面を閉じる', exact: true }));
-  await tapTab(screen, 'プロジェクト');
-  expect(draft().fileName).toBe(firstDraft.fileName);
-  await tapTab(screen, 'Ask AI');
+  await expect(screen.getByRole('button', { name: /録音を続けています/ }).first()).toBeVisible();
   expect(draft().fileName).toBe(firstDraft.fileName);
   await tapTab(screen, 'ライブラリ');
   expect(draft().fileName).toBe(firstDraft.fileName);
+  await tapTab(screen, 'Ask AI');
+  expect(draft().fileName).toBe(firstDraft.fileName);
+  await tapTab(screen, 'ホーム');
+  expect(draft().fileName).toBe(firstDraft.fileName);
   await tapControl(screen.getByRole('button', { name: /録音を続けています/ }).first());
-  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
   await app.screenshot('recording-low-power-resumed');
-  await tapControl(screen.getByRole('button', { name: '終了して保存', exact: true }));
-  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).not.toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(screen.getByRole('button', { name: '完了', exact: true })).not.toBeVisible();
   await expect.poll(async () => {
     const records = readMeetings(database) ?? [];
     return records.some((record: any) =>
