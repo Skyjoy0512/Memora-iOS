@@ -72,7 +72,74 @@ deferrals and pointers to the canonical decision documents.
   preserves edit-original behavior and requires explicit UI approval before
   implementation.
 
+## Pre-release / App Store blockers
+
+- **Production identity**: `Project.json` still uses the Bitrig-generated bundle
+  identifiers (`app.bitrig.new.811eee03-...`) and App Group
+  `group.app.bitrig.new.memora`. Before release, replace them with production
+  identifiers, update the widget kind strings (`app.bitrig.memora.*`) together
+  with the widget extension and publisher, and re-run the recording/share
+  widget checks. `tools/checks/test_release_readiness.py` checks App Group
+  consistency and extension bundle prefixes.
+- **Apple Sign-In and signing**: Apple Sign-In stays OFF for Personal Team
+  development. A paid Apple Developer Program team must enable the App ID
+  capability, restore `com.apple.developer.applesignin` in `Project.json` and
+  set `FeatureFlags.isAppleSignInEnabled = true` in the same change, then verify
+  on a test device. Release archive, provisioning profiles and TestFlight/App
+  Store validation have not been run.
+- **StoreKit 2 / billing**: `choosePlan`/`startSubscription` currently store a
+  local preference and the paywall explicitly says purchase/restore is 準備中.
+  Products, StoreKit 2 purchase/restore, receipt/transaction verification,
+  credit accounting and server-side entitlement (if cloud services ship) must
+  exist before charging or claiming Plus.
+- **Cloud backend and services**: no Firebase project, Cloudflare Workers/D1/R2
+  deployment, cloud auth, remote account deletion/export backend or Crashlytics
+  is configured. `MemoraFirebaseAPIKey`, `MemoraIntelligenceURL`,
+  `MemoraMarketplaceURL` and `MemoraGoogleClientID` remain empty on purpose.
+  Future adapters belong behind `TeamBackend`, `CloudSharingService`,
+  `MemoraIntelligence` and `FirebaseMarketplaceClient`; see
+  `docs/ARCHITECTURE.md`. `deleteAccount()` only clears local state until that
+  backend exists. The default MCP URL (`https://mcp.memora.app/mcp`) is not a
+  verified production endpoint; decide and configure it before release.
+- **Device checks**: all physical-device recording, Audio Session, route loss,
+  Bluetooth/Omi, Live Activity, haptics, Face ID, VoiceOver speech, real IME,
+  Dynamic Type, Reduce Motion/Transparency/Increase Contrast, thermal/battery/
+  GPU/FPS and on-device transcription checks remain `Device Pending`.
+
 ## Verification gaps / follow-ups
+
+- **Resolved 2026-12-19/20 pre-release pass**: DEBUG-only review sample injection
+  and debug reset helpers are now excluded from Release-active code, and
+  `release-readiness` statically scans Release-active Swift plus configuration
+  (debug hooks, previews, credential patterns, empty unconfigured service keys,
+  purpose strings, App Group consistency, Apple entitlement/flag and disabled
+  feature flags). `AuthView` now keeps 「このiPhoneで続ける」 visible when the
+  sign-in sheet is opened from Settings without the close X. Visual baselines
+  were expanded from 18 to 96 (16 surfaces × 3 widths × Light/Dark). Auto QA
+  mode now resolves clean-tree changes from an explicit base, the last verified
+  commit, CI base or HEAD parent, promotes high-risk production edits to Full,
+  and retries one e2e runner-preparation timeout while failing closed if a
+  requested visual width is missing.
+- **Legacy E2E drift (2026-12-19)**: `tests/screen-polish.e2e.ts` is an older
+  pre-Home-default test file (expects a Projects tab, old onboarding wording and
+  old auth copy); 5 of its 8 tests failed and it is not in the selected current
+  suites. Older Omi pairing and retired recording-power tests remain unupdated.
+  The current Full/selected journeys and deterministic visual matrix are the
+  maintained set; update or retire legacy files explicitly before counting them.
+- **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
+  30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
+  tasks from production value types in memory and checks edge cases, Codable
+  round-trip, ranking/search/grouping, same-name person isolation, retrieval
+  workspace/person scope, recent-edit invalidation and 1k/5k/10k/50k scaling.
+  It is a host fixture, not simulator/device data; 50k-scale device behavior is
+  not claimed.
+- **Document picker on the Xcode simulator**: `capture-audio-picker.e2e.ts`
+  remains `Blocked` after two same-cause attempts. After the out-of-process
+  document picker Cancel, the e2e accessibility bridge returns only an empty
+  3-node app scene; an `app.open()` reattach fallback was tried and still failed
+  (partial sheet tree led to a microphone alert). Manual built-in simulator
+  verification returns to Home with menu/plus visible. No further retry was
+  made per the two-attempt rule; the test is not counted as a pass.
 
 - **Resolved 2026-12-19**: the previous Xcode 27.3/CoreSimulator `1174.21`
   mismatch (`simctl` timed out) was cleared without OS/Xcode/runtime/signing or
@@ -89,16 +156,6 @@ deferrals and pointers to the canonical decision documents.
   VoiceOver speech/rotor, real keyboard/IME, Dynamic Type on device, Reduce
   Motion/Transparency/Increase Contrast on device, GPU/thermal/battery/FPS
   measurements, on-device transcription performance and StoreKit/sign-in.
-- **Simulator E2E limits (2026-12-19)**: `tests/capture-audio-picker.e2e.ts` is
-  `Blocked` in the Xcode simulator runner — after the out-of-process document
-  picker Cancel, the e2e accessibility bridge returns only an empty 3-node app
-  scene; an `app.open()` reattach fallback was tried and still failed (partial
-  sheet tree led to a microphone alert). The same cancel flow was verified
-  manually in the built-in simulator (returns to Home with menu/plus visible).
-  This test is not counted as a pass. Only the selected deterministic journeys
-  listed in `docs/QUALITY_TESTING.md` were rerun; legacy E2E files that still
-  encode the pre-Home-default IA, old Omi pairing copy or retired recording
-  controls remain unupdated drift and are not counted as passes.
 - Real external services (AI providers, Gmail/Google/Notion/Calendar/CloudKit,
   paid API comparisons) require explicit credentials/permission and are not run
   automatically. Keep fixture/mock-based checks clearly labelled as such.

@@ -106,9 +106,21 @@
 
 `python3 tools/checks/run-qa-mode.py --mode auto|quick|standard|full` が変更ファイルと
 依存関係からモード・スコープを決め、`plan.json` に判定根拠（変更ファイル、行数、
-scope）と各ステップの状態を記録する。`--plan-only` で実行前確認、`--files <path>` で
-変更ファイル明示、`--output-dir <external-new-dir>` で出力先指定、`--no-simulator` で
-シミュレーター工程を `Not Run` にして host のみ実行できる。
+scope、comparison）と各ステップの状態を記録する。`--plan-only` で実行前確認、
+`--files <path>` で変更ファイル明示、`--base-ref <commit>` で比較元 commit 明示、
+`--output-dir <external-new-dir>` で出力先指定、`--no-simulator` でシミュレーター工程を
+`Not Run` にして host のみ実行できる。
+
+Auto 判定は working tree（unstaged・staged・untracked）を最優先し、clean tree では
+`--base-ref` → 前回検証済み commit（`MEMORA_QA_STATE_DIR` または
+`$TMPDIR/memora-qa-state/last-verified.json`）→ CI の比較元（`MEMORA_QA_BASE_REF`、
+`GITHUB_BASE_SHA`、`GITHUB_EVENT_BEFORE`、`CI_COMMIT_BEFORE_SHA`、GitHub event JSON）→
+HEAD の親 commit の順で変更ファイルを求める。初回 commit や比較元を解決できない場合は
+Full に倒し、検証済み commit と同一または差分のない clean tree は Quick にする。
+正常終了した clean-tree の実実行だけが last-verified を更新する（`--plan-only`、
+`--no-simulator`、失敗時は更新しない）。`App/` の録音、保存/SQLite/Migration、
+認証/Keychain、課金、削除、共有/クラウド、Bridge/MCP などの高リスクな本番ファイルは
+変更行数が少なくても Full に昇格する。
 
 - **Quick**（小さな修正・ドキュメント変更・単一ファイル小変更）: 影響範囲の
   静的/ロジック検査（`run-design-refresh-checks.sh`、`run-native-polish-checks.sh`）、
@@ -121,8 +133,9 @@ scope）と各ステップの状態を記録する。`--plan-only` で実行前�
   `design-accessibility`、library → `screen-review-samples`）、
   `tests/visual-regression.e2e.ts` の 440 pt Light/Dark キャプチャと承認済み
   ベースライン比較。必要なレスポンシブ・アクセシビリティ検証を追加する。
-- **Full**（大規模改修・リリース準備）: `run-quality-checks.sh` の全12ホスト
-  スイート、`run-native-polish-checks.sh`、Debug/Release の iOS Simulator ビルド、
+- **Full**（大規模改修・リリース準備）: `run-quality-checks.sh` の全14ホスト
+  スイート（`release-readiness` と `pre-release-dataset` を含む）、
+  `run-native-polish-checks.sh`、Debug/Release の iOS Simulator ビルド、
   Quick スモーク + 決定論的 E2E 集合（`agent-approval` / `chat-surface` /
   `design-accessibility` / `root-tab-navigation` / `screen-review-samples` /
   `summary-reading-accessibility` / `polish-accessibility` / `capture-menu-layout` /
@@ -151,7 +164,8 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 移行したことと、再起動後の行が読みやすく整形した保存文を表示し編集開始時に
 下書きを復元する現行仕様に合わせてテストを同期した（アプリ側の不具合修正ではない）。
 
-続けて Full モードを `--mode full` で1回の実行として完走した。ステップは
+続けて（当時の 12 スイート・18 ベースライン構成で）Full モードを `--mode full`
+で1回の実行として完走した。ステップは
 `run-native-polish-checks.sh`、`run-quality-checks.sh`（12スイート）、
 `run-leak-scan.sh`、Debug/Release ビルド、Quick スモーク1件、Full E2E 11ファイル
 28件、440/393/375 pt の視覚キャプチャ各1件と18ベースライン比較で、結果は
@@ -160,6 +174,60 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 （比率 0.000066、SSIM 0.999896）で閾値内、リークスキャンはリークなしだった。
 実行成果物は外部の `memora-qa-full-2026-12-19-final` に保存し、Standard 実行と
 合わせて Quick/Standard/Full の3モードすべてを実測で確認した。
+
+### 2026-12-19/20 プリリリース品質監査
+
+- **ホスト**: `run-quality-checks.sh` 14/14 スイート合格（`release-readiness` と
+  `pre-release-dataset` を追加）。`run-native-polish-checks.sh`、
+  `run-anti-slop-checks.sh`、`run-ui-copy-checks.sh`、
+  `run-responsive-layout-checks.sh` はすべて終了コード 0。
+  `test_qa_mode.py` は 9 テスト合格（高リスク昇格、`--base-ref`、last-verified、
+  CI base、親 commit、初回 commit の Full フォールバック、runner 準備失敗の判定）。
+  `release-readiness` は 1,608 Swift ファイル・約 124,500 Release-active 行を走査。
+- **ビルド**: Debug / Release の iOS Simulator ビルドが成功（既知の
+  AppIntents metadata warning 1件のみ）。`bitrig preview -platform iOS` は最終確認で
+  更新する。物理デバイス向けビルド/アーカイブ/TestFlight は未実行。
+- **追加 E2E（現行機能）**: `answer-actions`（3）、`calendar-context`、
+  `connector-presets`、`gmail-connection`、`journal-failure`（2、フォルダ IA に同期後）、
+  `marketplace-discovery`、`mcp-connection`、`notion-connection`、
+  `project-chat-citation` の 9 ファイル 12 テストが合格。
+  `screen-review-samples` と視覚回帰テストも合格。`screen-polish.e2e.ts` は旧タブ/
+  旧文言を前提にした 5/8 テストが失敗し、製品不具合ではなく歴史的テスト drift として
+  `docs/IMPROVEMENT_BACKLOG.md` に記録した（合計に算入しない）。
+- **視覚回帰**: 16画面 × 375/393/440 pt × Light/Dark の 96 ベースラインを登録。
+  440 pt の再キャプチャで 32/32 一致（決定性確認）、最終ビルドの 3 幅キャプチャで
+  96/96 合格。うち 393/375 pt は最初の Full 実行で e2e ランナー準備タイムアウトに
+  遭ったため、同じビルドで再実行して合格を確認した。`run-qa-mode.py` はこの準備
+  タイムアウトだけを1回再試行してログを残し、要求した幅のキャプチャが欠けた場合は
+  視覚比較を合格にしないよう修正した。
+- **データ整合性/録音**: 既存の host `recording-recovery`・`RecordStore`・
+  `DraftStore`・`backup` 境界、E2E `recording-lifecycle`（3件）、
+  `draft-protection`（2件）、`summary-recovery`、`meeting-archive-protection`（3件）、
+  `meeting-archive-undo`、`journal-failure`（2件）が合格。実機のオーディオセッション/
+  割り込み/経路切断/バックグラウンド復帰は `Device Pending`。
+- **AI コンテキスト（決定論的検索・取得）**: `MemoryRetrievalEvaluation` は 11 ケースで
+  precision 10/10・recall 10/10（ホスト 0.012 秒）。`pre-release-dataset` は 852 候補で
+  ワークスペース/人物スコープ分離、同名人物の ID 分離、最新編集の置換と古い文の
+  非返却を確認。`ProjectSearchQualityChecks` は hit@1 23/23、recall@3 1.000、
+  MRR 1.000、no-evidence abstain 5/5（p50 0.50 ms / p95 5.22 ms、ホスト fixture）。
+  実際の LLM 回答品質・外部 AI 呼び出しは `Not Run`（モック結果を実モデル品質と
+  して扱わない）。Intelligence Layer は現行どおり Ask AI から読まれない既知の境界。
+- **最終 Full QA（run3, 2026-12-20）**: `--mode full` を切り離し実行で最後まで
+  完走し、`Verified` 10、`Failed` 1、`Blocked` 0、`Device Pending` 1。ホスト
+  14/14 スイート、native-polish、リークスキャン、Debug/Release ビルド、
+  Quick スモーク 1/1、視覚キャプチャ 440/393/375 各32枚と **96/96 ベースライン
+  比較** が合格した。Full E2E は 28件中27件が合格し、唯一の失敗は
+  `polish-accessibility` の fresh launch 時に e2e の AX 読み取りが
+  `no read completed` でタイムアウトしたもの（テストの assertion でもアプリの
+  クラッシュでもない）。同一ビルドで同テストを単独再実行して1/1合格、他の
+  27件は run3 で合格、同一アプリコードの run2 では Full E2E 28/28 が合格して
+  いた。一連の Full 実行でのゼロ失敗は e2e ドライバの一過性読み取り不具合で
+  未達のため、`Failed` を残したまま記録し、成功に丸めない。`plan.json` とログは
+  外部成果物 `memora-qa-full-pre-release-2026-12-20b` に保存している。
+- **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで
+  失敗（その後、準備タイムアウト限定の1回再試行を実装）、run2 は 440/393 視覚
+  合格後にツールの実行時間上限で 375 実行中に終了した。run3 で全工程が完走し、
+  上記の一過性 AX 読み取り失敗以外は合格した。
 
 ### 証拠・成果物の保存と自動削除
 
@@ -182,7 +250,16 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  Library 空状態・Ask AI 空状態・Settings root を Light/Dark で撮影する。
+  16画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  サンプル投入後の Library populated / folder detail / meeting summary /
+  transcript / notes / search results / tasks / documents / people /
+  marketplace / auth / Ask History / capture menu）を Light/Dark で撮影し、
+  375/393/440 pt の 16×3×2 = **96 ベースライン**を比較する（2026-12-19/20 に
+  18 から拡張、fixture 約 7.8 MB、登録前に 3 幅を目視評価）。サンプル記録・
+  タスク・資料・会話履歴の日付は表示用 fixture の固定日
+  （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
+  録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
+  ピクセルベースラインにせず、操作 E2E・ホスト検査・手動 Simulator QA で扱う。
   動的なステータスバー（時刻・電池）は manifest の宣言済みマスクで除外する。
   ホームインジケーターを表示する端末（440/393 pt）では OS 描画の最下部
   16 px もマスクする（アプリ内容は安全領域の上にあり、この帯には入らない）。
@@ -190,7 +267,9 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   実行では、以前のキャプチャで非表示だったホームインジケーターが表示され
   差分 786 px（比率 0.001947 > 上限 0.0015）で比較が失敗したため、ベースライン
   画像は更新せず manifest に同帯を追加し、同じ 440 pt キャプチャで差分 0 を
-  再確認した。
+  再確認した。新規ベースラインは 3 幅の実キャプチャを目視評価した後に登録し、
+  自動更新ツールは持たない。`visual_regression.py` は指定された全幅の
+  キャプチャが揃わない場合は比較を合格にせず、欠けた幅を明示して失敗する。
 - 比較: `python3 tools/checks/visual_regression.py compare --capture 440=<dir>
   --report <external.json> --diff-dir <external-diffs>`。基準は
   `tools/checks/fixtures/visual-baselines/manifest.json` と `baselines/`。
@@ -215,13 +294,29 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 
 - パフォーマンス: `optimization` スイート（100/1,000/10,000/50,000件の
   `MeetingRanking`/`HomeMinutes`/`CollectionPerformance`/`SourceLookup` 等）と
-  `performance-contracts` スイート、および `run-design-refresh-checks.sh` 内の
-  `TranscriptActiveSegmentChecks`（1/3/8/24時間）がホストで実測ログを出す。
+  `performance-contracts` スイート、`pre-release-dataset` スイート、および
+  `run-design-refresh-checks.sh` 内の `TranscriptActiveSegmentChecks`
+  （1/3/8/24時間）がホストで実測ログを出す。2026-12-19 のホスト実測では
+  500会議・30フォルダ・人物100・Web 100・PDF 50・会話200・タスク300・
+  文字起こし 6,902 セグメント・検索候補 852 件の fixture で、JSON 往復は
+  2.84 MB（encode 31.0 ms / decode 23.4 ms）、`HomeMinutes` 500件は中央値
+  0.477 ms・p95 0.493 ms、`MeetingRanking` は 12.23/12.49 ms、検索は
+  4.24/4.26 ms、`MemoryRetrievalOrchestrator` は 1.56/1.67 ms。
+  スケール検証の `HomeMinutes` は 1k 0.53 ms、5k 2.64 ms、10k 5.32 ms、
+  50k 26.84 ms（-O コンパイル済みホスト、中央値）だった。24時間・5,760
+  セグメントの未変更キャッシュは同一 body 評価あたり cache 比較＋O(log n)
+  参照で中央値 0.0157 ms・p95 0.0158 ms と測定し、O(n) 比較のコストは
+  現状の用途で十分小さく、無効化条件を複雑化する変更は行っていない。
   ホストの処理時間・fixture の数値を端末の FPS・体感速度・電池・GPU の値として
   報告しない。実機のフレームレート/熱/電池は `Device Pending`。
-- セキュリティ: 既存のプライバシー/権限/バックアップ/トークン境界テスト群と
-  `run-leak-scan.sh`（`gitleaks` 未導入時は明示的に skip と出力）を実行する。
-  実サービス認証情報・有料 API は使わない。
+- セキュリティ/リリース境界: 既存のプライバシー/権限/バックアップ/トークン境界
+  テスト群、`run-leak-scan.sh`（`gitleaks` 未導入時は明示的に skip と出力）、
+  および `release-readiness`（`tools/checks/test_release_readiness.py`）を実行する。
+  後者は 2026-12-19 時点で 1,608 Swift ファイル・124,523 Release-active 行を走査し、
+  DEBUG プレビュー/サンプル注入フック、`#Preview`、埋め込み資格情報パターン、
+  未設定サービスキーの空欄、利用目的文言、App Group 整合、Apple Sign-In の
+  entitlement/flag 一致、無効化 Feature Flag の契約を検査する。実サービス
+  認証情報・有料 API は使わない。
 
 ### 2026-12-16 時点の履歴メモ
 
@@ -306,6 +401,8 @@ symlinkや既存ファイルを上書きしないため拒否する。指定し�
 | summary-reliability | stream・要約のtimeout/中断/終了/継続・generation policyと権限のfixture回帰 |
 | composer-layout | 日本語/絵文字・長文の入力欄寸法規則 |
 | optimization | 保存失敗・録音buffer・派生index・プロジェクト検索・データ操作・既存性能fixture |
+| release-readiness | Release-activeコードのDEBUGフック/プレビュー/資格情報パターン、Project.jsonの利用目的・未設定キー・App Group・bundle整合・Apple Sign-In/無効化フラグ契約 |
+| pre-release-dataset | 本番value typeで生成する500会議・30フォルダ・人物100・Web 100・PDF 50・会話200・タスク300の決定論fixture、エッジケース、Codable往復、検索/順位/Home/人物分離/検索コンテキストと1k/5k/10k/50kスケール（ホストのみ） |
 
 next-generationから既に呼ぶbackup/person等を重複して列挙しない。
 ホストでは一部のSwiftUIをiOS SDKに対して型検査するが、完全なアプリの

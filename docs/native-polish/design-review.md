@@ -254,3 +254,34 @@ Memora design skill.
   Activity, haptics, Face ID, thermal/battery/GPU/FPS, on-device transcription),
   real VoiceOver speech/IME, and real external services are `Device Pending` or
   `Not Run`; no paid API or model calls were used.
+
+## 2026-12-19/20 Pre-release QA follow-up
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill.
+
+- Visual regression expanded from 3 empty surfaces / 18 baselines to 16
+  surfaces / 96 reviewed baselines (375/393/440 pt × Light/Dark):
+  Library empty and populated, folder detail, meeting summary, transcript,
+  notes, search results, tasks, documents, people, marketplace, auth screen,
+  Ask History and capture menu. Captures use real navigation and the explicit
+  DEBUG screen-review sample set. Sample dates are fixed to 2026-11-20 so the
+  review surfaces do not change with today's calendar; no visual hierarchy or
+  copy changed. All 96 captured surfaces were inspected at each width; no
+  clipped text, unintentional truncation, overlapping chrome or unreadable
+  contrast was found. Dynamic states (live recording, streaming, keyboard,
+  processing failures) remain covered by interaction E2E and manual QA rather
+  than pixel baselines.
+- **Fixed P1 UX**: opening sign-in from Settings (`showsClose: false`) hid both
+  the close X and the local 「このiPhoneで続ける」 control, leaving swipe-down as
+  the only exit. `AuthView` now always shows the on-device continuation control;
+  `screen-polish`'s old copy expectation is stale, the current flow and the
+  visual baselines cover visibility and dismissal, and the presentation check
+  guards the overlay contract.
+- Release hygiene (no visual change): DEBUG screen-review sample injection and
+  debug reset helpers are excluded from Release-active code; the new
+  `release-readiness` host suite scans Release-active Swift and configuration.
+- Tooling: auto QA mode now resolves changes from explicit base / last verified
+  / CI / parent and promotes high-risk production edits; visual comparison fails
+  closed when a width is missing; one XCTest runner-preparation timeout is
+  retried and recorded without retrying assertion failures.

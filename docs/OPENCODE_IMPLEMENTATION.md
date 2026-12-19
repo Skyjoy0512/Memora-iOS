@@ -58,11 +58,35 @@ progress remains in Git history. The canonical standards are
   polish/one-tap and archive/project persistence; the native document-picker
   cancel E2E remains a documented simulator-driver `Blocked` gap (manually
   verified in the built-in simulator). Quick, Standard and Full modes were all
-  run to completion: Full exited 0 with 11 Verified, 0 Failed, 0 Blocked and
-  1 Device Pending (12/12 host suites, Debug/Release builds, 29 E2E tests,
-  18/18 visual baselines, leak scan clean). Physical-device/real-service/
+  run to completion in that pass: Full exited 0 with 11 Verified, 0 Failed,
+  0 Blocked and 1 Device Pending (then 12/12 host suites, Debug/Release builds,
+  29 E2E tests, 18/18 visual baselines, leak scan clean). Physical-device/real-service/
   VoiceOver/GPU evidence remains Device Pending or not run as listed in
   `docs/QUALITY_TESTING.md` and `docs/IMPROVEMENT_BACKLOG.md`.
+- **Pre-release product quality audit (2026-12-19/20)**: expanded host gates to
+  14 suites, adding `release-readiness` (Release-active debug/preview/secret and
+  entitlement/App Group contracts) and `pre-release-dataset` (deterministic
+  500-meeting / 30-folder / 100-person / 100-web / 50-PDF / 200-conversation /
+  300-task corpus, edge cases, Codable round-trip, search/retrieval isolation,
+  recent-edit invalidation, 1k–50k scaling). Auto QA mode now handles clean-tree
+  commits through explicit base, last-verified marker, CI base or parent,
+  promotes high-risk production edits to Full, retries one runner-preparation
+  timeout and fails closed when a visual width is missing. Visual regression
+  covers 96 reviewed baselines across 16 surfaces, 3 widths and Light/Dark.
+  Found and fixed `AuthView` hiding the local continue control when sign-in is
+  opened from Settings, and excluded review sample injection/debug reset code
+  from Release-active code. Added integration E2E passes for answer actions,
+  calendar context, connectors, Gmail/MCP/Notion unconfigured states,
+  marketplace discovery, project chat citation and journal archive. Remaining
+  legacy E2E drift (`screen-polish` old IA/copy, Omi/recording power files) and
+  the document-picker Cancel driver gap are recorded in the backlog; App Store
+  release blockers (production identifiers, paid-team Apple Sign-In, StoreKit 2,
+  cloud/team backend, physical-device checks) are listed there and in
+  `ARCHITECTURE.md`. The final detached Full QA run completed all steps with
+  14/14 host suites, builds, 96/96 visual baselines and 27/28 Full E2E passing;
+  the single AX launch-read timeout in `polish-accessibility` passed on an
+  isolated rerun on the same build and is recorded as a transient driver failure
+  rather than hidden.
 - **Backlog**: see `docs/IMPROVEMENT_BACKLOG.md`.
 
 ## Canonical references
