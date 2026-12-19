@@ -123,8 +123,9 @@ deferrals and pointers to the canonical decision documents.
 - **Legacy E2E drift (updated 2026-12-20)**: `tests/screen-polish.e2e.ts` was
   synced to the current Home-default tabs, folder Library, onboarding and auth
   copy; all 8 tests pass and the file joined `FULL_E2E_FILES` together with
-  `settings-polish` (5), `people-management` (1) and `source-web-citation` (1),
-  all verified on the final Debug build (Full set: 15 files / 43 tests).
+  `settings-polish` (5), `people-management` (1), `source-web-citation` (1) and
+  `ia-folders` (3), all verified on the final Debug build (Full set: 16 files /
+  46 tests).
   Other older files that still reference retired Projects creation, Omi pairing
   copy or retired recording-power controls remain unupdated drift and are not
   counted as passes; update or retire them explicitly.

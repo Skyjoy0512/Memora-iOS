@@ -107,6 +107,7 @@ FULL_E2E_FILES = [
     "tests/settings-polish.e2e.ts",
     "tests/people-management.e2e.ts",
     "tests/source-web-citation.e2e.ts",
+    "tests/ia-folders.e2e.ts",
 ]
 
 

@@ -184,7 +184,9 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `run-responsive-layout-checks.sh` はすべて終了コード 0。
   `test_qa_mode.py` は 9 テスト合格（高リスク昇格、`--base-ref`、last-verified、
   CI base、親 commit、初回 commit の Full フォールバック、runner 準備失敗の判定）。
-  `release-readiness` は 1,608 Swift ファイル・約 124,500 Release-active 行を走査。
+  `release-readiness` は App / Shared / Widget / Share Extension の 1,619 Swift
+  ファイル・125,088 Release-active 行と、3 ターゲットの PrivacyInfo.xcprivacy
+  （トラッキングなし・収集データなし・UserDefaults/FileTimestamp/DiskSpace の理由）を検査する。
 - **ビルド**: Debug / Release の iOS Simulator ビルドが成功（既知の
   AppIntents metadata warning 1件のみ）。`bitrig preview -platform iOS` は最終確認で
   更新する。物理デバイス向けビルド/アーカイブ/TestFlight は未実行。
@@ -193,11 +195,12 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `marketplace-discovery`、`mcp-connection`、`notion-connection`、
   `project-chat-citation` の 9 ファイル 12 テストが合格。加えて `screen-polish`
   （8、旧 Projects タブ・旧文言から現行仕様へ同期）、`settings-polish`（5）、
-  `people-management`（1）、`source-web-citation`（1）の 4 ファイル 15 テストが
-  合格し、4 ファイルを `FULL_E2E_FILES` に追加した（Full 対象は 15 ファイル
-  43 テスト）。`screen-review-samples` と視覚回帰テストも合格。これらは最終ビルドで
-  直接実行して確認した。残る旧 IA 前提のファイル（Omi ペアリング、録音電力、
-  旧 Projects 画面参照など）は未更新のドリフトとして合格に算入しない。
+  `people-management`（1）、`source-web-citation`（1）の 4 ファイル 15 テスト、
+  および `ia-folders`（3）が合格し、5 ファイルを `FULL_E2E_FILES` に追加した
+  （Full 対象は 16 ファイル 46 テスト）。`screen-review-samples` と視覚回帰テストも
+  合格。これらは最終ビルドで直接実行して確認した。残る旧 IA 前提のファイル
+  （Omi ペアリング、録音電力、旧 Projects 画面参照など）は未更新のドリフトとして
+  合格に算入しない。
 - **視覚回帰**: 16画面 × 375/393/440 pt × Light/Dark の 96 ベースラインを登録。
   440 pt の再キャプチャで 32/32 一致（決定性確認）、最終ビルドの 3 幅キャプチャで
   96/96 合格。うち 393/375 pt は最初の Full 実行で e2e ランナー準備タイムアウトに
@@ -229,8 +232,9 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   未達のため、`Failed` を残したまま記録し、成功に丸めない。`plan.json` とログは
   外部成果物 `memora-qa-full-pre-release-2026-12-20b` に保存している。run3 時点の
   Full E2E 集合は 11 ファイル 28 件で、その後 `screen-polish` / `settings-polish` /
-  `people-management` / `source-web-citation` を追加し、同一ビルドで追加 4 ファイル
-  15 テストの合格を確認して Full 集合を **15 ファイル 43 テスト**に拡張した。
+  `people-management` / `source-web-citation` / `ia-folders` を追加し、同一ビルドで
+  追加 5 ファイル 18 テストの合格を確認して Full 集合を **16 ファイル 46 テスト**に
+  拡張した。
   `launchMemora` は fresh install 直後の AX 読み取りタイムアウト時に再起動して
   1 回だけ再確認するよう強化し、変更後に `polish-accessibility` を再実行して合格した。
 - **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで
@@ -321,10 +325,13 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 - セキュリティ/リリース境界: 既存のプライバシー/権限/バックアップ/トークン境界
   テスト群、`run-leak-scan.sh`（`gitleaks` 未導入時は明示的に skip と出力）、
   および `release-readiness`（`tools/checks/test_release_readiness.py`）を実行する。
-  後者は 2026-12-19 時点で 1,608 Swift ファイル・124,523 Release-active 行を走査し、
-  DEBUG プレビュー/サンプル注入フック、`#Preview`、埋め込み資格情報パターン、
-  未設定サービスキーの空欄、利用目的文言、App Group 整合、Apple Sign-In の
-  entitlement/flag 一致、無効化 Feature Flag の契約を検査する。実サービス
+  後者は App / Shared / Widget / Share Extension の 1,619 Swift ファイル・
+  125,088 Release-active 行を走査し、DEBUG プレビュー/サンプル注入フック、
+  `#Preview`、埋め込み資格情報パターン、未設定サービスキーの空欄、利用目的文言、
+  App Group 整合、Apple Sign-In の entitlement/flag 一致、無効化 Feature Flag、
+  3 ターゲットの PrivacyInfo.xcprivacy 契約を検査する。Release バイナリに
+  `画面確認用のサンプルを追加` / `addScreenReviewSamples` / `DebugUIPreview` /
+  `MEMORA_UI_PREVIEW` 等が含まれないことも strings で確認した。実サービス
   認証情報・有料 API は使わない。
 
 ### 2026-12-16 時点の履歴メモ
@@ -410,7 +417,7 @@ symlinkや既存ファイルを上書きしないため拒否する。指定し�
 | summary-reliability | stream・要約のtimeout/中断/終了/継続・generation policyと権限のfixture回帰 |
 | composer-layout | 日本語/絵文字・長文の入力欄寸法規則 |
 | optimization | 保存失敗・録音buffer・派生index・プロジェクト検索・データ操作・既存性能fixture |
-| release-readiness | Release-activeコードのDEBUGフック/プレビュー/資格情報パターン、Project.jsonの利用目的・未設定キー・App Group・bundle整合・Apple Sign-In/無効化フラグ契約 |
+| release-readiness | App/Shared/拡張のRelease-activeコードのDEBUGフック/プレビュー/資格情報パターン、Project.jsonの利用目的・未設定キー・App Group・bundle整合・Apple Sign-In/無効化フラグ・3ターゲットのPrivacyInfo.xcprivacy契約 |
 | pre-release-dataset | 本番value typeで生成する500会議・30フォルダ・人物100・Web 100・PDF 50・会話200・タスク300の決定論fixture、エッジケース、Codable往復、検索/順位/Home/人物分離/検索コンテキストと1k/5k/10k/50kスケール（ホストのみ） |
 
 next-generationから既に呼ぶbackup/person等を重複して列挙しない。

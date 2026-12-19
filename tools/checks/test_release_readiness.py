@@ -7,13 +7,20 @@ leak scan or a device/Release UI verification.
 """
 import json
 from pathlib import Path
+import plistlib
 import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "App"
 SHARED = ROOT / "Shared"
+EXTENSION_ROOTS = (ROOT / "Widget Extension", ROOT / "Share Extension")
 PROJECT = ROOT / "Project.json"
+PRIVACY_MANIFESTS = (
+    APP / "PrivacyInfo.xcprivacy",
+    ROOT / "Widget Extension" / "PrivacyInfo.xcprivacy",
+    ROOT / "Share Extension" / "PrivacyInfo.xcprivacy",
+)
 
 FORBIDDEN_RELEASE_TOKENS = {
     "debug preview fixture": re.compile(
@@ -157,7 +164,7 @@ def release_active_lines(source: str) -> list[tuple[int, str]]:
 
 def source_files() -> list[Path]:
     return sorted(
-        path for root in (APP, SHARED) for path in root.rglob("*.swift")
+        path for root in (APP, SHARED, *EXTENSION_ROOTS) for path in root.rglob("*.swift")
         if path.is_file()
     )
 
@@ -241,6 +248,31 @@ class ReleaseReadinessChecks(unittest.TestCase):
                 rf"static let {name} = false\s+#endif",
                 f"{name} must require DEBUG plus {macro}",
             )
+
+    def test_privacy_manifests_are_valid_across_targets(self):
+        expected_types = {
+            "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPICategoryDiskSpace",
+        }
+        for path in PRIVACY_MANIFESTS:
+            self.assertTrue(path.is_file(), f"missing {path.relative_to(ROOT)}")
+            payload = plistlib.loads(path.read_bytes())
+            self.assertIs(payload.get("NSPrivacyTracking"), False, path.name)
+            self.assertEqual(payload.get("NSPrivacyTrackingDomains"), [], path.name)
+            self.assertEqual(payload.get("NSPrivacyCollectedDataTypes"), [], path.name)
+            accessed = payload.get("NSPrivacyAccessedAPITypes")
+            self.assertIsInstance(accessed, list, path.name)
+            seen: set[str] = set()
+            for entry in accessed:
+                kind = entry.get("NSPrivacyAccessedAPIType")
+                reasons = entry.get("NSPrivacyAccessedAPITypeReasons")
+                self.assertIn(kind, expected_types, f"{path.parent.name}: {kind}")
+                self.assertNotIn(kind, seen, f"{path.parent.name}: duplicate {kind}")
+                seen.add(kind)
+                self.assertIsInstance(reasons, list, kind)
+                self.assertTrue(reasons and all(isinstance(r, str) and r for r in reasons), kind)
+            self.assertEqual(seen, expected_types, path.parent.name)
 
     def test_no_embedded_secrets_in_app_sources_or_project(self):
         candidates = [PROJECT, *source_files()]

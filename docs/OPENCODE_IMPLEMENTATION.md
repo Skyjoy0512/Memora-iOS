@@ -79,8 +79,11 @@ progress remains in Git history. The canonical standards are
   calendar context, connectors, Gmail/MCP/Notion unconfigured states,
   marketplace discovery, project chat citation and journal archive.
   `screen-polish` was synced to the current Home/folder/auth/onboarding flow
-  (8/8), and `settings-polish`, `people-management` and `source-web-citation`
-  were verified, bringing the maintained Full E2E set to 15 files / 43 tests.
+  (8/8), and `settings-polish`, `people-management`, `source-web-citation` and
+  `ia-folders` (3/3) were verified, bringing the maintained Full E2E set to
+  16 files / 46 tests. `release-readiness` now also scans widget/share
+  extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
+  Release binary was checked to exclude debug sample strings and symbols.
   Remaining legacy drift (Omi/recording-power and other old Projects-screen
   files) and the document-picker Cancel driver gap are recorded in the backlog;
   App Store
