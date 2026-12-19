@@ -3,48 +3,62 @@ import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, tapControl, tapTab } from './ui-helpers';
 
+async function createFolder(screen: any, name: string) {
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(name);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+}
+
+async function addTextMemo(screen: any, title: string, bodyText: string) {
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
+  const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
+  await tapControl(screen, body);
+  await body.pressSequentially(bodyText);
+  for (const label of ['キーボードを閉じる', '完了']) {
+    const control = screen.getByRole('button', { name: label, exact: true }).first();
+    if (await control.isVisible()) { await tapControl(control); break; }
+  }
+  await expect(screen.getByRole('keyboard')).not.toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
+  await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible({ timeout: 60_000 });
+}
+
 // Library visibility is a display rule, not an access rule. A source captured
-// inside a project stays out of the ordinary Library list, remains searchable,
-// and returns to the Library when its project is deleted.
+// inside a folder/project stays out of the ordinary Library list, remains
+// searchable, and returns to the Library when its folder is deleted.
 test('project-only sources stay out of the Library list, remain searchable and return on delete', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const project = 'Visibility-' + randomUUID().slice(0, 8);
   const title = 'Project only note ' + randomUUID().slice(0, 8);
 
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(project);
-  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }));
-  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
-  await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
-  const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
-  await tapControl(screen, body);
-  await body.pressSequentially('プロジェクト専用の本文です。');
-  const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
-  if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
-  await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
-  await expect(screen.getByText(title).first()).toBeVisible({ timeout: 60_000 });
-
-  await tapTab(screen, 'ライブラリ');
+  await createFolder(screen, project);
+  await addTextMemo(screen, title, 'プロジェクト専用の本文です。');
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
   await expect(screen.getByText(title, { exact: true })).not.toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ファイルを検索', exact: true }));
+
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const query = screen.getByTestId('collection.search.input');
   await query.fill(title);
-  await expect(screen.getByText(title).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
 
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByText(project, { exact: true }).first());
-  await tapControl(screen.getByLabel('その他'));
+  await tapControl(screen.getByLabel(`${project}の操作`).first());
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
-  await expect(screen.getByText(project, { exact: true })).not.toBeVisible();
+  await expect(screen.getByText(project, { exact: true })).toHaveCount(0);
 
-  // Deleting the project returns its project-only source to the Library.
-  await tapTab(screen, 'ライブラリ');
-  await expect(screen.getByText(title).first()).toBeVisible({ timeout: 30_000 });
+  // Deleting the folder returns its project-only source to the Library.
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+  await screen.getByTestId('collection.search.input').fill(title);
+  await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible({ timeout: 30_000 });
   await app.screenshot('library-returned-project-source');
 });
 
@@ -53,28 +67,30 @@ test('a Library page stays in the Library after it is added to a project', { tim
   const project = 'Library add ' + randomUUID().slice(0, 8);
   const page = 'Library page ' + randomUUID().slice(0, 8);
 
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成' }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(project);
-  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await createFolder(screen, project);
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
 
-  await tapTab(screen, 'ライブラリ');
-  await tapControl(screen.getByLabel('表示と並べ替え'));
+  await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
+  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
   await screen.getByPlaceholder('タイトル').fill(page);
-  await screen.tapAt({ x: 215, y: 180 });
-  await expect(screen.getByRole('keyboard')).not.toBeVisible();
+  const pageBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
+  await pageBody.fill('ライブラリに残るページ本文');
+  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
-  const row = screen.getByText(page, { exact: true }).first();
-  await expect(row).toBeVisible();
 
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+  await screen.getByTestId('collection.search.input').fill(page);
+  const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
+  await expect(row).toBeVisible();
   await row.longPress({ duration: 800 });
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトに追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + project) }).first());
   await expect(row).toBeVisible();
+  await tapControl(screen.getByTestId('collection.search.cancel'));
 
-  await tapTab(screen, 'プロジェクト');
-  await tapControl(screen.getByText(project, { exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
   await tapControl(screen.getByRole('button', { name: '成果物', exact: true }));
   await expect(screen.getByText(page, { exact: true }).first()).toBeVisible();
   await app.screenshot('library-page-filed-still-in-library');

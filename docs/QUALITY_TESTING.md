@@ -141,7 +141,9 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `summary-reading-accessibility` / `polish-accessibility` / `capture-menu-layout` /
   `meeting-archive-protection` / `meeting-archive-undo` /
   `project-move-persistence` / `screen-polish` / `settings-polish` /
-  `people-management` / `source-web-citation`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
+  `people-management` / `source-web-citation` / `ia-folders` /
+  `project-source-note` / `project-source-office` /
+  `knowledge-library-visibility`）、`tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
   緩和で合格にしない。同一原因の失敗は最大2回の修正で打ち切り、原因・試行・残課題を
@@ -196,8 +198,11 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `project-chat-citation` の 9 ファイル 12 テストが合格。加えて `screen-polish`
   （8、旧 Projects タブ・旧文言から現行仕様へ同期）、`settings-polish`（5）、
   `people-management`（1）、`source-web-citation`（1）の 4 ファイル 15 テスト、
-  および `ia-folders`（3）が合格し、5 ファイルを `FULL_E2E_FILES` に追加した
-  （Full 対象は 16 ファイル 46 テスト）。`screen-review-samples` と視覚回帰テストも
+  および `ia-folders`（3）、`project-source-note`（1、フォルダ内メモの保存・抽出・
+  再起動復元）、`project-source-office`（1、Office 取込・部分カバレッジ・再読込）、
+  `knowledge-library-visibility`（2、プロジェクト専用資料の表示境界とページの
+  フォルダ追加）が合格し、8 ファイルを `FULL_E2E_FILES` に追加した
+  （Full 対象は 19 ファイル 50 テスト）。`screen-review-samples` と視覚回帰テストも
   合格。これらは最終ビルドで直接実行して確認した。残る旧 IA 前提のファイル
   （Omi ペアリング、録音電力、旧 Projects 画面参照など）は未更新のドリフトとして
   合格に算入しない。
@@ -232,9 +237,10 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   未達のため、`Failed` を残したまま記録し、成功に丸めない。`plan.json` とログは
   外部成果物 `memora-qa-full-pre-release-2026-12-20b` に保存している。run3 時点の
   Full E2E 集合は 11 ファイル 28 件で、その後 `screen-polish` / `settings-polish` /
-  `people-management` / `source-web-citation` / `ia-folders` を追加し、同一ビルドで
-  追加 5 ファイル 18 テストの合格を確認して Full 集合を **16 ファイル 46 テスト**に
-  拡張した。
+  `people-management` / `source-web-citation` / `ia-folders` /
+  `project-source-note` / `project-source-office` / `knowledge-library-visibility`
+  を追加し、同一ビルドで追加 8 ファイル 22 テストの合格を確認して Full 集合を
+  **19 ファイル 50 テスト**に拡張した。
   `launchMemora` は fresh install 直後の AX 読み取りタイムアウト時に再起動して
   1 回だけ再確認するよう強化し、変更後に `polish-accessibility` を再実行して合格した。
 - **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで

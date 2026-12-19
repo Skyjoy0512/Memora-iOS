@@ -108,6 +108,9 @@ FULL_E2E_FILES = [
     "tests/people-management.e2e.ts",
     "tests/source-web-citation.e2e.ts",
     "tests/ia-folders.e2e.ts",
+    "tests/project-source-note.e2e.ts",
+    "tests/project-source-office.e2e.ts",
+    "tests/knowledge-library-visibility.e2e.ts",
 ]
 
 
