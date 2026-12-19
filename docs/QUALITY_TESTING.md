@@ -151,6 +151,16 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 移行したことと、再起動後の行が読みやすく整形した保存文を表示し編集開始時に
 下書きを復元する現行仕様に合わせてテストを同期した（アプリ側の不具合修正ではない）。
 
+続けて Full モードを `--mode full` で1回の実行として完走した。ステップは
+`run-native-polish-checks.sh`、`run-quality-checks.sh`（12スイート）、
+`run-leak-scan.sh`、Debug/Release ビルド、Quick スモーク1件、Full E2E 11ファイル
+28件、440/393/375 pt の視覚キャプチャ各1件と18ベースライン比較で、結果は
+`Verified` 11、`Failed` 0、`Blocked` 0、`Device Pending` 1（終了コード 0）。
+視覚比較は18/18合格、最大差分は 375 pt Settings root Dark の 16 px
+（比率 0.000066、SSIM 0.999896）で閾値内、リークスキャンはリークなしだった。
+実行成果物は外部の `memora-qa-full-2026-12-19-final` に保存し、Standard 実行と
+合わせて Quick/Standard/Full の3モードすべてを実測で確認した。
+
 ### 証拠・成果物の保存と自動削除
 
 - ホスト検証は `run-quality-checks.sh --output-dir <repo外の新規ディレクトリ>` に

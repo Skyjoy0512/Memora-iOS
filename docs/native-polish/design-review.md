@@ -246,7 +246,10 @@ Memora design skill.
   OS-drawn bottom home-indicator strip (440/393) without changing baselines.
   Standard exited 0 with 8 Verified / 0 Failed / 0 Blocked / 1 Device Pending;
   all 11 Full-mode E2E files (28 tests) plus the Quick smoke passed on the
-  final Debug build.
+  final Debug build. A monolithic `--mode full` run then exited 0 with
+  11 Verified / 0 Failed / 0 Blocked / 1 Device Pending: 12/12 host suites,
+  Debug and Release simulator builds, Quick smoke 1 + Full E2E 28 tests,
+  18/18 visual baselines across 375/393/440 pt and a clean leak scan.
 - Remaining: physical-device checks (recording/Audio Session, Bluetooth, Live
   Activity, haptics, Face ID, thermal/battery/GPU/FPS, on-device transcription),
   real VoiceOver speech/IME, and real external services are `Device Pending` or

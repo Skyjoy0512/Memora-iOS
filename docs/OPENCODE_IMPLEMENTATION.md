@@ -57,8 +57,11 @@ progress remains in Git history. The canonical standards are
   menu layout, recording lifecycle, draft protection, summary modes/recovery/
   polish/one-tap and archive/project persistence; the native document-picker
   cancel E2E remains a documented simulator-driver `Blocked` gap (manually
-  verified in the built-in simulator). Physical-device/real-service/VoiceOver/
-  GPU evidence remains Device Pending or not run as listed in
+  verified in the built-in simulator). Quick, Standard and Full modes were all
+  run to completion: Full exited 0 with 11 Verified, 0 Failed, 0 Blocked and
+  1 Device Pending (12/12 host suites, Debug/Release builds, 29 E2E tests,
+  18/18 visual baselines, leak scan clean). Physical-device/real-service/
+  VoiceOver/GPU evidence remains Device Pending or not run as listed in
   `docs/QUALITY_TESTING.md` and `docs/IMPROVEMENT_BACKLOG.md`.
 - **Backlog**: see `docs/IMPROVEMENT_BACKLOG.md`.
 
