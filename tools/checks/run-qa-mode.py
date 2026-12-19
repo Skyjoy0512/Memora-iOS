@@ -53,6 +53,20 @@ FULL_TRIGGER_PATHS = (
     "tools/checks/run-qa-mode.py",
 )
 
+# A small edit under these production paths can still lose recordings, data,
+# credentials or purchases. Promote them without waiting for the line threshold.
+HIGH_RISK_PATH_KEYWORDS = (
+    "recording", "microphone", "capturesession",
+    "recordstore", "localstore", "draftstore", "migrat", "sqlite", "backup", "restore",
+    "auth", "signin", "keychain", "credential", "oauth", "applock", "token",
+    "paywall", "storekit", "purchase", "subscription", "billing", "credit",
+    "trash", "delete", "deletion", "recentlydeleted", "remove", "removal",
+    "projectsourcefiles", "mediafiles", "shareinbox", "cloudshare", "bridge",
+)
+
+STATE_DIRECTORY_ENV = "MEMORA_QA_STATE_DIR"
+LAST_VERIFIED_FILE = "last-verified.json"
+
 QUICK_SMOKE_FILE = "tests/agent-entry.e2e.ts"
 QUICK_SMOKE_GREP = "suggestions stage an editable request"
 
@@ -119,10 +133,195 @@ def changed_files_from_git() -> list[str]:
     return sorted(set(files))
 
 
-def lines_changed_for(files: list[str]) -> int:
+def git_success(*args: str) -> tuple[bool, str]:
+    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=False)
+    return result.returncode == 0, result.stdout.strip()
+
+
+def resolve_commit(ref: str | None) -> str | None:
+    if not ref:
+        return None
+    ok, output = git_success("rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
+    return output if ok and output else None
+
+
+def is_ancestor(ancestor: str, descendant: str) -> bool:
+    result = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+        cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    return result.returncode == 0
+
+
+def diff_files_between(base: str, head: str = "HEAD") -> list[str] | None:
+    ok, output = git_success("diff", "--name-only", f"{base}...{head}")
+    if not ok:
+        ok, output = git_success("diff", "--name-only", base, head)
+    if not ok:
+        return None
+    return sorted(set(line for line in output.splitlines() if line.strip()))
+
+
+def state_directory() -> Path:
+    override = os.environ.get(STATE_DIRECTORY_ENV)
+    if override:
+        return Path(override).expanduser()
+    return Path(tempfile.gettempdir()) / "memora-qa-state"
+
+
+def read_last_verified() -> dict | None:
+    path = state_directory() / LAST_VERIFIED_FILE
+    try:
+        payload = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    head = payload.get("head")
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{7,64}", head):
+        return None
+    return payload
+
+
+def write_last_verified(head: str, mode: str) -> None:
+    directory = state_directory()
+    try:
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        target = directory / LAST_VERIFIED_FILE
+        temporary = directory / f".{LAST_VERIFIED_FILE}.{os.getpid()}"
+        temporary.write_text(json.dumps({
+            "head": head, "mode": mode, "verifiedAt": utc_now(),
+        }, ensure_ascii=False, indent=2) + "\n")
+        os.replace(temporary, target)
+    except OSError:
+        pass
+
+
+def environment_base_ref() -> tuple[str | None, str]:
+    for name in ("MEMORA_QA_BASE_REF", "GITHUB_BASE_SHA", "GITHUB_EVENT_BEFORE",
+                 "CI_COMMIT_BEFORE_SHA"):
+        value = os.environ.get(name, "").strip()
+        if value and set(value) != {"0"}:
+            return value, f"environment {name}"
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    if event_path:
+        try:
+            event = json.loads(Path(event_path).read_text())
+        except (OSError, json.JSONDecodeError):
+            event = None
+        if isinstance(event, dict):
+            candidate = event.get("pull_request", {}).get("base", {}).get("sha") \
+                if isinstance(event.get("pull_request"), dict) else None
+            if not candidate:
+                candidate = event.get("before")
+            if isinstance(candidate, str) and candidate and set(candidate) != {"0"}:
+                return candidate, "GitHub event base"
+    return None, ""
+
+
+def resolve_comparison(base_ref: str | None) -> dict:
+    """Find changed files for a clean tree without assuming HEAD == verified."""
+    working = changed_files_from_git()
+    if working:
+        return {
+            "files": working,
+            "source": "working-tree",
+            "base": None,
+            "baseAvailable": True,
+            "clean": False,
+            "note": f"working tree has {len(working)} changed file(s)",
+        }
+
+    ok, head = git_success("rev-parse", "--verify", "HEAD")
+    if not ok or not head:
+        return {
+            "files": [], "source": "none", "base": None, "baseAvailable": False,
+            "clean": True, "note": "repository has no HEAD commit yet",
+        }
+
+    if base_ref:
+        resolved = resolve_commit(base_ref)
+        if not resolved:
+            return {
+                "files": [], "source": "explicit-base", "base": None, "baseAvailable": False,
+                "clean": True, "note": f"explicit comparison base {base_ref!r} could not be resolved",
+            }
+        files = diff_files_between(resolved, "HEAD")
+        if files is None:
+            return {
+                "files": [], "source": "explicit-base", "base": resolved, "baseAvailable": False,
+                "clean": True, "note": f"explicit comparison base {base_ref!r} could not be compared",
+            }
+        return {
+            "files": files, "source": "explicit-base", "base": resolved, "baseAvailable": True,
+            "clean": True, "note": f"changes from explicit base {base_ref} to HEAD",
+        }
+
+    verified = read_last_verified()
+    verified_head = resolve_commit(verified.get("head")) if verified else None
+    if verified_head and (verified_head == head or is_ancestor(verified_head, head)):
+        if verified_head == head:
+            return {
+                "files": [], "source": "last-verified", "base": verified_head,
+                "baseAvailable": True, "clean": True,
+                "note": f"HEAD matches the last verified commit {verified_head[:12]}",
+            }
+        files = diff_files_between(verified_head, "HEAD") or []
+        return {
+            "files": files, "source": "last-verified", "base": verified_head,
+            "baseAvailable": True, "clean": True,
+            "note": f"changes since the last verified commit {verified_head[:12]}",
+        }
+
+    env_ref, env_label = environment_base_ref()
+    if env_ref:
+        resolved = resolve_commit(env_ref)
+        if not resolved:
+            return {
+                "files": [], "source": "environment-base", "base": None, "baseAvailable": False,
+                "clean": True, "note": f"{env_label} {env_ref!r} could not be resolved",
+            }
+        files = diff_files_between(resolved, "HEAD")
+        if files is None:
+            return {
+                "files": [], "source": "environment-base", "base": resolved,
+                "baseAvailable": False, "clean": True,
+                "note": f"{env_label} {env_ref!r} could not be compared",
+            }
+        return {
+            "files": files, "source": "environment-base", "base": resolved,
+            "baseAvailable": True, "clean": True,
+            "note": f"changes from {env_label} to HEAD",
+        }
+
+    ok, parent = git_success("rev-parse", "--verify", "HEAD~1")
+    if ok and parent:
+        files = diff_files_between(parent, "HEAD")
+        if files is not None:
+            return {
+                "files": files, "source": "parent", "base": parent, "baseAvailable": True,
+                "clean": True, "note": f"changes between the parent commit {parent[:12]} and HEAD",
+            }
+
+    return {
+        "files": [], "source": "none", "base": None, "baseAvailable": False,
+        "clean": True, "note": "clean tree and no comparison base is available (first commit)",
+    }
+
+
+def lines_changed_for(files: list[str], base: str | None = None) -> int:
     if not files:
         return 0
     total = 0
+    if base:
+        ok, output = git_success("diff", "--numstat", f"{base}...HEAD", "--", *files)
+        if ok:
+            for line in output.splitlines():
+                parts = line.split("\t")
+                for value in parts[:2]:
+                    if value.isdigit():
+                        total += int(value)
+            return total
     numstat = subprocess.run(
         ["git", "diff", "--numstat", "HEAD", "--", *files],
         cwd=ROOT, capture_output=True, text=True, check=False,
@@ -148,6 +347,17 @@ def lines_changed_for(files: list[str]) -> int:
             except OSError:
                 pass
     return total
+
+
+def is_high_risk_path(path: str) -> bool:
+    normalized = path.replace("\\", "/").lower()
+    if normalized.startswith("app/"):
+        name = normalized.rsplit("/", 1)[-1]
+    elif normalized.startswith(("shared/", "bridge/")):
+        name = normalized
+    else:
+        return False
+    return any(keyword in name for keyword in HIGH_RISK_PATH_KEYWORDS)
 
 
 def classify_scope(files: list[str]) -> list[str]:
@@ -189,6 +399,9 @@ def decide_mode(requested: str, files: list[str], lines_changed: int) -> tuple[s
         return requested, f"explicit --mode {requested}"
     if any(any(trigger in name for trigger in FULL_TRIGGER_PATHS) for name in files):
         return "full", "full trigger path changed (project/build/shared/data/security/QA harness)"
+    risky = [name for name in files if is_high_risk_path(name)]
+    if risky:
+        return "full", "high-risk production path changed (" + ", ".join(risky[:3]) + ")"
     if len(files) > 8 or lines_changed > 300:
         return "standard", f"wide change ({len(files)} files, {lines_changed} lines)"
     if not files:
@@ -562,11 +775,33 @@ def add_physical_device_status(steps: list[dict], note: str) -> None:
 
 
 def baseline_plan(args: argparse.Namespace) -> tuple[dict, Path | None]:
-    files = list(args.files or [])
-    if not files:
-        files = changed_files_from_git()
-    lines = lines_changed_for(files) if files else 0
+    explicit_files = list(args.files or [])
+    if explicit_files:
+        comparison = {
+            "files": explicit_files,
+            "source": "explicit-files",
+            "base": None,
+            "baseAvailable": True,
+            "clean": not changed_files_from_git(),
+            "note": "explicit --files list",
+        }
+        files = explicit_files
+        base_for_lines = None
+    else:
+        comparison = resolve_comparison(getattr(args, "base_ref", None))
+        files = list(comparison["files"])
+        base_for_lines = comparison["base"] if comparison.get("clean") else None
+    lines = lines_changed_for(files, base_for_lines) if files else 0
     mode, rationale = decide_mode(args.mode, files, lines)
+    if args.mode == "auto":
+        if comparison.get("clean") and not comparison.get("baseAvailable"):
+            mode = "full"
+            rationale = f"{comparison['note']}; full verification is the safe default"
+        elif comparison.get("clean") and not files:
+            mode = "quick"
+            rationale = f"{comparison['note']}; no changed files, Quick smoke is the low-cost baseline"
+        elif comparison.get("source") == "working-tree":
+            rationale = f"{rationale}; {comparison['note']}"
     scope = classify_scope(files)
     return {
         "schemaVersion": 1,
@@ -577,6 +812,7 @@ def baseline_plan(args: argparse.Namespace) -> tuple[dict, Path | None]:
             "changedFiles": files,
             "linesChanged": lines,
         },
+        "comparison": comparison,
         "mode": mode,
         "modeRationale": rationale,
         "scope": scope,
@@ -603,7 +839,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--mode", choices=["auto", "quick", "standard", "full"], default="auto")
     parser.add_argument("--files", action="append", default=[],
-                        help="changed path(s) for scope/mode selection; repeatable; defaults to git status")
+                        help="changed path(s) for scope/mode selection; repeatable; defaults to git comparison")
+    parser.add_argument("--base-ref", default=None,
+                        help="commit/ref to compare a clean tree against in auto mode; "
+                             "otherwise uses the last verified commit, CI base or HEAD parent")
     parser.add_argument("--output-dir", default=None,
                         help="new external directory for this run's logs/plans")
     parser.add_argument("--plan-only", action="store_true",
@@ -617,7 +856,7 @@ def main(argv: list[str] | None = None) -> int:
     if plan["mode"] == "full":
         plan["plannedSteps"] = [
             "run-native-polish-checks.sh",
-            "run-quality-checks.sh (12 host suites)",
+            "run-quality-checks.sh (14 host suites)",
             "bitrig build Debug iOS Simulator",
             "bitrig build Release iOS Simulator",
             "deterministic E2E journeys on dedicated simulator",
@@ -670,7 +909,7 @@ def main(argv: list[str] | None = None) -> int:
             "bash", "tools/checks/run-quality-checks.sh", "--output-dir", str(host_output),
         ], host_log, timeout=7200)
         steps.append({
-            "name": "run-quality-checks.sh (12 host suites)", "level": "Host/Full",
+            "name": "run-quality-checks.sh (14 host suites)", "level": "Host/Full",
             "status": "Verified" if code == 0 else "Failed",
             "exitCode": code, "log": str(host_log), "summary": str(host_output / "summary.json"),
         })
@@ -743,6 +982,10 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(plan["summary"], ensure_ascii=False))
     failed = plan["summary"]["failed"]
     blocked = plan["summary"]["blocked"]
+    if failed == 0 and blocked == 0 and not args.no_simulator:
+        ok, head = git_success("rev-parse", "--verify", "HEAD")
+        if ok and head and not changed_files_from_git():
+            write_last_verified(head, plan["mode"])
     return 0 if failed == 0 and blocked == 0 else 1
 
 

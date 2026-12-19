@@ -127,6 +127,36 @@ struct TranscriptActiveSegmentChecks {
     precondition(afterDisabledMutation.activeSegmentID(at: 22) == cacheIDs[3])
     precondition(afterDisabledMutation.activeSegmentID(at: 30) == cacheIDs[3])
 
+    // Measure the cost an active body pays when it reuses an unchanged 24 h
+    // transcript: compare all ids/timestamps plus an O(log n) lookup. This is
+    // a host CPU timing only, not a device frame-rate claim.
+    let longSegments = (0..<5_760).map { index in
+      TranscriptSegment(id: UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", index + 1))!,
+                        speaker: "話者", speakerIsCertain: false,
+                        timestamp: Double(index * 15), text: "発言\(index)")
+    }
+    let longCache = TranscriptActiveSegmentIndexCache()
+    _ = longCache.index(for: longSegments, isEnabled: true)
+    let cacheIterations = 2_000
+    var cacheSamples: [Double] = []
+    for _ in 0..<21 {
+      let start = ContinuousClock.now
+      var hits = 0
+      for step in 0..<cacheIterations {
+        if longCache.index(for: longSegments, isEnabled: true).activeSegmentID(at: Double((step * 97) % 86_400)) != nil {
+          hits += 1
+        }
+      }
+      precondition(hits > 0)
+      let parts = start.duration(to: .now).components
+      let ms = Double(parts.seconds) * 1_000 + Double(parts.attoseconds) / 1e15
+      cacheSamples.append(ms / Double(cacheIterations))
+    }
+    cacheSamples.sort()
+    let cacheMedian = cacheSamples[cacheSamples.count / 2]
+    let cacheP95 = cacheSamples[min(cacheSamples.count - 1, Int(Double(cacheSamples.count) * 0.95))]
+    print(String(format: "TranscriptActiveSegmentChecks 24h unchanged cache: 5760 segments, cache+lookup median=%.4fms p95=%.4fms per body evaluation (host CPU)", cacheMedian, cacheP95))
+
     print("TranscriptActiveSegmentChecks: passed (empty, sorted, duplicate, missing, unsorted, NaN, negative, infinite, 1/3/8/24h parity with last-where semantics, cache reuse/invalidation)")
   }
 }

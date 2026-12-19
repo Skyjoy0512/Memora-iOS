@@ -50,6 +50,11 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("model.signInWithChatGPT()", auth)
         self.assertNotIn("model.signIn(", auth)
         self.assertNotIn("SecureField", auth)
+        # Sign-in opened from Settings hides the close X; the local continue
+        # path must not be hidden with it.
+        overlay = auth.split(".overlay(alignment: .topLeading)", 1)[1].split(".toolbar", 1)[0]
+        self.assertIn("localContinueButton", overlay)
+        self.assertNotIn("if showsClose", overlay)
 
     def test_apple_sign_in_is_off_without_entitlement_during_development(self):
         flags = (APP / "FeatureFlags.swift").read_text()

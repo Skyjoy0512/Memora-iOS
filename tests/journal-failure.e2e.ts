@@ -12,8 +12,9 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   await device.openLink('memora://projects');
   const open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(marker);
+  // Library is the folder browser now; create the marker folder through it.
+  await tapControl(screen.getByRole('button', { name: 'フォルダを作成', exact: true }).first());
+  await screen.getByPlaceholder('例：開発定例会').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
   const identity = await device.foregroundApp();
@@ -32,8 +33,8 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraLifeLogEntries',X'${hex}',${createdAt});`);
   await app.restart();
 
-  await expect(screen.getByTestId('root.tab.home')).toHaveCount(0);
-  await expect(screen.getByTestId('root.tab.projects')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.home')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   await tapControl(screen.getByTestId('settings.category.journal'));

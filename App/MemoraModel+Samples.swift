@@ -1,6 +1,7 @@
 import Foundation
 
 extension MemoraModel {
+#if DEBUG
   /// Explicit debug reset only: replaces the current collections by design.
   /// Onboarding must use the non-destructive single-sample action above.
   func loadSampleContent() {
@@ -23,6 +24,7 @@ extension MemoraModel {
     // Sample recordings remain directly reachable in the library.
     selectedTab = .library
   }
+#endif
 
   /// Removes the display samples for good, without putting them in the trash.
   /// Only records the samples own are removed; everything the person made,
@@ -180,6 +182,7 @@ extension MemoraModel {
   /// the device is empty.
   static let seedAIHistoryID = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
 
+#if DEBUG
   /// The one sample chat exchange shown with the samples, with the same fixed id
   /// so it can be removed with them.
   static func seedAIHistoryEntry() -> AIConversationEntry {
@@ -191,4 +194,5 @@ extension MemoraModel {
       createdAt: Calendar.current.date(byAdding: .hour, value: -4, to: .now)!
     )
   }
+#endif
 }

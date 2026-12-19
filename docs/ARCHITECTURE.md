@@ -144,6 +144,38 @@ in `docs/QUALITY_TESTING.md`.
   VoiceOver, real GPU/battery/thermal measurements or real-device touch/audio
   behavior. Mock/offline behavior is labelled as such in reports.
 
+## Release and cloud readiness boundaries
+
+The app has no runtime dependency on a Bitrig backend or Bitrig-hosted storage:
+records live in local SQLite/files, credentials in Keychain, and service
+endpoints come from `Info.plist` keys. The remaining Bitrig-generated names are
+configuration, not data dependencies: the bundle identifier and App Group in
+`Project.json`, widget kind strings (`app.bitrig.memora.*`), and the development
+Apple Sign-In omission. Moving to a production team requires a new bundle/App
+Group, updating the widget kinds together with the widget publisher, and
+restoring Sign in with Apple only with the paid team entitlement.
+
+Future cloud pieces stay behind existing seams: `TeamBackend` for teams,
+`CloudSharingService` for iCloud sharing, `MemoraIntelligence` for the
+intelligence endpoint, `FirebaseMarketplaceClient` for community catalogs and
+BYOK Keychain storage for AI providers. Cloudflare Workers/D1/R2, Firebase
+Auth/Crashlytics, StoreKit 2 and account deletion/export backends are not
+deployed or configured in this pass; `MemoraFirebaseAPIKey`,
+`MemoraIntelligenceURL`, `MemoraMarketplaceURL` and `MemoraGoogleClientID`
+remain empty and the UI reports those features as unavailable. `deleteAccount()`
+clears the local account and AI history; a future backend must delete remote
+identity/data with the same action. Paid plans are local preferences until
+StoreKit products and verification exist, and crash monitoring is not connected.
+
+`tools/checks/test_release_readiness.py` guards the static boundary: DEBUG
+preview/sample hooks must be excluded from Release-active code, `#Preview`
+providers are refused, embedded credential patterns and non-empty unconfigured
+service keys fail, protected-resource purpose strings must be present, App
+Group values must agree across app/extensions, extension bundle identifiers must
+belong to the app, and Apple Sign-In flag/entitlement and the disabled feature
+flags must stay paired. It is a source/configuration gate, not a substitute for
+Release-device or service verification.
+
 ## Test and QA environment isolation
 
 - Host checks compile production Swift sources against the host into temporary

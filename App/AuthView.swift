@@ -39,11 +39,11 @@ struct AuthView: View {
     }
     .ignoresSafeArea()
     .overlay(alignment: .topLeading) {
-      if showsClose {
-        localContinueButton
-          .padding(.top, 52)
-          .padding(.leading, 16)
-      }
+      // Keep the on-device path visible even when the screen is presented
+      // without the close X from Settings.
+      localContinueButton
+        .padding(.top, 52)
+        .padding(.leading, 16)
     }
     .toolbar(showsClose ? .hidden : .visible, for: .navigationBar)
     .toolbarBackground(.hidden, for: .navigationBar)

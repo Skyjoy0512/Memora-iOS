@@ -1,12 +1,15 @@
 """Exercise QA mode planning, artifact pruning and Bitrig output parsing."""
+import argparse
 import importlib.util
 import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 SPEC = importlib.util.spec_from_file_location("qa_mode", Path(__file__).with_name("run-qa-mode.py"))
 qa_mode = importlib.util.module_from_spec(SPEC)
@@ -47,6 +50,148 @@ class QaModeChecks(unittest.TestCase):
         trailing = json.dumps(payload, indent=2) + "\nLog: /tmp/log\n** BUILD SUCCEEDED ** 1 warning\n▸ Building Memora"
         self.assertEqual(qa_mode.parse_bitrig_build_output(trailing), payload)
         self.assertIsNone(qa_mode.parse_bitrig_build_output("no json here"))
+
+    def test_high_risk_production_changes_promote_to_full(self):
+        for path in ("App/DraftStore.swift", "App/AuthView.swift",
+                     "App/PaywallView.swift", "App/RecentlyDeletedView.swift",
+                     "bridge/server.mjs", "Shared/MemoraWidgetSnapshot.swift"):
+            mode, _ = qa_mode.decide_mode("auto", [path], 3)
+            self.assertEqual(mode, "full", path)
+        _, high_risk_reason = qa_mode.decide_mode("auto", ["App/DraftStore.swift"], 3)
+        self.assertIn("high-risk", high_risk_reason)
+        self.assertEqual(qa_mode.decide_mode("auto", ["tests/recording-lifecycle.e2e.ts"], 4)[0], "quick")
+
+    def _run(self, root: Path, *args: str):
+        return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True)
+
+    def _init_repo(self, root: Path):
+        self._run(root, "init", "-q")
+        self._run(root, "config", "user.name", "QA Fixture")
+        self._run(root, "config", "user.email", "qa-fixture@example.invalid")
+        self._run(root, "config", "commit.gpgsign", "false")
+
+    def _commit(self, root: Path, message: str) -> str:
+        self._run(root, "add", "-A")
+        self._run(root, "commit", "-q", "-m", message)
+        return self._run(root, "rev-parse", "HEAD").stdout.strip()
+
+    def _plan(self, args: argparse.Namespace):
+        return qa_mode.baseline_plan(args)[0]
+
+    def test_auto_mode_resolves_clean_tree_from_parent_and_explicit_base(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as repo, \
+                tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as state:
+            root = Path(repo)
+            self._init_repo(root)
+            (root / "docs").mkdir()
+            (root / "docs/guide.md").write_text("one\n")
+            initial = self._commit(root, "initial")
+            clean_env = {
+                "MEMORA_QA_STATE_DIR": state, "MEMORA_QA_BASE_REF": "",
+                "GITHUB_BASE_SHA": "", "GITHUB_EVENT_BEFORE": "", "CI_COMMIT_BEFORE_SHA": "",
+                "GITHUB_EVENT_PATH": "",
+            }
+            with mock.patch.object(qa_mode, "ROOT", root), mock.patch.dict(os.environ, clean_env):
+                args = argparse.Namespace(files=[], mode="auto", base_ref=None)
+                first = self._plan(args)
+                self.assertEqual(first["mode"], "full", "a first commit without a base needs full verification")
+                self.assertFalse(first["comparison"]["baseAvailable"])
+
+                (root / "docs/guide.md").write_text("one\ntwo\n")
+                self._commit(root, "docs")
+                docs_plan = self._plan(args)
+                self.assertEqual(docs_plan["mode"], "quick")
+                self.assertEqual(docs_plan["modeRationale"], "documentation-only change")
+                self.assertEqual(docs_plan["comparison"]["source"], "parent")
+
+                (root / "App").mkdir()
+                (root / "App/DraftStore.swift").write_text("let value = 1\n")
+                self._commit(root, "draft store")
+                risky = self._plan(args)
+                self.assertEqual(risky["mode"], "full")
+                self.assertIn("high-risk", risky["modeRationale"])
+
+                explicit_args = argparse.Namespace(files=[], mode="auto", base_ref=initial)
+                explicit = self._plan(explicit_args)
+                self.assertEqual(explicit["comparison"]["source"], "explicit-base")
+                self.assertEqual(explicit["mode"], "full")
+                self.assertEqual(sorted(explicit["git"]["changedFiles"]),
+                                 ["App/DraftStore.swift", "docs/guide.md"])
+
+                missing_args = argparse.Namespace(files=[], mode="auto", base_ref="does-not-exist")
+                missing = self._plan(missing_args)
+                self.assertEqual(missing["mode"], "full")
+                self.assertIn("could not be resolved", missing["modeRationale"])
+
+    def test_auto_mode_uses_last_verified_commit_and_ci_base(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as repo, \
+                tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as state:
+            root = Path(repo)
+            self._init_repo(root)
+            (root / "docs").mkdir()
+            (root / "docs/guide.md").write_text("one\n")
+            self._commit(root, "initial")
+            base_env = {
+                "MEMORA_QA_STATE_DIR": state, "MEMORA_QA_BASE_REF": "",
+                "GITHUB_BASE_SHA": "", "GITHUB_EVENT_BEFORE": "", "CI_COMMIT_BEFORE_SHA": "",
+                "GITHUB_EVENT_PATH": "",
+            }
+            with mock.patch.object(qa_mode, "ROOT", root), mock.patch.dict(os.environ, base_env):
+                verified_head = self._run(root, "rev-parse", "HEAD").stdout.strip()
+                qa_mode.write_last_verified(verified_head, "full")
+                args = argparse.Namespace(files=[], mode="auto", base_ref=None)
+                same = self._plan(args)
+                self.assertEqual(same["mode"], "quick")
+                self.assertEqual(same["comparison"]["source"], "last-verified")
+                self.assertIn("matches the last verified commit", same["modeRationale"])
+
+                (root / "docs/guide.md").write_text("one\ntwo\n")
+                self._commit(root, "docs after verification")
+                after = self._plan(args)
+                self.assertEqual(after["mode"], "quick")
+                self.assertEqual(after["git"]["changedFiles"], ["docs/guide.md"])
+                self.assertEqual(after["comparison"]["source"], "last-verified")
+
+                # A CI comparison base is used when no verified marker exists.
+                (Path(state) / qa_mode.LAST_VERIFIED_FILE).unlink()
+                with mock.patch.dict(os.environ, {"GITHUB_BASE_SHA": verified_head}):
+                    ci = self._plan(args)
+                self.assertEqual(ci["comparison"]["source"], "environment-base")
+                self.assertEqual(ci["mode"], "quick")
+                self.assertEqual(ci["git"]["changedFiles"], ["docs/guide.md"])
+
+                # An unresolvable CI base does not silently fall back to Quick.
+                with mock.patch.dict(os.environ, {"GITHUB_BASE_SHA": "0000000000000000000000000000000000000000"}):
+                    with mock.patch.object(qa_mode, "environment_base_ref", return_value=("deadbeef", "environment GITHUB_BASE_SHA")):
+                        broken = self._plan(args)
+                self.assertEqual(broken["mode"], "full")
+                self.assertIn("could not be resolved", broken["modeRationale"])
+
+    def test_working_tree_staged_and_untracked_files_are_included(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as repo, \
+                tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as state:
+            root = Path(repo)
+            self._init_repo(root)
+            (root / "App").mkdir()
+            (root / "App/MeetingTranscriptContent.swift").write_text("let a = 1\n")
+            self._commit(root, "initial")
+            (root / "App/MeetingTranscriptContent.swift").write_text("let a = 1\nlet b = 2\n")
+            (root / "App/StagedNote.swift").write_text("let staged = true\n")
+            self._run(root, "add", "App/StagedNote.swift")
+            (root / "untracked-notes.md").write_text("line\n")
+            env = {
+                "MEMORA_QA_STATE_DIR": state, "MEMORA_QA_BASE_REF": "",
+                "GITHUB_BASE_SHA": "", "GITHUB_EVENT_BEFORE": "", "CI_COMMIT_BEFORE_SHA": "",
+                "GITHUB_EVENT_PATH": "",
+            }
+            with mock.patch.object(qa_mode, "ROOT", root), mock.patch.dict(os.environ, env):
+                plan = self._plan(argparse.Namespace(files=[], mode="auto", base_ref=None))
+            self.assertEqual(plan["comparison"]["source"], "working-tree")
+            self.assertFalse(plan["comparison"]["clean"])
+            self.assertEqual(sorted(plan["git"]["changedFiles"]),
+                             ["App/MeetingTranscriptContent.swift", "App/StagedNote.swift", "untracked-notes.md"])
+            self.assertGreaterEqual(plan["git"]["linesChanged"], 3)
+            self.assertEqual(plan["mode"], "standard")
 
     def test_artifact_retention_and_cap_prune_oldest_first(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as folder:

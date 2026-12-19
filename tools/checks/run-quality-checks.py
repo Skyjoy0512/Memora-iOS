@@ -27,6 +27,8 @@ SUITES = (
     # Signal math, the record archive and the voice activity model: the parts
     # whose cost or correctness the performance work changed.
     ("performance-contracts", "python3", "run-performance-contract-checks.py"),
+    ("release-readiness", "python3", "test_release_readiness.py"),
+    ("pre-release-dataset", "python3", "run-pre-release-dataset-checks.py"),
 )
 
 

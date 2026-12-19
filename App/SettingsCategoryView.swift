@@ -12,10 +12,12 @@ struct SettingsCategoryView: View {
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   #endif
   @State private var appLockError: String?
-  @State private var isDeleteConfirmationPresented = false
-  @State private var confirmsDemoReplacement = false
   @State private var isSignOutConfirmationPresented = false
   @State private var isAccountDeletionPresented = false
+  #if DEBUG
+  @State private var isDeleteConfirmationPresented = false
+  @State private var confirmsDemoReplacement = false
+  #endif
   @State private var summarySampleFailure: String?
   @State private var isPlanPresented = false
   @State private var isAuthPresented = false
@@ -81,6 +83,7 @@ struct SettingsCategoryView: View {
       } message: {
         Text("アカウントと同期データを削除します。取り消せません。")
       }
+      #if DEBUG
       .alert("既存の内容をデモデータに置き換えますか？", isPresented: $confirmsDemoReplacement) {
         Button("置き換える", role: .destructive) {
           guard model.currentTeamID == nil, model.isStoreWritable() else { return }
@@ -99,6 +102,7 @@ struct SettingsCategoryView: View {
       } message: {
         Text("表示確認用のサンプルを削除します。作成した記録は残ります。")
       }
+      #endif
       .alert("アプリロックを設定できません", isPresented: Binding(
         get: { appLockError != nil }, set: { if !$0 { appLockError = nil } }
       )) {

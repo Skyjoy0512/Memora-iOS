@@ -1,14 +1,184 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-// Deterministic static-content captures for visual regression comparisons.
-// The visual baselines cover only these fresh-install primary surfaces; dynamic
-// record dates/clock are excluded by the manifest's declared masks.
-test('visual regression: empty Library, Ask AI and Settings in light and dark', { timeout: 180_000 }, async ({ app, device, screen }) => {
-  const settle = () => new Promise<void>(resolve => { setTimeout(resolve, 900); });
+const settle = (ms = 850) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
+
+async function revealInScrollView(screen: any, control: any, minY = 120, maxY = 560) {
+  for (let attempt = 0; attempt < 14; attempt++) {
+    if (await control.isVisible()) {
+      const box = await control.boundingBox();
+      if (box && box.y >= minY && box.y + box.height <= maxY) return;
+    }
+    await screen.swipe({ from: { x: 187, y: 430 }, to: { x: 187, y: 170 }, duration: 600 });
+  }
+  await expect(control).toBeVisible();
+}
+
+async function openDiagnostics(screen: any) {
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  const diagnostics = screen.getByTestId('settings.category.diagnostics');
+  await revealInScrollView(screen, diagnostics);
+  await tapControl(diagnostics);
+}
+
+async function addScreenReviewSamples(screen: any) {
+  await openDiagnostics(screen);
+  const add = screen.getByTestId('screenReview.samples.add');
+  await revealInScrollView(screen, add);
+  await tapControl(add);
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+}
+
+async function backToLibraryRoot(screen: any) {
+  const back = screen.getByTestId('BackButton').first();
+  if (await back.isVisible()) await tapControl(back);
+  const menu = screen.getByLabel('メニュー').first();
+  if (!await menu.isVisible()) {
+    const second = screen.getByTestId('BackButton').first();
+    if (await second.isVisible()) await tapControl(second);
+  }
+  await expect(screen.getByLabel('メニュー').first()).toBeVisible();
+}
+
+async function openSidebarDestination(screen: any, name: string) {
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByRole('button', { name, exact: true }).last());
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+}
+
+async function capturePopulatedState(
+  app: any,
+  device: any,
+  screen: any,
+  appearance: 'light' | 'dark',
+) {
+  // Library populated (folder list / project list)
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-library-populated-${appearance}`);
+
+  // Folder detail (project detail)
+  await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-folder-detail-${appearance}`);
+
+  // Record detail: summary, transcript, notes
+  const summaryRow = screen.getByRole('button', { name: /^06 要約済み（サンプル）/ });
+  await revealInScrollView(screen, summaryRow, 130, 560);
+  await tapControl(summaryRow);
+  await expect(screen.getByText('06 要約済み（サンプル）', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText(/公開前に録音フローの迷いを減らす/).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-meeting-summary-${appearance}`);
+
+  await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
+  await expect(screen.getByText(/次のリリースでは、録音を始めるまでの迷いをなくす/).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-transcript-${appearance}`);
+
+  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
+  await expect(screen.getByText(/画面確認用の架空データです。音声ファイルは含みません/).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-meeting-notes-${appearance}`);
+
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await backToLibraryRoot(screen);
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+
+  // Library search results (keyboard dismissed through onSubmit)
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
+  const query = screen.getByTestId('collection.search.input');
+  await expect(query).toBeFocused();
+  await query.fill('サンプル');
+  await query.press('Enter');
+  await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false), { timeout: 5_000 }).toBe(false);
+  await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）/ }).first()).toBeVisible();
+  await expect(screen.getByText('ファイル、10件', { exact: true })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-search-results-${appearance}`);
+  await tapControl(screen.getByTestId('collection.search.cancel'));
+  await expect(screen.getByTestId('collection.search.input')).not.toBeVisible();
+
+  // Sidebar collections: tasks, documents, people
+  await openSidebarDestination(screen, 'タスク');
+  await expect(screen.getByText('サンプル：文字起こしと要約の画面を確認する', { exact: true }).last()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-tasks-${appearance}`);
+  await backToLibraryRoot(screen);
+
+  await openSidebarDestination(screen, '資料');
+  await expect(screen.getByText('画面確認の資料（サンプル）', { exact: true }).last()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-documents-${appearance}`);
+  await backToLibraryRoot(screen);
+
+  await openSidebarDestination(screen, '人物');
+  await expect(screen.getByText('田中（サンプル）', { exact: true }).last()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-people-${appearance}`);
+  await backToLibraryRoot(screen);
+
+  // Marketplace (catalog home)
+  await openSidebarDestination(screen, 'マーケットプレイス');
+  await expect(screen.getByTestId('marketplace.close')).toBeVisible();
+  await settle(1_200);
+  await app.screenshot(`qa-marketplace-${appearance}`);
+  await tapControl(screen.getByTestId('marketplace.close'));
+  await expect(screen.getByTestId('marketplace.close')).not.toBeVisible();
+
+  // Settings -> account -> local sign-in sheet
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await tapControl(screen.getByTestId('settings.category.account'));
+  await tapControl(screen.getByRole('button', { name: /^サインイン \/ 新規登録/ }));
+  await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-auth-${appearance}`);
+  await tapControl(screen.getByTestId('auth.continueLocal'));
+  await tapControl(screen.getByTestId('BackButton').first());
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+  await expect(screen.getByTestId('settings.profile').first()).not.toBeVisible();
+
+  // Ask AI saved conversation detail
+  await tapTab(screen, 'Ask AI');
+  await tapControl(screen.getByRole('button', { name: '履歴', exact: true }));
+  await expect(screen.getByText('質問履歴', { exact: true }).first()).toBeVisible();
+  const historyRow = screen.getByRole('button', { name: /^画面確認用の会話（サンプル）/ }).last();
+  await tapControl(historyRow);
+  await expect(screen.getByText('回答', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText(/文字起こし前・要約前・処理中・失敗・完了の記録を/).last()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-ask-history-${appearance}`);
+  await tapControl(screen.getByTestId('BackButton').first());
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(screen.getByText('質問履歴', { exact: true })).toHaveCount(0);
+
+  // Capture menu (FAB expanded) and close through the note sheet
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: '追加メニュー', exact: true }).first());
+  await expect(screen.getByRole('button', { name: /^録音する(、|$)/ })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-capture-menu-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
+  await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+  await expect(screen.getByLabel('メニュー').first()).toBeVisible();
+}
+
+// Deterministic captures for visual regression comparisons. Empty surfaces
+// are captured before samples are added, then the explicit DEBUG review set
+// provides stable populated surfaces; fixed sample dates and manifest masks
+// remove clock/battery/home-indicator chrome. Dynamic or streaming states are
+// covered by interaction E2E instead of pixel baselines.
+test('visual regression: empty and populated review surfaces in light and dark', { timeout: 900_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
@@ -32,4 +202,15 @@ test('visual regression: empty Library, Ask AI and Settings in light and dark', 
     await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByTestId('settings.profile').first()).not.toBeVisible();
   }
+
+  await device.setAppearance('light');
+  await addScreenReviewSamples(screen);
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await capturePopulatedState(app, device, screen, 'light');
+
+  await device.setAppearance('dark');
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ライブラリ');
+  await capturePopulatedState(app, device, screen, 'dark');
 });

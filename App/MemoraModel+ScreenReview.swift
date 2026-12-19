@@ -1,6 +1,8 @@
+#if DEBUG
 import Foundation
 
 extension MemoraModel {
+  /// Debug-only review fixture. Release builds never compile test sample injection.
   @discardableResult
   func addScreenReviewSamples() -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
@@ -46,3 +48,4 @@ extension MemoraModel {
     return samples.filter { !ids.contains($0.id) } + existing
   }
 }
+#endif

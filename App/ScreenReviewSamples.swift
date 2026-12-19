@@ -14,7 +14,15 @@ enum ScreenReviewSamples {
     UUID(uuidString: "A8E50000-0000-4000-8000-" + String(format: "%012X", value))!
   }
 
-  static func meetings(at date: Date = .now) -> [Meeting] {
+  /// Fixed display-fixture date so review captures do not change with today's
+  /// calendar or clock. These records are display samples, never real history.
+  static let referenceDate: Date = {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone.current
+    return calendar.date(from: DateComponents(year: 2026, month: 11, day: 20, hour: 10, minute: 0))!
+  }()
+
+  static func meetings(at date: Date = referenceDate) -> [Meeting] {
     let states: [(String, MeetingStatus, [TranscriptSegment])] = [
       ("文字起こし前", .waitingForTranscription, []),
       ("要約前", .waitingForSummary, SampleContent.generatedTranscript),
@@ -45,22 +53,24 @@ enum ScreenReviewSamples {
     }
   }
 
-  static func tasks(at date: Date = .now) -> [MemoraTask] {
+  static func tasks(at date: Date = referenceDate) -> [MemoraTask] {
     [MemoraTask(id: id(301), title: "サンプル：文字起こしと要約の画面を確認する", meetingID: id(6),
       assignee: "自分", dueDate: date, isCompleted: false),
      MemoraTask(id: id(302), title: "サンプル：一覧の読みやすさを確認する", meetingID: id(6),
       assignee: nil, dueDate: nil, isCompleted: true)]
   }
 
-  static func documents() -> [MemoraDocument] {
+  static func documents(at date: Date = referenceDate) -> [MemoraDocument] {
     [MemoraDocument(id: id(401), title: "画面確認の資料（サンプル）", kind: .document,
-      markdown: "# 画面確認\n\n表示用の架空資料です。AIで生成した結果ではありません。\n\n## 確認する画面\n\n- 文字起こし前・要約前\n- 処理中・失敗・要約済み\n- ジャーナル・タスク・資料\n\n| 項目 | 確認内容 |\n| --- | --- |\n| 文字 | 折り返しと行間 |\n| 操作 | 下部の入力欄とメニュー |", spaceID: spaceID),
+      markdown: "# 画面確認\n\n表示用の架空資料です。AIで生成した結果ではありません。\n\n## 確認する画面\n\n- 文字起こし前・要約前\n- 処理中・失敗・要約済み\n- ジャーナル・タスク・資料\n\n| 項目 | 確認内容 |\n| --- | --- |\n| 文字 | 折り返しと行間 |\n| 操作 | 下部の入力欄とメニュー |", spaceID: spaceID,
+      createdAt: date, updatedAt: date),
      MemoraDocument(id: id(402), title: "画面確認のスライド（サンプル）", kind: .slides,
       slides: [DocumentSlide(title: "画面確認用サンプル", bullets: [], notes: "架空の表示データです。"),
-        DocumentSlide(title: "状態別の記録", bullets: ["文字起こし前・要約前", "処理中・失敗・完了"], notes: "実際の処理は開始しません。")], spaceID: spaceID)]
+        DocumentSlide(title: "状態別の記録", bullets: ["文字起こし前・要約前", "処理中・失敗・完了"], notes: "実際の処理は開始しません。")], spaceID: spaceID,
+      createdAt: date, updatedAt: date)]
   }
 
-  static func history(at date: Date = .now) -> AIConversationEntry {
+  static func history(at date: Date = referenceDate) -> AIConversationEntry {
     AIConversationEntry(id: historyID, question: "画面確認用の会話（サンプル）",
       answer: "これは表示確認用に用意した架空の回答です。AIへの送信は行っていません。\n\n文字起こし前・要約前・処理中・失敗・完了の記録を、ライブラリやプロジェクトから開いて確認できます。",
       scopeLabel: "画面確認（サンプル）", engineLabel: "表示用サンプル・AI未使用", createdAt: date)
