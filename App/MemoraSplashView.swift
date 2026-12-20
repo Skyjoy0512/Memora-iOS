@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The launch motion from the approved Figma timeline: one circle and two bars
-/// on the system background. It is a hand-off overlay, not a gate; the app root
-/// is already mounted underneath.
+/// The launch motion from the approved Figma timeline: the full six-bar mark
+/// and its circle on the system background. It is a hand-off overlay, not a
+/// gate; the app root is already mounted underneath.
 struct MemoraSplashView: View {
   /// DEBUG screenshot hook: draw one timeline position instead of racing the
   /// launch. Nil follows the real clock.
@@ -56,16 +56,26 @@ struct MemoraSplashView: View {
       circleContext.addFilter(.blur(radius: state.circleBlur))
     }
     circleContext.opacity = state.circleOpacity
-    circleContext.fill(Path(ellipseIn: rect(0, 0, 160, 160)), with: .color(ink))
+    circleContext.fill(Path(ellipseIn: rect(432, 0, 120, 120)), with: .color(ink))
 
-    var upperContext = context
-    upperContext.opacity = state.upperOpacity
-    upperContext.fill(
-      Path(rect(183, 0, 210 * state.upperScale, 68)), with: .color(ink))
+    let leftHeight = 120 * CGFloat(state.leftScale)
+    var leftContext = context
+    leftContext.opacity = state.leftOpacity
+    leftContext.fill(Path(rect(0, (120 - leftHeight) / 2, 50, leftHeight)), with: .color(ink))
+    leftContext.fill(Path(rect(70, (120 - leftHeight) / 2, 50, leftHeight)), with: .color(ink))
 
-    var lowerContext = context
-    lowerContext.opacity = state.lowerOpacity
-    lowerContext.fill(
-      Path(rect(183, 92, 245 * state.lowerScale, 68)), with: .color(ink))
+    let middleWidth = 120 * CGFloat(state.middleScale)
+    var middleContext = context
+    middleContext.opacity = state.middleOpacity
+    middleContext.fill(
+      Path(rect(144 + (120 - middleWidth) / 2, 0, middleWidth, 50)), with: .color(ink))
+    middleContext.fill(
+      Path(rect(144 + (120 - middleWidth) / 2, 70, middleWidth, 50)), with: .color(ink))
+
+    let rightHeight = 120 * CGFloat(state.rightScale)
+    var rightContext = context
+    rightContext.opacity = state.rightOpacity
+    rightContext.fill(Path(rect(288, (120 - rightHeight) / 2, 50, rightHeight)), with: .color(ink))
+    rightContext.fill(Path(rect(358, (120 - rightHeight) / 2, 50, rightHeight)), with: .color(ink))
   }
 }

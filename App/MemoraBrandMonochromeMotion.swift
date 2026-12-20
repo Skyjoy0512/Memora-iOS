@@ -1,7 +1,7 @@
 #if DEBUG
 import SwiftUI
 
-/// DEBUG-only study of the monochrome mark's three parts. Production keeps the
+/// DEBUG-only study of the monochrome mark's seven parts. Production keeps the
 /// exact static symbol; these scenes only compare the meaning of the motion.
 struct MemoraBrandMonochromeMotion: View {
   enum Scene: String, CaseIterable, Identifiable {
@@ -21,10 +21,10 @@ struct MemoraBrandMonochromeMotion: View {
     }
     var detail: String {
       switch self {
-      case .origin: "円から始まり、二本の矩形が静かに加わる。"
-      case .accumulation: "保存の確定に合わせて、上段から下段へ積み上がる。"
+      case .origin: "円から始まり、三組の矩形が静かに加わる。"
+      case .accumulation: "保存の確定に合わせて、左の組から順に揃う。"
       case .retrieval: "形状を変えず、線の濃淡だけで検索中を示す。"
-      case .synthesis: "取得した根拠から、二本の矩形が揃っていく。"
+      case .synthesis: "取得した根拠から、矩形の組が順に揃っていく。"
       }
     }
     var duration: Double {
@@ -67,36 +67,54 @@ struct MemoraBrandMonochromeMotion: View {
     }
 
     let eased = minimumJerk(progress)
-    let circle = Path(ellipseIn: rect(0, 0, 160, 160))
-    let upper = Path(rect(183, 0, 210 * barProgress(0, eased), 68))
-    let lower = Path(rect(183, 92, 245 * barProgress(1, eased), 68))
+    let circle = Path(ellipseIn: rect(432, 0, 120, 120))
+    let pairs: [[CGRect]] = [
+      [rect(0, 0, 50, 120), rect(70, 0, 50, 120)],
+      [rect(144, 0, 120, 50), rect(144, 70, 120, 50)],
+      [rect(288, 0, 50, 120), rect(358, 0, 50, 120)],
+    ]
     let ink = Color.primary
 
     switch scene {
     case .origin:
       context.fill(circle, with: .color(ink.opacity(0.25 + 0.75 * eased)))
-      context.fill(upper, with: .color(ink))
-      context.fill(lower, with: .color(ink))
+      for (index, pair) in pairs.enumerated() {
+        let opacity = barProgress(index, eased)
+        for piece in pair {
+          context.fill(Path(piece), with: .color(ink.opacity(opacity)))
+        }
+      }
     case .accumulation:
       context.fill(circle, with: .color(ink))
-      context.fill(upper, with: .color(ink))
-      context.fill(lower, with: .color(ink))
+      for (index, pair) in pairs.enumerated() {
+        let opacity = barProgress(index, eased)
+        for piece in pair {
+          context.fill(Path(piece), with: .color(ink.opacity(opacity)))
+        }
+      }
     case .retrieval:
       let pulse = 0.55 + 0.45 * (0.5 - 0.5 * cos(2 * .pi * eased))
       context.fill(circle, with: .color(ink.opacity(pulse)))
-      context.fill(upper, with: .color(ink.opacity(pulse)))
-      context.fill(lower, with: .color(ink.opacity(pulse)))
+      for pair in pairs {
+        for piece in pair {
+          context.fill(Path(piece), with: .color(ink.opacity(pulse)))
+        }
+      }
     case .synthesis:
       context.fill(circle, with: .color(ink))
-      context.fill(upper, with: .color(ink))
-      context.fill(lower, with: .color(ink))
+      for (index, pair) in pairs.enumerated() {
+        let opacity = barProgress(index, eased)
+        for piece in pair {
+          context.fill(Path(piece), with: .color(ink.opacity(opacity)))
+        }
+      }
     }
   }
 
-  private func barProgress(_ index: Int, _ progress: Double) -> CGFloat {
-    let start = scene == .accumulation ? Double(index) * 0.28 : 0
+  private func barProgress(_ index: Int, _ progress: Double) -> Double {
+    let start = (scene == .accumulation || scene == .synthesis) ? Double(index) * 0.24 : 0
     let local = min(1, max(0, (progress - start) / (1 - start)))
-    return CGFloat(minimumJerk(local))
+    return minimumJerk(local)
   }
 
   private func minimumJerk(_ t: Double) -> Double {

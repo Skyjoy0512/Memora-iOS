@@ -37,9 +37,14 @@ class BrandAssetChecks(unittest.TestCase):
         for contract in (
             "struct MemoraSymbol: View",
             "Canvas { context, size in",
-            "path.addEllipse(in: rect(0, 0, 160, 160))",
-            "path.addRect(rect(183, 0, 210, 68))",
-            "path.addRect(rect(183, 92, 245, 68))",
+            "path.addRect(rect(0, 0, 50, 120))",
+            "path.addRect(rect(70, 0, 50, 120))",
+            "path.addRect(rect(144, 0, 120, 50))",
+            "path.addRect(rect(144, 70, 120, 50))",
+            "path.addRect(rect(288, 0, 50, 120))",
+            "path.addRect(rect(358, 0, 50, 120))",
+            "path.addEllipse(in: rect(432, 0, 120, 120))",
+            "path.addEllipse(in: rect(144, 0, 120, 120))",
             "case .black: .black",
             "case .white: .white",
             "colorScheme == .dark ? .white : .black",
@@ -49,13 +54,18 @@ class BrandAssetChecks(unittest.TestCase):
 
         tokens = read("App/MemoraBrandTokens.swift")
         for value in (
-            "symbolWidth: CGFloat = 428",
-            "symbolHeight: CGFloat = 160",
-            "askAIEmptyStateSymbolWidth: CGFloat = 104",
+            "symbolWidth: CGFloat = 552",
+            "symbolHeight: CGFloat = 120",
+            "compactSymbolWidth: CGFloat = 264",
+            "compactSymbolHeight: CGFloat = 120",
+            "askAIEmptyStateSymbolWidth: CGFloat = 176",
             "inlineSymbolWidth: CGFloat = 28",
-            "launchSymbolWidth: CGFloat = 140",
-            "appIconSymbolOccupancy: CGFloat = 0.76",
+            "launchSymbolWidth: CGFloat = 184",
+            "authSymbolWidth: CGFloat = 184",
+            "calendarBadgeSymbolWidth: CGFloat = 40",
+            "appIconSymbolOccupancy: CGFloat = 0.60",
             "height(forWidth width: CGFloat)",
+            "compactHeight(forWidth width: CGFloat)",
         ):
             self.assertIn(value, tokens)
 
@@ -67,7 +77,7 @@ class BrandAssetChecks(unittest.TestCase):
         for image in contents["images"]:
             scale = int(image["scale"].rstrip("x"))
             data, width, height, depth, color = png_header(folder / image["filename"])
-            self.assertEqual((width, height), (160 * scale, 60 * scale))
+            self.assertEqual((width, height), (184 * scale, 40 * scale))
             self.assertEqual((depth, color), (8, 6), "launch mark keeps alpha")
             variant = image.get("appearances", [{"value": "light"}])[0]["value"]
             variants.add(variant)
@@ -98,8 +108,8 @@ class BrandAssetChecks(unittest.TestCase):
             self.assertEqual((width, height, depth), (1024, 1024, 8))
             self.assertEqual(color, 2, "app icons are opaque RGB")
             self.assertNotIn(b"tRNS", data)
-        self.assertEqual((folder / "memora-appicon-light.png").read_bytes(),
-                         (folder / "memora-appicon-dark.png").read_bytes())
+        self.assertNotEqual((folder / "memora-appicon-light.png").read_bytes(),
+                            (folder / "memora-appicon-dark.png").read_bytes())
 
         current = ASSETS / "MemoraCurrentAppIcon.imageset"
         for name in live:
@@ -144,7 +154,7 @@ class BrandAssetChecks(unittest.TestCase):
 
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
-        self.assertIn("MemoraWordmark(width: 96)", sidebar)
+        self.assertIn("MemoraWordmark(width: 97)", sidebar)
         self.assertIn("sidebar.logo", sidebar)
 
         thinking = read("App/ThinkingTraceView.swift")
@@ -152,14 +162,18 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertTrue((ROOT / "App/MemoraThinkingMotionExampleView.swift").exists())
 
         answer_bar = read("App/AIResponseActionBar.swift")
-        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth)", answer_bar)
+        self.assertIn(
+            "MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)",
+            answer_bar)
 
         empty_state = read("App/AgentPromptSuggestionsView.swift")
         self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
 
         launch = read("App/MemoraLaunchView.swift")
-        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.launchSymbolWidth)", launch)
+        self.assertIn("MemoraSplashView", launch)
+        splash = read("App/MemoraSplashView.swift")
+        self.assertIn("MemoraBrandTokens.launchSymbolWidth", splash)
 
         self.assertFalse((ROOT / "App/MemoraBrandAssemblyMark.swift").exists())
         self.assertFalse((ROOT / "App/MemoraBrandMotionData.swift").exists())
@@ -177,25 +191,23 @@ class BrandAssetChecks(unittest.TestCase):
         contents = json.loads((folder / "Contents.json").read_text())
         self.assertEqual(contents["properties"]["template-rendering-intent"], "template")
         svg = ET.parse(folder / "memora-widget-symbol.svg").getroot()
-        self.assertEqual(svg.attrib["viewBox"], "0 0 428 160")
+        self.assertEqual(svg.attrib["viewBox"], "0 0 264 120")
         circles = list(svg.iter(f"{SVG}circle"))
         rects = list(svg.iter(f"{SVG}rect"))
         self.assertEqual(len(circles), 1)
         self.assertEqual(len(rects), 2)
-        self.assertEqual(circles[0].attrib["cx"], "80")
-        self.assertEqual(circles[0].attrib["cy"], "80")
-        self.assertEqual(circles[0].attrib["r"], "80")
-        self.assertEqual(rects[0].attrib["x"], "183")
-        self.assertEqual(rects[0].attrib["width"], "210")
-        self.assertEqual(rects[1].attrib["y"], "92")
-        self.assertEqual(rects[1].attrib["width"], "245")
+        self.assertEqual(circles[0].attrib["cx"], "204")
+        self.assertEqual(circles[0].attrib["cy"], "60")
+        self.assertEqual(circles[0].attrib["r"], "60")
+        self.assertEqual(sorted(r.attrib["x"] for r in rects), ["0", "70"])
+        self.assertTrue(all(r.attrib["width"] == "50" and r.attrib["height"] == "120" for r in rects))
         groups = list(svg.iter(f"{SVG}g"))
         self.assertEqual(groups[0].attrib["fill"], "#000000")
 
         brand = read("Widget Extension/MemoraWidgetBrand.swift")
         self.assertIn("0x21 / 255", brand)
         self.assertIn("0xF8 / 255", brand)
-        self.assertIn("width * 160 / 428", brand)
+        self.assertIn("width * 120 / 264", brand)
 
     def test_old_four_color_brand_is_not_bundled_or_referenced(self):
         old_assets = [

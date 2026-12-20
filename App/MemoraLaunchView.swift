@@ -19,7 +19,7 @@ struct MemoraLaunchView: View {
       .accessibilityHidden(true)
       .task {
         guard !holdsForPreview else { return }
-        // The bars are visible by 1.07 s; fade while the second bar finishes
+        // The bars are visible by 1.02 s; fade while the last pair finishes
         // growing instead of holding the first screen for the whole 2 s loop.
         try? await Task.sleep(for: .seconds(reduceMotion ? 0.45 : 1.12))
         onFadeStart()

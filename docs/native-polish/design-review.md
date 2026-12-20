@@ -285,3 +285,69 @@ Memora design skill.
   / CI / parent and promotes high-risk production edits; visual comparison fails
   closed when a width is missing; one XCTest runner-preparation timeout is
   retried and recorded without retrying assertion failures.
+
+## 2026-12-20 App logo update to the new monochrome marks
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill, following the user's request to apply the new logo from
+Figma `Work_v2` to the app itself as well.
+
+- **Scope**: `MemoraSymbol` now draws the supplied full 552×120 mark (six bars
+  in three pairs + circle) and compact 264×120 mark (two bars + circle); the
+  old 428×160 circle-plus-two-bars geometry is gone from production code,
+  assets and the widget. `MemoraBrandTokens` uses the 4.6:1 full and 2.2:1
+  compact ratios, 176pt full Ask AI empty state, 28pt compact inline/thinking,
+  184pt full launch/auth, 40pt compact calendar badge and 60% compact app-icon
+  occupancy.
+- **Assets**: AppIcon light is white field with black compact mark at 60%;
+  dark is black field with white mark at 60% (`MemoraCurrentAppIcon` and the
+  DEBUG occupancy comparison icons follow). Launch screen `MemoraSymbol`
+  rasters are transparent full marks at 184×40 pt (1x/2x/3x, light/dark).
+  `MemoraWidgetSymbol` is the compact mark in a 264×120 viewBox. The splash
+  timeline opens the circle and reveals the three bar pairs from left to right,
+  with the same curves, Reduce Motion fallback and hand-off timing.
+- **Screens reviewed**: Visually reviewed Ask AI empty state full mark (176pt,
+  light/dark), auth full white mark above the wordmark (184pt, light/dark) and
+  Ask History answer action bar compact mark (28pt, light/dark) in simulator
+  captures at 375/393/440 pt. Calendar badge, thinking indicator, widget mark
+  and splash geometry were verified by code/test parity and launch/splash
+  checks; their app-icon artwork and launch rasters were inspected in both
+  appearances. No new cards, copy, navigation or glass treatment were added;
+  only the brand mark changed.
+- **Visual baselines**: 18 reviewed baseline PNGs were replaced with verified
+  captures of the new mark for `qa-ask-empty`, `qa-auth` and `qa-ask-history`
+  at 375/393/440 pt × Light/Dark (`tools/checks/fixtures/visual-baselines`).
+  Before replacement `visual_regression.py compare` showed only the expected
+  logo diffs (12 over-threshold on Ask AI empty/auth; the small compact action
+  mark diffs on Ask History were 237–243 px and below threshold, updated for
+  accuracy). After review and replacement, 96/96 baselines passed.
+- **Evidence**:
+  - `python3 -B tools/checks/test_sidebar_brand_assets.py` — 9/9 passed
+  - `python3 -B tools/checks/test_brand_lab_assets.py` — 8/8 passed
+  - `python3 -B tools/checks/test_design_tokens.py` — 5/5 passed
+  - `bash tools/checks/run-splash-timeline-checks.sh` — passed
+  - `bash tools/checks/run-native-polish-checks.sh` — passed, 0 blockers
+    (UI detector 101 findings / 26 warnings accepted as existing exceptions;
+    copy 0 blockers/0 warnings; responsive 0 blockers/9 warnings; generation
+    18 fixture cases, 0 failures)
+  - `bash tools/checks/run-quality-checks.sh --output-dir <external>` — 14/14
+    host suites passed (`live-feature`, `summary-planning`,
+    `summary-evaluation`, `next-generation`, `design-refresh`,
+    `background-summary`, `summary-reliability`, `adaptive-summary`,
+    `adaptive-summary-quality`, `composer-layout`, `optimization`,
+    `performance-contracts`, `release-readiness`, `pre-release-dataset`)
+  - `bitrig build -destination 'generic/platform=iOS Simulator'` Debug and
+    Release — succeeded (only the known AppIntents metadata warning)
+  - `bitrig preview -platform iOS` — Debug build launched in the built-in
+    simulator; Ask AI empty state and auth stack inspected visually (light),
+    with dark appearances covered by the captured baselines.
+  - `tests/visual-regression.e2e.ts` capture — passed at 393pt and 375pt on
+    the existing QA simulators. The existing 440pt Xcode simulator failed the
+    initial AX-readiness poll twice (same `launchMemora` timeout, not a UI
+    assertion); a fresh dedicated 440pt simulator completed the same capture
+    successfully.
+- **Remaining**: Physical-device home-screen mask, Liquid Glass compositing,
+  VoiceOver speech/rotor and real-device performance for the new marks remain
+  `Device Pending`. The DEBUG BrandLab/motion screens compile and follow the
+  new geometry but were not exhaustively re-photographed; they are review-only
+  and not production surfaces.

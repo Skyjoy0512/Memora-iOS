@@ -51,10 +51,12 @@ struct MemoraSplashTimeline: Sendable {
   struct State: Equatable, Sendable {
     var circleOpacity: Double
     var circleBlur: Double
-    var upperOpacity: Double
-    var upperScale: Double
-    var lowerOpacity: Double
-    var lowerScale: Double
+    var leftOpacity: Double
+    var leftScale: Double
+    var middleOpacity: Double
+    var middleScale: Double
+    var rightOpacity: Double
+    var rightScale: Double
   }
 
   static let period: TimeInterval = 2.0
@@ -62,13 +64,17 @@ struct MemoraSplashTimeline: Sendable {
     curve: CubicBezier(x1: 0.37, y1: 0, x2: 0.32, y2: 1))
   static let circleBlur = Segment(start: 0.12, end: 0.96,
     curve: CubicBezier(x1: 0.26, y1: 0, x2: 0.24, y2: 1))
-  static let upperOpacity = Segment(start: 0.25, end: 0.90,
+  static let leftOpacity = Segment(start: 0.14, end: 0.62,
     curve: CubicBezier(x1: 0.37, y1: 0, x2: 0.32, y2: 1))
-  static let upperScale = Segment(start: 0.25, end: 1.22,
+  static let leftScale = Segment(start: 0.14, end: 0.90,
     curve: CubicBezier(x1: 0.22, y1: 0.62, x2: 0.29, y2: 1))
-  static let lowerOpacity = Segment(start: 0.41, end: 1.07,
+  static let middleOpacity = Segment(start: 0.28, end: 0.82,
     curve: CubicBezier(x1: 0.37, y1: 0, x2: 0.32, y2: 1))
-  static let lowerScale = Segment(start: 0.41, end: 1.40,
+  static let middleScale = Segment(start: 0.28, end: 1.08,
+    curve: CubicBezier(x1: 0.22, y1: 0.62, x2: 0.29, y2: 1))
+  static let rightOpacity = Segment(start: 0.42, end: 1.02,
+    curve: CubicBezier(x1: 0.37, y1: 0, x2: 0.32, y2: 1))
+  static let rightScale = Segment(start: 0.42, end: 1.26,
     curve: CubicBezier(x1: 0.22, y1: 0.62, x2: 0.29, y2: 1))
 
   func state(at time: TimeInterval) -> State {
@@ -76,9 +82,11 @@ struct MemoraSplashTimeline: Sendable {
     return State(
       circleOpacity: Self.circleOpacity.value(at: time),
       circleBlur: max(0, blur),
-      upperOpacity: Self.upperOpacity.value(at: time),
-      upperScale: 0.76 + 0.24 * Self.upperScale.value(at: time),
-      lowerOpacity: Self.lowerOpacity.value(at: time),
-      lowerScale: 0.79 + 0.21 * Self.lowerScale.value(at: time))
+      leftOpacity: Self.leftOpacity.value(at: time),
+      leftScale: 0.76 + 0.24 * Self.leftScale.value(at: time),
+      middleOpacity: Self.middleOpacity.value(at: time),
+      middleScale: 0.79 + 0.21 * Self.middleScale.value(at: time),
+      rightOpacity: Self.rightOpacity.value(at: time),
+      rightScale: 0.76 + 0.24 * Self.rightScale.value(at: time))
   }
 }

@@ -25,7 +25,7 @@ struct AIResponseActionBar: View {
     HStack(spacing: 0) {
       // The answer's brand mark sits at the text's leading edge; the actions
       // follow it so the row does not compete with the answer.
-      MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth)
+      MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
         .opacity(0.7)
         .accessibilityHidden(true)
 

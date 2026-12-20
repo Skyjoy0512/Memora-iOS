@@ -5,7 +5,7 @@ Run: python3 -B tools/checks/test_brand_lab_assets.py
 The lab must never become production wiring. These checks prove that the
 monochrome comparison code stays inside `#if DEBUG`, that its geometric assets
 are present, and that the production palette and symbol tokens follow the
-Monochrome 1.0 identity.
+monochrome identity.
 """
 import json
 import struct
@@ -142,11 +142,13 @@ class BrandLabAssetChecks(unittest.TestCase):
             self.assertIn(value, palette)
 
         brand_tokens = read("App/MemoraBrandTokens.swift")
-        for value in ("symbolWidth: CGFloat = 428", "symbolHeight: CGFloat = 160",
-                      "askAIEmptyStateSymbolWidth: CGFloat = 104",
+        for value in ("symbolWidth: CGFloat = 552", "symbolHeight: CGFloat = 120",
+                      "compactSymbolWidth: CGFloat = 264",
+                      "compactSymbolHeight: CGFloat = 120",
+                      "askAIEmptyStateSymbolWidth: CGFloat = 176",
                       "inlineSymbolWidth: CGFloat = 28",
-                      "launchSymbolWidth: CGFloat = 140",
-                      "appIconSymbolOccupancy: CGFloat = 0.76"):
+                      "launchSymbolWidth: CGFloat = 184",
+                      "appIconSymbolOccupancy: CGFloat = 0.60"):
             self.assertIn(value, brand_tokens)
 
         project = json.loads((ROOT / "Project.json").read_text())

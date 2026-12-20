@@ -8,7 +8,7 @@ struct BrandLabReviewSection: View {
     BrandLabSection(number: "07", title: "確認ゲート", status: "未確認") {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
-        モノトーンシンボル、無彩色パレット、76%のアプリアイコンを本番へ反映しました。\
+        新モノトーンシンボル、無彩色パレット、60%のコンパクトアイコンを本番へ反映しました。\
         実機、Liquid Glass、実フォント、描画性能、公開可否は未確認です。
         """)
         .font(MemoraTypography.metadata)

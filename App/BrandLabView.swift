@@ -1,9 +1,9 @@
 #if DEBUG
 import SwiftUI
 
-/// A review-only comparison of the Monochrome 1.0 brand pack. Nothing on this
+/// A review-only comparison of the monochrome brand pack. Nothing on this
 /// screen writes a preference or changes a production token; production already
-/// uses the monochrome identity.
+/// uses the new monochrome identity.
 struct BrandLabView: View {
   var body: some View {
     ScrollView {
@@ -53,7 +53,7 @@ private struct BrandLabIntroduction: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack(spacing: MemoraSpacing.sm) {
-        BrandLabStatusPill(text: "Monochrome 1.0", emphasis: .neutral)
+        BrandLabStatusPill(text: "Monochrome", emphasis: .neutral)
         BrandLabStatusPill(text: "本番反映", emphasis: .neutral)
         BrandLabStatusPill(text: "比較候補あり", emphasis: .candidate)
       }
@@ -62,9 +62,9 @@ private struct BrandLabIntroduction: View {
         .font(.title2.weight(.semibold))
 
       Text("""
-      2026年12月12日、正円と長さの異なる2本の矩形によるモノトーンシンボルへ移行しました。\
-      ブランドカラーは #000000 / #FFFFFF に限定し、Paperの暖色を無彩色のSemantic Colorへ置き換えました。\
-      旧4色のシンボル、Paperパレット、旧モーションはGit履歴に残し、本番バンドルには含めません。\
+      2026年12月20日、6バー＋円のフルマークと2バー＋円のコンパクトマークへ移行しました。\
+      ブランドカラーは #000000 / #FFFFFF に限定し、Paperの暖色を無彩色のSemantic Colorへ置き換えています。\
+      旧シンボル、Paperパレット、旧モーションはGit履歴に残し、本番バンドルには含めません。\
       録音UI・Live Activityの機能と状態色は変更していません。
       """)
       .font(MemoraTypography.metadata)

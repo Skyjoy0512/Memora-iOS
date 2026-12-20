@@ -117,7 +117,8 @@ struct CalendarConnectionSheet: View {
       .fill(.white)
       .frame(width: 76, height: 76)
       .overlay {
-        MemoraSymbol(width: 48, style: .black)
+        MemoraSymbol(width: MemoraBrandTokens.calendarBadgeSymbolWidth,
+          style: .black, variant: .compact)
       }
   }
 

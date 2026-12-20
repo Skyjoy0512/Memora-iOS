@@ -101,10 +101,10 @@ class DesignTokenChecks(unittest.TestCase):
         widget_symbol = (
             ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg"
         ).read_text()
-        self.assertIn('viewBox="0 0 428 160"', widget_symbol)
-        self.assertIn('<circle cx="80" cy="80" r="80"/>', widget_symbol)
-        self.assertIn('<rect x="183" y="0" width="210" height="68"/>', widget_symbol)
-        self.assertIn('<rect x="183" y="92" width="245" height="68"/>', widget_symbol)
+        self.assertIn('viewBox="0 0 264 120"', widget_symbol)
+        self.assertIn('<circle cx="204" cy="60" r="60"/>', widget_symbol)
+        self.assertIn('<rect x="0" y="0" width="50" height="120"/>', widget_symbol)
+        self.assertIn('<rect x="70" y="0" width="50" height="120"/>', widget_symbol)
 
         frost = (APP / "RootTabFrost.swift").read_text()
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",

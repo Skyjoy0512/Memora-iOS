@@ -25,7 +25,7 @@ struct BrandLabDecisionRegisterView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.section) {
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
           Text("""
-          Monochrome 1.0の判断台帳をそのまま読みます。区分は維持基準・選択済み方向・\
+          モノトーンブランドの判断台帳をそのまま読みます。区分は維持基準・選択済み方向・\
           比較候補・実験・保留の5つです。ここでの閲覧は承認ではありません。
           """)
           .font(MemoraTypography.metadata)
@@ -33,7 +33,7 @@ struct BrandLabDecisionRegisterView: View {
           .fixedSize(horizontal: false, vertical: true)
 
           Text("""
-          2026年12月12日、B02のモノトーンシンボル、B03の回答横28pt、B04の76%アイコン、\
+          2026年12月20日、B02の新モノトーンシンボル、B03の光学サイズ、B04の60%コンパクトアイコン、\
           無彩色パレットを本番へ反映しました。旧v2.2の判断は比較履歴として残しています。
           """)
           .font(MemoraTypography.caption)
@@ -73,7 +73,7 @@ struct BrandLabDecisionRegisterView: View {
         }
 
         Text("""
-        G01: 反映したのはモノトーンシンボル、回答横28pt、76%アイコン、無彩色パレット、\
+        G01: 反映したのは新モノトーンシンボル、回答横28ptコンパクト、60%アイコン、無彩色パレット、\
         モノトーンカバーです。ブランドモーション・録音UI・Live Activity・公開は保留のままです。\
         旧v2.2の台帳は docs/brand/memora-brand-v22/DECISIONS.md に履歴として残しています。
         """)

@@ -42,10 +42,10 @@ struct MemoraThinkingIndicator: View {
       if motion == .pulse, canAnimate {
         MemoraPulseIndicator(width: width)
       } else {
-        MemoraSymbol(width: width)
+        MemoraSymbol(width: width, variant: .compact)
       }
     }
-    .frame(width: width, height: MemoraBrandTokens.height(forWidth: width))
+    .frame(width: width, height: MemoraBrandTokens.compactHeight(forWidth: width))
     .accessibilityHidden(true)
   }
 }
@@ -61,7 +61,7 @@ private struct MemoraPulseIndicator: View {
     TimelineView(.animation(minimumInterval: 1 / 30)) { context in
       let elapsed = max(0, context.date.timeIntervalSince(start))
       let wave = MemoraThinkingMotion.ease(MemoraThinkingMotion.cycle(elapsed, period: Self.period))
-      MemoraSymbol(width: width)
+      MemoraSymbol(width: width, variant: .compact)
         .opacity(1 - 0.45 * wave)
     }
     .onAppear { start = .now }

@@ -41,7 +41,7 @@ struct BrandLabSymbolSection: View {
         .pickerStyle(.segmented)
 
         HStack(spacing: MemoraSpacing.md) {
-          MemoraSymbol(width: inlineWidth)
+          MemoraSymbol(width: inlineWidth, variant: .compact)
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
             Text("回答の見出し")
               .font(.subheadline.weight(.semibold))

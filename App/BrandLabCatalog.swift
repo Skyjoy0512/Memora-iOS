@@ -1,18 +1,19 @@
 #if DEBUG
 import SwiftUI
 
-/// Reviewed values from the Monochrome 1.0 brand pack. Comparison only: nothing
+/// Reviewed values from the monochrome brand pack. Comparison only: nothing
 /// here changes a production token, and every entry stays unapproved.
 enum BrandLabCatalog {
-  static let packVersion = "Monochrome 1.0"
+  static let packVersion = "Monochrome"
   static let baselineLabel = "旧v1（比較基準）"
 
   static let symbolSizes: [CGFloat] = [24, 28, 32, 40, 48, 64, 96, 128]
   static let inlineSymbolSizes: [CGFloat] = [28, 32]
 
   static let symbolNote = """
-  正円と長さの異なる2本の矩形による428:160のモノトーンシンボルです。回答横は28ptを基準にし、\
-  24ptの最小表示から96–128ptの空状態まで、同じ比率のまま拡大します。余白はシンボルの外側に確保します。
+  3組の矩形と正円による552:120のフルマークと、2本の矩形と正円による264:120のコンパクトマークです。\
+  回答横と待機表示は28ptのコンパクト、空状態は176ptのフル、起動と認証は184ptのフルを基準にします。\
+  余白はマークの外側に確保します。
   """
 
   struct IconCandidate: Identifiable {
@@ -29,9 +30,8 @@ enum BrandLabCatalog {
   ]
 
   static let iconNote = """
-  黒背景・白シンボルを初期評価用アイコンとし、シンボル幅はアートボードの76%です。\
-  白背景・黒シンボル版は同じ幾何学の比較用で、初期評価では採用しません。70/82%も比較記録です。\
-  iOSのマスクはシミュレータで確認し、実機は未検証です。
+  推奨アイコンは、白背景・黒コンパクトと黒背景・白コンパクトをアートボード幅の60%で中央に置きます。\
+  70/76/82%は同じコンパクトマークの比較記録です。iOSのマスクはシミュレータで確認し、実機は未検証です。
   """
 
   struct Swatches {
@@ -185,23 +185,23 @@ enum BrandLabCatalog {
   static let decisions = [
     Decision(id: "B01", target: "現行ワードマーク", category: "維持基準", reference: "v1.6",
       policy: "原本SVGを保持。文字形を変更しない。", boundary: "Git blob a15a9767と一致。"),
-    Decision(id: "B02", target: "Monochrome symbol", category: "選択済み方向", reference: "Figma 49:13",
-      policy: "正円と2本の水平矩形の428:160を唯一の原形にする。", boundary: "旧4色シンボルは比較履歴。間隔23/24を統一しない。"),
-    Decision(id: "B03", target: "シンボルの光学サイズ", category: "比較候補", reference: "Monochrome 1.0",
-      policy: "回答横28pt、空状態104pt、起動140ptを初期値にする。", boundary: "24pt未満で使わない。正方形コンテナへ差し替えない。"),
-    Decision(id: "B04", target: "アプリアイコン", category: "比較候補", reference: "Figma 49:68 / 49:80",
-      policy: "黒背景・白シンボル76%を初期評価用にする。", boundary: "白背景版も用意。iOSマスクは実機未検証。"),
-    Decision(id: "F01", target: "アプリ背景色", category: "維持基準", reference: "Monochrome 1.0",
+    Decision(id: "B02", target: "Monochrome symbol", category: "選択済み方向", reference: "Figma 2026-12-20",
+      policy: "552:120のフル6バー＋円と264:120のコンパクト2バー＋円を原形にする。", boundary: "旧428:160と4色シンボルは比較履歴。比率と間隔を変えない。"),
+    Decision(id: "B03", target: "シンボルの光学サイズ", category: "比較候補", reference: "Monochrome",
+      policy: "回答横28ptコンパクト、空状態176ptフル、起動・認証184ptフルを初期値にする。", boundary: "24pt未満で使わない。正方形コンテナはコンパクトのみ。"),
+    Decision(id: "B04", target: "アプリアイコン", category: "比較候補", reference: "Figma 2026-12-20",
+      policy: "白背景・黒コンパクト／黒背景・白コンパクトの幅60%を推奨アイコンにする。", boundary: "参照32%と70/76/82%は比較記録。iOSマスクは実機未検証。"),
+    Decision(id: "F01", target: "アプリ背景色", category: "維持基準", reference: "Monochrome",
       policy: "#F8F8F8（ライト）／#212121（ダーク）を基準にする。", boundary: "Paperの暖色を本番の画面へ戻さない。"),
-    Decision(id: "F02", target: "Neutral semantic palette", category: "維持基準", reference: "Monochrome 1.0",
+    Decision(id: "F02", target: "Neutral semantic palette", category: "維持基準", reference: "Monochrome",
       policy: "背景・面・文字・操作を無彩色にし、Semantic Colorの役割を保つ。", boundary: "状態色・外部ロゴ・ユーザー画像は除外する。"),
     Decision(id: "F03", target: "書体", category: "比較候補", reference: "v2.0 / v2.1",
       policy: "操作・AI・議事録はsystem sans、編集本文だけserif候補。", boundary: "NewsreaderとiOS実フォントは未検証。"),
     Decision(id: "F04", target: "余白と入力欄", category: "維持基準", reference: "v1.7 / v2.1",
       policy: "680pt読み幅・共通footer・44pt操作目標を保護する。", boundary: "横20/狭幅16は比較候補。CSS値をそのまま適用しない。"),
-    Decision(id: "F05", target: "ブランド色と状態色", category: "維持基準", reference: "Monochrome 1.0",
+    Decision(id: "F05", target: "ブランド色と状態色", category: "維持基準", reference: "Monochrome",
       policy: "ブランドは #000000 / #FFFFFF のみ。状態色は機能の意味を保つ。", boundary: "色だけに依存せず文字・アイコン・形を併用する。"),
-    Decision(id: "M01", target: "新シンボルのモーション", category: "比較候補", reference: "Monochrome 1.0",
+    Decision(id: "M01", target: "新シンボルのモーション", category: "比較候補", reference: "Monochrome",
       policy: "Origin / Accumulation / Retrieval / Synthesis / Completionを比較する。", boundary: "本番初期は静止。実状態にだけ結びつける。"),
     Decision(id: "M02", target: "Ask AI待機", category: "比較候補", reference: "v1.5",
       policy: "静止を優先候補とし、処理文は事実を表示する。", boundary: "本文到着を遅延しない。"),
@@ -209,7 +209,7 @@ enum BrandLabCatalog {
       policy: "保存確定後の行追加220ms。重複・本文到着・中断は即時。", boundary: "速度連続性とネイティブは未検証。"),
     Decision(id: "M04", target: "Reduce Motion", category: "維持基準", reference: "v1.5",
       policy: "処理や操作を止めず、視覚演出だけ抑える。", boundary: "非表示・中断時の停止を検証する。"),
-    Decision(id: "A01", target: "モノトーン固定8構図", category: "維持基準", reference: "Monochrome 1.0",
+    Decision(id: "A01", target: "モノトーン固定8構図", category: "維持基準", reference: "Monochrome",
       policy: "正円・矩形・水平反復・ネガティブスペースで構成し、Compact coverに使う。", boundary: "正式ロゴの代替ではない。ユーザー画像は変更しない。"),
     Decision(id: "A02", target: "シード生成", category: "実験", reference: "v0.9",
       policy: "安定ID由来の構図を探索する。", boundary: "機密本文を使わない。"),
@@ -241,8 +241,8 @@ enum BrandLabCatalog {
       policy: "v0.9の波形・彫刻・タイル案は採用保留。", boundary: "現行の半シート・復旧・マーカーを維持する。"),
     Decision(id: "R02", target: "Live Activity・音声データ", category: "保留", reference: "v1.0 HOLD",
       policy: "現行を維持。新しいFFTや波形取得を追加しない。", boundary: "平滑化音量値を波形と誤認しない。"),
-    Decision(id: "G01", target: "移行・公開", category: "保留", reference: "Monochrome 1.0",
-      policy: "移行はdesign/monochrome-identityで実施済み。mainへのマージと公開はレビュー後。", boundary: "旧BITRIG_IMPLEMENTATIONは履歴限定。"),
+    Decision(id: "G01", target: "移行・公開", category: "保留", reference: "Monochrome",
+      policy: "新ロゴへの移行は2026-12-20に実施済み。mainへのマージと公開はレビュー後。", boundary: "旧BITRIG_IMPLEMENTATIONは履歴限定。"),
   ]
 }
 

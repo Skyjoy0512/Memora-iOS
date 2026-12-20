@@ -85,11 +85,11 @@ struct AuthView: View {
   private var brand: some View {
     GeometryReader { proxy in
       VStack(spacing: 12) {
-        MemoraSymbol(width: 136, style: .white)
+        MemoraSymbol(width: MemoraBrandTokens.authSymbolWidth, style: .white)
         MemoraWordmark(width: 97, color: .white)
           .frame(height: 33, alignment: .top)
       }
-      .frame(width: 136)
+      .frame(width: MemoraBrandTokens.authSymbolWidth)
       .position(x: proxy.size.width / 2, y: proxy.size.height / 2 - 30)
       .accessibilityElement(children: .combine)
       .accessibilityLabel("Memora")

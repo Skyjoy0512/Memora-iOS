@@ -23,7 +23,7 @@ struct MemoraWidgetMark: View {
       .renderingMode(.template)
       .resizable()
       .aspectRatio(contentMode: .fit)
-      .frame(width: width, height: width * 160 / 428)
+      .frame(width: width, height: width * 120 / 264)
       .foregroundStyle(MemoraWidgetBrand.ink)
       .accessibilityLabel("Memora")
   }

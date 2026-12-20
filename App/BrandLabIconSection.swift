@@ -15,7 +15,7 @@ struct BrandLabIconSection: View {
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
             Text("本番の初期評価")
               .font(.subheadline.weight(.semibold))
-            Text("黒背景・白シンボル 76%")
+            Text("白背景・黒／黒背景・白 コンパクト 60%")
               .font(MemoraTypography.caption)
               .foregroundStyle(.secondary)
           }
@@ -28,9 +28,9 @@ struct BrandLabIconSection: View {
           iconPreview(assetName: "MemoraMonoIcon76Light", scheme: .light,
             accessibilityLabel: "白背景・黒シンボル、比較")
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-            Text("白背景・黒シンボル（比較）")
+            Text("白背景・黒コンパクト 76%（比較）")
               .font(.subheadline.weight(.semibold))
-            Text("同じ 76% の幾何学。初期評価では採用しません。")
+            Text("比較用の占有率。推奨は60%です。")
               .font(MemoraTypography.caption)
               .foregroundStyle(.secondary)
           }
