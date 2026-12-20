@@ -154,7 +154,13 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `skill-polish` / `ui-polish` / `design-refresh` / `answer-actions` /
   `calendar-context` / `connector-presets` / `gmail-connection` /
   `journal-failure` / `marketplace-discovery` / `mcp-connection` /
-  `notion-connection` / `project-chat-citation`）、
+  `notion-connection` / `project-chat-citation` / `answer-layout` /
+  `library-selection-layout` / `draft-protection` / `reading-text-motion` /
+  `source-audio-citation` / `uiux-simplification` / `waiting-transitions` /
+  `waiting-evidence` / `library-photo-ocr` / `markdown-replacement` /
+  `summary-one-tap` / `recording-lifecycle` / `summary-modes` /
+  `adaptive-structured-summary` / `background-summary` / `summary-sample` /
+  `agent-entry`）、
   `tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
@@ -240,10 +246,24 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   ナビゲーション/設定・メンション・利用不可連携・フォルダ 3 タブと
   プロジェクトメンション・長文 SQLite 保存・会話タイポグラフィ）が合格した。
   run3 時点の 11 ファイル 28 テストから追加 31 ファイル 90 テストを加え、
-  Full 対象は **51 ファイル 130 テスト**になった（run3 時点の 11 ファイル
-  28 テストから追加 40 ファイル 102 テスト）。`screen-review-samples` と視覚回帰テストも
-  合格。これらは最終ビルドで直接実行して確認した。残る旧レイアウト前提の
-  `library-selection-layout` と承認 URL 待ちの `source-web-real` は合格に算入しない。
+  Full 対象は **68 ファイル 159 テスト**になった（run3 時点の 11 ファイル
+  28 テストから追加 57 ファイル 131 テスト）。追加分には `answer-layout`（2）、
+  `library-selection-layout`（2、旧サンプル Library 行レイアウトから現行
+  フォルダ選択・検索回帰へ置換）、`draft-protection`（2）、
+  `reading-text-motion`（2）、`source-audio-citation`（1）、
+  `uiux-simplification`（2）、`waiting-transitions`（1）、`waiting-evidence`（1）、
+  `library-photo-ocr`（1、未分類への遷移を同期）、`markdown-replacement`（2、
+  再起動後の未分類経由を同期）、`summary-one-tap`（1）、`recording-lifecycle`
+  （3）、`summary-modes`（1）、`adaptive-structured-summary`（1、未分類遷移を同期）、
+  `background-summary`（1）、`summary-sample`（1）、`agent-entry`（5、Omi
+  デバイス選択と外部レコーダー設定・レビュー状態へ同期）を含む。
+  加えて flag off のポスター系テストを含む `summary-polish` / `summary-recovery` の
+  実行可能テスト 2 件も個別に合格を確認したが、skip 混在ファイルのため Full 集合の
+  テスト数には算入しない。`screen-review-samples` と視覚回帰テストも
+  合格。これらは最終ビルドで直接実行して確認した。残る未収録はポスター系の
+  skip ファイル、`capture-audio-picker`（`Blocked`）、`source-web-real`
+  （承認 URL 待ちの opt-in `Not Run`）、`visual-regression`（Full の視覚マトリクスで
+  別途実行）のみ。
 - **視覚回帰**: 16画面 × 375/393/440 pt × Light/Dark の 96 ベースラインを登録。
   440 pt の再キャプチャで 32/32 一致（決定性確認）、最終ビルドの 3 幅キャプチャで
   96/96 合格。うち 393/375 pt は最初の Full 実行で e2e ランナー準備タイムアウトに
@@ -287,9 +307,19 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `minimal-polish` / `skill-polish` / `ui-polish` / `design-refresh` /
   `answer-actions` / `calendar-context` / `connector-presets` /
   `gmail-connection` / `journal-failure` / `marketplace-discovery` /
-  `mcp-connection` / `notion-connection` / `project-chat-citation` を追加し、
-  同一ビルドで追加 40 ファイル 102 テストの合格を確認して Full 集合を
-  **51 ファイル 130 テスト**に拡張した。`source-web-real` も現行フローへ
+  `mcp-connection` / `notion-connection` / `project-chat-citation` /
+  `answer-layout` / `library-selection-layout` / `draft-protection` /
+  `reading-text-motion` / `source-audio-citation` / `uiux-simplification` /
+  `waiting-transitions` / `waiting-evidence` / `library-photo-ocr` /
+  `markdown-replacement` / `summary-one-tap` / `recording-lifecycle` /
+  `summary-modes` / `adaptive-structured-summary` / `background-summary` /
+  `summary-sample` / `agent-entry` を追加し、同一ビルドで追加 57 ファイル
+  131 テストの合格を確認して Full 集合を **68 ファイル 159 テスト**に
+  拡張した。`library-selection-layout` は旧サンプル行レイアウトの前提を廃止し、
+  現行フォルダの選択状態・折り返し・検索結果保持・キャンセルの回帰へ置き換えた。
+  flag off の `summary-polish` / `summary-recovery` は実行可能テスト 2 件のみ
+  個別に合格を確認し、skip 混在のため Full 集合には算入しない。
+  `source-web-real` も現行フローへ
   同期したが、承認済み HTTPS URL が未提供のため opt-in の `Not Run` のまま
   合格に算入しない。`project-source-photo` では写真保存後に入れ子シートを閉じると
   e2e ドライバの AX スナップショットが 3 ノードの空シーンになる既知の

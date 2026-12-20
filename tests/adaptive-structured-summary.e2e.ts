@@ -33,6 +33,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
       coverage: [{ aspect: '担当の確定', status: 'pending' }, { aspect: '予算', status: 'notMentioned' }] } };
   writeMeetings(database, [{ ...fixture, summaryVersions: [version], activeSummaryVersionID: versionID }]);
   await restartToLibrary(app, screen);
+  await tapControl(screen.getByRole('button', { name: /^未分類/ }).first());
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await expect(screen.getByRole('button', { name: '追加メニュー', exact: true })).not.toBeVisible();
@@ -95,6 +96,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   // The system share sheet can leave the app's tree detached; come back through
   // the app's own Library instead of assuming the detail returned.
   await restartToLibrary(app, screen);
+  await tapControl(screen.getByRole('button', { name: /^未分類/ }).first());
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByTestId('meeting.summary.regenerate'));

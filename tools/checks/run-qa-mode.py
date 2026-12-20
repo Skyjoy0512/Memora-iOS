@@ -143,6 +143,23 @@ FULL_E2E_FILES = [
     "tests/mcp-connection.e2e.ts",
     "tests/notion-connection.e2e.ts",
     "tests/project-chat-citation.e2e.ts",
+    "tests/answer-layout.e2e.ts",
+    "tests/library-selection-layout.e2e.ts",
+    "tests/draft-protection.e2e.ts",
+    "tests/reading-text-motion.e2e.ts",
+    "tests/source-audio-citation.e2e.ts",
+    "tests/uiux-simplification.e2e.ts",
+    "tests/waiting-transitions.e2e.ts",
+    "tests/waiting-evidence.e2e.ts",
+    "tests/library-photo-ocr.e2e.ts",
+    "tests/markdown-replacement.e2e.ts",
+    "tests/summary-one-tap.e2e.ts",
+    "tests/recording-lifecycle.e2e.ts",
+    "tests/summary-modes.e2e.ts",
+    "tests/adaptive-structured-summary.e2e.ts",
+    "tests/background-summary.e2e.ts",
+    "tests/summary-sample.e2e.ts",
+    "tests/agent-entry.e2e.ts",
 ]
 
 

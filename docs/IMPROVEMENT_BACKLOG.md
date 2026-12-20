@@ -137,17 +137,27 @@ deferrals and pointers to the canonical decision documents.
   `design-refresh` (6) and the earlier verified integration files
   `answer-actions` (3), `calendar-context` (1), `connector-presets` (1),
   `gmail-connection` (1), `journal-failure` (2), `marketplace-discovery` (1),
-  `mcp-connection` (1), `notion-connection` (1) and `project-chat-citation`
-  (1), all verified on the final Debug build (Full set: 51 files / 130 tests).
-  `source-web-real` is synced but opt-in `Not Run` until an approved HTTPS URL
-  is supplied.
+  `mcp-connection` (1), `notion-connection` (1), `project-chat-citation`
+  (1), `answer-layout` (2), `library-selection-layout` (2),
+  `draft-protection` (2), `reading-text-motion` (2), `source-audio-citation`
+  (1), `uiux-simplification` (2), `waiting-transitions` (1),
+  `waiting-evidence` (1), `library-photo-ocr` (1), `markdown-replacement` (2),
+  `summary-one-tap` (1), `recording-lifecycle` (3), `summary-modes` (1),
+  `adaptive-structured-summary` (1), `background-summary` (1),
+  `summary-sample` (1) and `agent-entry` (5), all verified on the final Debug
+  build (Full set: 68 files / 159 tests). `summary-polish` (1 runnable) and
+  `summary-recovery` (1 runnable) passed their runnable tests but keep skipped
+  poster tests outside the Full count. `source-web-real` is synced but opt-in
+  `Not Run` until an approved HTTPS URL is supplied.
   `project-source-photo` works around a known e2e driver AX gap: after a saved
   photo note's nested sheet closes, the driver reads a 3-node empty scene while
   the simulator screenshot still shows the folder; the test restarts the app
   between forms and verifies SQLite, OCR, dedup and files directly.
-  The remaining older `library-selection-layout` file still targets the retired
-  sample Library row/selection layout and is not counted as a pass; update or
-  retire it explicitly.
+  `library-selection-layout` was retired from its old sample-row layout and
+  rewritten for current folder selection, wrapping, selection cancellation and
+  folder-search result retention (2/2 pass). Remaining outside Full are the
+  blocked `capture-audio-picker`, opt-in `source-web-real`, flag-off poster
+  files and the separate visual regression matrix.
 - **E2E launch resilience (2026-12-20)**: `launchMemora` now rechecks the launch
   surface once after an app restart when the first fresh-install AX read times
   out (`no read completed`), covering the one transient Full QA failure without

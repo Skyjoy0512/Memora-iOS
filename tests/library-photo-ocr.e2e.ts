@@ -4,7 +4,7 @@ import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { seedSummaryFixture } from './summary-fixture-helpers';
 import { sql, writeMeetings } from './sqlite-fixture-helpers';
-import { requireRootMenu, tapControl } from './ui-helpers';
+import { requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 test('Library finds a record from an unopened photo and stops matching when the original disappears', { timeout: 180_000 }, async ({ app, device, screen }) => {
   const { database, fixture, title } = await seedSummaryFixture(app, device, screen);
@@ -20,7 +20,8 @@ test('Library finds a record from an unopened photo and stops matching when the 
 
   await app.restart();
   await requireRootMenu(app, screen);
-  await tapControl(screen.getByRole('button', { name: 'ファイルを検索', exact: true }));
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
   const search = screen.getByTestId('collection.search.input');
   await expect(search).toBeFocused();
   await search.fill('quartz');

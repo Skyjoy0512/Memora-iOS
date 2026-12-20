@@ -17,12 +17,13 @@ test('summary sample is additive, recoverable and displays its image without a t
   const sampleID = '77777777-7777-7777-7777-777777777777';
   const title = '発売準備ミーティング（サンプル）';
   async function settings() {
-    await tapControl(screen.getByRole('button', { name: /^(Back|戻る|前に戻る|ライブラリ)$/ }).first());
+    await tapControl(screen.getByRole('button', { name: /^(Back|戻る|前に戻る|ライブラリ|ホーム)$/ }).first());
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByTestId('sidebar.settings'));
     const diagnostics = screen.getByTestId('settings.category.diagnostics');
     await scrollToControl(screen, diagnostics);
     await tapControl(diagnostics);
+    await scrollToControl(screen, screen.getByTestId('summary.sample.open'));
   }
   await settings();
   const original = records();
@@ -82,7 +83,6 @@ test('summary sample is additive, recoverable and displays its image without a t
   await app.restart();
   expect(records()).toHaveLength(2);
   expect(records().find((record: any) => record.id.toLowerCase() === sampleID)).toEqual(sample);
-  await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: 'サンプルを削除', exact: true }));
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
   await expect.poll(() => records().length).toBe(1);

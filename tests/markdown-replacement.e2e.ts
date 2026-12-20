@@ -33,6 +33,7 @@ test('Japanese replacement, Unicode paste and navigation keep exact committed te
   expect(records()[0].transcript[0].text).toBe(raw);
   expect(records()[0].summary.includes('| 予算案を確認 | 承認が前提 | 佐藤 | 来週 |')).toBe(true);
   await restartToLibrary(app, screen);
+  await tapControl(screen.getByRole('button', { name: /^未分類/ }).first());
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   const restored = screen.getByRole('button', { name: final, exact: true });
   await scrollToControl(screen, restored);
@@ -85,6 +86,7 @@ test('formatting, list and table edits change only their own source lines', { ti
   await expect.poll(() => records()[0].summary).toBe(expected);
   expect(records()[0].transcript[0].text).toBe(raw);
   await restartToLibrary(app, screen);
+  await tapControl(screen.getByRole('button', { name: /^未分類/ }).first());
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
   const restored = screen.getByRole('button', { name: '条件付き承認：公開前に再確認', exact: true });
   await scrollToControl(screen, restored);

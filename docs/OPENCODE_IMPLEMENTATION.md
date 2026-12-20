@@ -94,14 +94,25 @@ progress remains in Git history. The canonical standards are
   `answer-actions` (3), `calendar-context` (1), `connector-presets` (1),
   `gmail-connection` (1), `journal-failure` (2), `marketplace-discovery` (1),
   `mcp-connection` (1), `notion-connection` (1) and `project-chat-citation` (1)
-  were added to the maintained list, bringing the Full E2E set to 51 files /
-  130 tests. `source-web-real` is synced but stays opt-in
+  were added to the maintained list; `answer-layout` (2),
+  `library-selection-layout` (2, replaced with current folder selection/search
+  regression), `draft-protection` (2), `reading-text-motion` (2),
+  `source-audio-citation`, `uiux-simplification` (2), `waiting-transitions`,
+  `waiting-evidence`, `library-photo-ocr`, `markdown-replacement` (2),
+  `summary-one-tap`, `recording-lifecycle` (3), `summary-modes`,
+  `adaptive-structured-summary`, `background-summary`, `summary-sample` and
+  `agent-entry` (5, synced to device selection, external recorder settings and
+  Omi review states) were verified, bringing the Full E2E set to 68 files /
+  159 tests. `summary-polish` and `summary-recovery` each had their runnable
+  test verified separately; their flag-off poster tests stay skipped and are not
+  counted. `source-web-real` is synced but stays opt-in
   `Not Run` without an approved URL. `release-readiness` now also scans widget/share
   extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
   Release binary was checked to exclude debug sample strings and symbols.
-  Remaining legacy drift (`library-selection-layout`, which still targets the
-  retired sample Library row layout) and the document-picker Cancel driver gap
-  are recorded in the backlog;
+  Remaining legacy drift is resolved: `library-selection-layout` now tests the
+  current folder selection/search UI. Only the document-picker Cancel driver
+  gap (`capture-audio-picker`) and opt-in `source-web-real` remain outside the
+  Full set, alongside flag-off poster tests and the separate visual matrix.
   App Store
   release blockers (production identifiers, paid-team Apple Sign-In, StoreKit 2,
   cloud/team backend, physical-device checks) are listed there and in
