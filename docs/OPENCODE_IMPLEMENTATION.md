@@ -116,11 +116,12 @@ progress remains in Git history. The canonical standards are
   App Store
   release blockers (production identifiers, paid-team Apple Sign-In, StoreKit 2,
   cloud/team backend, physical-device checks) are listed there and in
-  `ARCHITECTURE.md`. The final detached Full QA run completed all steps with
-  14/14 host suites, builds, 96/96 visual baselines and 27/28 Full E2E passing;
-  the single AX launch-read timeout in `polish-accessibility` passed on an
-  isolated rerun on the same build and is recorded as a transient driver failure
-  rather than hidden.
+  `ARCHITECTURE.md`. The latest detached Full QA run completed host/static/build/
+  visual steps (14/14 host suites, 96/96 visual baselines) but its monolithic
+  `full-e2e` step hit the old 3600s cap after 33 files / 88 tests passed; the
+  remaining 35 files / 71 tests passed on the same Debug build in a continuation
+  run (68 files / 159 tests total). The timeout is now 10800s with a QA unit
+  test, and the timeout `Failed` remains recorded rather than hidden.
 - **Backlog**: see `docs/IMPROVEMENT_BACKLOG.md`.
 
 ## Canonical references

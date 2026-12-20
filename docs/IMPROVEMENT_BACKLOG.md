@@ -163,6 +163,12 @@ deferrals and pointers to the canonical decision documents.
   out (`no read completed`), covering the one transient Full QA failure without
   changing any test assertion. `polish-accessibility` passed again after the
   helper change.
+- **Full E2E timeout (2026-12-20)**: after the Full set grew to 68 files / 159
+  tests, the monolithic Full QA run timed out at the old 3600s cap after 33
+  files / 88 tests passed. The remaining 35 files / 71 tests all passed on the
+  same Debug build in a continuation run (159/159 total), while the timeout
+  remains recorded as `Failed` in that plan. `FULL_E2E_TIMEOUT_SECONDS` is now
+  10800 and covered by `test_qa_mode.py` (10 tests pass).
 - **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
   30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
   tasks from production value types in memory and checks edge cases, Codable

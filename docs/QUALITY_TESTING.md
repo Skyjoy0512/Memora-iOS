@@ -245,7 +245,6 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `ui-polish`（2、候補選択・ライブラリ検証データ）、`design-refresh`（6、
   ナビゲーション/設定・メンション・利用不可連携・フォルダ 3 タブと
   プロジェクトメンション・長文 SQLite 保存・会話タイポグラフィ）が合格した。
-  run3 時点の 11 ファイル 28 テストから追加 31 ファイル 90 テストを加え、
   Full 対象は **68 ファイル 159 テスト**になった（run3 時点の 11 ファイル
   28 テストから追加 57 ファイル 131 テスト）。追加分には `answer-layout`（2）、
   `library-selection-layout`（2、旧サンプル Library 行レイアウトから現行
@@ -327,6 +326,20 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   フォーム間をアプリ再起動で区切って SQLite・OCR・重複排除を検証した。
   `launchMemora` は fresh install 直後の AX 読み取りタイムアウト時に再起動して
   1 回だけ再確認するよう強化し、変更後に `polish-accessibility` を再実行して合格した。
+- **最新 Full QA（2026-12-20, `memora-qa-full-pre-release-2026-12-20c`）**:
+  Full E2E 集合を 68 ファイル 159 テストへ拡張した後の `--mode full` を切り離し
+  実行した。ホスト 14/14 スイート、native-polish、リークスキャン、Debug/Release
+  ビルド、Quick スモーク 1/1、視覚 440/393/375 キャプチャ（各 1/1、96/96 一致）、
+  デバイス `Device Pending` まで完了し、`Verified` 10、`Failed` 1、`Blocked` 0、
+  `Device Pending` 1。唯一の `Failed` は `full-e2e` が旧 3600 秒上限に達して
+  終了したもの（33 ファイル 88 テストは合格済みで、テスト assertion の失敗なし）。
+  同一 Debug ビルド `1797729666922-5CFBF6B1` で残り 35 ファイル 71 テストを
+  継続実行して **35/35 ファイル・71/71 テスト合格**、合計 68 ファイル 159 テストが
+  同一ビルドで合格した。単一コマンドの完走は未達のため `Failed` を残し、成功に
+  丸めない。再発防止として `FULL_E2E_TIMEOUT_SECONDS = 10800` とし、
+  `test_qa_mode.py` に上限のユニットテストを追加（10 テスト合格）。`plan.json`、
+  ログ、E2E 成果物は外部 `memora-qa-full-pre-release-2026-12-20c` と
+  `e2e/full-e2e-continuation` に保存している。
 - **前段の Full 実行試行**: run1 は 393/375 pt の e2e ランナー準備タイムアウトで
   失敗（その後、準備タイムアウト限定の1回再試行を実装）、run2 は 440/393 視覚
   合格後にツールの実行時間上限で 375 実行中に終了した。run3 で全工程が完走し、
