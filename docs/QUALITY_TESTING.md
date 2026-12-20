@@ -762,11 +762,15 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   検索/人物分離、1k–50kスケール合格（ホストfixture）。
   個別安全検証 `run-recording-{recovery,chunk-writer,run-coordinator}-checks.sh`・
   `run-recording-{finalization,start,checkpoint-service}-checks.py`・
-  `run-recording-microphone-input-checks.sh`・`run-recording-meter-policy-checks.sh`、
-  `run-backup-restore-checks.sh`、`run-audio-import-checks.sh`、
+  `run-recording-microphone-input-checks.sh`・`run-recording-meter-policy-checks.sh`・
+  `run-recording-media-checks.py`、`run-backup-restore-checks.sh`、`run-audio-import-checks.sh`、
   `run-audio-playback-checks.py`、`run-audio-resource-checks.py`、
   `run-project-source-{storage,import,web-recovery}-checks.sh`、
-  `run-composer-recovery-checks.py`、`run-editor-recovery-checks.py` はすべて合格。
+  `run-composer-recovery-checks.py`、`run-composer-request-checks.py`、
+  `run-editor-recovery-checks.py` はすべて合格。
+  `run-recording-media-checks.py` と `run-composer-request-checks.py` は
+  旧fixtureのドリフト（保存キー・抽出メソッド・CaptureIntentスタブ等）を同期し、
+  最終ソースで再実行して合格。
 - **AI/Intelligence Layer**: `run-knowledge-evaluation.sh` は固定**5ケース**
   （既存4ケースに、2会議で予算・担当・期日が変更され旧確定値を維持し各変更を
   proposalにする複数会議ケースを追加）、precision/recall/evidence 1.0、
@@ -807,9 +811,8 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   有料API/StoreKit/Apple Sign-Inは `Not Run`。
   フルE2Eモノリシック実行（69ファイル168テスト）は今回の差分では `Not Run`
   （関連E2E・視覚回帰・ホスト14スイートを同一最終ビルド/ソースで実行）。
-  既存の `run-recording-media-checks.py` は旧抽出fixtureと現行 `MemoraModel+Spaces`
-  の不整合でコンパイル不能（今回差分起因ではない既知の未整備項目）であり、
-  録音安全の上記個別検証・E2E `recording-lifecycle` で代替する。
+  旧 `run-recording-media-checks.py` / `run-composer-request-checks.py` の
+  fixtureドリフトは同期済みで、個別ホスト検証として合格（14スイートには未統合）。
 
 ## 未検証の境界
 

@@ -657,9 +657,11 @@ counts/E2E only where stated.
   unauthorised sends/model calls). `run-pre-release-dataset-checks.py` passed
   its 500-meeting fixture and legacy `Meeting.updatedAt` fallback checks.
   Individual safety suites for recording recovery/finalization/start/
-  checkpoint/chunk writer/run coordinator/microphone input/meter policy,
+  checkpoint/chunk writer/run coordinator/microphone input/meter policy/media,
   backup restore, audio import/playback/resources, source storage/import/
-  web recovery, composer recovery and editor recovery all passed.
+  web recovery, composer recovery/request (including first-send failure
+  cleanup) and editor recovery all passed after syncing their stale host
+  fixtures (storage key, extracted method boundary, CaptureIntent stub).
 - E2E: on the final Debug build, `tests/project-folder-management.e2e.ts`
   (9 tests) and `tests/workspace-journal.e2e.ts` (5 tests) passed at 393 pt
   (14/14). At 440 pt the first run passed 13/14; the review-fixture test's

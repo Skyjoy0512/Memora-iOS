@@ -20,7 +20,13 @@ methods += '\n' + capture[capture.index('  func cancelCapture()'):capture.index(
 undo = Path('App/MemoraModel+Undo.swift').read_text()
 methods += '\n' + undo[undo.index('  func performPendingUndo()'):undo.index('  /// Passes over the offer')]
 spaces = Path('App/MemoraModel+Spaces.swift').read_text()
-methods += '\n  @discardableResult\n' + spaces[spaces.index('  func addSpace('):spaces.rindex('\n}')]
+folder_methods = spaces[spaces.index('  func addSpace('):spaces.rindex('\n}')]
+# Source linking depends on the complete Library source store and is covered by
+# ProjectSourceStorageChecks; keep the folder guards exercised by this fixture.
+start = folder_methods.index('  /// Creates a project and links')
+end = folder_methods.index('  @discardableResult\n  func renameSpace(')
+folder_methods = folder_methods[:start] + folder_methods[end:]
+methods += '\n  @discardableResult\n' + folder_methods
 usage = Path('App/StorageUsageView.swift').read_text()
 usage = usage[usage.index('private struct AudioUsage'):].replace('private struct AudioUsage', 'struct AudioUsage', 1)
 with tempfile.TemporaryDirectory(prefix='memora-recording-media-', dir=os.environ.get('MEMORA_CHECK_ROOT')) as temporary:

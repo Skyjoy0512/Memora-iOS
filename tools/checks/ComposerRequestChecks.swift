@@ -328,12 +328,41 @@ final class MemoraModel {
   func createProjectChat(projectID: UUID) -> UUID? { createdChats += 1; return UUID() }
   @discardableResult
   func deleteProjectChat(_ id: UUID) -> Bool { deletedChats += 1; return true }
+  func capture(_ intent: CaptureIntent, context: LocalImportContext,
+               title: String? = nil, removing: [String] = []) async -> CaptureOutcome {
+    guard !isRestoring, !isStoreProtected, currentTeamID == nil,
+          context.isCurrent(in: self), let projectID = context.projectID else {
+      return .refused("保存先が変更されたため取り込めませんでした。")
+    }
+    guard case .url(let url) = intent else {
+      return .refused("この確認ではリンクだけを取り込みます。")
+    }
+    if let existing = sources.values.first(where: {
+      $0.projectID == projectID && $0.originalURL == url
+    }) {
+      return .duplicate(existing.id)
+    }
+    let id = UUID()
+    let kind: ProjectSource.Kind = url.host?.contains("youtu") == true ? .youtube : .web
+    sources[id] = ProjectSource(id: id, projectID: projectID, kind: kind,
+                                title: title ?? url.host ?? "Webリンク", originalURL: url,
+                                canProvideText: false, privacy: false)
+    return .imported(id)
+  }
   func sendProjectChat(_ id: UUID, question: String, allowsPaidRequest: Bool, pluginIDs: [String]) -> Bool { sent += 1; return !refuseSend }
   func openProjectChat(_ id: UUID) { activeNavigationPath = [.projectChat(id)] }
+  func push(_ route: LibraryRoute) { activeNavigationPath.append(route) }
   func sendAIChat(_ question: String, attachment: AIAttachment, pluginIDs: [String], preparedAttachment: PreparedAIAttachment) -> Bool { sent += 1; return true }
 }
 
+struct Meeting {}
 struct MemoraSpace: Equatable { var id: UUID }
+enum CaptureIntent: Equatable { case url(URL) }
+enum CaptureOutcome {
+  case imported(UUID)
+  case duplicate(UUID)
+  case refused(String)
+}
 struct ProjectSource {
   var id = UUID()
   var projectID: UUID?

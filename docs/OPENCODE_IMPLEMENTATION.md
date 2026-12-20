@@ -164,6 +164,8 @@ progress remains in Git history. The canonical standards are
   at 393 pt (440 pt 13/14 in the first run, review-fixture scroll test fixed
   and passed on both widths on retest), Debug `1797778534851-C62911C5`,
   Release `1797781299141-B1DF2B5A` and `bitrig preview -platform iOS` succeeded.
+  Stale standalone host fixtures (`run-recording-media-checks.py` and
+  `run-composer-request-checks.py`) were synced and pass on the final source.
   Exact counts and decisions are recorded in `docs/QUALITY_TESTING.md` and
   `docs/native-polish/design-review.md`.
 - **Intelligence Layer and evaluation docs (2026-12-20)**: architecture and

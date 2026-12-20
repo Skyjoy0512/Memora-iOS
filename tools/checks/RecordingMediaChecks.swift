@@ -401,6 +401,7 @@ final class MemoraModel {
   var isRecoveringRecordingDraft = false
   var isCapturePresented = false
   var captureEvent: String?
+  var captureSeriesID: String?
   var recordingErrorMessage: String?
   var recordingInterruptionMessage: String?
   struct RecordingDraft: Codable { var fileName: String; var audioManifest: RecordingAudioManifest? = nil }
@@ -424,8 +425,8 @@ final class MemoraModel {
                     removing: [String] = []) -> Bool {
     guard !isStoreProtected else { return false }
     do {
-      var writes = build()
-      if let meetings { writes.append((key: "memoraMeetings", data: try RecordStore.encoded(meetings))) }
+      var writes = try build()
+      if let meetings { writes.append((key: StorageKey.meetings, data: try RecordStore.encoded(meetings))) }
       try store.applyBatch(writes: writes, removing: removing)
       return true
     } catch { persistenceFailureMessage = "save failed"; return false }
@@ -439,6 +440,14 @@ final class MemoraModel {
   func space(id: UUID) -> MemoraSpace? { spaces.first { $0.id == id } }
   func announce(_ value: String) {}
   func invalidateProjectEvidence(_ targets: [ProjectCitation.Target]) {}
+  func prepareAutoFilingOffer(meetingID: UUID, folderID: UUID) {}
+  // Folder deletion ownership is covered by FolderPresentationChecks and folder E2E.
+  func deleteFolder(_ id: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          spaces.contains(where: { $0.id == id }) else { return false }
+    spaces.removeAll { $0.id == id }
+    return true
+  }
   func updateMeeting(_ id: UUID, change: (inout Meeting) -> Void) -> Bool {
     guard let index = meetings.firstIndex(where: { $0.id == id }) else { return false }
     var candidate = meetings
