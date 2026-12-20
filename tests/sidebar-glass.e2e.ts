@@ -25,7 +25,7 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     expect(mark!.height).toBeLessThan(15.8);
     expect(mark!.y + mark!.height).toBeLessThan(row!.y);
     const search = screen.getByTestId('sidebar.search');
-    await expect(search).toHaveText('ファイルを検索');
+    await expect(search).toHaveText('ホームを検索');
     const scope = await search.boundingBox();
     expect(scope!.height).toBeGreaterThanOrEqual(44);
     expect(scope!.y + scope!.height).toBeLessThanOrEqual(row!.y);
@@ -33,7 +33,7 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     await app.screenshot(`sidebar-logo-${appearance}`);
     await tap(screen, marketplace);
     await tap(screen, screen.getByTestId('marketplace.close'));
-    await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+    await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   }
 });
 

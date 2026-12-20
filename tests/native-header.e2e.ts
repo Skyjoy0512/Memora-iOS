@@ -6,6 +6,7 @@ afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 test('native header: recorder status opens the real hub and search lives in the sidebar', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
   const status = screen.getByTestId('recorder.toolbarStatus');
   await expect(status).toBeVisible();
   await expect(status).toHaveValue('未接続');
@@ -14,9 +15,10 @@ test('native header: recorder status opens the real hub and search lives in the 
   await device.setAppearance('dark');
   await app.screenshot('native-library-header-dark');
   await tapControl(screen, status);
-  await expect(screen.getByTestId('recorder.omi')).toBeVisible();
-  await expect(screen.getByTestId('recorder.other')).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(screen.getByTestId('device.select.omi')).toBeVisible();
+  await expect(screen.getByTestId('device.select.other')).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'Omi、Omiデバイスと接続', exact: true })).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(status).toBeVisible();
   await openSidebarSearch(screen);
   await expect(screen.getByTestId('collection.search.input')).toBeFocused();
@@ -27,16 +29,16 @@ test('native header: recorder status opens the real hub and search lives in the 
   await expect(status).toBeVisible();
 });
 
-test('native header: projects sidebar search preserves its destination', async ({ app, device, screen }) => {
+test('native header: library sidebar search preserves its destination', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'プロジェクト');
+  await tapTab(screen, 'ライブラリ');
   await openSidebarSearch(screen);
-  const query = screen.getByPlaceholder('プロジェクトを検索');
-  await expect(query).toBeVisible();
-  await query.fill('存在しないプロジェクトの検索');
+  const query = screen.getByTestId('collection.search.input');
+  await expect(query).toBeFocused();
+  await query.fill('存在しないライブラリの検索');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
-  await app.screenshot('native-projects-sidebar-search');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await app.screenshot('native-library-sidebar-search-query');
+  await tapControl(screen, screen.getByTestId('collection.search.cancel'));
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
@@ -54,10 +56,11 @@ test('native header: Ask AI sidebar search retains the existing chat actions', a
   await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
 });
 
-test('native header: the empty Library has a recording action and the capture menu opens a note', async ({ app, device, screen }) => {
+test('native header: the empty Library has a folder action and the capture menu opens a note', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByText('ファイルはまだありません', { exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
+  await tapTab(screen, 'ライブラリ');
+  await expect(screen.getByText('ライブラリは空です', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'フォルダを作成', exact: true }).last()).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '追加メニュー', exact: true }));
   await expect(screen.getByRole('button', { name: '音声を取り込む', exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: 'ノートを追加', exact: true }));

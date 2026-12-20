@@ -86,8 +86,11 @@ progress remains in Git history. The canonical standards are
   `knowledge-workspace-ai-import`, `project-source-interruption`,
   `project-source-note-attach-order`, `project-source-recovery`,
   `project-source-photo`, `project-source-pickers`, `source-ask-ai`,
-  `workspace-journal` (5/5), `collection-polish` (4/4) and `recording-power`
-  were verified, bringing the maintained Full E2E set to 32 files / 70 tests. `release-readiness` now also scans widget/share
+  `workspace-journal` (5/5), `collection-polish` (4/4), `recording-power`,
+  `memora` (14/14), `native-header` (4/4), `sidebar-glass` (3/3),
+  `uiux-review` (3/3), `experience-polish` (9/9), `workflow-polish` (3/3),
+  `minimal-polish` (2/2), `skill-polish` (2/2) and `ui-polish` (2/2) were
+  verified, bringing the maintained Full E2E set to 41 files / 112 tests. `release-readiness` now also scans widget/share
   extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
   Release binary was checked to exclude debug sample strings and symbols.
   Remaining legacy drift (Omi/recording-power and other old Projects-screen

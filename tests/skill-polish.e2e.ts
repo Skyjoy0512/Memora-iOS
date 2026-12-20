@@ -42,7 +42,6 @@ test('skill polish: explain validation and protect an unsaved edit', async ({ ap
 test('skill polish: search Tools, open an article and clear the search', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ツール');
-  await openSidebarSearch(screen);
   // The prompt follows the visible catalog, so address the field itself.
   const search = screen.getByTestId('collection.search.input');
   await search.fill('project');
@@ -71,7 +70,7 @@ test('skill polish: search Tools, open an article and clear the search', async (
   await expect(screen.getByRole('button', { name: /^Gmail、/ }).first()).not.toBeVisible();
   await device.setAppearance('dark');
   await app.screenshot('tools-search-connector-dark');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
-  await expect(screen.getByLabel('マーケットプレイスの操作')).toBeVisible();
+  await tapControl(screen, screen.getByTestId('collection.search.cancel'));
+  await expect(screen.getByTestId('marketplace.scope')).toBeVisible();
   await expect(screen.getByRole('button', { name: /^Gmail、/ }).first()).toBeVisible();
 });

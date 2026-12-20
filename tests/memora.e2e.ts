@@ -6,35 +6,34 @@ import { launchMemora, openTasks, tapControl, tapTab, openSettingsGallery } from
 test('onboarding completion survives a normal restart', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await app.restart();
-  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).not.toBeVisible();
 });
 
-test('the app opens on the library', async ({ app, device, screen }) => {
+test('the app opens on Home', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
-test('the side menu switches between library, projects and Ask AI', async ({ app, device, screen }) => {
+test('the tabs switch between Home, Library and Ask AI', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await tapTab(screen, 'Ask AI');
   await expect(screen.getByLabel('新しいチャット')).toBeVisible();
-  await tapTab(screen, 'プロジェクト');
-  await expect(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first()).toBeVisible();
+  await tapTab(screen, 'ホーム');
+  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
+  await expect(screen.getByTestId('recorder.toolbarStatus')).toBeVisible();
 });
 
 test('the side menu lists the main destinations', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await screen.getByLabel('メニュー').tap();
-  await expect(screen.getByText('プロジェクト')).toBeVisible();
-  await expect(screen.getByText('マーケットプレイス')).toBeVisible();
-  await expect(screen.getByText('タスク')).toBeVisible();
-  await expect(screen.getByText('資料')).toBeVisible();
-  await expect(screen.getByText('人物')).toBeVisible();
+  for (const title of ['ホーム', 'ライブラリ', 'Ask AI', 'マーケットプレイス', 'タスク', '資料', '人物']) {
+    await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
+  }
   await expect(screen.getByTestId('sidebar.settings')).toBeVisible();
 });
 
@@ -88,10 +87,11 @@ test('the footer settings control opens settings', async ({ app, device, screen 
 
 test('the journal no longer owns a main tab or a create action', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByTestId('root.tab.home')).toHaveCount(0);
-  await expect(screen.getByTestId('root.tab.projects')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
   await expect(screen.getByText('記録を追加')).toHaveCount(0);
-  await expect(screen.getByTestId('root.tab.projects')).toHaveCount(1);
+  await expect(screen.getByTestId('root.tab.home')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.askAI')).toBeVisible();
 });
 
 test('the tasks list opens from the side menu', async ({ app, device, screen }) => {

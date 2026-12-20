@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 test('main destinations retain their own bottom controls and Settings stays reachable', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const destination of ['ライブラリ', 'プロジェクト', 'Ask AI', 'マーケットプレイス']) {
+  for (const destination of ['ホーム', 'ライブラリ', 'Ask AI', 'マーケットプレイス']) {
     await tapTab(screen, destination);
     const composer = screen.getByTestId('ai.composer.input');
     const capture = screen.getByRole('button', { name: '追加メニュー', exact: true });
@@ -24,12 +24,16 @@ test('main destinations retain their own bottom controls and Settings stays reac
     }
     await app.screenshot(`uiux-${destination}`);
   }
+  const closeMarketplace = screen.getByTestId('marketplace.close');
+  if (await closeMarketplace.isVisible()) await tapControl(closeMarketplace);
+  await tapTab(screen, 'ライブラリ');
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   await expect(screen.getByTestId('settings.profile')).toBeVisible();
   await expect(screen.getByTestId('settings.category.account')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
-  await expect(screen.getByTestId('collection.search.input')).toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
 test('catalog detail and add controls remain separate and search returns to the catalog', { timeout: 150_000 }, async ({ app, device, screen }) => {

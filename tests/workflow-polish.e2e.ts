@@ -47,16 +47,26 @@ test('workflow polish: task planning, active filters and completion remain clear
   await expect(row).toBeVisible();
 });
 
+async function openLibrary(device: any, screen: any) {
+  await device.openLink('memora://projects');
+  const open = screen.getByRole('button', { name: '開く', exact: true });
+  if (await open.isVisible()) await tapControl(screen, open);
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+}
+
 test('workflow polish: project rename keeps edits until confirmed and saves from keyboard', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await device.openLink('memora://projects');
-  await tapControl(screen, screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill('Polish project');
-  await tapControl(screen, screen.getByRole('button', { name: '作成', exact: true }));
-  await device.openLink('memora://projects');
+  await openLibrary(device, screen);
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill('Polish project');
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
   await tapControl(screen, screen.getByLabel('Polish projectの操作'));
   await tapControl(screen, screen.getByRole('button', { name: '名前を変更', exact: true }));
-  const name = screen.getByPlaceholder('プロジェクト名');
+  const name = screen.getByPlaceholder('フォルダ名');
   await expect(name).toBeFocused();
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await name.fill('Renamed project');
@@ -75,7 +85,7 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   await expect(screen.getByLabel('Renamed projectの操作')).toBeVisible();
   await app.screenshot('project-renamed-light');
   await app.restart();
-  await device.openLink('memora://projects');
+  await openLibrary(device, screen);
   await expect(screen.getByLabel('Renamed projectの操作')).toBeVisible();
   await device.setAppearance('dark');
   await app.screenshot('project-renamed-dark');

@@ -124,6 +124,15 @@ FULL_E2E_FILES = [
     "tests/workspace-journal.e2e.ts",
     "tests/collection-polish.e2e.ts",
     "tests/recording-power.e2e.ts",
+    "tests/memora.e2e.ts",
+    "tests/native-header.e2e.ts",
+    "tests/sidebar-glass.e2e.ts",
+    "tests/uiux-review.e2e.ts",
+    "tests/experience-polish.e2e.ts",
+    "tests/workflow-polish.e2e.ts",
+    "tests/minimal-polish.e2e.ts",
+    "tests/skill-polish.e2e.ts",
+    "tests/ui-polish.e2e.ts",
 ]
 
 
