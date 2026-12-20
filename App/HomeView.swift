@@ -81,6 +81,7 @@ struct HomeView: View {
       .scrollContentBackground(.hidden)
       .contentMargins(.top, 0, for: .scrollContent)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+      .tracksRootTabScroll()
       .memoraTabContent(isSelected: model.selectedTab == .home)
       .background(MemoraPalette.background)
       .navigationTitle("ホーム")

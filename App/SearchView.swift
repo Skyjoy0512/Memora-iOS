@@ -49,12 +49,8 @@ struct SearchView: View {
           }
         }
         .padding(.bottom, MemoraSpacing.sm)
-        .background {
-          MemoraPalette.background
-          .ignoresSafeArea(edges: .top)
-          .opacity(model.isAIChatResponding ? 0 : 1)
-          .animation(reduceMotion ? nil : .smooth(duration: 0.9), value: model.isAIChatResponding)
-        }
+        // Keep the header transparent so the motion field finishes behind it
+        // without an opaque white band floating over the gradient.
       }
       // Tapping the conversation puts the keyboard away.
       .contentShape(Rectangle())
@@ -138,6 +134,7 @@ struct SearchView: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+      .tracksRootTabScroll()
       // The pull that starts a new chat needs the rubber band even when the
       // conversation is shorter than the screen.
       .scrollBounceBehavior(.always)

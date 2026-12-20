@@ -30,6 +30,7 @@ struct ProjectSourcesView: View {
     }
     .listStyle(.plain).scrollContentBackground(.hidden)
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+    .tracksRootTabScroll()
     .background(MemoraPalette.background)
     .navigationTitle("参考資料").navigationBarTitleDisplayMode(.inline)
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "参考資料を検索")

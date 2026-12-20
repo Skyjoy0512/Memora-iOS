@@ -65,6 +65,7 @@ struct AgentPromptSuggestionsView: View {
         .frame(maxWidth: .infinity)
       }
       .scrollBounceBehavior(.basedOnSize)
+      .tracksRootTabScroll()
     }
     .task(id: revealKey(showsSuggestions: showsSuggestions, ids: shown.map(\.id))) {
       await revealSuggestions(shown, showsSuggestions: showsSuggestions)

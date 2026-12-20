@@ -14,8 +14,7 @@ enum MemoraBrandTokens {
   static let askAIEmptyStateSymbolWidth: CGFloat = 176
   /// Beside an answer and while thinking the compact mark stays subordinate to text.
   static let inlineSymbolWidth: CGFloat = 28
-  /// Launch and authentication use the full mark, not a square app-icon plate.
-  static let launchSymbolWidth: CGFloat = 184
+  /// Authentication uses the full mark, not a square app-icon plate.
   static let authSymbolWidth: CGFloat = 184
   static let calendarBadgeSymbolWidth: CGFloat = 40
   /// Compact mark width as a fraction of the 1024 app-icon board.

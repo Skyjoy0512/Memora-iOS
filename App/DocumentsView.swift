@@ -42,6 +42,7 @@ struct DocumentsView: View {
       }
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+    .tracksRootTabScroll()
     .overlay(alignment: .top) {
       if isSearching && documents.isEmpty {
         CollectionSearchState(title: isAwaitingQuery ? "資料を検索" : "見つかりません",
@@ -56,6 +57,7 @@ struct DocumentsView: View {
             .padding(.top, MemoraSpacing.section)
             .padding(.bottom, model.bottomContentClearance)
         }
+        .tracksRootTabScroll()
       }
     }
     .navigationTitle("資料")

@@ -40,6 +40,7 @@ struct RootTabView: View {
   @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
+  @State private var rootTabScroll = RootTabScrollState()
 
   var body: some View {
     @Bindable var model = model
@@ -122,6 +123,7 @@ struct RootTabView: View {
       model.interruptPendingSummaries(requiresUserRetry: true)
     }
     .onChange(of: model.selectedTab) { _, tab in
+      rootTabScroll.reset()
       recordAIEdit = nil
       model.recordAIEditRequest = nil
       closeSidebar()
@@ -140,6 +142,7 @@ struct RootTabView: View {
       }
     }
     .onChange(of: model.activeNavigationPath) { _, _ in
+      rootTabScroll.reset()
       recordAIEdit = nil
       model.recordAIEditRequest = nil
     }
@@ -149,6 +152,15 @@ struct RootTabView: View {
       model.recordAIEditRequest = nil
     }
     .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
+    .onChange(of: showsPrimaryTabs) { _, _ in rootTabScroll.reset() }
+    .onChange(of: rootTabScroll.isTabBarHidden) { _, hidden in
+      if hidden {
+        rootTabInteraction.cancel()
+        #if DEBUG
+        referenceMenu.show(nil)
+        #endif
+      }
+    }
     .onChange(of: shouldShowComposer) { _, visible in if !visible { recordAIEdit = nil } }
     .onChange(of: scenePhase) { _, phase in
       model.updateRecordingResources(isForeground: phase == .active)
@@ -380,7 +392,7 @@ struct RootTabView: View {
     }
     .overlay(alignment: .bottom) { bottomFooter }
     .overlayPreferenceValue(RootTabBarAnchor.self) { anchor in
-      if !usesReferenceNavigation, let anchor {
+      if showsTabBar, !usesReferenceNavigation, let anchor {
         RootTabGlassOverlay(
           anchor: anchor,
           selection: model.selectedTab,
@@ -392,7 +404,7 @@ struct RootTabView: View {
     }
     .overlay {
       #if DEBUG
-      if usesReferenceNavigation, isReferenceMenuReady || referenceMenu.shown != nil {
+      if showsTabBar, usesReferenceNavigation, (isReferenceMenuReady || referenceMenu.shown != nil) {
         ReferenceTabsMenuOverlay(
           menu: referenceMenu,
           style: referenceStyle,
@@ -423,6 +435,8 @@ struct RootTabView: View {
   private func rootTab<Content: View>(_ tab: RootTab, @ViewBuilder content: () -> Content) -> some TabContent<RootTab> {
     Tab(value: tab) {
       content()
+        .environment(\.rootTabScrollState, rootTabScroll)
+        .environment(\.rootTabScrollIsActive, model.selectedTab == tab)
         .toolbar(.hidden, for: .tabBar)
     } label: {
       Text(tab.title)
@@ -442,37 +456,45 @@ struct RootTabView: View {
       }
       VStack(spacing: 0) {
         bottomControls
-        if showsPrimaryTabs {
-          if usesReferenceNavigation {
-            #if DEBUG
-            ReferenceTabBar(
-              selection: $model.selectedTab,
-              isInteractive: canInteractWithRootTabs,
-              quickActions: availableRootTabQuickActions,
-              style: referenceStyle,
-              menu: referenceMenu,
-              onQuickAction: routeRootTabQuickAction,
-              onFrame: { referenceBarFrame = $0 }
-            )
-            #endif
-          } else {
-            RootTabBar(
-              selection: $model.selectedTab,
-              interaction: rootTabInteraction,
-              isInteractive: canInteractWithRootTabs,
-              quickActions: availableRootTabQuickActions,
-              onQuickAction: routeRootTabQuickAction
-            )
+        if showsTabBar {
+          Group {
+            if usesReferenceNavigation {
+              #if DEBUG
+              ReferenceTabBar(
+                selection: $model.selectedTab,
+                isInteractive: canInteractWithRootTabs,
+                quickActions: availableRootTabQuickActions,
+                style: referenceStyle,
+                menu: referenceMenu,
+                onQuickAction: routeRootTabQuickAction,
+                onFrame: { referenceBarFrame = $0 }
+              )
+              #endif
+            } else {
+              RootTabBar(
+                selection: $model.selectedTab,
+                interaction: rootTabInteraction,
+                isInteractive: canInteractWithRootTabs,
+                quickActions: availableRootTabQuickActions,
+                onQuickAction: routeRootTabQuickAction
+              )
+            }
           }
+          .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-        if abs(model.bottomControlsHeight - height) > 0.5 {
-          model.bottomControlsHeight = height
+        // Keep the scroll clearance stable while the tab row collapses; the
+        // composer row still moves down, but the list does not shift its offset
+        // during the gesture.
+        let reported = height + (rootTabScroll.isTabBarHidden ? RootTabBar.layoutHeight : 0)
+        if abs(model.bottomControlsHeight - reported) > 0.5 {
+          model.bottomControlsHeight = reported
         }
       }
     }
     .allowsHitTesting(shouldShowComposer || showsPlaybackBar || showsPrimaryTabs)
+    .animation(reduceMotion ? nil : MemoraMotion.control, value: rootTabScroll.isTabBarHidden)
   }
 
   private var showsPrimaryTabs: Bool {
@@ -481,12 +503,17 @@ struct RootTabView: View {
       && !isShowingMeetingDetail && !model.isToolsPresented
   }
 
+  private var showsTabBar: Bool {
+    showsPrimaryTabs && !rootTabScroll.isTabBarHidden
+  }
+
   private var canInteractWithRootTabs: Bool {
     scenePhase == .active && !isSidebarOpen && !isAskHistoryPresented
       && !isCaptureMenuPresented && !isCaptureFileImporterPresented && !isCapturePhotosPresented && !isCameraPresented
       && !model.isCapturePresented && !model.isCaptureSourcePresented && !model.isOnlineMeetingCapturePresented
       && !model.isSourceAddPresented && model.sourceAddProjectID == nil && !model.isRecorderConnectionPresented
       && !model.isFileCreationPresented && !model.isAddTaskPresented
+      && !rootTabScroll.isTabBarHidden
       && !model.isSettingsPresented && !model.isAuthPresented && !model.isPaywallPresented
       && !model.isTeamCreationPresented && !model.isTeamJoinPresented
       && !model.isCallSetupPresented && !model.isDialerPresented && model.activeCall == nil
@@ -683,7 +710,7 @@ struct RootTabView: View {
   }
 
   private func routeRootTabQuickAction(_ action: RootTabQuickAction) {
-    guard pendingRootTabAction == nil, canInteractWithRootTabs, showsPrimaryTabs,
+    guard pendingRootTabAction == nil, canInteractWithRootTabs, showsTabBar,
           availableRootTabQuickActions(for: action.tab).contains(action) else { return }
     if model.selectedTab == action.tab {
       performRootTabQuickAction(action)

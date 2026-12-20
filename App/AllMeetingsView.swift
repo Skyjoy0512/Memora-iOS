@@ -21,6 +21,7 @@ struct AllMeetingsView: View {
       }
     }
     .listStyle(.plain)
+    .tracksRootTabScroll()
     .animation(reduceMotion ? nil : .smooth, value: meetings.map(\.id))
     .navigationTitle("すべての会話")
     .searchable(text: $query, prompt: "タイトル、発言、決定、タスク")

@@ -53,6 +53,7 @@ struct LibraryView: View {
         .padding(.bottom, model.bottomContentClearance)
       }
       .scrollDismissesKeyboard(.immediately)
+      .tracksRootTabScroll()
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle("ライブラリ")

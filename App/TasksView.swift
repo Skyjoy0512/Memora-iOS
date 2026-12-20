@@ -65,6 +65,7 @@ struct TasksView: View {
               .padding(.top, MemoraSpacing.section)
               .padding(.bottom, model.bottomContentClearance)
             }
+            .tracksRootTabScroll()
             .frame(maxHeight: .infinity)
           } else {
             MemoraList {
@@ -83,6 +84,7 @@ struct TasksView: View {
               }
             }
             .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+            .tracksRootTabScroll()
             .refreshable { await model.refresh() }
           }
         }

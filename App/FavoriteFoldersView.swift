@@ -53,6 +53,7 @@ struct FavoriteFoldersView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
     .background(MemoraPalette.background)
     .navigationTitle("お気に入り")
     .navigationBarTitleDisplayMode(.inline)

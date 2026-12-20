@@ -45,9 +45,16 @@ for name in ("HomeView.swift", "LibraryView.swift", "SearchView.swift"):
 for name in ("MeetingDetailView.swift", "DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
     assert ".memoraReadingAppear()" in (app / name).read_text(), name
 content = (app / "ContentView.swift").read_text()
-assert "isRootRevealed" in content and "revealRootContent" in content
-assert "onFadeStart: revealRootContent" in content
-assert "offset(y: isRootRevealed || reduceMotion ? 0 : 4)" in content
+assert "isRootRevealed" not in content and "revealRootContent" not in content
+assert "MemoraLaunchView" not in content and "MemoraSplashView" not in content
+assert ".accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)" in content
+search = (app / "SearchView.swift").read_text()
+assert "model.isAIChatResponding ? 0 : 1" not in search
+assert ".tracksRootTabScroll()" in (app / "HomeView.swift").read_text()
+assert ".tracksRootTabScroll()" in (app / "LibraryView.swift").read_text()
+assert ".tracksRootTabScroll()" in search
+for removed in ("MemoraLaunchView.swift", "MemoraSplashView.swift", "MemoraSplashTimeline.swift"):
+    assert not (app / removed).exists(), removed
 for block_name in ("MemoraReadingAppear", "MemoraEmptyStateAppear"):
     block = motion[motion.index("private struct " + block_name):]
     block = block[:block.index("\n}\n", block.index("func body"))]
@@ -60,7 +67,6 @@ assert "revealTask?.cancel()" in completion_block
 assert "revealGeneration == generation" in completion_block
 assert "if revealTask == nil { isVisible = true }" in completion_block
 assert "isVisible = true" in completion_block[completion_block.index(".onDisappear"):]
-assert ".accessibilityHidden(!isRootRevealed ||" in content
 assert ".memoraCompletionReveal(revision: meeting.activeSummaryVersionID)" in detail
 followups = (app / "AIFollowUpList.swift").read_text()
 assert "Double(index)" not in followups

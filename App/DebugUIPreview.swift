@@ -11,10 +11,5 @@ enum DebugUIPreview {
   static func isRequested(_ name: String) -> Bool {
     requested == name
   }
-
-  static var splashTime: TimeInterval? {
-    guard let raw = ProcessInfo.processInfo.environment["MEMORA_SPLASH_TIME"] else { return nil }
-    return TimeInterval(raw)
-  }
 }
 #endif

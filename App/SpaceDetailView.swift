@@ -331,6 +331,7 @@ struct SpaceDetailView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
     .scrollIndicators(.visible)
   }
 
@@ -374,6 +375,7 @@ struct SpaceDetailView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
   }
 
   private func documentsTab(_ space: MemoraSpace) -> some View {
@@ -420,6 +422,7 @@ struct SpaceDetailView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
   }
 
   private func subfolderRow(_ folder: MemoraSpace) -> some View {

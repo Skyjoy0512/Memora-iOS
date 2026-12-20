@@ -147,7 +147,6 @@ class BrandLabAssetChecks(unittest.TestCase):
                       "compactSymbolHeight: CGFloat = 120",
                       "askAIEmptyStateSymbolWidth: CGFloat = 176",
                       "inlineSymbolWidth: CGFloat = 28",
-                      "launchSymbolWidth: CGFloat = 184",
                       "appIconSymbolOccupancy: CGFloat = 0.60"):
             self.assertIn(value, brand_tokens)
 

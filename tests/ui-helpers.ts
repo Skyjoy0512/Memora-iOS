@@ -87,6 +87,10 @@ export async function tapTab(screen: any, name: string) {
     for (let depth = 0; depth < 4 && !await tab.isVisible() && await back.isVisible(); depth++) {
       await tapControl(back);
     }
+    // Scrolling down collapses the root tab row; scrolling back up reveals it.
+    for (let attempt = 0; attempt < 3 && !await tab.isVisible() && !await back.isVisible(); attempt++) {
+      await screen.swipe({ from: { x: 180, y: 300 }, to: { x: 180, y: 660 }, duration: 420 });
+    }
     const selected = screen.getByRole('button', { name: destination, exact: true, selected: true });
     if (!await selected.isVisible()) await tapControl(tab);
     await expect(tab).toBeSelected();

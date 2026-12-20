@@ -44,7 +44,6 @@ FULL_BLEED = {
     "BridgeSettingsView.swift",
     "CameraCaptureView.swift",
     "MailDraftSheet.swift",
-    "MemoraSplashView.swift",
     "RecordDiscardAlert.swift",
     "Reference/ReferenceTabsMenu.swift",
     "Reference/Tabs.swift",
@@ -177,7 +176,7 @@ def classify_finding(item: dict) -> tuple[str, str]:
 
     if rule == "safe-area-off":
         if name in FULL_BLEED:
-            return "allowed", "full-bleed camera, splash, or system composer"
+            return "allowed", "full-bleed camera or system composer"
         return "warning", "confirm the full-bleed surface is intentional"
 
     if rule == "unvirtualized-list":

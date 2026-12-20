@@ -351,3 +351,48 @@ Figma `Work_v2` to the app itself as well.
   `Device Pending`. The DEBUG BrandLab/motion screens compile and follow the
   new geometry but were not exhaustively re-photographed; they are review-only
   and not production surfaces.
+
+
+## 2026-12-20 Launch, Ask AI header and scroll-collapsed tab row
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill, following the user's direct follow-up.
+
+- **Splash**: removed the custom animated splash overlay (`MemoraLaunchView`,
+  `MemoraSplashView`, `MemoraSplashTimeline`, `SplashTimelineChecks`) and the
+  root reveal delay so the static `UILaunchScreen` asset is the only launch
+  mark. The logo no longer moves or shifts during launch. The static
+  `MemoraSymbol.imageset` full mark remains 184×40 pt in light/dark, and the
+  launch background stays `MemoraLaunchBackground` (`#F8F8F8`/`#212121`).
+  Reduced Motion no longer needs a splash exception.
+- **Ask AI aurora header**: removed the `safeAreaInset` header background that
+  faded from transparent to opaque (`model.isAIChatResponding ? 0 : 1`). The
+  header is now always transparent, so the motion field finishes behind the
+  glass controls without a white translucent band floating over the ending
+  gradient. No shader, timing or palette values changed.
+- **Scroll-collapsed tab row**: primary Home/Library/Ask AI tabs now collapse
+  when the active root surface is scrolled downward and return on upward
+  scroll or near the top. The composer and capture FAB remain together as the
+  only bottom row while collapsed; search clearance is kept stable during the
+  collapse so the list does not jump or bounce-toggle. The tab row and its
+  Liquid Glass lens are removed from layout, hit testing and accessibility
+  while collapsed. All root-level scroll surfaces are tracked (Home, Library,
+  Ask AI empty/transcript, folder workspace, all meetings, tasks, documents,
+  people, project sources/tasks/chats, shared project, collection, favorites
+  and folder rules). Reduce Motion disables the collapse animation while
+  keeping the interaction.
+- **Verified**: Debug build succeeded; `bitrig preview -platform iOS` ran the
+  latest build in the built-in simulator. Built-in simulator check: downward
+  drag on Home hid the tab row and removed `root.tab.*` from the accessibility
+  tree while the composer/FAB row stayed visible; upward drag restored all
+  three tabs. Passing host checks: brand tests 9/9 and 8/8, design tokens
+  5/5, detail presentation 4/4, motion policy passed. `root-tab-navigation.e2e.ts`
+  passed 10/10 on the dedicated 393pt simulator, including the new long-answer
+  downward/upward collapse assertions and the existing keyboard draft test;
+  the long-answer test passed again on the final Debug build after the 4pt
+  footer-spacing stabilization. `run-quality-checks.sh` passed all 14 host
+  suites, `run-next-generation-checks.sh` passed, and Debug/Release simulator
+  builds succeeded (only the known AppIntents metadata warning). Broader E2E
+  and visual baseline recapture for this follow-up are `Not Run`; existing
+  static baselines are unchanged because Ask AI idle uses the same adaptive
+  background and the active aurora exit is not a baseline surface.

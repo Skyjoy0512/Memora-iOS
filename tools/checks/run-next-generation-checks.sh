@@ -9,7 +9,6 @@ bash tools/checks/run-meeting-bot-contract-checks.sh
 python3 tools/checks/run-meeting-row-staging-checks.py
 bash tools/checks/run-project-longitudinal-checks.sh
 bash tools/checks/run-project-hybrid-search-checks.sh
-bash tools/checks/run-splash-timeline-checks.sh
 bash tools/checks/run-recording-meter-policy-checks.sh
 bash tools/checks/run-summary-reading-checks.sh
 swiftc App/MeetingSummary.swift App/SummaryActionItem.swift App/SummaryKnowledge.swift App/GeneratedSummaryEvidence.swift   App/MarkdownSummaryExtractor.swift App/SummaryResponseParser.swift tools/checks/SummaryParserToleranceChecks.swift -o "$check_dir/summary-parser"

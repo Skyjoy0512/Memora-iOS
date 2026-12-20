@@ -37,6 +37,7 @@ struct ProjectTasksView: View {
       }
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+      .tracksRootTabScroll()
       .tint(MemoraPalette.textPrimary)
     } else {
       ContentUnavailableView("プロジェクトが見つかりません", icon: .folderBadgeQuestionmark)

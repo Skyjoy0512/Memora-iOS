@@ -66,6 +66,7 @@ struct LibraryCollectionView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
     .background(MemoraPalette.background)
     .navigationTitle(scope.title)
     .navigationBarTitleDisplayMode(.inline)

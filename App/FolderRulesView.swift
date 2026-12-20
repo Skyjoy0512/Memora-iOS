@@ -45,6 +45,7 @@ struct FolderRulesView: View {
       .padding(.bottom, model.bottomContentClearance)
       .frame(maxWidth: .infinity)
     }
+    .tracksRootTabScroll()
     .background(MemoraPalette.background)
     .navigationTitle("自動追加ルール")
     .navigationBarTitleDisplayMode(.inline)

@@ -7,7 +7,6 @@ struct ContentView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var appLock = AppLockService()
   @State private var sampleUnavailable = false
-  @State private var isRootRevealed = false
   @State private var previewLegalDocument: LegalDocument?
   #if DEBUG
   @State private var previewBridge = false
@@ -42,10 +41,8 @@ struct ContentView: View {
         .transition(.opacity)
       }
     }
-    .opacity(isRootRevealed ? 1 : 0)
-    .offset(y: isRootRevealed || reduceMotion ? 0 : 4)
     .animation(reduceMotion ? nil : MemoraMotion.screen, value: model.hasCompletedOnboarding)
-    .accessibilityHidden(!isRootRevealed || model.isImporting || appLock.isLocked || appLock.isCovered)
+    .accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)
     .sheet(isPresented: $model.isCapturePresented, onDismiss: {
       model.completeCaptureDismissal()
     }) {
@@ -70,18 +67,6 @@ struct ContentView: View {
         ImportProgressOverlay(progress: model.importProgress)
           .transition(.opacity)
       }
-    }
-    .overlay {
-      #if DEBUG
-      if DebugUIPreview.isRequested("splash") {
-        MemoraLaunchView(holdsForPreview: true, previewTime: DebugUIPreview.splashTime,
-          onFadeStart: revealRootContent)
-      } else {
-        MemoraLaunchView(onFadeStart: revealRootContent)
-      }
-      #else
-      MemoraLaunchView(onFadeStart: revealRootContent)
-      #endif
     }
     .overlay { lockOverlay }
     .onAppear { appLock.lockIfEnabled() }
@@ -480,15 +465,6 @@ struct ContentView: View {
       if !isPresented {
         model.deletionFailureMessage = nil
       }
-    }
-  }
-
-  private func revealRootContent() {
-    guard !isRootRevealed else { return }
-    if reduceMotion {
-      isRootRevealed = true
-    } else {
-      withAnimation(MemoraMotion.entrance) { isRootRevealed = true }
     }
   }
 

@@ -18,8 +18,8 @@ relative structure and native-sheet deviations.
 
 | Figma node | Screen | SwiftUI owner | State |
 | --- | --- | --- | --- |
-| `57:1614` | Splash Light | `MemoraSplashView`, `MemoraSplashTimeline`, `MemoraLaunchView` | Implemented |
-| `57:1642` | Splash Dark | same, color scheme drives ink/background | Implemented |
+| `57:1614` | Splash Light | `UILaunchScreen` + `MemoraSymbol.imageset` | Implemented as static launch; custom animated splash removed 2026-12-20 |
+| `57:1642` | Splash Dark | same, color scheme drives ink/background | Implemented as static launch; custom animated splash removed 2026-12-20 |
 | `57:1589` | Login / Signup | `AuthView`, `AuthProviderButton` | Implemented, sign-in service not connected |
 | `57:1682` | Sidebar | `FileSidebarView`, `SidebarHeaderView`, `SidebarAccountFooter` | Implemented |
 | `57:1810` | Home, calendar disconnected | `HomeView`, `HomeMeetingNoteRow`, `UpcomingEventsRow`, `CalendarConnectCard`, `CalendarConnectionSheet` | Implemented |

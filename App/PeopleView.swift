@@ -50,6 +50,7 @@ struct PeopleView: View {
       }
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+    .tracksRootTabScroll()
     .overlay(alignment: .top) {
       if isSearching && people.isEmpty {
         CollectionSearchState(title: isAwaitingQuery ? "人物を検索" : "見つかりません",
@@ -64,6 +65,7 @@ struct PeopleView: View {
             .padding(.top, MemoraSpacing.section)
             .padding(.bottom, model.bottomContentClearance)
         }
+        .tracksRootTabScroll()
       }
     }
     .navigationTitle("人物")

@@ -60,7 +60,6 @@ class BrandAssetChecks(unittest.TestCase):
             "compactSymbolHeight: CGFloat = 120",
             "askAIEmptyStateSymbolWidth: CGFloat = 176",
             "inlineSymbolWidth: CGFloat = 28",
-            "launchSymbolWidth: CGFloat = 184",
             "authSymbolWidth: CGFloat = 184",
             "calendarBadgeSymbolWidth: CGFloat = 40",
             "appIconSymbolOccupancy: CGFloat = 0.60",
@@ -170,10 +169,12 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
 
-        launch = read("App/MemoraLaunchView.swift")
-        self.assertIn("MemoraSplashView", launch)
-        splash = read("App/MemoraSplashView.swift")
-        self.assertIn("MemoraBrandTokens.launchSymbolWidth", splash)
+        content = read("App/ContentView.swift")
+        self.assertNotIn("MemoraLaunchView", content)
+        self.assertNotIn("MemoraSplashView", content)
+        for removed in ("MemoraLaunchView.swift", "MemoraSplashView.swift",
+                        "MemoraSplashTimeline.swift"):
+            self.assertFalse((ROOT / "App" / removed).exists(), removed)
 
         self.assertFalse((ROOT / "App/MemoraBrandAssemblyMark.swift").exists())
         self.assertFalse((ROOT / "App/MemoraBrandMotionData.swift").exists())

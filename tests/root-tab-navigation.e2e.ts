@@ -159,6 +159,14 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   await tapTab(screen, 'Ask AI');
   await expect(latest).not.toBeVisible();
   await app.screenshot('ask-ai-reading-position');
+
+  // Downward scrolling collapses only the tab row; the composer stays with the
+  // capture button row, and upward scrolling restores the three tabs.
+  await screen.swipe({ from: { x: 180, y: 560 }, to: { x: 180, y: 240 }, duration: 520 });
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
+  await screen.swipe({ from: { x: 180, y: 280 }, to: { x: 180, y: 560 }, duration: 520 });
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
 });
 
 test('dragging the tab lens commits one destination on release', async ({ app, device, screen }) => {

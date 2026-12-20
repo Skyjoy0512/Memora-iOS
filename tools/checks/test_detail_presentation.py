@@ -127,7 +127,9 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertIn("isVisible = true", block[block.index(".onDisappear"):])
         self.assertIn("accessibilityReduceMotion", block)
         content = (APP / "ContentView.swift").read_text()
-        self.assertIn(".accessibilityHidden(!isRootRevealed ||", content)
+        self.assertNotIn("isRootRevealed", content)
+        self.assertIn(".accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)",
+                      content)
 
 
 if __name__ == "__main__":

@@ -51,8 +51,8 @@ recolour individual pieces. It offers `.full` (default) and `.compact`
 variants plus `.automatic` (black in light, white in dark), `.black` and
 `.white` styles. `MemoraBrandTokens` holds the 552:120 and 264:120 ratios, the
 176pt Ask AI empty-state full width, 28pt compact inline/thinking width, 184pt
-launch and auth full width, 40pt compact calendar-badge width and 60% compact
-app-icon width. Layout padding owns the surrounding air.
+auth full width, 40pt compact calendar-badge width and 60% compact app-icon
+width. The static system launch asset is 184×40 pt. Layout padding owns the surrounding air.
 
 ## Palette
 
@@ -86,7 +86,7 @@ without a separate blue.
 | Ask AI thinking row / answer action row | Compact mark at 28pt width |
 | AI settled answer | Compact mark at 28pt width on the actions row |
 | AI share card | Wordmark alone on a neutral card |
-| Launch screen and first frame | Full mark, 184pt wide, centred 27pt above screen centre |
+| Launch screen (system static) | Full mark, 184pt wide, from `MemoraSymbol.imageset` |
 | Auth screen | Full white mark, 184pt wide, above the 97pt wordmark |
 | Calendar connection badge | Compact mark, 40pt wide, inside the 76pt white circle |
 | Home screen | Recommended app icon: white field / black compact mark in light, black field / white compact mark in dark, mark at 60% width |
@@ -103,10 +103,9 @@ glyphs remain Lucide; provider logos keep their official colours.
 `Project.json` sets `UILaunchScreen.UIImageName` to `MemoraSymbol` and its
 background to `MemoraLaunchBackground` (`#F8F8F8` light, `#212121` dark).
 `MemoraSymbol.imageset` carries transparent full-mark rasters at 184×40 pt
-(1x/2x/3x) for light and dark. `MemoraSplashView` continues the same full mark
-and fades out in 0.32s; it never waits on the timer, does not receive touches,
-and disappears at once under Reduce Motion. The splash timeline opens the
-circle then reveals the three bar pairs from left to right.
+(1x/2x/3x) for light and dark. The launch mark is the static system launch
+image only; there is no custom animated splash overlay or hold, so the logo
+position does not move or fade during launch.
 
 ## App icon
 
@@ -143,7 +142,6 @@ lives in Git history.
 python3 -B tools/checks/test_sidebar_brand_assets.py
 python3 -B tools/checks/test_brand_lab_assets.py
 python3 -B tools/checks/test_design_tokens.py
-bash tools/checks/run-splash-timeline-checks.sh
 bitrig build -destination 'generic/platform=iOS Simulator'
 bitrig preview -platform iOS
 ```
