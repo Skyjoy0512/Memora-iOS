@@ -12,7 +12,8 @@ struct LibraryFolderCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .top, spacing: 0) {
-        MemoraProjectCover(projectID: folder.id, width: 44, height: 25)
+        MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
+                           coverStyle: folder.coverStyle)
         Spacer(minLength: 0)
         if isSelecting {
           Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
@@ -35,7 +36,7 @@ struct LibraryFolderCard: View {
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
 
-        Text(summary.countSummary)
+        Text(summary.cardCountSummary)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)

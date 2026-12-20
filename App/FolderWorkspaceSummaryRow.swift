@@ -10,7 +10,8 @@ struct FolderWorkspaceSummaryRow: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: MemoraSpacing.md) {
-      MemoraProjectCover(projectID: space.id, width: 44, height: 25)
+      MemoraProjectCover(projectID: space.id, width: 44, height: 25,
+                         coverStyle: space.coverStyle)
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(summary.countSummary)
           .font(MemoraTypography.metadata)
@@ -32,7 +33,6 @@ struct FolderWorkspaceSummaryRow: View {
           .accessibilityLabel("ピン留め")
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
     .padding(.top, MemoraSpacing.xs)
     .accessibilityElement(children: .combine)
   }

@@ -135,6 +135,7 @@ extension MemoraModel {
       ids.append(personID)
     }
     meetings[index].participantIDs = ids.isEmpty ? nil : ids
+    meetings[index].updatedAt = .now
     persistMeetings()
   }
 

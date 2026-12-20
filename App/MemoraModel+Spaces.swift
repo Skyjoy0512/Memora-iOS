@@ -124,12 +124,16 @@ extension MemoraModel {
   @discardableResult
   func moveMeetings(_ ids: Set<UUID>, to spaceID: UUID?) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
-    guard let candidate = ProjectFiling.moving(ids, to: spaceID, meetings: meetings, spaces: spaces) else {
+    guard var candidate = ProjectFiling.moving(ids, to: spaceID, meetings: meetings, spaces: spaces) else {
       persistenceFailureMessage = "移動するファイルか移動先のプロジェクトが見つかりません。選び直してください。"
       return false
     }
     guard meetings.contains(where: { ids.contains($0.id) && $0.spaceID != spaceID }) else { return true }
 
+    let now = Date.now
+    for index in candidate.indices where ids.contains(candidate[index].id) {
+      candidate[index].updatedAt = now
+    }
     let stored = persistBatch(meetings: candidate) { [] }
     guard stored else { return false }
     for id in ids { meetingSearchTexts.removeValue(forKey: id) }

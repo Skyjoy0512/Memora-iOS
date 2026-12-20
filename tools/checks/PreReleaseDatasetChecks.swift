@@ -437,6 +437,24 @@ struct PreReleaseDatasetChecks {
     precondition(decodedMeetings[0].additionalSpaceIDs == nil)
     precondition(decodedTasks.last?.relationships.documentIDs == [deletedDocumentID])
 
+    // Existing records stored without a content update date still decode and
+    // fall back to createdAt; a set date survives the round trip.
+    let legacyMeeting = Meeting(
+      id: UUID(), title: "旧形式の記録", createdAt: Date(timeIntervalSince1970: 100),
+      duration: 60, source: .recording, status: .ready, summary: "要約",
+      keyPoints: [], decisions: [], openQuestions: [], transcript: [], spaceID: nil)
+    let legacyMeetingData = try JSONEncoder().encode(legacyMeeting)
+    let legacyMeetingJSON = try JSONSerialization.jsonObject(with: legacyMeetingData) as? [String: Any]
+    precondition(legacyMeetingJSON?["updatedAt"] == nil)
+    let decodedLegacyMeeting = try JSONDecoder().decode(Meeting.self, from: legacyMeetingData)
+    precondition(decodedLegacyMeeting.updatedAt == nil)
+    precondition(decodedLegacyMeeting.contentUpdatedAt == decodedLegacyMeeting.createdAt)
+    var datedMeeting = legacyMeeting
+    datedMeeting.updatedAt = Date(timeIntervalSince1970: 250)
+    let datedMeetingData = try JSONEncoder().encode(datedMeeting)
+    let decodedDatedMeeting = try JSONDecoder().decode(Meeting.self, from: datedMeetingData)
+    precondition(decodedDatedMeeting.contentUpdatedAt == Date(timeIntervalSince1970: 250))
+
     // MARK: Home grouping, ranking and search use the generated corpus
     let full = HomeMinutes.groups(meetings, now: fixedNow, calendar: calendar, pastLimit: nil)
     let fullCount = (full.recent + full.past).reduce(0) { $0 + $1.meetings.count }

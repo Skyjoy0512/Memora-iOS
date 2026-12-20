@@ -18,6 +18,7 @@ extension MemoraModel {
       references.append(folderID)
       candidate[index].additionalSpaceIDs = references
     }
+    candidate[index].updatedAt = .now
     guard persistBatch(meetings: candidate, { [] }) else { return false }
     meetings = candidate
     invalidateProjectEvidence([.meeting(id)])
@@ -36,6 +37,7 @@ extension MemoraModel {
     guard meetings[index].referencesFolder(folderID) else { return true }
     var candidate = meetings
     candidate[index].removeFolderMembership(folderID)
+    candidate[index].updatedAt = .now
     guard persistBatch(meetings: candidate, { [] }) else { return false }
     meetings = candidate
     invalidateProjectEvidence([.meeting(id)])
@@ -95,6 +97,7 @@ extension MemoraModel {
     if candidate[index].isProjectOnlyInLibrary {
       candidate[index].libraryVisibility = .visible
     }
+    candidate[index].updatedAt = .now
     guard persistBatch(meetings: candidate, { [] }) else { return false }
     meetings = candidate
     return true

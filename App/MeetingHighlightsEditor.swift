@@ -77,6 +77,7 @@ struct MeetingHighlightsEditor: View {
         $0.keyPoints = keyPoints
         $0.decisions = newDecisions
         $0.openQuestions = openQuestions
+        $0.updatedAt = .now
       }
       guard saved else { failure = "保存できませんでした。もう一度お試しください。"; return }
       for field in ["points", "decisions", "questions"] { DraftStore.clear(draftPrefix + "." + field) }

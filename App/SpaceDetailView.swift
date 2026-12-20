@@ -17,6 +17,7 @@ struct SpaceDetailView: View {
   @State private var ownsWorkspaceSearch = false
   @State private var isFolderCreationPresented = false
   @State private var renameFolderTarget: MemoraSpace?
+  @State private var coverFolderTarget: MemoraSpace?
   @State private var moveFolderTarget: MemoraSpace?
   @State private var deleteFolderTarget: MemoraSpace?
   @State private var isAddFromLibraryPresented = false
@@ -43,30 +44,8 @@ struct SpaceDetailView: View {
 
   var body: some View {
     if let space = model.space(id: spaceID) {
-      VStack(spacing: 0) {
-        if !isSearching, !isSelectionMode {
-          FolderWorkspaceSummaryRow(
-            space: space,
-            summary: model.folderSummaries()[space.id],
-            parentPath: parentPath
-          )
-        }
-        if !isSearching, !isSelectionMode, model.isKnowledgeLoaded,
-           !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
-          let projection = model.knowledgeProjection(forFolder: spaceID)
-          KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
-            isKnowledgeOverviewPresented = true
-          }
-          .padding(.top, MemoraSpacing.xs)
-        }
-        MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
-                            title: \.title, compact: true)
-          .padding(.horizontal, MemoraSpacing.screen)
-          .padding(.vertical, MemoraSpacing.md)
-          .accessibilityIdentifier("folder.workspace.sections")
-        workspaceContent(space)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-      }
+      workspaceScroll(space)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
       .onAppear { model.noteProjectUsed(space.id) }
@@ -94,6 +73,9 @@ struct SpaceDetailView: View {
       }
       .sheet(item: $renameFolderTarget) { folder in
         RenameSpaceSheet(space: folder)
+      }
+      .sheet(item: $coverFolderTarget) { folder in
+        FolderCoverSheet(space: folder)
       }
       .sheet(item: $moveFolderTarget) { folder in
         MoveFolderSheet(folder: folder)
@@ -259,6 +241,7 @@ struct SpaceDetailView: View {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
         Button("名前を変更", icon: .pencil) { isRenaming = true }
+        Button("カバーを変更", icon: .photo) { coverFolderTarget = space }
         Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
         NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
         NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
@@ -283,100 +266,184 @@ struct SpaceDetailView: View {
 
   // MARK: - Content
 
+  private func workspaceScroll(_ space: MemoraSpace) -> some View {
+    ScrollViewReader { proxy in
+      ScrollView {
+        // The summary and knowledge line scroll away with the content while
+        // the folder's section switcher stays pinned and operable below the
+        // navigation bar. Native pinning avoids custom scroll state and private
+        // visibility thresholds.
+        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+          VStack(alignment: .leading, spacing: 0) {
+            workspaceIntro(space)
+          }
+          .id(WorkspaceScrollTarget.top)
+          Section {
+            // Keeps the old 8 pt breathing room between the section picker and
+            // the first content row.
+            Color.clear.frame(height: MemoraSpacing.sm)
+            workspaceBody(space)
+          } header: {
+            MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
+                                title: \.title, compact: true)
+              .padding(.vertical, MemoraSpacing.md)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .background(MemoraPalette.background)
+              .accessibilityIdentifier("folder.workspace.sections")
+          }
+        }
+        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.screen)
+        .padding(.bottom, model.bottomContentClearance)
+        .frame(maxWidth: .infinity)
+      }
+      .tracksRootTabScroll()
+      .scrollIndicators(.visible)
+      .onChange(of: selectedTab) { _, _ in scrollWorkspaceToTop(proxy) }
+      .onChange(of: isSearching) { _, _ in scrollWorkspaceToTop(proxy) }
+    }
+  }
+
+  /// The compact identity and knowledge lines that scroll away on downward
+  /// scroll. The section switcher stays pinned separately below them.
   @ViewBuilder
-  private func workspaceContent(_ space: MemoraSpace) -> some View {
+  private func workspaceIntro(_ space: MemoraSpace) -> some View {
+    if !isSearching, !isSelectionMode {
+      FolderWorkspaceSummaryRow(
+        space: space,
+        summary: model.folderSummaries()[space.id],
+        parentPath: parentPath
+      )
+    }
+    if !isSearching, !isSelectionMode, model.isKnowledgeLoaded,
+       !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
+      let projection = model.knowledgeProjection(forFolder: spaceID)
+      KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
+        isKnowledgeOverviewPresented = true
+      }
+      .padding(.top, MemoraSpacing.xs)
+    }
+  }
+
+  @ViewBuilder
+  private func workspaceBody(_ space: MemoraSpace) -> some View {
     if isSearching && !CollectionSearch.hasQuery(query) {
-      CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(MemoraPalette.background)
+      CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)
     } else {
       switch selectedTab {
       case .files, .sources, .images:
-        filesTab(space)
+        filesContent(space)
       case .chat:
-        chatTab(space)
+        chatContent(space)
       case .documents:
-        documentsTab(space)
+        documentsContent(space)
       }
     }
   }
 
-  private func filesTab(_ space: MemoraSpace) -> some View {
+  private func scrollWorkspaceToTop(_ proxy: ScrollViewProxy) {
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      proxy.scrollTo(WorkspaceScrollTarget.top, anchor: .top)
+    }
+  }
+
+  @ViewBuilder
+  private func filesContent(_ space: MemoraSpace) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
     let children = isQuerying ? [] : model.childFolders(of: space.id)
     let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
     let summaries = model.folderSummaries()
 
-    return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        if isQuerying && entries.isEmpty {
-          workspaceNoResults
-            .padding(.top, MemoraSpacing.section)
-        } else if !isQuerying && children.isEmpty && entries.isEmpty {
-          workspaceEmpty(.files, actionTitle: "録音する", actionIcon: .waveform) { startRecording() }
-        } else {
-          ForEach(children) { folder in
-            subfolderRow(folder, summary: summaries[folder.id])
-          }
-          ForEach(entries) { entry in
-            entryRow(entry, in: space, isSearching: isQuerying)
-          }
-        }
+    if isQuerying && entries.isEmpty {
+      workspaceNoResults
+        .padding(.top, MemoraSpacing.section)
+    } else if !isQuerying && children.isEmpty && entries.isEmpty {
+      workspaceEmpty(.files, actionTitle: "録音する", actionIcon: .waveform) { startRecording() }
+    } else {
+      ForEach(children) { folder in
+        subfolderRow(folder, summary: summaries[folder.id])
       }
-      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.top, MemoraSpacing.sm)
-      .padding(.bottom, model.bottomContentClearance)
-      .frame(maxWidth: .infinity)
+      ForEach(entries) { entry in
+        entryRow(entry, in: space, isSearching: isQuerying)
+      }
     }
-    .tracksRootTabScroll()
-    .scrollIndicators(.visible)
   }
 
-  private func chatTab(_ space: MemoraSpace) -> some View {
+  @ViewBuilder
+  private func chatContent(_ space: MemoraSpace) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
     let chats = model.projectChats
       .filter { $0.projectID == space.id }
       .filter { !isQuerying || matchesChat($0, query: query) }
       .sorted { $0.updatedAt > $1.updatedAt }
-    return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        Text(space.includesSubfoldersInAI == false
-          ? "このフォルダのファイルだけを参照します。"
-          : "このフォルダとサブフォルダのファイルを参照します。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .padding(.bottom, MemoraSpacing.sm)
-        if chats.isEmpty {
-          if isQuerying { workspaceNoResults }
-          else {
-            workspaceEmpty(.chat) {
-              if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
+
+    Text(space.includesSubfoldersInAI == false
+      ? "このフォルダのファイルだけを参照します。"
+      : "このフォルダとサブフォルダのファイルを参照します。")
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .padding(.bottom, MemoraSpacing.sm)
+    if chats.isEmpty {
+      if isQuerying { workspaceNoResults }
+      else { folderChatEmptyState(space) }
+    } else {
+      ForEach(chats) { thread in
+        ProjectChatRow(thread: thread)
+          .padding(.vertical, MemoraSpacing.sm)
+          .contextMenu {
+            if canEditProjectChats {
+              Button("名前を変更", icon: .pencil) { beginRenamingChat(thread) }
+              Button("チャットを削除", icon: .trash, role: .destructive) { beginDeletingChat(thread) }
             }
           }
-        } else {
-          ForEach(chats) { thread in
-            ProjectChatRow(thread: thread)
-              .padding(.vertical, MemoraSpacing.sm)
-              .contextMenu {
-                if canEditProjectChats {
-                  Button("名前を変更", icon: .pencil) { beginRenamingChat(thread) }
-                  Button("チャットを削除", icon: .trash, role: .destructive) { beginDeletingChat(thread) }
-                }
-              }
-          }
-        }
       }
-      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.top, MemoraSpacing.sm)
-      .padding(.bottom, model.bottomContentClearance)
-      .frame(maxWidth: .infinity)
     }
-    .tracksRootTabScroll()
   }
 
-  private func documentsTab(_ space: MemoraSpace) -> some View {
+  @ViewBuilder
+  private func folderChatEmptyState(_ space: MemoraSpace) -> some View {
+    let hasDraft = !model.composerDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || model.composerAttachment != nil
+    if !hasDraft {
+      let suggestions = folderChatSuggestions(for: space)
+      FolderChatSuggestionsView(suggestions: suggestions) { suggestion in
+        model.composerDraft = suggestion.text
+      }
+    }
+  }
+
+  private func folderChatSuggestions(for space: MemoraSpace) -> [FolderChatSuggestion] {
+    let folderIDs = model.aiEvidenceFolderIDs(for: space.id)
+    let summaries = model.folderSummaries()
+    var meetings = 0
+    var sources = 0
+    var documents = 0
+    for folderID in folderIDs {
+      let summary = summaries[folderID]
+      meetings += summary.meetingCount
+      sources += summary.sourceCount
+      documents += summary.documentCount
+    }
+    let openTasks = model.tasks.filter { task in
+      guard !task.isCompleted, let meetingID = task.meetingID,
+            let record = model.meeting(id: meetingID) else { return false }
+      return record.folderIDs.contains(where: folderIDs.contains)
+    }.count
+    let projection = model.knowledgeProjection(forFolder: space.id)
+    return FolderChatSuggestions.make(
+      meetingCount: meetings,
+      sourceCount: sources,
+      documentCount: documents,
+      openTaskCount: openTasks,
+      decisionCount: projection.decisionCount,
+      openQuestionCount: projection.openQuestionCount
+    )
+  }
+
+  @ViewBuilder
+  private func documentsContent(_ space: MemoraSpace) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
     let documents = model.documents
       .filter { document in
@@ -387,47 +454,39 @@ struct SpaceDetailView: View {
         return document.referencesFolder(space.id)
       }
       .sorted { $0.updatedAt > $1.updatedAt }
-    return ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        if documents.isEmpty {
-          if isQuerying { workspaceNoResults }
-          else {
-            workspaceEmpty(.documents) {
-              aiPrompt = ProjectAIPrompt(
-                id: "documents",
-                question: "このフォルダの記録から資料を作って")
-            }
-          }
-        } else {
-          ForEach(documents) { document in
-            NavigationLink(value: LibraryRoute.document(document.id)) {
-              let card = LibraryFileRow(
-                entry: .document(document),
-                folderName: isQuerying ? documentSpaceName(document) : nil)
-              if let zoomNamespace {
-                card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
-              } else {
-                card
-              }
-            }
-            .buttonStyle(.plain)
-          }
+
+    if documents.isEmpty {
+      if isQuerying { workspaceNoResults }
+      else {
+        workspaceEmpty(.documents) {
+          aiPrompt = ProjectAIPrompt(
+            id: "documents",
+            question: "このフォルダの記録から資料を作って")
         }
       }
-      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.top, MemoraSpacing.sm)
-      .padding(.bottom, model.bottomContentClearance)
-      .frame(maxWidth: .infinity)
+    } else {
+      ForEach(documents) { document in
+        NavigationLink(value: LibraryRoute.document(document.id)) {
+          let card = LibraryFileRow(
+            entry: .document(document),
+            folderName: isQuerying ? documentSpaceName(document) : nil)
+          if let zoomNamespace {
+            card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
+          } else {
+            card
+          }
+        }
+        .buttonStyle(.plain)
+      }
     }
-    .tracksRootTabScroll()
   }
 
   private func subfolderRow(_ folder: MemoraSpace, summary: FolderSummary) -> some View {
     HStack(spacing: 0) {
       NavigationLink(value: LibraryRoute.space(folder.id)) {
         HStack(spacing: MemoraSpacing.md) {
-          MemoraProjectCover(projectID: folder.id, width: 44, height: 25)
+          MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
+                             coverStyle: folder.coverStyle)
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
             Text(folder.name)
               .font(MemoraTypography.body.weight(.medium))
@@ -455,14 +514,17 @@ struct SpaceDetailView: View {
             model.push(.space(folder.id))
           }
           Button("名前を変更", icon: .pencil) { renameFolderTarget = folder }
+          Button("カバーを変更", icon: .photo) { coverFolderTarget = folder }
           Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = folder }
           let siblings = model.childFolders(of: folder.parentFolderID)
-          if let index = siblings.firstIndex(where: { $0.id == folder.id }) {
+          let group = FolderSorting.manualGroup(for: folder, in: siblings)
+          if let index = group.firstIndex(where: { $0.id == folder.id }) {
             Button("上へ移動", icon: .chevronUp) { model.moveFolderOrder(folder.id, offset: -1) }
               .disabled(index == 0)
             Button("下へ移動", icon: .chevronDown) { model.moveFolderOrder(folder.id, offset: 1) }
-              .disabled(index == siblings.count - 1)
+              .disabled(index == group.count - 1)
           }
+          Divider()
           Button("削除", icon: .trash, role: .destructive) { deleteFolderTarget = folder }
         } label: {
           Image(icon: .ellipsis)
@@ -830,6 +892,11 @@ enum BulkFolderAction: String, Identifiable {
     case .remove: "外すフォルダ"
     }
   }
+}
+
+/// A top anchor for returning to the folder header when switching sections.
+private enum WorkspaceScrollTarget: Hashable {
+  case top
 }
 
 /// One question the folder hands to Ask AI, fixed before the sheet opens.

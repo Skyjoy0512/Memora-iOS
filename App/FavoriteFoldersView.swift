@@ -4,10 +4,15 @@ import SwiftUI
 /// selecting one opens the folder itself.
 struct FavoriteFoldersView: View {
   @Environment(MemoraModel.self) private var model
+  @AppStorage(MemoraModel.StorageKey.folderSortField) private var folderSortFieldRaw = FolderSortField.updated.rawValue
+  @AppStorage(MemoraModel.StorageKey.folderSortAscending) private var folderSortAscending = false
   var zoomNamespace: Namespace.ID? = nil
 
   var body: some View {
-    let folders = model.favoriteFolders
+    let summaries = model.folderSummaries()
+    let field = FolderSortField(rawValue: folderSortFieldRaw) ?? .updated
+    let folders = FolderSorting.sorted(model.favoriteFolders, summaries: summaries,
+                                       field: field, ascending: folderSortAscending)
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
         if folders.isEmpty {
@@ -21,7 +26,8 @@ struct FavoriteFoldersView: View {
           ForEach(folders) { folder in
             NavigationLink(value: LibraryRoute.space(folder.id)) {
               HStack(spacing: MemoraSpacing.md) {
-                MemoraProjectCover(projectID: folder.id, width: 44, height: 25)
+                MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
+                                   coverStyle: folder.coverStyle)
                 VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                   Text(folder.name)
                     .font(MemoraTypography.body.weight(.medium))

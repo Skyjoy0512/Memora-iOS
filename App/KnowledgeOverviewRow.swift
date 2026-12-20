@@ -35,7 +35,6 @@ struct KnowledgeOverviewRow: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .padding(.horizontal, MemoraSpacing.screen)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("決定事項と未解決事項。\(label)")
     .accessibilityHint("意思決定と未解決事項を開きます")

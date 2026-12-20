@@ -25,7 +25,10 @@ extension MemoraModel {
         return
       }
       let aligned = SpeakerTranscriptAligner.align(current.transcript, intervals: result.intervals, minimumDuration: 1)
-      guard updateMeeting(id, change: { $0.transcript = aligned }) else {
+      guard updateMeeting(id, change: {
+        $0.transcript = aligned
+        $0.updatedAt = .now
+      }) else {
         speakerAnalysisMessages[id] = "解析しましたが、話者情報の保存を完了できませんでした。原音声・原文は保持しています。保存状態を確認して再試行してください。"
         return
       }

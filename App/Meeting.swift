@@ -4,6 +4,13 @@ struct Meeting: Identifiable, Hashable, Codable {
   var id: UUID
   var title: String
   var createdAt: Date
+  /// Last time the record's content or filing changed. Optional so existing
+  /// records decode and fall back to createdAt without touching stored dates.
+  var updatedAt: Date? = nil
+
+  /// The content date used for folder activity and lists. Processing status
+  /// ticks stay in transient updates and never write this field.
+  var contentUpdatedAt: Date { updatedAt ?? createdAt }
 
   /// Never empty where a name is required, such as the system now-playing
   /// controls, without changing what is stored.
@@ -68,6 +75,7 @@ extension Meeting {
     case id
     case title
     case createdAt
+    case updatedAt
     case duration
     case source
     case status
@@ -100,6 +108,7 @@ extension Meeting {
     id = try container.decode(UUID.self, forKey: .id)
     title = try container.decode(String.self, forKey: .title)
     createdAt = try container.decode(Date.self, forKey: .createdAt)
+    updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
     duration = try container.decode(TimeInterval.self, forKey: .duration)
     source = try container.decode(MeetingSource.self, forKey: .source)
     status = try container.decode(MeetingStatus.self, forKey: .status)
@@ -160,6 +169,7 @@ extension Meeting {
     try container.encode(id, forKey: .id)
     try container.encode(title, forKey: .title)
     try container.encode(createdAt, forKey: .createdAt)
+    try container.encodeIfPresent(updatedAt, forKey: .updatedAt)
     try container.encode(duration, forKey: .duration)
     try container.encode(source, forKey: .source)
     try container.encode(status, forKey: .status)

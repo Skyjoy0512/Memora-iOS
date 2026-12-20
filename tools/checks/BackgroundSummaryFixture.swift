@@ -130,6 +130,7 @@ struct Meeting: Codable {
   var id = UUID()
   var title = "検証用・背景要約"
   var createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+  var updatedAt: Date? = nil
   var duration: TimeInterval = 60
   var status: MeetingStatus = .waitingForSummary
   var summary = "保存済みの旧要約"

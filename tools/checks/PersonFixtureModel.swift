@@ -152,7 +152,7 @@ struct FixtureTemplateReference {
 #endif
 struct Meeting: Identifiable, Hashable, Codable {
   var id = UUID(); var title: String; var participantIDs: [UUID]?; var privacy: RecordPrivacy
-  var createdAt = Date.now; var spaceID: UUID?; var duration: Double = 0; var summary = ""; var keyPoints: [String] = []; var notes = ""; var transcript: [String] = []; var decisions: [String] = []; var openQuestions: [String] = []
+  var createdAt = Date.now; var updatedAt: Date? = nil; var spaceID: UUID?; var duration: Double = 0; var summary = ""; var keyPoints: [String] = []; var notes = ""; var transcript: [String] = []; var decisions: [String] = []; var openQuestions: [String] = []
   var minimumPrivacyClassification: RecordPrivacy.Classification { privacy.classification }; var shortSummaryPreview: String { title }; var displayTitle: String { title }; var summaryPreview: String { title }; var effectivePrivacy: RecordPrivacy { privacy }
 }
 struct FixtureProfile { var name: String; var displayName: String { name } }

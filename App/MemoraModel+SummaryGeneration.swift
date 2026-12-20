@@ -207,6 +207,7 @@ extension MemoraModel {
           if !editedDecisions { meeting.decisions = summary.decisions }
           if !editedQuestions { meeting.openQuestions = summary.openQuestions }
           meeting.status = .ready
+          meeting.updatedAt = .now
           if let useCaseID { meeting.summaryUseCaseID = useCaseID.isEmpty ? nil : useCaseID }
           var version = TemplateSummary.snapshot(record: meeting, templateID: summary.templateID,
             preferences: input.preferences, modelInfo: engine == .cloud || engine == .memora ? llm.modelLabel : "端末内AI",

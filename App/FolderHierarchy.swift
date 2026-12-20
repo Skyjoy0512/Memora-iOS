@@ -7,10 +7,15 @@ enum FolderHierarchy {
     spaces
       .filter { $0.parentFolderID == parentID && $0.archivedAt == nil }
       .sorted { first, second in
+        let firstPinned = first.pinnedAt != nil
+        let secondPinned = second.pinnedAt != nil
+        if firstPinned != secondPinned { return firstPinned }
         let firstOrder = first.sortOrder ?? Int.max
         let secondOrder = second.sortOrder ?? Int.max
         if firstOrder != secondOrder { return firstOrder < secondOrder }
-        return first.name.localizedStandardCompare(second.name) == .orderedAscending
+        let byName = first.name.localizedStandardCompare(second.name)
+        if byName != .orderedSame { return byName == .orderedAscending }
+        return first.id.uuidString < second.id.uuidString
       }
   }
 

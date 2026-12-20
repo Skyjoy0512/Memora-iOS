@@ -30,7 +30,10 @@ extension MemoraModel {
       generatedAt: .now, content: content)
     let json = String(decoding: try JSONEncoder().encode(document), as: UTF8.self)
     guard snapshot.isCurrent(in: self), !Task.isCancelled else { throw CancellationError() }
-    guard await commitMeetingChange(snapshot.meetingID, change: { $0.summaryInfographicJSON = json }) else {
+    guard await commitMeetingChange(snapshot.meetingID, change: {
+      $0.summaryInfographicJSON = json
+      $0.updatedAt = .now
+    }) else {
       throw InfographicError.message("図解を保存できませんでした。元の要約と既存の図解は保持されています。もう一度お試しください。")
     }
   }

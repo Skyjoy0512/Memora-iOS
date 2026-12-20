@@ -2,8 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { isolatedDatabase } from './sqlite-fixture-helpers';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, sql, writeMeetings } from './sqlite-fixture-helpers';
+import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -94,11 +94,14 @@ test('folder grid switches to list, persists the choice, pins, sorts and renames
 
   // Name sort asc/desc keeps the pinned folder first and persists.
   await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
   await tapControl(screen.getByRole('button', { name: '名前', exact: true }));
   await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
   await tapControl(screen.getByRole('button', { name: '昇順', exact: true }));
   expect(await orderedFolders(screen, names)).toEqual([names[2], names[0], names[1], names[3]]);
   await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
   await tapControl(screen.getByRole('button', { name: '降順', exact: true }));
   expect(await orderedFolders(screen, names)).toEqual([names[2], names[3], names[1], names[0]]);
   await app.restart();
@@ -162,6 +165,331 @@ test('folder selection moves and deletes folders without deleting their children
   await expect(screen.getByRole('button', { name: exactText(names[1]) })).toBeVisible();
   await expect(screen.getByText('0件を選択', { exact: true })).not.toBeVisible();
   await app.screenshot('folder-after-bulk-delete-light');
+});
+
+async function addScreenReviewSamples(screen: any) {
+  await tapControl(screen, screen.getByLabel('メニュー').first());
+  await tapControl(screen, screen.getByTestId('sidebar.settings'));
+  const diagnostics = screen.getByTestId('settings.category.diagnostics');
+  await scrollToControl(screen, diagnostics);
+  await tapControl(screen, diagnostics);
+  const add = screen.getByTestId('screenReview.samples.add');
+  await scrollToControl(screen, add);
+  await tapControl(screen, add);
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+}
+
+test('folder workspace scrolls its summary away while keeping the section menu pinned', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await addScreenReviewSamples(screen);
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+  const folder = screen.getByRole('button', { name: /^画面確認（サンプル）、/ }).first();
+  await expect(folder).toBeVisible();
+  await tapControl(folder);
+
+  const sections = screen.getByTestId('folder.workspace.sections');
+  const summary = screen.getByText('議事録 8 · 成果物 2', { exact: true }).first();
+  const rootTabs = /^root\.tab\./;
+  await expect(sections).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(summary).toBeVisible();
+  await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await app.screenshot('folder-workspace-header-top');
+
+  // Scrolling down scrolls the folder summary and knowledge line away while
+  // the section menu stays pinned and usable above the list.
+  await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
+  await expect(sections).toBeVisible();
+  await expect(summary).not.toBeVisible();
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
+  await expect(screen.getByRole('button', { name: /^05 要約中（サンプル）、/ })).toBeVisible();
+  await app.screenshot('folder-workspace-header-scrolled');
+
+  // Scrolling back up restores the summary and the three root tabs.
+  await screen.swipe({ from: { x: 215, y: 300 }, to: { x: 215, y: 740 }, duration: 620 });
+  await expect(summary).toBeVisible();
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+
+  // The pinned menu remains tappable while scrolled, and switching sections
+  // returns to the top with the summary visible again.
+  await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
+  await expect(sections).toBeVisible();
+  await expect(summary).not.toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await expect(sections).toBeVisible();
+  await expect(summary).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+
+  // Dark appearance keeps the same pinned section menu and readable rows.
+  await device.setAppearance('dark');
+  await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
+  await expect(sections).toBeVisible();
+  await expect(summary).not.toBeVisible();
+  await app.screenshot('folder-workspace-header-scrolled-dark');
+});
+
+test('folder manual sort persists, keeps pins separate and hides reorder in auto modes', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const names = ['Manual Alpha', 'Manual Beta', 'Manual Gamma', 'Manual Delta'];
+  for (const name of names) await createRootFolder(screen, name);
+
+  await tapControl(options(screen));
+  await expect(screen.getByRole('button', { name: '種類', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '期間', exact: true })).toHaveCount(0);
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '手動', exact: true }));
+  expect(await orderedFolders(screen, names)).toEqual(names);
+
+  // Manual order reorders only inside its pinned or ordinary group.
+  await openFolderMenu(screen, names[0]);
+  await expect(screen.getByRole('button', { name: '上へ移動', exact: true })).toBeDisabled();
+  await tapControl(screen.getByRole('button', { name: '下へ移動', exact: true }));
+  expect(await orderedFolders(screen, names)).toEqual([names[1], names[0], names[2], names[3]]);
+
+  await openFolderMenu(screen, names[3]);
+  await tapControl(screen.getByRole('button', { name: 'ピン留め', exact: true }));
+  expect(await orderedFolders(screen, names)).toEqual([names[3], names[1], names[0], names[2]]);
+  await openFolderMenu(screen, names[3]);
+  await expect(screen.getByRole('button', { name: '下へ移動', exact: true })).toBeDisabled();
+  await screen.tapAt({ x: 20, y: 150 });
+  await expect(screen.getByRole('button', { name: 'ピン留めを解除', exact: true })).toHaveCount(0);
+
+  // Moving to an automatic sort hides manual reorder; the direction choice is
+  // inside the sort submenu for the sorted fields.
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '名前', exact: true }));
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '昇順', exact: true }));
+  expect(await orderedFolders(screen, names)).toEqual([names[3], names[0], names[1], names[2]]);
+  await openFolderMenu(screen, names[0]);
+  await expect(screen.getByRole('button', { name: '上へ移動', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '下へ移動', exact: true })).toHaveCount(0);
+  await screen.tapAt({ x: 20, y: 150 });
+
+  // Returning to manual restores the stored order; manual mode has no direction rows.
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '手動', exact: true }));
+  expect(await orderedFolders(screen, names)).toEqual([names[3], names[1], names[0], names[2]]);
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: '並び替え', exact: true }));
+  await expect(screen.getByRole('button', { name: '昇順', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '降順', exact: true })).toHaveCount(0);
+  await screen.tapAt({ x: 20, y: 150 });
+
+  await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  expect(await orderedFolders(screen, names)).toEqual([names[3], names[1], names[0], names[2]]);
+});
+
+test('folder cover choice reflects immediately, persists and resets to automatic', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const name = 'Cover Folder ' + randomUUID().slice(0, 6);
+  await createRootFolder(screen, name);
+
+  await openFolderMenu(screen, name);
+  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
+  await expect(screen.getByText('カバーを変更', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: 'カバー 4', exact: true }));
+  await expect(screen.getByRole('button', { name: 'カバー 4', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+
+  await openFolderMenu(screen, name);
+  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
+  await expect(screen.getByRole('button', { name: 'カバー 4', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: 'カバー 2', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+
+  await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  await openFolderMenu(screen, name);
+  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
+  await expect(screen.getByRole('button', { name: 'カバー 2', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: '自動', exact: true }));
+  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+
+  await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  await openFolderMenu(screen, name);
+  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
+  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+});
+
+test('folder batch delete leaves no partial change when storage rejects the transaction', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Rollback-' + randomUUID().slice(0, 8);
+  const names = [`Rollback A ${marker}`, `Rollback B ${marker}`];
+  for (const name of names) await createRootFolder(screen, name);
+
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
+  const readSpaces = () => sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';");
+  const before = readSpaces();
+  const trigger = 'reject_folder_' + randomUUID().replaceAll('-', '');
+  sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectChats.v2' BEGIN SELECT RAISE(ABORT, 'isolated folder delete failure'); END;`);
+  try {
+    await tapControl(options(screen));
+    await tapControl(screen.getByRole('button', { name: '選択', exact: true }));
+    for (const name of names) {
+      await tapControl(screen.getByRole('button', { name: exactText(name) }).first());
+    }
+    await expect(screen.getByText('2件を選択', { exact: true }).first()).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
+    await expect(screen.getByText('選択したフォルダを削除しますか？', { exact: true })).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
+    await expect(screen.getByText('フォルダを削除できませんでした', { exact: true })).toBeVisible();
+    await expect(screen.getByText(/入れ子のフォルダは同時に移動できません/)).toHaveCount(0);
+    await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+    expect(readSpaces()).toBe(before);
+    for (const name of names) await expect(screen.getByRole('button', { name: exactText(name) }).first()).toBeVisible();
+  } finally {
+    sql(database, `DROP TRIGGER IF EXISTS ${trigger};`);
+  }
+
+  await app.restart();
+  await tapTab(screen, 'ライブラリ');
+  for (const name of names) await expect(screen.getByRole('button', { name: exactText(name) }).first()).toBeVisible();
+});
+
+test('folder review fixture renders dense, empty, pinned and long-name folders', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  const existing = 'Keep Existing ' + randomUUID().slice(0, 6);
+  await tapTab(screen, 'ライブラリ');
+  await createRootFolder(screen, existing);
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  const diagnostics = screen.getByTestId('settings.category.diagnostics');
+  await scrollToControl(screen, diagnostics);
+  await tapControl(diagnostics);
+  const add = screen.getByTestId('folderReview.samples.add');
+  await scrollToControl(screen, add);
+  await tapControl(add);
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+  await expect(screen.getByTestId('root.tab.files')).toBeSelected();
+
+  const pinned = screen.getByRole('button', { name: /^2026年度下期事業戦略および中期経営計画、.*ピン留め$/ }).first();
+  await expect(pinned).toBeVisible();
+  const boxes = await Promise.all([
+    folderBox(screen, '事業戦略'), folderBox(screen, '2026年度下期事業戦略および中期経営計画')
+  ]);
+  expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(4);
+  expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThan(4);
+  await expect(screen.getByRole('button', { name: new RegExp('^' + existing + '、') }).first()).toBeVisible();
+  await app.screenshot('folder-review-grid');
+  const longAscii = screen.getByRole('button', { name: /^personal-notes-2026-Q4-weekly-review-archive-0123456789abcdef、空のフォルダ/ }).first();
+  await scrollToControl(screen, longAscii, { minimumY: 160, maximumY: 620 });
+  await expect(longAscii).toBeVisible();
+  // Swipe inside the grid's right column; a gesture on the column gutter can
+  // be swallowed at 440 pt, while a card avoids the floating bottom controls.
+  const archive = screen.getByRole('button', { name: /^アーカイブ、1件/ }).first();
+  const composerBox = await screen.getByTestId('ai.composer.input').boundingBox();
+  const fromY = composerBox ? Math.max(360, composerBox.y - 70) : 620;
+  const toY = Math.max(160, fromY - 440);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (await archive.isVisible().catch(() => false)) break;
+    await screen.swipe({ from: { x: 300, y: fromY }, to: { x: 300, y: toY }, duration: 500 });
+  }
+  await expect(archive).toBeVisible();
+
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: 'リスト表示', exact: true }));
+  await app.screenshot('folder-review-list');
+  await tapControl(options(screen));
+  await tapControl(screen.getByRole('button', { name: 'グリッド表示', exact: true }));
+
+  // Subfolders remain reachable inside their parent workspace.
+  const product = screen.getByRole('button', { name: /^プロダクト開発、/ }).first();
+  await scrollToControl(screen, product, { minimumY: 160, maximumY: 760 });
+  await tapControl(product);
+  await expect(screen.getByRole('button', { name: /^デザインレビュー、/ }).first()).toBeVisible();
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+});
+
+test('folder activity reflects descendant updates and meeting edits', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Activity-' + randomUUID().slice(0, 8);
+  const parentName = `Activity Parent ${marker}`;
+  const childName = `Activity Child ${marker}`;
+  const meetingTitle = `Activity Meeting ${marker}`;
+  await createRootFolder(screen, parentName);
+
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
+  const spaces = JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';"));
+  const parent = spaces.find((space: any) => space.name === parentName);
+  if (!parent) throw new Error('Missing activity parent folder');
+  const childID = randomUUID();
+  const meetingID = randomUUID();
+  const swiftReference = (year: number, month: number, day: number) =>
+    Date.UTC(year, month - 1, day) / 1000 - 978307200;
+  const oldDate = swiftReference(2026, 1, 1);
+  const activityDate = swiftReference(2026, 2, 15);
+  parent.createdAt = oldDate;
+  parent.updatedAt = oldDate;
+  spaces.push({
+    id: childID, name: childName, symbol: 'folder', parentFolderID: parent.id,
+    sortOrder: 0, createdAt: oldDate, updatedAt: oldDate,
+  });
+  await device.closeApp();
+  const bytes = Buffer.from(JSON.stringify(spaces)).toString('hex');
+  sql(database, `UPDATE documents SET data=X'${bytes}' WHERE key='memoraSpaces';`);
+  writeMeetings(database, [{
+    id: meetingID, title: meetingTitle, createdAt: oldDate, updatedAt: activityDate,
+    duration: 900, source: 'recording', status: { ready: {} }, summary: '',
+    keyPoints: [], decisions: [], openQuestions: [], transcript: [], spaceID: childID,
+  }]);
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ライブラリ');
+
+  const escapedParent = parentName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const parentCard = () => screen.getByRole('button', { name: new RegExp('^' + escapedParent + '、') }).first();
+  await expect(parentCard()).toBeVisible();
+  await expect(parentCard()).toHaveAccessibleName(new RegExp('フォルダ 1.*2/15更新'));
+
+  await tapControl(parentCard());
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + childName + '、') }).first());
+  await expect(screen.getByRole('button', { name: new RegExp('^' + childName + '、') }).first()).not.toBeVisible();
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + meetingTitle + '、') }).first());
+  await expect(screen.getByText(meetingTitle, { exact: true }).last()).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'その他', exact: true })).toBeVisible();
+  await new Promise(resolve => setTimeout(resolve, 700));
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  // The meeting actions exceed a 393 pt screen height, so the native menu
+  // scrolls inside its own sheet before rename is reachable.
+  await screen.swipe({ from: { x: 300, y: 490 }, to: { x: 300, y: 220 }, duration: 400 });
+  await tapControl(screen.getByRole('button', { name: '名前を変更', exact: true }));
+  const titleField = screen.getByPlaceholder('会議名');
+  await expect(titleField).toBeVisible();
+  await titleField.fill(meetingTitle + ' 更新');
+  await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
+  await expect(screen.getByText(meetingTitle + ' 更新', { exact: true }).last()).toBeVisible();
+  // Record -> child folder -> parent folder -> Library root.
+  await tapControl(screen.getByTestId('BackButton').first());
+  await tapControl(screen.getByTestId('BackButton').first());
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+
+  const now = new Date();
+  const todayLabel = `${now.getMonth() + 1}/${now.getDate()}更新`;
+  await expect(parentCard()).toBeVisible();
+  await expect(parentCard()).toHaveAccessibleName(new RegExp(todayLabel.replace('/', '\\/')));
+  await expect(parentCard()).not.toHaveAccessibleName(/2\/15更新/);
 });
 
 test('folder list adapts to accessibility text size without horizontal overflow', { timeout: 240_000 }, async ({ app, device, screen }) => {

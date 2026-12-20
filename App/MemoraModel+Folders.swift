@@ -14,6 +14,7 @@ extension MemoraModel {
   func folderSummaries() -> FolderSummaryIndex {
     if let cached = folderSummaryCache { return cached }
     var index = FolderSummaryIndex()
+    let validFolderIDs = Set(spaces.map(\.id))
     for space in spaces {
       index.register(space.id, activity: space.updatedAt ?? space.createdAt)
       if let parentID = space.parentFolderID {
@@ -22,20 +23,25 @@ extension MemoraModel {
       }
     }
     for meeting in meetings {
+      index.recordEntryCount(folderIDs: meeting.folderIDs, validFolderIDs: validFolderIDs)
+      let date = meeting.contentUpdatedAt
       for folderID in meeting.folderIDs {
-        index.recordMeeting(folderID, date: meeting.createdAt)
+        index.recordMeeting(folderID, date: date)
       }
     }
     for document in documents {
+      index.recordEntryCount(folderIDs: document.folderIDs, validFolderIDs: validFolderIDs)
       for folderID in document.folderIDs {
         index.recordDocument(folderID, date: document.updatedAt)
       }
     }
     for source in projectSources {
+      index.recordEntryCount(folderIDs: source.folderIDs, validFolderIDs: validFolderIDs)
       for folderID in source.folderIDs {
         index.recordSource(folderID, date: source.updatedAt)
       }
     }
+    index.propagateDescendantActivity(spaces: spaces)
     folderSummaryCache = index
     return index
   }
@@ -54,7 +60,22 @@ extension MemoraModel {
   }
 
   func childFolders(of parentID: UUID?) -> [MemoraSpace] {
-    FolderHierarchy.children(of: parentID, in: spaces)
+    if folderChildrenCache == nil {
+      var grouped: [UUID?: [MemoraSpace]] = [:]
+      for space in spaces where space.archivedAt == nil {
+        grouped[space.parentFolderID, default: []].append(space)
+      }
+      for key in grouped.keys {
+        grouped[key]?.sort { first, second in
+          let firstPinned = first.pinnedAt != nil
+          let secondPinned = second.pinnedAt != nil
+          if firstPinned != secondPinned { return firstPinned }
+          return FolderSorting.manualOrder(first, second)
+        }
+      }
+      folderChildrenCache = grouped
+    }
+    return folderChildrenCache?[parentID] ?? []
   }
 
   func archivedFolders() -> [MemoraSpace] {
@@ -63,7 +84,23 @@ extension MemoraModel {
 
   /// Root is 1. A folder whose parent is gone is treated as a root.
   func folderDepth(_ id: UUID) -> Int {
-    FolderHierarchy.depth(of: id, in: spaces)
+    if folderDepthCache == nil {
+      let byID = Dictionary(spaces.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+      var depths: [UUID: Int] = [:]
+      depths.reserveCapacity(spaces.count)
+      for space in spaces {
+        var depth = 1
+        var seen: Set<UUID> = [space.id]
+        var current = space.parentFolderID
+        while let parent = current, seen.insert(parent).inserted, let folder = byID[parent] {
+          depth += 1
+          current = folder.parentFolderID
+        }
+        depths[space.id] = depth
+      }
+      folderDepthCache = depths
+    }
+    return folderDepthCache?[id] ?? 1
   }
 
   /// The folders above this one, nearest first.
@@ -158,14 +195,22 @@ extension MemoraModel {
   func libraryEntries(matching query: String) -> [LibraryEntry] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return [] }
-    return LibraryEntry.ordered(
-      allLibraryEntries().filter { entry in
-        entry.matches(trimmed) || {
-          guard case .meeting(let meeting) = entry else { return false }
-          return CollectionSearch.matches(trimmed, fields: [searchText(for: meeting)])
-        }()
+    var matches: [LibraryEntry] = []
+    matches.reserveCapacity(min(256, meetings.count + projectSources.count + documents.count))
+    for meeting in meetings {
+      let entry = LibraryEntry.meeting(meeting)
+      if entry.matches(trimmed) || CollectionSearch.matches(trimmed, fields: [searchText(for: meeting)]) {
+        matches.append(entry)
       }
-    )
+    }
+    for source in projectSources where LibraryEntry.source(source).matches(trimmed) {
+      matches.append(.source(source))
+    }
+    for document in documents where LibraryEntry.document(document).matches(trimmed) {
+      matches.append(.document(document))
+    }
+    // One ordering pass over matches only; never sort the entire Library first.
+    return LibraryEntry.ordered(matches)
   }
 
   private func entryList(_ include: (LibraryEntry) -> Bool) -> [LibraryEntry] {
@@ -235,6 +280,21 @@ extension MemoraModel {
     return true
   }
 
+  /// Chooses one of the eight monochrome covers, or restores the automatic
+  /// UUID-derived cover. The saved folder identity never changes.
+  @discardableResult
+  func setFolderCover(_ id: UUID, style: Int?) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          style.map({ MemoraProjectCover.styleRange.contains($0) }) ?? true,
+          let index = spaces.firstIndex(where: { $0.id == id }) else { return false }
+    guard spaces[index].coverStyle != style else { return true }
+    var candidate = spaces
+    candidate[index].coverStyle = style
+    guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
+    spaces = candidate
+    return true
+  }
+
   @discardableResult
   func setFolderFavorite(_ id: UUID, isFavorite: Bool) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
@@ -252,67 +312,7 @@ extension MemoraModel {
   /// unfiled instead, so nothing becomes unreachable.
   @discardableResult
   func deleteFolder(_ id: UUID) -> Bool {
-    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
-          let folder = space(id: id) else { return false }
-    let parentID = folder.parentFolderID.flatMap { space(id: $0)?.id }
-    let removedFolderIDs = descendantFolderIDs(of: id)
-    var candidateSpaces = spaces.filter { $0.id != id }
-    for index in candidateSpaces.indices {
-      if candidateSpaces[index].parentFolderID == id {
-        candidateSpaces[index].parentFolderID = parentID
-      } else if let parent = candidateSpaces[index].parentFolderID, removedFolderIDs.contains(parent) {
-        // Only the deleted folder is removed; deeper folders keep their shape.
-        candidateSpaces[index].parentFolderID = parent
-      }
-    }
-
-    var candidateMeetings = meetings
-    for index in candidateMeetings.indices {
-      candidateMeetings[index].removeFolderReference(id, fallback: parentID)
-    }
-    var candidateDocuments = documents
-    for index in candidateDocuments.indices {
-      candidateDocuments[index].removeFolderReference(id, fallback: parentID)
-    }
-    let candidateSources = projectSources.map { source -> ProjectSource in
-      guard source.referencesProject(id) else { return source }
-      var value = source
-      value.removeFolderReference(id, fallback: parentID)
-      value.updatedAt = .now
-      return value
-    }
-    let candidateChats = projectChats.map { thread in
-      guard thread.projectID == id else { return thread }
-      var value = thread
-      value.projectID = parentID
-      value.pendingMessageID = nil
-      return value
-    }
-    let candidateRules = autoFilingRules.filter { $0.folderID != id }
-
-    var writes: [(key: String, data: Data)] = []
-    do {
-      writes = [
-        (key: StorageKey.spaces, data: try RecordStore.encoded(candidateSpaces)),
-        (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)),
-        (key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)),
-        (key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments)),
-        (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules))
-      ]
-    } catch {
-      return false
-    }
-    guard persistBatch(meetings: candidateMeetings, { writes }) else { return false }
-    projectSources = candidateSources
-    Task { try? await ProjectSearchIndex.shared.remove(projectID: id) }
-    for thread in projectChats where thread.projectID == id { projectChatJobs[thread.id]?.cancel() }
-    projectChats = candidateChats
-    spaces = candidateSpaces
-    meetings = candidateMeetings
-    documents = candidateDocuments
-    autoFilingRules = candidateRules
-    meetingSearchTexts.removeAll()
-    return true
+    performFolderDeletion([id], announceResult: false)
   }
 
   /// Moves several folders to one parent in a single stored write. Nested
@@ -362,17 +362,113 @@ extension MemoraModel {
     return true
   }
 
-  /// Deletes several folders (their filed records remain). Validation happens
-  /// before the first write so a bad selection changes nothing.
+  /// Deletes several folders atomically. Every target is validated and the
+  /// complete post-delete state is built before one stored transaction; a
+  /// failure leaves folders, records, chats, rules and indexes untouched.
   @discardableResult
   func deleteFolders(_ ids: Set<UUID>) -> Bool {
-    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty else { return false }
-    guard ids.allSatisfy({ id in spaces.contains(where: { $0.id == id }) }) else { return false }
-    let ordered = ids.sorted { first, second in
-      folderDepth(first) > folderDepth(second)
+    performFolderDeletion(ids, announceResult: true)
+  }
+
+  private func performFolderDeletion(_ ids: Set<UUID>, announceResult: Bool) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty,
+          let plan = FolderDeletionPlan(ids: ids, spaces: spaces) else { return false }
+    let now = Date.now
+    let removedFolderIDs = plan.removedIDs
+
+    var changedMeetingIDs: Set<UUID> = []
+    var candidateMeetings = meetings
+    for index in candidateMeetings.indices {
+      let removedReferences = candidateMeetings[index].folderIDs.filter(removedFolderIDs.contains)
+      guard !removedReferences.isEmpty else { continue }
+      var value = candidateMeetings[index]
+      for folderID in removedReferences {
+        value.removeFolderReference(folderID, fallback: plan.fallback(for: folderID))
+      }
+      value.updatedAt = now
+      candidateMeetings[index] = value
+      changedMeetingIDs.insert(value.id)
     }
-    for id in ordered where !deleteFolder(id) { return false }
-    announce("\(ordered.count)件のフォルダを削除しました。ファイルは残っています")
+
+    var changedDocumentIDs: Set<UUID> = []
+    var candidateDocuments = documents
+    for index in candidateDocuments.indices {
+      let removedReferences = candidateDocuments[index].folderIDs.filter(removedFolderIDs.contains)
+      guard !removedReferences.isEmpty else { continue }
+      var value = candidateDocuments[index]
+      for folderID in removedReferences {
+        value.removeFolderReference(folderID, fallback: plan.fallback(for: folderID))
+      }
+      value.updatedAt = now
+      candidateDocuments[index] = value
+      changedDocumentIDs.insert(value.id)
+    }
+
+    var changedSourceIDs: Set<UUID> = []
+    var candidateSources = projectSources
+    for index in candidateSources.indices {
+      let removedReferences = candidateSources[index].folderIDs.filter(removedFolderIDs.contains)
+      guard !removedReferences.isEmpty else { continue }
+      var value = candidateSources[index]
+      for folderID in removedReferences {
+        value.removeFolderReference(folderID, fallback: plan.fallback(for: folderID))
+      }
+      value.updatedAt = now
+      candidateSources[index] = value
+      changedSourceIDs.insert(value.id)
+    }
+
+    var movedChats: [ProjectChatThread] = []
+    var candidateChats = projectChats
+    for index in candidateChats.indices {
+      guard let projectID = candidateChats[index].projectID,
+            removedFolderIDs.contains(projectID) else { continue }
+      movedChats.append(candidateChats[index])
+      candidateChats[index].projectID = plan.fallback(for: projectID)
+      candidateChats[index].pendingMessageID = nil
+    }
+    let candidateRules = autoFilingRules.filter { !removedFolderIDs.contains($0.folderID) }
+
+    let writes: [(key: String, data: Data)]
+    do {
+      writes = [
+        (key: StorageKey.spaces, data: try RecordStore.encoded(plan.remainingSpaces)),
+        (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)),
+        (key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)),
+        (key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments)),
+        (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules))
+      ]
+    } catch {
+      return false
+    }
+    guard persistBatch(meetings: candidateMeetings, { writes }) else { return false }
+
+    for chat in movedChats {
+      projectChatJobs[chat.id]?.cancel()
+      if let requestID = projectChatRequestIDs[chat.id] {
+        finishProjectChatExecution(chat.id, requestID: requestID)
+      }
+    }
+    projectSources = candidateSources
+    projectChats = candidateChats
+    spaces = plan.remainingSpaces
+    meetings = candidateMeetings
+    documents = candidateDocuments
+    autoFilingRules = candidateRules
+    for id in changedMeetingIDs {
+      meetingSearchTexts.removeValue(forKey: id)
+    }
+    for id in removedFolderIDs {
+      Task { try? await ProjectSearchIndex.shared.remove(projectID: id) }
+    }
+    if !changedMeetingIDs.isEmpty || !changedDocumentIDs.isEmpty || !changedSourceIDs.isEmpty {
+      invalidateProjectEvidence(changedMeetingIDs.map(ProjectCitation.Target.meeting)
+        + changedDocumentIDs.map(ProjectCitation.Target.document)
+        + changedSourceIDs.map(ProjectCitation.Target.source))
+    }
+    if announceResult {
+      announce("\(removedFolderIDs.count)件のフォルダを削除しました。ファイルは残っています")
+    }
     return true
   }
 
@@ -384,13 +480,17 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           let folder = space(id: id) else { return false }
     let siblings = childFolders(of: folder.parentFolderID)
-    guard let index = siblings.firstIndex(where: { $0.id == id }) else { return false }
+    var group = FolderSorting.manualGroup(for: folder, in: siblings)
+    guard let index = group.firstIndex(where: { $0.id == id }) else { return false }
     let target = index + offset
-    guard siblings.indices.contains(target) else { return false }
-    var reordered = siblings
-    reordered.swapAt(index, target)
+    guard target != index, group.indices.contains(target) else { return false }
+    group.swapAt(index, target)
+    let pinned = folder.pinnedAt != nil
+    let pinnedGroup = pinned ? group : siblings.filter { $0.pinnedAt != nil }
+    let normalGroup = pinned ? siblings.filter { $0.pinnedAt == nil } : group
+    let ordered = pinnedGroup + normalGroup
     var candidate = spaces
-    for (order, item) in reordered.enumerated() {
+    for (order, item) in ordered.enumerated() {
       guard let position = candidate.firstIndex(where: { $0.id == item.id }) else { continue }
       candidate[position].sortOrder = order
     }

@@ -157,6 +157,67 @@
         "proposals": []
       },
       "forbidden": []
+    },
+    {
+      "id": "multi-meeting-budget-owner-due",
+      "description": "Two meetings change the budget, owner and due date for the same topics; old confirmed values stay current and every change becomes a proposal.",
+      "meetings": [
+        {
+          "createdAt": 1805000000,
+          "duration": 900,
+          "summary": "予算は500万円で承認。担当は田中。期日は12月20日。",
+          "decisions": [],
+          "openQuestions": [],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "予算は500万円で承認します。"},
+            {"speaker": "佐藤", "timestamp": 10, "endTime": 20, "text": "担当は田中さんにお願いします。"},
+            {"speaker": "田中", "timestamp": 20, "endTime": 30, "text": "期日は12月20日です。"}
+          ],
+          "facts": [
+            {"id": "a1", "category": "decision", "status": "confirmed",
+             "content": "予算は500万円", "topic": "予算",
+             "quote": "予算は500万円で承認します。", "segment": 0},
+            {"id": "a2", "category": "keyFact", "status": "confirmed",
+             "content": "担当は田中", "topic": "担当",
+             "quote": "担当は田中さんにお願いします。", "segment": 1},
+            {"id": "a3", "category": "date", "status": "confirmed",
+             "content": "期日は12月20日", "topic": "期日",
+             "quote": "期日は12月20日です。", "segment": 2}
+          ]
+        },
+        {
+          "createdAt": 1805604800,
+          "duration": 900,
+          "summary": "予算は800万円に変更。担当は佐藤に変更。期日は1月10日に変更。",
+          "decisions": [],
+          "openQuestions": [],
+          "keyPoints": [],
+          "transcript": [
+            {"speaker": "田中", "timestamp": 0, "endTime": 10, "text": "予算は800万円に変更します。"},
+            {"speaker": "佐藤", "timestamp": 10, "endTime": 20, "text": "担当は佐藤に変更します。"},
+            {"speaker": "田中", "timestamp": 20, "endTime": 30, "text": "期日は1月10日に変更します。"}
+          ],
+          "facts": [
+            {"id": "b1", "category": "decision", "status": "confirmed",
+             "content": "予算は800万円", "topic": "予算",
+             "quote": "予算は800万円に変更します。", "segment": 0},
+            {"id": "b2", "category": "keyFact", "status": "confirmed",
+             "content": "担当は佐藤", "topic": "担当",
+             "quote": "担当は佐藤に変更します。", "segment": 1},
+            {"id": "b3", "category": "date", "status": "confirmed",
+             "content": "期日は1月10日", "topic": "期日",
+             "quote": "期日は1月10日に変更します。", "segment": 2}
+          ]
+        }
+      ],
+      "expected": {
+        "decisions": ["予算は500万円"],
+        "openQuestions": [],
+        "facts": ["担当は田中", "期日は12月20日"],
+        "proposals": ["予算は800万円", "担当は佐藤", "期日は1月10日"]
+      },
+      "forbidden": []
     }
   ]
 }

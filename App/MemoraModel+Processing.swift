@@ -161,6 +161,7 @@ extension MemoraModel {
       guard updateMeeting(id, change: { meeting in
         meeting.transcript = segments
         meeting.status = .waitingForSummary
+        meeting.updatedAt = .now
       }) else { return }
       announce("文字起こしができました。要約を作成しています。")
       enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)

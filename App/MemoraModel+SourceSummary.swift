@@ -97,6 +97,7 @@ extension MemoraModel {
         context.source.summaryModeID = mode == .unknown ? nil : mode.rawValue
         context.source.summaryStatus = .ready
         context.source.summaryUpdatedAt = .now
+        context.source.updatedAt = .now
         context.source.summaryError = nil
         context.source.summaryOperationID = nil
         context.source.summaryOperationConfiguration = nil

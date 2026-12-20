@@ -19,6 +19,7 @@ struct SettingsCategoryView: View {
   @State private var confirmsDemoReplacement = false
   #endif
   @State private var summarySampleFailure: String?
+  @State private var folderReviewFailure: String?
   @State private var isPlanPresented = false
   @State private var isAuthPresented = false
 
@@ -519,6 +520,31 @@ struct SettingsCategoryView: View {
           .accessibilityIdentifier("screenReview.samples.add")
           Text("文字起こし前・要約前・処理中・失敗・完了の記録と、ジャーナル・タスク・資料・質問履歴を追加します。既存のデータは残り、繰り返し押しても重複しません。")
             .font(.footnote).foregroundStyle(.secondary)
+          Button("フォルダ表示の検証データを追加", icon: .folderBadgePlus) {
+            folderReviewFailure = nil
+            if model.handlingPersistenceFailureLocally({ model.addFolderReviewSamples() }) {
+              closeSettings()
+            } else {
+              folderReviewFailure = "フォルダの検証データを追加できませんでした。既存の記録は変更していません。"
+            }
+          }
+          .disabled(model.currentTeamID != nil || model.isRestoring)
+          .accessibilityIdentifier("folderReview.samples.add")
+          Button("フォルダ表示の検証データを削除", icon: .trash) {
+            folderReviewFailure = nil
+            if model.handlingPersistenceFailureLocally({ model.removeFolderReviewSamples() }) {
+              closeSettings()
+            } else {
+              folderReviewFailure = "フォルダの検証データを削除できませんでした。"
+            }
+          }
+          .disabled(model.currentTeamID != nil || model.isRestoring)
+          .accessibilityIdentifier("folderReview.samples.remove")
+          Text("0件・1件・大量・長い名前・同名・ピン留め・お気に入り・サブフォルダ・アーカイブを含む18フォルダを追加します。既存のデータは残ります。")
+            .font(.footnote).foregroundStyle(.secondary)
+          if let folderReviewFailure {
+            Text(folderReviewFailure).font(.footnote).foregroundStyle(MemoraPalette.danger)
+          }
           #endif
           Button("要約済み音声のサンプルを見る", icon: .docText) {
             summarySampleFailure = nil

@@ -39,7 +39,8 @@ test('the folder workspace shows files, chat and artifacts tabs with a shared co
   await app.screenshot('workspace-empty-files');
 
   await selectWorkspaceTab(screen, 'チャット');
-  await expect(screen.getByRole('button', { name: 'チャットを始める', exact: true }).first()).toBeVisible();
+  await expect(screen.getByTestId('folder.chat.empty')).toBeVisible();
+  await expect(screen.getByTestId('folder.chat.suggestions')).toHaveCount(0);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await app.screenshot('workspace-empty-chat');
 
@@ -61,7 +62,8 @@ test('the folder workspace stays legible in dark appearance', async ({ app, devi
     await expect(screen.getByText('ファイルはまだありません', { exact: true })).toBeVisible();
     await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
     await selectWorkspaceTab(screen, 'チャット');
-    await expect(screen.getByRole('button', { name: 'チャットを始める', exact: true }).first()).toBeVisible();
+    await expect(screen.getByTestId('folder.chat.empty')).toBeVisible();
+    await expect(screen.getByTestId('folder.chat.suggestions')).toHaveCount(0);
     await selectWorkspaceTab(screen, '成果物');
     await expect(screen.getByText('成果物はまだありません', { exact: true })).toBeVisible();
     await expect(screen.getByRole('button', { name: '画像', exact: true })).not.toBeVisible();
@@ -82,15 +84,31 @@ test('a source added in the folder stays in the files tab', async ({ app, device
   const title = 'E2E source ' + Date.now();
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
-  await tapControl(screen, body);
+  // UITextView can hold a caret without exposing AX focus, and its centre can
+  // sit under the keyboard at a 393 pt width. Enter from the visible top-left
+  // and verify the stored text instead of the focus flag.
+  await body.tap({ position: { x: 12, y: 12 } });
   await body.pressSequentially('端末内にだけ保存する参考資料の本文です。');
-  await closeKeyboard(screen);
+  await expect(body).toHaveValue('端末内にだけ保存する参考資料の本文です。');
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first()).toBeVisible({ timeout: 60_000 });
 
   await selectWorkspaceTab(screen, 'チャット');
+  await expect(screen.getByTestId('folder.chat.suggestions')).toBeVisible();
+  const suggestion = screen.getByTestId('folder.chat.suggestion.0');
+  await expect(suggestion).toBeVisible();
+  const suggestionText = '参考資料の要点をまとめて';
+  await tapControl(suggestion);
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue(suggestionText);
+  await expect(screen.getByTestId('folder.chat.suggestions')).toHaveCount(0);
+  // Staging a suggestion must not create an empty conversation. Returning to
+  // Chat with the staged draft still shows no chat rows or prompts.
   await selectWorkspaceTab(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first()).toBeVisible();
+  await selectWorkspaceTab(screen, 'チャット');
+  await expect(screen.getByTestId('folder.chat.suggestions')).toHaveCount(0);
+  await expect(screen.getByText('新しいチャット', { exact: true })).toHaveCount(0);
+  await selectWorkspaceTab(screen, 'ファイル');
   // A folder-only source is not shown in the Library's ordinary list.
   await tapControl(screen.getByTestId('BackButton').first());
   await expect(screen.getByTestId('library.options')).toBeVisible();

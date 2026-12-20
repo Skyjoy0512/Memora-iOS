@@ -147,10 +147,30 @@ progress remains in Git history. The canonical standards are
   Release `1797767719540-92BCF82B` and `bitrig preview` succeeded. Exact counts
   and limits are in `docs/QUALITY_TESTING.md` and the design decisions in
   `docs/native-polish/design-review.md`.
+- **Folder reliability, cover, pinned header and chat suggestions (2026-12-20)**:
+  atomic multi-folder deletion (`FolderDeletionPlan` + one `persistBatch`, files
+  move to the nearest surviving ancestor or unfiled, failed writes leave every
+  collection unchanged), manual folder order with pinned/unpinned groups and
+  hidden reorder outside the Library root, content-dated activity
+  (`Meeting.updatedAt`/fallback `createdAt`) propagated from descendants, cached
+  entry counts/children/depths, eight monochrome covers plus automatic in a
+  native sheet (`MemoraSpace.coverStyle` optional), pinned folder-workspace
+  section header with scrolling summary/knowledge intro, and content-derived
+  chat suggestions (max three, none for empty folders; staging only fills the
+  composer and the first send creates the conversation). DEBUG-only
+  `FolderReviewSamples` adds 18 review folders from Settings diagnostics.
+  Verification: `run-quality-checks.sh` 14/14 host suites, visual regression
+  138/138 (`23 surfaces x 3 widths x Light/Dark`), folder/workspace E2E 14/14
+  at 393 pt (440 pt 13/14 in the first run, review-fixture scroll test fixed
+  and passed on both widths on retest), Debug `1797778534851-C62911C5`,
+  Release `1797781299141-B1DF2B5A` and `bitrig preview -platform iOS` succeeded.
+  Exact counts and decisions are recorded in `docs/QUALITY_TESTING.md` and
+  `docs/native-polish/design-review.md`.
 - **Intelligence Layer and evaluation docs (2026-12-20)**: architecture and
   backlog text were corrected to match the implemented Level 1 extraction and
   the flag-gated Level 2 model path rather than the older "not implemented"
-  wording. Host evidence: `run-knowledge-evaluation.sh` (4 fixed cases,
+  wording. Host evidence: `run-knowledge-evaluation.sh` (5 fixed cases
+  including a two-meeting budget/owner/due-date change,
   precision/recall/evidence 1.0, zero duplicates/overwrites/forbidden values/
   scope leaks/unauthorised sends, 0 model calls), `run-knowledge-core-checks.sh`
   (core/context/pack/diff/living document/scale 100/1k/10k/Level 2 validation),

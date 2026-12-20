@@ -150,9 +150,13 @@ struct KnowledgeEvaluationChecks {
     var factItems: [KnowledgeItem] = []
     var proposalItems: [KnowledgeItem] = []
     for item in current {
+      if item.status == .proposed {
+        proposalItems.append(item)
+        continue
+      }
       switch item.kind {
       case .decision, .commitment:
-        if item.status == .proposed { proposalItems.append(item) } else { decisionItems.append(item) }
+        decisionItems.append(item)
       case .openQuestion:
         if item.status == .unresolved { questionItems.append(item) }
       case .fact, .risk, .constraint, .issue, .requirement:

@@ -19,6 +19,7 @@ extension MemoraModel {
       var names = meeting.photoFileNames ?? []
       names.append(name)
       meeting.photoFileNames = names
+      meeting.updatedAt = .now
     }) else {
       deleteMedia(audioURL: nil, photoNames: [name])
       return
@@ -37,6 +38,7 @@ extension MemoraModel {
     guard names.indices.contains(index) else { return }
     let removed = names.remove(at: index)
     candidate[meetingIndex].photoFileNames = names.isEmpty ? nil : names
+    candidate[meetingIndex].updatedAt = .now
     let deletion = PendingMediaDeletion(id: UUID(), audioReference: nil, photoNames: [removed])
     let pending = pendingMediaDeletions + [deletion]
 
@@ -101,6 +103,7 @@ extension MemoraModel {
     let pending = pendingMediaDeletions + deletions
     var candidate = meetings
     candidate[index].removeAudioReferences()
+    candidate[index].updatedAt = .now
     meetingSearchTexts.removeValue(forKey: id)
     let stored = persistBatch(meetings: candidate) {
       [
@@ -131,6 +134,7 @@ extension MemoraModel {
       candidate[index].rawAudioReference = original.rawAudioReference
       candidate[index].originalAudioFileNames = original.originalAudioFileNames
       candidate[index].recordingAudioManifest = original.recordingAudioManifest
+      candidate[index].updatedAt = .now
       meetingSearchTexts.removeValue(forKey: original.id)
     }
     let pending = pendingMediaDeletions.filter { !pendingIDs.contains($0.id) }
@@ -159,6 +163,7 @@ extension MemoraModel {
     let pendingIDs = Set(deletions.map(\.id))
     for index in candidate.indices where candidate[index].hasAudioFiles && candidate[index].createdAt < cutoff {
       candidate[index].removeAudioReferences()
+      candidate[index].updatedAt = .now
       meetingSearchTexts.removeValue(forKey: candidate[index].id)
     }
 
@@ -187,6 +192,7 @@ extension MemoraModel {
     var names = candidate[meetingIndex].photoFileNames ?? []
     names.insert(name, at: min(index, names.count))
     candidate[meetingIndex].photoFileNames = names
+    candidate[meetingIndex].updatedAt = .now
     let pending = pendingMediaDeletions.filter { $0.id != deletionID }
 
     let stored = persistBatch(meetings: candidate) {

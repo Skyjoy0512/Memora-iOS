@@ -109,6 +109,18 @@ struct ComposerRequestChecks {
       precondition(fixture.attachmentPreparationTask == nil && fixture.attachmentPreparationContext == nil)
     }
     do {
+      // A refused first send removes the freshly created empty conversation
+      // and keeps the question in the composer for retry.
+      let fixture = Fixture(project: true)
+      fixture.model.composerAttachment = nil
+      fixture.model.refuseSend = true
+      fixture.startProject(fixture.request)
+      await until { !fixture.isPreparingAttachment }
+      precondition(fixture.model.sent == 1 && fixture.model.createdChats == 1 && fixture.model.deletedChats == 1)
+      precondition(fixture.projectError != nil && fixture.model.composerDraft == "question")
+      precondition(fixture.model.activeNavigationPath == [.space(fixture.model.projectID)])
+    }
+    do {
       let fixture = Fixture(project: true)
       fixture.model.composerAttachment = nil
       fixture.model.askAIConfiguration.engine = .onDevice
@@ -274,6 +286,8 @@ final class MemoraModel {
   var imports = 0
   var sent = 0
   var createdChats = 0
+  var deletedChats = 0
+  var refuseSend = false
 
   func space(id: UUID) -> MemoraSpace? { id == projectID ? MemoraSpace(id: id) : nil }
   func source(id: UUID) -> ProjectSource? { sources[id] }
@@ -312,7 +326,9 @@ final class MemoraModel {
   func pause() async { await withCheckedContinuation { waiter = $0 } }
   func resume() { let waiting = waiter; waiter = nil; waiting?.resume() }
   func createProjectChat(projectID: UUID) -> UUID? { createdChats += 1; return UUID() }
-  func sendProjectChat(_ id: UUID, question: String, allowsPaidRequest: Bool, pluginIDs: [String]) -> Bool { sent += 1; return true }
+  @discardableResult
+  func deleteProjectChat(_ id: UUID) -> Bool { deletedChats += 1; return true }
+  func sendProjectChat(_ id: UUID, question: String, allowsPaidRequest: Bool, pluginIDs: [String]) -> Bool { sent += 1; return !refuseSend }
   func openProjectChat(_ id: UUID) { activeNavigationPath = [.projectChat(id)] }
   func sendAIChat(_ question: String, attachment: AIAttachment, pluginIDs: [String], preparedAttachment: PreparedAIAttachment) -> Bool { sent += 1; return true }
 }

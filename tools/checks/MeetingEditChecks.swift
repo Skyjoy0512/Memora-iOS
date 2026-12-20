@@ -54,6 +54,7 @@ enum RecordStore {
 struct Meeting: Codable, Equatable {
   var id = UUID()
   var title = "検証用会議"
+  var updatedAt: Date? = nil
   var notes = "保存済みノート"
   var summary = "保存済み要約"
   var decisions = ["本番切替はしない"]
@@ -218,6 +219,9 @@ enum MeetingEditChecks {
       let persisted = try read()
       if [0, 8, 9, 10].contains(state) {
         expectedModel[0].notes = "古い候補"
+        let savedUpdate = model.meetings[0].updatedAt
+        precondition(savedUpdate != nil)
+        expectedModel[0].updatedAt = savedUpdate
         precondition(stale && model.meetings == expectedModel && persisted == expectedModel)
       } else {
         precondition(!stale && model.meetings == expectedModel && persisted == expectedStore)

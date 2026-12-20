@@ -25,4 +25,11 @@ struct FolderSummary: Equatable, Sendable {
     let parts = countParts
     return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
   }
+
+  /// Grid cards wrap only between whole `label count` groups, never leaving a
+  /// number orphaned at the start of the second line.
+  var cardCountSummary: String {
+    let parts = countParts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
+    return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
+  }
 }

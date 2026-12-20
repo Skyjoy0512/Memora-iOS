@@ -56,7 +56,8 @@ struct LibraryFolderRow: View {
     MemoraProjectCover(
       projectID: folder.id,
       width: typeSize.isAccessibilitySize ? 64 : 52,
-      height: typeSize.isAccessibilitySize ? 36 : 30
+      height: typeSize.isAccessibilitySize ? 36 : 30,
+      coverStyle: folder.coverStyle
     )
   }
 

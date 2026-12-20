@@ -23,8 +23,15 @@ in `docs/QUALITY_TESTING.md`.
   `ProjectWorkspaceTab` (`sources`, `images`), draft keys, SQLite keys and
   backup formats.
 - Deletion must be reversible or explicit; folder deletion returns
-  folder-only records to the Library rather than orphaning them. Stable
+  folder-only records to the Library rather than orphaning them. Deleting one
+  or several folders builds a validated `FolderDeletionPlan` (parent/child
+  selection promotes children to the nearest surviving ancestor or unfiled) and
+  commits spaces, meetings, sources, documents, chats and rules in one
+  transaction; any write failure leaves every collection unchanged. Stable
   identities (not display titles) index list items and knowledge evidence.
+  Optional fields added later (`MemoraSpace.coverStyle`, `Meeting.updatedAt`)
+  must decode as absent for older stored data; the cover choice falls back to
+  the ID-derived asset and activity falls back to `createdAt`.
 
 ## Model and rendering boundaries
 

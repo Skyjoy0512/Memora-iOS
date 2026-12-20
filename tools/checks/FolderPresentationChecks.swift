@@ -7,9 +7,12 @@ struct FolderPresentationChecks {
     checkDisplayModes()
     checkSummary()
     checkSorting()
+    checkHierarchy()
+    checkDeletionPlan()
+    checkChatSuggestions()
     checkLegacyDecode()
     checkScale()
-    print("FolderPresentationChecks: passed (2 columns at 375/393/440 content widths, responsive iPad columns, accessibility single column, pinned-first persisted sorting, single-pass summary counts, production folder-name search, 500/1k/5k/10k folder aggregation under bounds; host fixture only)")
+    print("FolderPresentationChecks: passed (2 columns at 375/393/440 content widths, responsive iPad columns, accessibility single column, pinned-first persisted sorting, single-pass summary counts, production folder-name search, content-based chat suggestions, 500/1k/5k/10k folder aggregation under bounds; host fixture only)")
   }
 
   static func checkGridWidths() {
@@ -61,6 +64,31 @@ struct FolderPresentationChecks {
     precondition(summary.childFolderCount == 1)
     precondition(summary.latestActivity == new)
     precondition(index[UUID()].isEmpty)
+
+    // Entry counts are built without materializing entries; a deletion's
+    // descendant activity reaches every ancestor but never changes counts.
+    let cardCounts = FolderSummary(meetingCount: 6, sourceCount: 2, documentCount: 2)
+    precondition(cardCounts.countSummary == "議事録 6 · 資料 2 · 成果物 2")
+    precondition(cardCounts.cardCountSummary.contains("\u{00A0}"))
+
+    var counts = FolderSummaryIndex()
+    let known = Set([folder(1), folder(2)])
+    counts.recordEntryCount(folderIDs: [folder(1)], validFolderIDs: known)
+    counts.recordEntryCount(folderIDs: [UUID()], validFolderIDs: known)
+    precondition(counts.allEntryCount == 2 && counts.unfiledEntryCount == 1)
+
+    let parent = space("Parent", order: 0, created: 10, pinned: nil)
+    var child = space("Child", order: 0, created: 10, pinned: nil)
+    child.parentFolderID = parent.id
+    let activity = Date(timeIntervalSince1970: 900)
+    var tree = FolderSummaryIndex()
+    tree.register(parent.id, activity: Date(timeIntervalSince1970: 10))
+    tree.register(child.id, activity: activity)
+    tree.addChildFolder(to: parent.id)
+    tree.propagateDescendantActivity(spaces: [parent, child])
+    precondition(tree[parent.id].latestActivity == activity)
+    precondition(tree[parent.id].childFolderCount == 1)
+    precondition(tree[child.id].latestActivity == activity)
   }
 
   static func checkSorting() {
@@ -85,20 +113,122 @@ struct FolderPresentationChecks {
     let tie3 = space("Tie C", order: 0, created: 50, pinned: nil)
     let ties = FolderSorting.sorted([tie1, tie2, tie3], summaries: FolderSummaryIndex(), field: .created, ascending: false)
     precondition(ties.map(\.name) == ["Tie C", "Tie A", "Tie B"])
+
+    // Manual mode ignores direction, keeps pinned first, and restores the
+    // stored order without discarding it while an automatic sort is active.
+    let manualA = space("Manual A", order: 2, created: 1, pinned: nil)
+    let manualB = space("Manual B", order: 0, created: 2, pinned: nil)
+    let manualPinned = space("Manual Pinned", order: 9, created: 3, pinned: Date(timeIntervalSince1970: 1))
+    let manual = [manualA, manualB, manualPinned]
+    precondition(FolderSorting.sorted(manual, summaries: FolderSummaryIndex(), field: .manual, ascending: true).map(\.name)
+      == ["Manual Pinned", "Manual B", "Manual A"])
+    precondition(FolderSorting.sorted(manual, summaries: FolderSummaryIndex(), field: .manual, ascending: false).map(\.name)
+      == ["Manual Pinned", "Manual B", "Manual A"])
+    let group = FolderSorting.manualGroup(for: manualA, in: manual)
+    precondition(group.map(\.name) == ["Manual B", "Manual A"])
+    let pinnedGroup = FolderSorting.manualGroup(for: manualPinned, in: manual)
+    precondition(pinnedGroup.map(\.name) == ["Manual Pinned"])
+    precondition(!FolderSortField.manual.usesDirection && FolderSortField.name.usesDirection)
+  }
+
+  static func checkHierarchy() {
+    let root = space("Root", order: 0, created: 0, pinned: nil)
+    var childA = space("Child A", order: 2, created: 0, pinned: nil)
+    var childB = space("Child B", order: 1, created: 0, pinned: nil)
+    var pinned = space("Pinned", order: 5, created: 0, pinned: Date(timeIntervalSince1970: 1))
+    childA.parentFolderID = root.id
+    childB.parentFolderID = root.id
+    pinned.parentFolderID = root.id
+    let children = FolderHierarchy.children(of: root.id, in: [root, childA, childB, pinned])
+    precondition(children.map(\.name) == ["Pinned", "Child B", "Child A"])
+    precondition(FolderHierarchy.depth(of: childA.id, in: [root, childA]) == 2)
+  }
+
+  static func checkDeletionPlan() {
+    let parent = space("Parent", order: 0, created: 0, pinned: nil)
+    var child = space("Child", order: 1, created: 0, pinned: nil)
+    var grandchild = space("Grandchild", order: 2, created: 0, pinned: nil)
+    var survivor = space("Survivor", order: 1, created: 0, pinned: nil)
+    let sibling = space("Sibling", order: 0, created: 0, pinned: nil)
+    child.parentFolderID = parent.id
+    grandchild.parentFolderID = child.id
+    survivor.parentFolderID = parent.id
+    let spaces = [parent, child, grandchild, survivor, sibling]
+
+    // Deleting a parent and child together promotes the survivor directly to
+    // the surviving ancestor, and a missing target refuses the whole plan.
+    let plan = FolderDeletionPlan(ids: [parent.id, child.id], spaces: spaces)!
+    precondition(plan.removedIDs == Set([parent.id, child.id]))
+    precondition(plan.fallback(for: child.id) == nil)
+    precondition(plan.remainingSpaces.map(\.id) == [grandchild.id, survivor.id, sibling.id])
+    precondition(plan.remainingSpaces.first { $0.id == grandchild.id }?.parentFolderID == nil)
+    precondition(plan.remainingSpaces.first { $0.id == survivor.id }?.parentFolderID == nil)
+    precondition(plan.remainingSpaces.first { $0.id == grandchild.id }?.sortOrder == 2)
+    precondition(plan.remainingSpaces.first { $0.id == survivor.id }?.sortOrder == 1)
+    precondition(plan.remainingSpaces.first { $0.id == sibling.id }?.sortOrder == 0)
+    precondition(FolderDeletionPlan(ids: [parent.id, UUID()], spaces: spaces) == nil)
+    precondition(FolderDeletionPlan(ids: [], spaces: spaces) == nil)
+
+    var leaf = space("Leaf", order: 0, created: 0, pinned: nil)
+    leaf.parentFolderID = child.id
+    let nested = FolderDeletionPlan(ids: [child.id], spaces: spaces + [leaf])!
+    precondition(nested.fallback(for: child.id) == parent.id)
+    precondition(nested.remainingSpaces.first { $0.id == leaf.id }?.parentFolderID == parent.id)
+    precondition(nested.remainingSpaces.contains { $0.id == parent.id })
+
+    // Removing a root-level folder with no survivor sends children to root.
+    let rootPlan = FolderDeletionPlan(ids: [parent.id], spaces: spaces)!
+    precondition(rootPlan.fallback(for: parent.id) == nil)
+    precondition(rootPlan.remainingSpaces.first { $0.id == child.id }?.parentFolderID == nil)
+    precondition(rootPlan.remainingSpaces.first { $0.id == survivor.id }?.parentFolderID == nil)
+  }
+
+  static func checkChatSuggestions() {
+    // An empty folder offers no prompts; it must not invent content.
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 0, documentCount: 0,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).isEmpty)
+    // Only prompts the folder's real content supports are offered.
+    let meetings = FolderChatSuggestions.make(
+      meetingCount: 3, sourceCount: 0, documentCount: 0,
+      openTaskCount: 0, decisionCount: 1, openQuestionCount: 1)
+    precondition(meetings.count == 3)
+    precondition(meetings.first?.text == "未解決の課題を整理して")
+    precondition(meetings.allSatisfy { !$0.text.contains("資料") && !$0.text.contains("参考資料") })
+    precondition(Set(meetings.map(\.id)).count == meetings.count)
+    let sourceOnly = FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 1, documentCount: 0,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0)
+    precondition(sourceOnly.map(\.text) == ["参考資料の要点をまとめて"])
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 2, documentCount: 2,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).count == 3)
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 1, documentCount: 0,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 1).map(\.text) == ["未解決の課題を整理して", "参考資料の要点をまとめて"])
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 0, documentCount: 0,
+      openTaskCount: 2, decisionCount: 0, openQuestionCount: 0).map(\.text) == ["未対応のタスクを整理して"])
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 1, sourceCount: 0, documentCount: 0,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).map(\.text) == ["次回の会議で確認すべきことは？", "このフォルダの経緯をまとめて"])
   }
 
   static func checkLegacyDecode() {
-    // Folders saved before timestamps and pin fields existed keep decoding.
+    // Folders saved before timestamps, pin and cover fields existed keep decoding.
     let legacy = #"{"id":"11111111-1111-4111-8111-111111111111","name":"旧フォルダ","symbol":"folder"}"#
     let decoded = try! JSONDecoder().decode(MemoraSpace.self, from: Data(legacy.utf8))
     precondition(decoded.name == "旧フォルダ" && decoded.createdAt == nil && decoded.updatedAt == nil)
     precondition(decoded.pinnedAt == nil && decoded.parentFolderID == nil)
+    precondition(decoded.coverStyle == nil)
     var updated = decoded
     updated.createdAt = Date(timeIntervalSince1970: 100)
     updated.updatedAt = Date(timeIntervalSince1970: 200)
+    updated.coverStyle = 3
     let encoded = try! JSONEncoder().encode(updated)
     let roundTrip = try! JSONDecoder().decode(MemoraSpace.self, from: encoded)
     precondition(roundTrip.createdAt == updated.createdAt && roundTrip.updatedAt == updated.updatedAt)
+    precondition(roundTrip.coverStyle == 3)
   }
 
   static func checkScale() {

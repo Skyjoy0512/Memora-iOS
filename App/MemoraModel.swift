@@ -107,6 +107,8 @@ final class MemoraModel {
     didSet {
       spaceIndex.invalidate()
       folderSubtreeCache.removeAll()
+      folderChildrenCache = nil
+      folderDepthCache = nil
       folderSummaryCache = nil
       refreshSampleContentFlag()
       invalidatePendingCloudShare()
@@ -259,6 +261,9 @@ final class MemoraModel {
   @ObservationIgnored var sortedMeetingCache: [Meeting]?
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
+  /// Sibling lists and depths, dropped with the same folder-collection change.
+  @ObservationIgnored var folderChildrenCache: [UUID?: [MemoraSpace]]?
+  @ObservationIgnored var folderDepthCache: [UUID: Int]?
   /// Folder counts and latest activity, built once per data change rather than
   /// rescanning every record for every card and body pass.
   @ObservationIgnored var folderSummaryCache: FolderSummaryIndex?

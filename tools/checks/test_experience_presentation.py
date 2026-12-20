@@ -238,6 +238,87 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("mutating func recordSource", summary)
         self.assertIn("mutating func recordDocument", summary)
 
+    def test_folder_workspace_header_scrolls_with_content(self):
+        space = (APP / "SpaceDetailView.swift").read_text()
+        # The summary and knowledge line scroll away naturally while the
+        # section switcher stays pinned below the native bar; switching
+        # sections or search returns to the top.
+        self.assertIn("ScrollViewReader { proxy in", space)
+        self.assertIn("LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders])", space)
+        self.assertIn("workspaceIntro(space)", space)
+        self.assertIn(".id(WorkspaceScrollTarget.top)", space)
+        self.assertIn("Section {", space)
+        self.assertIn("MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,", space)
+        self.assertIn("CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)", space)
+        self.assertIn(".onChange(of: selectedTab) { _, _ in scrollWorkspaceToTop(proxy) }", space)
+        self.assertIn(".onChange(of: isSearching) { _, _ in scrollWorkspaceToTop(proxy) }", space)
+        self.assertIn("proxy.scrollTo(WorkspaceScrollTarget.top, anchor: .top)", space)
+        self.assertIn(".tracksRootTabScroll()", space)
+        self.assertIn('accessibilityIdentifier("folder.workspace.sections")', space)
+        self.assertNotIn("workspaceContent(space)", space)
+        self.assertNotIn("filesTab(space)", space)
+        self.assertNotIn("workspaceHeader(space)", space)
+        # Empty folder chat stages folder-aware suggestions instead of creating
+        # an empty conversation from a duplicate start button.
+        self.assertIn("FolderChatSuggestionsView(suggestions: suggestions)", space)
+        self.assertIn("folderChatSuggestions(for: space)", space)
+        self.assertNotIn("workspaceEmpty(.chat)", space)
+        self.assertIn("FolderCoverSheet(space: folder)", space)
+        self.assertIn('Button("カバーを変更"', space)
+        # Horizontal inset belongs to the scroll content once, not each header row.
+        summary_row = (APP / "FolderWorkspaceSummaryRow.swift").read_text()
+        knowledge_row = (APP / "KnowledgeOverviewRow.swift").read_text()
+        self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", summary_row)
+        self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", knowledge_row)
+        self.assertIn("MemoraProjectCover(projectID: space.id", summary_row)
+        self.assertIn("coverStyle: space.coverStyle", summary_row)
+        suggestions = (APP / "FolderChatSuggestions.swift").read_text()
+        for contract in ("meetingCount", "sourceCount", "documentCount", "decisionCount", "openQuestionCount",
+                         "guard meetingCount + sourceCount + documentCount > 0 || openTaskCount > 0", "result.count < 3"):
+            self.assertIn(contract, suggestions)
+        self.assertIn("FolderChatSuggestionsView", (APP / "FolderChatSuggestionsView.swift").read_text())
+        self.assertIn('accessibilityIdentifier("folder.chat.suggestions")', (APP / "FolderChatSuggestionsView.swift").read_text())
+        composer = (APP / "QuickAIComposer.swift").read_text()
+        self.assertIn("if let createdID { _ = model.deleteProjectChat(createdID) }", composer)
+        self.assertIn("if let createdID", composer)
+
+    def test_folder_cover_and_manual_sorting_contracts(self):
+        space = (APP / "MemoraSpace.swift").read_text()
+        cover = (APP / "MemoraProjectCover.swift").read_text()
+        sheet = (APP / "FolderCoverSheet.swift").read_text()
+        self.assertIn("var coverStyle: Int? = nil", space)
+        self.assertIn("static let styleRange = 1...8", cover)
+        self.assertIn("static func assetName(for id: UUID, coverStyle: Int? = nil)", cover)
+        self.assertIn('navigationTitle("カバーを変更")', sheet)
+        self.assertIn("model.setFolderCover(space.id, style: style)", sheet)
+        self.assertIn('accessibilityLabel(title)', sheet)
+        self.assertIn('.accessibilityAddTraits(selected ? [.isSelected] : [])', sheet)
+        folders = (APP / "MemoraModel+Folders.swift").read_text()
+        self.assertIn("func setFolderCover(_ id: UUID, style: Int?) -> Bool", folders)
+        sort = (APP / "FolderSortField.swift").read_text()
+        sorting = (APP / "FolderSorting.swift").read_text()
+        self.assertIn("case manual", sort)
+        self.assertIn('case .manual: "手動"', sort)
+        self.assertIn("var usesDirection: Bool { self != .manual }", sort)
+        self.assertIn("if field == .manual { return manualOrder(first, second) }", sorting)
+        self.assertIn("static func manualGroup(for folder: MemoraSpace, in siblings: [MemoraSpace])", sorting)
+        library = (APP / "LibraryView.swift").read_text()
+        self.assertIn("if folderSortField.usesDirection", library)
+        self.assertIn("if allowsManualReorder, folderSortField == .manual", library)
+        self.assertNotIn('Picker("種類", selection: $kindFilter)', library[:library.index("folderBrowser")])
+        self.assertIn("summaries.unfiledEntryCount", library)
+        self.assertIn("summaries.allEntryCount", library)
+        self.assertNotIn("model.unfiledEntries().count", library)
+        self.assertNotIn("model.allLibraryEntries().count", library)
+        self.assertIn("フォルダを削除できませんでした", library)
+        self.assertNotIn("入れ子のフォルダは同時に移動できません。選択を見直すか、保存先の状態を確認してください。", library)
+        self.assertIn("func deleteFolders(_ ids: Set<UUID>) -> Bool", folders)
+        self.assertIn("FolderDeletionPlan(ids: ids, spaces: spaces)", folders)
+        self.assertIn("guard persistBatch(meetings: candidateMeetings, { writes }) else { return false }", folders)
+        plan = (APP / "FolderDeletionPlan.swift").read_text()
+        for contract in ("let removedIDs: Set<UUID>", "remainingSpaces", "fallbackByFolderID", "promotedDestinations"):
+            self.assertIn(contract, plan)
+
     def test_intelligence_layer_stays_scoped_and_connected_to_existing_ai(self):
         project_context = (APP / "MemoraModel+ProjectContext.swift").read_text()
         for contract in ("projectKnowledgeSearchSupport(", "ProjectSearchIndex.shared.retrieve(",

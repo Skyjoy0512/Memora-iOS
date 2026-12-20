@@ -33,12 +33,18 @@ later in this file.
   first with a pin glyph. Long-press/menu keeps rename, pin, favorite, move,
   rules and delete; multiple selection uses the same bottom glass action bar
   with move and delete, and deleting a folder keeps its files.
-- A **folder workspace** opens on Files with a visible ファイル / チャット /
-  成果物 switcher. Its sources are one date-ordered list of recordings,
-  transcripts, web/YouTube, PDF, images, notes and files. A compact summary row
-  beneath the inline title repeats the monochrome cover, content counts, latest
-  update and parent location without adding a large fixed header; the folder's
-  own tab picker and search stay the primary filters.
+- A **folder workspace** opens on Files with the ファイル / チャット /
+  成果物 switcher pinned beneath the inline title while the content scrolls. Its
+  sources are one date-ordered list of recordings, transcripts, web/YouTube, PDF,
+  images, notes and files. A compact summary row beneath the inline title repeats
+  the monochrome cover, content counts, latest update and parent location without
+  adding a large fixed header; the summary and knowledge line scroll away on
+  downward scroll while the section switcher stays reachable, and they return at
+  the top (switching sections returns to the top). The folder's own tab picker
+  and search stay the primary filters.
+- Folder covers default to the monochrome project cover and can be changed to
+  one of eight alternatives from a native selection sheet; the choice persists
+  with the folder and falls back to automatic for existing folders.
 - The **journal is not a tab**. Stored `LifeLogEntry` records remain readable,
   editable and backed up in `JournalArchiveView`, opened from the Library. There
   is no daily timeline, recap, health review, location logging or calendar.
@@ -104,9 +110,11 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   headers and composer visibility together without animating List row heights.
   Share, team, move and delete use a floating glass capsule, with two columns
   at accessibility text sizes.
-- A folder opens on Files. A visible ファイル / チャット / 成果物 switcher stays
-  beneath the folder title. Its options menu retains folder-scoped new chat;
-  capture uses the shared bottom row and the visible folder. A paperclip denotes
+- A folder opens on Files. The ファイル / チャット / 成果物 switcher is a pinned
+  section header beneath the folder title: the summary and knowledge line scroll
+  out of view on downward scroll while the switcher remains visible and tappable,
+  restoring at the top; its options menu retains folder-scoped new chat. Capture
+  uses the shared bottom row and the visible folder. A paperclip denotes
   source-only attachment actions.
 - Keep the Ask AI composer compact, using untinted regular Liquid Glass without
   an opaque card backing or a simulated border. Normal ready states need no badges;

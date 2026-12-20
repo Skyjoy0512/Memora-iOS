@@ -21,6 +21,9 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   /// these fields still decode; content dates come from the filed entries.
   var createdAt: Date? = nil
   var updatedAt: Date? = nil
+  /// Optional chosen monochrome cover (1...8). Missing keeps the deterministic
+  /// cover derived from the folder's UUID, so existing folders look unchanged.
+  var coverStyle: Int? = nil
 }
 
 extension MemoraSpace {

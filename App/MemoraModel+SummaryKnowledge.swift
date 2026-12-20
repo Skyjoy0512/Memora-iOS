@@ -34,6 +34,7 @@ extension MemoraModel {
     let stored = updateMeeting(meetingID) {
       $0.summaryVersions.append(replacement)
       $0.activeSummaryVersionID = replacement.id
+      $0.updatedAt = .now
     }
     if stored { knowledgeSourceChanged(meetingID: meetingID) }
     return stored

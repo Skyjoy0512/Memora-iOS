@@ -24,16 +24,28 @@ deferrals and pointers to the canonical decision documents.
   and security findings fixes are implemented as described in their domain docs
   and `docs/ARCHITECTURE.md`. They are not claims of real-account or device
   verification.
-- Project folder Library (2026-12-20): the root browser defaults to a responsive
-  two-column grid (one column at accessibility sizes, up to six columns on wide
-  containers) with a persisted grid/list switch, pinned-first sorting by
-  updated/created/name in either direction, counts and latest content dates
-  from a single cached summary pass, multi-folder selection with batch move and
-  delete, and a compact folder-workspace summary row. Grid/list and sort
-  preferences live in UserDefaults keys `memora.library.folderDisplayMode`,
-  `memora.library.folderSortField` and `memora.library.folderSortAscending`.
-  Implementation is verified on simulator/host fixtures; see
-  `docs/native-polish/design-review.md` and `docs/QUALITY_TESTING.md`.
+- Project folder Library (2026-12-20, reliability pass): the root browser
+  defaults to a responsive two-column grid (one column at accessibility sizes,
+  up to six columns on wide containers) with a persisted grid/list switch,
+  pinned-first sorting by updated/created/name or manual order in either
+  direction, and manual up/down reordering kept separate for pinned and
+  ordinary folders while the stored sort survives automatic sorts. Counts and
+  latest content dates come from one cached summary pass including descendant
+  activity; viewing, progress ticks and restarts do not change content dates,
+  while renames and content edits do. Multi-folder batch delete is planned and
+  committed in a single SQLite transaction: files move to the nearest surviving
+  ancestor (or unfiled when a root folder is deleted) and any failure leaves
+  every record and folder unchanged. Folders choose one of eight monochrome
+  covers or the automatic ID-derived cover from a native sheet. The workspace
+  keeps the section switcher pinned while the summary and knowledge line
+  scroll away, and empty folder chat offers up to three prompts derived only
+  from that folder's real content (none for an empty folder); choosing one
+  stages text in the composer and only the first send creates a conversation.
+  Grid/list and sort preferences live in UserDefaults keys
+  `memora.library.folderDisplayMode`, `memora.library.folderSortField` and
+  `memora.library.folderSortAscending`. Implementation is verified on
+  simulator/host fixtures; see `docs/native-polish/design-review.md` and
+  `docs/QUALITY_TESTING.md`.
 
 ## Deliberate deferrals
 
@@ -59,12 +71,13 @@ deferrals and pointers to the canonical decision documents.
   false` and is not run in normal builds until real-model precision is reviewed;
   no real-model extraction quality score exists and all host fixtures make zero
   model calls. See `docs/ARCHITECTURE.md`.
-- **Folder drag-and-drop and custom icon/cover**: folder moves use native
+- **Folder drag-and-drop and custom icon**: folder moves use native
   single/batch pickers and context menus; drag-and-drop folder reordering is
   deferred because long-press context menus, scroll tracking and unverified
-  device drag sessions conflict, and the default monochrome cover remains
-  consistent for every folder. Sources/records keep their existing file and
-  picker flows; no extra decoration is forced.
+  device drag sessions conflict. Folder covers now offer eight monochrome
+  covers plus the automatic ID-derived cover from a native sheet; custom
+  uploaded folder icons remain deferred. Sources/records keep their existing
+  file and picker flows; no extra decoration is forced.
 - **Project workspace photo search**: local Vision OCR up to 30 unread photos on
   open; failed photos stay unread. CLIP embeddings, tags/location indexing and
   real-time CRDT editing are intentionally deferred; shared editing remains
@@ -206,6 +219,19 @@ deferrals and pointers to the canonical decision documents.
   E2E files that depend on 393 pt sheet/keyboard tap geometry were verified on
   the standard 440 pt simulator; 393 pt was covered by the new folder E2E and
   visual regression.
+- **Resolved follow-up (2026-12-20 folder reliability and workspace polish)**:
+  `FolderDeletionPlan` now makes batch folder deletion atomic across folders,
+  records, chats, sources, documents and rules with files retained; manual
+  sorting exists with separate pinned/unpinned sibling groups; content-update
+  dates flow from descendant records to ancestor folders; folder counts and
+  searches use the cached single-pass index; folders support eight covers plus
+  automatic; the workspace section switcher is pinned while the summary and
+  knowledge line scroll away; and empty folder chat offers only content-derived
+  suggestions, creating a chat on first send. `FolderPresentationChecks` now
+  also covers chat suggestions and legacy cover decode, and
+  `run-knowledge-evaluation.sh` covers five fixed cases including multi-meeting
+  budget/owner/due changes. Current E2E, visual baseline and QA counts are
+  recorded in `docs/QUALITY_TESTING.md` and `docs/native-polish/design-review.md`.
 - **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
   30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
   tasks from production value types in memory and checks edge cases, Codable

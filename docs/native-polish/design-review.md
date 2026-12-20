@@ -546,3 +546,143 @@ presentation.
 - Remaining: physical-device Dynamic Type/VoiceOver/Reduce Motion/Transparency/
   haptics/frame-rate and real-pixel screenshot review on hardware remain
   `Device Pending`; real-model evaluation and external services remain `Not Run`.
+
+## 2026-12-20 Folder reliability, covers, pinned header and chat suggestions
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill, following the folder reliability and workspace polish
+request. Historical entries above remain valid; this entry supersedes only the
+earlier cover deferral, the section-switcher scroll behavior and the folder
+counts/E2E only where stated.
+
+### Inventory and purpose
+
+- **Library root**: find a folder and see what it holds. The existing grid/list
+  and pinned-first sorting stay; the options menu now groups display and sort
+  and hides filters that have no effect in the normal view. The card menu keeps
+  ordinary actions together and separates destructive deletion.
+- **Folder workspace**: confirm the folder identity and switch between files,
+  chat and artifacts without losing the switcher while reading. The compact
+  summary and knowledge line scroll away; the section switcher stays pinned
+  below the inline title and returns to the top when the section changes.
+- **Folder cover**: make the monochrome cover recognizable as a per-folder
+  choice without adding artwork, gradients or another persistence format.
+- **Folder chat**: start from a real folder without a duplicate center start
+  button or an empty conversation. Suggestions reflect only what the folder
+  actually contains.
+
+### What changed
+
+- **Atomic folder deletion**: `FolderDeletionPlan` validates all targets before
+  any write, computes the nearest surviving ancestor (or unfiled at the root),
+  promotes children and normalizes sibling order. One `persistBatch` commits
+  spaces, meetings, sources, documents, chats and rules together; a failed
+  transaction leaves every collection, file and selector unchanged. Chats move
+  or clear their project, jobs cancel only after success, and search/evidence
+  indexes invalidate for the changed records. The root and workspace show a
+  local failure message instead of a success announcement.
+- **Manual order**: `FolderSortField.manual` reads `sortOrder`, keeps pinned and
+  ordinary folders in separate groups, and exposes 上へ/下へ only in the Library
+  root while manual order is active. Automatic sorts keep `sortOrder` intact;
+  reorder is hidden when the displayed list is filtered or sorted differently.
+  Favorite and subfolder lists use the same pinned-first manual order.
+- **Content dates**: `Meeting.updatedAt` is optional for backward-compatible
+  decoding; `contentUpdatedAt` falls back to `createdAt`. Editing, rename,
+  summary/knowledge changes, photo/audio attachments, filing and completion
+  update it; viewing, transient progress and restarts do not. Folder summaries
+  build counts and activity in one cached pass and propagate descendant
+  activity to ancestors in O(folders). `SourceSummary` result success also
+  updates the source date.
+- **Aggregation cost**: Library shortcuts read `FolderSummaryIndex` entry
+  counts instead of materializing every entry; `libraryEntries(matching:)`
+  filters before a single sort; child lists and folder depths are cached and
+  invalidated when spaces change. `FolderPresentationChecks` measures the
+  10k-folder/50k-entry host fixture (summary, sort, production folder-name
+  filter) without presenting host CPU as device performance.
+- **Covers**: `MemoraSpace.coverStyle` is an optional persisted integer (1–8,
+  nil = automatic UUID-derived cover). `FolderCoverSheet` is a native large
+  sheet with the automatic cover plus eight monochrome covers, immediate
+  selection feedback, failure feedback and unchanged stored identity. Existing
+  folders decode without a style and keep their previous automatic cover.
+- **Pinned section header**: `SpaceDetailView` uses `ScrollViewReader` with a
+  `LazyVStack(pinnedViews: [.sectionHeaders])`; summary and knowledge sit in the
+  scrolling intro and the existing `MemoraSectionPicker` is the section header
+  on the canvas background. No custom scroll-state thresholds were introduced;
+  section changes and search still jump to the top, and the existing bottom
+  composer/tab collapse keeps its boundary.
+- **Chat suggestions**: `FolderChatSuggestions.make` derives at most three
+  prompts from real meeting/source/document/task/knowledge counts in the
+  folder's AI scope. An empty folder shows only an explanatory empty state;
+  choosing a prompt stages text in the shared composer and does not create a
+  chat. `QuickAIComposer` creates the first conversation only when the first
+  request is sent and deletes it if that first send is refused.
+- **Menu and card polish**: Library kind/period filters with no effect in the
+  normal view are gone from the root menu, sort field/direction lives in a
+  nested `Menu("並び替え")` so it fits a 393 pt screen, destructive actions sit
+  after a divider, and cards/rows use `MemoraQuietButtonStyle` with a
+  non-breaking space between count labels and numbers.
+- **DEBUG-only review data**: `FolderReviewSamples` adds 18 fixed-ID folders
+  (empty, one, dense, long names, duplicate names, pinned, favorite,
+  subfolders, archived) with about 210 meetings/documents/sources through a
+  Settings › 診断とプレビュー action compiled under `#if DEBUG` only. Release
+  readiness checks keep it out of Release-active code.
+
+### Review findings and decisions
+
+| Finding | Severity | Decision |
+|---|---|---|
+| Partial folder deletion could leave records pointing at a missing folder | Blocker | Single validated `FolderDeletionPlan` and one transaction; failure rolls back all collections |
+| Folder activity missed descendant content changes | Warning | O(folders) descendant propagation in the cached summary pass; rename/edit dates updated explicitly |
+| Pinned folder could exchange position with an ordinary folder in manual sort | Warning | Separate manual groups for pinned and ordinary siblings; visible reorder only at Library root |
+| 393 pt options menu clipped the sort direction item | Blocker | Nested native `Menu("並び替え")`; verified at 393 pt and in visual baselines at 375/393/440 pt |
+| Folder chat had a duplicate center start button and offered content-free starts | Review Required | Removed duplicate button; at most three deterministic prompts from real content, none for empty folders; staging never creates a chat |
+| Section switcher disappeared while scrolling the folder workspace | Review Required | Pinned section header below the inline title; summary/knowledge scroll away and return at the top |
+| Cover choices were previously deferred as decoration | Accepted scope change | Eight monochrome covers + automatic in a native large sheet; persisted as an optional field with legacy fallback |
+| Native polish detector baseline (100 findings: 0 blockers, 26 warnings; responsive 9 warnings) | Accepted | Same bounded-sheet/non-record ScrollViews, artwork scale effects and intentional full-bleed Reference/iMotion surfaces as previously reviewed; no new unaccepted finding from this pass. Current counts are authoritative from `run-native-polish-checks.sh`. |
+| Folder drag-and-drop and uploaded custom icon | Deliberately deferred | Long-press drag conflicts with context menus/scroll tracking without device verification; uploaded icons are not needed for the cover requirement and would add a new asset store |
+
+### Verification
+
+- Host logic: `run-folder-presentation-checks.sh` passed (2 columns at
+  375/393/440 pt, wide and accessibility single-column rules, pinned-first
+  automatic/manual sorting, separate pinned/unpinned manual groups, single-pass
+  summary/counts, production folder-name search, content-based chat suggestions,
+  legacy cover decode, and 500/1k/5k/10k-folder + 1.25k–50k-entry fixtures;
+  10k folders + 50k entries measured on host CPU, not device: summary 0.006 s,
+  sort 0.002 s, folder-name search 0.018 s). `run-quality-checks.sh` passed
+  14/14 suites on the final source (host check fixtures updated for
+  `Meeting.updatedAt`). `run-knowledge-evaluation.sh` passed five fixed cases including the
+  new multi-meeting budget/owner/due-date change (precision/recall/evidence
+  1.0, proposals 4/4, zero duplicates/overwrites/forbidden/scope leaks/
+  unauthorised sends/model calls). `run-pre-release-dataset-checks.py` passed
+  its 500-meeting fixture and legacy `Meeting.updatedAt` fallback checks.
+  Individual safety suites for recording recovery/finalization/start/
+  checkpoint/chunk writer/run coordinator/microphone input/meter policy,
+  backup restore, audio import/playback/resources, source storage/import/
+  web recovery, composer recovery and editor recovery all passed.
+- E2E: on the final Debug build, `tests/project-folder-management.e2e.ts`
+  (9 tests) and `tests/workspace-journal.e2e.ts` (5 tests) passed at 393 pt
+  (14/14). At 440 pt the first run passed 13/14; the review-fixture test's
+  archive scroll gesture started on the grid's column gutter, so the test was
+  changed to swipe over a card (no app change) and that test passed on both
+  393 and 440 pt on retest. Coverage includes grid/list persistence, pin and
+  name sort, rename/search, selection move/delete with rollback on storage
+  refusal, manual order and hidden reorder under auto sorts, cover sheet
+  select/persist/reset, dense/empty/long-name review folders, descendant
+  activity and meeting rename dates, pinned-header scroll restore in light and
+  dark, XXXL single column, and content-based chat suggestions that stage text
+  without creating an empty chat.
+- Visual regression: `tests/visual-regression.e2e.ts` captured all 23 surfaces
+  in Light/Dark across 375/393/440 pt on final Debug build
+  `1797778534851-C62911C5`. The 18 new candidates (multi-folder grid/list and
+  cover sheet) and 6 updated `qa-folder-chat` candidates were visually reviewed
+  before copying into `tools/checks/fixtures/visual-baselines/`; comparison
+  passed **138/138** with zero failures and zero skipped. Before/after evidence
+  is under `docs/native-polish/before/` and `docs/native-polish/after/`.
+- Builds/preview: final Debug `1797778534851-C62911C5` and final Release
+  `1797781299141-B1DF2B5A` built for the iOS Simulator (only the known
+  AppIntents metadata warning). `bitrig preview -platform iOS` built and
+  displayed the final source in the built-in simulator.
+- Remaining: physical-device Dynamic Type/VoiceOver/Reduce Motion/Transparency/
+  haptics/frame-rate and real-pixel screenshot review on hardware remain
+  `Device Pending`; real-model evaluation and external services remain `Not Run`.

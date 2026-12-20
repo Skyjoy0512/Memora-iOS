@@ -394,12 +394,17 @@ struct QuickAIComposer: View {
           projectError = "ワークスペース・保存先・AI設定が変わったため、質問を送信していません。現在の設定を確認してください。"
           return
         }
-        guard let id = existingChat?.id ?? model.createProjectChat(projectID: projectID),
-              model.sendProjectChat(id, question: request.question, allowsPaidRequest: allowsPaidRequest, pluginIDs: request.pluginIDs) else {
+        let existing = existingChat
+        let createdID = existing == nil ? model.createProjectChat(projectID: projectID) : nil
+        let chatID = existing?.id ?? createdID
+        guard let chatID,
+              model.sendProjectChat(chatID, question: request.question, allowsPaidRequest: allowsPaidRequest, pluginIDs: request.pluginIDs) else {
+          // A failed first send must not leave an empty conversation behind.
+          if let createdID { _ = model.deleteProjectChat(createdID) }
           projectError = "回答中でないことと質問が選択モデルの文字数上限以内であることを確認してください。"
           return
         }
-        model.openProjectChat(id)
+        model.openProjectChat(chatID)
         model.composerDraft = ""
         model.composerAttachment = nil
       } catch is CancellationError {

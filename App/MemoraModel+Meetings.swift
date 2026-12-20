@@ -4,25 +4,37 @@ extension MemoraModel {
   func renameMeeting(_ id: UUID, title: String) {
     let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
-    updateMeeting(id) { $0.title = trimmed }
+    updateMeeting(id) {
+      $0.title = trimmed
+      $0.updatedAt = .now
+    }
   }
 
   /// Notes and summary come from an editor that keeps a draft; the caller is
   /// told whether the record was stored, and only then is the draft cleared.
   @discardableResult
   func updateMeetingNotes(_ id: UUID, notes: String) async -> Bool {
-    await commitMeetingChange(id) { $0.notes = notes }
+    await commitMeetingChange(id) {
+      $0.notes = notes
+      $0.updatedAt = .now
+    }
   }
 
   @discardableResult
   func updateMeetingSummary(_ id: UUID, summary: String) async -> Bool {
-    let stored = await commitMeetingChange(id) { $0.summary = summary }
+    let stored = await commitMeetingChange(id) {
+      $0.summary = summary
+      $0.updatedAt = .now
+    }
     if stored { knowledgeSourceChanged(meetingID: id) }
     return stored
   }
 
   func updateMeetingList(_ id: UUID, _ keyPath: WritableKeyPath<Meeting, [String]>, items: [String]) {
-    guard updateMeeting(id, change: { $0[keyPath: keyPath] = items }) else { return }
+    guard updateMeeting(id, change: {
+      $0[keyPath: keyPath] = items
+      $0.updatedAt = .now
+    }) else { return }
     knowledgeSourceChanged(meetingID: id)
   }
 
@@ -54,6 +66,7 @@ extension MemoraModel {
           record.transcript[index].identificationStatus = .manual
         }
       }
+      record.updatedAt = .now
     }
     if stored { knowledgeSourceChanged(meetingID: meetingID) }
     return stored
@@ -66,6 +79,7 @@ extension MemoraModel {
           let segmentIndex = meetings[meetingIndex].transcript.firstIndex(where: { $0.id == segmentID }) else { return false }
     let stored = await commitMeetingChange(meetingID) {
       $0.transcript[segmentIndex].text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+      $0.updatedAt = .now
     }
     if stored { knowledgeSourceChanged(meetingID: meetingID) }
     return stored
@@ -141,19 +155,27 @@ extension MemoraModel {
     remainder.notes = original.notes
     remainder.summary = original.summary
     remainder.transcript = original.transcript
+    remainder.updatedAt = original.updatedAt
     guard remainder == original else { return current == original ? updated : nil }
     var result = current
+    var changed = false
     if updated.notes != original.notes {
       guard current.notes == original.notes || current.notes == updated.notes else { return nil }
       result.notes = updated.notes
+      changed = true
     }
     if updated.summary != original.summary {
       guard current.summary == original.summary || current.summary == updated.summary else { return nil }
       result.summary = updated.summary
+      changed = true
     }
     if updated.transcript != original.transcript {
       guard current.transcript == original.transcript || current.transcript == updated.transcript else { return nil }
       result.transcript = updated.transcript
+      changed = true
+    }
+    if changed, let timestamp = updated.updatedAt {
+      result.updatedAt = max(current.updatedAt ?? .distantPast, timestamp)
     }
     return result
   }

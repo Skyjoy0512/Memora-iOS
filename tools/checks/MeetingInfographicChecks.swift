@@ -47,6 +47,7 @@ struct Meeting: Codable, Equatable {
   var title = "図解テスト"
   var displayTitle: String { title }
   var createdAt = Date(timeIntervalSince1970: 0)
+  var updatedAt: Date? = nil
   var duration = 0.0
   enum Source: Codable { case importFile }
   var source = Source.importFile

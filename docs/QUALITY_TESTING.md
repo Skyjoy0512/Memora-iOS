@@ -370,13 +370,14 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  20画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  23画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
   サンプル投入後の Library populated grid / pinned / list / selection / folder
   detail / folder chat / meeting summary / transcript / notes / search results /
-  tasks / documents / people / marketplace / auth / Ask History / capture menu）を
-  Light/Dark で撮影し、375/393/440 pt の 20×3×2 = **120 ベースライン**を比較する
-  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120 へ拡張。
-  登録前に 3 幅を目視評価）。サンプル記録・
+  tasks / documents / people / marketplace / auth / Ask History / capture menu、
+  追加の DEBUG フォルダ検証データによる multi-folder grid / list / cover sheet）を
+  Light/Dark で撮影し、375/393/440 pt の 23×3×2 = **138 ベースライン**を比較する
+  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120、
+  信頼性パスで 138 へ拡張。登録前に 3 幅を目視評価）。サンプル記録・
   タスク・資料・会話履歴の日付は表示用 fixture の固定日
   （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
   録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
@@ -706,7 +707,8 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   `run-project-source-{storage,import,web-recovery}-checks.sh`、
   `run-composer-recovery-checks.py`、`run-editor-recovery-checks.py`、
   `run-leak-scan.sh`）も合格。
-- **AI/Intelligence Layer**: `run-knowledge-evaluation.sh`（固定4ケース、
+- **AI/Intelligence Layer**: `run-knowledge-evaluation.sh`（固定5ケース
+  （予算・担当・期日の複数会議変更を含む）、
   precision/recall/evidence 1.0、重複・上書き・禁止値・スコープ漏れ・無許可送信0、
   モデル呼び出し0）、`run-knowledge-core-checks.sh`（コア・コンテキスト・パック・
   差分・living document・100/1k/10kスケール・Level 2候補検証）、
@@ -744,7 +746,70 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   有料API/StoreKit/Apple Sign-Inは `Not Run`（未接続を成功扱いしない）。
   フルE2Eモノリシック実行は今回の差分では `Not Run`（関連E2Eと視覚回帰・
   ホスト14スイートを同一ビルドで実行）。既存の全文書に残る過去の68/159・
-  16画面/96の記述は当時の履歴であり、最新値は本節を正とする。
+  16画面/96の記述は当時の履歴である（本節は folder pass 時点の記録）。
+
+### 2026-12-20 フォルダ信頼性・カバー・ピン留めヘッダー・チャット候補
+
+- **ホスト**: `run-quality-checks.sh` **14/14スイート合格**（最終ソース。
+  `next-generation` と `background-summary` のホストfixtureへ
+  `Meeting.updatedAt` を追加して同期後）。`FolderPresentationChecks` は
+  375/393/440ptの2列、アクセシビリティ1列、ピン優先の更新日/作成日/名前/手動順、
+  手動時のピン群分離、単一パス集計、本番フォルダ名検索、内容依存チャット候補
+  （空フォルダ0件・最大3件）、カバー旧JSON互換を確認。ホストCPU実測（端末値ではない）
+  は10kフォルダ+50k件で集計0.006秒・ソート0.002秒・検索0.018秒（500〜10kの
+  各規模も上限内）。`pre-release-dataset` は500会議・30フォルダ・100人・Web100・
+  PDF50・会話200・タスク300、Codable往復、旧`Meeting`の`updatedAt`欠落fallback、
+  検索/人物分離、1k–50kスケール合格（ホストfixture）。
+  個別安全検証 `run-recording-{recovery,chunk-writer,run-coordinator}-checks.sh`・
+  `run-recording-{finalization,start,checkpoint-service}-checks.py`・
+  `run-recording-microphone-input-checks.sh`・`run-recording-meter-policy-checks.sh`、
+  `run-backup-restore-checks.sh`、`run-audio-import-checks.sh`、
+  `run-audio-playback-checks.py`、`run-audio-resource-checks.py`、
+  `run-project-source-{storage,import,web-recovery}-checks.sh`、
+  `run-composer-recovery-checks.py`、`run-editor-recovery-checks.py` はすべて合格。
+- **AI/Intelligence Layer**: `run-knowledge-evaluation.sh` は固定**5ケース**
+  （既存4ケースに、2会議で予算・担当・期日が変更され旧確定値を維持し各変更を
+  proposalにする複数会議ケースを追加）、precision/recall/evidence 1.0、
+  proposals 4/4、重複・上書き・禁止値・スコープ漏れ・無許可送信0、モデル呼び出し0。
+  `run-knowledge-core-checks.sh`、`AdaptiveSummaryQualityChecks`（27内容fixture、
+  期待事実57/57、空欄節0、59プロファイル）、generation quality（18ケース・失敗0）、
+  `run-summary-evaluation-checks.py`（J-MeetEval 197件・16カテゴリ・APIリクエスト0）も
+  合格。実モデルの要約/知識抽出・横断品質・費用・遅延は `Not Run`（Mock/Offlineと分離）。
+- **フォルダE2E**: 最終Debugビルド `1797778534851-C62911C5` の専用シミュレーターで
+  `tests/project-folder-management.e2e.ts`（9テスト）と
+  `tests/workspace-journal.e2e.ts`（5テスト）を実行。393ptは **14/14合格**。
+  440ptは初回13/14で、`folder review fixture` のアーカイブ確認がグリッド列間の
+  余白へのスワイプに反応せず失敗したため、テストをカード上スワイプへ修正し、
+  同テストを393/440ptで再実行して合格（アプリ修正ではなくテスト操作の改善）。
+  検証内容は、2列グリッドとリスト切替・再起動保持、ピン留め・名前昇順/降順と
+  保持、名前変更・検索、複数選択の移動と削除（子フォルダ昇格・ファイル保持）、
+  強制保存失敗時の一括削除ロールバック、手動順とピン群分離・自動時の並び替え
+  非表示、カバー8種+自動の即時反映・永続化・自動復帰、DEBUG 18フォルダの
+  空/大量/長名/同名/ピン/サブフォルダ/アーカイブ、子孫更新の親フォルダ反映と
+  会議名変更の更新日反映、スクロール時の概要非表示とピン留めセクション操作・
+  最上部復元・ダーク表示、AX XXXL 1列、フォルダチャット候補の内容依存・
+  空フォルダなし・入力欄反映のみで空チャットを作らないこと。
+- **視覚回帰**: 23画面×375/393/440pt×Light/Dark = **138ベースライン**。
+  既存の `qa-folder-chat` 6枚を内容依存の質問候補表示へ更新し、DEBUGの
+  `FolderReviewSamples` による multi-folder grid / list / cover sheet の18枚を追加。
+  候補18枚（3画面×3幅×Light/Dark）と更新6枚を目視評価してから登録し、
+  `visual_regression.py compare --capture 375=... --capture 393=... --capture 440=...`
+  の結果は `total 138 / passed 138 / failed 0 / skipped 0`。候補キャプチャは最終
+  Debugビルド `1797778534851-C62911C5`。変更前は `docs/native-polish/before/`、
+  変更後は `docs/native-polish/after/` に最小証拠を保存。
+- **ビルド/プレビュー**: 最終Debugビルド `1797778534851-C62911C5` と最終Release
+  ビルド `1797781299141-B1DF2B5A` がiOS Simulator向けに成功（既知のAppIntents
+  metadata warning 1件のみ）。`bitrig preview -platform iOS` が最終ソースを
+  ビルドして組み込みシミュレーターへ表示した（ビルド成功・プレビュー更新済み）。
+- **実機/外部**: VoiceOver実読み上げ、実IME、Reduce Motion/Transparencyの端末設定、
+  Dynamic Type実機、GPU/熱/電池/FPS、録音/Audio Session/Bluetooth/Omi/着信、
+  Face ID、Live Activity/Widget実機は `Device Pending`。実LLM/外部サービス/
+  有料API/StoreKit/Apple Sign-Inは `Not Run`。
+  フルE2Eモノリシック実行（69ファイル168テスト）は今回の差分では `Not Run`
+  （関連E2E・視覚回帰・ホスト14スイートを同一最終ビルド/ソースで実行）。
+  既存の `run-recording-media-checks.py` は旧抽出fixtureと現行 `MemoraModel+Spaces`
+  の不整合でコンパイル不能（今回差分起因ではない既知の未整備項目）であり、
+  録音安全の上記個別検証・E2E `recording-lifecycle` で代替する。
 
 ## 未検証の境界
 

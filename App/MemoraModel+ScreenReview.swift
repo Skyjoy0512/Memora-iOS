@@ -43,6 +43,52 @@ extension MemoraModel {
     return true
   }
 
+  @discardableResult
+  func addFolderReviewSamples() -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    let nextSpaces = addingMissing(FolderReviewSamples.spaces, to: spaces)
+    let nextMeetings = addingMissing(FolderReviewSamples.meetings, to: meetings)
+    let nextDocuments = addingMissing(FolderReviewSamples.documents, to: documents)
+    let nextSources = addingMissing(FolderReviewSamples.sources, to: projectSources)
+    guard persistBatch(meetings: nextMeetings, { [
+      (key: StorageKey.spaces, data: try RecordStore.encoded(nextSpaces)),
+      (key: StorageKey.documents, data: try RecordStore.encoded(nextDocuments)),
+      (key: StorageKey.projectSources, data: try RecordStore.encoded(nextSources))
+    ] }) else { return false }
+    meetings = nextMeetings
+    spaces = nextSpaces
+    documents = nextDocuments
+    projectSources = nextSources
+    selectedTab = .library
+    libraryPath = []
+    return true
+  }
+
+  @discardableResult
+  func removeFolderReviewSamples() -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    let keptMeetings = meetings.filter { !FolderReviewSamples.meetingIDs.contains($0.id) }
+    let keptDocuments = documents.filter { !FolderReviewSamples.documentIDs.contains($0.id) }
+    let keptSources = projectSources.filter { !FolderReviewSamples.sourceIDs.contains($0.id) }
+    let referenced = Set(keptMeetings.compactMap(\.spaceID) + keptDocuments.compactMap(\.spaceID)
+      + keptSources.compactMap(\.projectID))
+    let keptSpaces = spaces.filter { !FolderReviewSamples.spaceIDs.contains($0.id) || referenced.contains($0.id) }
+    guard persistBatch(meetings: keptMeetings, { [
+      (key: StorageKey.spaces, data: try RecordStore.encoded(keptSpaces)),
+      (key: StorageKey.documents, data: try RecordStore.encoded(keptDocuments)),
+      (key: StorageKey.projectSources, data: try RecordStore.encoded(keptSources))
+    ] }) else { return false }
+    meetings = keptMeetings
+    documents = keptDocuments
+    projectSources = keptSources
+    spaces = keptSpaces
+    libraryPath.removeAll { route in
+      if case .space(let id) = route { return !keptSpaces.contains(where: { $0.id == id }) }
+      return false
+    }
+    return true
+  }
+
   private func addingMissing<Item: Identifiable>(_ samples: [Item], to existing: [Item]) -> [Item] {
     let ids = Set(existing.map(\.id))
     return samples.filter { !ids.contains($0.id) } + existing
