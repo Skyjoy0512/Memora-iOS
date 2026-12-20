@@ -89,12 +89,15 @@ progress remains in Git history. The canonical standards are
   `workspace-journal` (5/5), `collection-polish` (4/4), `recording-power`,
   `memora` (14/14), `native-header` (4/4), `sidebar-glass` (3/3),
   `uiux-review` (3/3), `experience-polish` (9/9), `workflow-polish` (3/3),
-  `minimal-polish` (2/2), `skill-polish` (2/2) and `ui-polish` (2/2) were
-  verified, bringing the maintained Full E2E set to 41 files / 112 tests. `release-readiness` now also scans widget/share
+  `minimal-polish` (2/2), `skill-polish` (2/2), `ui-polish` (2/2) and
+  `design-refresh` (6/6) were verified, bringing the maintained Full E2E set
+  to 42 files / 118 tests. `source-web-real` is synced but stays opt-in
+  `Not Run` without an approved URL. `release-readiness` now also scans widget/share
   extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
   Release binary was checked to exclude debug sample strings and symbols.
-  Remaining legacy drift (Omi/recording-power and other old Projects-screen
-  files) and the document-picker Cancel driver gap are recorded in the backlog;
+  Remaining legacy drift (`library-selection-layout`, which still targets the
+  retired sample Library row layout) and the document-picker Cancel driver gap
+  are recorded in the backlog;
   App Store
   release blockers (production identifiers, paid-team Apple Sign-In, StoreKit 2,
   cloud/team backend, physical-device checks) are listed there and in

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // Opt-in only: this test performs one real HTTPS request to the URL the owner
@@ -19,23 +19,25 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   target.searchParams.set('memora_e2e', marker);
   const project = 'RealWeb-' + randomUUID().slice(0, 8);
 
-  async function openReferences() {
-    await tapControl(screen.getByRole('button', { name: 'ソース', exact: true }).last());
-  }
-
   await launchMemora(app, device, screen);
-  await selectLibrarySection(screen, 'プロジェクト');
-  await tapControl(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(project);
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
-  await openReferences();
-  await tapControl(screen.getByRole('button', { name: 'ソースを追加', exact: true }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
   await expect(body).toBeFocused();
   await body.pressSequentially(target.href);
-  await screen.tapAt({ x: 215, y: 180 });
+  for (const label of ['キーボードを閉じる', '完了']) {
+    const control = screen.getByRole('button', { name: label, exact: true }).first();
+    if (await control.isVisible()) { await tapControl(control); break; }
+  }
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
 
@@ -61,7 +63,7 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   if (await original.isVisible()) await tapControl(original);
   await expect(screen.getByTestId('source.askAI')).toBeVisible({ timeout: 30_000 });
   await tapControl(screen.getByTestId('source.askAI'));
-  await expect(screen.getByText('この資料について質問', { exact: true }).first()).toBeVisible({ timeout: 10_000 });
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible({ timeout: 10_000 });
   const composer = screen.getByTestId('ai.composer.input');
   await tapControl(screen, composer);
   await expect(composer).toBeFocused();

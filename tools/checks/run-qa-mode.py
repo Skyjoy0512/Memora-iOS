@@ -133,6 +133,7 @@ FULL_E2E_FILES = [
     "tests/minimal-polish.e2e.ts",
     "tests/skill-polish.e2e.ts",
     "tests/ui-polish.e2e.ts",
+    "tests/design-refresh.e2e.ts",
 ]
 
 

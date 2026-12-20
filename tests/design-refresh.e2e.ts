@@ -41,19 +41,18 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await openLink(device, screen, 'memora://projects');
-    await tab(screen, 'プロジェクト');
-    await expect(screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first()).toBeVisible();
-    await app.screenshot(`projects-${appearance}`);
+    await expect(screen.getByTestId('library.options')).toBeVisible();
+    await app.screenshot(`library-${appearance}`);
     await openLink(device, screen, 'memora://journal');
     await expect(screen.getByText('ジャーナル（保管）', { exact: true }).first()).toBeVisible();
-    await tab(screen, 'ライブラリ');
-    await expect(screen.getByTestId('root.tab.files')).toBeSelected();
-    await app.screenshot(`library-${appearance}`);
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible()) await tap(screen, back);
+    await expect(screen.getByTestId('library.options')).toBeVisible();
     await tab(screen, 'Ask AI');
     await expect(screen.getByLabel('新しいチャット')).toBeVisible();
     await app.screenshot(`ask-${appearance}`);
-    await tap(screen, screen.getByLabel('メニュー'));
-    await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
+    await tap(screen, screen.getByLabel('メニュー').first());
+    await tap(screen, screen.getByTestId('sidebar.settings'));
     await expect(screen.getByText('アカウント').first()).toBeVisible();
     await app.screenshot(`settings-${appearance}`);
   }
@@ -95,19 +94,22 @@ test('design: unavailable integrations explain their state', async ({ app, devic
   await expect(screen.getByText(/未接続|未対応|利用できません/).first()).toBeVisible();
 });
 
-test('design: project mentions preserve scope and the workspace three tabs', async ({ app, device, screen }) => {
+test('design: project mentions preserve scope and the folder three tabs', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openLink(device, screen, 'memora://projects');
-  await tap(screen, screen.getByRole('button', { name: 'プロジェクトを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：新規アプリ').fill(`E2E Scope ${Date.now()}`);
+  await tap(screen, screen.getByTestId('library.options'));
+  await tap(screen, screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(`E2E Scope ${Date.now()}`);
   await tap(screen, screen.getByRole('button', { name: '作成', exact: true }));
-  for (const name of ['チャット', '成果物', 'ソース']) {
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  for (const name of ['ファイル', 'チャット', '成果物']) {
     await tap(screen, screen.getByRole('button', { name, exact: true }).first());
     await expect(screen.getByRole('button', { name, exact: true, selected: true })).toBeVisible();
   }
   const input = screen.getByTestId('ai.composer.input');
-  await tap(screen, screen.getByRole('button', { name: 'ソース', exact: true }).first());
-  await tap(screen, screen.getByLabel('ソースを追加').first());
+  await tap(screen, screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tap(screen, screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
+  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('ScopeEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -117,6 +119,7 @@ test('design: project mentions preserve scope and the workspace three tabs', asy
   await screen.tapAt({ x: 215, y: 190 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tap(screen, screen.getByTestId('source.add'));
+  await expect(body).not.toBeVisible({ timeout: 30_000 });
   await fillComposer(screen, '@ScopeEvidence');
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await expect(screen.getByLabel('ScopeEvidenceの指定を削除')).toBeVisible();
