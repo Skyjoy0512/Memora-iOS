@@ -90,8 +90,12 @@ progress remains in Git history. The canonical standards are
   `memora` (14/14), `native-header` (4/4), `sidebar-glass` (3/3),
   `uiux-review` (3/3), `experience-polish` (9/9), `workflow-polish` (3/3),
   `minimal-polish` (2/2), `skill-polish` (2/2), `ui-polish` (2/2) and
-  `design-refresh` (6/6) were verified, bringing the maintained Full E2E set
-  to 42 files / 118 tests. `source-web-real` is synced but stays opt-in
+  `design-refresh` (6/6) were verified; the earlier passing integration files
+  `answer-actions` (3), `calendar-context` (1), `connector-presets` (1),
+  `gmail-connection` (1), `journal-failure` (2), `marketplace-discovery` (1),
+  `mcp-connection` (1), `notion-connection` (1) and `project-chat-citation` (1)
+  were added to the maintained list, bringing the Full E2E set to 51 files /
+  130 tests. `source-web-real` is synced but stays opt-in
   `Not Run` without an approved URL. `release-readiness` now also scans widget/share
   extension sources and validates all three PrivacyInfo.xcprivacy manifests; the
   Release binary was checked to exclude debug sample strings and symbols.

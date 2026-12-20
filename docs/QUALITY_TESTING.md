@@ -151,7 +151,10 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `workspace-journal` / `collection-polish` / `recording-power` /
   `memora` / `native-header` / `sidebar-glass` / `uiux-review` /
   `experience-polish` / `workflow-polish` / `minimal-polish` /
-  `skill-polish` / `ui-polish` / `design-refresh`）、
+  `skill-polish` / `ui-polish` / `design-refresh` / `answer-actions` /
+  `calendar-context` / `connector-presets` / `gmail-connection` /
+  `journal-failure` / `marketplace-discovery` / `mcp-connection` /
+  `notion-connection` / `project-chat-citation`）、
   `tests/visual-regression.e2e.ts` の 375/393/440 pt
   マトリクスとベースライン比較、`run-leak-scan.sh`、パフォーマンス/セキュリティ
   fixture。実機項目は `Device Pending` として分離する。失敗したテストの削除・無効化・
@@ -204,7 +207,8 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 - **追加 E2E（現行機能）**: `answer-actions`（3）、`calendar-context`、
   `connector-presets`、`gmail-connection`、`journal-failure`（2、フォルダ IA に同期後）、
   `marketplace-discovery`、`mcp-connection`、`notion-connection`、
-  `project-chat-citation` の 9 ファイル 12 テストが合格。加えて `screen-polish`
+  `project-chat-citation` の 9 ファイル 12 テストが合格し、`FULL_E2E_FILES` に
+  追加した。加えて `screen-polish`
   （8、旧 Projects タブ・旧文言から現行仕様へ同期）、`settings-polish`（5）、
   `people-management`（1）、`source-web-citation`（1）の 4 ファイル 15 テスト、
   および `ia-folders`（3）、`project-source-note`（1、フォルダ内メモの保存・抽出・
@@ -236,7 +240,8 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   ナビゲーション/設定・メンション・利用不可連携・フォルダ 3 タブと
   プロジェクトメンション・長文 SQLite 保存・会話タイポグラフィ）が合格した。
   run3 時点の 11 ファイル 28 テストから追加 31 ファイル 90 テストを加え、
-  Full 対象は **42 ファイル 118 テスト**になった。`screen-review-samples` と視覚回帰テストも
+  Full 対象は **51 ファイル 130 テスト**になった（run3 時点の 11 ファイル
+  28 テストから追加 40 ファイル 102 テスト）。`screen-review-samples` と視覚回帰テストも
   合格。これらは最終ビルドで直接実行して確認した。残る旧レイアウト前提の
   `library-selection-layout` と承認 URL 待ちの `source-web-real` は合格に算入しない。
 - **視覚回帰**: 16画面 × 375/393/440 pt × Light/Dark の 96 ベースラインを登録。
@@ -279,9 +284,12 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   `project-source-pickers` / `source-ask-ai` / `workspace-journal` /
   `collection-polish` / `recording-power` / `memora` / `native-header` /
   `sidebar-glass` / `uiux-review` / `experience-polish` / `workflow-polish` /
-  `minimal-polish` / `skill-polish` / `ui-polish` / `design-refresh` を追加し、
-  同一ビルドで追加 31 ファイル 90 テストの合格を確認して Full 集合を
-  **42 ファイル 118 テスト**に拡張した。`source-web-real` も現行フローへ
+  `minimal-polish` / `skill-polish` / `ui-polish` / `design-refresh` /
+  `answer-actions` / `calendar-context` / `connector-presets` /
+  `gmail-connection` / `journal-failure` / `marketplace-discovery` /
+  `mcp-connection` / `notion-connection` / `project-chat-citation` を追加し、
+  同一ビルドで追加 40 ファイル 102 テストの合格を確認して Full 集合を
+  **51 ファイル 130 テスト**に拡張した。`source-web-real` も現行フローへ
   同期したが、承認済み HTTPS URL が未提供のため opt-in の `Not Run` のまま
   合格に算入しない。`project-source-photo` では写真保存後に入れ子シートを閉じると
   e2e ドライバの AX スナップショットが 3 ノードの空シーンになる既知の

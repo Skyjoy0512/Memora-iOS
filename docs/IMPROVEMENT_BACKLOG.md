@@ -134,9 +134,13 @@ deferrals and pointers to the canonical decision documents.
   (1), `memora` (14), `native-header` (4), `sidebar-glass` (3),
   `uiux-review` (3), `experience-polish` (9), `workflow-polish` (3),
   `minimal-polish` (2), `skill-polish` (2), `ui-polish` (2) and
-  `design-refresh` (6), all verified on the final Debug build (Full set: 42
-  files / 118 tests). `source-web-real` is synced but opt-in `Not Run` until
-  an approved HTTPS URL is supplied.
+  `design-refresh` (6) and the earlier verified integration files
+  `answer-actions` (3), `calendar-context` (1), `connector-presets` (1),
+  `gmail-connection` (1), `journal-failure` (2), `marketplace-discovery` (1),
+  `mcp-connection` (1), `notion-connection` (1) and `project-chat-citation`
+  (1), all verified on the final Debug build (Full set: 51 files / 130 tests).
+  `source-web-real` is synced but opt-in `Not Run` until an approved HTTPS URL
+  is supplied.
   `project-source-photo` works around a known e2e driver AX gap: after a saved
   photo note's nested sheet closes, the driver reads a 3-node empty scene while
   the simulator screenshot still shows the folder; the test restarts the app

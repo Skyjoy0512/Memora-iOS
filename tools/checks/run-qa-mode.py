@@ -134,6 +134,15 @@ FULL_E2E_FILES = [
     "tests/skill-polish.e2e.ts",
     "tests/ui-polish.e2e.ts",
     "tests/design-refresh.e2e.ts",
+    "tests/answer-actions.e2e.ts",
+    "tests/calendar-context.e2e.ts",
+    "tests/connector-presets.e2e.ts",
+    "tests/gmail-connection.e2e.ts",
+    "tests/journal-failure.e2e.ts",
+    "tests/marketplace-discovery.e2e.ts",
+    "tests/mcp-connection.e2e.ts",
+    "tests/notion-connection.e2e.ts",
+    "tests/project-chat-citation.e2e.ts",
 ]
 
 
