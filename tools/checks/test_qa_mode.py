@@ -28,6 +28,10 @@ class QaModeChecks(unittest.TestCase):
         self.assertEqual(mode, "quick")
         self.assertIn("small single-file", reason)
 
+    def test_full_e2e_timeout_covers_expanded_suite(self):
+        self.assertGreaterEqual(qa_mode.FULL_E2E_TIMEOUT_SECONDS, 3 * 3600)
+        self.assertEqual(len(qa_mode.FULL_E2E_FILES), len(set(qa_mode.FULL_E2E_FILES)))
+
     def test_scope_classification_and_selector_mapping(self):
         self.assertEqual(qa_mode.classify_scope(["App/MeetingTranscriptContent.swift"]), ["transcript"])
         self.assertEqual(qa_mode.classify_scope(["App/AgentPromptSuggestionsView.swift"]), ["chat"])

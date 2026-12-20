@@ -91,6 +91,10 @@ SCOPE_E2E = {
     ],
 }
 
+# Full E2E now covers 68 files / 159 tests on one simulator; allow up to three
+# hours so the monolithic Full run cannot fail only because of the old 1h cap.
+FULL_E2E_TIMEOUT_SECONDS = 10800
+
 FULL_E2E_FILES = [
     "tests/agent-approval.e2e.ts",
     "tests/chat-surface.e2e.ts",
@@ -1052,7 +1056,7 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 steps.append(run_e2e("quick-smoke", [QUICK_SMOKE_FILE],
                                      QUICK_SMOKE_GREP, app_path, udid, run_dir))
-                steps.append(run_e2e("full-e2e", FULL_E2E_FILES, None, app_path, udid, run_dir, timeout=3600))
+                steps.append(run_e2e("full-e2e", FULL_E2E_FILES, None, app_path, udid, run_dir, timeout=FULL_E2E_TIMEOUT_SECONDS))
                 steps.extend(run_visual_matrix(app_path, run_dir, udid, ["440", "393", "375"]))
 
     add_physical_device_status(steps, plan["device"]["note"])
