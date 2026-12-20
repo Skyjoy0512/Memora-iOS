@@ -7,10 +7,13 @@ struct CaptureFloatingButtons: View {
   static let controlSize: CGFloat = 52
 
   @Environment(MemoraModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var spaceID: UUID?
   var isVisible = true
   var includesProjectCreation = false
   var onOpenCaptureMenu: () -> Void = {}
+  var glassNamespace: Namespace.ID? = nil
+  var isCollapsed = false
   @State private var isDialogPresented = false
   @State private var isFileImporterPresented = false
   @State private var importContext: LocalImportContext?
@@ -21,12 +24,13 @@ struct CaptureFloatingButtons: View {
     Color.clear
       .frame(width: Self.controlSize, height: Self.controlSize)
       .overlay {
-        if isVisible { menus.transition(.identity) }
+        if isVisible && !isCollapsed {
+          menus
+            .transition(reduceMotion ? .identity : .opacity)
+            .accessibilityHidden(!isVisible || isCollapsed)
+        }
       }
-      .transaction {
-        $0.animation = nil
-        $0.disablesAnimations = true
-      }
+      .animation(nil, value: isVisible)
       .buttonStyle(.plain)
       .tint(MemoraPalette.textPrimary)
       .disabled(model.isRestoring || model.isStoreProtected || model.currentTeamID != nil)
@@ -69,6 +73,8 @@ struct CaptureFloatingButtons: View {
       .frame(width: Self.controlSize, height: Self.controlSize)
       .contentShape(Circle())
       .memoraGlass(in: Circle(), interactive: true, backed: false)
+      .memoraGlassID("captureAdd", in: glassNamespace)
+      .memoraGlassTransition(reduceMotion ? .identity : .materialize, in: glassNamespace)
   }
 
   private func select(_ action: CaptureAction) {

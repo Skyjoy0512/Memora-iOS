@@ -41,6 +41,7 @@ struct RootTabView: View {
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
   @State private var rootTabScroll = RootTabScrollState()
+  @Namespace private var bottomGlassNamespace
 
   var body: some View {
     @Bindable var model = model
@@ -392,7 +393,7 @@ struct RootTabView: View {
     }
     .overlay(alignment: .bottom) { bottomFooter }
     .overlayPreferenceValue(RootTabBarAnchor.self) { anchor in
-      if showsTabBar, !usesReferenceNavigation, let anchor {
+      if showsPrimaryTabs, !usesReferenceNavigation, let anchor {
         RootTabGlassOverlay(
           anchor: anchor,
           selection: model.selectedTab,
@@ -400,6 +401,11 @@ struct RootTabView: View {
           quickActions: availableRootTabQuickActions,
           onQuickAction: routeRootTabQuickAction
         )
+        .opacity(rootTabScroll.isTabBarHidden ? 0 : 1)
+        .offset(y: rootTabScroll.isTabBarHidden && !reduceMotion ? RootTabBar.layoutHeight : 0)
+        .allowsHitTesting(!rootTabScroll.isTabBarHidden)
+        .accessibilityHidden(rootTabScroll.isTabBarHidden)
+        .animation(reduceMotion ? nil : MemoraMotion.tabCollapse, value: rootTabScroll.isTabBarHidden)
       }
     }
     .overlay {
@@ -436,7 +442,6 @@ struct RootTabView: View {
     Tab(value: tab) {
       content()
         .environment(\.rootTabScrollState, rootTabScroll)
-        .environment(\.rootTabScrollIsActive, model.selectedTab == tab)
         .toolbar(.hidden, for: .tabBar)
     } label: {
       Text(tab.title)
@@ -456,45 +461,59 @@ struct RootTabView: View {
       }
       VStack(spacing: 0) {
         bottomControls
-        if showsTabBar {
+          .offset(y: showsTabBarCollapsed ? RootTabBar.layoutHeight : 0)
+        if showsPrimaryTabs {
           Group {
-            if usesReferenceNavigation {
-              #if DEBUG
-              ReferenceTabBar(
-                selection: $model.selectedTab,
-                isInteractive: canInteractWithRootTabs,
-                quickActions: availableRootTabQuickActions,
-                style: referenceStyle,
-                menu: referenceMenu,
-                onQuickAction: routeRootTabQuickAction,
-                onFrame: { referenceBarFrame = $0 }
-              )
-              #endif
+            if showsTabBar {
+              if usesReferenceNavigation {
+                #if DEBUG
+                ReferenceTabBar(
+                  selection: $model.selectedTab,
+                  isInteractive: canInteractWithRootTabs,
+                  quickActions: availableRootTabQuickActions,
+                  style: referenceStyle,
+                  menu: referenceMenu,
+                  onQuickAction: routeRootTabQuickAction,
+                  onFrame: { referenceBarFrame = $0 }
+                )
+                #endif
+              } else {
+                RootTabBar(
+                  selection: $model.selectedTab,
+                  interaction: rootTabInteraction,
+                  isInteractive: canInteractWithRootTabs,
+                  quickActions: availableRootTabQuickActions,
+                  onQuickAction: routeRootTabQuickAction
+                )
+              }
             } else {
-              RootTabBar(
-                selection: $model.selectedTab,
-                interaction: rootTabInteraction,
-                isInteractive: canInteractWithRootTabs,
-                quickActions: availableRootTabQuickActions,
-                onQuickAction: routeRootTabQuickAction
-              )
+              tabBarSlotPlaceholder
             }
           }
-          .transition(reduceMotion ? .identity : .opacity.combined(with: .move(edge: .bottom)))
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
-        // Keep the scroll clearance stable while the tab row collapses; the
-        // composer row still moves down, but the list does not shift its offset
-        // during the gesture.
-        let reported = height + (rootTabScroll.isTabBarHidden ? RootTabBar.layoutHeight : 0)
-        if abs(model.bottomControlsHeight - reported) > 0.5 {
-          model.bottomControlsHeight = reported
+        if abs(model.bottomControlsHeight - height) > 0.5 {
+          model.bottomControlsHeight = height
         }
       }
     }
     .allowsHitTesting(shouldShowComposer || showsPlaybackBar || showsPrimaryTabs)
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: rootTabScroll.isTabBarHidden)
+    .animation(reduceMotion ? nil : MemoraMotion.tabCollapse, value: showsTabBarCollapsed)
+  }
+
+  /// Keeps the footer height and the glass overlay anchor stable while the
+  /// tab row is collapsed, without leaving hidden tab controls in the
+  /// accessibility tree.
+  private var tabBarSlotPlaceholder: some View {
+    Color.clear
+      .frame(width: RootTabBar.layoutWidth, height: RootTabBar.layoutInnerHeight)
+      .anchorPreference(key: RootTabBarAnchor.self, value: .bounds) { $0 }
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.vertical, MemoraSpacing.xs)
+      .frame(maxWidth: .infinity)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 
   private var showsPrimaryTabs: Bool {
@@ -505,6 +524,10 @@ struct RootTabView: View {
 
   private var showsTabBar: Bool {
     showsPrimaryTabs && !rootTabScroll.isTabBarHidden
+  }
+
+  private var showsTabBarCollapsed: Bool {
+    showsPrimaryTabs && rootTabScroll.isTabBarHidden
   }
 
   private var canInteractWithRootTabs: Bool {
@@ -535,40 +558,43 @@ struct RootTabView: View {
           )
       }
 
-      // These controls are independent surfaces. A shared glass container can
-      // intercept native menu rows where they overlap the composer's surface.
-      HStack(alignment: .bottom, spacing: 0) {
-        if shouldShowComposer {
-          if let destination = recordAIEdit {
-            RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
+      // The composer owns the row; the capture FAB floats at its trailing
+      // edge and merges into the composer glass when the tab row collapses.
+      MemoraGlassContainer(spacing: MemoraSpacing.sm) {
+        ZStack(alignment: .trailing) {
+          if shouldShowComposer {
+            if let destination = recordAIEdit {
+              RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+              QuickAIComposer(
+                scope: composerScope,
+                isComposing: $isComposing,
+                keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
+                compactIdle: true,
+                glassNamespace: bottomGlassNamespace
+              )
               .frame(maxWidth: .infinity, alignment: .leading)
-          } else {
-            QuickAIComposer(
-              scope: composerScope,
-              isComposing: $isComposing,
-              keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
-              compactIdle: true
-            )
-            // The composer and the independent capture button share the row
-            // as siblings; the composer gets the remaining width.
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(.opacity)
+              .padding(.trailing, showsCaptureButtons && !showsTabBarCollapsed
+                ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
+              .transition(.opacity)
+            }
           }
-        }
 
-        // Keep the importer host mounted even while its visual plus is hidden;
-        // the zero-width frame lets the composer take the full row instead of
-        // tearing the capture flow down and losing its file-picker state.
-        CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
-          includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
-          onOpenCaptureMenu: presentCaptureMenu)
-          .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
-                 height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
-          .padding(.leading, showsCaptureButtons ? MemoraSpacing.sm : 0)
-          .opacity(showsCaptureButtons ? 1 : 0)
-          .allowsHitTesting(showsCaptureButtons)
-          .accessibilityHidden(!showsCaptureButtons)
-          .disabled(isCaptureMediaImporting)
+          // Keep the importer host mounted even while its visual plus is hidden;
+          // the zero frame keeps the picker state without taking row width.
+          CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
+            includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
+            onOpenCaptureMenu: presentCaptureMenu, glassNamespace: bottomGlassNamespace,
+            isCollapsed: showsTabBarCollapsed)
+            .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
+                   height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
+            .opacity(showsCaptureButtons ? 1 : 0)
+            .allowsHitTesting(showsCaptureButtons && !showsTabBarCollapsed)
+            .accessibilityHidden(!showsCaptureButtons || showsTabBarCollapsed)
+            .disabled(isCaptureMediaImporting)
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
       .frame(maxWidth: MemoraSpacing.readingWidth)
       .padding(.horizontal, MemoraSpacing.screen)

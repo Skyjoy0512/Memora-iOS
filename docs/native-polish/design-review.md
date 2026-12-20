@@ -396,3 +396,57 @@ Memora design skill, following the user's direct follow-up.
   and visual baseline recapture for this follow-up are `Not Run`; existing
   static baselines are unchanged because Ask AI idle uses the same adaptive
   background and the active aurora exit is not a baseline surface.
+
+## 2026-12-20 Tab-row spring motion and FAB-to-Ask-AI glass merge
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill, following the user's polish request. This supersedes the
+scroll-collapse mechanics described in the previous entry.
+
+- **Smooth tab collapse**: primary tabs no longer disappear by conditional
+  removal. A same-size layout/anchor placeholder keeps the footer height and
+  Liquid Glass lens anchor stable; the tab row glass fades and slides down by
+  `RootTabBar.layoutHeight` with `MemoraMotion.tabCollapse`
+  (`spring(duration: 0.42, bounce: 0.12)`), while the composer/FAB row travels
+  down by the same distance. The tab controls are absent from hit testing and
+  the accessibility tree while collapsed (`root.tab.*` count 0) and the
+  existing scroll clearance remains stable (no list offset jump or bounce
+  toggle). Reduce Motion uses no collapse animation.
+- **FAB attaches to Ask AI composer**: the bottom composer row now shares one
+  `MemoraGlassContainer` namespace. `AIComposerBar` uses glass ID
+  `askAIComposer`; the capture FAB uses `captureAdd` with the native
+  `.materialize` glass transition. On downward scroll, the FAB is removed from
+  the shared container while the composer's trailing inset collapses to zero:
+  the composer capsule expands beneath the FAB and the FAB glass merges into
+  it as it disappears, leaving only the Ask AI component. On upward scroll the
+  FAB materializes back. Structural hide (`isVisible` false for keyboard,
+  AskAI tab, etc.) still stays instant without native-glass fade or
+  zero-size interpolation.
+- **Project/folder and Ask AI pages**: scroll tracking is no longer limited by
+  a tab-selection environment value, so navigation destinations (folder
+  workspace, project lists, tasks/documents/people and other root surfaces)
+  and Ask AI long conversations share the same collapse behavior. Reveal
+  happens on direct upward touch or near the top, while bottom rubber-band
+  settle from a downward fling no longer flashes the tab row back.
+- **Verification**:
+  - Built-in simulator scroll checks: Home and folder workspace each hid the
+    tab row and FAB (`root.tab.*` count 0, capture button absent) with the
+    composer full-width and visible; upward scroll restored 3 tabs and the FAB,
+    and tapping the restored FAB still opened the capture menu. Tasks shows no
+    capture FAB by design and the sample list fits without scrolling. Screen
+    recording frame review showed the FAB glass circle intersecting and merging
+    into the expanding composer capsule during collapse, and extracting on
+    restore.
+  - `root-tab-navigation.e2e.ts` (10 tests, including the new long-answer
+    Ask AI collapse/restore assertions) and `capture-menu-layout.e2e.ts`
+    (2 tests) passed on the dedicated 393pt simulator.
+  - Host checks: brand 9/9 and 8/8, design tokens 5/5, detail presentation
+    4/4, motion policy passed; native polish checks and the 14-suite host
+    quality run passed for this follow-up.
+  - Debug and Release simulator builds succeeded (only the known AppIntents
+    metadata warning); `bitrig preview -platform iOS` showed the latest build
+    in the built-in simulator.
+- **Remaining**: Broad E2E and visual baseline recapture for this follow-up
+  are `Not Run`; static baseline surfaces are unchanged because the collapsed
+  state is dynamic and the idle layout is identical. Physical-device checks
+  remain `Device Pending`.

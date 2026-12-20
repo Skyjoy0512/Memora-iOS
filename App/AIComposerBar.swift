@@ -34,6 +34,7 @@ struct AIComposerBar: View {
   var mentionScope: AIQueryScope = .global
   var dismissMentionMenu: (() -> Void)?
   var recordEditControls: RecordEditControls?
+  var glassNamespace: Namespace.ID?
   @State private var textSelection: TextSelection?
   @State private var fallbackInput = ComposerInputState()
   @State private var isEditorTall = false
@@ -236,6 +237,7 @@ struct AIComposerBar: View {
         }
       }
       .memoraGlass(in: composerShape, interactive: true, backed: false)
+      .memoraGlassID("askAIComposer", in: glassNamespace)
       .background {
         if typeSize.isAccessibilitySize || reduceTransparency {
           composerShape.fill(MemoraPalette.background)

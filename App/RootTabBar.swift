@@ -14,6 +14,8 @@ struct RootTabBar: View {
 
   private static let preferredPitch: CGFloat = 82
   private static let height: CGFloat = 50
+  static let layoutWidth: CGFloat = preferredPitch * CGFloat(RootTab.allCases.count)
+  static let layoutInnerHeight: CGFloat = height
   static let layoutHeight: CGFloat = height + MemoraSpacing.xs * 2
 
   var body: some View {
@@ -36,6 +38,7 @@ struct RootTabBar: View {
             }
           }
         }
+        .accessibilityHidden(!isInteractive)
       }
     }
     .frame(maxWidth: Self.preferredPitch * CGFloat(RootTab.allCases.count))

@@ -2,7 +2,6 @@ import SwiftUI
 
 extension EnvironmentValues {
   @Entry var rootTabScrollState: RootTabScrollState? = nil
-  @Entry var rootTabScrollIsActive = false
 }
 
 extension View {
@@ -15,18 +14,14 @@ extension View {
 
 private struct RootTabScrollTracking: ViewModifier {
   @Environment(\.rootTabScrollState) private var scrollState
-  @Environment(\.rootTabScrollIsActive) private var isActive
   @State private var trackerID = UUID()
 
   func body(content: Content) -> some View {
     content
       .onScrollPhaseChange { _, phase in
         let driven = phase == .tracking || phase == .interacting || phase == .decelerating
-        if isActive {
-          scrollState?.setDriving(trackerID, driven)
-        } else {
-          scrollState?.setDriving(trackerID, false)
-        }
+        let allowsReveal = phase == .tracking || phase == .interacting
+        scrollState?.setDriving(trackerID, driven, allowsReveal: allowsReveal)
       }
       .onScrollGeometryChange(for: Metrics.self) { geometry in
         let distance = geometry.contentOffset.y + geometry.contentInsets.top
@@ -34,12 +29,11 @@ private struct RootTabScrollTracking: ViewModifier {
           + geometry.contentInsets.bottom - geometry.containerSize.height)
         return Metrics(distanceFromTop: distance, maxDistance: maxOffset, canScroll: maxOffset > 32)
       } action: { _, metrics in
-        guard isActive else { return }
         scrollState?.scrollChanged(id: trackerID, distanceFromTop: metrics.distanceFromTop,
           maxDistance: metrics.maxDistance, canScroll: metrics.canScroll)
       }
       .onDisappear {
-        if isActive { scrollState?.setDriving(trackerID, false) }
+        scrollState?.setDriving(trackerID, false)
       }
   }
 

@@ -37,6 +37,8 @@ enum MemoraMotion {
   static let standard = Animation.easeInOut(duration: Duration.standard)
   /// Native interactive spring for gestures that follow the finger.
   static let interactive = Animation.spring(duration: 0.25, bounce: 0.15)
+  /// Fluid collapse for chrome and floating controls yielding to reading.
+  static let tabCollapse = Animation.spring(duration: 0.42, bounce: 0.12)
 }
 
 extension View {

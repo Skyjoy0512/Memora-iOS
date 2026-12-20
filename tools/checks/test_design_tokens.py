@@ -114,7 +114,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn(".frame(height: 140)", root)
 
         capture = (APP / "CaptureFloatingButtons.swift").read_text()
-        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", "menus.transition(.identity)", ".memoraGlass(in: Circle()"):
+        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", ".transition(reduceMotion ? .identity : .opacity)", ".animation(nil, value: isVisible)", ".memoraGlass(in: Circle()", "memoraGlassID(\"captureAdd\""):
             self.assertIn(contract, capture)
         sheet = (APP / "CaptureMenuSheet.swift").read_text()
         self.assertNotIn("shortcuts", sheet)

@@ -46,13 +46,14 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_composer_keeps_identity_while_capture_controls_yield_to_input(self):
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn(".frame(maxWidth: MemoraSpacing.readingWidth)", root)
-        # The composer and capture control are siblings in one row; the hidden
-        # control collapses to zero width instead of leaving trailing padding.
-        self.assertIn("HStack(alignment: .bottom, spacing: 0)", root)
+        # The capture control floats at the composer's trailing edge in one
+        # glass container; collapsing tabs merges it without clipping.
+        self.assertIn("MemoraGlassContainer(spacing: MemoraSpacing.sm)", root)
+        self.assertIn("ZStack(alignment: .trailing)", root)
         self.assertIn(".frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,", root)
-        self.assertIn(".padding(.leading, showsCaptureButtons ? MemoraSpacing.sm : 0)", root)
+        self.assertIn(".padding(.trailing, showsCaptureButtons && !showsTabBarCollapsed", root)
         self.assertIn("compactIdle: true", root)
-        self.assertNotIn(".padding(.trailing, showsCaptureButtons ? 60 : 0)", root)
+        self.assertIn("glassNamespace: bottomGlassNamespace", root)
         self.assertNotIn(".id(composerScope)\n", root)
         capture_start = root.index("CaptureFloatingButtons(spaceID: model.visibleProjectID")
         capture_block = root[capture_start:capture_start + 800]
@@ -60,7 +61,7 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         native = (APP / "CaptureFloatingButtons.swift").read_text()
         self.assertIn("static let controlSize: CGFloat", native)
         self.assertIn(".frame(width: Self.controlSize, height: Self.controlSize)", native)
-        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", "menus.transition(.identity)", ".confirmationDialog(", "importInformationFile"):
+        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", ".transition(reduceMotion ? .identity : .opacity)", ".animation(nil, value: isVisible)", ".confirmationDialog(", "importInformationFile"):
             self.assertIn(contract, native)
         sheet = (APP / "CaptureMenuSheet.swift").read_text()
         self.assertIn("[.recording, .importAudio, .onlineMeeting, .newNote]", sheet)

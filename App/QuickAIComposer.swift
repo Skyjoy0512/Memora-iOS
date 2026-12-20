@@ -15,6 +15,7 @@ struct QuickAIComposer: View {
   var compactIdle = false
   /// Focuses the field when it appears, for the full-screen Ask AI opening.
   var autofocus = false
+  var glassNamespace: Namespace.ID? = nil
   @State private var preparedAttachment: PreparedAIAttachment?
   @State private var attachmentPreparationTask: Task<Void, Never>?
   @State private var attachmentPreparationContext: AIComposerRequestContext?
@@ -76,7 +77,8 @@ struct QuickAIComposer: View {
         onMentionMenu: supportsMentions ? { requestsMentionMenu = true; openMentionMenuIfReady() } : nil,
         removeMention: removeMention,
         mentionScope: scope,
-        dismissMentionMenu: { dismissedMention = activeMention }
+        dismissMentionMenu: { dismissedMention = activeMention },
+        glassNamespace: glassNamespace
       )
       .disabled(model.composerDraftFailure != nil)
       .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composerTop = $0 }

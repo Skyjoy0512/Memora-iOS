@@ -9,6 +9,7 @@ import SwiftUI
 final class RootTabScrollState {
   private(set) var isTabBarHidden = false
   private var activeDriver: UUID?
+  private var allowsReveal = false
   private var lastDistance: CGFloat?
   private var downwardTravel: CGFloat = 0
   private var upwardTravel: CGFloat = 0
@@ -17,11 +18,13 @@ final class RootTabScrollState {
   private let showAfter: CGFloat = 12
   private let topRevealDistance: CGFloat = 8
 
-  func setDriving(_ id: UUID, _ driving: Bool) {
+  func setDriving(_ id: UUID, _ driving: Bool, allowsReveal: Bool = false) {
     if driving {
       activeDriver = id
+      self.allowsReveal = allowsReveal
     } else if activeDriver == id {
       activeDriver = nil
+      self.allowsReveal = false
       scrollEnded()
     }
   }
@@ -35,6 +38,7 @@ final class RootTabScrollState {
     let distance = max(0, distanceFromTop)
     guard let previous = lastDistance else {
       lastDistance = distance
+      if distance <= topRevealDistance { reveal() }
       return
     }
     guard abs(distance - previous) > 0.01 else { return }
@@ -48,9 +52,9 @@ final class RootTabScrollState {
       downwardTravel += delta
       upwardTravel = 0
     } else {
-      // Let a bottom rubber-band settle without treating the bounce as an
-      // upward scroll that would flash the tab row back in.
-      guard distance < maxDistance - 2 else {
+      // Let a decelerating rubber-band settle without treating the bounce as
+      // an upward scroll that would flash the tab row back in.
+      guard allowsReveal, distance < maxDistance - 2 else {
         upwardTravel = 0
         return
       }
@@ -69,6 +73,7 @@ final class RootTabScrollState {
   func reset() {
     isTabBarHidden = false
     activeDriver = nil
+    allowsReveal = false
     lastDistance = nil
     downwardTravel = 0
     upwardTravel = 0

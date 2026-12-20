@@ -57,3 +57,27 @@ extension View {
     return glass
   }
 }
+
+@available(iOS 26.0, *)
+extension View {
+  /// Assigns a Liquid Glass identity inside a shared GlassEffectContainer.
+  @ViewBuilder
+  func memoraGlassID(_ id: String, in namespace: Namespace.ID?) -> some View {
+    if let namespace {
+      glassEffectID(id, in: namespace)
+    } else {
+      self
+    }
+  }
+
+  /// Uses the native materialize transition when the glass surface enters or
+  /// leaves the shared container.
+  @ViewBuilder
+  func memoraGlassTransition(_ transition: GlassEffectTransition, in namespace: Namespace.ID?) -> some View {
+    if namespace != nil {
+      glassEffectTransition(transition)
+    } else {
+      self
+    }
+  }
+}

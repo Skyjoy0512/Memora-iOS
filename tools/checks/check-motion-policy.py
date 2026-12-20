@@ -26,7 +26,9 @@ assert 'CaptureMenuPopover' in capture
 assert 'confirmationDialog' in capture
 for obsolete in ('matchedTransitionSource', 'navigationTransition', 'Task.sleep', '.popover('):
     assert obsolete not in capture
-assert 'if isVisible { menus.transition(.identity) }' in capture
+assert 'if isVisible && !isCollapsed {' in capture
+assert '.animation(nil, value: isVisible)' in capture
+assert '.memoraGlassID("captureAdd", in: glassNamespace)' in capture
 assert "navigationTransition" in (app / "LibraryView.swift").read_text()
 assert "matchedTransitionSource" in (app / "LibraryView.swift").read_text()
 
