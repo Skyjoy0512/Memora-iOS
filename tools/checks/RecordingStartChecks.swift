@@ -72,8 +72,18 @@ enum RecordingStartChecks {
   }
 }
 
-struct Meeting { var id: UUID; var spaceID: UUID? }
+struct Meeting {
+  var id: UUID
+  var spaceID: UUID?
+  var additionalSpaceIDs: [UUID]?
+  var libraryVisibility: LibraryVisibility?
+  var isProjectOnlyInLibrary: Bool {
+    LibraryVisibility.restored(from: libraryVisibility) == .projectOnly
+  }
+}
 struct UpcomingMeeting { var id: String; var title: String }
+struct CalendarSeriesFixture { var externalIdentifier: String }
+enum CalendarService { static func series(forEventID id: String) -> CalendarSeriesFixture? { nil } }
 
 enum AudioRecorderService {
   struct PreparedRecording {
@@ -152,6 +162,7 @@ final class MemoraModel {
   var recordingPausedDuration: TimeInterval = 0
   var recordingElapsed: TimeInterval = 0
   var captureEvent: UpcomingMeeting?
+  var captureSeriesID: String?
   var recordingSpaceID: UUID?
   var recordingTitle = ""
   var recordingNote = ""
@@ -175,6 +186,7 @@ final class MemoraModel {
   func retrySavingRecording() async {}
   func resolvePendingRecordingBeforeCapture() async -> Bool { await beforeRecovery?(); return true }
   func recurringProjectID(forEventID: String) -> UUID? { recurringID }
+  func autoFilingFolder(forEventID: String) -> UUID? { nil }
   func persistNow(_ draft: RecordingDraft?, forKey: String) -> Bool { savedDrafts += 1; return true }
   func stopRecorder() { recorder.cancelContinuous(); isRecording = false }
   func admitRecordingRotation(_ rotation: RecordingRotation, generation: UUID) -> Bool { true }

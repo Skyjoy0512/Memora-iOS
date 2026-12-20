@@ -13,6 +13,10 @@ struct LibraryView: View {
   @State private var isSearching = false
   @State private var kindFilter = LibraryKindFilter.all
   @State private var dateFilter = LibraryDateFilter.all
+  @AppStorage(MemoraModel.StorageKey.folderDisplayMode) private var folderDisplayModeRaw = FolderDisplayMode.grid.rawValue
+  @AppStorage(MemoraModel.StorageKey.folderSortField) private var folderSortFieldRaw = FolderSortField.updated.rawValue
+  @AppStorage(MemoraModel.StorageKey.folderSortAscending) private var folderSortAscending = false
+  @State private var browserWidth: CGFloat = 0
   @State private var isFolderCreationPresented = false
   @State private var folderCreationParentID: UUID?
   @State private var renameTarget: MemoraSpace?
@@ -26,6 +30,11 @@ struct LibraryView: View {
   @State private var pageEditTarget: MemoraDocument?
   @State private var pageCreationFailed = false
   @State private var isReadingPhotoText = false
+  @State private var isFolderSelectionMode = false
+  @State private var selectedFolderIDs: Set<UUID> = []
+  @State private var isBulkMovePresented = false
+  @State private var isBulkDeletePresented = false
+  @State private var folderSelectionFailure = false
   var onOpenSidebar: () -> Void
 
   var body: some View {
@@ -48,6 +57,12 @@ struct LibraryView: View {
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+          proxy.size.width
+        } action: { width in
+          if abs(browserWidth - width) > 0.5 { browserWidth = width }
+        }
+        .animation(reduceMotion ? nil : MemoraMotion.control, value: folderDisplayModeRaw)
         .padding(.horizontal, ProjectLayout.horizontalInset)
         .padding(.top, MemoraSpacing.sm)
         .padding(.bottom, model.bottomContentClearance)
@@ -56,49 +71,31 @@ struct LibraryView: View {
       .tracksRootTabScroll()
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
-      .navigationTitle("ライブラリ")
+      .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
       .navigationBarTitleDisplayMode(.inline)
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
         ToolbarActionItem(placement: .topBarLeading) {
-          ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
+          if isFolderSelectionMode {
+            ToolbarIconButton("選択を終了", icon: .xmark) { endFolderSelection() }
+          } else {
+            ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
+          }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          RecorderStatusToolbarButton(compactWhenDisconnected: true)
+          if !isFolderSelectionMode {
+            RecorderStatusToolbarButton(compactWhenDisconnected: true)
+          }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          if !typeSize.isAccessibilitySize {
+          if !typeSize.isAccessibilitySize, !isFolderSelectionMode {
             ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
           }
         }
         ToolbarItem(placement: .topBarTrailing) {
-          Menu {
-            Button("新しいフォルダ", icon: .folderBadgePlus) { presentFolderCreation(parentID: nil) }
-              .disabled(model.isRestoring || model.isStoreProtected)
-            Button("新しいページ", icon: .docText) { createNewPage() }
-              .disabled(model.isRestoring || model.isStoreProtected)
-            Button("すべてのファイル", icon: .docOnDoc) {
-              model.isSearchActive = false
-              model.push(.allFiles)
-            }
-            Button("未分類", icon: .tray) { model.push(.unfiled) }
-            Divider()
-            Picker("種類", selection: $kindFilter) {
-              ForEach(LibraryKindFilter.allCases) { Text($0.title).tag($0) }
-            }
-            Picker("期間", selection: $dateFilter) {
-              ForEach(LibraryDateFilter.allCases) { Text($0.title).tag($0) }
-            }
-          } label: {
-            Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-              .contentShape(Rectangle())
+          if !isFolderSelectionMode {
+            libraryOptionsMenu
           }
-          .buttonStyle(.plain)
-          .tint(MemoraPalette.textPrimary)
-          .accessibilityLabel("ライブラリの表示オプション")
-          .accessibilityIdentifier("library.options")
         }
       }
       .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in
@@ -120,10 +117,32 @@ struct LibraryView: View {
       .navigationDestination(for: LibraryRoute.self) { route in
         destinationView(route)
       }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if isFolderSelectionMode { folderSelectionBar }
+      }
       .sheet(isPresented: $isFolderCreationPresented) {
         FolderCreationSheet(parentID: folderCreationParentID) { id in
           model.push(.space(id))
         }
+      }
+      .sheet(isPresented: $isBulkMovePresented) {
+        FolderBulkMoveSheet(folderIDs: selectedFolderIDs) { destination in
+          let moved = model.moveFolders(selectedFolderIDs, to: destination)
+          if moved { endFolderSelection() }
+          return moved
+        }
+      }
+      .confirmationDialog("選択したフォルダを削除しますか？", isPresented: $isBulkDeletePresented,
+                          titleVisibility: .visible) {
+        Button("削除", role: .destructive) { deleteSelectedFolders() }
+        Button("キャンセル", role: .cancel) {}
+      } message: {
+        Text("選択した\(selectedFolderIDs.count)件のフォルダを削除します。中の議事録・資料・成果物・チャットは削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
+      }
+      .alert("一括操作を完了できませんでした", isPresented: $folderSelectionFailure) {
+        Button("閉じる", role: .cancel) {}
+      } message: {
+        Text("入れ子のフォルダは同時に移動できません。選択を見直すか、保存先の状態を確認してください。")
       }
       .sheet(item: $renameTarget) { folder in
         RenameSpaceSheet(space: folder)
@@ -167,7 +186,18 @@ struct LibraryView: View {
       .onChange(of: model.selectedTab) { _, tab in
         guard tab != .library else { return }
         isSearching = false
+        endFolderSelection()
       }
+      .onChange(of: model.libraryPath) { _, _ in
+        if isFolderSelectionMode { endFolderSelection() }
+      }
+      .onChange(of: model.isFileSelectionActive) { _, active in
+        if !active, isFolderSelectionMode {
+          isFolderSelectionMode = false
+          selectedFolderIDs = []
+        }
+      }
+      .onDisappear { endFolderSelection() }
       .onChange(of: model.sidebarSearchRequest) { _, request in
         guard request != nil, model.selectedTab == .library, !model.isToolsPresented,
               model.libraryPath.isEmpty else { return }
@@ -190,33 +220,25 @@ struct LibraryView: View {
   // MARK: - Folder browser
 
   private var folderBrowser: some View {
-    let counts = model.folderEntryCounts()
-    let roots = model.rootFolders
-    let favorites = model.favoriteFolders
+    let summaries = model.folderSummaries()
+    let roots = sortedFolders(model.rootFolders, summaries: summaries)
+    let favorites = sortedFolders(model.favoriteFolders, summaries: summaries)
     let rootIDs = Set(roots.map(\.id))
     let favoriteExtras = favorites.filter { !rootIDs.contains($0.id) }
     let unfiledCount = model.unfiledEntries().count
     let allCount = model.allLibraryEntries().count
-    let archived = model.archivedFolders()
+    let archived = sortedFolders(model.archivedFolders(), summaries: summaries)
     let sharedProjects = model.cloudSharing.sharedProjects
 
     return Group {
       if !roots.isEmpty {
-        sectionHeading("フォルダ", detail: roots.count > 0 ? "\(roots.count)件" : nil)
-        LazyVStack(spacing: 0) {
-          ForEach(roots) { folder in
-            folderRow(folder, counts: counts)
-          }
-        }
+        sectionHeading("フォルダ", detail: "\(roots.count)件")
+        folderCollection(roots, summaries: summaries)
       }
 
       if !favoriteExtras.isEmpty {
         sectionHeading("お気に入り")
-        LazyVStack(spacing: 0) {
-          ForEach(favoriteExtras) { folder in
-            folderRow(folder, counts: counts)
-          }
-        }
+        folderCollection(favoriteExtras, summaries: summaries)
       }
 
       sectionHeading(roots.isEmpty ? "ライブラリ" : "ほかの見方")
@@ -290,11 +312,8 @@ struct LibraryView: View {
 
       if !archived.isEmpty {
         DisclosureGroup {
-          LazyVStack(spacing: 0) {
-            ForEach(archived) { folder in
-              folderRow(folder, counts: counts)
-            }
-          }
+          folderCollection(archived, summaries: summaries)
+            .padding(.top, MemoraSpacing.xs)
         } label: {
           sectionHeading("アーカイブ", detail: "\(archived.count)件")
         }
@@ -303,26 +322,125 @@ struct LibraryView: View {
     }
   }
 
-  private func sectionHeading(_ title: String, detail: String? = nil) -> some View {
-    MemoraSectionHeading(title: title, detail: detail)
-      .padding(.top, MemoraSpacing.xl)
-      .padding(.bottom, MemoraSpacing.sm)
+  private var libraryOptionsMenu: some View {
+    Menu {
+      Button("新しいフォルダ", icon: .folderBadgePlus) { presentFolderCreation(parentID: nil) }
+        .disabled(model.isRestoring || model.isStoreProtected)
+      Button("新しいページ", icon: .docText) { createNewPage() }
+        .disabled(model.isRestoring || model.isStoreProtected)
+      Button("すべてのファイル", icon: .docOnDoc) {
+        model.isSearchActive = false
+        model.push(.allFiles)
+      }
+      Button("未分類", icon: .tray) { model.push(.unfiled) }
+      if !selectableFolders.isEmpty {
+        Button("選択", icon: .checkmarkCircle) { beginFolderSelection() }
+      }
+      Divider()
+      Button(folderDisplayMode.toggleTitle, icon: folderDisplayMode.toggleIcon) {
+        InteractionFeedback.shared.send(.selection)
+        folderDisplayModeRaw = (folderDisplayMode == .grid ? FolderDisplayMode.list : .grid).rawValue
+      }
+      .accessibilityHint("フォルダの表示を切り替えます")
+      .accessibilityIdentifier("library.folderDisplayMode")
+      Picker("並び替え", selection: folderSortFieldBinding) {
+        ForEach(FolderSortField.allCases) { field in
+          Text(field.title).tag(field)
+        }
+      }
+      Picker("順序", selection: $folderSortAscending) {
+        Text("昇順").tag(true)
+        Text("降順").tag(false)
+      }
+      Divider()
+      Picker("種類", selection: $kindFilter) {
+        ForEach(LibraryKindFilter.allCases) { Text($0.title).tag($0) }
+      }
+      Picker("期間", selection: $dateFilter) {
+        ForEach(LibraryDateFilter.allCases) { Text($0.title).tag($0) }
+      }
+    } label: {
+      Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .tint(MemoraPalette.textPrimary)
+    .accessibilityLabel("ライブラリの表示オプション")
+    .accessibilityIdentifier("library.options")
   }
 
-  /// One flat folder row, used at the root and in search results.
-  private func folderRow(_ folder: MemoraSpace, counts: [UUID: Int]) -> some View {
-    let count = counts[folder.id] ?? 0
-    let childCount = model.childFolders(of: folder.id).count
-    return HStack(spacing: 0) {
-      NavigationLink(value: LibraryRoute.space(folder.id)) {
-        LibraryFolderRow(folder: folder, count: count, childCount: childCount)
-          .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
-      }
-      .buttonStyle(.plain)
-      .contextMenu { folderActions(folder) }
+  private var folderDisplayMode: FolderDisplayMode {
+    FolderDisplayMode(rawValue: folderDisplayModeRaw) ?? .grid
+  }
 
-      if !typeSize.isAccessibilitySize {
-        Menu { folderActions(folder) } label: {
+  private var folderSortField: FolderSortField {
+    FolderSortField(rawValue: folderSortFieldRaw) ?? .updated
+  }
+
+  private var folderSortFieldBinding: Binding<FolderSortField> {
+    Binding(get: { folderSortField }, set: { folderSortFieldRaw = $0.rawValue })
+  }
+
+  private func sortedFolders(_ folders: [MemoraSpace],
+                             summaries: FolderSummaryIndex) -> [MemoraSpace] {
+    FolderSorting.sorted(folders, summaries: summaries,
+                         field: folderSortField, ascending: folderSortAscending)
+  }
+
+  private var folderGridColumns: [GridItem] {
+    let count = FolderGridLayout.columnCount(
+      containerWidth: browserWidth > 0 ? browserWidth : 335,
+      isAccessibilitySize: typeSize.isAccessibilitySize,
+      minimumCardWidth: FolderGridLayout.minimumCardWidth,
+      spacing: MemoraSpacing.md
+    )
+    return Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.md,
+                                     alignment: .top), count: count)
+  }
+
+  @ViewBuilder
+  private func folderCollection(_ folders: [MemoraSpace],
+                                summaries: FolderSummaryIndex) -> some View {
+    if folderDisplayMode == .grid && !typeSize.isAccessibilitySize {
+      LazyVGrid(columns: folderGridColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+        ForEach(folders) { folder in
+          folderCard(folder, summary: summaries[folder.id])
+        }
+      }
+      .transition(reduceMotion ? .identity : .opacity)
+    } else {
+      LazyVStack(spacing: 0) {
+        ForEach(folders) { folder in
+          folderRow(folder, summary: summaries[folder.id])
+        }
+      }
+      .transition(reduceMotion ? .identity : .opacity)
+    }
+  }
+
+  private func folderCard(_ folder: MemoraSpace, summary: FolderSummary) -> some View {
+    let selected = selectedFolderIDs.contains(folder.id)
+    return ZStack(alignment: .topTrailing) {
+      if isFolderSelectionMode {
+        Button {
+          toggleFolderSelection(folder.id)
+        } label: {
+          LibraryFolderCard(folder: folder, summary: summary, isSelecting: true, isSelected: selected)
+        }
+        .buttonStyle(.plain)
+      } else {
+        NavigationLink(value: LibraryRoute.space(folder.id)) {
+          LibraryFolderCard(folder: folder, summary: summary)
+            .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { folderActions(folder) }
+
+        Menu {
+          folderActions(folder)
+        } label: {
           Image(icon: .ellipsis)
             .foregroundStyle(MemoraPalette.textSecondary)
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
@@ -334,12 +452,128 @@ struct LibraryView: View {
     }
   }
 
-  private func folderDetail(count: Int, childCount: Int, isFavorite: Bool) -> String {
-    var parts: [String] = []
-    if count > 0 { parts.append("\(count)件") }
-    if childCount > 0 { parts.append("フォルダ\(childCount)件") }
-    if isFavorite { parts.append("お気に入り") }
-    return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
+  private func sectionHeading(_ title: String, detail: String? = nil) -> some View {
+    MemoraSectionHeading(title: title, detail: detail)
+      .padding(.top, MemoraSpacing.xl)
+      .padding(.bottom, MemoraSpacing.sm)
+  }
+
+  /// One flat folder row, used in list mode and in search results.
+  private func folderRow(_ folder: MemoraSpace, summary: FolderSummary) -> some View {
+    let selected = selectedFolderIDs.contains(folder.id)
+    return HStack(spacing: 0) {
+      if isFolderSelectionMode {
+        Button {
+          toggleFolderSelection(folder.id)
+        } label: {
+          LibraryFolderRow(folder: folder, summary: summary, isSelecting: true, isSelected: selected)
+        }
+        .buttonStyle(.plain)
+      } else {
+        NavigationLink(value: LibraryRoute.space(folder.id)) {
+          LibraryFolderRow(folder: folder, summary: summary)
+            .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { folderActions(folder) }
+
+        if !typeSize.isAccessibilitySize {
+          Menu { folderActions(folder) } label: {
+            Image(icon: .ellipsis)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .accessibilityLabel("\(folder.name)の操作")
+          .tint(MemoraPalette.textPrimary)
+        }
+      }
+    }
+  }
+
+  private var selectableFolders: [MemoraSpace] {
+    let roots = model.rootFolders
+    let rootIDs = Set(roots.map(\.id))
+    let extras = model.favoriteFolders.filter { !rootIDs.contains($0.id) }
+    return roots + extras
+  }
+
+  private func beginFolderSelection() {
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      isSearching = false
+      isFolderSelectionMode = true
+      selectedFolderIDs = []
+      model.isFileSelectionActive = true
+    }
+  }
+
+  private func toggleFolderSelection(_ id: UUID) {
+    InteractionFeedback.shared.send(.selection)
+    if selectedFolderIDs.contains(id) { selectedFolderIDs.remove(id) }
+    else { selectedFolderIDs.insert(id) }
+  }
+
+  private func endFolderSelection() {
+    guard isFolderSelectionMode || model.isFileSelectionActive else { return }
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      isFolderSelectionMode = false
+      selectedFolderIDs = []
+      if model.isFileSelectionActive { model.isFileSelectionActive = false }
+    }
+  }
+
+  private var folderSelectionBar: some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      selectionAction("移動", icon: .arrowUpRightSquare, isEnabled: !selectedFolderIDs.isEmpty) {
+        isBulkMovePresented = true
+      }
+      selectionAction("削除", icon: .trash, isDestructive: true, isEnabled: !selectedFolderIDs.isEmpty) {
+        isBulkDeletePresented = true
+      }
+    }
+    .padding(MemoraSpacing.sm)
+    .memoraGlass(in: Capsule())
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.sm)
+    .background(MemoraPalette.background, ignoresSafeAreaEdges: .bottom)
+    .transition(.move(edge: .bottom).combined(with: .opacity))
+  }
+
+  private func selectionAction(_ title: String, icon: MemoraIcon, isDestructive: Bool = false,
+                               isEnabled: Bool, action: @escaping () -> Void) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      VStack(spacing: MemoraSpacing.xs) {
+        Image(icon: icon, size: 19)
+        Text(title)
+          .font(.caption2.weight(.medium))
+          .lineLimit(1)
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity, minHeight: 48)
+      .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!isEnabled)
+    .accessibilityValue("\(selectedFolderIDs.count)件を選択")
+  }
+
+  private func deleteSelectedFolders() {
+    guard !selectedFolderIDs.isEmpty else { return }
+    if model.deleteFolders(selectedFolderIDs) {
+      InteractionFeedback.shared.send(.success)
+      endFolderSelection()
+    } else {
+      InteractionFeedback.shared.send(.error)
+      folderSelectionFailure = true
+    }
   }
 
   @ViewBuilder
@@ -349,6 +583,10 @@ struct LibraryView: View {
       presentFolderCreation(parentID: folder.id)
     }
     .disabled(model.folderDepth(folder.id) >= MemoraModel.maximumFolderDepth)
+    Button(folder.pinnedAt == nil ? "ピン留め" : "ピン留めを解除", icon: .pin) {
+      if folder.pinnedAt == nil { model.pinSpace(folder.id) }
+      else { model.unpinSpace(folder.id) }
+    }
     Button(folder.isFavorite == true ? "お気に入りを解除" : "お気に入り", icon: .starFill) {
       model.setFolderFavorite(folder.id, isFavorite: folder.isFavorite != true)
     }
@@ -474,12 +712,9 @@ struct LibraryView: View {
     .padding(.bottom, MemoraSpacing.xs)
 
     if !folders.isEmpty {
+      let summaries = model.folderSummaries()
       sectionHeading("フォルダ", detail: "\(folders.count)件")
-      LazyVStack(spacing: 0) {
-        ForEach(folders) { folder in
-          folderRow(folder, counts: model.folderEntryCounts())
-        }
-      }
+      folderCollection(folders, summaries: summaries)
     }
 
     if !entries.isEmpty || isReadingPhotoText || isSearchingSourceText {
@@ -564,9 +799,10 @@ struct LibraryView: View {
   private var matchingFolders: [MemoraSpace] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return [] }
-    return model.spaces
-      .filter { $0.archivedAt == nil && CollectionSearch.matches(trimmed, fields: [$0.name]) }
-      .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    let matches = model.spaces.filter {
+      $0.archivedAt == nil && CollectionSearch.matches(trimmed, fields: [$0.name])
+    }
+    return sortedFolders(matches, summaries: model.folderSummaries())
   }
 
   /// Local title and body matches, plus the source-text and photo indexes the

@@ -3,7 +3,7 @@ import WidgetKit
 
 struct MemoraCaptureWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "app.bitrig.memora.capture", provider: MemoraTimelineProvider()) { entry in
+    StaticConfiguration(kind: MemoraAppIdentity.captureWidgetKind, provider: MemoraTimelineProvider()) { entry in
       MemoraWidgetView(entry: entry)
         .containerBackground(for: .widget) {
           Color.black

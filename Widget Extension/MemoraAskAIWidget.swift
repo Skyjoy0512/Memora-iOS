@@ -3,7 +3,7 @@ import WidgetKit
 
 struct MemoraAskAIWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "app.bitrig.memora.ask-ai", provider: AskAIWidgetProvider()) { _ in
+    StaticConfiguration(kind: MemoraAppIdentity.askAIWidgetKind, provider: AskAIWidgetProvider()) { _ in
       AskAIWidgetContent().containerBackground(for: .widget) { MemoraWidgetBrand.background }
         .widgetURL(MemoraAppLink.askAI.url)
     }

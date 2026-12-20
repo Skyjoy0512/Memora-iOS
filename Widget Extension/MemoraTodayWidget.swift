@@ -3,7 +3,7 @@ import WidgetKit
 
 struct MemoraTodayWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "app.bitrig.memora.today", provider: TodayWidgetProvider()) { entry in
+    StaticConfiguration(kind: MemoraAppIdentity.todayWidgetKind, provider: TodayWidgetProvider()) { entry in
       TodayWidgetContent(entry: entry).containerBackground(for: .widget) { MemoraWidgetBrand.background }
         .widgetURL(MemoraAppLink.tasks.url)
     }

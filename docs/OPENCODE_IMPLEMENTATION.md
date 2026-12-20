@@ -122,6 +122,49 @@ progress remains in Git history. The canonical standards are
   remaining 35 files / 71 tests passed on the same Debug build in a continuation
   run (68 files / 159 tests total). The timeout is now 10800s with a QA unit
   test, and the timeout `Failed` remains recorded rather than hidden.
+- **Project folder refresh (2026-12-20)**: Library root defaults to a
+  responsive two-column grid (`LazyVGrid`, 2 columns at 375/393/440 pt, up to
+  6 on wide containers, 1 at accessibility text sizes) with a persisted
+  grid/list switch, pinned-first sorting by updated/created/name in either
+  direction, per-kind counts and latest activity from one cached
+  `FolderSummaryIndex`, and folder multi-selection with batch move/delete
+  (native confirmation, files preserved). Folder workspace gets a compact
+  summary row (cover, counts, latest update, parent path) and reuses the same
+  summary snapshot for subfolder rows. Superseded `ProjectCard`,
+  `ProjectListRow` and `folderEntryCounts()` were removed. `FolderPresentationChecks`
+  covers layout rules, sorting, legacy decode, production folder-name search
+  and 500/1k/5k/10k-folder host fixtures; `tests/project-folder-management.e2e.ts`
+  (3 tests) passed on the dedicated 393 pt simulator for
+  grid/list/persistence/pin/sort/rename/search, multi-selection move/delete
+  and accessibility XXXL single-column layout. Visual regression captures for
+  grid, pinned, list, selection, folder detail and folder chat were reviewed
+  across 375/393/440 pt Light/Dark and all 120/120 comparisons passed;
+  folder-workspace selection now hides the root footer via
+  `RootNavigation.searchCoversScreen` as well. Final Debug build
+  `1797764499803-811EFA8E` passed 8 related E2E files / 29 tests on the 440 pt
+  simulator (including the new 3-test folder file), the 120/120 visual
+  comparison across 375/393/440 pt Light/Dark, and the 14/14 host quality run;
+  Release `1797767719540-92BCF82B` and `bitrig preview` succeeded. Exact counts
+  and limits are in `docs/QUALITY_TESTING.md` and the design decisions in
+  `docs/native-polish/design-review.md`.
+- **Intelligence Layer and evaluation docs (2026-12-20)**: architecture and
+  backlog text were corrected to match the implemented Level 1 extraction and
+  the flag-gated Level 2 model path rather than the older "not implemented"
+  wording. Host evidence: `run-knowledge-evaluation.sh` (4 fixed cases,
+  precision/recall/evidence 1.0, zero duplicates/overwrites/forbidden values/
+  scope leaks/unauthorised sends, 0 model calls), `run-knowledge-core-checks.sh`
+  (core/context/pack/diff/living document/scale 100/1k/10k/Level 2 validation),
+  `AdaptiveSummaryQualityChecks` (27 content fixtures, expected facts 57/57,
+  placeholder sections 0, 59 profiles), `run-generation-quality-checks.sh`
+  (18 cases, 0 failures), and `run-summary-evaluation-checks.py` (offline
+  J-MeetEval pin audit, 0 API requests). Real-model summary/knowledge quality
+  remains `Not Run`; no credentials or paid calls were used.
+- **Production-identity preparation (2026-12-20)**: widget kinds and the iCloud
+  sharing container are centralized in `Shared/MemoraAppIdentity.swift` and
+  covered by `test_release_readiness.py`; production migration steps (bundle
+  IDs, App Group, Apple Sign-In, service keys, StoreKit/backend seams) are in
+  `docs/ARCHITECTURE.md` and `docs/IMPROVEMENT_BACKLOG.md`. No production
+  identifiers, cloud services or paid APIs were changed.
 - **Backlog**: see `docs/IMPROVEMENT_BACKLOG.md`.
 
 ## Canonical references

@@ -77,10 +77,15 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("16_777_619", cover)
         self.assertIn("MemoraMonoCover%02d", cover)
         self.assertNotIn(".hashValue", cover)
-        self.assertIn("MemoraProjectCover(projectID: space.id",
-                      (APP / "ProjectListRow.swift").read_text())
-        self.assertIn("MemoraProjectCover(projectID: space.id",
-                      (APP / "ProjectCard.swift").read_text())
+        for name in ("LibraryFolderRow.swift", "LibraryFolderCard.swift"):
+            source = (APP / name).read_text()
+            self.assertIn("MemoraProjectCover(", source)
+            self.assertIn("projectID: folder.id,", source)
+        summary_row = (APP / "FolderWorkspaceSummaryRow.swift").read_text()
+        self.assertIn("MemoraProjectCover(", summary_row)
+        self.assertIn("projectID: space.id,", summary_row)
+        self.assertFalse((APP / "ProjectCard.swift").exists())
+        self.assertFalse((APP / "ProjectListRow.swift").exists())
 
         source_list = (APP / "AIInterfaceSourceList.swift").read_text()
         for contract in ("accessibilityReduceMotion", "highlightedID",

@@ -76,3 +76,29 @@ intentional press/pull/zoom/lens effects and are recorded as warnings.
 - Keyboard + composer at AX XXXL.
 - iPad, landscape, iPhone Duo.
 - Reduce Motion recording (the code path exists; no video).
+
+## 2026-12-20 Folder grid/list responsive and warning review
+
+Simulator/host review for the Library folder refresh; no physical device claim.
+
+| Condition | Surface | Result |
+|---|---|---|
+| 375 pt (335 pt content), Light/Dark | Library root grid, pinned, list, selection, folder detail, folder chat | Baseline captures reviewed; 2-column grid, no clipping |
+| 393 pt (353 pt content), Light/Dark | Same six folder surfaces | Baseline captures reviewed; 2-column grid, summary row and selection bar fit |
+| 440 pt (400 pt content), Light/Dark | Same six folder surfaces | Baseline captures reviewed; 2-column grid keeps natural card width |
+| Accessibility XXXL | Library root folder row, selection entry/exit | Dedicated E2E confirms single-column list row > 280 pt wide, height > 64 pt, no horizontal overflow |
+| 320 pt / iPad wide | Grid column calculation | Host check confirms 1 column at 320 content and up to 6 columns on wide containers (iPad is not an enabled target in Project.json) |
+| Reduce Motion | Grid/list switch | Uses no animation and keeps the same selection/search state |
+
+Native-polish detector re-run on the final tree:
+- UI audit: 100 findings unchanged from the accepted baseline — **0 blockers, 26 warnings, 74 accepted exceptions**.
+- Copy audit: 2,663 UI strings, **0 blockers, 0 warnings** (10 advisory deslop-ja findings).
+- Responsive audit: **0 blockers, 9 warnings**.
+- Generation quality: 18 fixture cases, 0 failures.
+
+Warning decisions:
+- **Must fix**: none (0 blockers; no new finding was introduced by the folder grid/list, header, or selection bar).
+- **Recommended fix**: none in this pass.
+- **Intentional exceptions (74 accepted)**: bounded sheet/menu ScrollViews, export artwork/poster scale, fixed metric values and the single shared glass primitive; each remains documented by the detector contract. No rule was relaxed or globally excluded.
+- **Warnings accepted with decision (26 + 9)**: `unvirtualized-list` warnings are bounded forms/menus/detail surfaces, not record lists (Library/Home/folder files continue to use lazy stacks); `safe-area-off` warnings are the intentional full-bleed camera/Bridge/reference surfaces and iMotion backdrop; the 9 responsive warnings are press/pull/zoom/Liquid Glass lens scale effects, not layout fixes.
+- **False positives**: the existing accepted exceptions cover the detector's static-artwork/fixed-metric matches; none was silenced.

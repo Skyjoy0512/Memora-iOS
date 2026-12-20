@@ -249,6 +249,27 @@ class ReleaseReadinessChecks(unittest.TestCase):
                 f"{name} must require DEBUG plus {macro}",
             )
 
+    def test_widget_identifiers_are_centralized_for_identity_migration(self):
+        identity = (SHARED / "MemoraAppIdentity.swift").read_text()
+        for contract in ("todayWidgetKind", "askAIWidgetKind", "projectWidgetKind",
+                         "captureWidgetKind", "recordControlKind", "sharingContainerID",
+                         "fallbackBundleIdentifier", "appGroupFallback"):
+            self.assertIn(contract, identity)
+        widget_sources = list((ROOT / "Widget Extension").glob("*.swift"))
+        widget_sources.append(APP / "WidgetSnapshotPublisher.swift")
+        for path in widget_sources:
+            text = path.read_text()
+            for literal in ('"app.bitrig.memora.today"', '"app.bitrig.memora.ask-ai"',
+                            '"app.bitrig.memora.project"', '"app.bitrig.memora.capture"',
+                            '"app.bitrig.memora.record-control"'):
+                self.assertNotIn(literal, text, path.name)
+        self.assertIn("MemoraAppIdentity.sharingContainerID",
+                      (APP / "CloudSharingService.swift").read_text())
+        for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
+                     "MemoraProjectWidget.swift", "MemoraCaptureWidget.swift",
+                     "MemoraRecordControl.swift"):
+            self.assertIn("MemoraAppIdentity.", (ROOT / "Widget Extension" / name).read_text(), name)
+
     def test_privacy_manifests_are_valid_across_targets(self):
         expected_types = {
             "NSPrivacyAccessedAPICategoryUserDefaults",

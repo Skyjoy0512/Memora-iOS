@@ -4,7 +4,7 @@ import WidgetKit
 
 struct MemoraProjectWidget: Widget {
   var body: some WidgetConfiguration {
-    AppIntentConfiguration(kind: "app.bitrig.memora.project", intent: MemoraProjectWidgetConfiguration.self, provider: ProjectWidgetProvider()) { entry in
+    AppIntentConfiguration(kind: MemoraAppIdentity.projectWidgetKind, intent: MemoraProjectWidgetConfiguration.self, provider: ProjectWidgetProvider()) { entry in
       VStack(alignment: .leading, spacing: 8) {
         HStack(alignment: .top, spacing: 6) {
           if let project = entry.project {

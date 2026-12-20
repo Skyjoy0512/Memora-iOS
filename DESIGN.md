@@ -24,10 +24,21 @@ later in this file.
   Ask AI** (`RootTab`), in that order. There is no Journal or Projects tab.
 - **Library is a folder browser**: folders, favorites, unfiled items, shared
   shortcuts, and the files inside a folder. There is no Files/Projects segment
-  and no separate Projects list.
+  and no separate Projects list. The root folder list defaults to a responsive
+  two-column grid (one column at accessibility text sizes, more columns on wide
+  containers) and switches to a list from the top-right options menu; the
+  choice, sort field and direction persist per device. Each card/row leads with
+  the monochrome project cover and folder name, then nonzero counts (議事録 /
+  資料 / 成果物 / フォルダ) and the latest content date; pinned folders appear
+  first with a pin glyph. Long-press/menu keeps rename, pin, favorite, move,
+  rules and delete; multiple selection uses the same bottom glass action bar
+  with move and delete, and deleting a folder keeps its files.
 - A **folder workspace** opens on Files with a visible ファイル / チャット /
   成果物 switcher. Its sources are one date-ordered list of recordings,
-  transcripts, web/YouTube, PDF, images, notes and files.
+  transcripts, web/YouTube, PDF, images, notes and files. A compact summary row
+  beneath the inline title repeats the monochrome cover, content counts, latest
+  update and parent location without adding a large fixed header; the folder's
+  own tab picker and search stay the primary filters.
 - The **journal is not a tab**. Stored `LifeLogEntry` records remain readable,
   editable and backed up in `JournalArchiveView`, opened from the Library. There
   is no daily timeline, recap, health review, location logging or calendar.
@@ -85,9 +96,10 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
 - Generated answer UI shares the conversation's scroll and grows with its measured
   content. Closing supporting content shrinks the frame. Dialogs, drawers and
   confirmations fit the currently visible native viewport, including long answers.
-- The Library is a folder browser; folders and files share one list. Display,
-  sort, filter and selection remain in the adjacent native menu. Library sources
-  continue in the lazy list without a three-item preview or a See All link.
+- The Library is a folder browser. Folders use the persisted two-column grid
+  or flat list; files stay in a lazy list. Display, sort, filter and selection
+  remain in the adjacent native menu, and Library sources continue without a
+  three-item preview or a See All link.
 - Multiple selection preserves row identity and text width. Change selection,
   headers and composer visibility together without animating List row heights.
   Share, team, move and delete use a floating glass capsule, with two columns

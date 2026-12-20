@@ -17,6 +17,10 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   /// Optional so projects saved before workspace organization still decode.
   var pinnedAt: Date? = nil
   var archivedAt: Date? = nil
+  /// Creation and last structural edit times. Optional so folders saved before
+  /// these fields still decode; content dates come from the filed entries.
+  var createdAt: Date? = nil
+  var updatedAt: Date? = nil
 }
 
 extension MemoraSpace {

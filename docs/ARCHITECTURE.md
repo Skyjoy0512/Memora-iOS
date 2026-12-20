@@ -117,10 +117,22 @@ in `docs/QUALITY_TESTING.md`.
   editable, backed up and restored in `JournalArchiveView` from the Library and
   `memora://journal` / App Intents. Do not delete or fold journal data without
   explicit consent.
-- Intelligence Layer has no model extraction path yet and is not read by Ask AI,
-  Meeting Brief, Person context or agents. Its folder overview/detail is
-  on-device only. Do not claim an extraction quality score. Original records
-  remain the only source of truth; `KnowledgeEvidenceValidator` decides evidence.
+- Intelligence Layer is local-first and integrated with the existing AI paths.
+  Level 1 deterministic extraction runs asynchronously as durable, revisioned
+  jobs after a summary or source note is ready; reconciliation keeps proposals
+  separate from confirmed values and `KnowledgeEvidenceValidator` resolves every
+  evidence row to the original quote/segment. Level 2 model extraction
+  (`KnowledgeLevel2Extractor` + `MemoraModel+KnowledgeExtraction`) is compiled
+  behind `FeatureFlags.isKnowledgeLevel2Enabled = false` until real-model
+  precision is reviewed; tests use deterministic fixtures and make zero external
+  calls. Ask AI/project chat reads the layer through
+  `projectKnowledgeSearchSupport` boosts/expansions, the scoped `read_knowledge`
+  agent tool (`projectKnowledgeLines` with citations and permission re-checks),
+  Meeting Brief and folder living documents via `KnowledgeContextPack`, and
+  Person memory (`MemoraModel+PersonKnowledge`) plus folder overview/detail and
+  scoped search hints. Confirmations never
+  come from model output. Do not claim real-model extraction quality; original
+  records remain the only source of truth.
 - Cloud storage, ChatGPT MCP screen, Google Drive, on-device Whisper, Live
   conversation (`FeatureFlags.isLiveConversationEnabled` false unless
   `DEBUG && MEMORA_ENABLE_LIVE_CONVERSATION`), calling
@@ -150,10 +162,28 @@ The app has no runtime dependency on a Bitrig backend or Bitrig-hosted storage:
 records live in local SQLite/files, credentials in Keychain, and service
 endpoints come from `Info.plist` keys. The remaining Bitrig-generated names are
 configuration, not data dependencies: the bundle identifier and App Group in
-`Project.json`, widget kind strings (`app.bitrig.memora.*`), and the development
-Apple Sign-In omission. Moving to a production team requires a new bundle/App
-Group, updating the widget kinds together with the widget publisher, and
-restoring Sign in with Apple only with the paid team entitlement.
+`Project.json`, widget kind strings (`MemoraAppIdentity` in `Shared/`), and the
+development Apple Sign-In omission. Moving to a production team requires a new
+bundle/App Group, updating the widget kinds in `Shared/MemoraAppIdentity.swift`
+together with the widget extension and publisher, and restoring Sign in with
+Apple only with the paid team entitlement.
+
+### Production-identity migration checklist
+
+| Item | Current development value | Single change point | Follow-up verification |
+| --- | --- | --- | --- |
+| App bundle ID | Bitrig-generated UUID id in `Project.json` | `Project.json` app target + `CFBundleURLTypes` `CFBundleURLName` | Rebuild app, URL scheme and Keychain access groups |
+| Extension bundle IDs | `<app bundle>.widget-extension` / `.share-extension` | `Project.json` extension targets | Reinstall and verify App Group + extension discovery |
+| App Group | `group.app.bitrig.new.memora` | `Project.json` app/extensions + `Memora*AppGroup` Info keys | Widget/share read/write smoke; release-readiness test enforces agreement |
+| Widget kinds | `app.bitrig.memora.*` | `Shared/MemoraAppIdentity.swift` | Widget gallery add/reload/Live Activity checks on device |
+| iCloud sharing container | `iCloud.<bundle ID>` | Derived by `MemoraAppIdentity.sharingContainerID` | Entitlement + iCloud availability check |
+| Apple Sign-In | Flag OFF + entitlement omitted | `FeatureFlags.isAppleSignInEnabled` and `Project.json` entitlement together | Paid-team device sign-in and account deletion |
+| Service endpoints / keys | Empty `MemoraFirebaseAPIKey`, `MemoraIntelligenceURL`, `MemoraMarketplaceURL`, `MemoraGoogleClientID` | `Project.json` Info properties / Keychain BYOK | Real-service consent and deployment verification |
+| StoreKit 2 | Local preference only; paywall says 準備中 | Future products/transaction verification behind existing account seams | Sandbox purchase/restore before charging or claiming Plus |
+| Backend | `UnconfiguredTeamBackend` / `CloudSharingService` seams | Replace adapter behind existing protocol | Account deletion/export and team sharing on real backend |
+
+No Firebase, Cloudflare, StoreKit product, crash reporter or credential is
+deployed or required by this repository; keep unconfigured services honest.
 
 Future cloud pieces stay behind existing seams: `TeamBackend` for teams,
 `CloudSharingService` for iCloud sharing, `MemoraIntelligence` for the

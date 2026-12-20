@@ -85,13 +85,14 @@ SCOPE_E2E = {
     ],
     "library": [
         ("tests/screen-review-samples.e2e.ts", None),
+        ("tests/project-folder-management.e2e.ts", None),
     ],
     "ui": [
         ("tests/design-accessibility.e2e.ts", None),
     ],
 }
 
-# Full E2E now covers 68 files / 159 tests on one simulator; allow up to three
+# Full E2E now covers 69 files / 162 tests on one simulator; allow up to three
 # hours so the monolithic Full run cannot fail only because of the old 1h cap.
 FULL_E2E_TIMEOUT_SECONDS = 10800
 
@@ -112,6 +113,7 @@ FULL_E2E_FILES = [
     "tests/people-management.e2e.ts",
     "tests/source-web-citation.e2e.ts",
     "tests/ia-folders.e2e.ts",
+    "tests/project-folder-management.e2e.ts",
     "tests/project-source-note.e2e.ts",
     "tests/project-source-office.e2e.ts",
     "tests/knowledge-library-visibility.e2e.ts",

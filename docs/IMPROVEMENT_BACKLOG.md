@@ -1,6 +1,6 @@
 # Memora — open improvements and deliberate deferrals
 
-Updated 2026-12-19. Historical daily progress was removed from the working tree
+Updated 2026-12-20. Historical daily progress was removed from the working tree
 and remains in Git history. This file records only current open items, deliberate
 deferrals and pointers to the canonical decision documents.
 
@@ -24,6 +24,16 @@ deferrals and pointers to the canonical decision documents.
   and security findings fixes are implemented as described in their domain docs
   and `docs/ARCHITECTURE.md`. They are not claims of real-account or device
   verification.
+- Project folder Library (2026-12-20): the root browser defaults to a responsive
+  two-column grid (one column at accessibility sizes, up to six columns on wide
+  containers) with a persisted grid/list switch, pinned-first sorting by
+  updated/created/name in either direction, counts and latest content dates
+  from a single cached summary pass, multi-folder selection with batch move and
+  delete, and a compact folder-workspace summary row. Grid/list and sort
+  preferences live in UserDefaults keys `memora.library.folderDisplayMode`,
+  `memora.library.folderSortField` and `memora.library.folderSortAscending`.
+  Implementation is verified on simulator/host fixtures; see
+  `docs/native-polish/design-review.md` and `docs/QUALITY_TESTING.md`.
 
 ## Deliberate deferrals
 
@@ -41,9 +51,20 @@ deferrals and pointers to the canonical decision documents.
   on-device Whisper, StoreKit purchase, Google/e-mail sign-in, team cloud backend,
   media sync and community Marketplace until configured/deployed. The UI says
   unavailable; never create a placeholder success.
-- **Intelligence Layer**: no model extraction path and not read by Ask AI,
-  Meeting Brief, Person context or agents. Folder overview/detail is on-device;
-  do not assign an LLM quality score. See `docs/ARCHITECTURE.md`.
+- **Intelligence Layer**: Level 1 deterministic extraction runs asynchronously
+  from summaries/notes through durable, revisioned jobs with evidence validation
+  and is read by Ask AI/project chat, folder agents, Meeting Brief and living
+  documents through scoped, permission-checked context helpers. Level 2 model
+  extraction is implemented behind `FeatureFlags.isKnowledgeLevel2Enabled =
+  false` and is not run in normal builds until real-model precision is reviewed;
+  no real-model extraction quality score exists and all host fixtures make zero
+  model calls. See `docs/ARCHITECTURE.md`.
+- **Folder drag-and-drop and custom icon/cover**: folder moves use native
+  single/batch pickers and context menus; drag-and-drop folder reordering is
+  deferred because long-press context menus, scroll tracking and unverified
+  device drag sessions conflict, and the default monochrome cover remains
+  consistent for every folder. Sources/records keep their existing file and
+  picker flows; no extra decoration is forced.
 - **Project workspace photo search**: local Vision OCR up to 30 unread photos on
   open; failed photos stay unread. CLIP embeddings, tags/location indexing and
   real-time CRDT editing are intentionally deferred; shared editing remains
@@ -169,6 +190,22 @@ deferrals and pointers to the canonical decision documents.
   same Debug build in a continuation run (159/159 total), while the timeout
   remains recorded as `Failed` in that plan. `FULL_E2E_TIMEOUT_SECONDS` is now
   10800 and covered by `test_qa_mode.py` (10 tests pass).
+- **Resolved 2026-12-20 project folder refresh**: root Library grid/list/
+  pin/sort/preference persistence, compact folder-workspace summary row,
+  batch folder move/delete, dead legacy folder views removed, widget kind and
+  sharing container identity centralized for production migration. Host
+  `FolderPresentationChecks` joined `next-generation`; `tests/project-folder-management.e2e.ts`
+  (3 tests) was added to `FULL_E2E_FILES`, bringing the Full set to **69 files /
+  162 tests**. Visual regression now covers **20 surfaces × 3 widths ×
+  Light/Dark = 120 baselines** (folder grid/pinned/list/selection, folder
+  detail/chat added), with **120/120** comparisons passing on the final build.
+  The final Debug build also passed 8 related E2E files / 29 tests and all 14
+  host suites; Release build and `bitrig preview` succeeded. The monolithic Full
+  E2E run was not rerun for this follow-up; its previous recorded `Failed`
+  timeout remains in the history above rather than being rewritten. Existing
+  E2E files that depend on 393 pt sheet/keyboard tap geometry were verified on
+  the standard 440 pt simulator; 393 pt was covered by the new folder E2E and
+  visual regression.
 - **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
   30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
   tasks from production value types in memory and checks edge cases, Codable

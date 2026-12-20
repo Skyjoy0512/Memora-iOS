@@ -26,6 +26,7 @@ final class MemoraModel {
   var recordingNote = ""
   var recordingMarkers: [RecordingMarker] = []
   var captureEvent: RecordingFinalizationEventFixture?
+  var captureSeriesID: String?
   var persistenceFailureMessage: String?
   var hasUnsavedRecording = false
   var isUnsavedRecordingAlertPresented = false

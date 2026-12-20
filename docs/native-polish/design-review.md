@@ -450,3 +450,99 @@ scroll-collapse mechanics described in the previous entry.
   are `Not Run`; static baseline surfaces are unchanged because the collapsed
   state is dynamic and the idle layout is identical. Physical-device checks
   remain `Device Pending`.
+
+## 2026-12-20 Project folder grid/list, pin/sort and workspace header
+
+Reviewer: OpenCode (configured `opencode-go/deepseek-v4.1-flash`) with the
+Memora design skill, following the project-folder refresh request. Historical
+entries above remain valid; this entry supersedes only the Library folder
+presentation.
+
+### Inventory and purpose
+
+- **Library root**: find a folder, see what it holds and open it. Primary:
+  folder name. Secondary: monochrome cover, per-kind counts, latest content
+  date, pin state. No summary card was added for the root itself.
+- **Folder workspace header**: confirm which folder and content scale is open
+  without taking space from reading. The inline navigation title stays; one
+  compact summary row adds cover, counts, latest update and parent location.
+- **Folder selection**: act on several folders with move/delete without
+  changing the stored files. Uses the same bottom glass bar as record selection.
+  Folder-workspace record selection now also hides the root composer/tab footer
+  (`RootNavigation.searchCoversScreen` accepts `.space` paths), so its selection
+  bar gets the bottom edge instead of competing with the Home tab hit target.
+
+### What changed
+
+- Created `LibraryFolderCard` (two-column grid tile) and updated
+  `LibraryFolderRow` (list row) to read one `FolderSummaryIndex`: nonzero
+  `議事録` / `資料` / `成果物` / `フォルダ` counts and `M月d日更新`. Counts and
+  latest dates are built in one cached pass over the records
+  (`MemoraModel+Folders`, invalidated on record/folder changes), not rescanned
+  per row. Empty folders show only `空のフォルダ`; a date appears only when one
+  exists; the pin glyph appears only when pinned.
+- Default display is a responsive grid: `FolderGridLayout.columnCount` yields
+  two columns at 375/393/440 pt (content widths 335/353/400 pt), up to six on
+  wide containers, and one at accessibility text sizes. The top-right Library
+  options menu switches grid/list, chooses updated/created/name and ascending/
+  descending order. The three choices persist in UserDefaults
+  (`memora.library.folderDisplayMode`, `folderSortField`, `folderSortAscending`).
+  Pinned folders stay above the chosen sort; ties fall back to manual order,
+  then localized name and stable ID.
+- Folder actions keep rename, favorite, move, rules and delete, and add
+  `ピン留め` / `ピン留めを解除`. Folder rows gain multi-selection from the options
+  menu with batch move and delete; deleting promotes subfolders and keeps all
+  records/files. `moveFolders`/`deleteFolders` validate before writing and keep
+  files untouched; multi-delete asks for confirmation and reports failures
+  instead of claiming success.
+- `SpaceDetailView` now puts one compact `FolderWorkspaceSummaryRow` beneath
+  the navigation bar (cover, counts, latest update, parent path when nested)
+  and reuses the summary snapshot for subfolder rows instead of rebuilding a
+  count dictionary for every row.
+- Removed the unused legacy `ProjectCard` and `ProjectListRow` views and the
+  superseded `folderEntryCounts()` helper. Remaining empty states continue to
+  use `MemoraEmptyState`; no new decorative layer, gradient, shadow, nested card
+  or oversized header was introduced.
+
+### Review findings and decisions
+
+| Finding | Severity | Decision |
+|---|---|---|
+| Root folders were a flat list with no overview of contents/dates | Review Required | Two-column grid default with counts/date; list remains one tap away and persisted |
+| Sort/pin settings were absent from the UI | Review Required | Native options menu Pickers + pin menu action; persisted and covered by E2E |
+| `subfolderRow` rebuilt all folder counts per row | Warning | Replaced with one `folderSummaries()` snapshot per body |
+| Folder selection had no root-level batch path | Review Required | Selection mode + glass bar with move/delete and confirmation |
+| `ProjectCard`/`ProjectListRow` had no callers | Warning | Deleted; design token contract now checks `LibraryFolderCard`/`LibraryFolderRow` |
+| Native polish detector baseline (100 findings: 0 blockers, 26 warnings; responsive 9 warnings) | Accepted | Same bounded-sheet/non-record ScrollViews, artwork scale effects and intentional full-bleed Reference/iMotion surfaces as previously reviewed; no new finding from the folder grid/list pass. Current counts are authoritative from `run-native-polish-checks.sh`. |
+| Folder drag-and-drop and custom icon/cover | Deliberately deferred | Native move sheets + context menus cover the action safely; long-press drag conflicts with context menus/scroll tracking without device verification, and the default monochrome cover stays uniform |
+
+### Verification
+
+- Host logic: `FolderPresentationChecks` covers 2 columns at 375/393/440 pt
+  content widths, responsive wide/iPad and accessibility single-column rules,
+  zero/partial summary labels, pinned-first updated/created/name sorting both
+  directions, legacy `MemoraSpace` decode without the new optional timestamps,
+  and 500/1k/5k/10k-folder + 1.25k–50k-entry synthetic aggregation (10k + 50k:
+  summary 0.007 s, sort 0.002 s, folder-name search 0.018 s host CPU, not device
+  timing). The suite runs inside `next-generation`.
+- E2E: `tests/project-folder-management.e2e.ts` (3 tests) verified grid two-
+  column geometry, list/grid toggle and both preferences surviving restarts,
+  pin-first order and label, name asc/desc sort and persistence, rename, folder
+  search, multi-selection move into another folder, batch delete with child
+  promotion and no child loss, and the accessibility XXXL single-column list
+  row without horizontal overflow, on the dedicated 393 pt simulator; the final
+  Debug build also passed `ia-folders`, `workspace-journal`,
+  `project-move-persistence`, `library-selection-layout`, `draft-protection`,
+  `recording-lifecycle` and `root-tab-navigation` on the standard 440 pt
+  simulator (8 files / 29 tests).
+- Visual regression: `tests/visual-regression.e2e.ts` captures
+  `qa-library-populated` (grid), `qa-library-pinned`, `qa-library-list`,
+  `qa-library-selection`, `qa-folder-detail` (compact summary row) and
+  `qa-folder-chat` in Light/Dark across 375/393/440 pt; reviewed baselines are
+  recorded in `tools/checks/fixtures/visual-baselines/` and all **120/120**
+  comparisons passed. Before/after evidence is under `docs/native-polish/before/`
+  and `docs/native-polish/after/`. See the latest QA section in
+  `docs/QUALITY_TESTING.md` for command and artifact details.
+- Remaining: physical-device Dynamic Type/VoiceOver/Reduce Motion/Transparency/
+  haptics/frame-rate and real-pixel screenshot review on hardware remain
+  `Device Pending`; real-model evaluation and external services remain `Not Run`.

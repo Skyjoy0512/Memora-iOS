@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// A folder at the Library's root, as a flat row: its cover is a small stamp
-/// of the brand artwork, and the name and contents sit on the canvas.
+/// A folder in list mode: its monochrome cover, name, counts and latest
+/// content date share one flat row on the canvas.
 struct LibraryFolderRow: View {
   var folder: MemoraSpace
-  var count: Int
-  var childCount: Int
+  var summary: FolderSummary
+  var isSelecting = false
+  var isSelected = false
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -16,8 +17,9 @@ struct LibraryFolderRow: View {
           HStack(spacing: MemoraSpacing.sm) {
             cover
             Spacer(minLength: 0)
-            favoriteStar
-            chevron
+            selectionIndicator
+            pinBadge
+            if !isSelecting { chevron }
           }
           textContent
         }
@@ -26,14 +28,28 @@ struct LibraryFolderRow: View {
           cover
           textContent
           Spacer(minLength: 0)
-          favoriteStar
-          chevron
+          selectionIndicator
+          pinBadge
+          if !isSelecting { chevron }
         }
       }
     }
     .padding(.vertical, 12)
     .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(accessibilityLabel)
+    .accessibilityValue(isSelecting ? (isSelected ? "選択済み" : "未選択") : "")
+    .accessibilityHint(isSelecting ? "タップして選択を切り替えます" : "フォルダを開きます")
+    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+  }
+
+  @ViewBuilder
+  private var selectionIndicator: some View {
+    if isSelecting {
+      Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
+        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
+        .accessibilityHidden(true)
+    }
   }
 
   private var cover: some View {
@@ -47,22 +63,29 @@ struct LibraryFolderRow: View {
   private var textContent: some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(folder.name)
-        .font(.headline)
+        .font(MemoraTypography.body.weight(.semibold))
+        .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .fixedSize(horizontal: false, vertical: true)
-      Text(detail)
+      Text(summary.countSummary)
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
+      if let updateLabel {
+        Text(updateLabel)
+          .font(MemoraTypography.caption)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(1)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   @ViewBuilder
-  private var favoriteStar: some View {
-    if folder.isFavorite == true {
-      Image(icon: .starFill, size: 11)
+  private var pinBadge: some View {
+    if folder.pinnedAt != nil {
+      Image(icon: .pin, size: 12)
         .foregroundStyle(MemoraPalette.textSecondary)
         .accessibilityHidden(true)
     }
@@ -74,10 +97,14 @@ struct LibraryFolderRow: View {
       .accessibilityHidden(true)
   }
 
-  private var detail: String {
-    var parts: [String] = []
-    if count > 0 { parts.append("\(count)件") }
-    if childCount > 0 { parts.append("フォルダ\(childCount)件") }
-    return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
+  private var updateLabel: String? {
+    summary.latestActivity.map { "\(MemoraFormat.shortDate($0))更新" }
+  }
+
+  private var accessibilityLabel: String {
+    var parts = [folder.name, summary.countSummary]
+    if let updateLabel { parts.append(updateLabel) }
+    if folder.pinnedAt != nil { parts.append("ピン留め") }
+    return parts.joined(separator: "、")
   }
 }

@@ -53,7 +53,9 @@ extension MemoraModel {
   func addSpace(name: String) -> UUID? {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty else { return nil }
-    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder")
+    let now = Date.now
+    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder",
+                            createdAt: now, updatedAt: now)
     let candidate = [space] + spaces
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return nil }
     spaces = candidate
@@ -67,7 +69,9 @@ extension MemoraModel {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty,
           var source = source(id: sourceID) else { return nil }
-    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder")
+    let now = Date.now
+    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder",
+                            createdAt: now, updatedAt: now)
     var linked = source.additionalProjectIDs ?? []
     guard linked.count < 32 else { return nil }
     linked.append(space.id)
@@ -97,6 +101,7 @@ extension MemoraModel {
           let index = spaces.firstIndex(where: { $0.id == id }) else { return false }
     var candidate = spaces
     candidate[index].name = trimmed
+    candidate[index].updatedAt = .now
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
     spaces = candidate
     return true

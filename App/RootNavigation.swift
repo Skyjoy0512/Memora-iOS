@@ -35,7 +35,15 @@ enum RootNavigation {
         break
       }
     }
-    return isSelectingFiles && tab == .library && path.isEmpty
+    // Selection can happen at the Library root or inside a folder workspace;
+    // both give the bottom edge to the selection bar.
+    if isSelectingFiles, tab == .library {
+      switch path.last {
+      case nil, .space: return true
+      default: break
+      }
+    }
+    return false
   }
 
   static func path(tab: RootTab, home: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {

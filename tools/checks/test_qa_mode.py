@@ -31,6 +31,9 @@ class QaModeChecks(unittest.TestCase):
     def test_full_e2e_timeout_covers_expanded_suite(self):
         self.assertGreaterEqual(qa_mode.FULL_E2E_TIMEOUT_SECONDS, 3 * 3600)
         self.assertEqual(len(qa_mode.FULL_E2E_FILES), len(set(qa_mode.FULL_E2E_FILES)))
+        self.assertIn("tests/project-folder-management.e2e.ts", qa_mode.FULL_E2E_FILES)
+        self.assertIn("tests/project-folder-management.e2e.ts",
+                      [path for path, _ in qa_mode.scope_selectors(["library"])])
 
     def test_scope_classification_and_selector_mapping(self):
         self.assertEqual(qa_mode.classify_scope(["App/MeetingTranscriptContent.swift"]), ["transcript"])

@@ -142,6 +142,7 @@ Full に倒し、検証済み commit と同一または差分のない clean tre
   `meeting-archive-protection` / `meeting-archive-undo` /
   `project-move-persistence` / `screen-polish` / `settings-polish` /
   `people-management` / `source-web-citation` / `ia-folders` /
+  `project-folder-management` /
   `project-source-note` / `project-source-office` /
   `knowledge-library-visibility` / `knowledge-page-history` /
   `knowledge-page-url-card` / `knowledge-page-workspace-move` /
@@ -280,7 +281,10 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
   非返却を確認。`ProjectSearchQualityChecks` は hit@1 23/23、recall@3 1.000、
   MRR 1.000、no-evidence abstain 5/5（p50 0.50 ms / p95 5.22 ms、ホスト fixture）。
   実際の LLM 回答品質・外部 AI 呼び出しは `Not Run`（モック結果を実モデル品質と
-  して扱わない）。Intelligence Layer は現行どおり Ask AI から読まれない既知の境界。
+  して扱わない）。Intelligence Layer の Level 1 は Ask AI/project chat・folder agent・
+  Meeting Brief・living document に読み取り専用のスコープ付き経路で統合済み、
+  Level 2 モデル抽出は `isKnowledgeLevel2Enabled = false` のフラグ配下でホスト
+  検証のみ。実モデル抽出の精度・費用・遅延は `Not Run`。
 - **最終 Full QA（run3, 2026-12-20）**: `--mode full` を切り離し実行で最後まで
   完走し、`Verified` 10、`Failed` 1、`Blocked` 0、`Device Pending` 1。ホスト
   14/14 スイート、native-polish、リークスキャン、Debug/Release ビルド、
@@ -366,12 +370,13 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  16画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
-  サンプル投入後の Library populated / folder detail / meeting summary /
-  transcript / notes / search results / tasks / documents / people /
-  marketplace / auth / Ask History / capture menu）を Light/Dark で撮影し、
-  375/393/440 pt の 16×3×2 = **96 ベースライン**を比較する（2026-12-19/20 に
-  18 から拡張、fixture 約 7.8 MB、登録前に 3 幅を目視評価）。サンプル記録・
+  20画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  サンプル投入後の Library populated grid / pinned / list / selection / folder
+  detail / folder chat / meeting summary / transcript / notes / search results /
+  tasks / documents / people / marketplace / auth / Ask History / capture menu）を
+  Light/Dark で撮影し、375/393/440 pt の 20×3×2 = **120 ベースライン**を比較する
+  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120 へ拡張。
+  登録前に 3 幅を目視評価）。サンプル記録・
   タスク・資料・会話履歴の日付は表示用 fixture の固定日
   （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
   録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
@@ -455,8 +460,10 @@ StoreKit/サインイン・実サービス・有料 API は引き続き未検証
 `run-backup-restore-checks.sh` は知識入りバックアップの往復を確認する。
 
 これはホスト検証であり、実LLM抽出、実カレンダー、UI、実機、性能測定ではない。
-知識抽出のモデル経路は未接続のため、抽出精度の評価値は存在しない。
-詳細と未検証境界は `docs/ARCHITECTURE.md` と
+Level 1 の固定評価セットは precision/recall/evidence 1.0（4ケース、重複・上書き・
+禁止値・スコープ漏れ・無許可送信 0）を確認し、Level 2 はフラグOFFのまま抽出候補の
+検証ロジックのみをホストで確認する。実LLM抽出の精度・費用・遅延は存在しないため
+`Not Run`。詳細と未検証境界は `docs/ARCHITECTURE.md` と
 `docs/native-polish/intelligence-motion/README.md` に記録する。
 
 ## 2026-10-27の追加検証
@@ -681,6 +688,63 @@ batch拒否と次のモデル応答待機中の停止を確認する。既存の
 この設定を追加しただけではGitHub上で実行済みではない。
 Bitrig CLIとビルド済み.appがないGitHubホスト上で完全なBitrigビルドや
 UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動化する。
+
+## 2026-12-20 プロジェクトフォルダ刷新・品質最終検証
+
+- **ホスト**: `run-quality-checks.sh` 14/14スイート合格（`next-generation` に新規
+  `run-folder-presentation-checks.sh` を追加）。`FolderPresentationChecks` は
+  375/393/440 pt コンテンツ幅の2列、広いコンテナの最大6列、アクセシビリティ
+  サイズの1列、空/部分カウント、更新日/作成日/名前の昇順・降順とピン留め優先、
+  旧 `MemoraSpace` JSONのデコード、本番 `CollectionSearch` のフォルダ名検索、
+  500/1k/5k/10kフォルダ＋1.25k/2.5k/12.5k/25k/50k件の単一パス集計を確認。
+  ホストCPU実測（端末値ではない）は最終スイート実行で10kフォルダ+50k件の
+  集計0.007秒・ソート0.002秒・検索0.018秒。`pre-release-dataset` は500会議・30フォルダ・100人・
+  Web100・PDF50・会話200・タスク300、検索/人物分離、1k–50kスケール合格。
+  追加の個別安全検証（`run-recording-recovery-checks.sh`、
+  `run-recording-finalization-checks.py`、`run-recording-start-checks.py`、
+  `run-backup-restore-checks.sh`、`run-audio-import-checks.sh`、
+  `run-project-source-{storage,import,web-recovery}-checks.sh`、
+  `run-composer-recovery-checks.py`、`run-editor-recovery-checks.py`、
+  `run-leak-scan.sh`）も合格。
+- **AI/Intelligence Layer**: `run-knowledge-evaluation.sh`（固定4ケース、
+  precision/recall/evidence 1.0、重複・上書き・禁止値・スコープ漏れ・無許可送信0、
+  モデル呼び出し0）、`run-knowledge-core-checks.sh`（コア・コンテキスト・パック・
+  差分・living document・100/1k/10kスケール・Level 2候補検証）、
+  `AdaptiveSummaryQualityChecks`（27内容fixture、期待事実57/57、空欄節0、
+  59プロファイル）、generation quality（18ケース・失敗0）、
+  `run-summary-evaluation-checks.py`（J-MeetEval固定データ197件・16カテゴリ・
+  APIリクエスト0）が合格。実モデルの要約/知識抽出の精度・費用・遅延は
+  `Not Run`。
+- **フォルダE2E**: `tests/project-folder-management.e2e.ts` は3テスト。2列グリッド、
+  リスト切り替えと両設定の再起動保持、ピン留め先頭・ラベル、名前昇順/降順と保持、
+  名前変更、フォルダ検索、複数選択の移動、一括削除と子フォルダ昇格（子データ保持）、
+  アクセシビリティXXXLの1列・横溢れなしを専用393ptシミュレーターで確認。
+  最終Debugビルド（`1797764499803-811EFA8E`）の標準440ptシミュレーターで
+  `project-folder-management`（3）・`ia-folders`（3）・`workspace-journal`（5）・
+  `project-move-persistence`（1）・`library-selection-layout`（2）・
+  `draft-protection`（2）・`recording-lifecycle`（3）・`root-tab-navigation`（10）の
+  **8ファイル29テストが合格**。`FULL_E2E_FILES` に追加し、Full対象は
+  **69ファイル162テスト**。なお既存E2Eの一部は393ptのシート/キーボード高さで
+  タップ座標が重なるため、393ptは新規フォルダE2E・視覚回帰で検証し、既存E2Eの
+  393pt対応は未完了（標準440ptでは合格）。
+- **視覚回帰**: 16画面96ベースラインから、Library grid/pinned/list/selection、
+  folder detail/chatを加えた20画面×375/393/440pt×Light/Dark =
+  **120ベースライン**へ拡張。候補キャプチャを3幅・Light/Darkで目視評価してから
+  登録し、`visual_regression.py compare --capture 440=... --capture 393=...
+  --capture 375=...` の結果は `total 120 / passed 120 / failed 0 / skipped 0`。
+  変更前のライブラリ一覧・フォルダ詳細は
+  `docs/native-polish/before/`、変更後は `docs/native-polish/after/` に最小証拠を保存。
+- **ビルド/プレビュー**: Debugビルド（`1797764499803-811EFA8E`）と最終Release
+  ビルド（`1797767719540-92BCF82B`）のiOS Simulatorビルド成功（既知の
+  AppIntents metadata warning 1件のみ）。`bitrig preview -platform iOS` で最終ビルドを
+  組み込みシミュレーターに表示。
+- **実機/外部**: VoiceOver実読み上げ、実IME、Reduce Motion/Transparencyの端末設定、
+  Dynamic Type実機、GPU/熱/電池/FPS、録音/Audio Session/Bluetooth/Omi/着信、
+  Face ID、Live Activity/Widget実機は `Device Pending`。実LLM/外部サービス/
+  有料API/StoreKit/Apple Sign-Inは `Not Run`（未接続を成功扱いしない）。
+  フルE2Eモノリシック実行は今回の差分では `Not Run`（関連E2Eと視覚回帰・
+  ホスト14スイートを同一ビルドで実行）。既存の全文書に残る過去の68/159・
+  16画面/96の記述は当時の履歴であり、最新値は本節を正とする。
 
 ## 未検証の境界
 

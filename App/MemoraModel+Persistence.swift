@@ -235,6 +235,9 @@ extension MemoraModel {
     static let residentAgents = "memora.residents"
     static let hasOfferedSampleDeletion = "memora.hasOfferedSampleDeletion"
     static let autoLifeLogInbox = "memoraAutoLifeLogInbox"
+    static let folderDisplayMode = "memora.library.folderDisplayMode"
+    static let folderSortField = "memora.library.folderSortField"
+    static let folderSortAscending = "memora.library.folderSortAscending"
   }
 }
 

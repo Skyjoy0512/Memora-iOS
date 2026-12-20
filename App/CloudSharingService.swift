@@ -69,7 +69,7 @@ final class CloudSharingService {
   /// The container must match the iCloud entitlement; it is derived from the
   /// bundle identifier so there is one place to keep them in step.
   static var containerID: String {
-    "iCloud." + (Bundle.main.bundleIdentifier ?? "app.bitrig.new.memora")
+    MemoraAppIdentity.sharingContainerID
   }
 
   private static let confirmedContainerKey = "memora.teamSharing.containerConfirmed"

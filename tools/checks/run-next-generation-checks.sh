@@ -23,6 +23,7 @@ swiftc App/FolderReferences.swift App/FolderReferences+Records.swift App/FolderR
 swiftc App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift \
   tools/checks/MeetingSeriesIdentityChecks.swift -o "$check_dir/meeting-series"
 "$check_dir/meeting-series"
+bash tools/checks/run-folder-presentation-checks.sh
 bash tools/checks/run-knowledge-core-checks.sh
 bash tools/checks/run-knowledge-store-checks.sh
 bash tools/checks/run-knowledge-evaluation.sh

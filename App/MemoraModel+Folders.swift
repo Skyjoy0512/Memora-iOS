@@ -6,6 +6,40 @@ extension MemoraModel {
   /// tree can always be read and repaired.
   static let maximumFolderDepth = 5
 
+  // MARK: - Folder summaries
+
+  /// Builds the counts and latest activity for every folder in one pass over
+  /// the stored records. Cached until a record or folder collection changes, so
+  /// grid cards and list rows never rescan the library per item.
+  func folderSummaries() -> FolderSummaryIndex {
+    if let cached = folderSummaryCache { return cached }
+    var index = FolderSummaryIndex()
+    for space in spaces {
+      index.register(space.id, activity: space.updatedAt ?? space.createdAt)
+      if let parentID = space.parentFolderID {
+        index.register(parentID)
+        index.addChildFolder(to: parentID)
+      }
+    }
+    for meeting in meetings {
+      for folderID in meeting.folderIDs {
+        index.recordMeeting(folderID, date: meeting.createdAt)
+      }
+    }
+    for document in documents {
+      for folderID in document.folderIDs {
+        index.recordDocument(folderID, date: document.updatedAt)
+      }
+    }
+    for source in projectSources {
+      for folderID in source.folderIDs {
+        index.recordSource(folderID, date: source.updatedAt)
+      }
+    }
+    folderSummaryCache = index
+    return index
+  }
+
   // MARK: - Reading the tree
 
   /// Top-level folders, in the order the person arranged them.
@@ -134,22 +168,6 @@ extension MemoraModel {
     )
   }
 
-  /// Direct counts for folder rows. Counts include each item once per folder,
-  /// never a copy of the file.
-  func folderEntryCounts() -> [UUID: Int] {
-    var counts: [UUID: Int] = [:]
-    for meeting in meetings {
-      for id in meeting.folderIDs { counts[id, default: 0] += 1 }
-    }
-    for document in documents {
-      for id in document.folderIDs { counts[id, default: 0] += 1 }
-    }
-    for source in projectSources {
-      for id in source.folderIDs { counts[id, default: 0] += 1 }
-    }
-    return counts
-  }
-
   private func entryList(_ include: (LibraryEntry) -> Bool) -> [LibraryEntry] {
     var entries: [LibraryEntry] = []
     entries.reserveCapacity(meetings.count + projectSources.count + documents.count)
@@ -182,12 +200,15 @@ extension MemoraModel {
       guard space(id: parentID) != nil, folderDepth(parentID) < Self.maximumFolderDepth else { return nil }
     }
     let siblings = childFolders(of: parentID)
+    let now = Date.now
     let space = MemoraSpace(
       id: UUID(),
       name: trimmed,
       symbol: "folder",
       parentFolderID: parentID,
-      sortOrder: (siblings.compactMap(\.sortOrder).max() ?? -1) + 1
+      sortOrder: (siblings.compactMap(\.sortOrder).max() ?? -1) + 1,
+      createdAt: now,
+      updatedAt: now
     )
     let candidate = [space] + spaces
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return nil }
@@ -206,6 +227,7 @@ extension MemoraModel {
     guard spaces[index].parentFolderID != parentID else { return true }
     var candidate = spaces
     candidate[index].parentFolderID = parentID
+    candidate[index].updatedAt = .now
     let siblings = candidate.filter { $0.parentFolderID == parentID && $0.id != id }
     candidate[index].sortOrder = (siblings.compactMap(\.sortOrder).max() ?? -1) + 1
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
@@ -290,6 +312,67 @@ extension MemoraModel {
     documents = candidateDocuments
     autoFilingRules = candidateRules
     meetingSearchTexts.removeAll()
+    return true
+  }
+
+  /// Moves several folders to one parent in a single stored write. Nested
+  /// selections are refused rather than silently changing their shape, and a
+  /// destination inside a selected subtree can never create a cycle.
+  @discardableResult
+  func moveFolders(_ ids: Set<UUID>, to parentID: UUID?) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty else { return false }
+    if let parentID, ids.contains(parentID) { return false }
+    guard ids.allSatisfy({ id in spaces.contains(where: { $0.id == id }) }) else { return false }
+    for folder in spaces where ids.contains(folder.id) {
+      let subtree = descendantFolderIDs(of: folder.id)
+      if ids.contains(where: { $0 != folder.id && subtree.contains($0) }) {
+        return false
+      }
+    }
+    for id in ids {
+      guard FolderHierarchy.canMove(id, to: parentID, in: spaces,
+                                    maximumDepth: Self.maximumFolderDepth) else { return false }
+    }
+    let movedIDs = ids
+    var candidate = spaces
+    let moving = candidate.filter { movedIDs.contains($0.id) }
+    guard moving.count == movedIDs.count else { return false }
+    var nextOrder = (candidate.filter {
+      $0.parentFolderID == parentID && !movedIDs.contains($0.id)
+    }.compactMap(\.sortOrder).max() ?? -1) + 1
+    let ordered = moving.sorted { first, second in
+      let firstOrder = first.sortOrder ?? Int.max
+      let secondOrder = second.sortOrder ?? Int.max
+      if firstOrder != secondOrder { return firstOrder < secondOrder }
+      let byName = first.name.localizedStandardCompare(second.name)
+      if byName != .orderedSame { return byName == .orderedAscending }
+      return first.id.uuidString < second.id.uuidString
+    }
+    let now = Date.now
+    for folder in ordered {
+      guard let index = candidate.firstIndex(where: { $0.id == folder.id }) else { return false }
+      candidate[index].parentFolderID = parentID
+      candidate[index].sortOrder = nextOrder
+      candidate[index].updatedAt = now
+      nextOrder += 1
+    }
+    guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
+    spaces = candidate
+    announce(parentID.flatMap { space(id: $0)?.name }.map { "\($0)へ移動しました" } ?? "トップレベルへ移動しました")
+    return true
+  }
+
+  /// Deletes several folders (their filed records remain). Validation happens
+  /// before the first write so a bad selection changes nothing.
+  @discardableResult
+  func deleteFolders(_ ids: Set<UUID>) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty else { return false }
+    guard ids.allSatisfy({ id in spaces.contains(where: { $0.id == id }) }) else { return false }
+    let ordered = ids.sorted { first, second in
+      folderDepth(first) > folderDepth(second)
+    }
+    for id in ordered where !deleteFolder(id) { return false }
+    announce("\(ordered.count)件のフォルダを削除しました。ファイルは残っています")
     return true
   }
 

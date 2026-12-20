@@ -35,12 +35,16 @@ async function addScreenReviewSamples(screen: any) {
 }
 
 async function backToLibraryRoot(screen: any) {
-  const back = screen.getByTestId('BackButton').first();
-  if (await back.isVisible()) await tapControl(back);
-  const menu = screen.getByLabel('メニュー').first();
-  if (!await menu.isVisible()) {
-    const second = screen.getByTestId('BackButton').first();
-    if (await second.isVisible()) await tapControl(second);
+  // The native pop transition can expose a stale back control for one read;
+  // retry until the Library root's menu is actually visible.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const menu = screen.getByLabel('メニュー').first();
+    if (await menu.isVisible().catch(() => false)) return;
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible().catch(() => false)) {
+      await back.tap().catch(() => {});
+    }
+    await settle(500);
   }
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
 }
@@ -57,17 +61,52 @@ async function capturePopulatedState(
   screen: any,
   appearance: 'light' | 'dark',
 ) {
-  // Library populated (folder list / project list)
-  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+  // Library populated (default two-column folder grid)
+  const folderRow = screen.getByRole('button', { name: /^画面確認（サンプル）、/ });
+  await expect(folderRow).toBeVisible();
   await settle();
   await app.screenshot(`qa-library-populated-${appearance}`);
 
-  // Folder detail (project detail)
+  // Pinned folder shows the pin indicator and moves to the first cell.
+  await tapControl(screen.getByLabel('画面確認（サンプル）の操作').first());
+  await tapControl(screen.getByRole('button', { name: 'ピン留め', exact: true }));
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、.*ピン留め$/ }).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-library-pinned-${appearance}`);
+  await tapControl(screen.getByLabel('画面確認（サンプル）の操作').first());
+  await tapControl(screen.getByRole('button', { name: 'ピン留めを解除', exact: true }));
+
+  // List mode is the same data in a full-width row.
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: 'リスト表示', exact: true }));
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-library-list-${appearance}`);
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: 'グリッド表示', exact: true }));
+
+  // Multiple selection keeps the folder on screen with the selection bar.
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '選択', exact: true }));
+  await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }).first());
+  await expect(screen.getByText('1件を選択', { exact: true }).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-library-selection-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: '選択を終了', exact: true }));
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+
+  // Folder detail (project detail), followed by its project chat surface.
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   await settle();
   await app.screenshot(`qa-folder-detail-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
+  await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-folder-chat-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
 
   // Record detail: summary, transcript, notes
   const summaryRow = screen.getByRole('button', { name: /^06 要約済み（サンプル）/ });

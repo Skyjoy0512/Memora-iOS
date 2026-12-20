@@ -7,7 +7,7 @@ extension MemoraModel {
   func pinSpace(_ id: UUID) -> Bool {
     updateWorkspaceSpace(id) { space in
       guard space.pinnedAt == nil else { return false }
-      space.pinnedAt = Date()
+      space.pinnedAt = Date.now
       return true
     }
   }
@@ -25,7 +25,7 @@ extension MemoraModel {
   func archiveSpace(_ id: UUID) -> Bool {
     updateWorkspaceSpace(id) { space in
       guard space.archivedAt == nil else { return false }
-      space.archivedAt = Date()
+      space.archivedAt = .now
       return true
     }
   }

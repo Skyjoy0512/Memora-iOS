@@ -4,7 +4,7 @@ import WidgetKit
 
 @available(iOSApplicationExtension 18.0, *)
 struct MemoraRecordControl: ControlWidget {
-  static var kind = "app.bitrig.memora.record-control"
+  static var kind = MemoraAppIdentity.recordControlKind
 
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: Self.kind) {

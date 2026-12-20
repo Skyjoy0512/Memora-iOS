@@ -72,6 +72,7 @@ final class MemoraModel {
   @ObservationIgnored var isApplyingTransientMeetingUpdate = false
   var meetings: [Meeting] {
     didSet {
+      folderSummaryCache = nil
       if isApplyingTransientMeetingUpdate {
         // A progress label changes nothing the stored-change side effects read:
         // the record keeps its identity, its title, its place and its people.
@@ -106,12 +107,15 @@ final class MemoraModel {
     didSet {
       spaceIndex.invalidate()
       folderSubtreeCache.removeAll()
+      folderSummaryCache = nil
       refreshSampleContentFlag()
       invalidatePendingCloudShare()
     }
   }
   /// Documents and slides made from the records, newest first.
-  var documents: [MemoraDocument] = []
+  var documents: [MemoraDocument] = [] {
+    didSet { folderSummaryCache = nil }
+  }
   /// Knowledge derived from the records. Loaded after launch, never on the
   /// first frame; the originals stay in their own stores.
   var knowledgeItems: [KnowledgeItem] = []
@@ -151,6 +155,7 @@ final class MemoraModel {
       invalidateSummaryArtifacts(previous: oldValue)
       MemoryRetrievalOrchestrator.invalidate()
       projectSourceIndex.invalidate()
+      folderSummaryCache = nil
     }
   }
   var projectChats: [ProjectChatThread] = []
@@ -254,6 +259,9 @@ final class MemoraModel {
   @ObservationIgnored var sortedMeetingCache: [Meeting]?
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
+  /// Folder counts and latest activity, built once per data change rather than
+  /// rescanning every record for every card and body pass.
+  @ObservationIgnored var folderSummaryCache: FolderSummaryIndex?
   /// The tool registry is rebuilt from the same inputs over and over during one
   /// agent turn, so the last one is kept until those inputs change.
   @ObservationIgnored var cachedToolRegistryInputs: ToolRegistryInputs?

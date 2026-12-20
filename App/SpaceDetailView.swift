@@ -44,15 +44,12 @@ struct SpaceDetailView: View {
   var body: some View {
     if let space = model.space(id: spaceID) {
       VStack(spacing: 0) {
-        if let parentPath {
-          Text(parentPath)
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, MemoraSpacing.screen)
-            .padding(.top, MemoraSpacing.xs)
-            .accessibilityLabel("保存場所 \(parentPath)")
+        if !isSearching, !isSelectionMode {
+          FolderWorkspaceSummaryRow(
+            space: space,
+            summary: model.folderSummaries()[space.id],
+            parentPath: parentPath
+          )
         }
         if !isSearching, !isSelectionMode, model.isKnowledgeLoaded,
            !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
@@ -308,6 +305,7 @@ struct SpaceDetailView: View {
     let isQuerying = CollectionSearch.hasQuery(query)
     let children = isQuerying ? [] : model.childFolders(of: space.id)
     let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
+    let summaries = model.folderSummaries()
 
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
@@ -318,7 +316,7 @@ struct SpaceDetailView: View {
           workspaceEmpty(.files, actionTitle: "録音する", actionIcon: .waveform) { startRecording() }
         } else {
           ForEach(children) { folder in
-            subfolderRow(folder)
+            subfolderRow(folder, summary: summaries[folder.id])
           }
           ForEach(entries) { entry in
             entryRow(entry, in: space, isSearching: isQuerying)
@@ -425,11 +423,8 @@ struct SpaceDetailView: View {
     .tracksRootTabScroll()
   }
 
-  private func subfolderRow(_ folder: MemoraSpace) -> some View {
-    let counts = model.folderEntryCounts()
-    let count = counts[folder.id] ?? 0
-    let childCount = model.childFolders(of: folder.id).count
-    return HStack(spacing: 0) {
+  private func subfolderRow(_ folder: MemoraSpace, summary: FolderSummary) -> some View {
+    HStack(spacing: 0) {
       NavigationLink(value: LibraryRoute.space(folder.id)) {
         HStack(spacing: MemoraSpacing.md) {
           MemoraProjectCover(projectID: folder.id, width: 44, height: 25)
@@ -438,7 +433,7 @@ struct SpaceDetailView: View {
               .font(MemoraTypography.body.weight(.medium))
               .foregroundStyle(MemoraPalette.textPrimary)
               .lineLimit(2)
-            Text(folderDetail(count: count, childCount: childCount))
+            Text(summary.countSummary)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
@@ -479,13 +474,6 @@ struct SpaceDetailView: View {
         .tint(MemoraPalette.textPrimary)
       }
     }
-  }
-
-  private func folderDetail(count: Int, childCount: Int) -> String {
-    var parts: [String] = []
-    if count > 0 { parts.append("\(count)件") }
-    if childCount > 0 { parts.append("フォルダ\(childCount)件") }
-    return parts.isEmpty ? "空のフォルダ" : parts.joined(separator: " · ")
   }
 
   private func entryRow(_ entry: LibraryEntry, in space: MemoraSpace, isSearching: Bool) -> some View {
