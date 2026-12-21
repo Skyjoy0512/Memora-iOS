@@ -189,7 +189,7 @@ extension MemoraModel {
         count: writes.count
       )
       #endif
-      guard !Task.isCancelled else { return false }
+      guard !Task.isCancelled, isStoreWritable() else { return false }
       let current = snapshot()
       guard current.revision == captured.revision else {
         captured = current

@@ -63,7 +63,8 @@ struct AsyncPersistenceOrderingChecks {
     }
     try await cancellationKeepsDraft()
     try await failureKeepsDraft()
-    print("AsyncPersistenceOrderingChecks: passed (deterministic detached-build gate; A recording save vs B summary/edit/delete; reload verifies records, jobs, tasks, trash, journal and draft; cancellation and SQLite failure retry; host fixture, real RecordStore/MeetingArchive/LocalStore)")
+    try await protectionDuringBuildKeepsDraft()
+    print("AsyncPersistenceOrderingChecks: passed (deterministic detached-build gate; A recording save vs B summary/edit/delete; reload verifies records, jobs, tasks, trash, journal and draft; cancellation, protection and SQLite failure retry; host fixture, real RecordStore/MeetingArchive/LocalStore)")
   }
 
   static func scenario(_ name: String, runB: @MainActor (MemoraModel, BuildGate) async -> Void,
@@ -174,6 +175,42 @@ struct AsyncPersistenceOrderingChecks {
       preconditionFailure("Archive unreadable after retry")
     }
     precondition(stored.contains { $0.id == model.recordingAID })
+  }
+
+  static func protectionDuringBuildKeepsDraft() async throws {
+    try sql("DELETE FROM documents;")
+    let model = MemoraModel()
+    try model.seed()
+    let gate = BuildGate()
+    let lifeLogKey = MemoraModel.StorageKey.lifeLogEntries
+    let draftKey = MemoraModel.StorageKey.recordingDraft
+    let operation = Task { @MainActor in
+      await model.persistBatchAsync(removing: [draftKey], snapshot: {
+        (payload: model.lifeLogEntries, meetings: model.meetings,
+         revision: model.recordsPersistenceRevision)
+      }, build: { entries in
+        await gate.wait()
+        return [(key: lifeLogKey, data: try RecordStore.encoded(entries))]
+      })
+    }
+    await gate.waitUntilEntered()
+    model.isStoreProtected = true
+    gate.release()
+    let committed = await operation.value
+    precondition(!committed, "A save that reached a protected store reported success")
+    let reopened = try reopen(model)
+    guard case .data = reopened.readOutcome(draftKey) else {
+      preconditionFailure("Protected-store save removed the recovery draft")
+    }
+    let entries: [LifeLogEntry] = try document(lifeLogKey, in: reopened)
+    precondition(entries.contains { $0.id == model.meetingBID }
+      && !entries.contains { $0.id == model.recordingAID },
+      "Protected-store save wrote the recording journal entry")
+    guard case .records(let stored) = MeetingArchive.load(reopened) else {
+      preconditionFailure("Archive unreadable after a protected-store save")
+    }
+    precondition(stored.count == 1 && stored.first?.id == model.meetingBID,
+                 "Protected-store save wrote the recording over the archive")
   }
 
   static func sql(_ statement: String) throws {
