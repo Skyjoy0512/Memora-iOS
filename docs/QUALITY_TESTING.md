@@ -930,3 +930,34 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
 実機の録音・音声セッション・電池、Officeアプリでの全ページ描画は別の検証。
 静的テストは実際のVoiceOver、IME、Dynamic Type、Liquid Glassの視覚確認を代替しない。
 測定fixtureの時間は端末のFPS/入力遅延/電池性能を示す数値ではない。
+
+
+### 2026-12-22 検索・フォルダ・保存の性能改善検証
+
+- **ホスト**: `run-quality-checks.sh` 全27スイート合格（外部 `quality-after`）。追加の
+  `SearchRequestChecks`、`MeetingOrderCacheChecks`、`FolderChatScopeDateChecks` を含む
+  optimization スイート、`run-native-polish-checks.sh`、`run-leak-scan.sh` が合格。
+- **ビルド/計測**: Debug `1797865331626-92089F54`、Release `1797865758162-58561F5B`。
+  Release 変更前後の専用シミュレーター計測は `perf-before2` / `perf-after`、詳細は
+  `docs/PERFORMANCE_OPTIMIZATION.md`。`e2e.measurement.config.ts` と
+  `tools/measurement/*.e2e.ts` は専用シミュレーター用の外部計測ハーネスで、通常 E2E 集合
+  には含めない。
+- **Full QA / E2E**: `run-qa-mode.py --mode full` を実行し、ネイティブポリッシュ、
+  全27ホストスイート、リークスキャン、Debug/Release ビルド、quick smoke、3幅
+  （440/393/375 pt）視覚回帰のキャプチャと比較が合格した（`full-qa-final`）。
+  Full E2E は 174 テスト（新規 `folder-cache-refresh` / `progress-refresh` /
+  `project-chat-save-failure` を含む）を実行し、初回は171合格・3失敗
+  （`project-folder-management` の一括削除ロールバック試験が、最適化後は空フォルダ
+  削除で書き込まない `memoraProjectChats.v2` に失敗を注入していたため1件、
+  `design-refresh` のテキスト入力ドライバ起因の2件）。前者は実際に書き込む
+  `memoraSpaces` に失敗を注入する契約へ更新し、後者は同一ビルド・ソースのまま
+  再実行して合格。初回失敗ログは `full-qa-final` に保持し、再試行結果は
+  `full-qa-retry` に保存した（最終 174/174 合格）。指定の
+  `folder-bulk-filing`、`folder-deletion-integrity`、`folder-ai-scope`、
+  検索中の資料削除（`folder-cache-refresh`）、チャット保存失敗
+  （`project-chat-save-failure`）、録音復旧（`recording-lifecycle`）、画面往復
+  （`root-tab-navigation` 等）を含む。
+- **未確認**: 実機の音声・発熱・電池・GPU/FPS、実 LLM/有料 API は `Device Pending` /
+  `Not Run`。シミュレーターの `SpeechTranscriber` は利用不可のため文字起こし開始待ちの
+  実測は実機待ち。SwiftUI/Animation Hitches の Hitches instrument は iOS Simulator
+  非対応で、Time Profiler の起動トレースのみ取得した。

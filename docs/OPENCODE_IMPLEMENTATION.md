@@ -228,3 +228,15 @@ progress remains in Git history. The canonical standards are
   `docs/LUCIDE_ICONS.md`, `docs/CONNECTOR_LOGOS.md`.
 - Feature docs: Ask AI, MCP, Live conversation, adaptive summary, Figma,
   design review evidence under `docs/` as indexed by `AGENTS.md`.
+- **Search/folder/save performance pass (2026-12-22)**: folder entry indexes,
+  cached evidence dictionary, single-sort search with off-main snapshots/cancel,
+  cached source fingerprints, meeting order cache, date/time-zone folder chat
+  cache keys, deferred startup maintenance, conditional folder-deletion writes
+  and async batch encoding; 27/27 host suites and targeted simulator E2E
+  (folder bulk/deletion/scope, cache refresh, chat save failure, progress
+  probe, recording recovery, tab navigation, selection, search states) pass.
+  Full QA (`run-qa-mode.py --mode full`) passed 27/27 host suites, 3-width
+  visual regression, leak scan and 174/174 Full E2E tests after one test-fixture
+  rollback-key update (initial 3 failures retained in `full-qa-final`).
+  Measurement evidence is in `docs/PERFORMANCE_OPTIMIZATION.md`; device audio/
+  thermal/battery and real LLM remain `Device Pending` / `Not Run`.

@@ -324,7 +324,9 @@ test('folder batch delete leaves no partial change when storage rejects the tran
   const readSpaces = () => sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';");
   const before = readSpaces();
   const trigger = 'reject_folder_' + randomUUID().replaceAll('-', '');
-  sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectChats.v2' BEGIN SELECT RAISE(ABORT, 'isolated folder delete failure'); END;`);
+  // An empty folder deletion now writes only the folder document; reject that
+  // participating write so the transaction rollback is what is exercised.
+  sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraSpaces' BEGIN SELECT RAISE(ABORT, 'isolated folder delete failure'); END;`);
   try {
     await tapControl(options(screen));
     await tapControl(screen.getByRole('button', { name: '選択', exact: true }));
