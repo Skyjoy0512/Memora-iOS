@@ -961,3 +961,30 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   `Not Run`。シミュレーターの `SpeechTranscriber` は利用不可のため文字起こし開始待ちの
   実測は実機待ち。SwiftUI/Animation Hitches の Hitches instrument は iOS Simulator
   非対応で、Time Profiler の起動トレースのみ取得した。
+
+### 2026-12-22 検索の先行表示と非同期保存の整合性
+
+- **対象差分**: `085cb307`（非同期保存のリビジョン再取得）、`08e8558a`（ローカル検索結果を
+  資料本文検索より先に表示）、`58ed2a44`（計測用合成データ拡張）、`0d8d806a`（保護状態の
+  保存ゲート）。非同期バッチ保存はデタッチ実行中の変更を検出したら最新スナップショットで
+  再構築し、ストレージ保護状態では下書きを残したまま書き込まない。Library とフォルダ検索は
+  ローカル一致を先に表示し、資料本文検索は同じリクエスト内で並行して結果を統合する。
+- **ホスト**: `bash tools/checks/run-quality-checks.sh --output-dir
+  /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-20261222-0828`
+  が **28/28スイート合格**（exit 0。`async-persistence` を含む全スイート）。
+  `run-native-polish-checks.sh` は blocker 0 で合格、`run-leak-scan.sh` はリークなし、
+  `python3 -B tools/checks/test_qa_mode.py` は13テスト合格。
+- **ビルド/プレビュー**: Debug `1797896041532-BC0007D4`、Release
+  `1797897168730-C3046AB7` が iOS Simulator 向けに成功（既知の AppIntents metadata
+  warning 1件のみ）。`bitrig preview -platform iOS` 成功。
+- **対象E2E**: 専用440ptシミュレーター（`CDC5F8B7-C2CB-458C-B04A-DA3DABFD488E`）と
+  上記Debugビルドで6ファイル11テストを実行。初回は10合格・1失敗で、唯一の失敗は
+  `tests/folder-cache-refresh.e2e.ts` の開始直前にテストエンジンが複数の起動済み
+  シミュレーター（`CoeTap Verify` を含む4台）を区別できず `snapshot failed` となった
+  環境要因（アプリのアサーション失敗ではない）。同一ビルド・同一ソースで同ファイルを
+  単独再実行し113.0秒で合格した。合格内訳は `folder-cache-refresh`（1）、
+  `library-selection-layout`（2）、`meeting-archive-protection`（3）、
+  `progress-refresh`（1）、`project-chat-save-failure`（1）、`recording-lifecycle`（1）。
+- **未確認**: 今回の差分で Full E2E 全体（174テスト）と3幅視覚回帰は再実行していない
+  （`Not Run`）。実機の音声・発熱・電池・GPU/FPS、実LLM/有料APIは `Device Pending` /
+  `Not Run`。`58ed2a44` の拡張計測データセットによる性能再計測は `Not Run`。

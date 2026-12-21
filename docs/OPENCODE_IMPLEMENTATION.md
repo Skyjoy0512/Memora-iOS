@@ -240,3 +240,17 @@ progress remains in Git history. The canonical standards are
   rollback-key update (initial 3 failures retained in `full-qa-final`).
   Measurement evidence is in `docs/PERFORMANCE_OPTIMIZATION.md`; device audio/
   thermal/battery and real LLM remain `Device Pending` / `Not Run`.
+- **Async persistence and early local search (2026-12-22)**: `persistBatchAsync`
+  now re-snapshots the record revision after detached encoding and rebuilds when
+  a newer save landed, so a recording save cannot overwrite a later summary,
+  edit or delete; it also re-checks the protected-store gate after the encode
+  and leaves the recovery draft untouched. Library and folder search publish
+  local title/meeting matches immediately while source-text matching continues
+  in parallel over a folder-scoped snapshot. Verification: 28/28 host suites
+  (including `async-persistence`), native-polish (0 blockers), leak scan,
+  `test_qa_mode.py` 13/13, Debug `1797896041532-BC0007D4` / Release
+  `1797897168730-C3046AB7` builds, `bitrig preview -platform iOS`, and
+  targeted 440pt E2E 11/11 after one engine-only retry on
+  `folder-cache-refresh` (initial failure was device-selection ambiguity, not
+  an app assertion). Full E2E/visual matrix were not rerun for this delta;
+  device and real-model checks remain `Device Pending` / `Not Run`.
