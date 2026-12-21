@@ -27,6 +27,7 @@ struct SpaceDetailView: View {
   @State private var isSelectionMode = false
   @State private var selectedTargets: Set<FolderTarget> = []
   @State private var folderSearchEntries: [LibraryEntry] = []
+  @State private var completedLocalFolderSearchRequest: FolderSearchRequest?
   @State private var completedFolderSearchRequest: FolderSearchRequest?
   @State private var bulkAction: BulkFolderAction?
   @State private var bulkActionFailure = false
@@ -351,18 +352,20 @@ struct SpaceDetailView: View {
   private func filesContent(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
     let isPending = isQuerying && completedFolderSearchRequest != request
+    let localReady = completedLocalFolderSearchRequest == request
+    let isSearchingSourceText = isPending && localReady && !model.projectSources.isEmpty
     let children = isQuerying ? [] : model.childFolders(of: space.id)
     let entries = isQuerying
-      ? (isPending ? [] : folderSearchEntries)
+      ? ((isPending && !localReady) ? [] : folderSearchEntries)
       : model.entries(inFolder: space.id).filter { !isDocument($0) }
     let summaries = model.folderSummaries()
 
-    if isQuerying && isPending {
+    if isQuerying && isPending && !localReady {
       ProgressView()
         .accessibilityLabel("検索中")
         .frame(maxWidth: .infinity)
         .padding(.top, MemoraSpacing.section)
-    } else if isQuerying && entries.isEmpty {
+    } else if isQuerying && entries.isEmpty && !isSearchingSourceText {
       workspaceNoResults
         .padding(.top, MemoraSpacing.section)
     } else if !isQuerying && children.isEmpty && entries.isEmpty {
@@ -373,6 +376,13 @@ struct SpaceDetailView: View {
       }
       ForEach(entries) { entry in
         entryRow(entry, in: space, isSearching: isQuerying)
+      }
+      if isSearchingSourceText {
+        ProgressView("資料の本文を検索しています…")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, MemoraSpacing.sm)
       }
     }
   }
@@ -684,17 +694,38 @@ struct SpaceDetailView: View {
 
   @MainActor
   private func runFolderSearch(_ request: FolderSearchRequest) async {
+    let start = Date()
     let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard CollectionSearch.hasQuery(trimmed), let space = model.space(id: request.folderID) else {
       if !folderSearchEntries.isEmpty { folderSearchEntries = [] }
+      if completedLocalFolderSearchRequest != nil { completedLocalFolderSearchRequest = nil }
       if completedFolderSearchRequest != nil { completedFolderSearchRequest = nil }
       return
     }
     let scope = model.descendantFolderIDs(of: space.id)
-    let localTask = Task { await model.localLibraryMatches(
-      query: trimmed, folderScope: scope, includesDocuments: false) }
-    async let sources = model.matchingSourceIDs(query: trimmed)
-    let localRefs = await localTask.value
+    async let sources = model.matchingSourceIDs(query: trimmed, folderScope: scope)
+    let localRefs = await model.localLibraryMatches(
+      query: trimmed, folderScope: scope, includesDocuments: false)
+    guard isCurrentFolderSearch(request) else { return }
+    let localStartedAt = Date()
+    let localOrdered = localRefs.sorted(by: LibraryEntryRef.newestFirst)
+    let localEntries = localOrdered.compactMap { model.libraryEntry(for: $0) }
+    guard isCurrentFolderSearch(request) else { return }
+    folderSearchEntries = localEntries
+    completedLocalFolderSearchRequest = request
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "検索（フォルダ初期表示）",
+      milliseconds: Date.now.timeIntervalSince(localStartedAt) * 1_000,
+      count: localEntries.count
+    )
+    PerformanceLog.recordFromAnyThread(
+      "検索（初期表示）",
+      milliseconds: Date.now.timeIntervalSince(start) * 1_000,
+      count: localEntries.count
+    )
+    #endif
+
     let sourceIDs = await sources
     guard !Task.isCancelled, isCurrentFolderSearch(request) else { return }
     let mergeStartedAt = Date()

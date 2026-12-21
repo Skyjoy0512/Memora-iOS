@@ -53,8 +53,8 @@ extension MemoraModel {
   func homeMeetingMatches(query: String) async -> [UUID] {
     let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !needle.isEmpty else { return [] }
-    let candidates = homeSearchCandidates()
     let startedAt = Date()
+    let candidates = homeSearchCandidates()
     let job = Task.detached(priority: .userInitiated) { () -> (ids: [UUID], cancelled: Bool) in
       var ids: [UUID] = []
       for (index, candidate) in candidates.enumerated() {
@@ -118,8 +118,8 @@ extension MemoraModel {
                            includesDocuments: Bool) async -> [LibraryEntryRef] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return [] }
-    let candidates = librarySearchCandidates()
     let startedAt = Date()
+    let candidates = librarySearchCandidates()
     let job = Task.detached(priority: .userInitiated) { () -> (refs: [LibraryEntryRef], cancelled: Bool) in
       var matches: [LibraryEntryRef] = []
       matches.reserveCapacity(min(256, candidates.count))

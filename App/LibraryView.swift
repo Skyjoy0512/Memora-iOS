@@ -26,6 +26,7 @@ struct LibraryView: View {
   @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
   @State private var searchEntries: [LibraryEntry] = []
+  @State private var completedLocalSearchRequest: LibrarySearchRequest?
   @State private var completedSearchRequest: LibrarySearchRequest?
   @State private var pageEditTarget: MemoraDocument?
   @State private var pageCreationFailed = false
@@ -693,8 +694,9 @@ struct LibraryView: View {
   private func searchResults(_ request: LibrarySearchRequest) -> some View {
     let folders = matchingFolders
     let isPending = CollectionSearch.hasQuery(query) && completedSearchRequest != request
-    let entries = isPending ? [] : searchEntries
-    let isSearchingSourceText = isPending && !model.projectSources.isEmpty
+    let localReady = completedLocalSearchRequest == request
+    let entries = (isPending && !localReady) ? [] : searchEntries
+    let isSearchingSourceText = isPending && localReady && !model.projectSources.isEmpty
 
     HStack(spacing: MemoraSpacing.lg) {
       Menu {
@@ -854,18 +856,44 @@ struct LibraryView: View {
 
   @MainActor
   private func runSearch(_ request: LibrarySearchRequest) async {
+    let start = Date()
     let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard CollectionSearch.hasQuery(trimmed) else {
       if !searchEntries.isEmpty { searchEntries = [] }
+      if completedLocalSearchRequest != nil { completedLocalSearchRequest = nil }
       if completedSearchRequest != nil { completedSearchRequest = nil }
       return
     }
-    let localTask = Task { await model.localLibraryMatches(
-      query: trimmed, folderScope: nil, includesDocuments: true) }
+    // Structured children cancel with this view task when the query changes.
+    // Local title/meeting matches publish as soon as they are ready; source
+    // text and OCR matches merge into the same ordered list afterwards.
     async let sources = model.matchingSourceIDs(query: trimmed)
-    let localRefs = await localTask.value
+    let localRefs = await model.localLibraryMatches(
+      query: trimmed, folderScope: nil, includesDocuments: true)
+    guard isCurrentSearch(request) else { return }
+    let localStartedAt = Date()
+    let localFiltered = localRefs.filter {
+      request.kindFilter.includes($0.kind) && request.dateFilter.includes($0.date)
+    }
+    let localOrdered = localFiltered.sorted(by: LibraryEntryRef.newestFirst)
+    let localEntries = localOrdered.compactMap { model.libraryEntry(for: $0) }
+    guard isCurrentSearch(request) else { return }
+    searchEntries = localEntries
+    completedLocalSearchRequest = request
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "検索（ローカル表示）",
+      milliseconds: Date.now.timeIntervalSince(localStartedAt) * 1_000,
+      count: localEntries.count
+    )
+    PerformanceLog.recordFromAnyThread(
+      "検索（初期表示）",
+      milliseconds: Date.now.timeIntervalSince(start) * 1_000,
+      count: localEntries.count
+    )
+    #endif
+
     let sourceIDs = await sources
-    guard !Task.isCancelled else { return }
     guard isCurrentSearch(request) else { return }
     let mergeStartedAt = Date()
     let photoIDs = model.photoRecordIDs(matching: trimmed)
