@@ -415,6 +415,60 @@ enum BackgroundSummaryExecutionChecks {
     precondition(listRace.meetings[0].summary == "保存済みの旧要約" && listRace.tasks.isEmpty)
     precondition(listRace.meetings[0].decisions == ["生成中に本人が編集した決定"])
 
-    print("BackgroundSummaryExecutionChecks: passed (production queue/generation/cancellation, durable rename/delete races, real SQLite atomic save and reopen; OS/model are fixtures)")
+    // Transcript completion wording follows the actual automatic-summary state:
+    // disabled, required-by-import, missing text, already queued, cloud without
+    // permission and a failed queue write never promise a run that did not start.
+    let defaultsKey = MemoraModel.autoSummaryAfterTranscriptionKey
+    let previousAutoSummary = UserDefaults.standard.object(forKey: defaultsKey)
+    defer {
+      if let previousAutoSummary { UserDefaults.standard.set(previousAutoSummary, forKey: defaultsKey) }
+      else { UserDefaults.standard.removeObject(forKey: defaultsKey) }
+    }
+    UserDefaults.standard.set(false, forKey: defaultsKey)
+    let disabled = try model()
+    precondition(disabled.enqueueAutomaticSummaryIfNeeded(for: disabled.meetings[0].id) == .notEnabled)
+    precondition(disabled.pendingSummaryJobs.isEmpty)
+    UserDefaults.standard.set(true, forKey: defaultsKey)
+    let localConfiguration = disabled.settingsAIConfiguration
+    disabled.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    let localAY = try model()
+    localAY.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    localAY.meetings[0].transcript[0].text = "  \n\t"
+    precondition(localAY.enqueueAutomaticSummaryIfNeeded(for: localAY.meetings[0].id) == .missingContent)
+    precondition(localAY.pendingSummaryJobs.isEmpty)
+    let queuedAutomatic = try model()
+    queuedAutomatic.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    let queuedResult = queuedAutomatic.enqueueAutomaticSummaryIfNeeded(for: queuedAutomatic.meetings[0].id)
+    precondition(queuedResult == .queued && queuedAutomatic.pendingSummaryJobs.count == 1)
+    precondition(queuedAutomatic.pendingSummaryJobs[0].usesCloud == false)
+    precondition(queuedAutomatic.enqueueAutomaticSummaryIfNeeded(for: queuedAutomatic.meetings[0].id) == .alreadyPending)
+    queuedAutomatic.pendingSummaryJobs = []
+    let cloudDenied = try model()
+    cloudDenied.meetings[0].privacy = RecordPrivacy()
+    precondition(cloudDenied.enqueueAutomaticSummaryIfNeeded(for: cloudDenied.meetings[0].id) == .cloudNotPermitted)
+    precondition(cloudDenied.pendingSummaryJobs.isEmpty)
+    let saveRejected = try model()
+    saveRejected.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    var rejectedDB: OpaquePointer?
+    precondition(sqlite3_open(root.appendingPathComponent("\(number).sqlite").path, &rejectedDB) == SQLITE_OK)
+    precondition(sqlite3_exec(rejectedDB, "CREATE TRIGGER fail_auto_enqueue BEFORE INSERT ON documents WHEN NEW.key='memoraPendingSummaryJobs' BEGIN SELECT RAISE(ABORT, 'fixture auto enqueue failure'); END;", nil, nil, nil) == SQLITE_OK)
+    precondition(saveRejected.enqueueAutomaticSummaryIfNeeded(for: saveRejected.meetings[0].id) == .saveFailed)
+    precondition(saveRejected.pendingSummaryJobs.isEmpty)
+    sqlite3_close(rejectedDB)
+    let requiredImport = try model()
+    requiredImport.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    UserDefaults.standard.set(false, forKey: defaultsKey)
+    precondition(requiredImport.enqueueAutomaticSummaryIfNeeded(for: requiredImport.meetings[0].id, required: true) == .queued)
+    precondition(requiredImport.pendingSummaryJobs.count == 1)
+    requiredImport.pendingSummaryJobs = []
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.notEnabled.completionAnnouncement == "文字起こしができました。要約はまだ作成していません。")
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.queued.completionAnnouncement == "文字起こしができました。要約は自動で作成されます。")
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.cloudNotPermitted.completionAnnouncement.contains("外部AIへの送信が許可されていない"))
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.saveFailed.completionAnnouncement.contains("予約を保存できませんでした"))
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.alreadyPending.completionAnnouncement == "文字起こしができました。要約待ちです。")
+    precondition(MemoraModel.AutomaticSummaryEnqueueResult.missingContent.completionAnnouncement == "文字起こしができました。")
+    _ = localConfiguration
+
+    print("BackgroundSummaryExecutionChecks: passed (production queue/generation/cancellation, automatic-summary eligibility announcements, durable rename/delete races, real SQLite atomic save and reopen; OS/model are fixtures)")
   }
 }

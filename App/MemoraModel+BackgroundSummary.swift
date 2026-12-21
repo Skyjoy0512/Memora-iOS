@@ -30,19 +30,45 @@ extension MemoraModel {
   /// Queues the default summary after a transcript lands, when the person
   /// opted in. A record without cloud permission stays waiting instead of
   /// being sent to an external model.
-  func enqueueAutomaticSummaryIfNeeded(for id: UUID, required: Bool = false) {
-    guard (required || automaticallySummarizesTranscriptions),
-          let meeting = meeting(id: id), !meeting.transcript.isEmpty,
-          !hasPendingSummary(id) else { return }
+  enum AutomaticSummaryEnqueueResult: Equatable {
+    case queued
+    case notEnabled
+    case missingContent
+    case alreadyPending
+    case cloudNotPermitted
+    case saveFailed
+
+    /// The exact completion wording shared by VoiceOver and the checks. It
+    /// names what actually happened instead of promising a summary that the
+    /// settings, permissions or a failed queue write never started.
+    var completionAnnouncement: String {
+      switch self {
+      case .queued: "文字起こしができました。要約は自動で作成されます。"
+      case .notEnabled: "文字起こしができました。要約はまだ作成していません。"
+      case .alreadyPending: "文字起こしができました。要約待ちです。"
+      case .cloudNotPermitted: "文字起こしができました。外部AIへの送信が許可されていないため、要約は作成していません。"
+      case .saveFailed: "文字起こしができました。要約の予約を保存できませんでした。もう一度お試しください。"
+      case .missingContent: "文字起こしができました。"
+      }
+    }
+  }
+
+  @discardableResult
+  func enqueueAutomaticSummaryIfNeeded(for id: UUID, required: Bool = false) -> AutomaticSummaryEnqueueResult {
+    guard required || automaticallySummarizesTranscriptions else { return .notEnabled }
+    guard let meeting = meeting(id: id),
+          meeting.transcript.contains(where: { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+    else { return .missingContent }
+    guard !hasPendingSummary(id) else { return .alreadyPending }
     let configuration = settingsAIConfiguration
     let effective = AIEngineService.effectiveEngine(configuration.engine)
     let usesCloud = effective == .cloud || effective == .memora
     if usesCloud,
        !RecordAccessPolicy.allows(meeting.effectivePrivacy, purpose: .cloudAI, explicitCloudConsent: false) {
-      return
+      return .cloudNotPermitted
     }
     let useCaseID = meeting.summaryUseCaseID
-    enqueueBackgroundSummary(
+    let queued = enqueueBackgroundSummary(
       PendingSummaryJob(
         meetingID: id,
         choice: automaticSummaryChoice(for: meeting, useCaseID: useCaseID),
@@ -56,12 +82,14 @@ extension MemoraModel {
         inputFingerprint: SummaryJobFingerprint.make(meeting)
       )
     )
+    guard queued else { return .saveFailed }
     // The transcription job is still finishing when this is called; let it
     // release the record before the summary takes the same slot.
     Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(500))
       self?.resumePendingSummariesIfNeeded()
     }
+    return .queued
   }
 
   func hasPendingSummary(_ meetingID: UUID) -> Bool {

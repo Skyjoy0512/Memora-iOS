@@ -289,41 +289,27 @@ test('folder manual sort persists, keeps pins separate and hides reorder in auto
   expect(await orderedFolders(screen, names)).toEqual([names[3], names[1], names[0], names[2]]);
 });
 
-test('folder cover choice reflects immediately, persists and resets to automatic', { timeout: 300_000 }, async ({ app, device, screen }) => {
+test('folder cards and menus omit monochrome covers', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
-  const name = 'Cover Folder ' + randomUUID().slice(0, 6);
+  const name = 'Text Only Folder ' + randomUUID().slice(0, 6);
   await createRootFolder(screen, name);
 
+  await expect(screen.getByRole('button', { name: exactText(name) }).first()).toBeVisible();
   await openFolderMenu(screen, name);
-  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
-  await expect(screen.getByText('カバーを変更', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: 'カバー 4', exact: true }));
-  await expect(screen.getByRole('button', { name: 'カバー 4', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(screen.getByRole('button', { name: '名前を変更', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'カバーを変更', exact: true })).toHaveCount(0);
+  await screen.tapAt({ x: 20, y: 150 });
+  await expect(screen.getByTestId('library.options')).toBeVisible();
 
-  await openFolderMenu(screen, name);
-  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
-  await expect(screen.getByRole('button', { name: 'カバー 4', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: 'カバー 2', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-
-  await app.restart();
-  await tapTab(screen, 'ライブラリ');
-  await openFolderMenu(screen, name);
-  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
-  await expect(screen.getByRole('button', { name: 'カバー 2', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: '自動', exact: true }));
-  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-
-  await app.restart();
-  await tapTab(screen, 'ライブラリ');
-  await openFolderMenu(screen, name);
-  await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
-  await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeSelected();
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await tapControl(screen.getByRole('button', { name: exactText(name) }).first());
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await expect(screen.getByText('空のフォルダ', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await expect(screen.getByRole('button', { name: '名前を変更', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'カバーを変更', exact: true })).toHaveCount(0);
+  await screen.tapAt({ x: 20, y: 150 });
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
 });
 
 test('folder batch delete leaves no partial change when storage rejects the transaction', { timeout: 300_000 }, async ({ app, device, screen }) => {

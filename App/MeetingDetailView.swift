@@ -491,9 +491,10 @@ struct MeetingDetailView: View {
         }
       case .waitingForSummary:
         let pendingJob = model.pendingSummaryJobs.first { $0.meetingID == meeting.id }
+        let needsRetry = pendingJob?.requiresUserRetry == true
         ManualAIProcessingCard(symbol: .sparkles,
-          title: pendingJob == nil ? "要約前" : "要約が途中で止まりました",
-          detail: "", actionTitle: pendingJob == nil ? "要約する" : "もう一度要約する") {
+          title: pendingJob == nil ? "要約前" : needsRetry ? "要約が途中で止まりました" : "要約待ち",
+          detail: "", actionTitle: needsRetry ? "もう一度要約する" : "要約する") {
           isSummaryGenerationPresented = true
         }
       case .importing, .transcribing, .organizing:

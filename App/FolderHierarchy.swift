@@ -47,14 +47,21 @@ enum FolderHierarchy {
     return result
   }
 
-  /// The folder itself and everything below it.
+  /// The folder itself and everything below it. Children are grouped once so a
+  /// large folder with many subfolders stays linear instead of rescanning every
+  /// folder for every node.
   static func subtree(of id: UUID, in spaces: [MemoraSpace]) -> Set<UUID> {
+    var childrenByParent: [UUID: [UUID]] = [:]
+    childrenByParent.reserveCapacity(spaces.count)
+    for space in spaces {
+      guard let parent = space.parentFolderID else { continue }
+      childrenByParent[parent, default: []].append(space.id)
+    }
     var result: Set<UUID> = [id]
     var pending = [id]
     while let current = pending.popLast() {
-      for child in spaces where child.parentFolderID == current && !result.contains(child.id) {
-        result.insert(child.id)
-        pending.append(child.id)
+      for child in childrenByParent[current] ?? [] where result.insert(child).inserted {
+        pending.append(child)
       }
     }
     return result

@@ -90,7 +90,7 @@ without a separate blue.
 | Auth screen | Full white mark, 184pt wide, above the 97pt wordmark |
 | Calendar connection badge | Compact mark, 40pt wide, inside the 76pt white circle |
 | Home screen | Recommended app icon: white field / black compact mark in light, black field / white compact mark in dark, mark at 60% width |
-| Project list rows | Compact cover from eight monochrome geometric compositions |
+| Project list rows | Text only: folder name, counts and dates; no cover artwork |
 | Today / Ask AI / Project widgets | Compact template mark on the neutral container |
 | App icon comparisons | 32% reference in Figma; DEBUG 70/76/82% occupancy studies |
 
@@ -130,7 +130,8 @@ but never delays recording, saving, search or the arrival of answer text.
 
 Settings › 診断とプレビュー › 状態と復旧UIを確認 › ブランド・デザインラボ
 keeps the review record: both marks at production sizes, the app-icon studies,
-the Paper and Monochrome palettes, typography, the eight covers, the DEBUG
+the Paper and Monochrome palettes, typography, the eight monochrome artwork
+studies, the DEBUG
 motion candidates, the review gates and the 30-item decision register. It
 writes no setting and offers no apply action. The production contract is this
 document, `DESIGN.md` and the two brand checks below; earlier identity research

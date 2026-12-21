@@ -72,18 +72,11 @@ class DesignTokenChecks(unittest.TestCase):
         sidebar = (APP / "FileSidebarView.swift").read_text()
         for title in ("マーケットプレイス", "タスク", "資料", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
-        cover = (APP / "MemoraProjectCover.swift").read_text()
-        self.assertIn("2_166_136_261", cover)
-        self.assertIn("16_777_619", cover)
-        self.assertIn("MemoraMonoCover%02d", cover)
-        self.assertNotIn(".hashValue", cover)
-        for name in ("LibraryFolderRow.swift", "LibraryFolderCard.swift"):
-            source = (APP / name).read_text()
-            self.assertIn("MemoraProjectCover(", source)
-            self.assertIn("projectID: folder.id,", source)
-        summary_row = (APP / "FolderWorkspaceSummaryRow.swift").read_text()
-        self.assertIn("MemoraProjectCover(", summary_row)
-        self.assertIn("projectID: space.id,", summary_row)
+        self.assertFalse((APP / "MemoraProjectCover.swift").exists())
+        self.assertFalse((APP / "FolderCoverSheet.swift").exists())
+        for name in ("LibraryFolderRow.swift", "LibraryFolderCard.swift",
+                     "FolderWorkspaceSummaryRow.swift", "FavoriteFoldersView.swift"):
+            self.assertNotIn("MemoraProjectCover", (APP / name).read_text(), name)
         self.assertFalse((APP / "ProjectCard.swift").exists())
         self.assertFalse((APP / "ProjectListRow.swift").exists())
 

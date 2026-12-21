@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// A compact identity line at the top of a folder workspace: the same
-/// monochrome cover as the folder card, its contents summary and the latest
-/// activity (with the parent location when nested).
+/// A compact identity line at the top of a folder workspace: its contents
+/// summary and the latest activity (with the parent location when nested),
+/// without cover artwork.
 struct FolderWorkspaceSummaryRow: View {
   var space: MemoraSpace
   var summary: FolderSummary
@@ -10,8 +10,6 @@ struct FolderWorkspaceSummaryRow: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: MemoraSpacing.md) {
-      MemoraProjectCover(projectID: space.id, width: 44, height: 25,
-                         coverStyle: space.coverStyle)
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(summary.countSummary)
           .font(MemoraTypography.metadata)

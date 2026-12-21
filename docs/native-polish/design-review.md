@@ -688,3 +688,77 @@ counts/E2E only where stated.
 - Remaining: physical-device Dynamic Type/VoiceOver/Reduce Motion/Transparency/
   haptics/frame-rate and real-pixel screenshot review on hardware remain
   `Device Pending`; real-model evaluation and external services remain `Not Run`.
+
+## 2026-12-21 Folder covers hidden (explicit user request)
+
+Reviewer: OpenCode with the Memora design skill, following the user's explicit
+request that the monochrome project images are unnecessary. This supersedes the
+cover-choice and project-cover portions of the 2026-12-20 entry below; the
+earlier protected-cover assumption no longer applies.
+
+### Inventory and purpose
+
+- **Library folder grid/list**: find and open a folder; show its name, counts,
+  latest content date and pin state. The monochrome cover was redundant.
+- **Favorites, subfolder rows and folder workspace summary**: the same
+  text-first identification, without artwork.
+- **Cover editor**: the eight-cover sheet no longer had a visible effect once
+  covers were hidden, so its menu actions and sheet were removed. Brand Lab
+  artwork tiles remain DEBUG-only brand-study material.
+
+### What changed
+
+- Removed the cover view from `LibraryFolderCard`, `LibraryFolderRow`,
+  `FavoriteFoldersView`, the subfolder row in `SpaceDetailView` and
+  `FolderWorkspaceSummaryRow`.
+- Deleted `MemoraProjectCover.swift` and `FolderCoverSheet.swift`; removed the
+  `カバーを変更` menu actions/sheets and `setFolderCover` from the Library,
+  workspace and model. `MemoraSpace.coverStyle` remains an optional legacy
+  field so old stored documents and backups still decode; the app never
+  displays or edits it.
+- The grid card now places the folder name in the top row beside the
+  selection/menu reserve and reduces its non-accessibility minimum height from
+  148 pt to 112 pt. Text-only rows use one HStack at all text sizes.
+- Updated `BrandLabArtworkSection` so its eight monochrome compositions are
+  described as brand-study artwork without claiming project-list adoption; the
+  compact project cover sample was removed.
+- Updated E2E and static contracts: the cover-choice E2E test was replaced by a
+  negative check for text-only cards/menus, and the cover-sheet visual surface
+  and its six baselines were removed.
+
+### Review findings and decisions
+
+| Finding | Severity | Decision |
+|---|---|---|
+| Monochrome cover images appeared in folder cards, rows, favorites, subfolder rows and workspace summary | User requested removal | Removed image views and kept the folder name/counts/date/pin content text-only |
+| Cover editor would change a hidden attribute | Review Required | Removed the sheet, menu entries and setter; retained `coverStyle` only for stored-data decoding |
+| Grid card top padding after removing the 44×25 cover | Review Required | Moved the title into the top row with a trailing 44 pt menu reserve and 112 pt minimum height; inspected across 375/393/440 pt Light/Dark |
+| Brand Lab artwork copy still claimed project-list use | Warning | Reworded as DEBUG brand-study artwork and removed the Compact cover sample |
+| Legacy stored `coverStyle` values | Accepted | Field stays optional for old document/backup decode compatibility with no UI effect |
+
+### Verification
+
+- Host/static: `bitrig build` Debug succeeded (`1797807268309-B5EB5A61`, one known
+  AppIntents metadata warning). `test_design_tokens.py`,
+  `test_experience_presentation.py`, `test_brand_lab_assets.py`,
+  `test_detail_presentation.py`, `check-motion-policy.py`,
+  `run-native-polish-checks.sh` (0 blockers, 100 findings / 26 warnings /
+  74 accepted exceptions) and `run-leak-scan.sh` passed.
+- E2E: on the 393 pt dedicated simulator, the updated
+  `folder cards and menus omit monochrome covers` and
+  `folder review fixture renders dense, empty, pinned and long-name folders`
+  tests passed (2/2).
+- Visual regression: the 6 cover-sheet baselines were removed; captures for
+  the 10 affected surfaces (60 baseline images) were reviewed at 375/393/440 pt
+  Light/Dark and updated. `visual_regression.py compare` result: **total 132 /
+  passed 132 / failed 0 / skipped 0** on the final Debug build
+  `1797814875676-B6C141AF`. Before/after evidence remains under
+  `docs/native-polish/before/` and the updated folder captures under
+  `docs/native-polish/after/`.
+- Release/preview: Release build `1797815109108-BB990B5E` succeeded (known
+  AppIntents metadata warning only); `bitrig preview -platform iOS` succeeded.
+- Remaining: physical-device checks are `Device Pending`; real-model evaluation
+  is `Not Run`. Full E2E is Verified: 72 files / 171 tests passed on the final
+  Debug build (`1797814875676-B6C141AF`), with one initial cold-restart AX
+  failure on `project-source-note-attach-order` rerun individually and recorded
+  separately in the checkpoint (`initialFailures`).

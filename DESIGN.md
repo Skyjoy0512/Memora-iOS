@@ -27,24 +27,26 @@ later in this file.
   and no separate Projects list. The root folder list defaults to a responsive
   two-column grid (one column at accessibility text sizes, more columns on wide
   containers) and switches to a list from the top-right options menu; the
-  choice, sort field and direction persist per device. Each card/row leads with
-  the monochrome project cover and folder name, then nonzero counts (議事録 /
+  choice, sort field and direction persist per device. Cards and rows are
+  text-only: the folder name leads, followed by nonzero counts (議事録 /
   資料 / 成果物 / フォルダ) and the latest content date; pinned folders appear
-  first with a pin glyph. Long-press/menu keeps rename, pin, favorite, move,
-  rules and delete; multiple selection uses the same bottom glass action bar
-  with move and delete, and deleting a folder keeps its files.
+  first with a pin glyph, and no monochrome cover image or cover editor is
+  shown. Long-press/menu keeps rename, pin, favorite, move, rules and delete;
+  multiple selection uses the same bottom glass action bar with move and
+  delete, and deleting a folder keeps its files.
 - A **folder workspace** opens on Files with the ファイル / チャット /
   成果物 switcher pinned beneath the inline title while the content scrolls. Its
   sources are one date-ordered list of recordings, transcripts, web/YouTube, PDF,
   images, notes and files. A compact summary row beneath the inline title repeats
-  the monochrome cover, content counts, latest update and parent location without
-  adding a large fixed header; the summary and knowledge line scroll away on
-  downward scroll while the section switcher stays reachable, and they return at
-  the top (switching sections returns to the top). The folder's own tab picker
-  and search stay the primary filters.
-- Folder covers default to the monochrome project cover and can be changed to
-  one of eight alternatives from a native selection sheet; the choice persists
-  with the folder and falls back to automatic for existing folders.
+  content counts, latest update and parent location without adding a large fixed
+  header; the summary and knowledge line scroll away on downward scroll while
+  the section switcher stays reachable, and they return at the top (switching
+  sections returns to the top). The folder's own tab picker and search stay the
+  primary filters.
+- Folder cards, rows, favorites, subfolder rows and the workspace summary are
+  text-only: no monochrome cover image or cover editor is shown. The legacy
+  stored `coverStyle` field still decodes for older documents without changing
+  behavior.
 - The **journal is not a tab**. Stored `LifeLogEntry` records remain readable,
   editable and backed up in `JournalArchiveView`, opened from the Library. There
   is no daily timeline, recap, health review, location logging or calendar.
@@ -394,9 +396,8 @@ another day. Titles and event metadata wrap at accessibility text sizes. The
 daily recap follows the timeline and opens the daily summary.
 
 Home is the opening screen. Library is a folder browser; sort/filter,
-selection/share/move/delete and gallery mode remain. Project rows carry a 44×25 compact cover chosen from the eight A01
-compositions by a stable UUID; the cover is decorative and the title still
-leads. Titles lead, then kind/date/status and optional preview. Gallery groups
+selection/share/move/delete and gallery mode remain. Project rows are
+text-only, with no compact cover artwork; the title leads. Gallery groups
 use 16pt neutral contours. The Today, Ask AI and Project widgets carry the
 adopted mark and Paper background; capture and the recording Live Activity stay
 unchanged. Search and list options sit beside the Library title.

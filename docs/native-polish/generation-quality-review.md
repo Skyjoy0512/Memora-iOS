@@ -32,8 +32,9 @@ real source segment IDs, and matching quotes. String/object tolerance for
 
 ## Evaluation set
 
-`tools/checks/fixtures/japanese-generation-evaluation.json` has 18 cases
-(13 original cases plus five added in the 2026-12-15 quality pass):
+`tools/checks/fixtures/japanese-generation-evaluation.json` has 28 cases
+(13 original cases, five added in the 2026-12-15 quality pass, and ten added in
+the 2026-12-21 boundary pass):
 
 1. 定例会議
 2. 意思決定会議
@@ -53,6 +54,16 @@ real source segment IDs, and matching quotes. String/object tolerance for
 16. 不明瞭な文字起こし
 17. 複数資料の横断質問
 18. 過去会議との比較
+19. 雑談多会議
+20. 結論なし会議
+21. 60分超会議
+22. 複数人会議
+23. 方針・担当・金額・期限変更
+24. 否定・禁止事項
+25. 未確定提案混在
+26. 話者分離誤り
+27. 専門用語
+28. 前回矛盾
 
 Each case records a source excerpt, the expected decision/task/question counts,
 must-include facts, must-not-contain hallucinations, a concise good output, and
@@ -61,12 +72,18 @@ owner, deadline, price, or decision.
 
 ```text
 Generation quality audit
-  fixture cases: 18
+  fixture cases: 28
+  required-fact coverage in good baselines: 89/89
+  hallucination traps: 61
   failures: 0
 ```
 
 The audit is static. It proves the policy and trap set exist; it does not prove
-model quality.
+model quality. `understanding-gold.json` now has 34 independently annotated
+scenarios (including numeric fidelity, open-question recall, negative
+constraints, changes of policy/owner/amount/deadline, diarization uncertainty
+and previous-meeting contradictions), and `summary_report.py` keeps 0 API
+requests while comparing real saved provider runs only after separate approval.
 
 ## Model comparison
 
@@ -74,9 +91,10 @@ model quality.
 The required procedure:
 
 - same provider/model, same prompt version, same input;
-- run the 18 cases before and after the policy change;
-- record faithfulness, decision accuracy, task accuracy, evidence accuracy,
-  natural Japanese, length, token use, and latency;
+- run the 28 Japanese minutes cases before and after the policy change;
+- record fact/decision/task/open-question precision and recall, owner/due/numeric
+  accuracy, hallucination/critical errors, evidence quotes, empty sections,
+  natural Japanese, length, token use, cost, latency, failures and retries;
 - do not call a textlint/static score a model-quality improvement.
 
 A future run can use the fixture as the input set and store the raw responses

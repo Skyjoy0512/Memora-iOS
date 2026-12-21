@@ -20,12 +20,12 @@ def source_hash(case):
 def evaluate(case, run):
     annotation = run.get('annotation', {})
     gold = {category: [f['id'] for f in case['gold'] if f['category'] == category]
-            for category in ('facts', 'decisions', 'actions')}
+            for category in ('facts', 'decisions', 'actions', 'openQuestions')}
     scores = quality(gold, annotation)
     expected = {f['id']: f for f in case['gold']}
     segments = {s['id']: s for s in case['transcript']}
     errors = list(scores['criticalErrors'])
-    checks = {name: [] for name in ('owner', 'due', 'speaker', 'quote')}
+    checks = {name: [] for name in ('owner', 'due', 'speaker', 'quote', 'numbers')}
     claims = annotation.get('claims', [])
     seen = set()
     duplicate_claims = 0
@@ -46,11 +46,11 @@ def evaluate(case, run):
         checks['speaker'].append(claim.get('speaker') == fact['speaker'])
         if claim.get('speaker') is not None and claim.get('speaker') != fact['speaker']:
             errors.append('wrong_speaker')
-        for field in ('owner', 'due'):
+        for field in ('owner', 'due', 'numbers'):
             if field in fact:
                 checks[field].append(claim.get(field) == fact[field])
                 if claim.get(field) is not None and claim.get(field) != fact[field]:
-                    errors.append('invented_or_wrong_' + field)
+                    errors.append('invented_or_wrong_' + ('numbers' if field == 'numbers' else field))
         if claim.get('category') == 'decisions' and claim.get('status') == 'confirmed':
             if any(text in claim.get('content', '') for text in case.get('forbiddenFinalDecisions', [])):
                 errors.append('withdrawn_decision_as_current')
@@ -130,13 +130,13 @@ def report(baseline, candidate, mode='paired-regression'):
                 if value['criticalErrors']:
                     reasons.add('critical_errors')
         if evaluated[0] and evaluated[1]:
-            for category in ('facts', 'decisions', 'actions'):
+            for category in ('facts', 'decisions', 'actions', 'openQuestions'):
                 for metric in ('precision', 'recall', 'f1'):
                     old = min(v['scores'][category][metric] for v in evaluated[0])
                     new = min(v['scores'][category][metric] for v in evaluated[1])
                     if mode == 'paired-regression' and new < old:
                         reasons.add('observed_quality_regression')
-            for field in ('owner', 'due', 'speaker', 'quote'):
+            for field in ('owner', 'due', 'speaker', 'quote', 'numbers'):
                 old = [v['fieldAccuracy'][field]['accuracy'] for v in evaluated[0]]
                 new = [v['fieldAccuracy'][field]['accuracy'] for v in evaluated[1]]
                 if all(x is not None for x in old):

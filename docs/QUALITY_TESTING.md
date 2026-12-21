@@ -370,14 +370,14 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  23画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  22画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
   サンプル投入後の Library populated grid / pinned / list / selection / folder
   detail / folder chat / meeting summary / transcript / notes / search results /
   tasks / documents / people / marketplace / auth / Ask History / capture menu、
-  追加の DEBUG フォルダ検証データによる multi-folder grid / list / cover sheet）を
-  Light/Dark で撮影し、375/393/440 pt の 23×3×2 = **138 ベースライン**を比較する
-  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120、
-  信頼性パスで 138 へ拡張。登録前に 3 幅を目視評価）。サンプル記録・
+  追加の DEBUG フォルダ検証データによる multi-folder grid / list）を
+  Light/Dark で撮影し、375/393/440 pt の 22×3×2 = **132 ベースライン**を比較する
+  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120、同日の信頼性パスで
+  138、2026-12-21 のカバー非表示で 132 へ更新。登録前に 3 幅を目視評価）。サンプル記録・
   タスク・資料・会話履歴の日付は表示用 fixture の固定日
   （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
   録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
@@ -813,6 +813,116 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   （関連E2E・視覚回帰・ホスト14スイートを同一最終ビルド/ソースで実行）。
   旧 `run-recording-media-checks.py` / `run-composer-request-checks.py` の
   fixtureドリフトは同期済みで、個別ホスト検証として合格（14スイートには未統合）。
+
+### 2026-12-21 フォルダのモノクロカバー非表示
+
+- **ユーザー要望による変更**: フォルダカード・リスト行・お気に入り・
+  サブフォルダ行・フォルダ詳細の概要行からモノクロカバー画像を削除し、
+  文字のみの表示にした。カバー変更メニューとネイティブシート
+  （`FolderCoverSheet`）、`MemoraProjectCover` ビュー、`setFolderCover` を撤去。
+  `MemoraSpace.coverStyle` は旧保存文書・バックアップのデコード互換のためだけに
+  残し、UIからは表示・編集しない。グリッドカードはタイトルを上段に置き、
+  右上のメニュー用余白を確保して最小高を148→112ptに整理した。
+  ブランドラボの8点のモノトーンアートワークはDEBUG専用のブランド検討資料として
+  残し、プロジェクト一覧への採用をうたう文言とCompact cover見本を削除した。
+- **E2E**: 最終Debugビルド `1797807268309-B5EB5A61` の393pt専用シミュレーターで、
+  置き換えた `folder cards and menus omit monochrome covers` と
+  `folder review fixture renders dense, empty, pinned and long-name folders` の
+  2件が合格（ライブラリのカード/メニューとフォルダ詳細の「その他」メニューに
+  `カバーを変更` が存在しないこと、空フォルダの文字表示、18フォルダの
+  グリッド/リスト/長名/ピン/アーカイブ表示を確認）。
+- **視覚回帰**: `qa-folder-cover-sheet` の6ベースラインを削除し、
+  22画面×375/393/440pt×Light/Dark = **132ベースライン**へ更新。
+  カバーを消した Library populated / pinned / list / selection、folder detail /
+  chat、review grid / list のキャプチャを3幅・Light/Darkで目視評価して
+  ベースラインを差し替え、`visual_regression.py compare` は
+  **total 132 / passed 132 / failed 0 / skipped 0**（最終Debugビルド
+  `1797814875676-B6C141AF` の3幅キャプチャ）。`docs/native-polish/after/` の
+  カバーシート画像は削除し、更新したフォルダ画面キャプチャも最終ビルドの393pt
+  候補へ差し替えた。
+- **ホスト/静的**: `test_design_tokens.py`、`test_experience_presentation.py`、
+  `test_brand_lab_assets.py`、`test_detail_presentation.py`、
+  `check-motion-policy.py`、`run-native-polish-checks.sh`（blocker 0、
+  検出100件・警告26・accepted 74）、`run-leak-scan.sh` が合格。
+  `FolderPresentationChecks` は旧 `coverStyle` のデコード互換を引き続き確認。
+- **ビルド/プレビュー**: 最終Debugビルド `1797814875676-B6C141AF`、Releaseビルド
+  `1797815109108-BB990B5E`（既知のAppIntents metadata warning 1件のみ）、
+  `bitrig preview -platform iOS` が成功。
+
+### 2026-12-21 リリース前データ整合性・性能・自動QAパス
+
+- **一括操作と削除**: `FolderFilingPlan` が議事録・資料・成果物の混在選択を
+  事前検証し、移動は指定先だけ（追加参照を解除）、未分類は全参照解除と
+  ライブラリ可視化、フォルダから外すは指定参照だけを解除することを単一の
+  `persistBatch` で保存するようにした。失敗時は選択を維持してアラートを出し、
+  DBは完全に不変。資料/成果物/議事録を混在選択するUIも追加した。
+  `FolderDeletionPlan` 実行時は録音中ターゲット・録音ドラフト・自動追加提案・
+  最近使ったフォルダ・進行中チャットを整合させ、ドラフト更新も同じトランザクションで
+  保存する。`tests/folder-bulk-filing.e2e.ts` と
+  `tests/folder-deletion-integrity.e2e.ts` が実データ（SQLiteトリガーで途中失敗を注入）で
+  ロールバック・再起動後完全一致・ファイル保持・チャット停止・ルール削除を確認した
+  （393pt/440pt）。
+- **フォルダAI参照範囲と候補**: 候補件数を `aiEvidenceFolderIDs` の範囲で
+  議事録/資料/成果物/タスクごとにID集合で重複排除し、サブフォルダ参照OFF・
+  クラウド時の資料除外・処理中/失敗/本文未取得を除外した。キャッシュは
+  ワークスペース/生成/クラウド/知識リビジョンを含み、`meetings.didSet` の
+  一時進捗更新では `folderSummaryCache` と候補キャッシュを破棄しない。
+  `tests/folder-ai-scope.e2e.ts` が共有資料1件、子フォルダ限定議事録、未取得議事録、
+  サブフォルダOFFと再起動保持を確認。`FolderPresentationChecks` と
+  `test_experience_presentation.py` が最大3件・優先順位・ネガティブ条件・
+  キャッシュ契約を確認した。`ProjectChatDispatchChecks` は生成中のAI参照範囲変更で
+  途中回答も最終回答も保存しないことを確認した。
+- **正確な要約案内**: 文字起こし完了時のVoiceOver文言を、自動要約が登録できたか、
+  無効・クラウド不許可・予約保存失敗・文字起こし空・既存待機のどれかを表す
+  `AutomaticSummaryEnqueueResult.completionAnnouncement` に統一し、
+  `MeetingDetailView` の待機中表示を「要約待ち」に合わせた。待機ジョブの実状態と
+  画面・案内・バックグラウンド予約が一致することをホスト検査で確認した。
+- **性能（ホストCPUのみ）**: `FolderScaleChecks` を追加し、通常
+  (30フォルダ/1080レコード)、ヘビー(300/10300)、ストレス(10000/50000、
+  最大5階層・複数参照・長い日本語名・同名・ピン・アーカイブ・未分類・長文・
+  処理中・旧データ込み) を計測。`FolderHierarchy.subtree` を線形化した。
+  最終実行の中央値は、ストレスで初回集計15.3ms、グリッド/リスト切替10.1ms、
+  ソート37.4ms、詳細2.9ms、検索91.7ms、一括移動/削除69.3ms、候補5.4ms、
+  キャッシュ再構築15.5ms、一時進捗更新0.00004ms。通常はそれぞれ
+  0.19/0.03/0.03/0.07/1.89/0.04/0.12/0.18/0.00004ms。
+  端末GPU/FPS/電池/体感値は未計測。
+- **ホスト統合**: `run-quality-checks.sh` は録音・音声再生・下書き復元・
+  データ移行・添付取り込み・検索品質を含む **27/27スイート合格**
+  （外部 `quality-final-3`）。旧 `run-recording-media-checks.py` と
+  `run-composer-request-checks.py` も自動QAへ統合し、fixtureは本番メソッド抽出・
+  実SQLite/実ファイル・OS/モデルのみ差し替えであることを点検した。
+  `run-motion-loading-checks.sh` も合格。`run-leak-scan.sh` はリークなし。
+- **Full E2E**: 最終Debugビルド `1797814875676-B6C141AF` の440pt専用シミュレーターで、
+  開始時に `e2e list` で自動集計した **72ファイル171テスト（skip 0）** を
+  1ファイルごとのチェックポイント付きで完走。初回は170/171合格で、
+  `project-source-note-attach-order` が再起動直後のAX空シーン（アプリは動作中）で
+  1件失敗した。同じビルド・同じソースのまま単一ファイル再実行で合格し、
+  初回失敗と再実行合格を `initialFailures` に区別して保存した
+  （最終 171/171 passed、failed/skipped/interrupted 0、`full-e2e-final-440`）。
+  `run-qa-mode.py` は自動テスト数収集、1ファイル単位の永続チェックポイント、
+  `--resume-full-e2e` / `--retry-file` による失敗個別再実行、ビルド/ソース状態の
+  一致検査、skip/timeout/blocked/incompleteの不合格扱い、初回失敗ログの保持を実装し、
+  `test_qa_mode.py` 13テストで確認した。
+- **AI評価**: 日本語生成fixtureを18→**28ケース**（雑談多・結論なし・60分超・
+  複数人・方針/担当/金額/期限変更・否定・未確定提案混在・話者分離誤り・専門用語・
+  前回矛盾）へ、独立注釈goldを26→**34ケース**へ拡張し、未決質問と数値の評価を
+  `summary_report.py` に追加した。オフライン生成監査は失敗0
+  （good出力の必須事実89/89、幻覚トラップ61）、
+  `run-summary-evaluation-checks.py` はJ-MeetEval 197件/16カテゴリを含め
+  全オフラインテスト合格・APIリクエスト0。DeepSeekはアプリの既定クラウドプロバイダーの
+  ままで、BYOK他社は同じマニフェスト契約で比較可能。実モデル/有料評価は認証情報を
+  保存せず **Not Run**（Mock/Offline/Realを混在させない）。
+- **視覚回帰**: 最終Debugビルド `1797814875676-B6C141AF` で375/393/440pt ×
+  Light/Darkを再取得し、カバー非表示・候補文言・カード高さで変わった10画面60枚を
+  3幅すべて目視確認してベースラインを差し替えた。比較は
+  **total 132 / passed 132 / failed 0 / skipped 0**。以前の138枚（カバー8種）仕様は
+  2026-12-21のユーザー要望「カバー不要」によるカバー非表示が最新仕様として優先し、
+  6枚削除後の132枚を維持する。
+- **E2E追加**: 新規 `folder-ai-scope` / `folder-bulk-filing` /
+  `folder-deletion-integrity` の3件は393pt・440ptとも合格し、Full E2E集合へ追加した。
+  カバー非表示の `project-folder-management` 更新テストも既存集合で合格。
+- **ビルド/プレビュー**: 最終Debug `1797814875676-B6C141AF`、Release
+  `1797815109108-BB990B5E`（既知warning 1件のみ）、`bitrig preview -platform iOS` 成功。
 
 ## 未検証の境界
 

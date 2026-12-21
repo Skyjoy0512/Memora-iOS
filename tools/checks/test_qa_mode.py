@@ -32,8 +32,84 @@ class QaModeChecks(unittest.TestCase):
         self.assertGreaterEqual(qa_mode.FULL_E2E_TIMEOUT_SECONDS, 3 * 3600)
         self.assertEqual(len(qa_mode.FULL_E2E_FILES), len(set(qa_mode.FULL_E2E_FILES)))
         self.assertIn("tests/project-folder-management.e2e.ts", qa_mode.FULL_E2E_FILES)
+        for name in ("tests/folder-ai-scope.e2e.ts", "tests/folder-bulk-filing.e2e.ts",
+                     "tests/folder-deletion-integrity.e2e.ts"):
+            self.assertIn(name, qa_mode.FULL_E2E_FILES)
         self.assertIn("tests/project-folder-management.e2e.ts",
                       [path for path, _ in qa_mode.scope_selectors(["library"])])
+
+    def test_e2e_summary_rejects_skips_timeouts_and_incomplete_runs(self):
+        passed = {"selected": 1, "executed": 1, "passed": 1, "failed": 0,
+                  "skipped": 0, "interrupted": 0}
+        self.assertIsNone(qa_mode.e2e_failure_kind(0, passed, "ok"))
+        self.assertEqual(qa_mode.e2e_failure_kind(124, None, "TIMEOUT after 3s"), "timeout")
+        self.assertEqual(qa_mode.e2e_failure_kind(0, dict(passed, skipped=1, passed=0), ""), "skipped")
+        self.assertEqual(qa_mode.e2e_failure_kind(0, dict(passed, interrupted=1, passed=0), ""), "interrupted")
+        self.assertEqual(qa_mode.e2e_failure_kind(1, dict(passed, failed=1, passed=0), ""), "failed")
+        self.assertEqual(qa_mode.e2e_failure_kind(0, dict(passed, executed=0, passed=0), ""), "incomplete")
+        self.assertEqual(qa_mode.e2e_failure_kind(0, dict(passed, selected=0, executed=0, passed=0), ""), "no_tests")
+        self.assertEqual(qa_mode.e2e_failure_kind(0, None, ""), "missing_report")
+
+    def test_e2e_selection_count_is_collected_without_running(self):
+        output = json.dumps({"pairs": [
+            {"file": "tests/a.e2e.ts", "kind": "test", "disposition": "run"},
+            {"file": "tests/a.e2e.ts", "kind": "test", "disposition": "run"},
+            {"file": "tests/b.e2e.ts", "kind": "test", "disposition": "skip"},
+            {"file": "tests/a.e2e.ts", "kind": "describe", "disposition": "run"},
+        ]})
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(qa_mode, "run_command", return_value=(0, output)):
+            result = qa_mode.collect_e2e_selection(["tests/a.e2e.ts", "tests/b.e2e.ts"],
+                                                  Path(folder) / "list.log")
+        self.assertEqual(result["tests"], 3)
+        self.assertEqual(result["run"], 2)
+        self.assertEqual(result["skip"], 1)
+        self.assertEqual(result["byFile"], {"tests/a.e2e.ts": 2, "tests/b.e2e.ts": 1})
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch.object(qa_mode, "run_command", return_value=(2, "error")):
+            failed = qa_mode.collect_e2e_selection(["tests/a.e2e.ts"], Path(folder) / "list.log")
+        self.assertIn("error", failed)
+
+    def test_full_e2e_checkpoint_resume_keeps_first_failure_and_final_pass(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            app = root / "Memora.app"
+            app.mkdir()
+            run_dir = root / "run"
+            (run_dir / "logs").mkdir(parents=True)
+            calls = []
+
+            def fake_run_e2e(label, files, grep, app_path, udid, output_dir, timeout=1200):
+                calls.append((label, files))
+                passed = len(calls) >= 2
+                summary = {"selected": 1, "executed": 1, "passed": 1 if passed else 0,
+                           "failed": 0 if passed else 1, "skipped": 0, "interrupted": 0}
+                step = {"name": label, "level": "Simulator", "status": "Verified" if passed else "Failed",
+                        "exitCode": 0 if passed else 1, "attempts": 1,
+                        "log": str(output_dir / "logs" / f"{label}.log"),
+                        "e2eOutput": str(output_dir / "e2e" / label), "summary": summary}
+                if not passed:
+                    step["failureKind"] = "failed"
+                return step
+
+            with mock.patch.object(qa_mode, "git_output", return_value="same-revision"), \
+                    mock.patch.object(qa_mode, "run_e2e", side_effect=fake_run_e2e):
+                first = qa_mode.run_full_e2e_checkpointed(
+                    ["tests/a.e2e.ts"], str(app), "simulator-id", run_dir, 100,
+                    selection={"files": 1, "tests": 1, "run": 1, "skip": 0,
+                               "byFile": {"tests/a.e2e.ts": 1}})
+                self.assertEqual(first["status"], "Failed")
+                self.assertEqual(first["failedFiles"][0]["file"], "tests/a.e2e.ts")
+                resumed = qa_mode.run_full_e2e_checkpointed(
+                    ["tests/a.e2e.ts"], str(app), "simulator-id", run_dir, 100, resume=True)
+                self.assertEqual(resumed["status"], "Verified")
+                self.assertEqual(resumed["plannedTests"], 1)
+                self.assertEqual(len(resumed["initialFailures"]), 1)
+                self.assertEqual(resumed["initialFailures"][0]["file"], "tests/a.e2e.ts")
+                self.assertEqual(calls[-1][0], "full-e2e-a-attempt2")
+                progress = json.loads((run_dir / "full-e2e-progress.json").read_text())
+                self.assertEqual(len(progress["files"]["tests/a.e2e.ts"]["attempts"]), 2)
+                self.assertEqual(progress["finalStep"]["status"], "Verified")
 
     def test_scope_classification_and_selector_mapping(self):
         self.assertEqual(qa_mode.classify_scope(["App/MeetingTranscriptContent.swift"]), ["transcript"])

@@ -17,7 +17,6 @@ struct SpaceDetailView: View {
   @State private var ownsWorkspaceSearch = false
   @State private var isFolderCreationPresented = false
   @State private var renameFolderTarget: MemoraSpace?
-  @State private var coverFolderTarget: MemoraSpace?
   @State private var moveFolderTarget: MemoraSpace?
   @State private var deleteFolderTarget: MemoraSpace?
   @State private var isAddFromLibraryPresented = false
@@ -30,6 +29,7 @@ struct SpaceDetailView: View {
   @State private var matchingSourceIDs: Set<UUID> = []
   @State private var completedSourceRequest: SourceSearchRequest?
   @State private var bulkAction: BulkFolderAction?
+  @State private var bulkActionFailure = false
   @State private var isBulkDeleteConfirmPresented = false
   @State private var isRenaming = false
   @State private var isDeleting = false
@@ -74,9 +74,6 @@ struct SpaceDetailView: View {
       .sheet(item: $renameFolderTarget) { folder in
         RenameSpaceSheet(space: folder)
       }
-      .sheet(item: $coverFolderTarget) { folder in
-        FolderCoverSheet(space: folder)
-      }
       .sheet(item: $moveFolderTarget) { folder in
         MoveFolderSheet(folder: folder)
       }
@@ -116,7 +113,8 @@ struct SpaceDetailView: View {
           title: action.title,
           message: action == .move
             ? "選んだファイルの保存先をこのフォルダへ変更します。"
-            : "選んだファイルをこのフォルダから外します。ファイルは削除しません。"
+            : "選んだファイルを選んだフォルダから外します。ファイルは削除しません。",
+          includesUnfiled: action == .move
         ) { destination in
           applyBulk(action, destination: destination)
         }
@@ -160,6 +158,11 @@ struct SpaceDetailView: View {
         Button("閉じる", role: .cancel) {}
       } message: {
         Text("保存先の状態を確認して、もう一度お試しください。")
+      }
+      .alert("一括操作を完了できませんでした", isPresented: $bulkActionFailure) {
+        Button("閉じる", role: .cancel) {}
+      } message: {
+        Text("保存できなかったため、選択したファイルの所属は変更していません。選択はそのままです。もう一度お試しください。")
       }
       .onChange(of: canEditProjectChats) { _, canEdit in
         guard !canEdit else { return }
@@ -241,7 +244,6 @@ struct SpaceDetailView: View {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
         Button("名前を変更", icon: .pencil) { isRenaming = true }
-        Button("カバーを変更", icon: .photo) { coverFolderTarget = space }
         Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
         NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
         NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
@@ -415,30 +417,17 @@ struct SpaceDetailView: View {
   }
 
   private func folderChatSuggestions(for space: MemoraSpace) -> [FolderChatSuggestion] {
-    let folderIDs = model.aiEvidenceFolderIDs(for: space.id)
-    let summaries = model.folderSummaries()
-    var meetings = 0
-    var sources = 0
-    var documents = 0
-    for folderID in folderIDs {
-      let summary = summaries[folderID]
-      meetings += summary.meetingCount
-      sources += summary.sourceCount
-      documents += summary.documentCount
-    }
-    let openTasks = model.tasks.filter { task in
-      guard !task.isCompleted, let meetingID = task.meetingID,
-            let record = model.meeting(id: meetingID) else { return false }
-      return record.folderIDs.contains(where: folderIDs.contains)
-    }.count
-    let projection = model.knowledgeProjection(forFolder: space.id)
+    let effective = AIEngineService.effectiveEngine(model.askAIConfiguration.engine)
+    let cloud = effective == .cloud || effective == .memora
+    let counts = model.folderChatScopeCounts(for: space.id, cloud: cloud)
     return FolderChatSuggestions.make(
-      meetingCount: meetings,
-      sourceCount: sources,
-      documentCount: documents,
-      openTaskCount: openTasks,
-      decisionCount: projection.decisionCount,
-      openQuestionCount: projection.openQuestionCount
+      meetingCount: counts.meetingCount,
+      sourceCount: counts.sourceCount,
+      documentCount: counts.documentCount,
+      openTaskCount: counts.openTaskCount,
+      overdueTaskCount: counts.overdueTaskCount,
+      decisionCount: counts.decisionCount,
+      openQuestionCount: counts.openQuestionCount
     )
   }
 
@@ -464,6 +453,21 @@ struct SpaceDetailView: View {
             question: "このフォルダの記録から資料を作って")
         }
       }
+    } else if isSelectionMode {
+      ForEach(documents) { document in
+        let target = FolderTarget.document(document.id)
+        let selected = selectedTargets.contains(target)
+        Button {
+          toggleSelection(target)
+        } label: {
+          LibraryFileRow(
+            entry: .document(document),
+            folderName: isQuerying ? documentSpaceName(document) : nil,
+            isSelecting: true,
+            isSelected: selected)
+        }
+        .buttonStyle(.plain)
+      }
     } else {
       ForEach(documents) { document in
         NavigationLink(value: LibraryRoute.document(document.id)) {
@@ -485,8 +489,6 @@ struct SpaceDetailView: View {
     HStack(spacing: 0) {
       NavigationLink(value: LibraryRoute.space(folder.id)) {
         HStack(spacing: MemoraSpacing.md) {
-          MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
-                             coverStyle: folder.coverStyle)
           VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
             Text(folder.name)
               .font(MemoraTypography.body.weight(.medium))
@@ -514,7 +516,6 @@ struct SpaceDetailView: View {
             model.push(.space(folder.id))
           }
           Button("名前を変更", icon: .pencil) { renameFolderTarget = folder }
-          Button("カバーを変更", icon: .photo) { coverFolderTarget = folder }
           Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = folder }
           let siblings = model.childFolders(of: folder.parentFolderID)
           let group = FolderSorting.manualGroup(for: folder, in: siblings)
@@ -781,19 +782,26 @@ struct SpaceDetailView: View {
 
   private func applyBulk(_ action: BulkFolderAction, destination: UUID?) {
     guard !selectedTargets.isEmpty else { return }
-    for target in selectedTargets {
-      let succeeded: Bool
-      switch action {
-      case .move:
-        succeeded = target.move(to: destination, in: model)
-      case .remove:
-        guard let destination else { succeeded = true; break }
-        succeeded = target.remove(from: destination, in: model)
+    let succeeded: Bool
+    switch action {
+    case .move:
+      succeeded = model.handlingPersistenceFailureLocally {
+        model.moveEntries(selectedTargets, to: destination)
       }
-      guard succeeded else {
+    case .remove:
+      guard let destination else {
+        bulkActionFailure = true
         InteractionFeedback.shared.send(.error)
         return
       }
+      succeeded = model.handlingPersistenceFailureLocally {
+        model.removeEntries(selectedTargets, from: destination)
+      }
+    }
+    guard succeeded else {
+      bulkActionFailure = true
+      InteractionFeedback.shared.send(.error)
+      return
     }
     InteractionFeedback.shared.send(.success)
     endSelection()

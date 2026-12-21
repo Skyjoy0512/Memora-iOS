@@ -102,8 +102,11 @@ enum MediaFiles {
     }
 
     guard isPlainName(stored) else { return nil }
-    let candidate = directory.appendingPathComponent(stored)
-    return isInside(candidate, folder: directory) ? candidate : nil
+    // Canonicalize the folder before appending a not-yet-created file name;
+    // resolving the whole path later can leave the parent alias unresolved.
+    let folder = directory.resolvingSymlinksInPath().standardizedFileURL
+    let candidate = folder.appendingPathComponent(stored)
+    return isInside(candidate, folder: folder) ? candidate : nil
   }
 
   /// The folder photos are stored in.

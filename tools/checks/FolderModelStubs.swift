@@ -11,27 +11,37 @@ private func needsLibraryVisibility(_ visibility: LibraryVisibility?) -> Bool {
   visibility == .projectOnly
 }
 
-struct Meeting {
+struct Meeting: Equatable {
+  var id = UUID()
   var spaceID: UUID?
   var additionalSpaceIDs: [UUID]?
   var libraryVisibility: LibraryVisibility?
+  var updatedAt: Date?
   var isProjectOnlyInLibrary: Bool { needsLibraryVisibility(libraryVisibility) }
 }
 
-struct MemoraDocument {
+struct MemoraDocument: Equatable {
+  var id = UUID()
   var spaceID: UUID?
   var additionalSpaceIDs: [UUID]?
   var libraryVisibility: LibraryVisibility?
+  var updatedAt: Date?
   var isProjectOnlyInLibrary: Bool { needsLibraryVisibility(libraryVisibility) }
 }
 
-struct ProjectSource {
+struct ProjectSource: Equatable {
+  var id = UUID()
   var projectID: UUID?
   var additionalProjectIDs: [UUID]?
   var libraryVisibility: LibraryVisibility?
+  var updatedAt: Date?
   var isProjectOnlyInLibrary: Bool { needsLibraryVisibility(libraryVisibility) }
   var referencesAnyProject: Bool { projectID != nil || additionalProjectIDs?.isEmpty == false }
   func referencesProject(_ id: UUID) -> Bool {
     projectID == id || additionalProjectIDs?.contains(id) == true
   }
+}
+
+struct MemoraSpace: Equatable {
+  var id = UUID()
 }

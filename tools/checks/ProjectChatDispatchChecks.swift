@@ -107,7 +107,29 @@ struct ProjectChatDispatchChecks {
     precondition(AIEngineService.histories["authorized-cloud-follow-up"]?.contains("ユーザー: cloud-follow-up") == true)
     AIEngineService.finish("authorized-cloud-follow-up", text: ordinary.excerpt)
     await replayJob.value
-    print("ProjectChatDispatchChecks: passed (production dispatch, generation, transitive evidence, revocation and cloud replay; model and persistence fixtures)")
+
+    // Changing the folder's AI scope while an answer is streaming revokes the
+    // evidence before more partial text or the final answer can be published.
+    let scopeModel = MemoraModel()
+    let scopeChat = UUID(), scopeProject = UUID()
+    let scopedCitation = ProjectCitation(target: .meeting(UUID()), title: "対象の議事録", excerpt: "範囲変更前の根拠")
+    scopeModel.contextReferences = [scopedCitation]
+    scopeModel.projectChats = [ProjectChatThread(id: scopeChat, projectID: scopeProject, title: "範囲変更")]
+    precondition(scopeModel.sendProjectChat(scopeChat, question: "scope-change"))
+    let scopeJob = scopeModel.projectChatJobs[scopeChat]!
+    await until { AIEngineService.pending["scope-change"] != nil }
+    AIEngineService.callbacks["scope-change"]?("partial before scope change")
+    precondition(scopeModel.projectChatPartialAnswers[scopeChat] == "partial before scope change")
+    scopeModel.revokedEvidence = [scopedCitation]
+    AIEngineService.callbacks["scope-change"]?("stale after scope change")
+    precondition(scopeModel.projectChatPartialAnswers[scopeChat] == "partial before scope change")
+    AIEngineService.finish("scope-change", text: "範囲外の根拠を含む回答")
+    await scopeJob.value
+    precondition(scopeModel.projectChat(id: scopeChat)?.messages.last?.text != "範囲外の根拠を含む回答")
+    precondition(scopeModel.projectChat(id: scopeChat)?.lastFailure?.contains("ソースの許可が変更") == true)
+    precondition(scopeModel.projectChat(id: scopeChat)?.pendingMessageID == nil)
+    precondition(!scopeModel.projectChatBusyIDs.contains(scopeChat) && scopeModel.projectChatJobs[scopeChat] == nil)
+    print("ProjectChatDispatchChecks: passed (production dispatch, generation, mid-stream scope revocation, transitive evidence, cloud replay; model and persistence fixtures)")
   }
 
   private static func until(_ predicate: () -> Bool) async {
@@ -160,7 +182,9 @@ final class MemoraModel {
   func projectEvidenceStillAvailable(_ references: [ProjectCitation], projectID: UUID, cloud: Bool) async -> Bool {
     revokedEvidence.isDisjoint(with: references)
   }
-  func projectCitationAllowed(_ citation: ProjectCitation, projectID: UUID, cloud: Bool) -> Bool { true }
+  func projectCitationAllowed(_ citation: ProjectCitation, projectID: UUID, cloud: Bool) -> Bool {
+    !revokedEvidence.contains(citation)
+  }
   func projectMentionSelection(_ ids: [String], projectID: UUID) -> ProjectMentionSelection? {
     guard ids.isEmpty else { return nil }
     return ProjectMentionSelection(pluginIDs: [], toolNames: ProjectMentionSelection.readingTools, guidance: "")

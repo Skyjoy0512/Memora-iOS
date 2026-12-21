@@ -97,7 +97,7 @@ test('a source added in the folder stays in the files tab', async ({ app, device
   await expect(screen.getByTestId('folder.chat.suggestions')).toBeVisible();
   const suggestion = screen.getByTestId('folder.chat.suggestion.0');
   await expect(suggestion).toBeVisible();
-  const suggestionText = '参考資料の要点をまとめて';
+  const suggestionText = 'この資料の要点をまとめて';
   await tapControl(suggestion);
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue(suggestionText);
   await expect(screen.getByTestId('folder.chat.suggestions')).toHaveCount(0);

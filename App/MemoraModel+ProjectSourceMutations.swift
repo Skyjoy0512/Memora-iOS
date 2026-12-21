@@ -32,15 +32,16 @@ extension MemoraModel {
   func moveProjectSource(_ id: UUID, to projectID: UUID?) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           projectID.map({ space(id: $0) != nil }) ?? true,
-          var source = source(id: id) else { return false }
-    guard source.projectID != projectID || source.additionalProjectIDs?.isEmpty == false else { return true }
-    source.projectID = projectID
-    source.additionalProjectIDs = nil
-    if projectID == nil, source.isProjectOnlyInLibrary {
-      source.libraryVisibility = .visible
+          let existing = source(id: id) else { return false }
+    var moved = existing
+    moved.projectID = projectID
+    moved.additionalProjectIDs = nil
+    if projectID == nil, moved.isProjectOnlyInLibrary {
+      moved.libraryVisibility = .visible
     }
-    source.updatedAt = .now
-    return storeProjectSource(source)
+    guard moved != existing else { return true }
+    moved.updatedAt = .now
+    return storeProjectSource(moved)
   }
 
   /// Removes one project reference. Removing the canonical owner promotes a

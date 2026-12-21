@@ -98,7 +98,7 @@ class BrandLabAssetChecks(unittest.TestCase):
         for candidate in ("Origin", "Accumulation", "Retrieval", "Synthesis", "Completion"):
             self.assertIn(f'name: "{candidate}"', catalog)
 
-    def test_monochrome_covers_are_eight_geometric_svgs(self):
+    def test_monochrome_artwork_is_eight_geometric_svgs(self):
         for index in range(1, 9):
             folder = ASSETS / f"MemoraMonoCover{index:02d}.imageset"
             contents = json.loads((folder / "Contents.json").read_text())
@@ -111,9 +111,12 @@ class BrandLabAssetChecks(unittest.TestCase):
                 self.assertTrue(fills)
                 self.assertTrue(fills <= MONO_FILLS, fills)
 
-        cover = read("App/MemoraProjectCover.swift")
-        self.assertIn("MemoraMonoCover%02d", cover)
-        self.assertNotIn("MemoraArtwork%02d", cover)
+        # The eight brand artwork SVGs remain for the DEBUG brand lab; the
+        # project-list cover view is retired and folder UI is text-only.
+        self.assertFalse((ROOT / "App/MemoraProjectCover.swift").exists())
+        self.assertNotIn("MemoraProjectCover", read("App/LibraryFolderCard.swift"))
+        self.assertNotIn("MemoraProjectCover", read("App/LibraryFolderRow.swift"))
+        self.assertNotIn("MemoraProjectCover", read("App/FolderWorkspaceSummaryRow.swift"))
 
     def test_icon_candidates_are_opaque_monochrome_rasters(self):
         for name in ("MemoraMonoIcon70", "MemoraMonoIcon76",

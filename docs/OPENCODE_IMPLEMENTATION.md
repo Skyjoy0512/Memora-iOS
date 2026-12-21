@@ -168,6 +168,16 @@ progress remains in Git history. The canonical standards are
   `run-composer-request-checks.py`) were synced and pass on the final source.
   Exact counts and decisions are recorded in `docs/QUALITY_TESTING.md` and
   `docs/native-polish/design-review.md`.
+- **Folder covers hidden (2026-12-21, explicit user request)**: removed the
+  monochrome cover images from Library folder cards/rows, favorite folders,
+  workspace subfolder rows and the folder-workspace summary; deleted
+  `MemoraProjectCover` and `FolderCoverSheet` and the `カバーを変更` menu/sheet
+  actions. `MemoraSpace.coverStyle` stays optional for old document/backup
+  decode compatibility only. Brand Lab keeps its DEBUG monochrome artwork
+  study without claiming project-list adoption. Static/contract tests, the
+  replaced folder E2E check and visual regression baselines were updated;
+  verification is recorded in `docs/QUALITY_TESTING.md` and the newest design
+  decisions in `docs/native-polish/design-review.md`.
 - **Intelligence Layer and evaluation docs (2026-12-20)**: architecture and
   backlog text were corrected to match the implemented Level 1 extraction and
   the flag-gated Level 2 model path rather than the older "not implemented"
@@ -187,6 +197,24 @@ progress remains in Git history. The canonical standards are
   IDs, App Group, Apple Sign-In, service keys, StoreKit/backend seams) are in
   `docs/ARCHITECTURE.md` and `docs/IMPROVEMENT_BACKLOG.md`. No production
   identifiers, cloud services or paid APIs were changed.
+- **Pre-release data/performance/QA pass (2026-12-21)**: atomic mixed
+  record/document/source filing (`FolderFilingPlan`), folder-deletion runtime
+  state and draft append in the same transaction, ID-deduplicated AI-scope chat
+  candidate cache with the requested priority and subfolder-OFF behavior,
+  accurate automatic-summary completion messages (including waiting screen),
+  linear folder subtree calculation and canonical media-path resolution.
+  `run-quality-checks.sh` now runs 27 host suites (recording media/finalization/
+  start/checkpoint/chunk/coordinator/microphone, audio playback, composer
+  request, editor recovery, navigation-engine migration, attachment import and
+  project search quality added), all passing; `FolderScaleChecks` measures
+  normal/heavy/stress fixtures; full E2E runs 72 files / 171 tests with
+  per-file checkpoints, resume/retry, source/build matching and distinct
+  initial-failure history (170/171 first pass, single AX-empty-scene failure
+  rerun to 171/171); visual regression is 132/132 on the final build after
+  visually reviewing 60 updated baselines. Japanese generation fixtures are
+  28 cases and annotated gold is 34 cases; real-model evaluation remains
+  `Not Run`. Exact evidence is in `docs/QUALITY_TESTING.md` and
+  `docs/native-polish/design-review.md`.
 - **Backlog**: see `docs/IMPROVEMENT_BACKLOG.md`.
 
 ## Canonical references

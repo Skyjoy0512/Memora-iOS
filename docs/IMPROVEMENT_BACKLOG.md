@@ -1,6 +1,6 @@
 # Memora — open improvements and deliberate deferrals
 
-Updated 2026-12-20. Historical daily progress was removed from the working tree
+Updated 2026-12-21. Historical daily progress was removed from the working tree
 and remains in Git history. This file records only current open items, deliberate
 deferrals and pointers to the canonical decision documents.
 
@@ -35,12 +35,20 @@ deferrals and pointers to the canonical decision documents.
   while renames and content edits do. Multi-folder batch delete is planned and
   committed in a single SQLite transaction: files move to the nearest surviving
   ancestor (or unfiled when a root folder is deleted) and any failure leaves
-  every record and folder unchanged. Folders choose one of eight monochrome
-  covers or the automatic ID-derived cover from a native sheet. The workspace
-  keeps the section switcher pinned while the summary and knowledge line
-  scroll away, and empty folder chat offers up to three prompts derived only
-  from that folder's real content (none for an empty folder); choosing one
-  stages text in the composer and only the first send creates a conversation.
+  every record and folder unchanged. Mixed record/document/source moves and
+  removals use one validated `FolderFilingPlan` transaction, and folder
+  deletion keeps recording/auto-filing/recent/chat state consistent (including
+  the recording draft in that transaction). Folder cards, rows, favorites,
+  subfolder rows and the workspace summary are text-only: no monochrome cover
+  image or cover editor is shown; the legacy `coverStyle` field only decodes
+  older documents. The workspace keeps the section switcher pinned while the
+  summary and knowledge line scroll away, and empty folder chat offers up to
+  three prompts derived only from that folder's deduplicated AI evidence scope
+  (unresolved questions, overdue tasks, changed meetings, decisions, sources;
+  none for an empty folder). Choosing one stages text in the composer and only
+  the first send creates a conversation. Transient progress updates keep the
+  folder summary/candidate caches; `FolderScaleChecks` covers normal/heavy/
+  stress datasets on host CPU.
   Grid/list and sort preferences live in UserDefaults keys
   `memora.library.folderDisplayMode`, `memora.library.folderSortField` and
   `memora.library.folderSortAscending`. Implementation is verified on
@@ -74,10 +82,10 @@ deferrals and pointers to the canonical decision documents.
 - **Folder drag-and-drop and custom icon**: folder moves use native
   single/batch pickers and context menus; drag-and-drop folder reordering is
   deferred because long-press context menus, scroll tracking and unverified
-  device drag sessions conflict. Folder covers now offer eight monochrome
-  covers plus the automatic ID-derived cover from a native sheet; custom
-  uploaded folder icons remain deferred. Sources/records keep their existing
-  file and picker flows; no extra decoration is forced.
+  device drag sessions conflict. The folder UI is text-only and shows no cover
+  images or cover editor; drag-and-drop and uploaded custom icons remain
+  deferred. Sources/records keep their existing file and picker flows; no extra
+  decoration is forced.
 - **Project workspace photo search**: local Vision OCR up to 30 unread photos on
   open; failed photos stay unread. CLIP embeddings, tags/location indexing and
   real-time CRDT editing are intentionally deferred; shared editing remains
@@ -232,6 +240,14 @@ deferrals and pointers to the canonical decision documents.
   `run-knowledge-evaluation.sh` covers five fixed cases including multi-meeting
   budget/owner/due changes. Current E2E, visual baseline and QA counts are
   recorded in `docs/QUALITY_TESTING.md` and `docs/native-polish/design-review.md`.
+- **Resolved follow-up (2026-12-21 folder covers hidden by user request)**:
+  folder cards/rows, favorites, subfolder rows and the workspace summary are
+  now text-only; monochrome cover images, the cover editor sheet/menu and
+  `MemoraProjectCover` were removed, while the optional `coverStyle` field
+  remains decode-compatible for old documents/backups. Brand Lab keeps its
+  DEBUG monochrome artwork study without project adoption claims. Tests and
+  visual baselines were synchronized (current counts in
+  `docs/QUALITY_TESTING.md` and `docs/native-polish/design-review.md`).
 - **Recorded pre-release checks**: `pre-release-dataset` builds 500 meetings,
   30 folders, 100 people, 100 web + 50 PDF sources, 200 conversations and 300
   tasks from production value types in memory and checks edge cases, Codable

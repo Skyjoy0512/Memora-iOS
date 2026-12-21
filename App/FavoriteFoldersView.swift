@@ -26,8 +26,6 @@ struct FavoriteFoldersView: View {
           ForEach(folders) { folder in
             NavigationLink(value: LibraryRoute.space(folder.id)) {
               HStack(spacing: MemoraSpacing.md) {
-                MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
-                                   coverStyle: folder.coverStyle)
                 VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                   Text(folder.name)
                     .font(MemoraTypography.body.weight(.medium))

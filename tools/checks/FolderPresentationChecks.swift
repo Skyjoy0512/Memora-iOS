@@ -188,30 +188,51 @@ struct FolderPresentationChecks {
     precondition(FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 0, documentCount: 0,
       openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).isEmpty)
-    // Only prompts the folder's real content supports are offered.
-    let meetings = FolderChatSuggestions.make(
-      meetingCount: 3, sourceCount: 0, documentCount: 0,
-      openTaskCount: 0, decisionCount: 1, openQuestionCount: 1)
-    precondition(meetings.count == 3)
-    precondition(meetings.first?.text == "未解決の課題を整理して")
-    precondition(meetings.allSatisfy { !$0.text.contains("資料") && !$0.text.contains("参考資料") })
-    precondition(Set(meetings.map(\.id)).count == meetings.count)
+    // Priority: open questions, overdue tasks, changed meetings, decisions,
+    // then reference documents/sources, with at most three prompts.
+    let priority = FolderChatSuggestions.make(
+      meetingCount: 3, sourceCount: 2, documentCount: 2,
+      openTaskCount: 1, overdueTaskCount: 1, decisionCount: 1, openQuestionCount: 1)
+    precondition(priority.count == 3)
+    precondition(priority.map(\.text) == [
+      "未解決の課題を整理して",
+      "期限を過ぎているタスクを確認して",
+      "前回の会議から変わった点は？"
+    ])
+    precondition(Set(priority.map(\.id)).count == priority.count)
+    precondition(!priority.contains { $0.text.contains("資料") || $0.text.contains("参考資料") })
+    let decisions = FolderChatSuggestions.make(
+      meetingCount: 1, sourceCount: 0, documentCount: 0,
+      openTaskCount: 0, decisionCount: 1, openQuestionCount: 0)
+    precondition(decisions.map(\.text) == ["直近の決定事項をまとめて", "このフォルダの経緯をまとめて"])
     let sourceOnly = FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 1, documentCount: 0,
       openTaskCount: 0, decisionCount: 0, openQuestionCount: 0)
-    precondition(sourceOnly.map(\.text) == ["参考資料の要点をまとめて"])
-    precondition(FolderChatSuggestions.make(
+    precondition(sourceOnly.map(\.text) == ["この資料の要点をまとめて"])
+    let sourcesAndDocuments = FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 2, documentCount: 2,
-      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).count == 3)
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0)
+    precondition(sourcesAndDocuments.map(\.text) == ["資料の違いを比較して", "成果物の内容を比較して"])
     precondition(FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 1, documentCount: 0,
-      openTaskCount: 0, decisionCount: 0, openQuestionCount: 1).map(\.text) == ["未解決の課題を整理して", "参考資料の要点をまとめて"])
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 1).map(\.text)
+      == ["未解決の課題を整理して", "この資料の要点をまとめて"])
     precondition(FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 0, documentCount: 0,
-      openTaskCount: 2, decisionCount: 0, openQuestionCount: 0).map(\.text) == ["未対応のタスクを整理して"])
+      openTaskCount: 2, decisionCount: 0, openQuestionCount: 0).map(\.text)
+      == ["未対応のタスクを整理して"])
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 0, documentCount: 0,
+      openTaskCount: 1, overdueTaskCount: 1, decisionCount: 0, openQuestionCount: 0).map(\.text)
+      == ["期限を過ぎているタスクを確認して", "未対応のタスクを整理して"])
     precondition(FolderChatSuggestions.make(
       meetingCount: 1, sourceCount: 0, documentCount: 0,
-      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).map(\.text) == ["次回の会議で確認すべきことは？", "このフォルダの経緯をまとめて"])
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).map(\.text)
+      == ["このフォルダの経緯をまとめて"])
+    precondition(FolderChatSuggestions.make(
+      meetingCount: 0, sourceCount: 0, documentCount: 1,
+      openTaskCount: 0, decisionCount: 0, openQuestionCount: 0).map(\.text)
+      == ["成果物の要点をまとめて"])
   }
 
   static func checkLegacyDecode() {

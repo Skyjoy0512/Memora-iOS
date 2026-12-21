@@ -20,7 +20,6 @@ struct LibraryView: View {
   @State private var isFolderCreationPresented = false
   @State private var folderCreationParentID: UUID?
   @State private var renameTarget: MemoraSpace?
-  @State private var coverTarget: MemoraSpace?
   @State private var moveTarget: MemoraSpace?
   @State private var deleteTarget: MemoraSpace?
   @State private var moveEntryTarget: FolderTarget?
@@ -147,9 +146,6 @@ struct LibraryView: View {
       }
       .sheet(item: $renameTarget) { folder in
         RenameSpaceSheet(space: folder)
-      }
-      .sheet(item: $coverTarget) { folder in
-        FolderCoverSheet(space: folder)
       }
       .sheet(item: $moveTarget) { folder in
         MoveFolderSheet(folder: folder)
@@ -606,7 +602,6 @@ struct LibraryView: View {
       model.setFolderFavorite(folder.id, isFavorite: folder.isFavorite != true)
     }
     Button("名前を変更", icon: .pencil) { renameTarget = folder }
-    Button("カバーを変更", icon: .photo) { coverTarget = folder }
     Button("移動", icon: .arrowUpRightSquare) { moveTarget = folder }
     if allowsManualReorder, folderSortField == .manual {
       let siblings = model.childFolders(of: folder.parentFolderID)

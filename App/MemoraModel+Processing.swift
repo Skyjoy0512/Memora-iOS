@@ -163,8 +163,8 @@ extension MemoraModel {
         meeting.status = .waitingForSummary
         meeting.updatedAt = .now
       }) else { return }
-      announce("文字起こしができました。要約を作成しています。")
-      enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
+      let summaryResult = enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
+      announce(summaryResult.completionAnnouncement)
       if automaticallyAnalyzesSpeakers, SpeakerModelAssets.isInstalled {
         Task { [weak self] in
           guard let self, self.automaticallyAnalyzesSpeakers else { return }

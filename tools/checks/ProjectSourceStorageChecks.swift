@@ -231,7 +231,23 @@ struct ProjectSourceStorageChecks {
     relaunched.spaces = [project, other]
     expect(try reload(relaunched) == [unlinked])
 
-    print("Project source links: production link/unlink kept one source id, file reference and canonical origin across two local projects; idempotent link/unlink, SQLite reopen, independent unlink, failed-write rollback and unknown/shared/protected refusals passed")
+    expect(model.moveProjectSource(id, to: other.id))
+    let moved = model.source(id: id)!
+    precondition(moved.projectID == other.id && moved.additionalProjectIDs == nil)
+    precondition(moved.extractedTextReference == reference && moved.fileReferences == original.fileReferences)
+    expect(try reload(model) == [moved])
+    expect(model.moveProjectSource(id, to: other.id))
+    precondition(model.source(id: id) == moved)
+
+    var projectOnly = moved
+    projectOnly.libraryVisibility = .projectOnly
+    expect(model.storeProjectSource(projectOnly))
+    expect(model.moveProjectSource(id, to: nil))
+    let unfiled = model.source(id: id)!
+    precondition(unfiled.projectID == nil && unfiled.additionalProjectIDs == nil && unfiled.libraryVisibility == .visible)
+    expect(try reload(model) == [unfiled] && files() == filesBefore)
+
+    print("Project source links/moves: production link/unlink/move kept one source id, file reference and canonical origin across two local projects; unfiled project-only visibility, idempotent link/unlink/move, SQLite reopen, independent unlink, failed-write rollback and unknown/shared/protected refusals passed")
   }
 
   private static func expect(_ condition: Bool) { precondition(condition) }

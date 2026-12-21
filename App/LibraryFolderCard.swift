@@ -11,10 +11,15 @@ struct LibraryFolderCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      HStack(alignment: .top, spacing: 0) {
-        MemoraProjectCover(projectID: folder.id, width: 44, height: 25,
-                           coverStyle: folder.coverStyle)
-        Spacer(minLength: 0)
+      HStack(alignment: .top, spacing: MemoraSpacing.xs) {
+        Text(folder.name)
+          .font(MemoraTypography.body.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+
         if isSelecting {
           Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
             .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
@@ -29,13 +34,6 @@ struct LibraryFolderCard: View {
       }
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text(folder.name)
-          .font(MemoraTypography.body.weight(.semibold))
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-
         Text(summary.cardCountSummary)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
@@ -63,7 +61,7 @@ struct LibraryFolderCard: View {
     }
     .padding(MemoraSpacing.md)
     .frame(maxWidth: .infinity,
-           minHeight: typeSize.isAccessibilitySize ? 0 : 148,
+           minHeight: typeSize.isAccessibilitySize ? 0 : 112,
            alignment: .topLeading)
     .background(
       MemoraPalette.card,

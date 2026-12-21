@@ -18,7 +18,7 @@ swiftc App/JournalInsertionTime.swift tools/checks/JournalInsertionTimeChecks.sw
 swiftc App/CalendarEventEditPolicy.swift tools/checks/CalendarEventEditPolicyChecks.swift -o "$check_dir/calendar-edit-policy"
 "$check_dir/calendar-edit-policy"
 swiftc App/FolderReferences.swift App/FolderReferences+Records.swift App/FolderReferences+Sources.swift \
-  App/LibraryMembership.swift tools/checks/FolderModelStubs.swift tools/checks/FolderReferenceChecks.swift -o "$check_dir/folder-references"
+  App/FolderFilingPlan.swift App/LibraryMembership.swift tools/checks/FolderModelStubs.swift tools/checks/FolderReferenceChecks.swift -o "$check_dir/folder-references"
 "$check_dir/folder-references"
 swiftc App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift \
   tools/checks/MeetingSeriesIdentityChecks.swift -o "$check_dir/meeting-series"

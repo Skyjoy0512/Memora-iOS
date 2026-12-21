@@ -314,7 +314,7 @@ is not protected brand/approved design/system UI:
 - unnecessary rounding/nesting/spacing/duplicate buttons, gradients/shadows on
   controls, meaningless motion, infinite decorative loops, haptic on every tap.
 
-Protect: monochrome palette/symbol/wordmark/app icon/project covers, Home /
+Protect: monochrome palette/symbol/wordmark/app icon, Home /
 Library / Ask AI three icon-only tabs in order, moving Liquid Glass lens and
 filled-glyph clip, recording start/stop and live meter, composer, approved Figma
 screens (only when `node.devStatus.type == READY_FOR_DEV` has been read),

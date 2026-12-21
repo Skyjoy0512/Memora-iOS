@@ -225,9 +225,10 @@ class ExperiencePresentationChecks(unittest.TestCase):
         for key in ("folderDisplayMode", "folderSortField", "folderSortAscending"):
             self.assertIn(key, persistence)
         card = (APP / "LibraryFolderCard.swift").read_text()
-        for contract in ("MemoraProjectCover(projectID: folder.id", "summary.countSummary",
+        for contract in ("summary.countSummary",
                          "summary.latestActivity", 'Image(icon: .pin', "accessibilityValue("):
             self.assertIn(contract, card)
+        self.assertNotIn("MemoraProjectCover", card)
         self.assertNotIn("LinearGradient", card)
         self.assertNotIn("shadow(", card)
         folder_actions = (APP / "MemoraModel+Folders.swift").read_text()
@@ -263,38 +264,77 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("FolderChatSuggestionsView(suggestions: suggestions)", space)
         self.assertIn("folderChatSuggestions(for: space)", space)
         self.assertNotIn("workspaceEmpty(.chat)", space)
-        self.assertIn("FolderCoverSheet(space: folder)", space)
-        self.assertIn('Button("カバーを変更"', space)
+        self.assertNotIn("FolderCoverSheet", space)
+        self.assertNotIn("カバーを変更", space)
         # Horizontal inset belongs to the scroll content once, not each header row.
         summary_row = (APP / "FolderWorkspaceSummaryRow.swift").read_text()
         knowledge_row = (APP / "KnowledgeOverviewRow.swift").read_text()
         self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", summary_row)
         self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", knowledge_row)
-        self.assertIn("MemoraProjectCover(projectID: space.id", summary_row)
-        self.assertIn("coverStyle: space.coverStyle", summary_row)
+        self.assertNotIn("MemoraProjectCover", summary_row)
+        self.assertNotIn("coverStyle", summary_row)
         suggestions = (APP / "FolderChatSuggestions.swift").read_text()
-        for contract in ("meetingCount", "sourceCount", "documentCount", "decisionCount", "openQuestionCount",
-                         "guard meetingCount + sourceCount + documentCount > 0 || openTaskCount > 0", "result.count < 3"):
+        for contract in ("meetingCount", "sourceCount", "documentCount", "openTaskCount",
+                         "overdueTaskCount", "decisionCount", "openQuestionCount",
+                         "guard meetingCount + sourceCount + documentCount > 0 || openTaskCount > 0",
+                         "result.count < 3", "未解決の課題を整理して",
+                         "期限を過ぎているタスクを確認して", "前回の会議から変わった点は？",
+                         "直近の決定事項をまとめて", "資料の違いを比較して",
+                         "この資料の要点をまとめて"):
             self.assertIn(contract, suggestions)
+        folders_source = (APP / "MemoraModel+Folders.swift").read_text()
+        for contract in ("func folderChatScopeCounts", "aiEvidenceFolderIDs(for: spaceID)",
+                         "projectEvidenceAllowed(", "folderChatScopeCache"):
+            self.assertIn(contract, folders_source)
+        self.assertIn("folderChatScopeCache.removeAll()", (APP / "MemoraModel.swift").read_text())
         self.assertIn("FolderChatSuggestionsView", (APP / "FolderChatSuggestionsView.swift").read_text())
         self.assertIn('accessibilityIdentifier("folder.chat.suggestions")', (APP / "FolderChatSuggestionsView.swift").read_text())
+        # Suggestion counts are cached from the real AI scope and never rebuilt
+        # by summing folder-sized counts on every render.
+        self.assertNotIn("summaries[folderID]", space)
+        model_source = (APP / "MemoraModel.swift").read_text()
+        did_set = model_source[model_source.index("var meetings: [Meeting] {"):model_source.index("var spaces: [MemoraSpace] {")]
+        transient = did_set.index("if isApplyingTransientMeetingUpdate {")
+        transient_return = did_set.index("return", transient)
+        stored_cache_clear = did_set.index("folderSummaryCache = nil")
+        self.assertLess(transient_return, stored_cache_clear)
+        self.assertLess(did_set.index("folderChatScopeCache.removeAll()"), stored_cache_clear + 400)
+        for contract in ("knowledgeRevision: knowledgeContentRevision", "hasUsableChatContent(document)",
+                         "hasUsableChatContent(_ meeting", "overdueTaskCount", "folderChatScopeCache[key] = counts"):
+            self.assertIn(contract, (APP / "MemoraModel+Folders.swift").read_text() + suggestions)
+        # Folder deletion clears runtime references to the deleted folders and
+        # stops pending chat work without deleting original files.
+        deletion = folders_source[folders_source.index("private func performFolderDeletion"):folders_source.index("func moveFolderOrder")]
+        for contract in ("pendingAutoFilingOffer", "recordingSpaceID = plan.fallback",
+                         "recordingDraft = updatedDraft", "remainingRecent", "finishProjectChatExecution",
+                         "lastFailure = \"フォルダを削除したため、回答を停止しました"):
+            self.assertIn(contract, deletion)
+        self.assertIn('needsRetry ? "要約が途中で止まりました" : "要約待ち"', (APP / "MeetingDetailView.swift").read_text())
+        self.assertIn("var completionAnnouncement: String", (APP / "MemoraModel+BackgroundSummary.swift").read_text())
         composer = (APP / "QuickAIComposer.swift").read_text()
         self.assertIn("if let createdID { _ = model.deleteProjectChat(createdID) }", composer)
         self.assertIn("if let createdID", composer)
 
-    def test_folder_cover_and_manual_sorting_contracts(self):
+    def test_folder_manual_sorting_and_hidden_cover_contracts(self):
         space = (APP / "MemoraSpace.swift").read_text()
-        cover = (APP / "MemoraProjectCover.swift").read_text()
-        sheet = (APP / "FolderCoverSheet.swift").read_text()
+        # The legacy field still decodes for old documents/backups, while the
+        # project UI is text-only and offers no cover editor.
         self.assertIn("var coverStyle: Int? = nil", space)
-        self.assertIn("static let styleRange = 1...8", cover)
-        self.assertIn("static func assetName(for id: UUID, coverStyle: Int? = nil)", cover)
-        self.assertIn('navigationTitle("カバーを変更")', sheet)
-        self.assertIn("model.setFolderCover(space.id, style: style)", sheet)
-        self.assertIn('accessibilityLabel(title)', sheet)
-        self.assertIn('.accessibilityAddTraits(selected ? [.isSelected] : [])', sheet)
+        self.assertFalse((APP / "MemoraProjectCover.swift").exists())
+        self.assertFalse((APP / "FolderCoverSheet.swift").exists())
         folders = (APP / "MemoraModel+Folders.swift").read_text()
-        self.assertIn("func setFolderCover(_ id: UUID, style: Int?) -> Bool", folders)
+        self.assertNotIn("func setFolderCover", folders)
+        for name in ("LibraryFolderCard.swift", "LibraryFolderRow.swift",
+                     "FolderWorkspaceSummaryRow.swift", "FavoriteFoldersView.swift",
+                     "SpaceDetailView.swift", "LibraryView.swift"):
+            source = (APP / name).read_text()
+            self.assertNotIn("MemoraProjectCover", source, name)
+            self.assertNotIn("カバーを変更", source, name)
+            self.assertNotIn("coverStyle:", source, name)
+        for name in ("LibraryView.swift", "SpaceDetailView.swift"):
+            source = (APP / name).read_text()
+            self.assertNotIn("FolderCoverSheet", source, name)
+            self.assertNotIn("setFolderCover", source, name)
         sort = (APP / "FolderSortField.swift").read_text()
         sorting = (APP / "FolderSorting.swift").read_text()
         self.assertIn("case manual", sort)

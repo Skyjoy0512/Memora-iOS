@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A folder in list mode: its monochrome cover, name, counts and latest
-/// content date share one flat row on the canvas.
+/// A folder in list mode: its name, counts and latest content date share one
+/// flat text-only row on the canvas.
 struct LibraryFolderRow: View {
   var folder: MemoraSpace
   var summary: FolderSummary
@@ -11,28 +11,12 @@ struct LibraryFolderRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    Group {
-      if typeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-          HStack(spacing: MemoraSpacing.sm) {
-            cover
-            Spacer(minLength: 0)
-            selectionIndicator
-            pinBadge
-            if !isSelecting { chevron }
-          }
-          textContent
-        }
-      } else {
-        HStack(spacing: MemoraSpacing.md) {
-          cover
-          textContent
-          Spacer(minLength: 0)
-          selectionIndicator
-          pinBadge
-          if !isSelecting { chevron }
-        }
-      }
+    HStack(spacing: MemoraSpacing.md) {
+      textContent
+      Spacer(minLength: 0)
+      selectionIndicator
+      pinBadge
+      if !isSelecting { chevron }
     }
     .padding(.vertical, 12)
     .contentShape(Rectangle())
@@ -50,15 +34,6 @@ struct LibraryFolderRow: View {
         .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
         .accessibilityHidden(true)
     }
-  }
-
-  private var cover: some View {
-    MemoraProjectCover(
-      projectID: folder.id,
-      width: typeSize.isAccessibilitySize ? 64 : 52,
-      height: typeSize.isAccessibilitySize ? 36 : 30,
-      coverStyle: folder.coverStyle
-    )
   }
 
   private var textContent: some View {

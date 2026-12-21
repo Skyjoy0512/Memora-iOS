@@ -263,8 +263,8 @@ test('visual regression: empty and populated review surfaces in light and dark',
   await capturePopulatedState(app, device, screen, 'dark');
 
   // DEBUG-only dense folder review set: multiple folders, pinned and
-  // long-name cards, list wrapping and the native cover chooser. These run
-  // after the single-sample surfaces so existing baselines keep their scope.
+  // long-name cards and list wrapping. These run after the single-sample
+  // surfaces so existing baselines keep their scope.
   await device.setAppearance('light');
   await addFolderReviewSamples(screen);
   for (const appearance of ['light', 'dark'] as const) {
@@ -280,15 +280,6 @@ test('visual regression: empty and populated review surfaces in light and dark',
     await app.screenshot(`qa-library-review-list-${appearance}`);
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: 'グリッド表示', exact: true }));
-    await expect(screen.getByRole('button', { name: /^事業戦略、/ }).first()).toBeVisible();
-
-    await tapControl(screen.getByLabel('2026年度下期事業戦略および中期経営計画の操作'));
-    await tapControl(screen.getByRole('button', { name: 'カバーを変更', exact: true }));
-    await expect(screen.getByRole('button', { name: '自動', exact: true })).toBeVisible();
-    await settle();
-    await app.screenshot(`qa-folder-cover-sheet-${appearance}`);
-    await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-    await expect(screen.getByRole('button', { name: '自動', exact: true })).not.toBeVisible();
     await expect(screen.getByRole('button', { name: /^事業戦略、/ }).first()).toBeVisible();
   }
 });

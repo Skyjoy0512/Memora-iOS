@@ -124,22 +124,29 @@ extension MemoraModel {
   @discardableResult
   func moveMeetings(_ ids: Set<UUID>, to spaceID: UUID?) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    let originals = Dictionary(uniqueKeysWithValues: meetings.map { ($0.id, $0) })
     guard var candidate = ProjectFiling.moving(ids, to: spaceID, meetings: meetings, spaces: spaces) else {
       persistenceFailureMessage = "移動するファイルか移動先のプロジェクトが見つかりません。選び直してください。"
       return false
     }
-    guard meetings.contains(where: { ids.contains($0.id) && $0.spaceID != spaceID }) else { return true }
+    let changedIDs = Set(ids.filter { id in
+      guard let original = originals[id],
+            let moved = candidate.first(where: { $0.id == id }) else { return false }
+      return moved != original
+    })
+    guard !changedIDs.isEmpty else { return true }
 
     let now = Date.now
-    for index in candidate.indices where ids.contains(candidate[index].id) {
+    for index in candidate.indices where changedIDs.contains(candidate[index].id) {
       candidate[index].updatedAt = now
     }
     let stored = persistBatch(meetings: candidate) { [] }
     guard stored else { return false }
-    for id in ids { meetingSearchTexts.removeValue(forKey: id) }
-    invalidateProjectEvidence(ids.map(ProjectCitation.Target.meeting) + tasks.filter { $0.meetingID.map(ids.contains) == true }.map { .task($0.id) })
+    for id in changedIDs { meetingSearchTexts.removeValue(forKey: id) }
+    invalidateProjectEvidence(changedIDs.map(ProjectCitation.Target.meeting)
+      + tasks.filter { $0.meetingID.map(changedIDs.contains) == true }.map { .task($0.id) })
     meetings = candidate
-    if let spaceID, ids.count == 1, let id = ids.first {
+    if let spaceID, ids.count == 1, let id = ids.first, originals[id]?.spaceID != spaceID {
       prepareAutoFilingOffer(meetingID: id, folderID: spaceID)
     }
     announce(spaceID.flatMap { space(id: $0)?.name }.map { "\($0)へ移動しました" } ?? "未分類へ移動しました")

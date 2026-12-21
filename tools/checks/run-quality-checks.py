@@ -29,6 +29,21 @@ SUITES = (
     ("performance-contracts", "python3", "run-performance-contract-checks.py"),
     ("release-readiness", "python3", "test_release_readiness.py"),
     ("pre-release-dataset", "python3", "run-pre-release-dataset-checks.py"),
+    # Recording/import/chat/draft/migration regressions that used to be
+    # standalone checks now run in the same automatic release gate.
+    ("recording-finalization", "python3", "run-recording-finalization-checks.py"),
+    ("recording-start", "python3", "run-recording-start-checks.py"),
+    ("recording-checkpoint-service", "python3", "run-recording-checkpoint-service-checks.py"),
+    ("recording-chunk-writer", "bash", "run-recording-chunk-writer-checks.sh"),
+    ("recording-run-coordinator", "bash", "run-recording-run-coordinator-checks.sh"),
+    ("recording-microphone-input", "bash", "run-recording-microphone-input-checks.sh"),
+    ("recording-media", "python3", "run-recording-media-checks.py"),
+    ("composer-request", "python3", "run-composer-request-checks.py"),
+    ("audio-playback", "python3", "run-audio-playback-checks.py"),
+    ("editor-recovery", "python3", "run-editor-recovery-checks.py"),
+    ("navigation-engine-migration", "python3", "run-navigation-engine-checks.py"),
+    ("attachment-partition-import", "python3", "run-attachment-partition-import-checks.py"),
+    ("project-search-quality", "python3", "run-project-search-quality.py"),
 )
 
 

@@ -31,13 +31,13 @@ The evaluation fixtures are synthetic/licensed and contain no user records:
 
 | Requested type | Fixture coverage |
 |---|---|
-| Short / long meetings (5–190 simulated minutes) | `gold_fixtures.py` `duration-*` cases; `japanese-generation-evaluation.json` `short`, `long` |
-| Multiple participants, roles, owners, dates | `multiple-people`, `sales`, `no-owner`, `no-due`, `superseded-assignment`, `name-variation`, `numbers` |
-| Regular, decision, 1on1, interview, sales, brainstorm, chat, lecture | `japanese-generation-evaluation.json` `weekly`, `decision`, `one-on-one`, `interview`, `sales`, `brainstorm`, `small-talk`, `lecture`; gold `retraction`, `conditions`, `daily` |
-| Technical discussion, no-decision meeting, unclear transcript | generation fixture `technical`, `no-decision-meeting`, `unclear-transcript` |
-| Missing / contradictory / retracted information | gold `retraction`, `changing-discussion`, `fillers`, `superseded-assignment`; generation fixture `cross-source-question`, `no-decision-meeting` |
+| Short / long meetings (5–190 simulated minutes) | `gold_fixtures.py` `duration-*` cases; `japanese-generation-evaluation.json` `short`, `long`, `long-over-60` |
+| Multiple participants, roles, owners, dates | `multiple-people`, `sales`, `no-owner`, `no-due`, `superseded-assignment`, `name-variation`, `policy-owner-amount-deadline-change`, `numbers`; generation fixture `multiple-speakers` |
+| Regular, decision, 1on1, interview, sales, brainstorm, chat, lecture | `japanese-generation-evaluation.json` `weekly`, `decision`, `one-on-one`, `interview`, `sales`, `brainstorm`, `small-talk`, `lecture`, `chatter-heavy`; gold `retraction`, `conditions`, `daily` |
+| Technical discussion, no-decision meeting, unclear transcript | generation fixture `technical`, `no-decision-meeting`, `unclear-transcript`, `domain-terms`, `no-conclusion`; gold `technical-acronyms`, `no-conclusion-parking` |
+| Missing / contradictory / retracted information | gold `retraction`, `changing-discussion`, `fillers`, `superseded-assignment`, `negation-and-prohibitions`, `mixed-unconfirmed-proposals`, `speaker-attribution-error`, `previous-meeting-contradiction`; generation fixture `cross-source-question`, `no-decision-meeting`, `negation`, `mixed-proposals`, `diarization-error`, `previous-contradiction` |
 | Web article, PDF, YouTube transcript | generation fixture `web-article`, `pdf`, `youtube`; gold `web`, `pdf`, `youtube` |
-| Cross-document question, past-meeting comparison, contradictions | generation fixture `cross-source-question`, `past-comparison`; retrieval coverage in `project-search-quality.json` (`chronology-requested-day`, `budget-change`, `activity-compare`) and `memory-retrieval-evaluation.json` |
+| Cross-document question, past-meeting comparison, contradictions | generation fixture `cross-source-question`, `past-comparison`, `policy-change`, `previous-contradiction`; gold `policy-owner-amount-deadline-change`, `previous-meeting-contradiction`; retrieval coverage in `project-search-quality.json` (`chronology-requested-day`, `budget-change`, `activity-compare`) and `memory-retrieval-evaluation.json` |
 | Retrieval/memory and prompt-injection traps | `project-search-quality.json` (28 queries), `memory-retrieval-evaluation.json` (11 cases), gold `injection` |
 | Pinned external benchmark | J-MeetEval vendored subset, 197 records / 16 categories; offline rules only unless responses are supplied |
 
@@ -69,15 +69,15 @@ The comparison inputs are arrays of run objects with:
 | summarySeconds / transcriptionSeconds / totalSeconds | Separately measured wall-clock spans; null if unavailable |
 | costUSD / costKind | Reported or explicitly estimated cost, or null / unknown |
 | summaryDiagnostics | Optional numeric `SummaryDiagnostics.metricsJSON` object |
-| annotation | Independent review of the actual generated output |
+| annotation | Independent review of the actual generated output (`facts`/`decisions`/`actions`/`openQuestions`, owner/due/speaker/quote/numeric fields) |
 
-Each annotation has `facts`, `decisions`, `actions` arrays of gold fact IDs,
+Each annotation has `facts`, `decisions`, `actions`, `openQuestions` arrays of gold fact IDs,
 `reviewer: "human"`, an opaque `reviewID`, and observed `claims`. A claim uses
 `goldID`, actual `sourceSegmentID`, `quote`, `speaker`, and optional `owner`,
-`due`, `category`, `status`, `content`. Do not fill missing model evidence from
+`due`, `numbers`, `category`, `status`, `content`. Do not fill missing model evidence from
 the gold fixture. Independent reviewers link paraphrases to gold IDs. Novel
 claims not in the gold set require review; they are not automatically labelled
-hallucinations. Confirmed unsupported claims go in `unsupportedClaims`.
+hallucinations. Confirmed unsupported claims go in `unsupportedClaims`. Optional `numbers` arrays on claims are compared with the gold numeric values (wrong numbers become a critical error), and `openQuestions` recall measures unresolved-item coverage. DeepSeek remains the app's default cloud provider; reviewed manifests select the exact provider/model/endpoint and BYOK alternatives use the same contract (Anthropic Messages or OpenAI-compatible chat completions).
 
 The report checks quotes/IDs, known owner/due/speaker fields, withdrawn current
 decisions and injection owners. Semantic review, readability, nuanced conditions

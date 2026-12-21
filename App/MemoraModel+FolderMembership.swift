@@ -85,6 +85,83 @@ extension MemoraModel {
     return true
   }
 
+  /// Moves a mixed selection of records, documents and sources to exactly one
+  /// folder (or unfiled) in one stored transaction. Every target is validated
+  /// before the write; a failure leaves all collections and references intact.
+  @discardableResult
+  func moveEntries(_ targets: Set<FolderTarget>, to folderID: UUID?) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    guard !targets.isEmpty else { return true }
+    let ids = filingIDs(for: targets)
+    guard let plan = FolderFilingPlan(
+      meetingIDs: ids.meetings, documentIDs: ids.documents, sourceIDs: ids.sources,
+      action: .move(folderID), meetings: meetings, documents: documents,
+      projectSources: projectSources, spaces: spaces
+    ) else { return false }
+    return commitFolderFiling(plan)
+  }
+
+  /// Removes one folder reference from a mixed selection in one stored
+  /// transaction, keeping every other reference and every file.
+  @discardableResult
+  func removeEntries(_ targets: Set<FolderTarget>, from folderID: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    guard !targets.isEmpty else { return true }
+    let ids = filingIDs(for: targets)
+    guard let plan = FolderFilingPlan(
+      meetingIDs: ids.meetings, documentIDs: ids.documents, sourceIDs: ids.sources,
+      action: .remove(folderID), meetings: meetings, documents: documents,
+      projectSources: projectSources, spaces: spaces
+    ) else { return false }
+    return commitFolderFiling(plan)
+  }
+
+  private func filingIDs(for targets: Set<FolderTarget>) -> (meetings: Set<UUID>, documents: Set<UUID>, sources: Set<UUID>) {
+    var meetingIDs: Set<UUID> = []
+    var documentIDs: Set<UUID> = []
+    var sourceIDs: Set<UUID> = []
+    for target in targets {
+      switch target {
+      case .meeting(let id): meetingIDs.insert(id)
+      case .document(let id): documentIDs.insert(id)
+      case .source(let id): sourceIDs.insert(id)
+      }
+    }
+    return (meetingIDs, documentIDs, sourceIDs)
+  }
+
+  private func commitFolderFiling(_ plan: FolderFilingPlan) -> Bool {
+    guard plan.hasChanges else { return true }
+    let writes: [(key: String, data: Data)]
+    do {
+      var batch: [(key: String, data: Data)] = []
+      if !plan.changedDocumentIDs.isEmpty {
+        batch.append((key: StorageKey.documents, data: try RecordStore.encoded(plan.documents)))
+      }
+      if !plan.changedSourceIDs.isEmpty {
+        batch.append((key: StorageKey.projectSources, data: try RecordStore.encoded(plan.projectSources)))
+      }
+      writes = batch
+    } catch {
+      return false
+    }
+    guard persistBatch(meetings: plan.changedMeetingIDs.isEmpty ? nil : plan.meetings, { writes }) else {
+      return false
+    }
+    if !plan.changedMeetingIDs.isEmpty {
+      meetings = plan.meetings
+      for id in plan.changedMeetingIDs { meetingSearchTexts.removeValue(forKey: id) }
+    }
+    if !plan.changedDocumentIDs.isEmpty { documents = plan.documents }
+    if !plan.changedSourceIDs.isEmpty { projectSources = plan.projectSources }
+    invalidateProjectEvidence(
+      plan.changedMeetingIDs.map(ProjectCitation.Target.meeting)
+        + plan.changedDocumentIDs.map(ProjectCitation.Target.document)
+        + plan.changedSourceIDs.map(ProjectCitation.Target.source)
+    )
+    return true
+  }
+
   /// The one action that removes a file itself, after its impact was shown.
   @discardableResult
   func removeMeetingFromEveryFolder(_ id: UUID) -> Bool {

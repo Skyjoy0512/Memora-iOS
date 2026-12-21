@@ -132,17 +132,20 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           spaceID.map({ space(id: $0) != nil }) ?? true,
           let index = documents.firstIndex(where: { $0.id == id }) else { return false }
-    guard documents[index].spaceID != spaceID else { return true }
-    var candidate = documents
-    candidate[index].spaceID = spaceID
-    candidate[index].additionalSpaceIDs = nil
-    if spaceID == nil, candidate[index].isProjectOnlyInLibrary {
-      candidate[index].libraryVisibility = .visible
+    var moved = documents[index]
+    moved.spaceID = spaceID
+    moved.additionalSpaceIDs = nil
+    if spaceID == nil, moved.isProjectOnlyInLibrary {
+      moved.libraryVisibility = .visible
     }
-    candidate[index].updatedAt = .now
+    guard moved != documents[index] else { return true }
+    moved.updatedAt = .now
+    var candidate = documents
+    candidate[index] = moved
     let stored = persistBatch { [(key: StorageKey.documents, data: try RecordStore.encoded(candidate))] }
     guard stored else { return false }
     documents = candidate
+    invalidateProjectEvidence([.document(id)])
     return true
   }
 

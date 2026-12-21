@@ -32,7 +32,7 @@ final class MemoraModel {
     static let tasks = "memoraTasks"
     static let pendingSummaryJobs = "memoraPendingSummaryJobs"
   }
-  let settingsAIConfiguration = (engine: AIEngine.cloud,
+  var settingsAIConfiguration = (engine: AIEngine.cloud,
     llm: LLMSelection(provider: .openAI, modelID: "fixture-never-sent", displayName: "Fixture"))
   init(url: URL) throws { store = LocalStore(fileURL: url); try store.prepare() }
   func meeting(id: UUID) -> Meeting? { meetings.first { $0.id == id } }

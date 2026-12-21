@@ -20,8 +20,7 @@ struct BrandLabArtworkSection: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         Text("""
         正円・水平矩形・異なる長さ・ネガティブスペースだけで構成した8つのモノトーン構図です。\
-        Compact coverはプロジェクト一覧の44×25（大きな文字では64×36）に採用し、\
-        プロジェクトIDの安定ハッシュから選びます。正式ロゴの代替ではありません。
+        ブランド検討用のアートワークで、正式ロゴの代替ではありません。
         """)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
@@ -33,10 +32,6 @@ struct BrandLabArtworkSection: View {
             artworkTile(artwork)
           }
         }
-
-        Text("Compact cover（プロジェクト一覧に採用）")
-          .font(.headline)
-        compactCoverSample
       }
     }
   }
@@ -55,32 +50,10 @@ struct BrandLabArtworkSection: View {
         .accessibilityLabel("モノトーンアートワーク \(artwork.number)")
       Text(artwork.title)
         .font(.caption.monospacedDigit().weight(.medium))
-      Text("Monochrome · cover")
+      Text("Monochrome · artwork")
         .font(.caption2)
         .foregroundStyle(.tertiary)
     }
-  }
-
-  private var compactCoverSample: some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Image("MemoraMonoCover01")
-        .resizable()
-        .aspectRatio(16 / 9, contentMode: .fill)
-        .frame(width: 64, height: 36)
-        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-        Text("プロジェクト会議")
-          .font(.body.weight(.medium))
-        Text("記録 8件 · 1時間前")
-          .font(MemoraTypography.caption)
-          .foregroundStyle(.secondary)
-      }
-      Spacer(minLength: 0)
-    }
-    .padding(MemoraSpacing.md)
-    .memoraCard(fill: MemoraPalette.elevated)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel("Compact coverの表示例。プロジェクト会議、記録8件、1時間前。")
   }
 }
 #endif

@@ -72,20 +72,18 @@ final class MemoraModel {
   @ObservationIgnored var isApplyingTransientMeetingUpdate = false
   var meetings: [Meeting] {
     didSet {
-      folderSummaryCache = nil
       if isApplyingTransientMeetingUpdate {
         // A progress label changes nothing the stored-change side effects read:
         // the record keeps its identity, its title, its place and its people.
-        // A pending webhook or share, though, holds the whole record, so those
-        // two still have to notice the change. The index is dropped first, as
-        // it is for a stored change, so both of them read the record as it is
-        // now rather than as it was.
+        // Keep folder summaries while streaming/progress only updates status.
         meetingIndex.invalidate()
         sortedMeetingCache = nil
         invalidatePendingWebhookDeliveries()
         invalidatePendingCloudShare()
         return
       }
+      folderSummaryCache = nil
+      folderChatScopeCache.removeAll()
       invalidateSummaryArtifacts(previous: oldValue)
       MemoryRetrievalOrchestrator.invalidate()
       meetingIndex.invalidate()
@@ -110,13 +108,17 @@ final class MemoraModel {
       folderChildrenCache = nil
       folderDepthCache = nil
       folderSummaryCache = nil
+      folderChatScopeCache.removeAll()
       refreshSampleContentFlag()
       invalidatePendingCloudShare()
     }
   }
   /// Documents and slides made from the records, newest first.
   var documents: [MemoraDocument] = [] {
-    didSet { folderSummaryCache = nil }
+    didSet {
+      folderSummaryCache = nil
+      folderChatScopeCache.removeAll()
+    }
   }
   /// Knowledge derived from the records. Loaded after launch, never on the
   /// first frame; the originals stay in their own stores.
@@ -158,6 +160,7 @@ final class MemoraModel {
       MemoryRetrievalOrchestrator.invalidate()
       projectSourceIndex.invalidate()
       folderSummaryCache = nil
+      folderChatScopeCache.removeAll()
     }
   }
   var projectChats: [ProjectChatThread] = []
@@ -201,6 +204,7 @@ final class MemoraModel {
       MemoryRetrievalOrchestrator.invalidate()
       taskIndex.invalidate()
       tasksByMeeting = nil
+      folderChatScopeCache.removeAll()
       refreshSampleContentFlag()
       invalidatePendingResidents()
       invalidatePendingWebhookDeliveries()
@@ -267,6 +271,9 @@ final class MemoraModel {
   /// Folder counts and latest activity, built once per data change rather than
   /// rescanning every record for every card and body pass.
   @ObservationIgnored var folderSummaryCache: FolderSummaryIndex?
+  /// Deduplicated chat-suggestion counts per folder, cleared with record or
+  /// folder data changes. The cache key also separates workspace and engine mode.
+  @ObservationIgnored var folderChatScopeCache: [FolderChatScopeCacheKey: FolderChatScopeCounts] = [:]
   /// The tool registry is rebuilt from the same inputs over and over during one
   /// agent turn, so the last one is kept until those inputs change.
   @ObservationIgnored var cachedToolRegistryInputs: ToolRegistryInputs?

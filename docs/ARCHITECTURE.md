@@ -30,8 +30,9 @@ in `docs/QUALITY_TESTING.md`.
   transaction; any write failure leaves every collection unchanged. Stable
   identities (not display titles) index list items and knowledge evidence.
   Optional fields added later (`MemoraSpace.coverStyle`, `Meeting.updatedAt`)
-  must decode as absent for older stored data; the cover choice falls back to
-  the ID-derived asset and activity falls back to `createdAt`.
+  must decode as absent for older stored data; legacy coverStyle is retained
+  only for stored-data compatibility (folder UI is text-only) and activity
+  falls back to `createdAt`.
 
 ## Model and rendering boundaries
 

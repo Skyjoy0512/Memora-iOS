@@ -368,12 +368,19 @@ def audit_generation() -> int:
         "定例会議", "意思決定会議", "商談", "1on1", "インタビュー",
         "ブレインストーミング", "雑談", "講義", "Web記事", "PDF",
         "YouTube文字起こし", "短い会議", "長時間会議",
+        "雑談多会議", "結論なし会議", "60分超会議", "複数人会議",
+        "方針・担当・金額・期限変更", "否定・禁止事項", "未確定提案混在",
+        "話者分離誤り", "専門用語", "前回矛盾",
     }
     kinds = {case.get("kind") for case in cases}
     missing = required - kinds
     if missing:
         failures.append("generation fixture is missing kinds: " + ", ".join(sorted(missing)))
 
+    empty_heading = re.compile(r"(?m)^#{1,6}[^\n]*\n(?=\s*(?:#{1,6}\s|$))")
+    required_coverage = 0
+    covered_total = 0
+    hallucination_traps = 0
     for case in cases:
         case_id = case.get("id", "?")
         good = case.get("goodOutput", "")
@@ -385,9 +392,28 @@ def audit_generation() -> int:
             failures.append(f"{case_id}: bad output has no demonstrable slop phrase")
         if not good.strip() or not bad.strip():
             failures.append(f"{case_id}: good/bad output is empty")
+        for phrase in case.get("mustInclude", []):
+            covered_total += 1
+            if phrase in good:
+                required_coverage += 1
+            else:
+                failures.append(f"{case_id}: good output is missing required fact {phrase}")
+        hallucination_traps += len(case.get("mustNotContain", []))
+        # Negated good outputs may legitimately mention a trap word ("決定や依頼は
+        # なかった"); the bad output must still contain neither required facts nor
+        # be accepted without the trap list.
+        if not case.get("mustInclude") and not case.get("mustNotContain"):
+            failures.append(f"{case_id}: fixture has no fact or hallucination check")
+        if empty_heading.search(good):
+            failures.append(f"{case_id}: good output contains an empty section")
+        if len(good) > max(400, len(case.get("source", "")) * 3):
+            failures.append(f"{case_id}: good fixture output is unexpectedly verbose")
 
     print("Generation quality audit")
     print(f"  fixture cases: {len(cases)}")
+    if covered_total:
+        print(f"  required-fact coverage in good baselines: {required_coverage}/{covered_total}")
+    print(f"  hallucination traps: {hallucination_traps}")
     print(f"  failures: {len(failures)}")
     for failure in failures:
         print(f"  - {failure}")

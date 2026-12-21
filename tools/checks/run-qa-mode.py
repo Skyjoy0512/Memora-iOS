@@ -92,8 +92,9 @@ SCOPE_E2E = {
     ],
 }
 
-# Full E2E now covers 69 files / 162 tests on one simulator; allow up to three
-# hours so the monolithic Full run cannot fail only because of the old 1h cap.
+# Full E2E runs the executable journey files on one simulator with per-file
+# checkpoints; allow up to three hours for the batch and distinguish skips,
+# timeouts and interrupted runs from real passes.
 FULL_E2E_TIMEOUT_SECONDS = 10800
 
 FULL_E2E_FILES = [
@@ -166,6 +167,9 @@ FULL_E2E_FILES = [
     "tests/background-summary.e2e.ts",
     "tests/summary-sample.e2e.ts",
     "tests/agent-entry.e2e.ts",
+    "tests/folder-ai-scope.e2e.ts",
+    "tests/folder-bulk-filing.e2e.ts",
+    "tests/folder-deletion-integrity.e2e.ts",
 ]
 
 
@@ -675,6 +679,29 @@ def is_runner_preparation_failure(output: str) -> bool:
             or "prepare ios-runner failed" in output)
 
 
+def e2e_failure_kind(code: int, summary: dict | None, output: str) -> str | None:
+    if code == 124 or "TIMEOUT after " in output:
+        return "timeout"
+    if summary is None:
+        return "missing_report"
+    if summary.get("interrupted", 0) > 0:
+        return "interrupted"
+    if summary.get("skipped", 0) > 0:
+        return "skipped"
+    if summary.get("failed", 0) > 0:
+        return "failed"
+    selected = summary.get("selected", 0)
+    executed = summary.get("executed", 0)
+    passed = summary.get("passed", 0)
+    if selected <= 0:
+        return "no_tests"
+    if executed != selected or passed != selected:
+        return "incomplete"
+    if code != 0:
+        return "nonzero_exit"
+    return None
+
+
 def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
             simulator_udid: str, run_dir: Path, timeout: int = 1200) -> dict:
     log_path = run_dir / "logs" / f"{label}.log"
@@ -723,8 +750,8 @@ def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
                 parent.rmdir()
         except OSError:
             pass
-    passed = code == 0 and summary is not None and summary.get("failed", 1) == 0 \
-        and summary.get("passed", 0) > 0 and summary.get("executed", 0) > 0
+    failure = e2e_failure_kind(code, summary, output)
+    passed = failure is None
     step = {
         "name": label,
         "level": "Simulator",
@@ -738,7 +765,188 @@ def run_e2e(label: str, files: list[str], grep: str | None, app_path: str,
     }
     if first_attempt_log:
         step["firstAttemptLog"] = str(first_attempt_log)
+        step["firstAttemptFailed"] = True
+        if passed:
+            step["attemptOutcome"] = "passed-after-runner-retry"
+    if failure:
+        step["failureKind"] = failure
     return step
+
+
+def collect_e2e_selection(files: list[str], log_path: Path) -> dict:
+    """Count the exact selected tests from the runner without starting one."""
+    command = [str(E2E_BIN), "list", *files, "--reporter", "json"]
+    code, output = run_command(command, log_path, timeout=180)
+    if code != 0:
+        return {"error": f"e2e list failed with exit {code}", "apiRequests": 0}
+    try:
+        found = None
+        decoder = json.JSONDecoder()
+        for match in re.finditer(r"\{", output):
+            try:
+                candidate, _ = decoder.raw_decode(output, match.start())
+            except json.JSONDecodeError:
+                continue
+            if isinstance(candidate, dict) and isinstance(candidate.get("pairs"), list):
+                found = candidate
+                break
+        if found is None:
+            raise ValueError("missing pairs")
+        pairs = [pair for pair in found["pairs"] if pair.get("kind") == "test"]
+        by_file: dict[str, int] = {}
+        skipped = 0
+        for pair in pairs:
+            source_file = pair.get("file")
+            if not isinstance(source_file, str):
+                continue
+            by_file[source_file] = by_file.get(source_file, 0) + 1
+            if pair.get("disposition") != "run":
+                skipped += 1
+        return {
+            "files": len(files),
+            "tests": len(pairs),
+            "run": len(pairs) - skipped,
+            "skip": skipped,
+            "byFile": dict(sorted(by_file.items())),
+            "apiRequests": 0,
+        }
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError) as error:
+        return {"error": f"unreadable e2e list output: {error}", "apiRequests": 0}
+
+
+def write_json_atomic(path: Path, value: dict) -> None:
+    temporary = path.with_name("." + path.name + f".{os.getpid()}.tmp")
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    os.replace(temporary, path)
+
+
+def run_full_e2e_checkpointed(files: list[str], app_path: str, simulator_udid: str,
+                              run_dir: Path, timeout: int, selection: dict | None = None,
+                              resume: bool = False, retry_files: list[str] | None = None) -> dict:
+    """Run Full E2E per file with a durable checkpoint for resume and retries."""
+    progress_path = run_dir / "full-e2e-progress.json"
+    head = git_output("rev-parse", "HEAD")
+    status = git_output("status", "--porcelain", "--untracked-files=all")
+    if resume:
+        progress = json.loads(progress_path.read_text())
+        if progress.get("appPath") != app_path or not Path(app_path).is_dir():
+            raise SystemExit("Resume requires the exact existing built app path")
+        if progress.get("gitHead") != head or progress.get("gitStatus") != status:
+            raise SystemExit("Resume requires the same source revision and working tree")
+        if progress.get("simulator") != simulator_udid:
+            raise SystemExit("Resume requires the same simulator")
+    else:
+        planned = selection or collect_e2e_selection(files, run_dir / "logs" / "full-e2e-list.log")
+        progress = {
+            "schemaVersion": 1,
+            "createdAt": utc_now(),
+            "updatedAt": utc_now(),
+            "appPath": app_path,
+            "gitHead": head,
+            "gitStatus": status,
+            "simulator": simulator_udid,
+            "plannedTests": planned,
+            "files": {name: {"status": "Pending", "attempts": []} for name in files},
+        }
+        write_json_atomic(progress_path, progress)
+    if retry_files:
+        unknown = [name for name in retry_files if name not in progress["files"]]
+        if unknown:
+            raise SystemExit("Unknown Full E2E retry file: " + ", ".join(unknown))
+    targets = list(retry_files) if retry_files else [
+        name for name in progress["files"]
+        if progress["files"][name].get("status") != "Verified"
+    ]
+    overall_started = time.monotonic()
+    for name in targets:
+        if time.monotonic() - overall_started > timeout:
+            break
+        entry = progress["files"][name]
+        attempt_number = len(entry.get("attempts", [])) + 1
+        label = f"full-e2e-{Path(name).stem.removesuffix('.e2e').replace('.', '-')}-attempt{attempt_number}"
+        step = run_e2e(label, [name], None, app_path, simulator_udid, run_dir,
+                       timeout=min(1800, max(60, timeout)))
+        entry["status"] = step["status"]
+        entry["failureKind"] = step.get("failureKind")
+        entry["attempts"].append({
+            "attempt": attempt_number,
+            "status": step["status"],
+            "failureKind": step.get("failureKind"),
+            "summary": step.get("summary"),
+            "log": step["log"],
+            "e2eOutput": step.get("e2eOutput"),
+            "exitCode": step.get("exitCode"),
+            "runnerRetries": step.get("attempts", 1),
+            "firstAttemptLog": step.get("firstAttemptLog"),
+        })
+        progress["updatedAt"] = utc_now()
+        write_json_atomic(progress_path, progress)
+    by_file = progress.get("plannedTests", {}).get("byFile", {})
+    aggregate = {key: 0 for key in ("selected", "executed", "passed", "failed", "interrupted", "flaky", "skipped")}
+    failed_files = []
+    initial_failures = []
+    for name, entry in progress["files"].items():
+        attempts = entry.get("attempts", [])
+        final = attempts[-1] if attempts else None
+        summary = final.get("summary") if final else None
+        if summary:
+            for key in aggregate:
+                aggregate[key] += int(summary.get(key, 0) or 0)
+        elif entry.get("status") != "Pending":
+            aggregate["selected"] += int(by_file.get(name, 1))
+            aggregate["failed"] += int(by_file.get(name, 1))
+        if entry.get("status") != "Verified":
+            failed_files.append({"file": name, "status": entry.get("status"),
+                                 "failureKind": entry.get("failureKind")})
+        for attempt in attempts[:-1]:
+            if attempt.get("status") != "Verified":
+                initial_failures.append({
+                    "file": name, "attempt": attempt.get("attempt"),
+                    "status": attempt.get("status"),
+                    "failureKind": attempt.get("failureKind"),
+                    "log": attempt.get("log"),
+                })
+        if final and final.get("runnerRetries", 1) > 1 and final.get("status") == "Verified":
+            initial_failures.append({
+                "file": name, "attempt": final.get("attempt"),
+                "status": "runner-preparation-failed",
+                "log": final.get("firstAttemptLog"),
+            })
+        if final and final.get("status") == "Verified" and final.get("summary"):
+            pass
+    planned_tests = progress.get("plannedTests", {}).get("tests")
+    complete = (not failed_files
+                and aggregate["selected"] == planned_tests
+                and aggregate["executed"] == planned_tests
+                and aggregate["passed"] == planned_tests
+                and aggregate["skipped"] == 0
+                and aggregate["interrupted"] == 0
+                and aggregate["failed"] == 0)
+    final_step = {
+        "name": "full-e2e",
+        "level": "Simulator",
+        "status": "Verified" if complete else "Failed",
+        "checkpoint": str(progress_path),
+        "plannedTests": planned_tests,
+        "summary": {**aggregate, "discovered": planned_tests},
+        "failedFiles": failed_files,
+        "initialFailures": initial_failures,
+        "fileResults": {
+            name: {"status": entry.get("status"),
+                   "attempts": len(entry.get("attempts", [])),
+                   "failureKind": entry.get("failureKind")}
+            for name, entry in progress["files"].items()
+        },
+        "resumed": resume,
+        "retryFiles": retry_files or [],
+    }
+    if not complete and failed_files:
+        kinds = sorted({item.get("failureKind") or "failed" for item in failed_files})
+        final_step["failureKind"] = kinds[0] if len(kinds) == 1 else "mixed"
+    progress["finalStep"] = final_step
+    progress["updatedAt"] = utc_now()
+    write_json_atomic(progress_path, progress)
+    return final_step
 
 
 def visual_compare(capture_widths: dict[str, Path], run_dir: Path, label: str) -> dict:
@@ -943,14 +1151,39 @@ def main(argv: list[str] | None = None) -> int:
                         help="print the selected mode, scope and planned steps without running")
     parser.add_argument("--no-simulator", action="store_true",
                         help="run host checks/build planning only; simulator steps are Not Run")
+    parser.add_argument("--resume-full-e2e", default=None,
+                        help="resume/retry Full E2E checkpoints in an existing external run directory")
+    parser.add_argument("--retry-file", action="append", default=[],
+                        help="with --resume-full-e2e, rerun only this failed/unrun test file; repeatable")
     args = parser.parse_args(argv)
+
+    if args.resume_full_e2e:
+        if args.mode != "full":
+            parser.error("--resume-full-e2e requires --mode full")
+        run_dir = external_directory(args.resume_full_e2e, "--resume-full-e2e", must_not_exist=False)
+        progress_path = run_dir / "full-e2e-progress.json"
+        if not progress_path.is_file():
+            parser.error("No full-e2e-progress.json checkpoint in the resume directory")
+        progress = json.loads(progress_path.read_text())
+        step = run_full_e2e_checkpointed(list(progress.get("files", {})), progress["appPath"],
+                                         progress["simulator"], run_dir,
+                                         FULL_E2E_TIMEOUT_SECONDS, resume=True,
+                                         retry_files=args.retry_file or None)
+        plan_path = run_dir / "plan.json"
+        if plan_path.is_file():
+            existing = json.loads(plan_path.read_text())
+            existing["fullE2EResume"] = step
+            write_json_atomic(plan_path, existing)
+        print(json.dumps({key: step[key] for key in
+              ("status", "plannedTests", "summary", "failedFiles", "initialFailures")}, ensure_ascii=False))
+        return 0 if step["status"] == "Verified" else 1
 
     plan, _ = baseline_plan(args)
     selectors = scope_selectors(plan["scope"])
     if plan["mode"] == "full":
         plan["plannedSteps"] = [
             "run-native-polish-checks.sh",
-            "run-quality-checks.sh (14 host suites)",
+            "run-quality-checks.sh (all host suites)",
             "bitrig build Debug iOS Simulator",
             "bitrig build Release iOS Simulator",
             "deterministic E2E journeys on dedicated simulator",
@@ -1003,7 +1236,7 @@ def main(argv: list[str] | None = None) -> int:
             "bash", "tools/checks/run-quality-checks.sh", "--output-dir", str(host_output),
         ], host_log, timeout=7200)
         steps.append({
-            "name": "run-quality-checks.sh (14 host suites)", "level": "Host/Full",
+            "name": "run-quality-checks.sh (all host suites)", "level": "Host/Full",
             "status": "Verified" if code == 0 else "Failed",
             "exitCode": code, "log": str(host_log), "summary": str(host_output / "summary.json"),
         })
@@ -1058,7 +1291,11 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 steps.append(run_e2e("quick-smoke", [QUICK_SMOKE_FILE],
                                      QUICK_SMOKE_GREP, app_path, udid, run_dir))
-                steps.append(run_e2e("full-e2e", FULL_E2E_FILES, None, app_path, udid, run_dir, timeout=FULL_E2E_TIMEOUT_SECONDS))
+                selection = collect_e2e_selection(FULL_E2E_FILES, run_dir / "logs" / "full-e2e-list.log")
+                plan["fullE2E"] = selection
+                steps.append(run_full_e2e_checkpointed(
+                    FULL_E2E_FILES, app_path, udid, run_dir,
+                    FULL_E2E_TIMEOUT_SECONDS, selection=selection))
                 steps.extend(run_visual_matrix(app_path, run_dir, udid, ["440", "393", "375"]))
 
     add_physical_device_status(steps, plan["device"]["note"])

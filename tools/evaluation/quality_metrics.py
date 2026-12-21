@@ -16,7 +16,7 @@ def precision_recall(expected, predicted):
 
 def quality(gold, annotation):
     result = {name: precision_recall(gold.get(name, []), annotation.get(name, []))
-              for name in ('facts', 'decisions', 'actions')}
+              for name in ('facts', 'decisions', 'actions', 'openQuestions')}
     errors = list(annotation.get('criticalErrors', []))
     if any(result[name]['falsePositives'] for name in result):
         errors.append('unmapped_claim_requires_review')

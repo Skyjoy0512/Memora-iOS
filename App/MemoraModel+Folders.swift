@@ -46,6 +46,100 @@ extension MemoraModel {
     return index
   }
 
+  /// Counts usable evidence in one folder's AI scope by item ID, so a record
+  /// filed in both parent and child is never counted twice. The cache key
+  /// separates workspace, generation and cloud/local eligibility, and data
+  /// observers clear it whenever records or folders change.
+  func folderChatScopeCounts(
+    for spaceID: UUID,
+    cloud: Bool,
+    now: Date = .now,
+    calendar: Calendar = .current
+  ) -> FolderChatScopeCounts {
+    guard space(id: spaceID) != nil else { return FolderChatScopeCounts() }
+    let key = FolderChatScopeCacheKey(
+      folderID: spaceID,
+      workspaceID: currentTeamID,
+      generation: aiWorkspaceGeneration,
+      cloud: cloud,
+      knowledgeRevision: knowledgeContentRevision
+    )
+    if let cached = folderChatScopeCache[key] { return cached }
+    let cacheable = currentTeamID == nil && !isRestoring && !isStoreProtected
+    let scope = aiEvidenceFolderIDs(for: spaceID)
+    var counts = FolderChatScopeCounts()
+
+    var scopedMeetingIDs: Set<UUID> = []
+    var meetingIDs: Set<UUID> = []
+    for record in meetings where record.folderIDs.contains(where: scope.contains) {
+      guard projectEvidenceAllowed(.meeting(record.id), projectID: spaceID, cloud: cloud) else { continue }
+      scopedMeetingIDs.insert(record.id)
+      if Self.hasUsableChatContent(record) { meetingIDs.insert(record.id) }
+    }
+    counts.meetingCount = meetingIDs.count
+
+    var sourceIDs: Set<UUID> = []
+    for source in projectSources
+    where source.folderIDs.contains(where: scope.contains) && source.canProvideText {
+      guard projectEvidenceAllowed(.source(source.id), projectID: spaceID, cloud: cloud) else { continue }
+      sourceIDs.insert(source.id)
+    }
+    counts.sourceCount = sourceIDs.count
+
+    var documentIDs: Set<UUID> = []
+    if !cloud {
+      for document in documents
+      where document.folderIDs.contains(where: scope.contains) && Self.hasUsableChatContent(document) {
+        guard projectEvidenceAllowed(.document(document.id), projectID: spaceID, cloud: cloud) else { continue }
+        documentIDs.insert(document.id)
+      }
+    }
+    counts.documentCount = documentIDs.count
+
+    var openTaskIDs: Set<UUID> = []
+    var overdueTaskIDs: Set<UUID> = []
+    let startOfToday = calendar.startOfDay(for: now)
+    for task in tasks where !task.isCompleted {
+      guard let meetingID = task.meetingID, scopedMeetingIDs.contains(meetingID),
+            projectEvidenceAllowed(.task(task.id), projectID: spaceID, cloud: cloud) else { continue }
+      guard openTaskIDs.insert(task.id).inserted else { continue }
+      if let dueDate = task.dueDate, dueDate < startOfToday {
+        overdueTaskIDs.insert(task.id)
+      }
+    }
+    counts.openTaskCount = openTaskIDs.count
+    counts.overdueTaskCount = overdueTaskIDs.count
+    let projection = knowledgeProjection(forFolder: spaceID)
+    counts.decisionCount = projection.decisionCount
+    counts.openQuestionCount = projection.openQuestionCount
+
+    if cacheable {
+      if folderChatScopeCache.count >= 128, folderChatScopeCache[key] == nil {
+        folderChatScopeCache.removeAll(keepingCapacity: true)
+      }
+      folderChatScopeCache[key] = counts
+    }
+    return counts
+  }
+
+  private static func hasUsableChatContent(_ document: MemoraDocument) -> Bool {
+    switch document.kind {
+    case .document: !document.markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    case .slides: !document.slides.isEmpty
+    }
+  }
+
+  private static func hasUsableChatContent(_ meeting: Meeting) -> Bool {
+    if !meeting.transcript.isEmpty || !meeting.summaryKnowledgeText.isEmpty { return true }
+    guard !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+    switch meeting.status {
+    case .failed, .importing, .transcribing, .waitingForTranscription:
+      return false
+    default:
+      return true
+    }
+  }
+
   // MARK: - Reading the tree
 
   /// Top-level folders, in the order the person arranged them.
@@ -280,21 +374,6 @@ extension MemoraModel {
     return true
   }
 
-  /// Chooses one of the eight monochrome covers, or restores the automatic
-  /// UUID-derived cover. The saved folder identity never changes.
-  @discardableResult
-  func setFolderCover(_ id: UUID, style: Int?) -> Bool {
-    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
-          style.map({ MemoraProjectCover.styleRange.contains($0) }) ?? true,
-          let index = spaces.firstIndex(where: { $0.id == id }) else { return false }
-    guard spaces[index].coverStyle != style else { return true }
-    var candidate = spaces
-    candidate[index].coverStyle = style
-    guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
-    spaces = candidate
-    return true
-  }
-
   @discardableResult
   func setFolderFavorite(_ id: UUID, isFavorite: Bool) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
@@ -425,19 +504,32 @@ extension MemoraModel {
             removedFolderIDs.contains(projectID) else { continue }
       movedChats.append(candidateChats[index])
       candidateChats[index].projectID = plan.fallback(for: projectID)
-      candidateChats[index].pendingMessageID = nil
+      if candidateChats[index].pendingMessageID != nil {
+        candidateChats[index].pendingMessageID = nil
+        candidateChats[index].lastFailure = "フォルダを削除したため、回答を停止しました。必要な場合はもう一度送信してください。"
+      }
     }
     let candidateRules = autoFilingRules.filter { !removedFolderIDs.contains($0.folderID) }
+    var updatedDraft: RecordingDraft?
+    if var draft = recordingDraft, let draftSpaceID = draft.spaceID,
+       removedFolderIDs.contains(draftSpaceID) {
+      draft.spaceID = plan.fallback(for: draftSpaceID)
+      updatedDraft = draft
+    }
 
     let writes: [(key: String, data: Data)]
     do {
-      writes = [
+      var batch: [(key: String, data: Data)] = [
         (key: StorageKey.spaces, data: try RecordStore.encoded(plan.remainingSpaces)),
         (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)),
         (key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)),
         (key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments)),
         (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules))
       ]
+      if let updatedDraft {
+        batch.append((key: StorageKey.recordingDraft, data: try RecordStore.encoded(updatedDraft)))
+      }
+      writes = batch
     } catch {
       return false
     }
@@ -447,7 +539,17 @@ extension MemoraModel {
       projectChatJobs[chat.id]?.cancel()
       if let requestID = projectChatRequestIDs[chat.id] {
         finishProjectChatExecution(chat.id, requestID: requestID)
+      } else {
+        projectChatBusyIDs.remove(chat.id)
+        projectChatStages.removeValue(forKey: chat.id)
+        projectChatPartialAnswers.removeValue(forKey: chat.id)
+        projectChatJobs.removeValue(forKey: chat.id)
       }
+    }
+    let remainingRecent = recentProjectIDs.filter { !removedFolderIDs.contains($0) }
+    if remainingRecent != recentProjectIDs {
+      recentProjectIDs = remainingRecent
+      UserDefaults.standard.set(remainingRecent.map(\.uuidString), forKey: "memora.projects.recentIDs")
     }
     projectSources = candidateSources
     projectChats = candidateChats
@@ -466,6 +568,19 @@ extension MemoraModel {
         + changedDocumentIDs.map(ProjectCitation.Target.document)
         + changedSourceIDs.map(ProjectCitation.Target.source))
     }
+    if let offer = pendingAutoFilingOffer, removedFolderIDs.contains(offer.folderID) {
+      pendingAutoFilingOffer = nil
+    }
+    if let captureID = onlineMeetingCaptureSpaceID, removedFolderIDs.contains(captureID) {
+      onlineMeetingCaptureSpaceID = plan.fallback(for: captureID)
+    }
+    if let addID = sourceAddProjectID, removedFolderIDs.contains(addID) {
+      sourceAddProjectID = plan.fallback(for: addID)
+    }
+    if let captureID = recordingSpaceID, removedFolderIDs.contains(captureID) {
+      recordingSpaceID = plan.fallback(for: captureID)
+    }
+    if let updatedDraft { recordingDraft = updatedDraft }
     if announceResult {
       announce("\(removedFolderIDs.count)件のフォルダを削除しました。ファイルは残っています")
     }

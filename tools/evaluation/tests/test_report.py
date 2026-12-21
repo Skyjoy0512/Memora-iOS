@@ -12,10 +12,11 @@ class ReportTests(unittest.TestCase):
         case = next(c for c in R.load() if c['id'] == case_id)
         # Synthetic annotations test the gate, never report a model score.
         annotation = {k: [f['id'] for f in case['gold'] if f['category'] == k]
-                      for k in ('facts', 'decisions', 'actions')}
+                      for k in ('facts', 'decisions', 'actions', 'openQuestions')}
         annotation.update(reviewer='human', reviewID='unit-fixture-only', claims=[
             dict(goldID=f['id'], sourceSegmentID=f['sourceSegmentID'], quote=f['quote'],
-                 speaker=f['speaker'], owner=f.get('owner'), due=f.get('due')) for f in case['gold']])
+                 speaker=f['speaker'], owner=f.get('owner'), due=f.get('due'),
+                 numbers=f.get('numbers')) for f in case['gold']])
         run = dict.fromkeys(('instructionSHA256', 'provider', 'model', 'reasoning', 'outputBudget',
                              'datasetRevision', 'promptVersion'), 'synthetic-condition')
         run.update(caseID=case_id, runID='one', sourceSHA256=R.source_hash(case),
@@ -38,6 +39,23 @@ class ReportTests(unittest.TestCase):
         case, run = self.run_fixture('retraction')
         run['annotation']['claims'][0].update(category='decisions', status='confirmed', content='11月20日に公開する')
         self.assertIn('withdrawn_decision_as_current', R.evaluate(case, run)['criticalErrors'])
+
+    def test_numbers_and_open_questions_are_scored_and_wrong_numbers_are_critical(self):
+        case, run = self.run_fixture('numbers')
+        good = R.evaluate(case, run)
+        self.assertEqual(good['criticalErrors'], [])
+        self.assertEqual(good['fieldAccuracy']['numbers']['accuracy'], 1.0)
+        wrong = copy.deepcopy(run)
+        wrong['annotation']['claims'][0]['numbers'] = ['1,300万円']
+        result = R.evaluate(case, wrong)
+        self.assertIn('invented_or_wrong_numbers', result['criticalErrors'])
+        self.assertEqual(result['fieldAccuracy']['numbers']['accuracy'], 0.5)
+
+        open_case, open_run = self.run_fixture('previous-meeting-contradiction')
+        evaluated = R.evaluate(open_case, open_run)
+        self.assertEqual(evaluated['criticalErrors'], [])
+        self.assertEqual(evaluated['scores']['openQuestions']['recall'], 1.0)
+        self.assertEqual(evaluated['scores']['facts']['recall'], 1.0)
 
     def test_superseded_assignment_distinguishes_current_from_withdrawn(self):
         case, run = self.run_fixture('superseded-assignment')

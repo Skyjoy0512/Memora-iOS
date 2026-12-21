@@ -21,8 +21,8 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   /// these fields still decode; content dates come from the filed entries.
   var createdAt: Date? = nil
   var updatedAt: Date? = nil
-  /// Optional chosen monochrome cover (1...8). Missing keeps the deterministic
-  /// cover derived from the folder's UUID, so existing folders look unchanged.
+  /// Legacy stored field kept so older folder documents and backups decode
+  /// without change. Covers are no longer displayed or edited in the app.
   var coverStyle: Int? = nil
 }
 
