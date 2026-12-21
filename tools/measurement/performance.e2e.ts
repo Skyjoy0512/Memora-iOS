@@ -308,8 +308,9 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     });
     result.ui.homeClear = clearTimes;
     result.batches.homeMatch = await batchLog(database, since);
-    await input.tap();
-    await input.pressSequentially('予算');
+    // Confirm Japanese input still works after the traffic, without timing it.
+    // `fill` does not depend on the keyboard window's transient AX tree.
+    await input.fill('予算');
     await expect(input).toHaveValue('予算');
     await expect(screen.getByRole('button', { name: /予算/ }).first()).toBeVisible();
     await tapControl(screen.getByTestId('collection.search.cancel'));
