@@ -77,11 +77,10 @@ instruction file.
   projected endpoint settle, reversal, normalized spring velocity and a semantic
   `.selection` haptic only when state changes. It keeps the sidebar mounted but
   out of the viewport/accessibility tree when closed.
-- The three-tab lens is one source of truth (`RootTabInteraction`): tap, drag,
-  long press and quick actions share it; button names, identifiers, selected
-  traits and independent `TabView` stacks remain stable. Do not add a second
-  long-press meaning or replace the custom touch surface with a gesture that
-  fights the system.
+- The three-tab lens is one source of truth (`RootTabInteraction`): tap and
+  drag share it; button names, identifiers, selected traits and independent
+  `TabView` stacks remain stable. Do not add a long-press meaning or replace the
+  custom touch surface with a gesture that fights the system.
 - Preserve scroll position when switching tabs or returning from detail; keep
   user scroll-up authoritative over auto-follow, offer return-to-latest, and
   never fight the keyboard/IME, selection, undo or draft state. Compute layout

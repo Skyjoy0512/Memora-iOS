@@ -45,7 +45,6 @@ FULL_BLEED = {
     "CameraCaptureView.swift",
     "MailDraftSheet.swift",
     "RecordDiscardAlert.swift",
-    "Reference/ReferenceTabsMenu.swift",
     "Reference/Tabs.swift",
 }
 

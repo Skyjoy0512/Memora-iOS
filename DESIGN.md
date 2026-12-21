@@ -79,10 +79,8 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   floating controls with a single Liquid Glass lens under the selection. There is
   no outer bar capsule or full-width material behind them. Tab centers are up to
   82pt apart. The lens reveals the filled glyph as it moves and clips that glyph
-  at its edge. Tap or drag to switch. A long press lifts the lens and opens
-  shortcuts that can be selected without lifting the finger. VoiceOver exposes
-  names, selection, and a quick-actions command. The composer floats above the
-  row. `TabView` retains each navigation stack. The sidebar keeps the static
+  at its edge. Tap or drag to switch. VoiceOver exposes names and selection. The
+  composer floats above the row. `TabView` retains each navigation stack. The sidebar keeps the static
   wordmark, scoped search, Marketplace, Tasks, Documents, People and Settings.
   Secondary collections and detail screens use native back navigation.
 

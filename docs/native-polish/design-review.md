@@ -762,3 +762,27 @@ earlier protected-cover assumption no longer applies.
   Debug build (`1797814875676-B6C141AF`), with one initial cold-restart AX
   failure on `project-source-note-attach-order` rerun individually and recorded
   separately in the checkpoint (`initialFailures`).
+
+## 2026-12-22 Tab long-press shortcut menu removed (explicit user request)
+
+Reviewer: OpenCode with the Memora design skill, following the explicit request
+to remove the long-press menu on the bottom tab bar.
+
+- Removed the tab long-press quick-action menu, its touch dwell scheduling,
+  dimming/menu panel, accessibility quick-action command and `RootTabQuickAction`
+  / `RootTabQuickMenu` files. Tap and drag tab switching, the moving lens,
+  filled-glyph clipping, haptics and persisted tab stacks remain unchanged.
+- The DEBUG upstream reference tab engine also no longer exposes menu rows or a
+  quick-action panel. `ReferenceTabsMenu.swift` and the related README/native
+  polish entry were removed.
+- Updated `DESIGN.md` and `docs/NATIVE_QUALITY.md` to record that the tab bar has
+  no long-press meaning. Replaced the quick-action E2E test with a regression
+  check that a long press selects the tab without opening a menu.
+- Verification: `bitrig build` Debug `1797887472473-581A9D2A` and Release
+  `1797887947508-C898387D` succeeded with only the known AppIntents metadata
+  warning; `test_design_tokens.py`, `check-motion-policy.py`,
+  `run-native-polish-checks.sh` (0 blockers), `run-leak-scan.sh` passed; E2E
+  `tests/root-tab-navigation.e2e.ts` passed 10/10 on the dedicated 440 pt
+  simulator (`tab-longpress.log`). Visual screenshots and physical-device checks
+  across text sizes/appearance remain `Not Run` / `Device Pending` beyond the
+  existing navigation E2E screenshots and automated layout checks.

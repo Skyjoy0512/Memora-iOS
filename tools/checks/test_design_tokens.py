@@ -68,7 +68,10 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn('GlassEffectContainer(', glass)
         self.assertIn('.glassEffect(', glass)
         self.assertIn('accessibilityReduceTransparency', glass)
-        self.assertIn('.accessibilityActions', tab_bar)
+        self.assertNotIn('.accessibilityActions', tab_bar)
+        self.assertNotIn('RootTabQuickAction', tab_bar)
+        self.assertFalse((APP / "RootTabQuickMenu.swift").exists())
+        self.assertFalse((APP / "RootTabQuickAction.swift").exists())
         sidebar = (APP / "FileSidebarView.swift").read_text()
         for title in ("マーケットプレイス", "タスク", "資料", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)

@@ -4,8 +4,6 @@ struct RootTabBar: View {
   @Binding var selection: RootTab
   var interaction: RootTabInteraction
   var isInteractive: Bool
-  var quickActions: (RootTab) -> [RootTabQuickAction]
-  var onQuickAction: (RootTabQuickAction) -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -31,13 +29,6 @@ struct RootTabBar: View {
         .accessibilityLabel(tab.title)
         .accessibilityAddTraits(tab == selection ? .isSelected : [])
         .accessibilityIdentifier("root.tab.\(tab.rawValue)")
-        .accessibilityActions {
-          if !quickActions(tab).isEmpty {
-            Button("クイックアクションを開く") {
-              interaction.openMenu(for: tab, reduceMotion: reduceMotion)
-            }
-          }
-        }
         .accessibilityHidden(!isInteractive)
       }
     }
@@ -46,15 +37,11 @@ struct RootTabBar: View {
       RootTabTouchSurface(
         frame: frame,
         onBegin: { point, frame, timestamp in
-          interaction.begin(at: point, in: frame, timestamp: timestamp, reduceMotion: reduceMotion) { !quickActions($0).isEmpty }
+          interaction.begin(at: point, in: frame, timestamp: timestamp, reduceMotion: reduceMotion)
         },
         onMove: interaction.move,
         onEnd: { point in
-          switch interaction.end(at: point) {
-          case .tab(let tab): select(tab)
-          case .action(let action): onQuickAction(action)
-          case nil: break
-          }
+          if case .tab(let tab) = interaction.end(at: point) { select(tab) }
         },
         onCancel: interaction.cancel
       )

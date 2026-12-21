@@ -12,9 +12,6 @@ struct RootTabView: View {
   @Environment(\.colorSchemeContrast) private var contrast
   #if DEBUG
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
-  @State private var referenceMenu = TabsMenu()
-  @State private var referenceBarFrame = CGRect.zero
-  @State private var isReferenceMenuReady = false
   #endif
   @State private var rootTabInteraction = RootTabInteraction()
   @State private var isComposing = false
@@ -37,7 +34,6 @@ struct RootTabView: View {
   @State private var isCaptureMediaImporting = false
   @State private var onlineMeetingContext: LocalImportContext?
   @State private var shouldStartOnlineMeeting = false
-  @State private var pendingRootTabAction: (action: RootTabQuickAction, workspace: UUID)?
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
   @State private var rootTabScroll = RootTabScrollState()
@@ -136,11 +132,6 @@ struct RootTabView: View {
       dismissCaptureMenu()
       // A search belongs to the tab it was opened on.
       model.isSearchActive = false
-      let pending = pendingRootTabAction
-      pendingRootTabAction = nil
-      if let pending, pending.action.tab == tab, pending.workspace == model.aiWorkspaceGeneration {
-        performRootTabQuickAction(pending.action)
-      }
     }
     .onChange(of: model.activeNavigationPath) { _, _ in
       rootTabScroll.reset()
@@ -155,12 +146,7 @@ struct RootTabView: View {
     .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
     .onChange(of: showsPrimaryTabs) { _, _ in rootTabScroll.reset() }
     .onChange(of: rootTabScroll.isTabBarHidden) { _, hidden in
-      if hidden {
-        rootTabInteraction.cancel()
-        #if DEBUG
-        referenceMenu.show(nil)
-        #endif
-      }
+      if hidden { rootTabInteraction.cancel() }
     }
     .onChange(of: shouldShowComposer) { _, visible in if !visible { recordAIEdit = nil } }
     .onChange(of: scenePhase) { _, phase in
@@ -175,7 +161,6 @@ struct RootTabView: View {
         // Automatic location logging ended with the Journal. Records already
         // written are still imported above; nothing new is collected.
       } else {
-        pendingRootTabAction = nil
         // Leaving the foreground while the "always" prompt is requested is what
         // shows the prompt really appeared.
         AutoLocationLogger.shared.handleSceneInactive()
@@ -255,7 +240,6 @@ struct RootTabView: View {
     }
     .onChange(of: model.aiWorkspaceGeneration) { _, _ in
       recordAIEdit = nil
-      pendingRootTabAction = nil
       isAskHistoryPresented = false
       dismissCaptureMenu()
       isCameraPresented = false
@@ -359,25 +343,9 @@ struct RootTabView: View {
     #endif
   }
 
-  private var referenceEngineKey: String {
-    #if DEBUG
-    navigationEngine.rawValue
-    #else
-    "production"
-    #endif
-  }
-
   #if DEBUG
   private var referenceStyle: TabsBar.Style {
     ReferenceTabsStyle.style(for: colorScheme, increasedContrast: contrast == .increased)
-  }
-
-  private var referenceMenuRows: [AnyView?] {
-    ReferenceTabsMenuRows.rows(
-      menu: referenceMenu,
-      quickActions: availableRootTabQuickActions,
-      onAction: routeRootTabQuickAction
-    )
   }
   #endif
 
@@ -397,9 +365,7 @@ struct RootTabView: View {
         RootTabGlassOverlay(
           anchor: anchor,
           selection: model.selectedTab,
-          interaction: rootTabInteraction,
-          quickActions: availableRootTabQuickActions,
-          onQuickAction: routeRootTabQuickAction
+          interaction: rootTabInteraction
         )
         .opacity(rootTabScroll.isTabBarHidden ? 0 : 1)
         .offset(y: rootTabScroll.isTabBarHidden && !reduceMotion ? RootTabBar.layoutHeight : 0)
@@ -407,32 +373,6 @@ struct RootTabView: View {
         .accessibilityHidden(rootTabScroll.isTabBarHidden)
         .animation(reduceMotion ? nil : MemoraMotion.tabCollapse, value: rootTabScroll.isTabBarHidden)
       }
-    }
-    .overlay {
-      #if DEBUG
-      if showsTabBar, usesReferenceNavigation, (isReferenceMenuReady || referenceMenu.shown != nil) {
-        ReferenceTabsMenuOverlay(
-          menu: referenceMenu,
-          style: referenceStyle,
-          rows: referenceMenuRows,
-          barFrame: referenceBarFrame
-        )
-      }
-      #endif
-    }
-    .onChange(of: referenceEngineKey) { _, _ in
-      #if DEBUG
-      referenceMenu.show(nil)
-      rootTabInteraction.cancel()
-      isReferenceMenuReady = false
-      #endif
-    }
-    .task(id: referenceEngineKey) {
-      #if DEBUG
-      guard usesReferenceNavigation else { return }
-      try? await Task.sleep(for: .milliseconds(900))
-      isReferenceMenuReady = true
-      #endif
     }
     .accessibilityHidden(model.isCaptureSourcePresented)
     .background(MemoraPalette.background)
@@ -470,20 +410,14 @@ struct RootTabView: View {
                 ReferenceTabBar(
                   selection: $model.selectedTab,
                   isInteractive: canInteractWithRootTabs,
-                  quickActions: availableRootTabQuickActions,
-                  style: referenceStyle,
-                  menu: referenceMenu,
-                  onQuickAction: routeRootTabQuickAction,
-                  onFrame: { referenceBarFrame = $0 }
+                  style: referenceStyle
                 )
                 #endif
               } else {
                 RootTabBar(
                   selection: $model.selectedTab,
                   interaction: rootTabInteraction,
-                  isInteractive: canInteractWithRootTabs,
-                  quickActions: availableRootTabQuickActions,
-                  onQuickAction: routeRootTabQuickAction
+                  isInteractive: canInteractWithRootTabs
                 )
               }
             } else {
@@ -709,70 +643,6 @@ struct RootTabView: View {
       cameraContext = context
       cameraPhoto = nil
       isCameraPresented = true
-    }
-  }
-
-  private func availableRootTabQuickActions(for tab: RootTab) -> [RootTabQuickAction] {
-    let canWriteLocally = model.currentTeamID == nil && !model.isRestoring && !model.isStoreProtected
-    let isViewingSharedProject = model.activeNavigationPath.contains {
-      if case .sharedProject = $0 { return true }
-      return false
-    }
-    return RootTabQuickAction.allCases.filter { action in
-      guard action.tab == tab else { return false }
-      switch action {
-      case .homeRecord, .homeImportAudio, .homeNote:
-        return canWriteLocally && !isViewingSharedProject && !model.isImporting
-      case .libraryRecord, .libraryFile, .libraryURL:
-        return canWriteLocally && !isViewingSharedProject && !model.isImporting
-      case .folderNew:
-        return canWriteLocally
-      case .askDeepResearch:
-        return model.canPrepareDeepResearchInComposer
-      case .askNewChat, .askHistory:
-        return true
-      }
-    }
-  }
-
-  private func routeRootTabQuickAction(_ action: RootTabQuickAction) {
-    guard pendingRootTabAction == nil, canInteractWithRootTabs, showsTabBar,
-          availableRootTabQuickActions(for: action.tab).contains(action) else { return }
-    if model.selectedTab == action.tab {
-      performRootTabQuickAction(action)
-    } else {
-      // The selection observer dismisses the outgoing tab's capture UI first.
-      pendingRootTabAction = (action, model.aiWorkspaceGeneration)
-      model.selectedTab = action.tab
-    }
-  }
-
-  private func performRootTabQuickAction(_ action: RootTabQuickAction) {
-    guard canInteractWithRootTabs, model.selectedTab == action.tab, !model.isToolsPresented,
-          availableRootTabQuickActions(for: action.tab).contains(action) else { return }
-    switch action {
-    case .homeRecord, .homeImportAudio, .homeNote:
-      let captureAction: CaptureSheetAction = switch action {
-      case .homeRecord: .recording
-      case .homeImportAudio: .importAudio
-      default: .newNote
-      }
-      routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
-    case .libraryRecord, .libraryFile, .libraryURL:
-      let captureAction: CaptureSheetAction = switch action {
-      case .libraryRecord: .recording
-      case .libraryFile: .files
-      default: .link
-      }
-      routeCaptureAction(captureAction, context: LocalImportContext(projectID: model.visibleProjectID, in: model))
-    case .folderNew:
-      model.presentProjectCreation()
-    case .askNewChat:
-      model.startNewAIChat()
-    case .askDeepResearch:
-      model.prepareDeepResearchInComposer()
-    case .askHistory:
-      isAskHistoryPresented = true
     }
   }
 

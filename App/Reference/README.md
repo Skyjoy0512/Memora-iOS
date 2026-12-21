@@ -57,7 +57,6 @@ continuous-touch path was replaced.
 - `Tabs.swift`, `TabsBar.swift`: development copies of the upstream files.
 - `ReferenceTabBar.swift`: Method A adapter that keeps Memora's `TabView`,
   NavigationStacks and footer and replaces only the bar.
-- `ReferenceTabsMenu.swift`: upstream panel host and quick-action rows.
 - `ReferenceTabsStyle.swift`: upstream defaults with Memora's monochrome colors.
 - `ReferenceTabsIcon.swift`: Lucide template images for the segmented control.
 - `NavigationEngine.swift`: Debug-only engine choice, its defaults key, and the

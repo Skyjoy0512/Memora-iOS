@@ -188,44 +188,33 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
   await expect(library).toBeSelected();
 });
 
-test('tab quick actions support cancellation and open the existing history sheet', async ({ app, device, screen }) => {
+test('long pressing a tab selects it without opening a shortcut menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
   const library = screen.getByTestId('root.tab.files');
   const askAI = screen.getByTestId('root.tab.askAI');
-  const history = screen.getByTestId('quickTabAction.askHistory');
 
   await askAI.longPress({ duration: 750 });
-  await expect(screen.getByTestId('quickTabAction.askNewChat')).toBeVisible();
-  await expect(history).toBeVisible();
-  await expect(library).toBeSelected();
-  await app.screenshot('ask-ai-tab-quick-actions');
-  await screen.tapAt({ x: 35, y: 220 });
-  await expect(history).not.toBeVisible();
-  await expect(library).toBeSelected();
-
-  await askAI.longPress({ duration: 750 });
-  await tapControl(history);
-  await expect(screen.getByText('質問履歴', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
   await expect(askAI).toBeSelected();
+  await expect(library).not.toBeSelected();
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
+  await expect(screen.getByText('質問履歴', { exact: true })).toHaveCount(0);
 });
 
-test('a short hold selects the tab without opening its menu', async ({ app, device, screen }) => {
+test('a short hold selects the tab', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const home = screen.getByTestId('root.tab.home');
   await home.longPress({ duration: 300 });
   await expect(home).toBeSelected();
-  await expect(screen.getByTestId('quickTabAction.folderNew')).not.toBeVisible();
+  await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });
 
-test('rapid taps settle on the last tab and leave no menu open', async ({ app, device, screen }) => {
+test('rapid taps settle on the last tab', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const tab of ['home', 'files', 'home', 'files'] as const) {
     await tapControl(screen.getByTestId('root.tab.' + tab));
   }
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
-  await expect(screen.getByTestId('quickTabAction.libraryRecord')).not.toBeVisible();
 });
 
 test('system links still select Library, the journal archive and Ask AI', async ({ app, device, screen }) => {
