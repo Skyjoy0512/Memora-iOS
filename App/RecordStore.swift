@@ -144,14 +144,49 @@ enum RecordStore {
     }
   }
 
+  /// Records the JSON/queue/SQLite phases of a save when a caller asks for
+  /// them, so a slow save names its cost without logging any stored content.
+  #if canImport(UIKit)
+  nonisolated static func recordTiming(_ label: String, phase: String, startedAt: Date, count: Int? = nil) {
+    PerformanceLog.recordFromAnyThread(
+      "\(label)・\(phase)",
+      milliseconds: Date().timeIntervalSince(startedAt) * 1_000,
+      count: count
+    )
+  }
+  #endif
+
   private static func commitIfCurrent(
     writes: [(key: String, data: Data)],
     removing removals: [String],
     expecting expected: [(key: String, data: Data?)],
+    timingLabel: String? = nil
   ) throws -> Bool {
     let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
+    let waitStartedAt = Date()
     let committed = try queue.sync {
-      try commitDocumentsLocked(writes: writes, removing: removals, expecting: expected)
+      #if canImport(UIKit)
+      if let timingLabel {
+        RecordStore.recordTiming(timingLabel, phase: "直列待機", startedAt: waitStartedAt)
+      }
+      #endif
+      let writeStartedAt = Date()
+      do {
+        let result = try commitDocumentsLocked(writes: writes, removing: removals, expecting: expected)
+        #if canImport(UIKit)
+        if let timingLabel {
+          RecordStore.recordTiming(timingLabel, phase: "SQLite書込", startedAt: writeStartedAt)
+        }
+        #endif
+        return result
+      } catch {
+        #if canImport(UIKit)
+        if let timingLabel {
+          RecordStore.recordTiming(timingLabel, phase: "SQLite書込", startedAt: writeStartedAt)
+        }
+        #endif
+        throw error
+      }
     }
     if committed { settleDataWrites(revisions) }
     return committed
@@ -241,9 +276,15 @@ enum RecordStore {
   /// Saves on the caller's turn in the queue, throwing when it could not be
   /// written, for the places that must know before continuing. Waits for any
   /// earlier queued write, so ordering is preserved across both kinds of save.
-  static func saveNow<T: Encodable>(_ value: T, key: String) throws {
+  static func saveNow<T: Encodable>(_ value: T, key: String, timingLabel: String? = nil) throws {
+    let encodedStartedAt = Date()
     let data = try JSONEncoder().encode(value)
-    try saveBatch([(key: key, data: data)])
+    #if canImport(UIKit)
+    if let timingLabel {
+      RecordStore.recordTiming(timingLabel, phase: "JSON変換", startedAt: encodedStartedAt, count: data.count)
+    }
+    #endif
+    try saveBatch([(key: key, data: data)], timingLabel: timingLabel)
   }
 
 
@@ -255,8 +296,8 @@ enum RecordStore {
 
   /// Writes several documents in one transaction, so a logical operation that
   /// spans documents either lands completely or not at all.
-  static func saveBatch(_ documents: [(key: String, data: Data)]) throws {
-    try commitNow(writes: documents, removing: [])
+  static func saveBatch(_ documents: [(key: String, data: Data)], timingLabel: String? = nil) throws {
+    try commitNow(writes: documents, removing: [], timingLabel: timingLabel)
   }
 
   /// Writes and removes documents in one transaction on the caller's turn,
@@ -264,9 +305,10 @@ enum RecordStore {
   /// record and discard its draft together.
   static func commitNow(
     writes: [(key: String, data: Data)],
-    removing removals: [String]
+    removing removals: [String],
+    timingLabel: String? = nil
   ) throws {
-    _ = try commitIfCurrent(writes: writes, removing: removals, expecting: [])
+    _ = try commitIfCurrent(writes: writes, removing: removals, expecting: [], timingLabel: timingLabel)
   }
 
 

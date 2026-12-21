@@ -16,6 +16,8 @@ struct HomeView: View {
   @State private var shareTarget: Meeting?
   @State private var query = ""
   @State private var isSearching = false
+  @State private var homeSearchMatches: [UUID] = []
+  @State private var completedHomeSearch: HomeSearchRequest?
   /// How much of the older history Home shows before the person asks for more.
   /// The whole archive stays one tap away under すべての議事録.
   @State private var visiblePastCount = HomeMinutes.pageSize
@@ -27,7 +29,8 @@ struct HomeView: View {
 
   var body: some View {
     @Bindable var model = model
-    let groups = HomeMinutes.groups(filteredMeetings,
+    let request = model.homeSearchRequest(for: query)
+    let groups = HomeMinutes.groups(filteredMeetings(for: request),
                                     pastLimit: isSearching ? nil : visiblePastCount)
 
     return NavigationStack(path: $model.homePath) {
@@ -40,6 +43,11 @@ struct HomeView: View {
           )
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
+        } else if isSearching && completedHomeSearch != request {
+          ProgressView()
+            .accessibilityLabel("検索中")
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
         } else if isSearching && groups.recent.isEmpty && groups.past.isEmpty {
           CollectionSearchState(
             title: "見つかりませんでした",
@@ -127,6 +135,9 @@ struct HomeView: View {
           calendarAccess = .granted
         }
         #endif
+      }
+      .task(id: request) {
+        await runHomeSearch(request)
       }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
@@ -422,17 +433,27 @@ struct HomeView: View {
     return folder.name
   }
 
-  /// Every record newest first, filtered only while searching. The array is
-  /// cached until the collection changes, so Home does not sort on each render.
-  private var filteredMeetings: [Meeting] {
-    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    let meetings = model.meetingsNewestFirst
-    guard !trimmed.isEmpty else { return meetings }
-    return meetings.filter { meeting in
-      if model.searchText(for: meeting).localizedStandardContains(trimmed) { return true }
-      let folderNames = meeting.folderIDs.compactMap { model.space(id: $0)?.name }
-      return folderNames.contains { $0.localizedStandardContains(trimmed) }
-    }
+  /// Every record newest first, filtered only while searching. Matching runs
+  /// off the main actor and only a result matching the active request is shown.
+  private func filteredMeetings(for request: HomeSearchRequest) -> [Meeting] {
+    guard CollectionSearch.hasQuery(request.query) else { return model.meetingsNewestFirst }
+    guard completedHomeSearch == request else { return [] }
+    let matches = Set(homeSearchMatches)
+    return model.meetingsNewestFirst.filter { matches.contains($0.id) }
   }
 
+  @MainActor
+  private func runHomeSearch(_ request: HomeSearchRequest) async {
+    guard CollectionSearch.hasQuery(request.query) else {
+      if !homeSearchMatches.isEmpty { homeSearchMatches = [] }
+      if completedHomeSearch != nil { completedHomeSearch = nil }
+      return
+    }
+    let ids = await model.homeMeetingMatches(query: request.query)
+    guard !Task.isCancelled,
+          query == request.query,
+          model.homeSearchRequest(for: request.query) == request else { return }
+    homeSearchMatches = ids
+    completedHomeSearch = request
+  }
 }

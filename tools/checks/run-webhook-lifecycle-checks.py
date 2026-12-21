@@ -13,7 +13,12 @@ for start, end in [('var meetings:', 'var spaces:'), ('var tasks:', 'var lifeLog
     assert 'invalidatePendingWebhookDeliveries()' in model[model.index(start):model.index(end)], start
 meetings = model[model.index('var meetings:'):model.index('var spaces:')]
 tasks = model[model.index('var tasks:'):model.index('var lifeLogEntries:')]
-assert meetings.index('meetingIndex.invalidate()') < meetings.index('invalidatePendingWebhookDeliveries()')
+# The transient-progress branch intentionally keeps the meeting index and skips
+# stored side effects; a stored change still invalidates the index before
+# scheduling webhook invalidation.
+transient_end = meetings.index('return', meetings.index('if isApplyingTransientMeetingUpdate {'))
+stored_meetings = meetings[transient_end:]
+assert stored_meetings.index('meetingIndex.invalidate()') < stored_meetings.index('invalidatePendingWebhookDeliveries()')
 assert tasks.index('tasksByMeeting = nil') < tasks.index('invalidatePendingWebhookDeliveries()')
 with tempfile.TemporaryDirectory(prefix='memora-webhooks-', dir=os.environ.get('MEMORA_CHECK_ROOT')) as temporary:
     root = Path(temporary)

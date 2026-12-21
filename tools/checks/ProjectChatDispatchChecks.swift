@@ -68,6 +68,39 @@ struct ProjectChatDispatchChecks {
     precondition(model.projectChatStages.isEmpty && model.projectChatPartialAnswers.isEmpty && model.projectChatBusyIDs.isEmpty)
     precondition(AIEngineService.pending.isEmpty)
 
+    // An identical thread is already stored; it is not encoded or reassigned
+    // again, while a real edit still persists once.
+    let stable = MemoraModel()
+    let stableID = UUID()
+    let stableThread = ProjectChatThread(id: stableID, projectID: UUID(), title: "変化なし")
+    stable.projectChats = [stableThread]
+    precondition(stable.storeProjectChat(stableThread) && stable.persistCalls == 0)
+    var editedThread = stableThread
+    editedThread.title = "変更あり"
+    precondition(stable.storeProjectChat(editedThread) && stable.persistCalls == 1)
+    precondition(stable.storeProjectChat(editedThread) && stable.persistCalls == 1)
+    precondition(stable.projectChat(id: stableID)?.title == "変更あり")
+
+    // A failed write must not look sent, start a model request, or resurrect a
+    // deleted chat; in-memory state changes only after persistence succeeds.
+    let failing = MemoraModel()
+    let failID = UUID(), failProject = UUID()
+    failing.projectChats = [ProjectChatThread(id: failID, projectID: failProject, title: "保存失敗")]
+    failing.canPersist = false
+    precondition(!failing.sendProjectChat(failID, question: "must-not-send"))
+    precondition(failing.projectChat(id: failID)?.messages.isEmpty == true)
+    precondition(failing.projectChat(id: failID)?.pendingMessageID == nil)
+    precondition(failing.projectChatBusyIDs.isEmpty && failing.projectChatJobs.isEmpty)
+    precondition(failing.projectChatRequestIDs.isEmpty && failing.projectChatStages.isEmpty)
+    precondition(failing.projectChatPartialAnswers.isEmpty && AIEngineService.pending["must-not-send"] == nil)
+    precondition(!failing.deleteProjectChat(failID))
+    precondition(failing.projectChat(id: failID)?.title == "保存失敗")
+    precondition(!failing.renameProjectChat(failID, title: "保存されない名前"))
+    precondition(failing.projectChat(id: failID)?.title == "保存失敗")
+    failing.canPersist = true
+    precondition(failing.renameProjectChat(failID, title: "保存された名前"))
+    precondition(failing.projectChat(id: failID)?.title == "保存された名前")
+
     let target = ProjectCitation.Target.meeting(UUID())
     let photo = ProjectCitation(target: target, title: "ホワイトボード", excerpt: "端末内の写真の文字",
       photo: .init(name: "private.jpg", byteCount: 1_024, modifiedAt: .now, textReadAt: .now))
@@ -169,7 +202,12 @@ final class MemoraModel {
   var contextReferences: [ProjectCitation] = []
   var revokedEvidence: Set<ProjectCitation> = []
 
-  func persistNow(_ value: [ProjectChatThread], forKey: String) -> Bool { true }
+  var canPersist = true
+  var persistCalls = 0
+  func persistNow(_ value: [ProjectChatThread], forKey: String, timingLabel: String? = nil) -> Bool {
+    persistCalls += 1
+    return canPersist
+  }
   func space(id: UUID) -> MockProject? { MockProject(name: "架空プロジェクト") }
   func projectContext(question: String, projectID: UUID, cloud: Bool, budget: Int,
     selectedTargets: Set<ProjectCitation.Target>? = nil) async -> ProjectContextBuilder.Context {

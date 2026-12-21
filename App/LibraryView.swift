@@ -25,8 +25,8 @@ struct LibraryView: View {
   @State private var moveEntryTarget: FolderTarget?
   @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
-  @State private var matchingSourceIDs: Set<UUID> = []
-  @State private var completedSourceRequest: SourceSearchRequest?
+  @State private var searchEntries: [LibraryEntry] = []
+  @State private var completedSearchRequest: LibrarySearchRequest?
   @State private var pageEditTarget: MemoraDocument?
   @State private var pageCreationFailed = false
   @State private var isReadingPhotoText = false
@@ -39,6 +39,7 @@ struct LibraryView: View {
 
   var body: some View {
     @Bindable var model = model
+    let request = searchRequest
 
     NavigationStack(path: $model.libraryPath) {
       ScrollView {
@@ -51,7 +52,7 @@ struct LibraryView: View {
             )
             .padding(.top, MemoraSpacing.lg)
           } else if CollectionSearch.hasQuery(query) {
-            searchResults
+            searchResults(request)
           } else {
             folderBrowser
           }
@@ -98,13 +99,8 @@ struct LibraryView: View {
           }
         }
       }
-      .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in
-        guard CollectionSearch.hasQuery(request.query), request.hasSources else { return }
-        guard completedSourceRequest != request else { return }
-        let matches = await model.matchingSourceIDs(query: request.query)
-        guard !Task.isCancelled, sourceSearchRequest == request else { return }
-        matchingSourceIDs = matches
-        completedSourceRequest = request
+      .task(id: request) {
+        await runSearch(request)
       }
       .task(id: photoSearchGeneration, priority: .utility) { [generation = photoSearchGeneration] in
         guard !Task.isCancelled else { return }
@@ -694,11 +690,11 @@ struct LibraryView: View {
   // MARK: - Search
 
   @ViewBuilder
-  private var searchResults: some View {
+  private func searchResults(_ request: LibrarySearchRequest) -> some View {
     let folders = matchingFolders
-    let entries = matchingEntries
-    let isSearchingSourceText = CollectionSearch.hasQuery(query)
-      && completedSourceRequest != sourceSearchRequest && !model.projectSources.isEmpty
+    let isPending = CollectionSearch.hasQuery(query) && completedSearchRequest != request
+    let entries = isPending ? [] : searchEntries
+    let isSearchingSourceText = isPending && !model.projectSources.isEmpty
 
     HStack(spacing: MemoraSpacing.lg) {
       Menu {
@@ -791,6 +787,10 @@ struct LibraryView: View {
         .font(MemoraTypography.secondary)
         .foregroundStyle(MemoraPalette.textSecondary)
         .padding(.vertical, MemoraSpacing.sm)
+    } else if isPending {
+      ProgressView()
+        .accessibilityLabel("検索中")
+        .padding(.vertical, MemoraSpacing.sm)
     } else if isReadingPhotoText {
       ProgressView("写真の文字を読み取っています…")
         .font(MemoraTypography.secondary)
@@ -798,7 +798,7 @@ struct LibraryView: View {
         .padding(.vertical, MemoraSpacing.sm)
     }
 
-    if folders.isEmpty && entries.isEmpty && !isSearchingSourceText && !isReadingPhotoText {
+    if folders.isEmpty && entries.isEmpty && !isPending && !isReadingPhotoText {
       CollectionSearchState(
         title: "見つかりませんでした",
         message: "別の語句を入力してください。",
@@ -837,28 +837,75 @@ struct LibraryView: View {
     }
   }
 
-  private var matchingEntries: [LibraryEntry] {
-    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !trimmed.isEmpty else { return [] }
-    var entries = model.libraryEntries(matching: trimmed)
-    var seen = Set(entries.map(\.id))
+  private var searchRequest: LibrarySearchRequest {
+    let source = model.sourceSearchRequest(for: query)
+    return LibrarySearchRequest(query: query, sourceRequest: source,
+      revision: model.collectionSearchRevision, mediaRevision: model.mediaSearchRevision,
+      kindFilter: kindFilter, dateFilter: dateFilter)
+  }
 
-    let photoMatches = model.photoRecordIDs(matching: trimmed)
-    for meeting in model.meetings where photoMatches.contains(meeting.id) {
-      let entry = LibraryEntry.meeting(meeting)
-      if seen.insert(entry.id).inserted { entries.append(entry) }
+  private func isCurrentSearch(_ request: LibrarySearchRequest) -> Bool {
+    !Task.isCancelled
+      && searchRequest == request
+      && model.sourceSearchRequest(for: request.query) == request.sourceRequest
+      && model.collectionSearchRevision == request.revision
+      && model.mediaSearchRevision == request.mediaRevision
+  }
+
+  @MainActor
+  private func runSearch(_ request: LibrarySearchRequest) async {
+    let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard CollectionSearch.hasQuery(trimmed) else {
+      if !searchEntries.isEmpty { searchEntries = [] }
+      if completedSearchRequest != nil { completedSearchRequest = nil }
+      return
     }
-
-    if completedSourceRequest == sourceSearchRequest, !matchingSourceIDs.isEmpty {
-      for source in model.projectSources where matchingSourceIDs.contains(source.id) {
-        let entry = LibraryEntry.source(source)
-        if seen.insert(entry.id).inserted { entries.append(entry) }
+    let localTask = Task { await model.localLibraryMatches(
+      query: trimmed, folderScope: nil, includesDocuments: true) }
+    async let sources = model.matchingSourceIDs(query: trimmed)
+    let localRefs = await localTask.value
+    let sourceIDs = await sources
+    guard !Task.isCancelled else { return }
+    guard isCurrentSearch(request) else { return }
+    let mergeStartedAt = Date()
+    let photoIDs = model.photoRecordIDs(matching: trimmed)
+    var refs = localRefs
+    var seen = Set(refs)
+    for id in photoIDs {
+      if let ref = model.libraryEntryRef(kind: .meeting, id: id),
+         seen.insert(ref).inserted {
+        refs.append(ref)
       }
     }
-
-    return LibraryEntry.ordered(entries.filter {
-      kindFilter.includes($0) && dateFilter.includes($0.date)
-    })
+    for id in sourceIDs {
+      if let ref = model.libraryEntryRef(kind: .source, id: id),
+         seen.insert(ref).inserted {
+        refs.append(ref)
+      }
+    }
+    let filtered = refs.filter {
+      request.kindFilter.includes($0.kind) && request.dateFilter.includes($0.date)
+    }
+    let sortStartedAt = Date()
+    let ordered = filtered.sorted(by: LibraryEntryRef.newestFirst)
+    let sortMilliseconds = Date.now.timeIntervalSince(sortStartedAt) * 1_000
+    let entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    let mergeMilliseconds = Date.now.timeIntervalSince(mergeStartedAt) * 1_000
+    guard isCurrentSearch(request) else { return }
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "検索（ライブラリ照合）",
+      milliseconds: mergeMilliseconds,
+      count: entries.count
+    )
+    PerformanceLog.recordFromAnyThread(
+      "検索（並べ替え）",
+      milliseconds: sortMilliseconds,
+      count: ordered.count
+    )
+    #endif
+    searchEntries = entries
+    completedSearchRequest = request
   }
 
   private func searchEntryRow(_ entry: LibraryEntry) -> some View {
@@ -897,11 +944,6 @@ struct LibraryView: View {
     }
   }
 
-  private var sourceSearchRequest: SourceSearchRequest {
-    SourceSearchRequest.make(query: query, sources: model.projectSources,
-      workspaceGeneration: model.aiWorkspaceGeneration)
-  }
-
   private var photoSearchGeneration: UUID? {
     guard isSearching, model.selectedTab == .library, model.libraryPath.isEmpty,
           !model.isToolsPresented, !model.isRecording, !model.isRestoring,
@@ -931,18 +973,19 @@ enum LibraryKindFilter: String, CaseIterable, Identifiable {
   }
 
   func includes(_ entry: LibraryEntry) -> Bool {
+    switch entry {
+    case .meeting: includes(.meeting)
+    case .source: includes(.source)
+    case .document: includes(.document)
+    }
+  }
+
+  func includes(_ kind: LibraryEntryRef.Kind) -> Bool {
     switch self {
-    case .all:
-      return true
-    case .minutes:
-      if case .meeting = entry { return true }
-      return false
-    case .documents:
-      if case .document = entry { return true }
-      return false
-    case .sources:
-      if case .source = entry { return true }
-      return false
+    case .all: true
+    case .minutes: kind == .meeting
+    case .documents: kind == .document
+    case .sources: kind == .source
     }
   }
 }

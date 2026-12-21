@@ -298,6 +298,11 @@ class ExperiencePresentationChecks(unittest.TestCase):
         transient_return = did_set.index("return", transient)
         stored_cache_clear = did_set.index("folderSummaryCache = nil")
         self.assertLess(transient_return, stored_cache_clear)
+        transient_block = did_set[transient:transient_return]
+        self.assertIn("meetingOrderCache.applyTransientUpdate", transient_block)
+        self.assertNotIn("meetingIndex.invalidate()", transient_block)
+        self.assertNotIn("meetingOrderCache.invalidate()", transient_block)
+        self.assertNotIn("sortedMeetingCache", transient_block)
         self.assertLess(did_set.index("folderChatScopeCache.removeAll()"), stored_cache_clear + 400)
         for contract in ("knowledgeRevision: knowledgeContentRevision", "hasUsableChatContent(document)",
                          "hasUsableChatContent(_ meeting", "overdueTaskCount", "folderChatScopeCache[key] = counts"):
@@ -354,7 +359,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn("入れ子のフォルダは同時に移動できません。選択を見直すか、保存先の状態を確認してください。", library)
         self.assertIn("func deleteFolders(_ ids: Set<UUID>) -> Bool", folders)
         self.assertIn("FolderDeletionPlan(ids: ids, spaces: spaces)", folders)
-        self.assertIn("guard persistBatch(meetings: candidateMeetings, { writes }) else { return false }", folders)
+        self.assertIn('guard persistBatch(meetings: changedMeetings, timingLabel: "削除（フォルダ削除）", { writes }) else { return false }', folders)
         plan = (APP / "FolderDeletionPlan.swift").read_text()
         for contract in ("let removedIDs: Set<UUID>", "remainingSpaces", "fallbackByFolderID", "promotedDestinations"):
             self.assertIn(contract, plan)

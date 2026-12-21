@@ -51,24 +51,26 @@ extension MemoraModel {
           meeting.hasTranscriptionAudio,
           !processing.isActive(id), !speakerAnalysisIDs.contains(id), !isRestoring, isStoreWritable() else { return }
     guard updateMeeting(id, change: { $0.status = .transcribing(0.08) }) else { return }
-    runTranscription(id, preparation: .milliseconds(0), progress: 0.62, recordsTiming: false, onDeviceOnly: onDeviceOnly, automaticallySummarize: automaticallySummarize)
+    runTranscription(id, progress: 0.62, recordsTiming: false, onDeviceOnly: onDeviceOnly, automaticallySummarize: automaticallySummarize)
   }
 
 
   func beginProcessing(_ id: UUID) {
-    runTranscription(id, preparation: .milliseconds(700), progress: 0.58, recordsTiming: true)
+    // The save awaited stopContinuous and the writer manifest before this call;
+    // runTranscription still awaits realtimeTranscriber.waitUntilStopped before
+    // starting the saved-audio engine, so no fixed preparation sleep is needed.
+    runTranscription(id, progress: 0.58, recordsTiming: true, preparingSince: Date())
   }
 
-  /// The one transcription job both entry points share. They differ only in how
-  /// long the preparation pause is, where the progress bar lands after it, and
-  /// whether the run counts toward the performance log.
+  /// The one transcription job both entry points share. They differ only in the
+  /// progress position and whether the run counts toward the performance log.
   private func runTranscription(
     _ id: UUID,
-    preparation: Duration,
     progress: Double,
     recordsTiming: Bool,
     onDeviceOnly: Bool = false,
-    automaticallySummarize: Bool = false
+    automaticallySummarize: Bool = false,
+    preparingSince: Date? = nil
   ) {
     guard !isRestoring, isStoreWritable(), !speakerAnalysisIDs.contains(id),
           let original = meeting(id: id) else { return }
@@ -108,7 +110,6 @@ extension MemoraModel {
           )
         }
       }
-      try? await Task.sleep(for: preparation)
       guard !Task.isCancelled else { return .unavailable }
       guard self.aiWorkspaceGeneration == generation, self.currentTeamID == nil,
             self.meeting(id: id)?.privacy == original.privacy,
@@ -124,7 +125,14 @@ extension MemoraModel {
             (onDeviceOnly || EngineAvailability.currentTranscriptionEngine() == selectedEngine),
             EngineAvailability.currentTranscriptionLanguage() == selectedLanguage,
             EngineAvailability.currentTranscriptionProvider() == selectedProvider else { return .cancelled }
-      return await TranscriptionService.transcribe(
+      let engineStartedAt = Date()
+      if let preparingSince {
+        self.performance.record(
+          "処理（文字起こし開始まで）",
+          milliseconds: engineStartedAt.timeIntervalSince(preparingSince) * 1_000
+        )
+      }
+      let outcome = await TranscriptionService.transcribe(
         fileURL: original.audioURL,
         vocabulary: self.transcriptionVocabulary,
         cloudVocabulary: self.processingVocabulary(external: true),
@@ -142,6 +150,13 @@ extension MemoraModel {
           return true
         }
       )
+      if preparingSince != nil {
+        self.performance.record(
+          "処理（文字起こし実行）",
+          milliseconds: Date.now.timeIntervalSince(engineStartedAt) * 1_000
+        )
+      }
+      return outcome
     } apply: { [weak self] outcome in
       guard let self, !Task.isCancelled, self.currentTeamID == nil, self.aiWorkspaceGeneration == generation, !self.isRestoring, self.isStoreWritable(),
             let current = self.meeting(id: id) else { return }

@@ -26,8 +26,8 @@ struct SpaceDetailView: View {
   @State private var shareTarget: Meeting?
   @State private var isSelectionMode = false
   @State private var selectedTargets: Set<FolderTarget> = []
-  @State private var matchingSourceIDs: Set<UUID> = []
-  @State private var completedSourceRequest: SourceSearchRequest?
+  @State private var folderSearchEntries: [LibraryEntry] = []
+  @State private var completedFolderSearchRequest: FolderSearchRequest?
   @State private var bulkAction: BulkFolderAction?
   @State private var bulkActionFailure = false
   @State private var isBulkDeleteConfirmPresented = false
@@ -43,8 +43,9 @@ struct SpaceDetailView: View {
   @State private var pageCreationFailed = false
 
   var body: some View {
+    let request = folderSearchRequest
     if let space = model.space(id: spaceID) {
-      workspaceScroll(space)
+      workspaceScroll(space, request: request)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
@@ -54,13 +55,8 @@ struct SpaceDetailView: View {
       .toolbar { toolbar(space) }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,
         selection: isSelectionMode ? (selectedTargets.count, endSelection) : nil)
-      .task(id: sourceSearchRequest) { [request = sourceSearchRequest] in
-        guard CollectionSearch.hasQuery(request.query), request.hasSources else { return }
-        guard completedSourceRequest != request else { return }
-        let matches = await model.matchingSourceIDs(query: request.query)
-        guard !Task.isCancelled, sourceSearchRequest == request else { return }
-        matchingSourceIDs = matches
-        completedSourceRequest = request
+      .task(id: request) {
+        await runFolderSearch(request)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if isSelectionMode { selectionBar }
@@ -268,7 +264,7 @@ struct SpaceDetailView: View {
 
   // MARK: - Content
 
-  private func workspaceScroll(_ space: MemoraSpace) -> some View {
+  private func workspaceScroll(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     ScrollViewReader { proxy in
       ScrollView {
         // The summary and knowledge line scroll away with the content while
@@ -284,7 +280,7 @@ struct SpaceDetailView: View {
             // Keeps the old 8 pt breathing room between the section picker and
             // the first content row.
             Color.clear.frame(height: MemoraSpacing.sm)
-            workspaceBody(space)
+            workspaceBody(space, request: request)
           } header: {
             MemoraSectionPicker(items: ProjectWorkspaceTab.visibleOrder, selection: $selectedTab,
                                 title: \.title, compact: true)
@@ -328,13 +324,13 @@ struct SpaceDetailView: View {
   }
 
   @ViewBuilder
-  private func workspaceBody(_ space: MemoraSpace) -> some View {
+  private func workspaceBody(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     if isSearching && !CollectionSearch.hasQuery(query) {
       CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)
     } else {
       switch selectedTab {
       case .files, .sources, .images:
-        filesContent(space)
+        filesContent(space, request: request)
       case .chat:
         chatContent(space)
       case .documents:
@@ -352,13 +348,21 @@ struct SpaceDetailView: View {
   }
 
   @ViewBuilder
-  private func filesContent(_ space: MemoraSpace) -> some View {
+  private func filesContent(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
+    let isPending = isQuerying && completedFolderSearchRequest != request
     let children = isQuerying ? [] : model.childFolders(of: space.id)
-    let entries = isQuerying ? searchedEntries(in: space) : model.entries(inFolder: space.id).filter { !isDocument($0) }
+    let entries = isQuerying
+      ? (isPending ? [] : folderSearchEntries)
+      : model.entries(inFolder: space.id).filter { !isDocument($0) }
     let summaries = model.folderSummaries()
 
-    if isQuerying && entries.isEmpty {
+    if isQuerying && isPending {
+      ProgressView()
+        .accessibilityLabel("検索中")
+        .frame(maxWidth: .infinity)
+        .padding(.top, MemoraSpacing.section)
+    } else if isQuerying && entries.isEmpty {
       workspaceNoResults
         .padding(.top, MemoraSpacing.section)
     } else if !isQuerying && children.isEmpty && entries.isEmpty {
@@ -662,29 +666,75 @@ struct SpaceDetailView: View {
     }
   }
 
-  /// Local title and body matches plus the saved-source text index, limited to
-  /// this folder's subtree. A PDF's or web page's body is read only while a
-  /// query exists, using the index the app already keeps.
-  private func searchedEntries(in space: MemoraSpace) -> [LibraryEntry] {
-    var entries = model.libraryEntries(matching: query).filter { entry in
-      entry.folderIDs.contains { model.folder($0, isInside: space.id) }
-        && !isDocument(entry)
-    }
-    var seen = Set(entries.map(\.id))
-    if completedSourceRequest == sourceSearchRequest, !matchingSourceIDs.isEmpty {
-      for source in model.projectSources
-      where matchingSourceIDs.contains(source.id)
-        && source.folderIDs.contains(where: { model.folder($0, isInside: space.id) }) {
-        let entry = LibraryEntry.source(source)
-        if seen.insert(entry.id).inserted { entries.append(entry) }
-      }
-    }
-    return LibraryEntry.ordered(entries)
+  private var folderSearchRequest: FolderSearchRequest {
+    let source = model.sourceSearchRequest(for: query)
+    return FolderSearchRequest(query: query, sourceRequest: source,
+      revision: model.collectionSearchRevision, mediaRevision: model.mediaSearchRevision,
+      folderID: spaceID)
   }
 
-  private var sourceSearchRequest: SourceSearchRequest {
-    SourceSearchRequest.make(query: query, sources: model.projectSources,
-      workspaceGeneration: model.aiWorkspaceGeneration)
+  private func isCurrentFolderSearch(_ request: FolderSearchRequest) -> Bool {
+    !Task.isCancelled
+      && folderSearchRequest == request
+      && model.sourceSearchRequest(for: request.query) == request.sourceRequest
+      && model.collectionSearchRevision == request.revision
+      && model.mediaSearchRevision == request.mediaRevision
+      && model.space(id: request.folderID) != nil
+  }
+
+  @MainActor
+  private func runFolderSearch(_ request: FolderSearchRequest) async {
+    let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard CollectionSearch.hasQuery(trimmed), let space = model.space(id: request.folderID) else {
+      if !folderSearchEntries.isEmpty { folderSearchEntries = [] }
+      if completedFolderSearchRequest != nil { completedFolderSearchRequest = nil }
+      return
+    }
+    let scope = model.descendantFolderIDs(of: space.id)
+    let localTask = Task { await model.localLibraryMatches(
+      query: trimmed, folderScope: scope, includesDocuments: false) }
+    async let sources = model.matchingSourceIDs(query: trimmed)
+    let localRefs = await localTask.value
+    let sourceIDs = await sources
+    guard !Task.isCancelled, isCurrentFolderSearch(request) else { return }
+    let mergeStartedAt = Date()
+    let photoIDs = model.photoRecordIDs(matching: trimmed)
+    var refs = localRefs
+    var seen = Set(refs)
+    for id in photoIDs {
+      guard let meeting = model.meeting(id: id),
+            meeting.folderIDs.contains(where: scope.contains),
+            let ref = model.libraryEntryRef(kind: .meeting, id: id),
+            seen.insert(ref).inserted else { continue }
+      refs.append(ref)
+    }
+    for id in sourceIDs {
+      guard let source = model.source(id: id),
+            source.folderIDs.contains(where: scope.contains),
+            let ref = model.libraryEntryRef(kind: .source, id: id),
+            seen.insert(ref).inserted else { continue }
+      refs.append(ref)
+    }
+    let sortStartedAt = Date()
+    let ordered = refs.sorted(by: LibraryEntryRef.newestFirst)
+    let sortMilliseconds = Date.now.timeIntervalSince(sortStartedAt) * 1_000
+    let entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    let mergeMilliseconds = Date.now.timeIntervalSince(mergeStartedAt) * 1_000
+    guard isCurrentFolderSearch(request) else { return }
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "検索（フォルダ照合）",
+      milliseconds: mergeMilliseconds,
+      count: entries.count
+    )
+    PerformanceLog.recordFromAnyThread(
+      "検索（並べ替え）",
+      milliseconds: sortMilliseconds,
+      count: ordered.count
+    )
+    #endif
+    folderSearchEntries = entries
+    completedFolderSearchRequest = request
   }
 
   private func entryFolderName(_ entry: LibraryEntry) -> String? {

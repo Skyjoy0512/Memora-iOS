@@ -174,4 +174,13 @@ final class PerformanceLog {
     }
     return machine.isEmpty ? "unknown" : machine
   }
+
+  /// Lets code that is not main-actor isolated — or that is evaluating a view
+  /// body — place a number-only sample on the shared log without mutating
+  /// observable state during that evaluation.
+  nonisolated static func recordFromAnyThread(_ name: String, milliseconds: Double, count: Int? = nil) {
+    Task { @MainActor in
+      shared.record(name, milliseconds: milliseconds, count: count)
+    }
+  }
 }

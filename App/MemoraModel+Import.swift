@@ -272,6 +272,12 @@ extension MemoraModel {
     }
 
     guard url.scheme?.lowercased() == "memora" else { return }
+    #if DEBUG
+    if url.host?.lowercased() == "debug-progress" {
+      await runDebugProgressProbe()
+      return
+    }
+    #endif
     if url.host?.lowercased() == "source" {
       openExternalSourceCitation(url)
       return
@@ -316,4 +322,31 @@ extension MemoraModel {
       isCapturePresented = true
     }
   }
+
+  #if DEBUG
+  /// Debug-only QA hook: drives the real transient progress path through an
+  /// already-rendered Home screen so cache/index rebuild counters can be read
+  /// from the performance log after 20 progress ticks.
+  private func runDebugProgressProbe(ticks: Int = 20) async {
+    guard let target = meetings.first else { return }
+    let originalStatus = target.status
+    selectedTab = .home
+    _ = meetingsNewestFirst
+    _ = meeting(id: target.id)
+    let startedAt = Date()
+    for tick in 0..<ticks {
+      updateMeetingTransiently(target.id) { $0.status = .organizing("進捗確認 \(tick)") }
+      _ = meetingsNewestFirst
+      _ = meeting(id: target.id)
+      try? await Task.sleep(for: .milliseconds(30))
+    }
+    updateMeetingTransiently(target.id) { $0.status = originalStatus }
+    _ = meetingsNewestFirst
+    performance.record(
+      "進捗プローブ",
+      milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+      count: ticks
+    )
+  }
+  #endif
 }

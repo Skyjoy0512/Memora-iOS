@@ -22,6 +22,10 @@ struct FolderChatScopeCacheKey: Hashable {
   var generation: UUID
   var cloud: Bool
   var knowledgeRevision: Int
+  /// Overdue counts depend on the calendar day and zone; a cache hit from
+  /// yesterday (or another zone) must not keep a stale overdue suggestion.
+  var startOfDay: Date
+  var timeZoneID: String
 }
 
 /// Deterministic prompt candidates from what a folder actually contains. It

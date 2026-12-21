@@ -170,10 +170,14 @@ extension MemoraModel {
   /// Writes the records and the journal together with the draft's removal, so
   /// a stop in the middle leaves either the saved recording or its draft.
   func commitRecordingSave() async -> Bool {
-    await persistBatchAsync(meetings: meetings, {
+    let meetingSnapshot = meetings
+    let entries = lifeLogEntries
+    let lifeLogKey = StorageKey.lifeLogEntries
+    let draftKey = StorageKey.recordingDraft
+    return await persistBatchAsync(meetings: meetingSnapshot, {
       [
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(lifeLogEntries))
+        (key: lifeLogKey, data: try RecordStore.encoded(entries))
       ]
-    }, removing: [StorageKey.recordingDraft])
+    }, removing: [draftKey])
   }
 }

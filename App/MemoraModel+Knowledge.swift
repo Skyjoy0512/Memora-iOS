@@ -511,8 +511,27 @@ extension MemoraModel {
   }
 
   func knowledgeProjection(for scope: KnowledgeScope) -> KnowledgeProjection {
-    var evidenceByID: [UUID: KnowledgeEvidence] = [:]
-    for evidence in knowledgeEvidence { evidenceByID[evidence.id] = evidence }
+    access(keyPath: \.knowledgeItems)
+    access(keyPath: \.knowledgeEvidence)
+    access(keyPath: \.knowledgeEvents)
+    let revision = knowledgeContentRevision
+    let evidenceByID: [UUID: KnowledgeEvidence]
+    if let cached = knowledgeEvidenceByIDCache, cached.revision == revision {
+      evidenceByID = cached.values
+    } else {
+      let startedAt = Date()
+      var values: [UUID: KnowledgeEvidence] = [:]
+      for evidence in knowledgeEvidence { values[evidence.id] = evidence }
+      #if canImport(UIKit)
+      PerformanceLog.recordFromAnyThread(
+        "知識（根拠辞書）",
+        milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+        count: knowledgeEvidence.count
+      )
+      #endif
+      knowledgeEvidenceByIDCache = (revision: revision, values: values)
+      evidenceByID = values
+    }
     return KnowledgeProjection.make(items: knowledgeItems(in: scope), events: knowledgeEvents,
                                     scope: scope, evidenceByID: evidenceByID)
   }

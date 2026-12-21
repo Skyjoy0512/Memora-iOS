@@ -184,9 +184,13 @@ extension MemoraModel {
   /// label. Writing every record (transcripts included) for each tick is what
   /// made a streaming summary slow the app down; the finished result is saved.
   func updateMeetingTransiently(_ id: UUID, change: (inout Meeting) -> Void) {
-    guard let index = meetings.firstIndex(where: { $0.id == id }) else { return }
+    guard let index = meetingPosition(id) else { return }
     isApplyingTransientMeetingUpdate = true
-    defer { isApplyingTransientMeetingUpdate = false }
+    transientMeetingUpdateIndex = index
+    defer {
+      isApplyingTransientMeetingUpdate = false
+      transientMeetingUpdateIndex = nil
+    }
     change(&meetings[index])
   }
 }

@@ -100,27 +100,64 @@ extension MemoraModel {
   }
 
   func matchingSourceIDs(query: String, projectID: UUID? = nil, scoped: Bool = false) async -> Set<UUID> {
+    guard CollectionSearch.hasQuery(query), currentTeamID == nil,
+          !isRestoring, !isStoreProtected else { return [] }
     let generation = aiWorkspaceGeneration
-    // A scoped search without a project keeps its legacy meaning: only
-    // standalone sources. A named project includes additional local references.
-    let candidates = projectSources.filter { source in
-      guard scoped else { return true }
-      guard let projectID else { return source.projectID == nil }
-      return source.referencesProject(projectID)
+    let snapshot = projectSources
+    let startedAt = Date()
+    // Title/summary matching over a large source list runs off the main actor;
+    // only sources that actually have extracted text reach the read loop, and
+    // cancellation is checked between every source and every file read.
+    let job = Task.detached(priority: .userInitiated) { () -> (matched: Set<UUID>, readable: [ProjectSource], cancelled: Bool) in
+      var matched: Set<UUID> = []
+      var readable: [ProjectSource] = []
+      for (index, source) in snapshot.enumerated() {
+        if index & 31 == 0, Task.isCancelled { return ([], [], true) }
+        if scoped {
+          guard let projectID else {
+            if source.projectID != nil { continue }
+            if CollectionSearch.matches(query, fields: [source.title, source.summary ?? "", source.originalURL?.absoluteString ?? ""]) {
+              matched.insert(source.id)
+            } else if source.canProvideText {
+              readable.append(source)
+            }
+            continue
+          }
+          guard source.referencesProject(projectID) else { continue }
+        }
+        if CollectionSearch.matches(query, fields: [source.title, source.summary ?? "", source.originalURL?.absoluteString ?? ""]) {
+          matched.insert(source.id)
+        } else if source.canProvideText {
+          readable.append(source)
+        }
+      }
+      return (matched, readable, Task.isCancelled)
     }
-    var found: Set<UUID> = []
-    for source in candidates {
+    let titleResult = await withTaskCancellationHandler {
+      await job.value
+    } onCancel: {
+      job.cancel()
+    }
+    guard !titleResult.cancelled, !Task.isCancelled, aiWorkspaceGeneration == generation,
+          currentTeamID == nil, !isRestoring, !isStoreProtected else { return [] }
+    var found = titleResult.matched
+    for source in titleResult.readable {
       guard !Task.isCancelled, aiWorkspaceGeneration == generation,
             currentTeamID == nil, !isRestoring, !isStoreProtected else { return [] }
-      if CollectionSearch.matches(query, fields: [source.title, source.summary ?? "", source.originalURL?.absoluteString ?? ""]) {
-        found.insert(source.id)
-      } else if source.canProvideText,
-        let context = try? await SourceContentSearch.context(source: source, question: query, budget: 1_600),
-        !context.used.isEmpty, self.source(id: source.id)?.hasSameReadableEvidence(as: source) == true {
+      if let context = try? await SourceContentSearch.context(source: source, question: query, budget: 1_600),
+         !context.used.isEmpty,
+         self.source(id: source.id)?.hasSameReadableEvidence(as: source) == true {
         found.insert(source.id)
       }
     }
     guard aiWorkspaceGeneration == generation, !isRestoring, !isStoreProtected else { return [] }
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "検索（資料本文）",
+      milliseconds: Date().timeIntervalSince(startedAt) * 1_000,
+      count: found.count
+    )
+    #endif
     return found
   }
 

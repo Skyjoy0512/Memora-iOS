@@ -69,11 +69,11 @@ final class MemoraModel {
   }
 
   func persistBatchAsync(meetings: [Meeting]? = nil, prepared: [UUID: Data] = [:],
-                         _ build: () throws -> [(key: String, data: Data)],
+                         _ build: @escaping @Sendable () async throws -> [(key: String, data: Data)],
                          removing: [String]) async -> Bool {
     guard !isStoreProtected else { return false }
     do {
-      var writes = try build()
+      var writes = try await build()
       if let meetings { writes.append((key: "memoraMeetings", data: try RecordStore.encoded(meetings))) }
       await beforeCommit?()
       try store.applyBatch(writes: writes, removing: removing)

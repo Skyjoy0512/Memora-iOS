@@ -91,10 +91,10 @@ extension MemoraModel {
   /// Waits for the write and reports whether it worked, for operations that must
   /// know before doing anything else.
   @discardableResult
-  func persistNow<T: Encodable>(_ value: T, forKey key: String) -> Bool {
+  func persistNow<T: Encodable>(_ value: T, forKey key: String, timingLabel: String? = nil) -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      try RecordStore.saveNow(value, key: key)
+      try RecordStore.saveNow(value, key: key, timingLabel: timingLabel)
       return true
     } catch {
       reportPersistenceFailure(saveFailureMessage)
@@ -122,6 +122,7 @@ extension MemoraModel {
   func persistBatch(
     meetings: [Meeting]? = nil,
     prepared: [UUID: Data] = [:],
+    timingLabel: String? = nil,
     _ build: () throws -> [(key: String, data: Data)],
     removing: [String] = []
   ) -> Bool {
@@ -129,9 +130,9 @@ extension MemoraModel {
     do {
       if let meetings {
         try RecordStore.commitNow(writes: try build(), removing: removing, meetings: meetings,
-                                  prepared: prepared)
+                                  prepared: prepared, timingLabel: timingLabel)
       } else {
-        try RecordStore.commitNow(writes: try build(), removing: removing)
+        try RecordStore.commitNow(writes: try build(), removing: removing, timingLabel: timingLabel)
       }
       return true
     } catch {
@@ -145,12 +146,33 @@ extension MemoraModel {
   @discardableResult
   func persistBatchAsync(
     meetings: [Meeting]? = nil,
-    _ build: () throws -> [(key: String, data: Data)],
+    _ build: @escaping @Sendable () async throws -> [(key: String, data: Data)],
     removing: [String] = []
   ) async -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      try await RecordStore.commitAsync(writes: try build(), removing: removing, meetings: meetings)
+      let buildStartedAt = Date()
+      // Run JSON conversion off the caller's actor; callers snapshot values
+      // first so no observable model state is read from this detached task.
+      let writes = try await Task.detached(priority: .userInitiated) {
+        try await build()
+      }.value
+      #if canImport(UIKit)
+      PerformanceLog.recordFromAnyThread(
+        "保存（非同期ビルド評価）",
+        milliseconds: Date.now.timeIntervalSince(buildStartedAt) * 1_000,
+        count: writes.count
+      )
+      #endif
+      let commitStartedAt = Date()
+      try await RecordStore.commitAsync(writes: writes, removing: removing, meetings: meetings)
+      #if canImport(UIKit)
+      PerformanceLog.recordFromAnyThread(
+        "保存（非同期コミット）",
+        milliseconds: Date.now.timeIntervalSince(commitStartedAt) * 1_000,
+        count: writes.count
+      )
+      #endif
       return true
     } catch {
       reportPersistenceFailure(saveFailureMessage)

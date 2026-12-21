@@ -12,7 +12,13 @@ extension MemoraModel {
   /// the stored records. Cached until a record or folder collection changes, so
   /// grid cards and list rows never rescan the library per item.
   func folderSummaries() -> FolderSummaryIndex {
-    if let cached = folderSummaryCache { return cached }
+    if let cached = folderSummaryCache {
+      access(keyPath: \.spaces)
+      access(keyPath: \.meetings)
+      access(keyPath: \.documents)
+      access(keyPath: \.projectSources)
+      return cached
+    }
     var index = FolderSummaryIndex()
     let validFolderIDs = Set(spaces.map(\.id))
     for space in spaces {
@@ -62,9 +68,21 @@ extension MemoraModel {
       workspaceID: currentTeamID,
       generation: aiWorkspaceGeneration,
       cloud: cloud,
-      knowledgeRevision: knowledgeContentRevision
+      knowledgeRevision: knowledgeContentRevision,
+      startOfDay: calendar.startOfDay(for: now),
+      timeZoneID: calendar.timeZone.identifier
     )
-    if let cached = folderChatScopeCache[key] { return cached }
+    if let cached = folderChatScopeCache[key] {
+      access(keyPath: \.meetings)
+      access(keyPath: \.projectSources)
+      access(keyPath: \.documents)
+      access(keyPath: \.tasks)
+      access(keyPath: \.spaces)
+      access(keyPath: \.knowledgeItems)
+      access(keyPath: \.knowledgeEvidence)
+      access(keyPath: \.knowledgeEvents)
+      return cached
+    }
     let cacheable = currentTeamID == nil && !isRestoring && !isStoreProtected
     let scope = aiEvidenceFolderIDs(for: spaceID)
     var counts = FolderChatScopeCounts()
@@ -154,6 +172,7 @@ extension MemoraModel {
   }
 
   func childFolders(of parentID: UUID?) -> [MemoraSpace] {
+    access(keyPath: \.spaces)
     if folderChildrenCache == nil {
       var grouped: [UUID?: [MemoraSpace]] = [:]
       for space in spaces where space.archivedAt == nil {
@@ -178,6 +197,7 @@ extension MemoraModel {
 
   /// Root is 1. A folder whose parent is gone is treated as a root.
   func folderDepth(_ id: UUID) -> Int {
+    access(keyPath: \.spaces)
     if folderDepthCache == nil {
       let byID = Dictionary(spaces.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
       var depths: [UUID: Int] = [:]
@@ -209,6 +229,7 @@ extension MemoraModel {
 
   /// This folder and every folder below it.
   func descendantFolderIDs(of id: UUID) -> Set<UUID> {
+    access(keyPath: \.spaces)
     if let cached = folderSubtreeCache[id] { return cached }
     let result = FolderHierarchy.subtree(of: id, in: spaces)
     folderSubtreeCache[id] = result
@@ -258,68 +279,113 @@ extension MemoraModel {
 
   // MARK: - Entries
 
+  /// Refreshes the once-per-change folder index. The access calls on a cache
+  /// hit keep SwiftUI observing every input that would invalidate it.
+  private func folderEntryIndex() -> FolderEntryIndex {
+    access(keyPath: \.meetings)
+    access(keyPath: \.projectSources)
+    access(keyPath: \.documents)
+    access(keyPath: \.spaces)
+    if let cached = folderEntryIndexCache { return cached }
+    let startedAt = Date()
+    let validFolderIDs = Set(spaces.map(\.id))
+    var all: [LibraryEntryRef] = []
+    var unfiled: [LibraryEntryRef] = []
+    var directByFolder: [UUID: [LibraryEntryRef]] = [:]
+    all.reserveCapacity(meetings.count + projectSources.count + documents.count)
+    func register(_ ref: LibraryEntryRef, folderIDs: [UUID]) {
+      all.append(ref)
+      var seen: Set<UUID> = []
+      for folderID in folderIDs where seen.insert(folderID).inserted {
+        directByFolder[folderID, default: []].append(ref)
+      }
+      if folderIDs.allSatisfy({ !validFolderIDs.contains($0) }) {
+        unfiled.append(ref)
+      }
+    }
+    for meeting in meetings {
+      let ref = LibraryEntryRef(kind: .meeting, id: meeting.id, date: meeting.createdAt)
+      register(ref, folderIDs: meeting.folderIDs)
+    }
+    for source in projectSources {
+      let ref = LibraryEntryRef(kind: .source, id: source.id, date: source.createdAt)
+      register(ref, folderIDs: source.folderIDs)
+    }
+    for document in documents {
+      let ref = LibraryEntryRef(kind: .document, id: document.id, date: document.updatedAt)
+      register(ref, folderIDs: document.folderIDs)
+    }
+    all.sort(by: LibraryEntryRef.newestFirst)
+    unfiled.sort(by: LibraryEntryRef.newestFirst)
+    for key in directByFolder.keys {
+      directByFolder[key]?.sort(by: LibraryEntryRef.newestFirst)
+    }
+    let index = FolderEntryIndex(all: all, unfiled: unfiled, directByFolder: directByFolder)
+    folderEntryIndexCache = index
+    #if canImport(UIKit)
+    PerformanceLog.recordFromAnyThread(
+      "一覧（フォルダ索引生成）",
+      milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+      count: all.count
+    )
+    #endif
+    return index
+  }
+
+  private func folderTreeEntryRefs(_ folderID: UUID) -> [LibraryEntryRef] {
+    let index = folderEntryIndex()
+    if let cached = folderEntryTreeCache[folderID] { return cached }
+    let subtree = descendantFolderIDs(of: folderID)
+    var seen: Set<LibraryEntryRef> = []
+    var refs: [LibraryEntryRef] = []
+    for id in subtree {
+      for ref in index.directByFolder[id] ?? [] where seen.insert(ref).inserted {
+        refs.append(ref)
+      }
+    }
+    refs.sort(by: LibraryEntryRef.newestFirst)
+    if folderEntryTreeCache.count >= 128 { folderEntryTreeCache.removeAll(keepingCapacity: true) }
+    folderEntryTreeCache[folderID] = refs
+    return refs
+  }
+
+  private func entries(from refs: [LibraryEntryRef]) -> [LibraryEntry] {
+    refs.compactMap { libraryEntry(for: $0) }
+  }
+
   /// Everything filed directly in one folder, newest first.
   func entries(inFolder folderID: UUID) -> [LibraryEntry] {
-    entryList { $0.folderIDs.contains(folderID) }
+    entries(from: folderEntryIndex().directByFolder[folderID] ?? [])
   }
 
   /// Everything filed in a folder or any folder below it. The AI uses this
   /// range; the folder screen shows direct children as subfolder rows.
   func entries(inFolderTree folderID: UUID) -> [LibraryEntry] {
-    let folders = descendantFolderIDs(of: folderID)
-    return entryList { entry in entry.folderIDs.contains { folders.contains($0) } }
+    entries(from: folderTreeEntryRefs(folderID))
   }
 
   /// Entries that are in no folder at all, including references to folders
   /// that no longer exist.
   func unfiledEntries() -> [LibraryEntry] {
-    let folderIDs = Set(spaces.map(\.id))
-    return entryList { entry in
-      entry.folderIDs.allSatisfy { !folderIDs.contains($0) }
-    }
+    entries(from: folderEntryIndex().unfiled)
   }
 
   func allLibraryEntries() -> [LibraryEntry] {
-    entryList { _ in true }
+    entries(from: folderEntryIndex().all)
   }
 
   /// Search over titles and locally stored preview text. Bodies with their own
   /// index (PDF, web, YouTube, photo OCR) are added by the caller with the
-  /// existing asynchronous searches.
+  /// existing asynchronous searches. Kept for host/regression callers; the
+  /// screens use the off-main snapshot matcher instead.
   func libraryEntries(matching query: String) -> [LibraryEntry] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return [] }
-    var matches: [LibraryEntry] = []
-    matches.reserveCapacity(min(256, meetings.count + projectSources.count + documents.count))
-    for meeting in meetings {
-      let entry = LibraryEntry.meeting(meeting)
-      if entry.matches(trimmed) || CollectionSearch.matches(trimmed, fields: [searchText(for: meeting)]) {
-        matches.append(entry)
-      }
+    let candidates = librarySearchCandidates().filter {
+      CollectionSearch.matches(trimmed, fields: [$0.text])
     }
-    for source in projectSources where LibraryEntry.source(source).matches(trimmed) {
-      matches.append(.source(source))
-    }
-    for document in documents where LibraryEntry.document(document).matches(trimmed) {
-      matches.append(.document(document))
-    }
-    // One ordering pass over matches only; never sort the entire Library first.
-    return LibraryEntry.ordered(matches)
-  }
-
-  private func entryList(_ include: (LibraryEntry) -> Bool) -> [LibraryEntry] {
-    var entries: [LibraryEntry] = []
-    entries.reserveCapacity(meetings.count + projectSources.count + documents.count)
-    for meeting in meetings where include(.meeting(meeting)) {
-      entries.append(.meeting(meeting))
-    }
-    for source in projectSources where include(.source(source)) {
-      entries.append(.source(source))
-    }
-    for document in documents where include(.document(document)) {
-      entries.append(.document(document))
-    }
-    return LibraryEntry.ordered(entries)
+    let ordered = candidates.map(\.ref).sorted(by: LibraryEntryRef.newestFirst)
+    return entries(from: ordered)
   }
 
   private func folderOrder(_ first: MemoraSpace, _ second: MemoraSpace) -> Bool {
@@ -452,6 +518,16 @@ extension MemoraModel {
   private func performFolderDeletion(_ ids: Set<UUID>, announceResult: Bool) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty,
           let plan = FolderDeletionPlan(ids: ids, spaces: spaces) else { return false }
+    let startedAt = Date()
+    #if canImport(UIKit)
+    defer {
+      PerformanceLog.shared.record(
+        "削除（フォルダ削除）",
+        milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+        count: ids.count
+      )
+    }
+    #endif
     let now = Date.now
     let removedFolderIDs = plan.removedIDs
 
@@ -517,23 +593,47 @@ extension MemoraModel {
       updatedDraft = draft
     }
 
+    let documentsChanged = !changedDocumentIDs.isEmpty
+    let sourcesChanged = !changedSourceIDs.isEmpty
+    let chatsChanged = !movedChats.isEmpty
+    let rulesChanged = candidateRules != autoFilingRules
     let writes: [(key: String, data: Data)]
     do {
+      let encodedStartedAt = Date()
       var batch: [(key: String, data: Data)] = [
-        (key: StorageKey.spaces, data: try RecordStore.encoded(plan.remainingSpaces)),
-        (key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)),
-        (key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)),
-        (key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments)),
-        (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules))
+        (key: StorageKey.spaces, data: try RecordStore.encoded(plan.remainingSpaces))
       ]
+      // Encode and write only collections that actually changed; deleting an
+      // empty folder is one folder document, still in the same transaction
+      // as any related files, chats, rules or draft when those do change.
+      if sourcesChanged {
+        batch.append((key: StorageKey.projectSources, data: try RecordStore.encoded(candidateSources)))
+      }
+      if chatsChanged {
+        batch.append((key: StorageKey.projectChats, data: try RecordStore.encoded(candidateChats)))
+      }
+      if documentsChanged {
+        batch.append((key: StorageKey.documents, data: try RecordStore.encoded(candidateDocuments)))
+      }
+      if rulesChanged {
+        batch.append((key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules)))
+      }
       if let updatedDraft {
         batch.append((key: StorageKey.recordingDraft, data: try RecordStore.encoded(updatedDraft)))
       }
+      #if canImport(UIKit)
+      PerformanceLog.shared.record(
+        "削除（フォルダ削除・JSON変換）",
+        milliseconds: Date.now.timeIntervalSince(encodedStartedAt) * 1_000,
+        count: batch.count
+      )
+      #endif
       writes = batch
     } catch {
       return false
     }
-    guard persistBatch(meetings: candidateMeetings, { writes }) else { return false }
+    let changedMeetings = !changedMeetingIDs.isEmpty ? candidateMeetings : nil
+    guard persistBatch(meetings: changedMeetings, timingLabel: "削除（フォルダ削除）", { writes }) else { return false }
 
     for chat in movedChats {
       projectChatJobs[chat.id]?.cancel()
@@ -551,12 +651,12 @@ extension MemoraModel {
       recentProjectIDs = remainingRecent
       UserDefaults.standard.set(remainingRecent.map(\.uuidString), forKey: "memora.projects.recentIDs")
     }
-    projectSources = candidateSources
-    projectChats = candidateChats
+    if sourcesChanged { projectSources = candidateSources }
+    if chatsChanged { projectChats = candidateChats }
     spaces = plan.remainingSpaces
-    meetings = candidateMeetings
-    documents = candidateDocuments
-    autoFilingRules = candidateRules
+    if changedMeetings != nil { meetings = candidateMeetings }
+    if documentsChanged { documents = candidateDocuments }
+    if rulesChanged { autoFilingRules = candidateRules }
     for id in changedMeetingIDs {
       meetingSearchTexts.removeValue(forKey: id)
     }

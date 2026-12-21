@@ -8,14 +8,55 @@ struct SourceSearchRequest: Hashable {
   var sourceFingerprint: Int
   var sourceCount: Int
   var workspaceGeneration: UUID
+  var currentTeamID: String? = nil
+  var isStoreProtected = false
+  var isRestoring = false
 
   var hasSources: Bool { sourceCount > 0 }
 
-  static func make(query: String, sources: [ProjectSource], workspaceGeneration: UUID) -> SourceSearchRequest {
+  var hasQuery: Bool { CollectionSearch.hasQuery(query) }
+
+  static func empty(query: String, workspaceGeneration: UUID,
+                    currentTeamID: String? = nil, isStoreProtected: Bool = false,
+                    isRestoring: Bool = false) -> SourceSearchRequest {
+    SourceSearchRequest(query: query, sourceFingerprint: 0, sourceCount: 0,
+      workspaceGeneration: workspaceGeneration, currentTeamID: currentTeamID,
+      isStoreProtected: isStoreProtected, isRestoring: isRestoring)
+  }
+
+  static func make(query: String, sources: [ProjectSource], workspaceGeneration: UUID,
+                   currentTeamID: String? = nil, isStoreProtected: Bool = false,
+                   isRestoring: Bool = false) -> SourceSearchRequest {
+    guard CollectionSearch.hasQuery(query) else {
+      return .empty(query: query, workspaceGeneration: workspaceGeneration,
+                    currentTeamID: currentTeamID, isStoreProtected: isStoreProtected,
+                    isRestoring: isRestoring)
+    }
+    return SourceSearchRequest(query: query, sourceFingerprint: fingerprint(of: sources),
+      sourceCount: sources.count, workspaceGeneration: workspaceGeneration,
+      currentTeamID: currentTeamID, isStoreProtected: isStoreProtected,
+      isRestoring: isRestoring)
+  }
+
+  /// Hashes only the fields a title or source-text search reads. The result
+  /// is cached by the model until the source collection changes, so typing
+  /// another character never rescans the whole source list.
+  static func fingerprint(of sources: [ProjectSource]) -> Int {
+    let startedAt = Date()
+    defer {
+      #if canImport(UIKit)
+      PerformanceLog.recordFromAnyThread(
+        "検索（資料指紋）",
+        milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+        count: sources.count
+      )
+      #endif
+    }
     var hasher = Hasher()
     for source in sources {
       hasher.combine(source.id)
       hasher.combine(source.projectID)
+      hasher.combine(source.additionalProjectIDs)
       hasher.combine(source.kind)
       hasher.combine(source.title)
       hasher.combine(source.summary)
@@ -31,7 +72,6 @@ struct SourceSearchRequest: Hashable {
       hasher.combine(source.privacy)
       hasher.combine(source.errorInformation)
     }
-    return SourceSearchRequest(query: query, sourceFingerprint: hasher.finalize(),
-      sourceCount: sources.count, workspaceGeneration: workspaceGeneration)
+    return hasher.finalize()
   }
 }

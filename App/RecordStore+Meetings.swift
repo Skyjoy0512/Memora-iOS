@@ -54,15 +54,22 @@ extension RecordStore {
     writes: [(key: String, data: Data)],
     removing removals: [String],
     meetings: [Meeting],
-    prepared: [UUID: Data] = [:]
+    prepared: [UUID: Data] = [:],
+    timingLabel: String? = nil
   ) throws {
     // The companion drafts are settled only for the keys this operation owns.
     // Capture them before waiting, since a queued save may finish while the
     // transaction is in the writer queue.
     let revisions = dataWriteRevisions(for: writes.map(\.key) + removals)
+    let waitStartedAt = Date()
     try queue.sync {
+      #if canImport(UIKit)
+      if let timingLabel {
+        RecordStore.recordTiming(timingLabel, phase: "直列待機", startedAt: waitStartedAt)
+      }
+      #endif
       try commitMeetingsLocked(writes: writes, removing: removals, expecting: [],
-                               meetings: meetings, prepared: prepared)
+                               meetings: meetings, prepared: prepared, timingLabel: timingLabel)
     }
     settleDataWrites(revisions)
   }
@@ -134,7 +141,8 @@ extension RecordStore {
     removing removals: [String],
     expecting expected: [(key: String, data: Data?)],
     meetings: [Meeting]?,
-    prepared: [UUID: Data] = [:]
+    prepared: [UUID: Data] = [:],
+    timingLabel: String? = nil
   ) throws {
     // A load that failed closes the writer, not only the screen: a queued save
     // must not rebuild an archive whose damage was just detected.
@@ -182,7 +190,13 @@ extension RecordStore {
       // scan for. Ordinary edits write only the changed rows.
       removals += change.removals
     }
+    let writeStartedAt = Date()
     let landed = try commitDocumentsLocked(writes: documents, removing: removals, expecting: expected)
+    #if canImport(UIKit)
+    if let timingLabel {
+      RecordStore.recordTiming(timingLabel, phase: "SQLite書込", startedAt: writeStartedAt)
+    }
+    #endif
     guard landed else { throw MeetingArchive.Failure.conflict }
     if let meetings { meetingBase = meetings }
   }

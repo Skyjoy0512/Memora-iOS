@@ -58,10 +58,12 @@ enum SummaryKnowledgeEditChecks {
 
 @MainActor final class MemoraModel {
   var meetings: [Meeting] = []
+  func meetingPosition(_ id: UUID) -> Int? { meetings.firstIndex { $0.id == id } }
   var store: LocalStore
   var currentTeamID: String?
   var isRestoring = false
   var isApplyingTransientMeetingUpdate = false
+  var transientMeetingUpdateIndex: Int?
   var isStoreProtected = false
   var aiWorkspaceGeneration = UUID()
   var meetingSearchTexts: [UUID: String] = [:]

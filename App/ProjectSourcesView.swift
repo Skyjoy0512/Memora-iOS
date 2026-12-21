@@ -10,6 +10,7 @@ struct ProjectSourcesView: View {
   @State private var completedQuery = ""
 
   var body: some View {
+    let request = model.sourceSearchRequest(for: query)
     let items = model.workspaceItems(projectID: projectID).filter { item in
       if !CollectionSearch.hasQuery(query) { return true }
       switch item {
@@ -34,13 +35,14 @@ struct ProjectSourcesView: View {
     .background(MemoraPalette.background)
     .navigationTitle("参考資料").navigationBarTitleDisplayMode(.inline)
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "参考資料を検索")
-    .task(id: SourceSearchRequest.make(query: query, sources: model.projectSources,
-      workspaceGeneration: model.aiWorkspaceGeneration)) {
+    .task(id: request) {
       matchingSourceIDs = []
-      let value = query
-      guard CollectionSearch.hasQuery(value) else { completedQuery = value; return }
+      completedQuery = ""
+      guard request.hasQuery, request.hasSources else { return }
+      let value = request.query
       let matches = await model.matchingSourceIDs(query: value, projectID: projectID, scoped: projectID != nil)
-      guard !Task.isCancelled, query == value else { return }
+      guard !Task.isCancelled, query == value,
+            model.sourceSearchRequest(for: value) == request else { return }
       matchingSourceIDs = matches; completedQuery = value
     }
     .overlay {

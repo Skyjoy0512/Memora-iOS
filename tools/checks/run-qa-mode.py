@@ -170,6 +170,9 @@ FULL_E2E_FILES = [
     "tests/folder-ai-scope.e2e.ts",
     "tests/folder-bulk-filing.e2e.ts",
     "tests/folder-deletion-integrity.e2e.ts",
+    "tests/folder-cache-refresh.e2e.ts",
+    "tests/progress-refresh.e2e.ts",
+    "tests/project-chat-save-failure.e2e.ts",
 ]
 
 

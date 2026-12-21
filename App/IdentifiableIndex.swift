@@ -6,6 +6,9 @@ import Foundation
 struct IdentifiableIndex<Element: Identifiable> {
   private var positions: [Element.ID: Int] = [:]
   private var isStale = true
+  /// Counts how often the positions were rebuilt, so a caller can verify that
+  /// repeated lookups reuse the index instead of mixing a full collection.
+  private(set) var rebuildCount = 0
 
   mutating func invalidate() {
     isStale = true
@@ -25,6 +28,7 @@ struct IdentifiableIndex<Element: Identifiable> {
         uniquingKeysWith: { first, _ in first }
       )
       isStale = false
+      rebuildCount += 1
     }
 
     // Stored positions can go stale if the array changed without invalidating;

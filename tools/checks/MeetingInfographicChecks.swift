@@ -5,6 +5,7 @@ import SQLite3
 // and the model container are fixtures. No network, credentials or model fees.
 @MainActor final class MemoraModel {
   var meetings: [Meeting] = []
+  func meetingPosition(_ id: UUID) -> Int? { meetings.firstIndex { $0.id == id } }
   var store: LocalStore
   var meetingSearchTexts: [UUID: String] = [:]
   var aiWorkspaceGeneration = UUID()
@@ -12,6 +13,7 @@ import SQLite3
   var isRestoring = false
   var isStoreProtected = false
   var isApplyingTransientMeetingUpdate = false
+  var transientMeetingUpdateIndex: Int?
   var persistenceFailureMessage: String?
   var activeDetailMeetingID: UUID?
   var activeDetailTabs = [0]

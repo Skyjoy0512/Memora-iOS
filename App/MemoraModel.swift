@@ -70,14 +70,17 @@ final class MemoraModel {
   /// Set only while a transient in-memory edit is applied, so the observable
   /// collection updates without running the stored-change side effects.
   @ObservationIgnored var isApplyingTransientMeetingUpdate = false
+  @ObservationIgnored var transientMeetingUpdateIndex: Int?
   var meetings: [Meeting] {
     didSet {
       if isApplyingTransientMeetingUpdate {
-        // A progress label changes nothing the stored-change side effects read:
-        // the record keeps its identity, its title, its place and its people.
-        // Keep folder summaries while streaming/progress only updates status.
-        meetingIndex.invalidate()
-        sortedMeetingCache = nil
+        // A progress label changes nothing a sort, index or stored-change side
+        // effect reads. Refresh the cached row in place; the index positions
+        // and the sorted order are unchanged, so no re-sort or rebuild runs.
+        if let index = transientMeetingUpdateIndex, index < meetings.count,
+           index < oldValue.count, meetings[index].id == oldValue[index].id {
+          meetingOrderCache.applyTransientUpdate(meetings: meetings, index: index)
+        }
         invalidatePendingWebhookDeliveries()
         invalidatePendingCloudShare()
         return
@@ -87,7 +90,12 @@ final class MemoraModel {
       invalidateSummaryArtifacts(previous: oldValue)
       MemoryRetrievalOrchestrator.invalidate()
       meetingIndex.invalidate()
-      sortedMeetingCache = nil
+      meetingOrderCache.invalidate()
+      collectionSearchRevision &+= 1
+      librarySearchSnapshot = nil
+      homeSearchSnapshot = nil
+      folderEntryIndexCache = nil
+      folderEntryTreeCache.removeAll()
       // Only entries for records that are gone are dropped here; a record that
       // changed is invalidated at the update site, so one edit no longer throws
       // away every other record's cached search text.
@@ -109,6 +117,10 @@ final class MemoraModel {
       folderDepthCache = nil
       folderSummaryCache = nil
       folderChatScopeCache.removeAll()
+      collectionSearchRevision &+= 1
+      homeSearchSnapshot = nil
+      folderEntryIndexCache = nil
+      folderEntryTreeCache.removeAll()
       refreshSampleContentFlag()
       invalidatePendingCloudShare()
     }
@@ -118,6 +130,10 @@ final class MemoraModel {
     didSet {
       folderSummaryCache = nil
       folderChatScopeCache.removeAll()
+      collectionSearchRevision &+= 1
+      librarySearchSnapshot = nil
+      folderEntryIndexCache = nil
+      folderEntryTreeCache.removeAll()
     }
   }
   /// Knowledge derived from the records. Loaded after launch, never on the
@@ -153,7 +169,11 @@ final class MemoraModel {
   var pendingAutoFilingOffer: AutoFilingOffer?
   /// What is known about the stored photos: sizes, their record, and the words
   /// read from them on this device. Rebuilt from the files, never the reverse.
-  var mediaIndexEntries: [MediaIndexEntry] = []
+  var mediaIndexEntries: [MediaIndexEntry] = [] {
+    didSet {
+      mediaSearchRevision &+= 1
+    }
+  }
   var projectSources: [ProjectSource] = [] {
     didSet {
       invalidateSummaryArtifacts(previous: oldValue)
@@ -161,6 +181,11 @@ final class MemoraModel {
       projectSourceIndex.invalidate()
       folderSummaryCache = nil
       folderChatScopeCache.removeAll()
+      collectionSearchRevision &+= 1
+      librarySearchSnapshot = nil
+      cachedSourceSearchFingerprint = nil
+      folderEntryIndexCache = nil
+      folderEntryTreeCache.removeAll()
     }
   }
   var projectChats: [ProjectChatThread] = []
@@ -262,7 +287,17 @@ final class MemoraModel {
   @ObservationIgnored var meetingSearchTexts: [UUID: String] = [:]
   /// The records newest first, built when the collection changes rather than
   /// on every Home render. Dropped by `meetings`'s observer.
-  @ObservationIgnored var sortedMeetingCache: [Meeting]?
+  @ObservationIgnored let meetingOrderCache = MeetingOrderCache()
+  /// Search snapshots are built once per data change; the observable revision
+  /// lets SwiftUI notice both the cached value and its invalidation.
+  @ObservationIgnored var librarySearchSnapshot: [LibrarySearchCandidate]?
+  @ObservationIgnored var homeSearchSnapshot: [HomeSearchCandidate]?
+  @ObservationIgnored var cachedSourceSearchFingerprint: Int?
+  @ObservationIgnored var folderEntryIndexCache: FolderEntryIndex?
+  @ObservationIgnored var folderEntryTreeCache: [UUID: [LibraryEntryRef]] = [:]
+  @ObservationIgnored var knowledgeEvidenceByIDCache: (revision: Int, values: [UUID: KnowledgeEvidence])?
+  private(set) var collectionSearchRevision = 0
+  private(set) var mediaSearchRevision = 0
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
   /// Sibling lists and depths, dropped with the same folder-collection change.
@@ -771,20 +806,32 @@ final class MemoraModel {
       account = try? JSONDecoder().decode(MemoraAccount.self, from: data)
     }
 
+    var didFindUnreadableData = false
+    var didFailToReadStore = composerStoreReadFailed
+    var startupReadMilliseconds = 0.0
+    var startupDecodeMilliseconds = 0.0
+    var startupArchiveMilliseconds = 0.0
+
     /// Reads a document from the local store, moving any legacy `UserDefaults`
     /// copy across exactly once. The three outcomes are kept apart: absent means
     /// a first run; unreadable means the bytes are set aside and the app says so;
     /// a store failure means the data is left untouched and nothing is written
     /// over it.
     func load<T: Decodable>(_ type: [T].Type, forKey key: String, fallback: [T]) -> [T] {
-      switch RecordStore.load(key) {
+      let readStartedAt = Date()
+      let outcome = RecordStore.load(key)
+      startupReadMilliseconds += Date.now.timeIntervalSince(readStartedAt) * 1_000
+      switch outcome {
       case .absent:
         return fallback
       case .failed:
         didFailToReadStore = true
         return []
       case .data(let data):
-        if let stored = try? JSONDecoder().decode([T].self, from: data) {
+        let decodeStartedAt = Date()
+        let decoded = try? JSONDecoder().decode([T].self, from: data)
+        startupDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
+        if let stored = decoded {
           return stored
         }
         // The bytes are only removed once the copy beside them is safely stored.
@@ -797,9 +844,6 @@ final class MemoraModel {
       }
     }
 
-    var didFindUnreadableData = false
-    var didFailToReadStore = composerStoreReadFailed
-
     // A first run starts empty. Sample content is only added when the person
     // chooses it from onboarding, so their own records are never mixed with it.
     //
@@ -808,7 +852,10 @@ final class MemoraModel {
     // straight into `meetings`, so one edit later does not have to re-encode
     // what was just decoded.
     var stagesRowArchive = false
-    switch RecordStore.loadMeetings() {
+    let archiveStartedAt = Date()
+    let meetingArchiveLoad = RecordStore.loadMeetings()
+    startupArchiveMilliseconds += Date.now.timeIntervalSince(archiveStartedAt) * 1_000
+    switch meetingArchiveLoad {
     case .records(let records):
       meetings = records
     case .absent:
@@ -865,7 +912,10 @@ final class MemoraModel {
     case .failed:
       didFailToReadStore = true
     case .data(let draftData):
-      if let decoded = try? JSONDecoder().decode(RecordingDraft.self, from: draftData) {
+      let decodeStartedAt = Date()
+      let decodedDraft = try? JSONDecoder().decode(RecordingDraft.self, from: draftData)
+      startupDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
+      if let decoded = decodedDraft {
         recordingDraft = decoded
         // A draft from an older build has no id; give it a stable one now so a
         // recovery that is cut off and retried does not make a second record.
@@ -923,19 +973,11 @@ final class MemoraModel {
     // tidy-up would be a guess over the person's own words.
 
     // Anything that was mid-processing when the app stopped is offered for
-    // retry instead of looking stuck forever.
+    // retry instead of looking stuck forever. Recording recovery stays ahead
+    // of independent maintenance so audio is never delayed by housekeeping.
     recoverInterruptedJobs()
     recoverInterruptedProjectSources(includingPending: true)
     Task { await recoverPendingPDFCopies() }
-
-    // Records kept past their recovery window are removed for good.
-    purgeExpiredTrash()
-
-    // A removal of media that failed last time is tried again.
-    retryPendingMediaDeletions()
-    if !didFailToReadStore, !didFindUnreadableData {
-      removeUnregisteredVoiceSamples()
-    }
 
     // The rows are staged now, off the main thread, rather than inside whatever
     // edit happens to come first: on a large collection that switch would
@@ -962,38 +1004,56 @@ final class MemoraModel {
     }
     recorder.onCheckpoint = { [weak self] in await self?.checkpointRecordingDraft() ?? false }
 
-    // didSet does not run for the loads above, so the derived data is built here.
-    rebuildMeetingAggregates()
-    rebuildLifeLogDays()
-    refreshSampleContentFlag()
-    if !isStoreProtected {
-      let owners = Set(meetings.map(\.id) + projectSources.map(\.id))
-      let lease = SummaryArtifactCache.shared.lease()
-      Task { await SummaryArtifactCache.shared.retainOwners(owners, lease: lease) }
-    }
-
-    // Automatic records the logger wrote while no model existed are brought in.
-    importAutoLifeLogInbox()
-
-    // Any reminders that changed while the app was away are brought up to date.
-    TaskReminderScheduler.refreshAll(tasks)
-
-    // Audio left in the Inbox by a cut-short import is offered back.
-    scanInboxForAudio()
-
     // A finished job clears its flag, and the flag is what the next launch
     // reads to decide whether a job was interrupted.
     processing.onActiveIDsChanged = { [weak self] in
       self?.persistInterruptedJobs()
     }
 
+    performance.record("起動（読込）", milliseconds: startupReadMilliseconds)
+    performance.record("起動（デコード）", milliseconds: startupDecodeMilliseconds)
+    performance.record("起動（会議アーカイブ）", milliseconds: startupArchiveMilliseconds)
+    if !isStoreProtected {
+      let owners = Set(meetings.map(\.id) + projectSources.map(\.id))
+      let lease = SummaryArtifactCache.shared.lease()
+      Task { await SummaryArtifactCache.shared.retainOwners(owners, lease: lease) }
+    }
+
     // How long the app needs before the first screen can be drawn, recorded
-    // without any of the content that was loaded.
+    // without any of the content that was loaded. Maintenance and derived
+    // aggregates below run after this boundary so they cannot delay the
+    // first frame; corruption protection was already decided above.
     performance.record(
       "起動（準備完了まで）",
       milliseconds: Date.now.timeIntervalSince(launchStartedAt) * 1_000,
       count: meetings.count
     )
+
+    // Independent work after the first frame: derived aggregates, sample
+    // cleanup, trash expiry, media retry, reminders, inbox import and the
+    // weekly review all read already-loaded state and are safe to defer.
+    Task { @MainActor [weak self] in
+      guard let self else { return }
+      await Task.yield()
+      let aggregateStartedAt = Date()
+      self.rebuildMeetingAggregates()
+      self.rebuildLifeLogDays()
+      self.refreshSampleContentFlag()
+      self.performance.record(
+        "起動（集計）",
+        milliseconds: Date.now.timeIntervalSince(aggregateStartedAt) * 1_000,
+        count: self.meetings.count
+      )
+      self.purgeExpiredTrash()
+      self.retryPendingMediaDeletions()
+      if !didFailToReadStore, !didFindUnreadableData {
+        self.removeUnregisteredVoiceSamples()
+      }
+      self.importAutoLifeLogInbox()
+      TaskReminderScheduler.refreshAll(self.tasks)
+      self.scanInboxForAudio()
+      self.prepareWeeklyReviewIfNeeded()
+    }
 
     // A record the logger writes while the app is open is taken in at once, so
     // it does not wait for the next time the app is activated.
@@ -1048,9 +1108,6 @@ final class MemoraModel {
     ]
     restoreActiveAIConversation()
     conversationPersistenceReady = true
-    // The week's review waits for the person instead of being asked for. It is
-    // written once per week and reuses the document already holding that week.
-    prepareWeeklyReviewIfNeeded()
   }
 
   private func rebuildMeetingAggregates() {
@@ -1162,8 +1219,24 @@ final class MemoraModel {
   }
 
 
+  func meetingPosition(_ id: UUID) -> Int? {
+    meetingIndex.index(of: id, in: meetings)
+  }
+
   func meeting(id: UUID) -> Meeting? {
-    meetingIndex.element(id, in: meetings)
+    let startedAt = Date()
+    let rebuilds = meetingIndex.rebuildCount
+    let found = meetingIndex.element(id, in: meetings)
+    #if canImport(UIKit)
+    if meetingIndex.rebuildCount != rebuilds {
+      PerformanceLog.recordFromAnyThread(
+        "一覧（会議ID索引生成）",
+        milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+        count: meetings.count
+      )
+    }
+    #endif
+    return found
   }
 
   /// The text a record is matched against while searching: the same fields on

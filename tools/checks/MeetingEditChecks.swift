@@ -8,10 +8,12 @@ import Synchronization
 final class MemoraModel {
   var store: LocalStore
   var meetings: [Meeting] = []
+  func meetingPosition(_ id: UUID) -> Int? { meetings.firstIndex { $0.id == id } }
   var meetingSearchTexts: [UUID: String] = [:]
   var isRestoring = false
   var isStoreProtected = false
   var isApplyingTransientMeetingUpdate = false
+  var transientMeetingUpdateIndex: Int?
   var currentTeamID: String?
   var aiWorkspaceGeneration = UUID()
   var persistenceFailureMessage: String?

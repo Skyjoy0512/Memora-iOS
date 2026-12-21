@@ -11,10 +11,24 @@ extension MemoraModel {
   @discardableResult
   func storeProjectChat(_ thread: ProjectChatThread) -> Bool {
     guard !isRestoring else { return false }
+    if !isStoreProtected, let existing = projectChats.first(where: { $0.id == thread.id }),
+       existing == thread {
+      return true
+    }
     var candidate = projectChats
     if let index = candidate.firstIndex(where: { $0.id == thread.id }) { candidate[index] = thread }
     else { candidate.insert(thread, at: 0) }
-    guard persistNow(candidate, forKey: StorageKey.projectChats) else { return false }
+    let startedAt = Date()
+    let persisted = persistNow(candidate, forKey: StorageKey.projectChats,
+                               timingLabel: "保存（プロジェクトチャット）")
+    #if canImport(UIKit)
+    PerformanceLog.shared.record(
+      "保存（プロジェクトチャット）",
+      milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+      count: candidate.count
+    )
+    #endif
+    guard persisted else { return false }
     projectChats = candidate
     return true
   }
