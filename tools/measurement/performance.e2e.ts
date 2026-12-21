@@ -39,10 +39,11 @@ async function logSince(database: string, since: number, waitFor?: string, timeo
   return entries;
 }
 
-function seedDataset(size: 'small' | 'medium' | 'large') {
-  const shape = size === 'small' ? { meetings: 50, sources: 15, documents: 6, chats: 8, tasks: 12 }
-    : size === 'medium' ? { meetings: 500, sources: 150, documents: 30, chats: 80, tasks: 60 }
-    : { meetings: 5_000, sources: 1_000, documents: 120, chats: 300, tasks: 400 };
+function seedDataset(size: 'small' | 'medium' | 'large', textPercent: number) {
+  const shape = size === 'small' ? { meetings: 50, sources: 15, documents: 6, chats: 8, tasks: 12, aiMessages: 100 }
+    : size === 'medium' ? { meetings: 500, sources: 150, documents: 30, chats: 80, tasks: 60, aiMessages: 1_000 }
+    : { meetings: 5_000, sources: 1_000, documents: 120, chats: 300, tasks: 400, aiMessages: 10_000 };
+  const textSources = Math.max(1, Math.round(shape.sources * textPercent / 100));
   const now = nowRef();
   const base = now - 3600;
   const folder = (id: string, name: string, parentFolderID: string | null, sortOrder: number) => ({
@@ -83,7 +84,7 @@ function seedDataset(size: 'small' | 'medium' | 'large') {
   for (let i = 0; i < shape.sources; i++) {
     const primary = folderIDs[i % folderIDs.length];
     const extra = i % 7 === 0 ? folderIDs[(i + 2) % folderIDs.length] : null;
-    const textSource = i < Math.min(10, shape.sources);
+    const textSource = i < textSources;
     const ref = textSource ? `perf-source-${size}-${i}.json` : undefined;
     if (ref) textRefs.push(ref);
     sources.push({
@@ -123,6 +124,12 @@ function seedDataset(size: 'small' | 'medium' | 'large') {
       ],
     });
   }
+  const aiHistory = Array.from({ length: shape.aiMessages }, (_, i) => ({
+    id: randomUUID(), question: `履歴の質問 ${i}。予算と納期を確認しますか？`,
+    answer: `履歴の回答 ${i}。${longJapanese}${i % 5 === 0 ? ' needle' : ''}`,
+    scopeLabel: 'すべての記録', engineLabel: '端末内AI', modelLabel: 'system',
+    createdAt: base + i,
+  }));
   const knowledgeCount = size === 'small' ? 150 : size === 'medium' ? 600 : 2_000;
   const knowledge: any[] = [];
   for (let i = 0; i < knowledgeCount; i++) {
@@ -150,7 +157,7 @@ function seedDataset(size: 'small' | 'medium' | 'large') {
       evidenceIDs: [evidenceID], origin: 'summaryExtraction', reviewState: 'unreviewed', revision: 1,
     });
   }
-  return { shape, spaces, meetings: meetingList, sources, documents, tasks, chats, textRefs, rootID, childA, childB, grandchildID, knowledge };
+  return { shape: { ...shape, textSources, textPercent }, spaces, meetings: meetingList, sources, documents, tasks, chats, aiHistory, textRefs, rootID, childA, childB, grandchildID, knowledge };
 }
 
 const querySourceOnly = 'sourceonly';
@@ -164,6 +171,7 @@ function writeSeed(database: string, seed: ReturnType<typeof seedDataset>, size:
     ['memoraDocuments', seed.documents],
     ['memoraTasks', seed.tasks],
     ['memoraProjectChats.v2', seed.chats],
+    ['memoraAIHistory', seed.aiHistory],
   ];
   for (const [key, value] of documents) {
     statements.push(`INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('${key}',X'${hex(value)}',0);`);
@@ -243,7 +251,9 @@ function writeResult(name: string, payload: any) {
 
 async function measureDataset(size: 'small' | 'medium' | 'large', app: any, device: any, screen: any) {
   const { database, marker } = await createMarkerFolder(app, device, screen);
-  const seed = seedDataset(size);
+  const textPercent = Number(process.env.MEMORA_PERF_TEXT_PERCENT ?? '10');
+  if (![10, 50, 100].includes(textPercent)) throw new Error('MEMORA_PERF_TEXT_PERCENT must be 10, 50 or 100');
+  const seed = seedDataset(size, textPercent);
   await device.closeApp();
   writeSeed(database, seed, size);
 
@@ -370,7 +380,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     result.ui.librarySearch = await cycleTrial(searchCycles, async () => {
       await input.pressSequentially('sourceonly');
       await expect(input).toHaveValue('sourceonly');
-      await expect(screen.getByRole('button', { name: /^本文資料 9/ }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
       await clear.tap();
@@ -393,7 +403,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     result.ui.folderSearch = await cycleTrial(searchCycles, async () => {
       await input.pressSequentially('sourceonly');
       await expect(input).toHaveValue('sourceonly');
-      await expect(screen.getByRole('button', { name: /^本文資料 9/ }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
       await clear.tap();
