@@ -28,6 +28,8 @@ struct MeetingOrderCacheChecks {
       precondition(cache.sortBuildCount == 1 && cache.positionBuildCount == 1,
                    "progress ticks must not re-sort or rebuild the position table")
     }
+    precondition(cache.sorted?.first { $0.id == current[targetIndex].id }?.status == "ready",
+                 "progress ticks must stay in the overlay instead of copying the full sorted array")
     let refreshed = cache.newestFirst(from: current)
     precondition(refreshed[10].status == "進捗 19", "the cached row must carry the current progress label")
     precondition(cache.sortBuildCount == 1 && cache.positionBuildCount == 1)

@@ -143,20 +143,45 @@ extension MemoraModel {
 
   /// The same commit, off the caller's turn, for a screen that must not wait on
   /// disk while it finishes.
+  ///
+  /// The snapshot is captured on the MainActor, and the payload is built off
+  /// it. If a later MainActor save publishes a new revision while that work is
+  /// running, this batch rebuilds from the latest snapshot instead of writing
+  /// stale arrays over the newer state. The freshness check and writer
+  /// admission happen in one MainActor turn, so a newer synchronous save
+  /// cannot overtake the accepted snapshot.
   @discardableResult
-  func persistBatchAsync(
-    meetings: [Meeting]? = nil,
-    _ build: @escaping @Sendable () async throws -> [(key: String, data: Data)],
-    removing: [String] = []
+  func persistBatchAsync<Payload: Sendable>(
+    removing: [String] = [],
+    maximumAttempts: Int = 3,
+    snapshot: @escaping @MainActor () -> (
+      payload: Payload, meetings: [Meeting], revision: UInt64
+    ),
+    build: @escaping @Sendable (Payload) async throws -> [(key: String, data: Data)]
   ) async -> Bool {
     guard isStoreWritable() else { return false }
-    do {
+    var captured = snapshot()
+    for _ in 0..<max(1, maximumAttempts) {
+      guard !Task.isCancelled else { return false }
+      let payload = captured.payload
       let buildStartedAt = Date()
-      // Run JSON conversion off the caller's actor; callers snapshot values
-      // first so no observable model state is read from this detached task.
-      let writes = try await Task.detached(priority: .userInitiated) {
-        try await build()
-      }.value
+      let writes: [(key: String, data: Data)]
+      do {
+        let job = Task.detached(priority: .userInitiated) {
+          try await build(payload)
+        }
+        writes = try await withTaskCancellationHandler {
+          try await job.value
+        } onCancel: {
+          job.cancel()
+        }
+      } catch is CancellationError {
+        return false
+      } catch {
+        if Task.isCancelled { return false }
+        reportPersistenceFailure(saveFailureMessage)
+        return false
+      }
       #if canImport(UIKit)
       PerformanceLog.recordFromAnyThread(
         "保存（非同期ビルド評価）",
@@ -164,8 +189,22 @@ extension MemoraModel {
         count: writes.count
       )
       #endif
+      guard !Task.isCancelled else { return false }
+      let current = snapshot()
+      guard current.revision == captured.revision else {
+        captured = current
+        continue
+      }
       let commitStartedAt = Date()
-      try await RecordStore.commitAsync(writes: writes, removing: removing, meetings: meetings)
+      do {
+        try await RecordStore.commitAsync(writes: writes, removing: removing,
+                                         meetings: captured.meetings)
+      } catch is CancellationError {
+        return false
+      } catch {
+        reportPersistenceFailure(saveFailureMessage)
+        return false
+      }
       #if canImport(UIKit)
       PerformanceLog.recordFromAnyThread(
         "保存（非同期コミット）",
@@ -174,10 +213,9 @@ extension MemoraModel {
       )
       #endif
       return true
-    } catch {
-      reportPersistenceFailure(saveFailureMessage)
-      return false
     }
+    reportPersistenceFailure(saveFailureMessage)
+    return false
   }
 
   /// Stores one document and waits for it, without blocking the caller while the

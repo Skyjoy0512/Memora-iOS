@@ -13,8 +13,9 @@ final class MemoraModel {
   var isStoreProtected = false
   var recordingErrorMessage: String?
   var aiWorkspaceGeneration = UUID()
-  var meetings: [Meeting] = []
-  var lifeLogEntries: [LifeLogEntry] = []
+  var meetings: [Meeting] = [] { didSet { recordsPersistenceRevision &+= 1 } }
+  var lifeLogEntries: [LifeLogEntry] = [] { didSet { recordsPersistenceRevision &+= 1 } }
+  private(set) var recordsPersistenceRevision: UInt64 = 0
   var spaces: [MemoraSpace] = []
   var beforeCommit: (() async -> Void)?
   var durationCalls = 0
@@ -68,17 +69,33 @@ final class MemoraModel {
     try! store.write(key, data: RecordStore.encoded(value))
   }
 
-  func persistBatchAsync(meetings: [Meeting]? = nil, prepared: [UUID: Data] = [:],
-                         _ build: @escaping @Sendable () async throws -> [(key: String, data: Data)],
-                         removing: [String]) async -> Bool {
+  func persistBatchAsync<Payload: Sendable>(
+    removing: [String] = [],
+    maximumAttempts: Int = 3,
+    snapshot: @escaping @MainActor () -> (payload: Payload, meetings: [Meeting], revision: UInt64),
+    build: @escaping @Sendable (Payload) async throws -> [(key: String, data: Data)]
+  ) async -> Bool {
     guard !isStoreProtected else { return false }
-    do {
-      var writes = try await build()
-      if let meetings { writes.append((key: "memoraMeetings", data: try RecordStore.encoded(meetings))) }
-      await beforeCommit?()
-      try store.applyBatch(writes: writes, removing: removing)
-      return true
-    } catch { return false }
+    let captured = snapshot()
+    for _ in 0..<max(1, maximumAttempts) {
+      guard !Task.isCancelled else { return false }
+      do {
+        var writes = try await build(captured.payload)
+        if !Task.isCancelled {
+          await beforeCommit?()
+        }
+        // The fixture mirrors the production cancellation boundary: a waiter
+        // cancelled after writer admission still observes the committed write.
+        writes.append((key: "memoraMeetings", data: try RecordStore.encoded(captured.meetings)))
+        try store.applyBatch(writes: writes, removing: removing)
+        return true
+      } catch is CancellationError {
+        return false
+      } catch {
+        return false
+      }
+    }
+    return false
   }
 
   // Memo insertion is a boundary fixture; separate Journal checks execute the

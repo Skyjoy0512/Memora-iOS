@@ -75,11 +75,18 @@ final class MemoraModel {
     didSet {
       if isApplyingTransientMeetingUpdate {
         // A progress label changes nothing a sort, index or stored-change side
-        // effect reads. Refresh the cached row in place; the index positions
-        // and the sorted order are unchanged, so no re-sort or rebuild runs.
-        if let index = transientMeetingUpdateIndex, index < meetings.count,
-           index < oldValue.count, meetings[index].id == oldValue[index].id {
-          meetingOrderCache.applyTransientUpdate(meetings: meetings, index: index)
+        // effect reads. Keep the cached row in an overlay until a screen asks
+        // for the ordered rows; no full-array copy, re-sort or index rebuild
+        // happens on the tick itself.
+        let validIndex = transientMeetingUpdateIndex.flatMap { index in
+          index < meetings.count && index < oldValue.count
+            && meetings[index].id == oldValue[index].id ? index : nil
+        }
+        let keptOrder = meetingOrderCache.applyTransientUpdate(meetings: meetings, index: validIndex)
+        if !keptOrder {
+          // Only an order-breaking transient change (a changed createdAt)
+          // invalidates readers that show the meeting list.
+          collectionSearchRevision &+= 1
         }
         invalidatePendingWebhookDeliveries()
         invalidatePendingCloudShare()
@@ -92,6 +99,7 @@ final class MemoraModel {
       meetingIndex.invalidate()
       meetingOrderCache.invalidate()
       collectionSearchRevision &+= 1
+      recordsPersistenceRevision &+= 1
       librarySearchSnapshot = nil
       homeSearchSnapshot = nil
       folderEntryIndexCache = nil
@@ -238,6 +246,7 @@ final class MemoraModel {
   }
   var lifeLogEntries: [LifeLogEntry] {
     didSet {
+      recordsPersistenceRevision &+= 1
       MemoryRetrievalOrchestrator.invalidate()
       newestEntries = nil
       rebuildLifeLogDays()
@@ -285,6 +294,14 @@ final class MemoraModel {
   @ObservationIgnored var taskIndex = IdentifiableIndex<MemoraTask>()
   @ObservationIgnored var projectSourceIndex = IdentifiableIndex<ProjectSource>()
   @ObservationIgnored var meetingSearchTexts: [UUID: String] = [:]
+  /// Bumped only when a persisted record or journal change is published.
+  /// Async saves compare this after an off-actor encoding to detect a later
+  /// MainActor save and rebuild from the current snapshot instead of
+  /// overwriting it. Transient progress writes deliberately do not bump it.
+  @ObservationIgnored private(set) var recordsPersistenceRevision: UInt64 = 0
+  /// Startup maintenance runs once, after the first screen has appeared.
+  @ObservationIgnored private var didRunDeferredStartupMaintenance = false
+  @ObservationIgnored private var didFindUnreadableStartupData = false
   /// The records newest first, built when the collection changes rather than
   /// on every Home render. Dropped by `meetings`'s observer.
   @ObservationIgnored let meetingOrderCache = MeetingOrderCache()
@@ -1019,41 +1036,16 @@ final class MemoraModel {
       Task { await SummaryArtifactCache.shared.retainOwners(owners, lease: lease) }
     }
 
+    didFindUnreadableStartupData = didFindUnreadableData
     // How long the app needs before the first screen can be drawn, recorded
-    // without any of the content that was loaded. Maintenance and derived
-    // aggregates below run after this boundary so they cannot delay the
-    // first frame; corruption protection was already decided above.
+    // without any of the content that was loaded. Aggregates and maintenance
+    // are started from ContentView's task once the first screen has appeared,
+    // not from a yield that can run before the first frame.
     performance.record(
       "起動（準備完了まで）",
       milliseconds: Date.now.timeIntervalSince(launchStartedAt) * 1_000,
       count: meetings.count
     )
-
-    // Independent work after the first frame: derived aggregates, sample
-    // cleanup, trash expiry, media retry, reminders, inbox import and the
-    // weekly review all read already-loaded state and are safe to defer.
-    Task { @MainActor [weak self] in
-      guard let self else { return }
-      await Task.yield()
-      let aggregateStartedAt = Date()
-      self.rebuildMeetingAggregates()
-      self.rebuildLifeLogDays()
-      self.refreshSampleContentFlag()
-      self.performance.record(
-        "起動（集計）",
-        milliseconds: Date.now.timeIntervalSince(aggregateStartedAt) * 1_000,
-        count: self.meetings.count
-      )
-      self.purgeExpiredTrash()
-      self.retryPendingMediaDeletions()
-      if !didFailToReadStore, !didFindUnreadableData {
-        self.removeUnregisteredVoiceSamples()
-      }
-      self.importAutoLifeLogInbox()
-      TaskReminderScheduler.refreshAll(self.tasks)
-      self.scanInboxForAudio()
-      self.prepareWeeklyReviewIfNeeded()
-    }
 
     // A record the logger writes while the app is open is taken in at once, so
     // it does not wait for the next time the app is activated.
@@ -1175,6 +1167,32 @@ final class MemoraModel {
     if self[keyPath: keyPath] != value {
       self[keyPath: keyPath] = value
     }
+  }
+
+  /// Independent work after the first screen appears: derived aggregates,
+  /// sample cleanup, trash expiry, media retry, reminders, inbox import and
+  /// the weekly review all read already-loaded state and are safe to defer.
+  func runDeferredStartupMaintenance() {
+    guard !didRunDeferredStartupMaintenance else { return }
+    didRunDeferredStartupMaintenance = true
+    let startedAt = Date()
+    rebuildMeetingAggregates()
+    rebuildLifeLogDays()
+    refreshSampleContentFlag()
+    performance.record(
+      "起動（集計）",
+      milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
+      count: meetings.count
+    )
+    purgeExpiredTrash()
+    retryPendingMediaDeletions()
+    if !isStoreProtected, !didFindUnreadableStartupData {
+      removeUnregisteredVoiceSamples()
+    }
+    importAutoLifeLogInbox()
+    TaskReminderScheduler.refreshAll(tasks)
+    scanInboxForAudio()
+    prepareWeeklyReviewIfNeeded()
   }
 
   /// Re-reads the on-device documents for pull-to-refresh, so a change written

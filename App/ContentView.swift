@@ -72,6 +72,7 @@ struct ContentView: View {
     .onAppear { appLock.lockIfEnabled() }
     .modifier(WidgetSnapshotUpdates())
     .task {
+      model.runDeferredStartupMaintenance()
       model.resumePendingSummariesIfNeeded()
       await model.refreshWidgetSnapshot()
       #if DEBUG
