@@ -23,6 +23,35 @@ function nowRef(): number {
 
 async function sleep(ms: number) { await new Promise(resolve => setTimeout(resolve, ms)); }
 
+// The simulator's keyboard window can replace the app's accessibility snapshot
+// right after a search field is tapped. Confirm the field is focused before
+// typing, and retry only from a cleared field when focus was lost transiently;
+// an assertion or input regression still fails the run.
+async function typeIntoField(input: any, text: string) {
+  await expect(input).toBeVisible();
+  let lastError: unknown
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await input.tap();
+    try {
+      await expect(input).toBeFocused({ timeout: 2_000 });
+    } catch (error) {
+      lastError = error;
+      await sleep(150);
+      continue;
+    }
+    try {
+      await input.pressSequentially(text);
+      await expect(input).toHaveValue(text);
+      return;
+    } catch (error) {
+      lastError = error;
+      await input.fill('');
+      await sleep(150);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(`search input never stayed focused for ${text}`);
+}
+
 function readLog(database: string): PerfEntry[] {
   const raw = sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraPerformanceLog';");
   return raw ? JSON.parse(raw) : [];
@@ -39,10 +68,11 @@ async function logSince(database: string, since: number, waitFor?: string, timeo
   return entries;
 }
 
-function seedDataset(size: 'small' | 'medium' | 'large', textPercent: number) {
+function seedDataset(size: 'small' | 'medium' | 'large' | 'xlarge', textPercent: number) {
   const shape = size === 'small' ? { meetings: 50, sources: 15, documents: 6, chats: 8, tasks: 12, aiMessages: 100 }
     : size === 'medium' ? { meetings: 500, sources: 150, documents: 30, chats: 80, tasks: 60, aiMessages: 1_000 }
-    : { meetings: 5_000, sources: 1_000, documents: 120, chats: 300, tasks: 400, aiMessages: 10_000 };
+    : size === 'large' ? { meetings: 5_000, sources: 1_000, documents: 120, chats: 300, tasks: 400, aiMessages: 10_000 }
+    : { meetings: 10_000, sources: 3_000, documents: 240, chats: 600, tasks: 800, aiMessages: 30_000 };
   const textSources = Math.max(1, Math.round(shape.sources * textPercent / 100));
   const now = nowRef();
   const base = now - 3600;
@@ -130,7 +160,7 @@ function seedDataset(size: 'small' | 'medium' | 'large', textPercent: number) {
     scopeLabel: 'すべての記録', engineLabel: '端末内AI', modelLabel: 'system',
     createdAt: base + i,
   }));
-  const knowledgeCount = size === 'small' ? 150 : size === 'medium' ? 600 : 2_000;
+  const knowledgeCount = size === 'small' ? 150 : size === 'medium' ? 600 : size === 'large' ? 2_000 : 4_000;
   const knowledge: any[] = [];
   for (let i = 0; i < knowledgeCount; i++) {
     const itemID = randomUUID();
@@ -249,7 +279,7 @@ function writeResult(name: string, payload: any) {
   console.log('PERF_RESULT=' + file);
 }
 
-async function measureDataset(size: 'small' | 'medium' | 'large', app: any, device: any, screen: any) {
+async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app: any, device: any, screen: any) {
   const { database, marker } = await createMarkerFolder(app, device, screen);
   const textPercent = Number(process.env.MEMORA_PERF_TEXT_PERCENT ?? '10');
   if (![10, 50, 100].includes(textPercent)) throw new Error('MEMORA_PERF_TEXT_PERCENT must be 10, 50 or 100');
@@ -286,10 +316,8 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     await expect(input).toBeVisible();
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
     const since = nowRef();
-    await input.tap();
     for (let cycle = 0; cycle < homeCycles; cycle++) {
-      await input.pressSequentially('zzzzzz');
-      await expect(input).toHaveValue('zzzzzz');
+      await typeIntoField(input, 'zzzzzz');
       await expect(screen.getByText('見つかりませんでした', { exact: true }).first()).toBeVisible();
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
@@ -298,8 +326,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     }
     result.batches.homeNoMatch = await batchLog(database, since, '検索（ホーム照合）');
     const clearTimes = await cycleTrial(homeCycles, async () => {
-      await input.pressSequentially('needle');
-      await expect(input).toHaveValue('needle');
+      await typeIntoField(input, 'needle');
       await expect(screen.getByRole('button', { name: /needle/ }).first()).toBeVisible();
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
@@ -309,9 +336,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     result.ui.homeClear = clearTimes;
     result.batches.homeMatch = await batchLog(database, since);
     // Confirm Japanese input still works after the traffic, without timing it.
-    // `fill` does not depend on the keyboard window's transient AX tree.
-    await input.fill('予算');
-    await expect(input).toHaveValue('予算');
+    await typeIntoField(input, '予算');
     await expect(screen.getByRole('button', { name: /予算/ }).first()).toBeVisible();
     await tapControl(screen.getByTestId('collection.search.cancel'));
     await expect(input).not.toBeVisible();
@@ -377,10 +402,8 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     await expect(input).toBeVisible();
     const since = nowRef();
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
-    await input.tap();
     result.ui.librarySearch = await cycleTrial(searchCycles, async () => {
-      await input.pressSequentially('sourceonly');
-      await expect(input).toHaveValue('sourceonly');
+      await typeIntoField(input, 'sourceonly');
       await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
@@ -400,10 +423,8 @@ async function measureDataset(size: 'small' | 'medium' | 'large', app: any, devi
     await expect(input).toBeVisible();
     const since = nowRef();
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
-    await input.tap();
     result.ui.folderSearch = await cycleTrial(searchCycles, async () => {
-      await input.pressSequentially('sourceonly');
-      await expect(input).toHaveValue('sourceonly');
+      await typeIntoField(input, 'sourceonly');
       await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
@@ -470,4 +491,8 @@ test('measurement: medium synthetic library (500/150)', { timeout: 900_000 }, as
 
 test('measurement: large synthetic library (5000/1000)', { timeout: 900_000 }, async ({ app, device, screen }) => {
   await measureDataset('large', app, device, screen);
+});
+
+test('measurement: xlarge synthetic library (10000/3000)', { timeout: 1_800_000 }, async ({ app, device, screen }) => {
+  await measureDataset('xlarge', app, device, screen);
 });
