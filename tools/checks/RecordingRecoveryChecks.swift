@@ -189,13 +189,17 @@ struct RecordingRecoveryChecks {
   static func partialMeetingWithoutJournal(_ root: URL) async throws {
     let (model, audio, draft) = try fixture(root, "partial-meeting")
     let savedMeeting = Meeting(id: draft.id!, title: "先に保存された録音", createdAt: draft.startedAt, duration: 61,
-      source: .recording, status: .waitingForTranscription, summary: "保持する", keyPoints: [], decisions: [],
+      source: .recording, status: .transcribing(0.4), summary: "保持する", keyPoints: [], decisions: [],
       openQuestions: [], transcript: [], spaceID: nil, audioURL: audio)
     try write([savedMeeting], key: MemoraModel.StorageKey.meetings, model: model)
     model.meetings = [savedMeeting]
     MediaFiles.readDuration = { _ in preconditionFailure("A stored meeting must not re-inspect audio for its missing journal") }
     await model.recoverRecordingDraft()
-    precondition(model.recordingDraft == nil && model.meetings == [savedMeeting])
+    precondition(model.recordingDraft == nil && model.meetings.count == 1)
+    precondition(model.meetings[0].id == draft.id && model.meetings[0].title == savedMeeting.title)
+    guard case .waitingForTranscription = model.meetings[0].status else {
+      preconditionFailure("A stored interrupted recording kept a spinner with no active job")
+    }
     precondition(model.lifeLogEntries.count == 1 && model.lifeLogEntries[0].id == draft.id)
     precondition(model.lifeLogEntries[0].title == savedMeeting.title && model.lifeLogEntries[0].meetingID == draft.id,
                  "Repaired journal entry did not match the stored meeting")
@@ -203,6 +207,7 @@ struct RecordingRecoveryChecks {
     let storedEntries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, store: model.store, type: [LifeLogEntry].self)!
     precondition(storedMeetings.count == 1 && storedMeetings[0].id == savedMeeting.id
       && storedMeetings[0].title == savedMeeting.title && storedMeetings[0].audioURL == audio
+      && storedMeetings[0].status == .waitingForTranscription
       && storedEntries == model.lifeLogEntries)
     guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
   }

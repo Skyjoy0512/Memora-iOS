@@ -65,6 +65,16 @@ extension MemoraModel {
         clearRecordingDraft()
         return
       }
+      // A row persisted while the stop was still in flight carries the
+      // transient progress status. With no processing job left for it after a
+      // relaunch, return it to a retryable transcription state rather than a
+      // spinner that never moves.
+      if let index = meetings.firstIndex(where: { $0.id == id }),
+         case .transcribing = meetings[index].status {
+        var candidate = meetings
+        candidate[index].status = .waitingForTranscription
+        publishMeetingUpdate(candidate, at: index, previous: meetings[index])
+      }
       let failed: Bool
       if case .failed = savedMeeting.status { failed = true } else { failed = false }
       let entry = LifeLogEntry(

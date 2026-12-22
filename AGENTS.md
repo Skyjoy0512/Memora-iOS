@@ -139,8 +139,8 @@ accidental reversal.
 
 - The app opens on **Home**. `RootTabBar` has three icon-only tabs in order:
   Home, Library, Ask AI, each with independent `TabView` stacks, Lucide outlined/
-  filled glyphs, one moving Liquid Glass selection lens and long-press shortcuts
-  using the same lens. No Journal tab, no Projects tab, no library segment.
+  filled glyphs and one moving Liquid Glass selection lens. The tab bar has no
+  long-press shortcut menu. No Journal tab, no Projects tab, no library segment.
 - Library is a folder browser (folders, favourites, unfiled, shared shortcuts,
   files inside folders); search covers matching files across the Library. Keep
   folder-only visibility separate from privacy/workspace access.

@@ -65,6 +65,32 @@ import SQLite3
     let longSource = ProjectSource(kind: .document, title: "Long source", extractedTextReference: lateReference, processingStatus: .ready)
     let lateContext = try await SourceContentSearch.context(source: longSource, question: "UNIQUE LATE EVIDENCE 7777", budget: 2_000, index: index)
     precondition(lateContext.used.contains { $0.page == 99 })
+    // A fingerprinted source reuses its context for the same question, and a
+    // changed record/file identity misses instead of serving old passages.
+    let cachedReference = try await ProjectSourceFiles.shared.write(
+      JSONEncoder().encode([ProjectSourceText(text: "CACHE ALPHA 1357", page: 1)]), extension: "json")
+    let cachedFingerprint = "cache-fingerprint-1357"
+    var cachedSource = ProjectSource(kind: .note, title: "キャッシュ資料",
+      extractedTextReference: cachedReference, contentFingerprint: cachedFingerprint,
+      processingStatus: .ready, textCoverage: .complete)
+    let firstCached = try await SourceContentSearch.context(source: cachedSource,
+      question: "CACHE ALPHA 1357", budget: 2_000, index: index)
+    let secondCached = try await SourceContentSearch.context(source: cachedSource,
+      question: "CACHE ALPHA 1357", budget: 2_000, index: index)
+    precondition(!firstCached.used.isEmpty, "cache fixture produced no citation")
+    precondition(firstCached.text == secondCached.text, "cached context text changed")
+    precondition(firstCached.used == secondCached.used, "cached context citations changed")
+    precondition(firstCached.matchedCount == secondCached.matchedCount, "cached context count changed")
+    cachedSource.title = "名前を変えたキャッシュ資料"
+    let renamedCached = try await SourceContentSearch.context(source: cachedSource,
+      question: "CACHE ALPHA 1357", budget: 2_000, index: index)
+    precondition(!renamedCached.used.isEmpty && renamedCached.used.allSatisfy { $0.title == cachedSource.title })
+    let cachedURL = ProjectSourceFiles.resolve(cachedReference)!
+    try JSONEncoder().encode([ProjectSourceText(text: "CACHE ALPHA 1357 変更後", page: 2)]).write(to: cachedURL, options: .atomic)
+    try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(2)], ofItemAtPath: cachedURL.path)
+    let changedCached = try await SourceContentSearch.context(source: cachedSource,
+      question: "CACHE ALPHA 1357", budget: 2_000, index: index)
+    precondition(changedCached.used.contains { $0.page == 2 && $0.excerpt.contains("変更後") })
     let legacy = ProjectSource(kind: .web, title: "legacy", originalURL: URL(string: "https://example.com"))
     let oldData = try JSONSerialization.jsonObject(with: JSONEncoder().encode(legacy)) as! [String: Any]
     let old = try JSONDecoder().decode(ProjectSource.self, from: JSONSerialization.data(withJSONObject: oldData))

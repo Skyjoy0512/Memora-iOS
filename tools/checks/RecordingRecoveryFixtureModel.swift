@@ -44,6 +44,11 @@ final class MemoraModel {
   var recorder = RecordingFinalizationRecorderFixture()
 
   func stopRecorder() { stops += 1; isRecording = false }
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    precondition(meetings.indices.contains(index) && candidate.indices.contains(index))
+    precondition(meetings[index] == previous && candidate[index].id == previous.id)
+    meetings = candidate
+  }
   func endLiveActivity() async { await beforeEndActivity?() }
   func noteRealSaveForSampleCleanup() {}
   func resetRecordingClock() { recordingURL = nil; recordingMarkers = []; recordingSpaceID = nil }
