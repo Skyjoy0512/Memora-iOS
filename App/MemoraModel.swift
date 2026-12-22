@@ -92,6 +92,19 @@ final class MemoraModel {
         invalidatePendingCloudShare()
         return
       }
+      if let pendingIndex = pendingSingleMeetingUpdateIndex,
+         let previous = pendingSingleMeetingPrevious,
+         pendingIndex >= 0, pendingIndex < meetings.count, pendingIndex < oldValue.count,
+         meetings.count == oldValue.count,
+         meetings[pendingIndex].id == previous.id,
+         oldValue[pendingIndex] == previous {
+        pendingSingleMeetingUpdateIndex = nil
+        pendingSingleMeetingPrevious = nil
+        applySingleMeetingUpdate(previous: previous, updated: meetings[pendingIndex], at: pendingIndex)
+        return
+      }
+      pendingSingleMeetingUpdateIndex = nil
+      pendingSingleMeetingPrevious = nil
       folderSummaryCache = nil
       folderChatScopeCache.removeAll()
       invalidateSummaryArtifacts(previous: oldValue)
@@ -299,6 +312,11 @@ final class MemoraModel {
   /// MainActor save and rebuild from the current snapshot instead of
   /// overwriting it. Transient progress writes deliberately do not bump it.
   @ObservationIgnored private(set) var recordsPersistenceRevision: UInt64 = 0
+  /// Set only by `publishMeetingUpdate` around one stored single-record edit,
+  /// so the collection observer can update derived indexes incrementally
+  /// instead of sorting and rebuilding every aggregate for one changed row.
+  @ObservationIgnored private var pendingSingleMeetingUpdateIndex: Int?
+  @ObservationIgnored private var pendingSingleMeetingPrevious: Meeting?
   /// Startup maintenance runs once, after the first screen has appeared.
   @ObservationIgnored private var didRunDeferredStartupMaintenance = false
   @ObservationIgnored private var didFindUnreadableStartupData = false
@@ -1108,6 +1126,52 @@ final class MemoraModel {
     conversationPersistenceReady = true
   }
 
+  private func applySingleMeetingUpdate(previous: Meeting, updated: Meeting, at index: Int) {
+    let id = updated.id
+    folderSummaryCache = nil
+    folderChatScopeCache.removeAll()
+    invalidateSummaryArtifacts(previous: previous, current: updated)
+    MemoryRetrievalOrchestrator.invalidate()
+    if previous.createdAt != updated.createdAt {
+      meetingOrderCache.invalidate()
+    } else {
+      _ = meetingOrderCache.applyTransientUpdate(meetings: meetings, index: index)
+    }
+    collectionSearchRevision &+= 1
+    recordsPersistenceRevision &+= 1
+    librarySearchSnapshot = nil
+    homeSearchSnapshot = nil
+    folderEntryIndexCache = nil
+    folderEntryTreeCache.removeAll()
+    meetingSearchTexts.removeValue(forKey: id)
+    // Folder/person/date/source aggregates only depend on these fields; a
+    // summary, transcript, note, status or title edit leaves the sorted groups
+    // and counts untouched.
+    let aggregatesAffected = previous.folderIDs != updated.folderIDs
+      || previous.createdAt != updated.createdAt
+      || previous.participantIDs != updated.participantIDs
+      || previous.source != updated.source
+    if aggregatesAffected {
+      rebuildMeetingAggregates()
+    } else if previous.title != updated.title, meetingTitles[id] != nil {
+      meetingTitles[id] = updated.title
+    }
+    invalidatePendingResidents()
+    invalidatePendingWebhookDeliveries()
+    invalidatePendingCloudShare()
+  }
+
+  /// Publish one stored record replacement so the collection observer can
+  /// update only what that row affects. Any mismatch falls back to the full
+  /// rebuild, so callers outside single-row edits keep the existing contract.
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    pendingSingleMeetingUpdateIndex = index
+    pendingSingleMeetingPrevious = previous
+    meetings = candidate
+    pendingSingleMeetingUpdateIndex = nil
+    pendingSingleMeetingPrevious = nil
+  }
+
   private func rebuildMeetingAggregates() {
     // Sorted once, so every group below is already newest first. The groups
     // hold positions in `meetings`, not copies, so the record a group names is
@@ -1190,15 +1254,43 @@ final class MemoraModel {
       milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
       count: meetings.count
     )
-    purgeExpiredTrash()
-    retryPendingMediaDeletions()
-    if !isStoreProtected, !didFindUnreadableStartupData {
-      removeUnregisteredVoiceSamples()
+    // Housekeeping reads or removes independent files and documents. Each step
+    // yields between stages so the first screen can answer touch and rendering
+    // between them instead of waiting for every scan in one main-actor turn.
+    Task { @MainActor [weak self] in
+      await self?.runDeferredStartupHousekeeping()
     }
-    importAutoLifeLogInbox()
-    TaskReminderScheduler.refreshAll(tasks)
-    scanInboxForAudio()
-    prepareWeeklyReviewIfNeeded()
+  }
+
+  private func runDeferredStartupHousekeeping() async {
+    func measure(_ name: String, _ work: () -> Void) {
+      let startedAt = Date()
+      work()
+      performance.record(name, milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000)
+    }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（ゴミ箱の期限切れ）") { purgeExpiredTrash() }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（メディア削除の再試行）") { retryPendingMediaDeletions() }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    if !isStoreProtected, !didFindUnreadableStartupData {
+      measure("保守（未登録の声サンプル）") { removeUnregisteredVoiceSamples() }
+    }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（自動日誌の取り込み）") { importAutoLifeLogInbox() }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（タスク通知の更新）") { TaskReminderScheduler.refreshAll(tasks) }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（Inbox確認）") { scanInboxForAudio() }
+    await Task.yield()
+    guard !Task.isCancelled else { return }
+    measure("保守（週次レビュー）") { prepareWeeklyReviewIfNeeded() }
   }
 
   /// Re-reads the on-device documents for pull-to-refresh, so a change written

@@ -248,7 +248,7 @@ extension MemoraModel {
           return
         }
         self.meetingSearchTexts.removeValue(forKey: id)
-        self.meetings = candidateMeetings
+        self.publishMeetingUpdate(candidateMeetings, at: index, previous: self.meetings[index])
         self.tasks = candidateTasks
         self.pendingSummaryJobs = candidateJobs
         diagnostics.record(.saveCompleted)
@@ -289,7 +289,7 @@ extension MemoraModel {
           self.pauseBackgroundSummary(job, requiresUserRetry: true)
           return
         }
-        self.meetings = candidateMeetings
+        self.publishMeetingUpdate(candidateMeetings, at: index, previous: self.meetings[index])
         self.pendingSummaryJobs = candidateJobs
         self.scheduleBackgroundSummary()
         self.announce("要約を作成できませんでした。\(message)")

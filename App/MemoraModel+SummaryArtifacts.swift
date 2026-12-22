@@ -12,6 +12,18 @@ extension MemoraModel {
       privacy: SHA256.hash(data: privacyData).map { String(format: "%02x", $0) }.joined(), credentialHash: SHA256.hash(data: Data(credential.utf8)).map { String(format: "%02x", $0) }.joined(), projectID: projectID)
   }
 
+  func invalidateSummaryArtifacts(previous: Meeting, current: Meeting, cache: SummaryArtifactCache = .shared) {
+    guard cache.mayContainArtifacts, previous.id == current.id else { return }
+    if previous.title != current.title || previous.createdAt != current.createdAt
+      || previous.duration != current.duration || previous.spaceID != current.spaceID
+      || previous.participantIDs != current.participantIDs
+      || previous.effectivePrivacy != current.effectivePrivacy {
+      cache.revoke(owners: [current.id], erasing: !isStoreProtected)
+    } else if previous.transcript != current.transcript {
+      cache.revoke(owners: [current.id], retainingEntries: true, erasing: !isStoreProtected)
+    }
+  }
+
   func invalidateSummaryArtifacts(previous: [Meeting], cache: SummaryArtifactCache = .shared) {
     guard cache.mayContainArtifacts else { return }
     let current = Dictionary(meetings.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

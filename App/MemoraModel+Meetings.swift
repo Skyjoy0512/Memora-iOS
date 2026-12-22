@@ -98,7 +98,7 @@ extension MemoraModel {
     // Publish only the snapshot that actually reached the ordered store.
     guard persistBatch(meetings: candidate, { [] }) else { return false }
     meetingSearchTexts.removeValue(forKey: id)
-    meetings = candidate
+    publishMeetingUpdate(candidate, at: index, previous: meetings[index])
     return true
   }
 
@@ -140,7 +140,7 @@ extension MemoraModel {
       guard meetings == base else { continue }
       guard persistBatch(meetings: candidate, prepared: [edited.id: payload], { [] }) else { return false }
       meetingSearchTexts.removeValue(forKey: id)
-      meetings = candidate
+      publishMeetingUpdate(candidate, at: currentIndex, previous: base[currentIndex])
       return true
     }
     persistenceFailureMessage = "記録が更新されたため保存を止めました。書きかけの内容を確認して、もう一度保存してください。"
