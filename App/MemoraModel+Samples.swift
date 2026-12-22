@@ -51,7 +51,7 @@ extension MemoraModel {
       [
         (key: StorageKey.spaces, data: try RecordStore.encoded(keptSpaces)),
         (key: StorageKey.tasks, data: try RecordStore.encoded(keptTasks)),
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(keptLifeLog)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(keptLifeLog)),
         (key: StorageKey.people, data: try RecordStore.encoded(keptPeople)),
         (key: StorageKey.aiHistory, data: try RecordStore.encoded(keptHistory)),
         (key: StorageKey.documents, data: try RecordStore.encoded(keptDocuments))

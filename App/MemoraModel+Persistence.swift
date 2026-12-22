@@ -13,6 +13,25 @@ extension MemoraModel {
     return true
   }
 
+  /// Uncommitted capture parts are withheld from unrelated saves. The capture
+  /// commit itself writes both parts with the draft removal in one transaction;
+  /// until then another operation must not persist only one side (for example a
+  /// summary completion saving the collection that already contains the new
+  /// recording row).
+  func persistableMeetings(_ meetings: [Meeting]) -> [Meeting] {
+    guard let pending = uncommittedRecordingMeetingID else { return meetings }
+    return meetings.filter { $0.id != pending }
+  }
+
+  func persistableLifeLogEntries(_ entries: [LifeLogEntry]) -> [LifeLogEntry] {
+    guard let pending = uncommittedRecordingEntryID else { return entries }
+    return entries.filter { $0.id != pending }
+  }
+
+  func encodedPersistableLifeLogEntries(_ entries: [LifeLogEntry]) throws -> Data {
+    try RecordStore.encoded(persistableLifeLogEntries(entries))
+  }
+
   func persistPendingMediaDeletions() {
     persistInBackground(pendingMediaDeletions, forKey: StorageKey.pendingMediaDeletions)
   }
@@ -45,7 +64,8 @@ extension MemoraModel {
     guard isStoreWritable() else { return }
     // Only the records that changed are encoded and written, so this no longer
     // scales with the size of the whole collection.
-    RecordStore.saveMeetings(meetings, onFailure: { [weak self] in
+    let persistable = persistableMeetings(meetings)
+    RecordStore.saveMeetings(persistable, onFailure: { [weak self] in
       guard let self else { return }
       self.reportPersistenceFailure(self.saveFailureMessage)
     })
@@ -56,8 +76,9 @@ extension MemoraModel {
   /// waits for it there instead of paying for it on the main actor.
   func stageRowArchive() {
     let startedAt = Date()
-    let count = meetings.count
-    RecordStore.saveMeetings(meetings, onFailure: { [weak self] in
+    let persistable = persistableMeetings(meetings)
+    let count = persistable.count
+    RecordStore.saveMeetings(persistable, onFailure: { [weak self] in
       guard let self else { return }
       self.reportPersistenceFailure(self.saveFailureMessage)
     }, onComplete: { [weak self] in
@@ -82,6 +103,13 @@ extension MemoraModel {
     // A store that could not be read must not be written over: the existing
     // records may still be there, and replacing them would lose them.
     guard isStoreWritable() else { return }
+    if key == StorageKey.lifeLogEntries, let entries = value as? [LifeLogEntry] {
+      RecordStore.save(persistableLifeLogEntries(entries), key: key) { [weak self] in
+        guard let self else { return }
+        self.reportPersistenceFailure(self.saveFailureMessage)
+      }
+      return
+    }
     RecordStore.save(value, key: key) { [weak self] in
       guard let self else { return }
       self.reportPersistenceFailure(self.saveFailureMessage)
@@ -94,7 +122,11 @@ extension MemoraModel {
   func persistNow<T: Encodable>(_ value: T, forKey key: String, timingLabel: String? = nil) -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      try RecordStore.saveNow(value, key: key, timingLabel: timingLabel)
+      if key == StorageKey.lifeLogEntries, let entries = value as? [LifeLogEntry] {
+        try RecordStore.saveNow(persistableLifeLogEntries(entries), key: key, timingLabel: timingLabel)
+      } else {
+        try RecordStore.saveNow(value, key: key, timingLabel: timingLabel)
+      }
       return true
     } catch {
       reportPersistenceFailure(saveFailureMessage)
@@ -107,7 +139,7 @@ extension MemoraModel {
   func persistMeetings(_ meetings: [Meeting]) -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      try RecordStore.saveMeetingsNow(meetings)
+      try RecordStore.saveMeetingsNow(persistableMeetings(meetings))
       return true
     } catch {
       reportPersistenceFailure(saveFailureMessage)
@@ -128,8 +160,9 @@ extension MemoraModel {
   ) -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      if let meetings {
-        try RecordStore.commitNow(writes: try build(), removing: removing, meetings: meetings,
+      let persistableMeetings = meetings.map(persistableMeetings)
+      if let persistableMeetings {
+        try RecordStore.commitNow(writes: try build(), removing: removing, meetings: persistableMeetings,
                                   prepared: prepared, timingLabel: timingLabel)
       } else {
         try RecordStore.commitNow(writes: try build(), removing: removing, timingLabel: timingLabel)
@@ -224,7 +257,12 @@ extension MemoraModel {
   func persistNowAsync<T: Encodable>(_ value: T, forKey key: String) async -> Bool {
     guard isStoreWritable() else { return false }
     do {
-      let data = try RecordStore.encoded(value)
+      let data: Data
+      if key == StorageKey.lifeLogEntries, let entries = value as? [LifeLogEntry] {
+        data = try encodedPersistableLifeLogEntries(entries)
+      } else {
+        data = try RecordStore.encoded(value)
+      }
       try await RecordStore.commitAsync(writes: [(key: key, data: data)], removing: [])
       return true
     } catch {

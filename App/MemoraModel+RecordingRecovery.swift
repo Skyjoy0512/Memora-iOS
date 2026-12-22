@@ -46,18 +46,45 @@ extension MemoraModel {
       recordingErrorMessage = RecordingAudioValidation.manifestNotice
       return
     }
-    // A recovery that already stored the record but was cut off before the draft
-    // was removed must not make a second one.
-    if meetings.contains(where: { $0.id == id }) || lifeLogEntries.contains(where: { $0.id == id }) {
+    let savedMeeting = meetings.first(where: { $0.id == id })
+    let savedEntry = lifeLogEntries.contains(where: { $0.id == id })
+    // A row that another save already stored must not leave the draft deleted
+    // while its journal entry is missing. Rebuild the missing side through the
+    // same atomic capture commit, and only then remove the draft.
+    if let savedMeeting {
       if let manifest = draft.audioManifest {
-        guard let saved = meetings.first(where: { $0.id == id }),
-              saved.recordingAudioManifest?.preservesTimeline(of: manifest) == true,
-              Set(manifest.fileNames).isSubset(of: Set(saved.originalAudioFileNames)) else {
+        guard savedMeeting.recordingAudioManifest?.preservesTimeline(of: manifest) == true,
+              Set(manifest.fileNames).isSubset(of: Set(savedMeeting.originalAudioFileNames)) else {
           recordingErrorMessage = RecordingAudioValidation.manifestNotice
           return
         }
       }
-      clearRecordingDraft()
+      if savedEntry {
+        uncommittedRecordingMeetingID = nil
+        uncommittedRecordingEntryID = nil
+        clearRecordingDraft()
+        return
+      }
+      let failed: Bool
+      if case .failed = savedMeeting.status { failed = true } else { failed = false }
+      let entry = LifeLogEntry(
+        id: id,
+        createdAt: savedMeeting.createdAt,
+        title: savedMeeting.title,
+        summary: failed ? "中断前の録音の保存情報を保持しました。音声ファイルを確認してください。"
+          : "中断前に録音していた音声を復旧しました。",
+        source: .iphone,
+        meetingID: savedMeeting.id
+      )
+      uncommittedRecordingEntryID = id
+      lifeLogEntries.insert(entry, at: 0)
+      let stored = await commitRecordingSave()
+      guard stored else {
+        lifeLogEntries.removeAll { $0.id == id }
+        uncommittedRecordingEntryID = nil
+        return
+      }
+      if recordingDraft == draft { recordingDraft = nil }
       return
     }
 
@@ -68,8 +95,11 @@ extension MemoraModel {
     if draft.audioManifest == nil && (audioURL == nil || !FileManager.default.fileExists(atPath: audioURL!.path)) {
       // With no audio, the note becomes a memo. The memo and the draft removal
       // are one commit, so a stop in the middle leaves one or the other. When
-      // there is nothing worth keeping, the draft is simply removed.
-      if note.isEmpty {
+      // there is nothing worth keeping, the draft is simply removed. An entry
+      // that already survived without a record already holds that memo.
+      if savedEntry || note.isEmpty {
+        uncommittedRecordingMeetingID = nil
+        uncommittedRecordingEntryID = nil
         clearRecordingDraft()
       } else if addLifeLogEntry(
         id: id,
@@ -92,7 +122,7 @@ extension MemoraModel {
           !isRecording, !isPreparingCapture, !isSavingCapture,
           recordingDraft == draft, aiWorkspaceGeneration == workspaceGeneration,
           !meetings.contains(where: { $0.id == id }),
-          !lifeLogEntries.contains(where: { $0.id == id }) else { return }
+          lifeLogEntries.contains(where: { $0.id == id }) == savedEntry else { return }
     let duration = inspection.duration
     // Zero represents an unverified duration, not an invented one-second clip.
     // Keep valid markers without clipping them to that unknown endpoint.
@@ -118,29 +148,37 @@ extension MemoraModel {
     meeting.recordingAudioManifest = inspection.manifest
     meeting.notes = note
     meeting.recordingMarkers = RecordingMarker.validated(draft.markers ?? [], duration: duration)
+    uncommittedRecordingMeetingID = id
     meetings.insert(meeting, at: 0)
 
-    lifeLogEntries.insert(
-      LifeLogEntry(
-        id: id,
-        createdAt: draft.startedAt,
-        title: meeting.title,
-        summary: !inspection.canProcess ? "中断前の録音の保存情報を保持しました。音声ファイルを確認してください。"
-          : "中断前に録音していた音声を復旧しました。",
-        source: .iphone,
-        meetingID: meeting.id
-      ),
-      at: 0
-    )
+    if !savedEntry {
+      uncommittedRecordingEntryID = id
+      lifeLogEntries.insert(
+        LifeLogEntry(
+          id: id,
+          createdAt: draft.startedAt,
+          title: meeting.title,
+          summary: !inspection.canProcess ? "中断前の録音の保存情報を保持しました。音声ファイルを確認してください。"
+            : "中断前に録音していた音声を復旧しました。",
+          source: .iphone,
+          meetingID: meeting.id
+        ),
+        at: 0
+      )
+    }
 
     // The recovered record, its journal entry and the draft removal are written
     // together, so a stop in the middle leaves either all of it or none of it.
     let stored = await commitRecordingSave()
     guard stored else {
-      // Put the in-memory lists back so nothing points at a record that was not
-      // written, and keep the draft for the next attempt.
+      // Put back only what this attempt inserted so nothing points at a record
+      // that was not written, keep the surviving side and the draft for retry.
       meetings.removeAll { $0.id == id }
-      lifeLogEntries.removeAll { $0.id == id }
+      uncommittedRecordingMeetingID = nil
+      if !savedEntry {
+        lifeLogEntries.removeAll { $0.id == id }
+        uncommittedRecordingEntryID = nil
+      }
       return
     }
     if recordingDraft == draft { recordingDraft = nil }
@@ -172,11 +210,16 @@ extension MemoraModel {
   func commitRecordingSave() async -> Bool {
     let lifeLogKey = StorageKey.lifeLogEntries
     let draftKey = StorageKey.recordingDraft
-    return await persistBatchAsync(removing: [draftKey], snapshot: {
+    let stored = await persistBatchAsync(removing: [draftKey], snapshot: {
       (payload: self.lifeLogEntries, meetings: self.meetings,
        revision: self.recordsPersistenceRevision)
     }, build: { entries in
       [(key: lifeLogKey, data: try RecordStore.encoded(entries))]
     })
+    if stored {
+      uncommittedRecordingMeetingID = nil
+      uncommittedRecordingEntryID = nil
+    }
+    return stored
   }
 }

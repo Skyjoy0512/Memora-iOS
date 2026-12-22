@@ -64,7 +64,8 @@ struct AsyncPersistenceOrderingChecks {
     try await cancellationKeepsDraft()
     try await failureKeepsDraft()
     try await protectionDuringBuildKeepsDraft()
-    print("AsyncPersistenceOrderingChecks: passed (deterministic detached-build gate; A recording save vs B summary/edit/delete; reload verifies records, jobs, tasks, trash, journal and draft; cancellation, protection and SQLite failure retry; host fixture, real RecordStore/MeetingArchive/LocalStore)")
+    try await pendingRecordingIsolation()
+    print("AsyncPersistenceOrderingChecks: passed (deterministic detached-build gate; A recording save vs B summary/edit/delete; reload verifies records, jobs, tasks, trash, journal and draft; cancellation, protection and SQLite failure retry; uncommitted capture isolation from unrelated meeting/journal saves and atomic owner commit; host fixture, real RecordStore/MeetingArchive/LocalStore)")
   }
 
   static func scenario(_ name: String, runB: @MainActor (MemoraModel, BuildGate) async -> Void,
@@ -213,6 +214,76 @@ struct AsyncPersistenceOrderingChecks {
                  "Protected-store save wrote the recording over the archive")
   }
 
+  static func pendingRecordingIsolation() async throws {
+    try sql("DELETE FROM documents;")
+    let model = MemoraModel()
+    try model.seed()
+    let recordingID = model.recordingAID
+    let draftKey = MemoraModel.StorageKey.recordingDraft
+    let lifeLogKey = MemoraModel.StorageKey.lifeLogEntries
+    // seed leaves recording A inserted in memory and its draft stored, with
+    // both sides of the capture not yet committed.
+    model.uncommittedRecordingMeetingID = recordingID
+    model.uncommittedRecordingEntryID = recordingID
+
+    // B's summary completes while A's capture commit is still encoding. Its
+    // collection snapshot already contains A, but A's row and journal entry
+    // must stay out of the store until the capture commit lands both.
+    guard let bIndex = model.meetings.firstIndex(where: { $0.id == model.meetingBID }) else { preconditionFailure() }
+    var candidate = model.meetings
+    candidate[bIndex].summary = "Bの並行更新"
+    candidate[bIndex].updatedAt = model.baseDate.addingTimeInterval(41)
+    let candidateTasks = model.tasks + ["parallel-task"]
+    guard model.persistBatch(meetings: candidate, {
+      [(key: MemoraModel.StorageKey.tasks, data: try RecordStore.encoded(candidateTasks))]
+    }) else { preconditionFailure("B summary save failed") }
+    model.meetings = candidate
+    let entriesWithPending = model.lifeLogEntries
+    guard model.persistBatch({
+      [(key: lifeLogKey, data: try model.encodedPersistableLifeLogEntries(entriesWithPending))]
+    }) else { preconditionFailure("Journal save failed") }
+    guard model.persistNow(entriesWithPending, forKey: lifeLogKey) else { preconditionFailure("Journal persistNow failed") }
+    guard model.persistMeetings(candidate) else { preconditionFailure("persistMeetings failed") }
+
+    let isolated = try reopen(model)
+    guard case .records(let storedBefore) = MeetingArchive.load(isolated) else { preconditionFailure() }
+    precondition(storedBefore.count == 1 && storedBefore[0].id == model.meetingBID
+      && storedBefore[0].summary == "Bの並行更新",
+      "Uncommitted recording row was stored by an unrelated save: count=\(storedBefore.count) rows=\(storedBefore.map { "\($0.id.uuidString):\($0.title):\($0.summary)" })")
+    let entriesBefore: [LifeLogEntry] = try document(lifeLogKey, in: isolated)
+    precondition(entriesBefore.count == 1 && entriesBefore[0].id == model.meetingBID,
+                 "Uncommitted recording journal entry was stored by an unrelated save")
+    let tasksBefore: [String] = try document(MemoraModel.StorageKey.tasks, in: isolated)
+    precondition(tasksBefore.contains("parallel-task"))
+    guard case .data = isolated.readOutcome(draftKey) else {
+      preconditionFailure("Unrelated saves removed the pending recording draft")
+    }
+
+    // The capture commit itself writes the row, the journal entry and the
+    // draft removal together, and clears the uncommitted markers.
+    let committed = await model.persistBatchAsync(removing: [draftKey], snapshot: {
+      (payload: model.lifeLogEntries, meetings: model.meetings,
+       revision: model.recordsPersistenceRevision)
+    }, build: { entries in
+      [(key: lifeLogKey, data: try RecordStore.encoded(entries))]
+    })
+    precondition(committed, "Capture commit failed")
+    model.uncommittedRecordingMeetingID = nil
+    model.uncommittedRecordingEntryID = nil
+
+    let reopened = try reopen(model)
+    guard case .records(let storedAfter) = MeetingArchive.load(reopened) else { preconditionFailure() }
+    precondition(storedAfter.count == 2
+      && storedAfter.contains { $0.id == recordingID && $0.title == "録音A" }
+      && storedAfter.contains { $0.id == model.meetingBID && $0.summary == "Bの並行更新" },
+      "Capture commit did not preserve both the recording and the concurrent summary")
+    let entriesAfter: [LifeLogEntry] = try document(lifeLogKey, in: reopened)
+    precondition(entriesAfter.contains { $0.id == recordingID } && entriesAfter.contains { $0.id == model.meetingBID })
+    guard case .missing = reopened.readOutcome(draftKey) else {
+      preconditionFailure("Capture commit did not remove the draft atomically")
+    }
+  }
+
   static func sql(_ statement: String) throws {
     var db: OpaquePointer?
     let path = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
@@ -245,6 +316,8 @@ final class MemoraModel {
   let storeURL = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     .appendingPathComponent("memora-check-shared.sqlite")
   var isStoreProtected = false
+  var uncommittedRecordingMeetingID: UUID?
+  var uncommittedRecordingEntryID: UUID?
   var persistenceFailurePresentation = PersistenceFailurePresentation()
   var persistenceFailureMessage: String?
   let performance = FixturePerformanceLog()

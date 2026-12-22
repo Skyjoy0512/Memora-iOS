@@ -5,6 +5,8 @@ final class MemoraModel {
   var store: LocalStore
   var storeURL: URL
   var recordingDraft: RecordingDraft?
+  var uncommittedRecordingMeetingID: UUID?
+  var uncommittedRecordingEntryID: UUID?
   var isRecoveringRecordingDraft = false
   var isRecording = false
   var isPreparingCapture = false

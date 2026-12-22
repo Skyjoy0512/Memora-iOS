@@ -764,6 +764,12 @@ final class MemoraModel {
   var cloudShareMessage: String?
   /// What a recording in progress would need to be recovered after a stop.
   @ObservationIgnored var recordingDraft: RecordingDraft?
+  /// A finished recording's row and journal entry stay out of every other save
+  /// until the capture commit writes both and removes the draft together. A
+  /// summary or edit that snapshots the collection in between must not store
+  /// half of the capture and leave recovery with nothing to rebuild from.
+  @ObservationIgnored var uncommittedRecordingMeetingID: UUID?
+  @ObservationIgnored var uncommittedRecordingEntryID: UUID?
   @ObservationIgnored var isRecoveringRecordingDraft = false
   /// Media whose record is already gone but whose files could not be removed.
   /// Kept so the removal can be tried again instead of being dropped silently.

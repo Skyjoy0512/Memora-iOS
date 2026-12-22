@@ -95,7 +95,7 @@ extension MemoraModel {
     guard persistBatch(meetings: updatedMeetings, { [
       (key: StorageKey.people, data: try RecordStore.encoded(updatedPeople)),
       (key: StorageKey.tasks, data: try RecordStore.encoded(updatedTasks)),
-      (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(updatedJournal))
+      (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(updatedJournal))
     ] }) else { return false }
     people = updatedPeople; tasks = updatedTasks; meetings = updatedMeetings; lifeLogEntries = updatedJournal
     return true

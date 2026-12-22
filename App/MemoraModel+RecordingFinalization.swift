@@ -91,6 +91,10 @@ extension MemoraModel {
     meeting.calendarSeriesID = captureSeriesID
     captureEvent = nil
     captureSeriesID = nil
+    // Withhold the new row and journal entry from any other save until this
+    // capture's own transaction lands both with the draft removal.
+    uncommittedRecordingMeetingID = meeting.id
+    uncommittedRecordingEntryID = meeting.id
     meetings.insert(meeting, at: 0)
     lifeLogEntries.insert(
       LifeLogEntry(

@@ -15,6 +15,7 @@ struct RecordingFinalizationChecks {
     for duration: TimeInterval? in [61, nil] { try await failedCommit(root, duration: duration) }
     try await retryWorkspaceRace(root)
     try await retryAfterAdmittedCancellation(root)
+    try await crashAfterInsertBeforeCommit(root)
     try await missingAudio(root)
     try await deletedProject(root)
     try await realAudioMetadata(root)
@@ -137,12 +138,14 @@ struct RecordingFinalizationChecks {
     await model.stopCapture()
     precondition(model.hasUnsavedRecording && model.isUnsavedRecordingAlertPresented)
     precondition(model.recordingDraft == draft && model.meetings.count == 1 && model.lifeLogEntries.count == 1 && model.processed.isEmpty)
+    precondition(model.uncommittedRecordingMeetingID == draft.id && model.uncommittedRecordingEntryID == draft.id)
     guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("Partial recording save") }
     try sql("DROP TRIGGER reject_recording;", url: model.storeURL)
     MediaFiles.readDuration = { _ in preconditionFailure("Retry re-inspected a settled recording") }
     await model.retrySavingRecording()
     precondition(!model.hasUnsavedRecording && model.recordingDraft == nil && model.stops == 1)
+    precondition(model.uncommittedRecordingMeetingID == nil && model.uncommittedRecordingEntryID == nil)
     precondition(model.processed.count == (duration == nil ? 0 : 1))
     let reopened = LocalStore(fileURL: model.storeURL)
     try reopened.prepare()
@@ -235,6 +238,54 @@ struct RecordingFinalizationChecks {
           case .missing = cancelledModel.store.readOutcome(MemoraModel.StorageKey.meetings) else {
       preconditionFailure("Pre-cancelled retry reached SQLite")
     }
+  }
+
+  static func crashAfterInsertBeforeCommit(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "crash-before-commit")
+    let originalAudio = try Data(contentsOf: audio)
+    MediaFiles.readDuration = { _ in 61 }
+    let gate = RecordingRecoveryGate<Bool>()
+    model.beforeCommit = { _ = await gate.wait() }
+    let operation = Task { await model.stopCapture() }
+    await gate.entered()
+    // The record and journal entry are in memory and the detached encode has
+    // finished, but SQLite has not accepted the batch yet.
+    precondition(model.meetings.count == 1 && model.lifeLogEntries.count == 1)
+    precondition(model.uncommittedRecordingMeetingID == draft.id && model.uncommittedRecordingEntryID == draft.id)
+    let beforeCrash = LocalStore(fileURL: model.storeURL)
+    try beforeCrash.prepare()
+    guard case .data = beforeCrash.readOutcome(MemoraModel.StorageKey.recordingDraft),
+          case .missing = beforeCrash.readOutcome(MemoraModel.StorageKey.meetings),
+          case .missing = beforeCrash.readOutcome(MemoraModel.StorageKey.lifeLogEntries) else {
+      preconditionFailure("Uncommitted recording reached SQLite before admission")
+    }
+
+    // A new process recovers from the still-stored draft while the old save
+    // never ran. Both the record and its journal entry must appear once.
+    let recoveredModel = try MemoraModel(storeURL: model.storeURL)
+    let storedDraft: MemoraModel.RecordingDraft? = try document(MemoraModel.StorageKey.recordingDraft, store: beforeCrash)
+    recoveredModel.recordingDraft = storedDraft
+    await recoveredModel.recoverRecordingDraft()
+    precondition(recoveredModel.meetings.count == 1 && recoveredModel.lifeLogEntries.count == 1)
+    precondition(recoveredModel.meetings[0].id == draft.id && recoveredModel.lifeLogEntries[0].id == draft.id)
+    precondition(recoveredModel.recordingDraft == nil && recoveredModel.uncommittedRecordingMeetingID == nil
+      && recoveredModel.uncommittedRecordingEntryID == nil)
+    await recoveredModel.recoverRecordingDraft()
+    precondition(recoveredModel.meetings.count == 1 && recoveredModel.lifeLogEntries.count == 1)
+
+    // Releasing the abandoned pre-crash waiter later must not duplicate rows
+    // or remove the recovered record.
+    model.beforeCommit = nil
+    gate.resume(true)
+    await operation.value
+    let reopened = LocalStore(fileURL: model.storeURL)
+    try reopened.prepare()
+    let savedMeetings: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: reopened)!
+    let savedEntries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, store: reopened)!
+    precondition(savedMeetings.count == 1 && savedEntries.count == 1 && savedMeetings[0].id == draft.id)
+    let finalAudio = try Data(contentsOf: audio)
+    precondition(finalAudio == originalAudio)
+    guard case .missing = reopened.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
   }
 
   static func finalizationMetrics(_ root: URL) async throws {

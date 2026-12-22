@@ -16,6 +16,10 @@ struct RecordingRecoveryChecks {
     try await sqlFailure(root)
     try await missingAudio(root)
     try await existingRecord(root)
+    try await partialMeetingWithoutJournal(root)
+    try await partialMeetingRepairRollback(root)
+    try await partialJournalRepairRollback(root)
+    try await completeRecordClearsDraft(root)
     let capture = try String(contentsOfFile: "App/MemoraModel+Capture.swift", encoding: .utf8)
     precondition(capture.contains("guard await resolvePendingRecordingBeforeCapture() else { return }"))
     precondition(capture.range(of: "resolvePendingRecordingBeforeCapture()")!.lowerBound
@@ -170,11 +174,102 @@ struct RecordingRecoveryChecks {
   }
 
   static func existingRecord(_ root: URL) async throws {
-    let (model, _, draft) = try fixture(root, "existing")
-    model.lifeLogEntries = [LifeLogEntry(id: draft.id!, createdAt: draft.startedAt, title: "保存済み", summary: "保持する", source: .iphone)]
-    MediaFiles.readDuration = { _ in preconditionFailure("Already recovered audio was inspected") }
+    let (model, audio, draft) = try fixture(root, "existing")
+    let savedEntry = LifeLogEntry(id: draft.id!, createdAt: draft.startedAt, title: "保存済み",
+      summary: "保持する", source: .iphone, meetingID: draft.id!)
+    try write([savedEntry], key: MemoraModel.StorageKey.lifeLogEntries, model: model)
+    model.lifeLogEntries = [savedEntry]
+    MediaFiles.readDuration = { _ in 61 }
     await model.recoverRecordingDraft()
-    precondition(model.lifeLogEntries.count == 1 && model.recordingDraft == nil)
+    precondition(model.meetings.count == 1 && model.lifeLogEntries == [savedEntry] && model.recordingDraft == nil)
+    let saved: Meeting = try document(MemoraModel.StorageKey.meetings, store: model.store, type: [Meeting].self)![0]
+    precondition(saved.id == draft.id! && saved.audioURL == audio && saved.duration == 61 && saved.notes == draft.note)
+  }
+
+  static func partialMeetingWithoutJournal(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "partial-meeting")
+    let savedMeeting = Meeting(id: draft.id!, title: "先に保存された録音", createdAt: draft.startedAt, duration: 61,
+      source: .recording, status: .waitingForTranscription, summary: "保持する", keyPoints: [], decisions: [],
+      openQuestions: [], transcript: [], spaceID: nil, audioURL: audio)
+    try write([savedMeeting], key: MemoraModel.StorageKey.meetings, model: model)
+    model.meetings = [savedMeeting]
+    MediaFiles.readDuration = { _ in preconditionFailure("A stored meeting must not re-inspect audio for its missing journal") }
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == nil && model.meetings == [savedMeeting])
+    precondition(model.lifeLogEntries.count == 1 && model.lifeLogEntries[0].id == draft.id)
+    precondition(model.lifeLogEntries[0].title == savedMeeting.title && model.lifeLogEntries[0].meetingID == draft.id,
+                 "Repaired journal entry did not match the stored meeting")
+    let storedMeetings: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: model.store, type: [Meeting].self)!
+    let storedEntries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, store: model.store, type: [LifeLogEntry].self)!
+    precondition(storedMeetings.count == 1 && storedMeetings[0].id == savedMeeting.id
+      && storedMeetings[0].title == savedMeeting.title && storedMeetings[0].audioURL == audio
+      && storedEntries == model.lifeLogEntries)
+    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+  }
+
+  static func partialMeetingRepairRollback(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "partial-meeting-rollback")
+    let savedMeeting = Meeting(id: draft.id!, title: "先に保存された録音", createdAt: draft.startedAt, duration: 61,
+      source: .recording, status: .waitingForTranscription, summary: "保持する", keyPoints: [], decisions: [],
+      openQuestions: [], transcript: [], spaceID: nil, audioURL: audio)
+    try write([savedMeeting], key: MemoraModel.StorageKey.meetings, model: model)
+    model.meetings = [savedMeeting]
+    MediaFiles.readDuration = { _ in preconditionFailure("A stored meeting must not re-inspect audio for its missing journal") }
+    try sql("CREATE TRIGGER reject_partial BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == draft && model.meetings == [savedMeeting] && model.lifeLogEntries.isEmpty)
+    precondition(model.uncommittedRecordingMeetingID == nil && model.uncommittedRecordingEntryID == nil)
+    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+          case .missing = model.store.readOutcome(MemoraModel.StorageKey.lifeLogEntries) else { preconditionFailure() }
+    try sql("DROP TRIGGER reject_partial;", url: model.storeURL)
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == nil && model.lifeLogEntries.count == 1 && model.meetings == [savedMeeting])
+    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+  }
+
+  static func partialJournalRepairRollback(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "partial-journal-rollback")
+    let savedEntry = LifeLogEntry(id: draft.id!, createdAt: draft.startedAt, title: "先に保存された日誌",
+      summary: "保持する", source: .iphone, meetingID: draft.id!)
+    try write([savedEntry], key: MemoraModel.StorageKey.lifeLogEntries, model: model)
+    model.lifeLogEntries = [savedEntry]
+    MediaFiles.readDuration = { _ in 61 }
+    try sql("CREATE TRIGGER reject_partial BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == draft && model.meetings.isEmpty && model.lifeLogEntries == [savedEntry])
+    precondition(model.uncommittedRecordingMeetingID == nil && model.uncommittedRecordingEntryID == nil)
+    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+          case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure() }
+    try sql("DROP TRIGGER reject_partial;", url: model.storeURL)
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == nil && model.lifeLogEntries == [savedEntry] && model.meetings.count == 1)
+    precondition(model.meetings[0].id == draft.id! && model.meetings[0].audioURL == audio && model.meetings[0].duration == 61)
+    let storedMeetings: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: model.store, type: [Meeting].self)!
+    let storedEntries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, store: model.store, type: [LifeLogEntry].self)!
+    precondition(storedMeetings.count == 1 && storedMeetings[0].id == draft.id
+      && storedMeetings[0].audioURL == audio && storedMeetings[0].duration == 61
+      && storedEntries == [savedEntry])
+  }
+
+  static func completeRecordClearsDraft(_ root: URL) async throws {
+    let (model, audio, draft) = try fixture(root, "complete-existing")
+    let savedMeeting = Meeting(id: draft.id!, title: draft.title, createdAt: draft.startedAt, duration: 61,
+      source: .recording, status: .waitingForTranscription, summary: "保存済み", keyPoints: [], decisions: [],
+      openQuestions: [], transcript: [], spaceID: nil, audioURL: audio)
+    let savedEntry = LifeLogEntry(id: draft.id!, createdAt: draft.startedAt, title: draft.title,
+      summary: "復旧しました", source: .iphone, meetingID: draft.id!)
+    try write([savedMeeting], key: MemoraModel.StorageKey.meetings, model: model)
+    try write([savedEntry], key: MemoraModel.StorageKey.lifeLogEntries, model: model)
+    model.meetings = [savedMeeting]
+    model.lifeLogEntries = [savedEntry]
+    MediaFiles.readDuration = { _ in preconditionFailure("A complete recovery pair must not inspect audio again") }
+    await model.recoverRecordingDraft()
+    precondition(model.recordingDraft == nil && model.meetings == [savedMeeting] && model.lifeLogEntries == [savedEntry])
+    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+  }
+
+  static func write<T: Encodable>(_ value: T, key: String, model: MemoraModel) throws {
+    try model.store.applyBatch(writes: [(key: key, data: try RecordStore.encoded(value))], removing: [])
   }
 
   static func sql(_ statement: String, url: URL) throws {

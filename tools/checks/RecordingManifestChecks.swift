@@ -3,7 +3,9 @@ import Foundation
 
 @MainActor
 enum RecordingManifestChecks {
-  nonisolated static func expect(_ value: Bool, _ message: String = "Manifest check failed") { precondition(value, message) }
+  nonisolated static func expect(_ value: Bool, _ message: String = "Manifest check failed", line: UInt = #line) {
+    precondition(value, "\(message) (line \(line))")
+  }
 
   static func run(_ root: URL) async throws {
     let id = UUID()
@@ -141,10 +143,17 @@ enum RecordingManifestChecks {
     await model.recoverRecordingDraft()
     expect(model.recordingDraft == draft && model.meetings.isEmpty && model.recordingErrorMessage != nil)
     model.recordingDraft = original
-    model.lifeLogEntries = [.init(id: original.id!, createdAt: .now, title: "Other", summary: "Keep", source: .iphone)]
+    let savedEntry = LifeLogEntry(id: original.id!, createdAt: .now, title: "Other", summary: "Keep",
+                                  source: .iphone, meetingID: original.id!)
+    model.lifeLogEntries = [savedEntry]
+    MediaFiles.readFrames = { _, _ in 44_100 }
     await model.recoverRecordingDraft()
-    expect(model.recordingDraft == original && model.lifeLogEntries.count == 1)
+    expect(model.recordingDraft == nil && model.meetings.count == 1 && model.lifeLogEntries == [savedEntry])
+    model.recordingDraft = original
+    model.persistRecordingDraft()
+    model.meetings = []
     model.lifeLogEntries = []
+    MediaFiles.readFrames = { _, _ in preconditionFailure("Invalid manifest inspected audio") }
     var other = Meeting(id: original.id!, title: "Existing", createdAt: .now, duration: 0,
       source: .recording, status: .failed("Keep"), summary: "Keep", keyPoints: [], decisions: [], openQuestions: [],
       transcript: [], spaceID: nil, audioURL: nil)

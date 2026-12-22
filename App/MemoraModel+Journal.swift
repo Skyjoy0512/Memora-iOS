@@ -58,7 +58,7 @@ extension MemoraModel {
     // The entry and the draft removal land together when the caller asked for
     // one, so leaving the draft behind cannot happen beside a stored memo.
     let stored = persistBatch({
-      [(key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidate))]
+      [(key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidate))]
     }, removing: draftKey.map { [$0] } ?? [])
     guard stored else {
       if let photoFileName { _ = MediaFiles.deletePhoto(photoFileName) }
@@ -97,7 +97,7 @@ extension MemoraModel {
     } else {
       candidate[index].createdAt = createdAt
     }
-    guard persistBatch({ [(key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidate))] }) else {
+    guard persistBatch({ [(key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidate))] }) else {
       return false
     }
     lifeLogEntries = candidate
@@ -117,7 +117,7 @@ extension MemoraModel {
 
     let stored = persistBatch {
       [
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
         (key: StorageKey.lifeLogTrash, data: try RecordStore.encoded(candidateTrash))
       ]
     }
@@ -151,7 +151,7 @@ extension MemoraModel {
 
     let stored = persistBatch {
       [
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
         (key: StorageKey.lifeLogTrash, data: try RecordStore.encoded(candidateTrash))
       ]
     }
@@ -192,7 +192,7 @@ extension MemoraModel {
     let candidateEntries = lifeLogEntries + records.map(\.entry)
     let candidateTrash = trashedLifeLogEntries.filter { !ids.contains($0.id) }
     guard persistBatch({ [
-      (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+      (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
       (key: StorageKey.lifeLogTrash, data: try RecordStore.encoded(candidateTrash))
     ] }) else { return false }
     trashedLifeLogEntries = candidateTrash
@@ -239,7 +239,7 @@ extension MemoraModel {
 
     let stored = persistBatch {
       [
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidate)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidate)),
         (key: StorageKey.autoLifeLogInbox, data: try RecordStore.encoded([LifeLogEntry]()))
       ]
     }

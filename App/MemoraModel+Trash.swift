@@ -41,7 +41,7 @@ extension MemoraModel {
     let stored = persistBatch(meetings: candidateMeetings) {
       [
         (key: StorageKey.tasks, data: try RecordStore.encoded(candidateTasks)),
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
         (key: StorageKey.trash, data: try RecordStore.encoded(candidateTrash))
       ]
     }
@@ -106,7 +106,7 @@ extension MemoraModel {
     let stored = persistBatch(meetings: candidateMeetings) {
       [
         (key: StorageKey.tasks, data: try RecordStore.encoded(candidateTasks)),
-        (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+        (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
         (key: StorageKey.trash, data: try RecordStore.encoded(candidateTrash))
       ]
     }
@@ -183,7 +183,7 @@ extension MemoraModel {
     let candidateTrash = trashedRecords.filter { !ids.contains($0.id) }
     guard persistBatch(meetings: candidateMeetings, { [
       (key: StorageKey.tasks, data: try RecordStore.encoded(candidateTasks)),
-      (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(candidateEntries)),
+      (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(candidateEntries)),
       (key: StorageKey.trash, data: try RecordStore.encoded(candidateTrash))
     ] }) else { return false }
     trashedRecords = candidateTrash

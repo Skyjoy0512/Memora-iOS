@@ -27,7 +27,7 @@ extension MemoraModel {
       (key: StorageKey.spaces, data: try RecordStore.encoded(nextSpaces)),
       (key: StorageKey.people, data: try RecordStore.encoded(nextPeople)),
       (key: StorageKey.tasks, data: try RecordStore.encoded(nextTasks)),
-      (key: StorageKey.lifeLogEntries, data: try RecordStore.encoded(nextJournal)),
+      (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(nextJournal)),
       (key: StorageKey.documents, data: try RecordStore.encoded(nextDocuments)),
       (key: StorageKey.aiHistory, data: try RecordStore.encoded(nextHistory))
     ] }) else { return false }
