@@ -786,3 +786,25 @@ to remove the long-press menu on the bottom tab bar.
   simulator (`tab-longpress.log`). Visual screenshots and physical-device checks
   across text sizes/appearance remain `Not Run` / `Device Pending` beyond the
   existing navigation E2E screenshots and automated layout checks.
+
+## 2026-12-22 Search results staged before source text matching
+
+Reviewer: OpenCode with the Memora design skill, for commit `08e8558a`.
+
+- Library and folder detail search now publish local title/meeting/document
+  matches as soon as the local snapshot finishes, instead of clearing the list
+  until source-text and OCR matching also complete. Source text and OCR matches
+  merge into the same single-sorted ordered list afterwards.
+- The loading indicator and copy `資料の本文を検索しています…` appear only after
+  local results are displayed and only when the workspace has sources, so an
+  empty spinner no longer replaces already available local matches. No new
+  control, navigation entry or persistent chrome was added.
+- Query changes cancel the structured async local and source tasks and stale
+  results are rejected; folder detail passes `folderScope` so source matching
+  stays inside the folder's permitted reference scope.
+- Verification: `audit-ui` (0 blockers, 8 warnings), `audit-copy` (0 blockers,
+  0 warnings), `validate-design` and `run-native-polish-checks.sh` passed on
+  the final tree; host `SearchRequestChecks` and the 28-suite quality run
+  passed. Screenshots of the transient loading state in Light/Dark and the
+  three standard widths were not captured (`Not Run`); physical-device checks
+  remain `Device Pending`.

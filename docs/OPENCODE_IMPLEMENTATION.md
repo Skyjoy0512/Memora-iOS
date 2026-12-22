@@ -254,3 +254,18 @@ progress remains in Git history. The canonical standards are
   `folder-cache-refresh` (initial failure was device-selection ambiguity, not
   an app assertion). Full E2E/visual matrix were not rerun for this delta;
   device and real-model checks remain `Device Pending` / `Not Run`.
+- **Large-dataset remeasurement and dedicated-simulator E2E (2026-12-22)**:
+  large 10% text-coverage Release measurements completed before/after on a
+  dedicated simulator (`perf-large-base10.json` / `perf-large-after10.json`;
+  launch-ready median 117.96 → 125.43 ms, source-text search 40.74 → 47.55 ms,
+  new local-first display 44.47 ms; single run, no improvement claim, details
+  in `docs/PERFORMANCE_OPTIMIZATION.md`). Small-after/medium were `Failed` by
+  simulator keyboard-focus driver errors and 50%/100% text coverage was
+  `Not Run`. Final Debug `1797896041532-BC0007D4` passed 7 files / 21 tests
+  (including `root-tab-navigation`, `folder-cache-refresh`,
+  `recording-lifecycle`, `project-chat-save-failure`, `collection-polish`,
+  `library-photo-ocr`) on the dedicated 440pt simulator; 28/28 host suites,
+  native-polish checks, design audits and leak scan passed. Search staging
+  review is recorded in `docs/native-polish/design-review.md`. Full QA/Full E2E
+  and 3-width visual regression remain `Not Run` for this HEAD; device audio/
+  thermal/battery/GPU and real LLM remain `Device Pending` / `Not Run`.

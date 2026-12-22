@@ -988,3 +988,38 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
 - **未確認**: 今回の差分で Full E2E 全体（174テスト）と3幅視覚回帰は再実行していない
   （`Not Run`）。実機の音声・発熱・電池・GPU/FPS、実LLM/有料APIは `Device Pending` /
   `Not Run`。`58ed2a44` の拡張計測データセットによる性能再計測は `Not Run`。
+
+### 2026-12-22 追記: 大規模10%性能再計測と専用シミュレーターE2E
+
+上記「性能再計測は Not Run」を、大規模10%の変更前後計測まで更新する。
+
+- **性能（大規模10%、Release）**: 専用 `Memora Perf 440`（
+  `824E89AF-9997-47EA-8F83-B066368EFE5B`、440pt）で変更前
+  `1797888693497-CAA698BE`（`46203b11`、`perf-large-base10.json`、430.00秒で合格）と
+  変更後 `1797894904785-4DD5501C`（`0d8d806a`、`perf-large-after10.json`、434.89秒で
+  合格）を各1回実行した。議事録5,000・資料1,000（本文100）・AI履歴10,000件の
+  10%本文率で、起動（準備完了まで）中央値 117.96 → 125.43 ms、検索（ホーム照合）
+  43.08 → 43.16 ms、検索（資料本文）40.74 → 47.55 ms、新規の検索（初期表示）44.47 ms、
+  検索（ローカル表示）0.03 ms。単一実行のため改善・悪化は主張しない。詳細と全項目は
+  `docs/PERFORMANCE_OPTIMIZATION.md`。小規模の変更後と中規模はシミュレーターの
+  キーボードフォーカス外れ（`No focused text input`）でテストドライバが失敗し有効結果
+  なし（`Failed`）。本文率50%/100%は `Not Run`。
+- **最終ビルドE2E**: 専用 `Memora Final 440`（
+  `CDF66BBD-AD2C-45BE-9F93-93448FE575C8`、440pt）と Debug
+  `1797896041532-BC0007D4`（`0d8d806a`、`ed56551b` はドキュメントのみ）で7ファイル
+  21テストを完走し **21/21合格**（exit 0、923.57秒、`.e2e/cycle-b-final`）。
+  内訳: `collection-polish` 4、`folder-cache-refresh` 1、`library-photo-ocr` 1、
+  `progress-refresh` 1、`project-chat-save-failure` 1、`recording-lifecycle` 3、
+  `root-tab-navigation` 10。以前の対象5ファイル16テスト（旧Debug
+  `1797893836876-25E44B09`）は15合格・1失敗（`recording-lifecycle` バックグラウンド
+  低電力テストのポーリングタイムアウト）で、同ビルド単独再実行は66.78秒で合格した。
+  初回失敗ログは保持している。
+- **ホスト・静的検査（追記時点）**: `run-quality-checks.sh` は
+  `quality-2026-12-22-b` で **28/28合格**（`async-persistence` を含む、08:15:49）、
+  `run-native-polish-checks.sh` は blocker 0（25 warnings/copy 0/layout 8/
+  generation 0 failures）、`audit-ui`/`audit-copy`/`validate-design` 合格、
+  `run-leak-scan.sh` は作業ツリーと履歴ともリークなし。
+- **未確認**: 最新HEADでの Full QA（`run-qa-mode.py --mode full`）、Full E2E 174テスト、
+  3幅視覚回帰は `Not Run`（基準 `3ab413a3` の Full QA は 27/27スイート・174/174 E2E・
+  視覚回帰132/132）。実機の音声・発熱・電池・GPU/FPS・実IME、実LLM/有料APIは
+  `Device Pending` / `Not Run`。
