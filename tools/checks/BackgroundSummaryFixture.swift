@@ -52,6 +52,9 @@ final class MemoraModel {
       return true
     } catch { failures += 1; return false }
   }
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    meetings = candidate
+  }
   @discardableResult
   func updateMeeting(_ id: UUID, change: (inout Meeting) -> Void) -> Bool {
     guard let index = meetings.firstIndex(where: { $0.id == id }) else { return false }

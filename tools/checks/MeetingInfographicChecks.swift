@@ -43,6 +43,9 @@ import SQLite3
       return true
     } catch { return false }
   }
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    meetings = candidate
+  }
 }
 struct Meeting: Codable, Equatable {
   var id = UUID()

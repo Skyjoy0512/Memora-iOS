@@ -122,6 +122,10 @@ import Foundation
   func persistTasks() { _ = persistNow(tasks, forKey: StorageKey.tasks) }
   func scheduleUndo(_ action: UndoAction) {}
   func tasks(forMeeting id: UUID) -> [MemoraTask] { tasks.filter { $0.meetingID == id } }
+  func encodedPersistableLifeLogEntries(_ entries: [LifeLogEntry]) throws -> Data {
+    try RecordStore.encoded(entries)
+  }
+
   func meeting(id: UUID) -> Meeting? { meetings.first { $0.id == id } }
   #if !PERSON_PROVENANCE_CHECKS
   func recordCloudReads(_ references: [RecordPrivacyTarget], messageID: UUID) { reads = references }

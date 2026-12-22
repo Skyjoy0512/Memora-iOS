@@ -85,6 +85,9 @@ enum SummaryKnowledgeEditChecks {
       return true
     } catch { return false }
   }
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    meetings = candidate
+  }
 }
 struct ProcessingFixture {
   var isBusy = false

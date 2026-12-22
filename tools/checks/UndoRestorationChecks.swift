@@ -127,6 +127,9 @@ struct Snapshot: Equatable { var meetings: [Meeting]; var tasks: [MemoraTask]; v
   init(url: URL) throws { self.url = url; store = LocalStore(fileURL: url); try store.prepare() }
   func isStoreWritable() -> Bool { !isStoreProtected }
   func persistNow<T: Encodable>(_ value: T, forKey key: String) -> Bool { persistBatch { [(key, try RecordStore.encoded(value))] } }
+  func encodedPersistableLifeLogEntries(_ entries: [LifeLogEntry]) throws -> Data {
+    try RecordStore.encoded(entries)
+  }
   func persistBatch(meetings: [Meeting]? = nil, prepared: [UUID: Data] = [:],
                     _ build: () throws -> [(key: String, data: Data)]) -> Bool {
     do {

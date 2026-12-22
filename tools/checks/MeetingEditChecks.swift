@@ -39,6 +39,9 @@ final class MemoraModel {
       return true
     } catch { failures += 1; return false }
   }
+  func publishMeetingUpdate(_ candidate: [Meeting], at index: Int, previous: Meeting) {
+    meetings = candidate
+  }
 }
 
 enum RecordStore {

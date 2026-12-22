@@ -437,6 +437,9 @@ final class MemoraModel {
   func persistPendingMediaDeletions() { _ = persistNow(pendingMediaDeletions, forKey: StorageKey.pendingMediaDeletions) }
   func scheduleUndo(_ action: UndoAction) { undoAction?.finalize(); undoAction = action }
   func meeting(id: UUID) -> Meeting? { meetings.first { $0.id == id } }
+  func encodedPersistableLifeLogEntries(_ entries: [FixtureJournalEntry]) throws -> Data {
+    try JSONEncoder().encode(entries)
+  }
   func space(id: UUID) -> MemoraSpace? { spaces.first { $0.id == id } }
   func announce(_ value: String) {}
   func invalidateProjectEvidence(_ targets: [ProjectCitation.Target]) {}
