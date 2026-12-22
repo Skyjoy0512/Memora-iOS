@@ -808,3 +808,26 @@ Reviewer: OpenCode with the Memora design skill, for commit `08e8558a`.
   passed. Screenshots of the transient loading state in Light/Dark and the
   three standard widths were not captured (`Not Run`); physical-device checks
   remain `Device Pending`.
+
+## 2026-12-22 Search results keep their request identity
+
+Reviewer: OpenCode with the Memora design skill, commit `b0e68de6`.
+
+- Library and folder search now store one request-tagged snapshot
+  (`SearchResultSnapshot` / `SearchResultState`). The view displays rows only
+  when the snapshot's request equals the current request, so returning to an
+  earlier query before the intervening source-text search finishes cannot show
+  the intervening query's local rows or an old final flag.
+- The local phase is published once; the final phase changes only the phase
+  when source/OCR additions are empty, keeps the displayed array and updates
+  the phase once. New additions are filtered for kind/date, deduplicated and
+  merged into the already ordered local array instead of sorting the entire
+  result a second time. Loading copy, spinner placement, layout, controls and
+  reading surfaces are unchanged.
+- Verification: `audit-ui` (0 blockers, 8 warnings), `audit-copy` (0 blockers,
+  0 warnings), `validate-design`, `SearchResultStateChecks` (A→B-local→A,
+  repeated assignment suppression and ordered merge parity including ties),
+  `SearchRequestChecks`, Debug build succeeded and Release build
+  `1797939250622-9A8953DF`.
+  Visual/responsive/accessibility matrix is recorded with the final Full QA
+  results in `docs/QUALITY_TESTING.md`; device checks remain `Device Pending`.

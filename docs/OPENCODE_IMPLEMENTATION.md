@@ -269,3 +269,13 @@ progress remains in Git history. The canonical standards are
   review is recorded in `docs/native-polish/design-review.md`. Full QA/Full E2E
   and 3-width visual regression remain `Not Run` for this HEAD; device audio/
   thermal/battery/GPU and real LLM remain `Device Pending` / `Not Run`.
+- **Whole-app continuation pass (2026-12-22 evening)**: uncommitted recording
+  row/journal isolation with atomic recovery repair (`df79b6b6`), request-tagged
+  staged search snapshots with ordered additions and no identical reassignment
+  (`b0e68de6`), incremental single-record aggregate/search/order updates and
+  yielding startup housekeeping stages (`deba6800`), focus-confirmed performance
+  harness with XLarge dataset (`ef1277e7`), and bounded source-context cache
+  with interrupted saved-record status normalization (`631f8059`). All 28 host
+  suites and final Full QA results are recorded in `docs/QUALITY_TESTING.md`;
+  measurements are in `docs/PERFORMANCE_OPTIMIZATION.md`; search-state design
+  review is in `docs/native-polish/design-review.md`.

@@ -1023,3 +1023,51 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   3幅視覚回帰は `Not Run`（基準 `3ab413a3` の Full QA は 27/27スイート・174/174 E2E・
   視覚回帰132/132）。実機の音声・発熱・電池・GPU/FPS・実IME、実LLM/有料APIは
   `Device Pending` / `Not Run`。
+
+### 2026-12-22 第3パス（保存隔離・検索状態・体感速度・全体監査）
+
+- **P0 録音保存と中断復旧**: `df79b6b6`。`stopCapture` がメモリへ追加した録音の
+  議事録行と日誌行を別々の未コミットIDで追跡し、録音自身の一括コミット以外の保存
+  （要約完了・編集・削除・日誌更新・バックグラウンド保存）から除外した。録音コミット
+  成功時だけ両IDを解除し、行・日誌・下書き削除を同一SQLiteトランザクションで保存する。
+  再起動時、議事録だけ／日誌だけが残った部分状態では欠けた側を録音下書きから再構築し、
+  挿入した側だけを失敗時にロールバックして下書きを保持する。既存の保存行が中断時の
+  一時ステータス `.transcribing` を持つ場合は `.waitingForTranscription` に戻す
+  （`631f8059`）。`RecordingFinalizationChecks`（挿入後・コミット受付前の停止と復旧）、
+  `RecordingRecoveryChecks`（部分議事録／部分日誌の修復・SQL失敗ロールバック・完全組の
+  下書き整理）、`AsyncPersistenceOrderingChecks`（本番 `Persistence` と実SQLiteで
+  並行要約保存・日誌保存から未コミット録音を隔離し、所有コミットで両方を保存）を追加。
+- **P1 検索状態**: `b0e68de6`。`SearchResultSnapshot` / `SearchResultState` を導入し、
+  表示中の行とリクエスト（検索語・フィルター・本文指紋・世代・修復状態・データ改訂）を
+  一体で保持。リクエスト一致時のみ表示するため A→B（ローカル表示）→A の途中で
+  B の行や古い最終フラグを表示しない。ローカル／最終の同値再代入を抑止し、最終段の
+  追加結果がない場合は配列を差し替えずフェーズだけ更新。追加結果は種類・日付で絞り、
+  重複排除した整列済み配列を `mergedNewestFirst` でマージし、全件再ソートを回避した。
+  `SearchResultStateChecks` を `run-search-request-checks.sh` に追加。
+- **体感速度・起動・検索コンテキスト**: `deba6800`。単一レコード保存時に
+  `applySingleMeetingUpdate` でサマリーキャッシュを該当IDのみ失効、検索テキストを1件削除、
+  議事録順序キャッシュへ行オーバーレイ、件数・並び・人物・フォルダ集計は関連フィールド
+  変更時のみ再構築するようにした。`updateMeeting` / `commitMeetingChange` / 要約完了・
+  失敗経路で使用。起動時保守は集計後に `Task.yield()` を挟み、ゴミ箱・メディア削除・
+  声サンプル・自動日誌・タスク通知・Inbox・週次レビューを個別 `保守（…）` 計測付きで
+  段階実行する。`631f8059` で `SourceContentSearch.context` に読み取り可能な同一性
+  （ID・タイトル・参照・指紋・更新日時・ファイルサイズ／更新日時）と質問・予算で
+  キー付けした有界キャッシュ（16,384件・24MiB上限）を追加し、`SourceIntakeChecks` で
+  ヒットとタイトル／ファイル変更時のミスを検証した。
+- **性能ハーネス**: `ef1277e7`。検索入力前に `toBeFocused` を確認し、外れた場合のみ
+  入力を消して再試行（最大4回、失敗は例外）。XLarge（10,000/3,000/AI30,000）を追加。
+  Large 10%前に完了したビルドは `1797939250622-9A8953DF`、キャッシュ込み最終は
+  `1797943139070-D4BD0363`。詳細は `docs/PERFORMANCE_OPTIMIZATION.md`。
+- **棚卸し**: App 配下 Swift 1,611ファイル・135,949行、Shared 17ファイル・1,115行、
+  `tools/checks` Swift 336ファイル・42,439行、E2E 84ファイル。500行以上21ファイル、
+  1,000行以上4ファイル（`SelfChecks.swift` 2,441はDEBUG限定、`MemoraModel.swift` 1,419、
+  `MemoraModel+AI.swift` 1,165、`LibraryView.swift` 1,018）。View構造体527件のうち
+  概算200行以上36件。100行以上の関数・メソッドはヒューリスティックで55件。未参照型の
+  候補31件はテスト専用・文書化済み・将来機能を含むため削除せず記録した。
+- **重点ホスト検証（最終コード）**: `SourceIntakeChecks`（キャッシュ含む）、
+  `RecordingFinalizationChecks`、`RecordingRecoveryChecks`、`AsyncPersistenceOrderingChecks`、
+  `run-search-request-checks.sh` が合格。Debug `1797942827814-1F6D7BB6`、Release
+  `1797943139070-D4BD0363` が成功（既知の AppIntents metadata warning 1件のみ）。
+  `AGENTS.md` のタブバー長押しショートカット旧記述を `DESIGN.md` / `NATIVE_QUALITY.md` に
+  合わせて撤去。最終 Full QA（28スイート、ビルド、Quick smoke、Full E2E、3幅視覚回帰、
+  リークスキャン）の結果は次節に追記する。
