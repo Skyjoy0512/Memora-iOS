@@ -25,9 +25,7 @@ struct LibraryView: View {
   @State private var moveEntryTarget: FolderTarget?
   @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
-  @State private var searchEntries: [LibraryEntry] = []
-  @State private var completedLocalSearchRequest: LibrarySearchRequest?
-  @State private var completedSearchRequest: LibrarySearchRequest?
+  @State private var searchState = SearchResultState<LibrarySearchRequest, LibraryEntry>()
   @State private var pageEditTarget: MemoraDocument?
   @State private var pageCreationFailed = false
   @State private var isReadingPhotoText = false
@@ -693,9 +691,10 @@ struct LibraryView: View {
   @ViewBuilder
   private func searchResults(_ request: LibrarySearchRequest) -> some View {
     let folders = matchingFolders
-    let isPending = CollectionSearch.hasQuery(query) && completedSearchRequest != request
-    let localReady = completedLocalSearchRequest == request
-    let entries = (isPending && !localReady) ? [] : searchEntries
+    let snapshot = searchState.visible(for: request)
+    let isPending = CollectionSearch.hasQuery(query) && snapshot?.isFinal != true
+    let localReady = snapshot != nil
+    let entries = snapshot?.entries ?? []
     let isSearchingSourceText = isPending && localReady && !model.projectSources.isEmpty
 
     HStack(spacing: MemoraSpacing.lg) {
@@ -859,14 +858,12 @@ struct LibraryView: View {
     let start = Date()
     let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard CollectionSearch.hasQuery(trimmed) else {
-      if !searchEntries.isEmpty { searchEntries = [] }
-      if completedLocalSearchRequest != nil { completedLocalSearchRequest = nil }
-      if completedSearchRequest != nil { completedSearchRequest = nil }
+      searchState.clear()
       return
     }
     // Structured children cancel with this view task when the query changes.
-    // Local title/meeting matches publish as soon as they are ready; source
-    // text and OCR matches merge into the same ordered list afterwards.
+    // The snapshot carries its request, so stale results are never shown for
+    // another query even when the query returns to an earlier value.
     async let sources = model.matchingSourceIDs(query: trimmed)
     let localRefs = await model.localLibraryMatches(
       query: trimmed, folderScope: nil, includesDocuments: true)
@@ -878,8 +875,7 @@ struct LibraryView: View {
     let localOrdered = localFiltered.sorted(by: LibraryEntryRef.newestFirst)
     let localEntries = localOrdered.compactMap { model.libraryEntry(for: $0) }
     guard isCurrentSearch(request) else { return }
-    searchEntries = localEntries
-    completedLocalSearchRequest = request
+    searchState.publishLocal(request: request, refs: localOrdered, entries: localEntries)
     #if canImport(UIKit)
     PerformanceLog.recordFromAnyThread(
       "検索（ローカル表示）",
@@ -897,27 +893,31 @@ struct LibraryView: View {
     guard isCurrentSearch(request) else { return }
     let mergeStartedAt = Date()
     let photoIDs = model.photoRecordIDs(matching: trimmed)
-    var refs = localRefs
-    var seen = Set(refs)
-    for id in photoIDs {
+    var seen = Set(localOrdered)
+    var additions: [LibraryEntryRef] = []
+    for id in photoIDs where request.kindFilter.includes(.meeting) {
       if let ref = model.libraryEntryRef(kind: .meeting, id: id),
-         seen.insert(ref).inserted {
-        refs.append(ref)
+         request.dateFilter.includes(ref.date), seen.insert(ref).inserted {
+        additions.append(ref)
       }
     }
-    for id in sourceIDs {
-      if let ref = model.libraryEntryRef(kind: .source, id: id),
-         seen.insert(ref).inserted {
-        refs.append(ref)
+    if request.kindFilter.includes(.source) {
+      for id in sourceIDs {
+        if let ref = model.libraryEntryRef(kind: .source, id: id),
+           request.dateFilter.includes(ref.date), seen.insert(ref).inserted {
+          additions.append(ref)
+        }
       }
-    }
-    let filtered = refs.filter {
-      request.kindFilter.includes($0.kind) && request.dateFilter.includes($0.date)
     }
     let sortStartedAt = Date()
-    let ordered = filtered.sorted(by: LibraryEntryRef.newestFirst)
+    let ordered = additions.isEmpty ? localOrdered : localOrdered.mergedNewestFirst(with: additions)
     let sortMilliseconds = Date.now.timeIntervalSince(sortStartedAt) * 1_000
-    let entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    let entries: [LibraryEntry]
+    if additions.isEmpty, let snapshot = searchState.visible(for: request) {
+      entries = snapshot.entries
+    } else {
+      entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    }
     let mergeMilliseconds = Date.now.timeIntervalSince(mergeStartedAt) * 1_000
     guard isCurrentSearch(request) else { return }
     #if canImport(UIKit)
@@ -932,8 +932,7 @@ struct LibraryView: View {
       count: ordered.count
     )
     #endif
-    searchEntries = entries
-    completedSearchRequest = request
+    searchState.publishFinal(request: request, refs: ordered, entries: entries)
   }
 
   private func searchEntryRow(_ entry: LibraryEntry) -> some View {

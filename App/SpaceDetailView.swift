@@ -26,9 +26,7 @@ struct SpaceDetailView: View {
   @State private var shareTarget: Meeting?
   @State private var isSelectionMode = false
   @State private var selectedTargets: Set<FolderTarget> = []
-  @State private var folderSearchEntries: [LibraryEntry] = []
-  @State private var completedLocalFolderSearchRequest: FolderSearchRequest?
-  @State private var completedFolderSearchRequest: FolderSearchRequest?
+  @State private var folderSearchState = SearchResultState<FolderSearchRequest, LibraryEntry>()
   @State private var bulkAction: BulkFolderAction?
   @State private var bulkActionFailure = false
   @State private var isBulkDeleteConfirmPresented = false
@@ -351,12 +349,13 @@ struct SpaceDetailView: View {
   @ViewBuilder
   private func filesContent(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     let isQuerying = CollectionSearch.hasQuery(query)
-    let isPending = isQuerying && completedFolderSearchRequest != request
-    let localReady = completedLocalFolderSearchRequest == request
+    let snapshot = folderSearchState.visible(for: request)
+    let isPending = isQuerying && snapshot?.isFinal != true
+    let localReady = snapshot != nil
     let isSearchingSourceText = isPending && localReady && !model.projectSources.isEmpty
     let children = isQuerying ? [] : model.childFolders(of: space.id)
     let entries = isQuerying
-      ? ((isPending && !localReady) ? [] : folderSearchEntries)
+      ? (snapshot?.entries ?? [])
       : model.entries(inFolder: space.id).filter { !isDocument($0) }
     let summaries = model.folderSummaries()
 
@@ -697,9 +696,7 @@ struct SpaceDetailView: View {
     let start = Date()
     let trimmed = request.query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard CollectionSearch.hasQuery(trimmed), let space = model.space(id: request.folderID) else {
-      if !folderSearchEntries.isEmpty { folderSearchEntries = [] }
-      if completedLocalFolderSearchRequest != nil { completedLocalFolderSearchRequest = nil }
-      if completedFolderSearchRequest != nil { completedFolderSearchRequest = nil }
+      folderSearchState.clear()
       return
     }
     let scope = model.descendantFolderIDs(of: space.id)
@@ -711,8 +708,7 @@ struct SpaceDetailView: View {
     let localOrdered = localRefs.sorted(by: LibraryEntryRef.newestFirst)
     let localEntries = localOrdered.compactMap { model.libraryEntry(for: $0) }
     guard isCurrentFolderSearch(request) else { return }
-    folderSearchEntries = localEntries
-    completedLocalFolderSearchRequest = request
+    folderSearchState.publishLocal(request: request, refs: localOrdered, entries: localEntries)
     #if canImport(UIKit)
     PerformanceLog.recordFromAnyThread(
       "検索（フォルダ初期表示）",
@@ -730,26 +726,31 @@ struct SpaceDetailView: View {
     guard !Task.isCancelled, isCurrentFolderSearch(request) else { return }
     let mergeStartedAt = Date()
     let photoIDs = model.photoRecordIDs(matching: trimmed)
-    var refs = localRefs
-    var seen = Set(refs)
+    var seen = Set(localOrdered)
+    var additions: [LibraryEntryRef] = []
     for id in photoIDs {
       guard let meeting = model.meeting(id: id),
             meeting.folderIDs.contains(where: scope.contains),
             let ref = model.libraryEntryRef(kind: .meeting, id: id),
             seen.insert(ref).inserted else { continue }
-      refs.append(ref)
+      additions.append(ref)
     }
     for id in sourceIDs {
       guard let source = model.source(id: id),
             source.folderIDs.contains(where: scope.contains),
             let ref = model.libraryEntryRef(kind: .source, id: id),
             seen.insert(ref).inserted else { continue }
-      refs.append(ref)
+      additions.append(ref)
     }
     let sortStartedAt = Date()
-    let ordered = refs.sorted(by: LibraryEntryRef.newestFirst)
+    let ordered = additions.isEmpty ? localOrdered : localOrdered.mergedNewestFirst(with: additions)
     let sortMilliseconds = Date.now.timeIntervalSince(sortStartedAt) * 1_000
-    let entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    let entries: [LibraryEntry]
+    if additions.isEmpty, let snapshot = folderSearchState.visible(for: request) {
+      entries = snapshot.entries
+    } else {
+      entries = ordered.compactMap { model.libraryEntry(for: $0) }
+    }
     let mergeMilliseconds = Date.now.timeIntervalSince(mergeStartedAt) * 1_000
     guard isCurrentFolderSearch(request) else { return }
     #if canImport(UIKit)
@@ -764,8 +765,7 @@ struct SpaceDetailView: View {
       count: ordered.count
     )
     #endif
-    folderSearchEntries = entries
-    completedFolderSearchRequest = request
+    folderSearchState.publishFinal(request: request, refs: ordered, entries: entries)
   }
 
   private func entryFolderName(_ entry: LibraryEntry) -> String? {
