@@ -275,7 +275,11 @@ progress remains in Git history. The canonical standards are
   (`b0e68de6`), incremental single-record aggregate/search/order updates and
   yielding startup housekeeping stages (`deba6800`), focus-confirmed performance
   harness with XLarge dataset (`ef1277e7`), and bounded source-context cache
-  with interrupted saved-record status normalization (`631f8059`). All 28 host
-  suites and final Full QA results are recorded in `docs/QUALITY_TESTING.md`;
-  measurements are in `docs/PERFORMANCE_OPTIMIZATION.md`; search-state design
-  review is in `docs/native-polish/design-review.md`.
+  with interrupted saved-record status normalization (`631f8059`). Final Full
+  QA (`full-qa-phase2-final2`) passed 28/28 host suites, 75 files / 174/174 Full
+  E2E tests in the first attempt, 132/132 reviewed 3-width visual baselines,
+  leak scan, native-polish checks and Debug/Release builds; no failures, no
+  blocked items, physical-device checks `Device Pending`. All results are in
+  `docs/QUALITY_TESTING.md`; measurements are in
+  `docs/PERFORMANCE_OPTIMIZATION.md`; search-state design review is in
+  `docs/native-polish/design-review.md`.

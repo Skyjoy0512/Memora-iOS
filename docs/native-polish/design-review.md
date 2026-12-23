@@ -827,7 +827,10 @@ Reviewer: OpenCode with the Memora design skill, commit `b0e68de6`.
 - Verification: `audit-ui` (0 blockers, 8 warnings), `audit-copy` (0 blockers,
   0 warnings), `validate-design`, `SearchResultStateChecks` (A→B-local→A,
   repeated assignment suppression and ordered merge parity including ties),
-  `SearchRequestChecks`, Debug build succeeded and Release build
-  `1797939250622-9A8953DF`.
-  Visual/responsive/accessibility matrix is recorded with the final Full QA
-  results in `docs/QUALITY_TESTING.md`; device checks remain `Device Pending`.
+  `SearchRequestChecks`, Release build `1797939250622-9A8953DF` (Debug build
+  succeeded).
+  Final Full QA on the final app source (`631f8059` / Debug
+  `1797946692359-0E8FB493`): 28/28 host suites, Full E2E 75 files / 174/174
+  tests, and 132/132 reviewed visual baselines across 440/393/375 pt;
+  visual/responsive/accessibility matrix is recorded in
+  `docs/QUALITY_TESTING.md`. Physical-device checks remain `Device Pending`.

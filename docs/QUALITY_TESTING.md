@@ -1069,5 +1069,36 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   `run-search-request-checks.sh` が合格。Debug `1797942827814-1F6D7BB6`、Release
   `1797943139070-D4BD0363` が成功（既知の AppIntents metadata warning 1件のみ）。
   `AGENTS.md` のタブバー長押しショートカット旧記述を `DESIGN.md` / `NATIVE_QUALITY.md` に
-  合わせて撤去。最終 Full QA（28スイート、ビルド、Quick smoke、Full E2E、3幅視覚回帰、
-  リークスキャン）の結果は次節に追記する。
+  合わせて撤去。最終 Full QA の結果は次節に記録する。
+
+### 2026-12-22 第3パス最終 Full QA（`full-qa-phase2-final2`）
+
+最終ソース（`a02cfbd3`、アプリ本体は `631f8059` と同一）に対し、Web・有料API・実機を
+使わず、専用440ptシミュレーター `Memora Final 440`
+（`CDF66BBD-AD2C-45BE-9F93-93448FE575C8`）で `python3 tools/checks/run-qa-mode.py --mode full`
+を完走した。`plan.json` の集計は **Verified 11 / Failed 0 / Blocked 0 / Device Pending 1 /
+Not Run 0**。
+
+- **静的・ホスト**: `run-native-polish-checks.sh` 合格（0 blockers、25 warnings、74 accepted
+  exceptions）。`run-quality-checks.sh` は **28/28スイート合格**（初回実行で見つかった
+  検査用フィクスチャ4スイートのコンパイル不整合は、テスト側モデルへ本番の増分更新・
+  保護付き日誌エンコード用メソッドを追加して修正し、`a02cfbd3` で再実行・全合格）。
+  `run-leak-scan.sh` は作業ツリー約68 MB・履歴1,532コミットともリークなし。
+- **ビルド**: Debug `1797946692359-0E8FB493`（83.6秒）、Release
+  `1797946925008-B0C58ED4`（232.6秒）とも成功。既知の AppIntents metadata warning のみ。
+- **Quick smoke**: `agent-entry` 1/1合格（選択中1件、skip/failed/interrupted 0）。
+- **Full E2E**: **75ファイル・174/174テスト合格**（selected/executed/passed 174、failed 0、
+  skipped 0、interrupted 0、flaky 0）。全75ファイルが初回試行で合格し、再試行・
+  初回失敗・未実行ファイルは0。チェックポイントは `full-e2e-progress.json`。
+  `project-chat-save-failure`、`folder-cache-refresh`、`progress-refresh`、
+  `recording-lifecycle`、`root-tab-navigation`、`folder-ai-scope`、
+  `folder-bulk-filing`、`folder-deletion-integrity`、`project-folder-management`、
+  `visual-regression` を含む。
+- **3幅視覚回帰**: 440pt・393pt・375pt × Light/Dark の全132枚を取得し、レビュー済み
+  ベースラインと比較して **total 132 / passed 132 / failed 0 / skipped 0**。差分なし。
+- **残る境界**: `Physical device checks` は `Device Pending`（録音・音声セッション・
+  ルート切断・Bluetooth/Omi・Live Activity・触覚・Face ID・VoiceOver実読み上げ・実IME・
+  Dynamic Type・Reduce Motion/Transparency/Increase Contrast・発熱・電池・GPU/FPS・
+  オンデバイス文字起こし）。実LLM/有料API・実アカウント・実OAuth・課金・Office実描画は
+  `Not Run`。シミュレーターの `SpeechTranscriber` は利用できないため文字起こし実開始の
+  実測は実機待ち。本文率50%・小/中規模100%・XLarge変更前の性能計測も `Not Run`。
