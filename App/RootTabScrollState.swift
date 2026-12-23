@@ -2,92 +2,107 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Tracks whether a downward scroll on the active root surface should collapse
-/// the primary tab row. The composer and capture button stay mounted.
+/// Tracks how far the root footer has collapsed while the active root surface
+/// scrolls. `collapseProgress` is continuous (0 = full footer, 1 = composer
+/// only); interaction and accessibility switch only after settling.
 @MainActor
 @Observable
 final class RootTabScrollState {
-  private(set) var isTabBarHidden = false
-  private var activeDriver: UUID?
-  private var allowsReveal = false
-  private var lastDistance: CGFloat?
-  private var downwardTravel: CGFloat = 0
-  private var upwardTravel: CGFloat = 0
+  private(set) var collapseProgress: CGFloat = 0
+  private(set) var isCollapsed = false
+  @ObservationIgnored private var activeDriver: UUID?
+  @ObservationIgnored private var lastDistance: CGFloat?
+  @ObservationIgnored private var settleTask: Task<Void, Never>?
+  @ObservationIgnored private var allowsCollapse = true
 
-  private let hideAfter: CGFloat = 20
-  private let showAfter: CGFloat = 12
-  private let topRevealDistance: CGFloat = 8
-
-  func setDriving(_ id: UUID, _ driving: Bool, allowsReveal: Bool = false) {
-    if driving {
-      activeDriver = id
-      self.allowsReveal = allowsReveal
-    } else if activeDriver == id {
-      activeDriver = nil
-      self.allowsReveal = false
-      scrollEnded()
-    }
+  func setCollapseEnabled(_ enabled: Bool) {
+    allowsCollapse = enabled
+    if !enabled { reset() }
   }
 
-  func scrollChanged(id: UUID, distanceFromTop: CGFloat, maxDistance: CGFloat, canScroll: Bool) {
-    guard activeDriver == id else { return }
-    guard canScroll else {
+  func setDriving(_ id: UUID, _ driving: Bool) {
+    guard allowsCollapse else {
       reset()
       return
     }
+    if driving {
+      guard activeDriver != id else { return }
+      settleTask?.cancel()
+      settleTask = nil
+      activeDriver = id
+      lastDistance = nil
+    } else if activeDriver == id {
+      activeDriver = nil
+      lastDistance = nil
+      settle()
+    }
+  }
+
+  func scrollChanged(id: UUID, distanceFromTop: CGFloat, maxDistance: CGFloat) {
+    guard allowsCollapse, activeDriver == id else { return }
     let distance = max(0, distanceFromTop)
     guard let previous = lastDistance else {
       lastDistance = distance
-      if distance <= topRevealDistance { reveal() }
-      return
-    }
-    guard abs(distance - previous) > 0.01 else { return }
-    lastDistance = distance
-    if distance <= topRevealDistance {
-      reveal()
+      if distance <= RootTabScrollCollapse.topRevealDistance {
+        collapseProgress = 0
+      } else if !RootTabScrollCollapse.canCollapse(maxDistance: maxDistance) {
+        collapseProgress = 0
+      }
       return
     }
     let delta = distance - previous
-    if delta > 0 {
-      downwardTravel += delta
-      upwardTravel = 0
-    } else {
-      // Let a decelerating rubber-band settle without treating the bounce as
-      // an upward scroll that would flash the tab row back in.
-      guard allowsReveal, distance < maxDistance - 2 else {
-        upwardTravel = 0
-        return
-      }
-      upwardTravel -= delta
-      downwardTravel = 0
-    }
-    if !isTabBarHidden, downwardTravel >= hideAfter {
-      isTabBarHidden = true
-      downwardTravel = 0
-    } else if isTabBarHidden, upwardTravel >= showAfter {
-      isTabBarHidden = false
-      upwardTravel = 0
+    guard abs(delta) > 0.01 else { return }
+    lastDistance = distance
+    if let next = RootTabScrollCollapse.progress(
+      current: collapseProgress,
+      delta: delta,
+      distanceFromTop: distance,
+      previousDistance: previous,
+      maxDistance: maxDistance
+    ) {
+      collapseProgress = next
     }
   }
 
   func reset() {
-    isTabBarHidden = false
+    settleTask?.cancel()
+    settleTask = nil
+    collapseProgress = 0
+    isCollapsed = false
     activeDriver = nil
-    allowsReveal = false
     lastDistance = nil
-    downwardTravel = 0
-    upwardTravel = 0
   }
 
-  private func scrollEnded() {
-    lastDistance = nil
-    downwardTravel = 0
-    upwardTravel = 0
+  /// Reads the displayed value for the small bottom chrome views. Reduce Motion
+  /// uses the settled state instead of following the scroll position.
+  func displayProgress(reduceMotion: Bool) -> CGFloat {
+    reduceMotion ? (isCollapsed ? 1 : 0) : collapseProgress
   }
 
-  private func reveal() {
-    isTabBarHidden = false
-    downwardTravel = 0
-    upwardTravel = 0
+  private func settle() {
+    let target = RootTabScrollCollapse.settleTarget(for: collapseProgress)
+    guard collapseProgress != target else {
+      collapseProgress = target
+      isCollapsed = target == 1
+      return
+    }
+    let start = collapseProgress
+    let startTime = Date()
+    settleTask?.cancel()
+    settleTask = Task { @MainActor [weak self] in
+      while !Task.isCancelled {
+        guard let self else { return }
+        let elapsed = Date().timeIntervalSince(startTime)
+        let fraction = min(max(elapsed / RootTabScrollCollapse.settleDuration, 0), 1)
+        let eased = 1 - pow(1 - fraction, 3)
+        self.collapseProgress = start + (target - start) * eased
+        if fraction >= 1 { break }
+        try? await Task.sleep(for: .milliseconds(16))
+      }
+      guard let self, !Task.isCancelled else { return }
+      self.collapseProgress = target
+      self.isCollapsed = target == 1
+      self.settleTask = nil
+    }
   }
 }

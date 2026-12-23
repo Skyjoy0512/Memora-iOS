@@ -7,6 +7,7 @@ import PhotosUI
 struct RootTabView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var contrast
@@ -37,7 +38,6 @@ struct RootTabView: View {
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
   @State private var rootTabScroll = RootTabScrollState()
-  @Namespace private var bottomGlassNamespace
 
   var body: some View {
     @Bindable var model = model
@@ -111,7 +111,10 @@ struct RootTabView: View {
       }
     }
     .onChange(of: model.isSearchActive) { _, isSearching in
-      if isSearching { dismissCaptureMenu() }
+      if isSearching {
+        dismissCaptureMenu()
+        rootTabScroll.reset()
+      }
     }
     .onChange(of: isComposing) { _, composing in
       if composing { dismissCaptureMenu() }
@@ -145,8 +148,11 @@ struct RootTabView: View {
     }
     .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
     .onChange(of: showsPrimaryTabs) { _, _ in rootTabScroll.reset() }
-    .onChange(of: rootTabScroll.isTabBarHidden) { _, hidden in
-      if hidden { rootTabInteraction.cancel() }
+    .onChange(of: voiceOverEnabled, initial: true) { _, enabled in
+      rootTabScroll.setCollapseEnabled(!enabled)
+    }
+    .onChange(of: rootTabScroll.isCollapsed) { _, collapsed in
+      if collapsed { rootTabInteraction.cancel() }
     }
     .onChange(of: shouldShowComposer) { _, visible in if !visible { recordAIEdit = nil } }
     .onChange(of: scenePhase) { _, phase in
@@ -192,6 +198,7 @@ struct RootTabView: View {
     .onChange(of: model.currentTeamID) { _, _ in Task { await model.refreshShareInbox() } }
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
       isKeyboardVisible = true
+      rootTabScroll.reset()
     }
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
       isKeyboardVisible = false
@@ -367,11 +374,7 @@ struct RootTabView: View {
           selection: model.selectedTab,
           interaction: rootTabInteraction
         )
-        .opacity(rootTabScroll.isTabBarHidden ? 0 : 1)
-        .offset(y: rootTabScroll.isTabBarHidden && !reduceMotion ? RootTabBar.layoutHeight : 0)
-        .allowsHitTesting(!rootTabScroll.isTabBarHidden)
-        .accessibilityHidden(rootTabScroll.isTabBarHidden)
-        .animation(reduceMotion ? nil : MemoraMotion.tabCollapse, value: rootTabScroll.isTabBarHidden)
+        .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .tabs))
       }
     }
     .accessibilityHidden(model.isCaptureSourcePresented)
@@ -394,36 +397,29 @@ struct RootTabView: View {
       if showsPrimaryTabs {
         // The frost sits behind the footer's foreground, so it can rise above
         // the icon row without changing the measured scroll clearance.
-        RootTabFrost()
-          .frame(height: 140)
-          .allowsHitTesting(false)
-          .ignoresSafeArea(edges: .bottom)
+        RootTabCollapsingFrost(state: rootTabScroll)
       }
       VStack(spacing: 0) {
         bottomControls
-          .offset(y: showsTabBarCollapsed ? RootTabBar.layoutHeight : 0)
         if showsPrimaryTabs {
           Group {
-            if showsTabBar {
-              if usesReferenceNavigation {
-                #if DEBUG
-                ReferenceTabBar(
-                  selection: $model.selectedTab,
-                  isInteractive: canInteractWithRootTabs,
-                  style: referenceStyle
-                )
-                #endif
-              } else {
-                RootTabBar(
-                  selection: $model.selectedTab,
-                  interaction: rootTabInteraction,
-                  isInteractive: canInteractWithRootTabs
-                )
-              }
+            if usesReferenceNavigation {
+              #if DEBUG
+              ReferenceTabBar(
+                selection: $model.selectedTab,
+                isInteractive: canInteractWithRootTabs && !rootTabScroll.isCollapsed,
+                style: referenceStyle
+              )
+              #endif
             } else {
-              tabBarSlotPlaceholder
+              RootTabBar(
+                selection: $model.selectedTab,
+                interaction: rootTabInteraction,
+                isInteractive: canInteractWithRootTabs && !rootTabScroll.isCollapsed
+              )
             }
           }
+          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .tabs))
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -433,21 +429,6 @@ struct RootTabView: View {
       }
     }
     .allowsHitTesting(shouldShowComposer || showsPlaybackBar || showsPrimaryTabs)
-    .animation(reduceMotion ? nil : MemoraMotion.tabCollapse, value: showsTabBarCollapsed)
-  }
-
-  /// Keeps the footer height and the glass overlay anchor stable while the
-  /// tab row is collapsed, without leaving hidden tab controls in the
-  /// accessibility tree.
-  private var tabBarSlotPlaceholder: some View {
-    Color.clear
-      .frame(width: RootTabBar.layoutWidth, height: RootTabBar.layoutInnerHeight)
-      .anchorPreference(key: RootTabBarAnchor.self, value: .bounds) { $0 }
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.vertical, MemoraSpacing.xs)
-      .frame(maxWidth: .infinity)
-      .allowsHitTesting(false)
-      .accessibilityHidden(true)
   }
 
   private var showsPrimaryTabs: Bool {
@@ -456,21 +437,12 @@ struct RootTabView: View {
       && !isShowingMeetingDetail && !model.isToolsPresented
   }
 
-  private var showsTabBar: Bool {
-    showsPrimaryTabs && !rootTabScroll.isTabBarHidden
-  }
-
-  private var showsTabBarCollapsed: Bool {
-    showsPrimaryTabs && rootTabScroll.isTabBarHidden
-  }
-
   private var canInteractWithRootTabs: Bool {
     scenePhase == .active && !isSidebarOpen && !isAskHistoryPresented
       && !isCaptureMenuPresented && !isCaptureFileImporterPresented && !isCapturePhotosPresented && !isCameraPresented
       && !model.isCapturePresented && !model.isCaptureSourcePresented && !model.isOnlineMeetingCapturePresented
       && !model.isSourceAddPresented && model.sourceAddProjectID == nil && !model.isRecorderConnectionPresented
       && !model.isFileCreationPresented && !model.isAddTaskPresented
-      && !rootTabScroll.isTabBarHidden
       && !model.isSettingsPresented && !model.isAuthPresented && !model.isPaywallPresented
       && !model.isTeamCreationPresented && !model.isTeamJoinPresented
       && !model.isCallSetupPresented && !model.isDialerPresented && model.activeCall == nil
@@ -493,43 +465,45 @@ struct RootTabView: View {
       }
 
       // The composer owns the row; the capture FAB floats at its trailing
-      // edge and merges into the composer glass when the tab row collapses.
-      MemoraGlassContainer(spacing: MemoraSpacing.sm) {
-        ZStack(alignment: .trailing) {
-          if shouldShowComposer {
-            if let destination = recordAIEdit {
-              RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-              QuickAIComposer(
-                scope: composerScope,
-                isComposing: $isComposing,
-                keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
-                compactIdle: true,
-                glassNamespace: bottomGlassNamespace
-              )
+      // edge. The reserve stays fixed while collapsing so the text field keeps
+      // its width and the background grows instead.
+      ZStack(alignment: .trailing) {
+        if shouldShowComposer {
+          if let destination = recordAIEdit {
+            RecordAIEditComposer(destination: destination) { recordAIEdit = nil }
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.trailing, showsCaptureButtons && !showsTabBarCollapsed
-                ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
-              .transition(.opacity)
-            }
+          } else {
+            QuickAIComposer(
+              scope: composerScope,
+              isComposing: $isComposing,
+              keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
+              compactIdle: true,
+              collapseState: rootTabScroll,
+              collapseBackgroundExtension: MemoraSpacing.screen
+                + (showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, showsCaptureButtons
+              ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
+            .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .composer))
+            .transition(.opacity)
           }
-
-          // Keep the importer host mounted even while its visual plus is hidden;
-          // the zero frame keeps the picker state without taking row width.
-          CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
-            includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
-            onOpenCaptureMenu: presentCaptureMenu, glassNamespace: bottomGlassNamespace,
-            isCollapsed: showsTabBarCollapsed)
-            .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
-                   height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
-            .opacity(showsCaptureButtons ? 1 : 0)
-            .allowsHitTesting(showsCaptureButtons && !showsTabBarCollapsed)
-            .accessibilityHidden(!showsCaptureButtons || showsTabBarCollapsed)
-            .disabled(isCaptureMediaImporting)
         }
-        .frame(maxWidth: .infinity, alignment: .trailing)
+
+        // Keep the importer host mounted even while its visual plus is hidden;
+        // the zero frame keeps the picker state without taking row width.
+        CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
+          includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
+          onOpenCaptureMenu: presentCaptureMenu)
+          .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
+                 height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
+          .opacity(showsCaptureButtons ? 1 : 0)
+          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .capture))
+          .allowsHitTesting(showsCaptureButtons)
+          .accessibilityHidden(!showsCaptureButtons)
+          .disabled(isCaptureMediaImporting)
       }
+      .frame(maxWidth: .infinity, alignment: .trailing)
       .frame(maxWidth: MemoraSpacing.readingWidth)
       .padding(.horizontal, MemoraSpacing.screen)
       .frame(maxWidth: .infinity)

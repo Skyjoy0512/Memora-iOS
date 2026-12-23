@@ -26,9 +26,17 @@ assert 'CaptureMenuPopover' in capture
 assert 'confirmationDialog' in capture
 for obsolete in ('matchedTransitionSource', 'navigationTransition', 'Task.sleep', '.popover('):
     assert obsolete not in capture
-assert 'if isVisible && !isCollapsed {' in capture
+assert 'if isVisible {' in capture
 assert '.animation(nil, value: isVisible)' in capture
-assert '.memoraGlassID("captureAdd", in: glassNamespace)' in capture
+assert 'memoraGlassID' not in capture
+assert 'materialize' not in capture
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .tabs)' in root
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .composer)' in root
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .capture)' in root
+assert 'collapseProgress' not in root
+assert 'tabBarSlotPlaceholder' not in root
+assert 'var collapseState: RootTabScrollState?' in (app / "QuickAIComposer.swift").read_text()
+assert 'collapseState: rootTabScroll' in (app / "RootTabView.swift").read_text()
 assert "navigationTransition" in (app / "LibraryView.swift").read_text()
 assert "matchedTransitionSource" in (app / "LibraryView.swift").read_text()
 

@@ -115,12 +115,28 @@ class DesignTokenChecks(unittest.TestCase):
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
                          "tintGradient", "registerForTraitChanges"):
             self.assertIn(contract, frost)
-        self.assertIn("RootTabFrost()", root)
-        self.assertIn(".frame(height: 140)", root)
+        self.assertIn("RootTabCollapsingFrost(state: rootTabScroll)", root)
+        collapsing = (APP / "RootTabCollapsingFrost.swift").read_text()
+        self.assertIn(".frame(height: 140)", collapsing)
+        self.assertIn("displayProgress(reduceMotion: reduceMotion)", collapsing)
+        self.assertNotIn("tabBarSlotPlaceholder", root)
+        self.assertNotIn("collapseProgress", root)
 
         capture = (APP / "CaptureFloatingButtons.swift").read_text()
-        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", ".transition(reduceMotion ? .identity : .opacity)", ".animation(nil, value: isVisible)", ".memoraGlass(in: Circle()", "memoraGlassID(\"captureAdd\""):
+        for contract in ("Button(action: onOpenCaptureMenu)", ".fileImporter(", ".transition(reduceMotion ? .identity : .opacity)", ".animation(nil, value: isVisible)", ".memoraGlass(in: Circle()"):
             self.assertIn(contract, capture)
+        self.assertNotIn("glassNamespace", capture)
+        self.assertNotIn("memoraGlassID", capture)
+        self.assertNotIn("materialize", capture)
+        chrome = (APP / "RootTabCollapseChrome.swift").read_text()
+        for contract in (".offset(y:", ".opacity(", ".scaleEffect(", ".allowsHitTesting(!collapsed)",
+                         ".accessibilityHidden(collapsed)", "displayProgress(reduceMotion: reduceMotion)",
+                         "state.isCollapsed"):
+            self.assertIn(contract, chrome)
+        composer_background = (APP / "ComposerChromeBackground.swift").read_text()
+        self.assertIn("animatableData: AnimatablePair<CGFloat, CGFloat>", composer_background)
+        self.assertIn("displayProgress(reduceMotion: reduceMotion)", composer_background)
+        self.assertIn("extensionWidth * progress", composer_background)
         sheet = (APP / "CaptureMenuSheet.swift").read_text()
         self.assertNotIn("shortcuts", sheet)
         self.assertIn("[.recording, .importAudio, .onlineMeeting, .newNote]", sheet)

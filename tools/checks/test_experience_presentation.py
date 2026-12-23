@@ -127,9 +127,9 @@ class ExperiencePresentationChecks(unittest.TestCase):
         for contract in ('menuLabel("追加メニュー", icon: .plus)', "onOpenCaptureMenu", ".confirmationDialog(", "model.importInformationFile(url, context: context)", "NSUserCancelledError"):
             self.assertIn(contract, native)
         self.assertNotIn("group: .notes", native)
-        self.assertIn("if isVisible && !isCollapsed {", native)
+        self.assertIn("if isVisible {", native)
         self.assertIn(".animation(nil, value: isVisible)", native)
-        self.assertIn('memoraGlassID("captureAdd", in: glassNamespace)', native)
+        self.assertNotIn("memoraGlassID", native)
         self.assertIn("interactive: true, backed: false", native)
         notes = menu.split("case .notes:")[1].split("case .recording:")[0]
         self.assertIn("action(.newMemo)", notes)

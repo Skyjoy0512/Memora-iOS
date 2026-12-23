@@ -46,14 +46,20 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_composer_keeps_identity_while_capture_controls_yield_to_input(self):
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn(".frame(maxWidth: MemoraSpacing.readingWidth)", root)
-        # The capture control floats at the composer's trailing edge in one
-        # glass container; collapsing tabs merges it without clipping.
-        self.assertIn("MemoraGlassContainer(spacing: MemoraSpacing.sm)", root)
+        # The capture control floats at the composer's trailing edge with its
+        # reserve fixed while collapsing; offset/opacity/scale animate the
+        # chrome without glass merging or materialize.
+        self.assertNotIn("MemoraGlassContainer", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .tabs)", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .composer)", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .capture)", root)
         self.assertIn("ZStack(alignment: .trailing)", root)
         self.assertIn(".frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,", root)
-        self.assertIn(".padding(.trailing, showsCaptureButtons && !showsTabBarCollapsed", root)
+        self.assertIn(".padding(.trailing, showsCaptureButtons", root)
         self.assertIn("compactIdle: true", root)
-        self.assertIn("glassNamespace: bottomGlassNamespace", root)
+        self.assertIn("collapseState: rootTabScroll", root)
+        self.assertIn("collapseBackgroundExtension:", root)
+        self.assertNotIn("glassNamespace", root)
         self.assertNotIn(".id(composerScope)\n", root)
         capture_start = root.index("CaptureFloatingButtons(spaceID: model.visibleProjectID")
         capture_block = root[capture_start:capture_start + 800]

@@ -12,8 +12,6 @@ struct CaptureFloatingButtons: View {
   var isVisible = true
   var includesProjectCreation = false
   var onOpenCaptureMenu: () -> Void = {}
-  var glassNamespace: Namespace.ID? = nil
-  var isCollapsed = false
   @State private var isDialogPresented = false
   @State private var isFileImporterPresented = false
   @State private var importContext: LocalImportContext?
@@ -24,10 +22,9 @@ struct CaptureFloatingButtons: View {
     Color.clear
       .frame(width: Self.controlSize, height: Self.controlSize)
       .overlay {
-        if isVisible && !isCollapsed {
+        if isVisible {
           menus
             .transition(reduceMotion ? .identity : .opacity)
-            .accessibilityHidden(!isVisible || isCollapsed)
         }
       }
       .animation(nil, value: isVisible)
@@ -73,8 +70,6 @@ struct CaptureFloatingButtons: View {
       .frame(width: Self.controlSize, height: Self.controlSize)
       .contentShape(Circle())
       .memoraGlass(in: Circle(), interactive: true, backed: false)
-      .memoraGlassID("captureAdd", in: glassNamespace)
-      .memoraGlassTransition(reduceMotion ? .identity : .materialize, in: glassNamespace)
   }
 
   private func select(_ action: CaptureAction) {

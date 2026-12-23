@@ -76,6 +76,13 @@ final class RootTabFrostView: UIView {
     let background = UIColor(MemoraPalette.background)
       .resolvedColor(with: traitCollection)
 
+    if reduceTransparency {
+      tintGradient.colors = [background.cgColor, background.cgColor]
+      tintGradient.locations = [0, 1]
+      blurView.isHidden = true
+      return
+    }
+
     tintGradient.colors = [
       background.withAlphaComponent(0).cgColor,
       background.withAlphaComponent(0.65).cgColor,
@@ -91,6 +98,6 @@ final class RootTabFrostView: UIView {
       UIColor.black.cgColor,
     ]
     blurMask.locations = [0, 0.16, 0.36, 0.5]
-    blurView.isHidden = reduceTransparency
+    blurView.isHidden = false
   }
 }

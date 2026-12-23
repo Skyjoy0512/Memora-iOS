@@ -162,11 +162,19 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
 
   // Downward scrolling collapses only the tab row; the composer stays with the
   // capture button row, and upward scrolling restores the three tabs.
+  // Downward scrolling collapses the tab row by offset/opacity while keeping it
+  // mounted; the tabs move below the composer and are no longer interactive until
+  // scrolling up restores them.
+  const homeTab = screen.getByTestId('root.tab.home');
+  const expandedFrame = await homeTab.boundingBox();
   await screen.swipe({ from: { x: 180, y: 560 }, to: { x: 180, y: 240 }, duration: 520 });
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
+  await expect.poll(async () => (await homeTab.boundingBox())?.y ?? 0).toBeGreaterThan((expandedFrame?.y ?? 0) + 30);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await screen.swipe({ from: { x: 180, y: 280 }, to: { x: 180, y: 560 }, duration: 520 });
   await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedFrame?.y ?? 0))).toBeLessThan(4);
 });
 
 test('dragging the tab lens commits one destination on release', async ({ app, device, screen }) => {

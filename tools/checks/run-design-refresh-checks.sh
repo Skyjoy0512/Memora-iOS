@@ -32,6 +32,8 @@ swiftc -O -swift-version 6 App/TranscriptSegment.swift App/SpeakerIdentification
 "$check_dir/transcript-active"
 swiftc -O -swift-version 6 App/SidebarDrawerMotion.swift tools/checks/SidebarDrawerMotionChecks.swift -o "$check_dir/sidebar-motion"
 "$check_dir/sidebar-motion"
+swiftc App/RootTabScrollCollapse.swift tools/checks/RootTabScrollCollapseChecks.swift -o "$check_dir/root-tab-scroll"
+"$check_dir/root-tab-scroll"
 swiftc -parse-as-library App/IntelligenceMotionConfiguration.swift App/IntelligenceMotionActivity.swift \
   App/IntelligenceMotionColorMath.swift App/IntelligenceMotionShaderPalette.swift App/IntelligenceMotionTimeline.swift \
   App/IntelligenceMotionController.swift tools/checks/IntelligenceMotionChecks.swift -o "$check_dir/intelligence-motion"

@@ -5,8 +5,6 @@ import UniformTypeIdentifiers
 struct AIComposerBar: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.dynamicTypeSize) private var typeSize
   @Binding var text: String
   @Binding var attachment: AIAttachment?
   var placeholder: String
@@ -34,7 +32,8 @@ struct AIComposerBar: View {
   var mentionScope: AIQueryScope = .global
   var dismissMentionMenu: (() -> Void)?
   var recordEditControls: RecordEditControls?
-  var glassNamespace: Namespace.ID?
+  var collapseState: RootTabScrollState? = nil
+  var collapseBackgroundExtension: CGFloat = 0
   @State private var textSelection: TextSelection?
   @State private var fallbackInput = ComposerInputState()
   @State private var isEditorTall = false
@@ -143,7 +142,6 @@ struct AIComposerBar: View {
   }
 
   var body: some View {
-    let composerShape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
     VStack(spacing: 0) {
       if isConversation && isVoiceConversation, FeatureFlags.isLiveConversationEnabled,
          let liveSession {
@@ -236,12 +234,12 @@ struct AIComposerBar: View {
           .transition(isConversation ? .identity : .opacity)
         }
       }
-      .memoraGlass(in: composerShape, interactive: true, backed: false)
-      .memoraGlassID("askAIComposer", in: glassNamespace)
       .background {
-        if typeSize.isAccessibilitySize || reduceTransparency {
-          composerShape.fill(MemoraPalette.background)
-        }
+        ComposerChromeBackground(
+          cornerRadius: cornerRadius,
+          extensionWidth: collapseBackgroundExtension,
+          collapseState: collapseState
+        )
       }
       .overlay(alignment: usesStackedLayout ? .bottomLeading : .leading) {
         leadingControl
