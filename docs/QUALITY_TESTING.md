@@ -1056,6 +1056,8 @@ UI E2Eを行ったとは扱わない。今回はホスト検証のみを自動�
   ヒットとタイトル／ファイル変更時のミスを検証した。
 - **性能ハーネス**: `ef1277e7`。検索入力前に `toBeFocused` を確認し、外れた場合のみ
   入力を消して再試行（最大4回、失敗は例外）。XLarge（10,000/3,000/AI30,000）を追加。
+  検索結果待機は環境変数 `MEMORA_PERF_SEARCH_TIMEOUT_MS`（既定15000ms）で変更可能に
+  した（XLarge100変更前の再試行のみ60000ms、既定値は従来どおり）。
   Large 10%前に完了したビルドは `1797939250622-9A8953DF`、キャッシュ込み最終は
   `1797943139070-D4BD0363`。詳細は `docs/PERFORMANCE_OPTIMIZATION.md`。
 - **棚卸し**: App 配下 Swift 1,611ファイル・135,949行、Shared 17ファイル・1,115行、
@@ -1101,7 +1103,11 @@ Not Run 0**。
   Dynamic Type・Reduce Motion/Transparency/Increase Contrast・発熱・電池・GPU/FPS・
   オンデバイス文字起こし）。実LLM/有料API・実アカウント・実OAuth・課金・Office実描画は
   `Not Run`。シミュレーターの `SpeechTranscriber` は利用できないため文字起こし実開始の
-  実測は実機待ち。性能マトリクスは別途追加計測し、Small/Medium/Large の10/50/100%と
-  XLarge 10%変更前後を取得、XLarge 50%/100%は `Not Run`、既存10%セル等の一部資源
-  サンプリングは未実施（詳細は `docs/PERFORMANCE_OPTIMIZATION.md`）。アプリソースは
-  不変のため本 Full QA 結果は最終コードに有効。
+  実測は実機待ち。性能マトリクスは別途追加計測し、Small/Medium/Large/XLarge の
+  10/50/100%変更前後を取得済み（XLarge50/100を含む全セル完了）。XLarge100変更前は
+  既定15秒の可視待機で1回失敗し、待機60秒で再試行して完走した。初回本文検索は
+  Large100で最大約1.78秒、XLarge100で約12秒かかり、反復検索のキャッシュ短縮とは
+  分けて解釈する。ホスト資源は追加セルのみ `ps` サンプリングで、実機計測ではない
+  （詳細は `docs/PERFORMANCE_OPTIMIZATION.md`）。アプリソースは不変のため本 Full QA
+  結果は最終コードに有効（追補では計測ハーネスの待機時間環境変数とドキュメントのみ
+  変更）。

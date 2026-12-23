@@ -292,6 +292,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app
   const loops = Number(process.env.MEMORA_PERF_LOOPS ?? '20');
   const heavyLoops = Number(process.env.MEMORA_PERF_UI_LOOPS ?? '10');
   const homeCycles = Number(process.env.MEMORA_PERF_HOME_CYCLES ?? '4');
+  const sourceTextTimeout = Number(process.env.MEMORA_PERF_SEARCH_TIMEOUT_MS ?? '15000');
 
   // Cold/warm launch samples. Each launch reads the persisted log once the
   // startup entry is present; nothing is inferred from the driver timing.
@@ -404,7 +405,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
     result.ui.librarySearch = await cycleTrial(searchCycles, async () => {
       await typeIntoField(input, 'sourceonly');
-      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: sourceTextTimeout });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
       await clear.tap();
@@ -425,7 +426,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
     result.ui.folderSearch = await cycleTrial(searchCycles, async () => {
       await typeIntoField(input, 'sourceonly');
-      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: 15_000 });
+      await expect(screen.getByRole('button', { name: /^本文資料 / }).first()).toBeVisible({ timeout: sourceTextTimeout });
       const clear = screen.getByLabel('検索語を消去').first();
       await expect(clear).toBeVisible();
       await clear.tap();

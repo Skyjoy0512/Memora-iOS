@@ -283,3 +283,17 @@ progress remains in Git history. The canonical standards are
   `docs/QUALITY_TESTING.md`; measurements are in
   `docs/PERFORMANCE_OPTIMIZATION.md`; search-state design review is in
   `docs/native-polish/design-review.md`.
+- **Performance matrix completion (2026-12-23 evening)**: completed the remaining
+  XLarge 50%/100% before/after cells on the dedicated 440pt simulator with the
+  unchanged app source (`631f8059` / Release `1797946925008-B0C58ED4`). Added an
+  optional `MEMORA_PERF_SEARCH_TIMEOUT_MS` override (default 15000ms) to
+  `tools/measurement/performance.e2e.ts` after the XLarge100 baseline first
+  attempt failed at the default visibility timeout; the retry with 60000ms
+  completed. All matrix cells now exist, but XLarge100 first uncached source
+  search remains ~11.85s (and XLarge50 ~3.66s), while repeated cached searches
+  drop to ~0.12–0.22s. Host `ps` sampling for the additional cells is recorded
+  in `docs/PERFORMANCE_OPTIMIZATION.md`; only the measurement harness and docs
+  changed, so final Full QA evidence for app source `631f8059` remains valid.
+  Full XLarge100 baseline first-attempt failure and retry are recorded
+  separately; device checks remain `Device Pending` and real LLM/services
+  remain `Not Run`.
