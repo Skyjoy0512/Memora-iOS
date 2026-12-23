@@ -1,10 +1,16 @@
 import SwiftUI
 
+/// Settings is one link per destination; leaf switches and permissions stay on
+/// the destination screens. Right-hand values come only from already-loaded
+/// local state, so opening Settings never starts an aggregation or network call.
 struct SettingsView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @AppStorage("memora.transcriptionLanguage") private var transcriptionLanguage = RecognitionLanguage.japanese
+  @AppStorage("memora.appLock") private var appLockEnabled = false
+  @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   var showsCloseButton = true
-  @State private var isProfileEditorPresented = false
 
   var body: some View {
     let groups = SettingsCategory.groups.map { group in
@@ -13,27 +19,12 @@ struct SettingsView: View {
     NavigationStack {
       MemoraForm {
         Section {
-          Button { isProfileEditorPresented = true } label: {
-            HStack(spacing: MemoraSpacing.lg) {
-              ProfileAvatar(profile: model.profile, size: 48)
-              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-                Text(profileName).font(MemoraTypography.body.weight(.semibold))
-                Text("プロフィールを編集")
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-              Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .accessibilityHidden(true)
-            }
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .padding(.vertical, MemoraSpacing.sm)
-            .contentShape(Rectangle())
+          NavigationLink {
+            ProfileEditorView()
+          } label: {
+            profileRow
           }
           .buttonStyle(.plain)
-          .accessibilityLabel("プロフィール \(profileName)")
-          .accessibilityHint("ミー文字・写真・名前を編集します")
           .accessibilityIdentifier("settings.profile")
         }
         ForEach(groups, id: \.0) { group, categories in
@@ -50,14 +41,6 @@ struct SettingsView: View {
             }
           }
         }
-        Section {
-          NavigationLink {
-            OpenSourceLicensesView()
-          } label: {
-            SettingsLabel("オープンソースライセンス", icon: .docText)
-          }
-          .accessibilityIdentifier("settings.openSourceLicenses.open")
-        }
       }
       .memoraSettingsPage("設定")
       .navigationDestination(for: SettingsCategory.self) { category in
@@ -72,18 +55,93 @@ struct SettingsView: View {
           }
         }
       }
-      .sheet(isPresented: $isProfileEditorPresented) { ProfileEditorView() }
     }
     .accessibilityIdentifier("settings")
   }
 
+  @ViewBuilder
+  private var profileRow: some View {
+    let avatar = ProfileAvatar(profile: model.profile, size: 44)
+    let title = Text("プロフィール")
+      .font(MemoraTypography.body.weight(.medium))
+      .foregroundStyle(MemoraPalette.textPrimary)
+    let name = Text(profileName)
+      .font(MemoraTypography.caption)
+      .foregroundStyle(MemoraPalette.textSecondary)
+    let value = Text(profileValue)
+      .font(MemoraTypography.secondary)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .multilineTextAlignment(.trailing)
+      .fixedSize(horizontal: false, vertical: true)
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+        HStack(spacing: MemoraSpacing.md) {
+          avatar
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            title
+            name
+          }
+        }
+        value.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(.vertical, MemoraSpacing.xs)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    } else {
+      HStack(spacing: MemoraSpacing.md) {
+        avatar
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          title
+          name
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        value
+      }
+      .padding(.vertical, MemoraSpacing.xs)
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
   private func value(for category: SettingsCategory) -> String? {
     switch category {
-    case .account: model.isSignedIn ? "サインイン済み" : "このiPhoneのみ"
-    case .workspace: model.currentWorkspace.title
-    case .plan: model.planName
-    default: nil
+    case .transcription:
+      return transcriptionLanguage.label
+    case .voice:
+      return nil
+    case .recorderDevice:
+      return model.omiPairingManager.state.shortLabel
+    case .aiModel:
+      return model.registeredLLMs.selectedModel?.name
+        ?? (model.aiEngine == .cloud ? model.aiProvider.label : model.aiEngine.label)
+    case .summaryStyle:
+      let needsAction = model.jobStatusRows.filter(\.needsUserAction).count
+      return needsAction > 0 ? "要確認 \(needsAction)件" : nil
+    case .askAIMemory:
+      return model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ"
+    case .integrations:
+      let connected = IntegrationCatalog.services.filter { model.integrationHasConnection($0.id) }.count
+      return "\(connected)件"
+    case .workspace:
+      return model.currentWorkspace.title
+    case .appearance:
+      return appearance.label
+    case .privacy:
+      return appLockEnabled ? "オン" : "オフ"
+    case .data:
+      return nil
+    case .recentlyDeleted:
+      let count = model.trashedRecords.count + model.trashedLifeLogEntries.count
+      return count == 0 ? "なし" : "\(count)件"
+    case .about:
+      return nil
+    #if DEBUG
+    case .diagnostics:
+      return nil
+    #endif
     }
+  }
+
+  private var profileValue: String {
+    "\(model.isSignedIn ? "サインイン済み" : "このiPhoneのみ") · \(model.planName)"
   }
 
   private var profileName: String {

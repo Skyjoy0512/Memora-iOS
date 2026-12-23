@@ -75,10 +75,9 @@ test('agent entry: device hub separates Omi pairing from other devices and expor
 
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  await tapControl(screen.getByTestId('settings.category.recording'));
-  const external = screen.getByRole('button', { name: /^外部レコーダー/ }).first();
-  await scrollToControl(screen, external);
-  await tapControl(external);
+  const recorder = screen.getByTestId('settings.category.recorderDevice');
+  await scrollToControl(screen, recorder);
+  await tapControl(recorder);
   await expect(screen.getByTestId('recorder.omi')).toBeVisible();
   await expect(screen.getByTestId('recorder.plaud')).toBeVisible();
   await expect(screen.getByTestId('recorder.other')).toBeVisible();

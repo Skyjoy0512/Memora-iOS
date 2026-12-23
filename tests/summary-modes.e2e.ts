@@ -13,17 +13,15 @@ test('summary processing mode is separate from detail and never regenerates on s
   await tapControl(screen.getByTestId('BackButton'));
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  const ai = screen.getByTestId('settings.category.ai').first();
+  const ai = screen.getByTestId('settings.category.aiModel').first();
   await scrollToControl(screen, ai);
   await tapControl(ai);
-  await tapControl(screen.getByRole('button', { name: /^AIモデル/ }).first());
   await tapControl(screen.getByTestId('settings.ai.engine'));
   await tapControl(screen.getByRole('button', { name: 'クラウドAI', exact: true }));
   const service = screen.getByRole('button', { name: /^サービス/ }).first();
   await scrollToControl(screen, service);
   await tapControl(service);
   await tapControl(screen.getByRole('button', { name: /^DeepSeek/ }).first());
-  await device.back();
   await device.back();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');

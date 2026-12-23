@@ -122,16 +122,17 @@ test('screen polish: account and plan retain honest states and usable controls',
   await tapControl(screen.getByLabel('メニュー').first());
   await expect(screen.getByRole('button', { name: 'サインイン', exact: true })).not.toBeVisible();
   await tapControl(screen.getByTestId('sidebar.settings'));
-  await tapControl(screen.getByTestId('settings.category.account'));
-  await tapControl(screen.getByRole('button', { name: /^サインイン \/ 新規登録/ }));
+  await tapControl(screen.getByTestId('settings.profile').first());
+  const signIn = screen.getByRole('button', { name: /^サインイン \/ 新規登録/ });
+  await scrollToControl(screen, signIn);
+  await tapControl(signIn);
   await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
   await expect(screen.getByRole('button', { name: /^Appleでサインイン/ })).toBeDisabled();
   await app.screenshot('account-local');
   await tapControl(screen.getByTestId('auth.continueLocal'));
-  await tapControl(screen.getByTestId('BackButton'));
-  await tapControl(screen.getByTestId('settings.category.plan'));
 
   const plan = screen.getByRole('button', { name: /^プラン、/ });
+  await scrollToControl(screen, plan);
   await tapControl(plan);
   await expect(screen.getByText(/購入・復元は準備中/)).toBeVisible();
   const light = screen.getByTestId('plan.option.light');
@@ -154,10 +155,13 @@ test('screen polish: account and plan retain honest states and usable controls',
   await expect(save).toBeDisabled();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await expect(plan).toHaveText(/ライト/);
-  await tapControl(screen.getByRole('button', { name: /^AIクレジット、未接続/ }));
+  const credits = screen.getByRole('button', { name: /^AIクレジット、未接続/ });
+  await scrollToControl(screen, credits);
+  await tapControl(credits);
   await expect(screen.getByText('利用状況、未接続', { exact: true })).toBeVisible();
   await app.screenshot('credits-disconnected');
   await tapControl(screen.getByTestId('BackButton'));
+  await scrollToControl(screen, plan);
   await tapControl(plan);
   await scrollToControl(screen, light);
   await expect(light).toBeSelected();

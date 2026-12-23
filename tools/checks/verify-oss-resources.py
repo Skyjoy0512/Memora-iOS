@@ -13,6 +13,6 @@ for name in files:
     body = (root / "App/Resources" / name).read_text()
     assert len(body) > 300 and any(term in body for term in
         ("License", "license", "permission", "NOTICE", "SwiftLog", "Redistribution and use")), name
-assert "オープンソースライセンス" in (root / "App/SettingsView.swift").read_text()
+assert "オープンソースライセンス" in (root / "App/SettingsCategoryView.swift").read_text()
 assert "Copyright (c) 2026 Carnot AI Inc." in (root / "App/Resources/ConsultingPPTX-LICENSE.txt").read_text()
 print(f"OSS registry: {len(files)} referenced license/notice files present; complete MIT attribution retained")

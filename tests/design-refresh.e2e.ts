@@ -27,7 +27,7 @@ async function review(screen: any, device: any) {
   await openLink(device, screen, 'memora://projects');
   await tap(screen, screen.getByLabel('メニュー'));
   await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
-  await expect(screen.getByText('アカウント').first()).toBeVisible();
+  await expect(screen.getByText('録音').first()).toBeVisible();
   await openSettingsGallery(screen);
   await tap(screen, screen.getByText('デザインと保存の検証'));
 }
@@ -53,7 +53,7 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
     await app.screenshot(`ask-${appearance}`);
     await tap(screen, screen.getByLabel('メニュー').first());
     await tap(screen, screen.getByTestId('sidebar.settings'));
-    await expect(screen.getByText('アカウント').first()).toBeVisible();
+    await expect(screen.getByText('録音').first()).toBeVisible();
     await app.screenshot(`settings-${appearance}`);
   }
   await device.setAppearance('light');

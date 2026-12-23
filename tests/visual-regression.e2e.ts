@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -186,11 +186,13 @@ async function capturePopulatedState(
   await tapControl(screen.getByTestId('marketplace.close'));
   await expect(screen.getByTestId('marketplace.close')).not.toBeVisible();
 
-  // Settings -> account -> local sign-in sheet
+  // Settings -> profile -> local sign-in sheet
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  await tapControl(screen.getByTestId('settings.category.account'));
-  await tapControl(screen.getByRole('button', { name: /^サインイン \/ 新規登録/ }));
+  await tapControl(screen.getByTestId('settings.profile').first());
+  const signIn = screen.getByRole('button', { name: /^サインイン \/ 新規登録/ });
+  await scrollToControl(screen, signIn);
+  await tapControl(signIn);
   await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
   await settle();
   await app.screenshot(`qa-auth-${appearance}`);

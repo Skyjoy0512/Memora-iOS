@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openFolderAddMenu, openSidebarSearch, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, openFolderAddMenu, openSidebarSearch, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -143,16 +143,17 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await app.screenshot('source-search-count');
 });
 
-test('experience: the journal is absent from the tabs and its archive stays in Settings', async ({ app, device, screen }) => {
+test('experience: the journal is absent from the tabs and its empty archive row stays hidden', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await expect(screen.getByTestId('root.tab.journal')).toHaveCount(0);
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  await tapControl(screen.getByTestId('settings.category.journal'));
-  await expect(screen.getByText('保管された記録', { exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
-  await expect(screen.getByText('保管された記録はありません', { exact: true })).toBeVisible();
-  await expect(screen.getByText(/新しい日記の作成と自動記録は終了しています/).first()).toBeVisible();
+  await expect(screen.getByTestId('settings.category.journal')).toHaveCount(0);
+  const data = screen.getByTestId('settings.category.data');
+  await scrollToControl(screen, data);
+  await tapControl(data);
+  await expect(screen.getByText('保管された記録', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText(/新しい日記の作成と自動記録は終了しています/).first()).toHaveCount(0);
 });
 
 test('experience: capture menu offers its enabled entries without a header', async ({ app, device, screen }) => {

@@ -31,7 +31,7 @@ test('main destinations retain their own bottom controls and Settings stays reac
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   await expect(screen.getByTestId('settings.profile')).toBeVisible();
-  await expect(screen.getByTestId('settings.category.account')).toBeVisible();
+  await expect(screen.getByTestId('settings.category.transcription')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
 });

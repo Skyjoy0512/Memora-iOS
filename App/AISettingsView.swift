@@ -121,7 +121,7 @@ struct AISettingsView: View {
       }
 
     }
-    .navigationTitle("AIモデル")
+    .navigationTitle("使うAI")
     .memoraBackButton()
     .sheet(isPresented: $isAPIKeySheetPresented) {
       APIKeySheet(llmProvider: model.aiProvider) { refresh() }

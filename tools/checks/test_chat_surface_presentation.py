@@ -78,8 +78,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         header = (APP / "SidebarHeaderView.swift").read_text()
         self.assertNotIn("Menu {", header)
         settings_root = (APP / "SettingsCategory.swift").read_text()
-        self.assertIn("case account", settings_root)
-        self.assertIn('case .plan: "プランと利用状況"', settings_root)
+        self.assertIn("case transcription", settings_root)
+        self.assertIn('case .integrations: "連携サービス"', settings_root)
         settings = footer.split("Button(action: onSettings) {")[1]
         self.assertIn(".frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)", settings)
         self.assertIn(".contentShape(Rectangle())", settings)

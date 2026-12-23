@@ -87,8 +87,12 @@ test('screen review samples persist without replacing existing content or duplic
   // The journal's sample entry stays readable in the archive after its tab left.
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  await tapControl(screen.getByTestId('settings.category.journal'));
-  await tapControl(screen, screen.getByRole('button', { name: /^保管された記録/ }));
+  const data = screen.getByTestId('settings.category.data');
+  await scrollToControl(screen, data);
+  await tapControl(data);
+  const journalRow = screen.getByRole('button', { name: /^保管された記録/ });
+  await scrollToControl(screen, journalRow);
+  await tapControl(screen, journalRow);
   const journalEntry = screen.getByText(/08 要約失敗（サンプル）/).first();
   await scrollToControl(screen, journalEntry);
   await expect(journalEntry).toBeVisible();

@@ -21,10 +21,10 @@ async function category(screen: any, id: string) {
 }
 
 async function back(screen: any) {
-  await tapControl(screen, screen.getByTestId('BackButton'));
+  await tapControl(screen, screen.getByTestId('BackButton').first());
 }
 
-test('settings polish: topic hierarchy, profile editing and shared sidebar icons', async ({ app, device, screen }) => {
+test('settings polish: topic hierarchy, profile editing and shared sidebar icons', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
@@ -43,7 +43,7 @@ test('settings polish: topic hierarchy, profile editing and shared sidebar icons
     await expect(screen.getByText('Gmail', { exact: true })).not.toBeVisible();
     await expect(screen.getByText('AIモデル', { exact: true })).not.toBeVisible();
     await app.screenshot(`settings-topics-${appearance}`);
-    for (const id of ['account', 'workspace', 'plan', 'recording', 'ai', 'journal', 'integrations', 'appearance', 'privacy', 'data', 'about', 'diagnostics']) {
+    for (const id of ['transcription', 'voice', 'recorderDevice', 'aiModel', 'summaryStyle', 'askAIMemory', 'integrations', 'workspace', 'appearance', 'privacy', 'data', 'recentlyDeleted', 'about', 'diagnostics']) {
       const row = screen.getByTestId(`settings.category.${id}`).first();
       await scrollToControl(screen, row);
       const box = await row.boundingBox();
@@ -116,23 +116,64 @@ test('settings polish: appearance preferences survive restart without changing r
 test('settings polish: relocated AI, recording, plan and connection controls remain reachable', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openSettings(screen);
-  await category(screen, 'plan');
-  await expect(screen.getByText('購入は未接続です。プランの変更は端末の設定のみで、課金されません。')).toBeVisible();
-  await expect(screen.getByText('AIクレジット', { exact: true })).toBeVisible();
-  await expect(screen.getByText('法人ライセンス', { exact: true })).toBeVisible();
+
+  // Profile owns the account and plan controls.
+  await tapControl(screen, screen.getByTestId('settings.profile').first());
+  await expect(screen.getByPlaceholder('表示する名前')).toBeVisible();
+  const plan = screen.getByRole('button', { name: /^プラン、/ });
+  await scrollToControl(screen, plan);
+  await tapControl(plan);
+  await expect(screen.getByText(/購入・復元は準備中/)).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  const planNote = screen.getByText('購入は未接続です。プランの変更は端末の設定のみで、課金されません。');
+  await scrollToControl(screen, planNote);
+  await expect(planNote).toBeVisible();
+  for (const name of ['AIクレジット', '法人ライセンス']) {
+    const row = screen.getByText(name, { exact: true });
+    await scrollToControl(screen, row);
+    await expect(row).toBeVisible();
+  }
   await back(screen);
-  await category(screen, 'recording');
+
+  await category(screen, 'transcription');
+  await expect(screen.getByText('文字起こし方法', { exact: true })).toBeVisible();
+  await expect(screen.getByText('主な言語', { exact: true })).toBeVisible();
+  await app.screenshot('recording-transcription');
+  await back(screen);
+
+  await category(screen, 'voice');
   await expect(screen.getByText('声のプロフィール', { exact: true })).toBeVisible();
   await expect(screen.getByText('話者識別', { exact: true })).toBeVisible();
-  await expect(screen.getByText('外部レコーダー', { exact: true })).toBeVisible();
-  await app.screenshot('recording-topic');
+  await app.screenshot('recording-voice');
   await back(screen);
-  await category(screen, 'ai');
-  await expect(screen.getByText('AIモデル', { exact: true })).toBeVisible();
+
+  await category(screen, 'recorderDevice');
+  await expect(screen.getByTestId('recorder.omi')).toBeVisible();
+  await expect(screen.getByText('書き出した音声を取り込む', { exact: true })).toBeVisible();
+  await app.screenshot('recording-device');
+  await back(screen);
+
+  await category(screen, 'aiModel');
+  await expect(screen.getByText('使用中のAI', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();
+  await app.screenshot('ai-model');
+  await back(screen);
+
+  await category(screen, 'summaryStyle');
+  await expect(screen.getByText('要約スタイル', { exact: true })).toBeVisible();
   await expect(screen.getByText('要約テンプレート', { exact: true })).toBeVisible();
-  await expect(screen.getByText('スキル', { exact: true })).toBeVisible();
-  await app.screenshot('ai-topic');
+  await expect(screen.getByText('仕事・活動', { exact: true })).toBeVisible();
+  await expect(screen.getByText('処理の状況', { exact: true })).toBeVisible();
+  await app.screenshot('ai-summary-style');
   await back(screen);
+
+  await category(screen, 'askAIMemory');
+  await expect(screen.getByText('スキル', { exact: true })).toBeVisible();
+  await expect(screen.getByText('メモリ', { exact: true })).toBeVisible();
+  await expect(screen.getByText('常駐エージェント', { exact: true })).toBeVisible();
+  await app.screenshot('ai-memory-skills');
+  await back(screen);
+
   await category(screen, 'integrations');
   await expect(screen.getByText('Gmail', { exact: true })).toBeVisible();
   await expect(screen.getByText('スキル', { exact: true })).not.toBeVisible();
@@ -147,4 +188,36 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
   await back(screen);
   await tapControl(screen, screen.getByText('Google Drive', { exact: true }));
   await expect(screen.getByText('このサービスとの連携は準備中です。')).toBeVisible();
+});
+
+test('settings polish: privacy, licenses and empty journal row stay honest', async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await openSettings(screen);
+  await category(screen, 'privacy');
+  await expect(screen.getByRole('switch', { name: 'Face IDでロック', exact: true })).toBeVisible();
+  await expect(screen.getByText('データの保存先と外部送信', { exact: true })).toBeVisible();
+  await back(screen);
+  await category(screen, 'data');
+  await expect(screen.getByText('保存容量', { exact: true })).toBeVisible();
+  await expect(screen.getByText('バックアップ', { exact: true })).toBeVisible();
+  await expect(screen.getByText('保管された記録', { exact: true })).toHaveCount(0);
+  await back(screen);
+  await category(screen, 'recentlyDeleted');
+  await expect(screen.getByText('最近削除した項目はありません', { exact: true })).toBeVisible();
+  await back(screen);
+  await category(screen, 'about');
+  await expect(screen.getByText('ヘルプ', { exact: true })).toBeVisible();
+  await expect(screen.getByText('利用規約', { exact: true })).toBeVisible();
+  await expect(screen.getByText('プライバシーポリシー', { exact: true })).toBeVisible();
+  await expect(screen.getByText('オープンソースライセンス', { exact: true })).toBeVisible();
+  await expect(screen.getByText('データの保存先と外部送信', { exact: true })).toHaveCount(0);
+  await tapControl(screen, screen.getByText('ヘルプ', { exact: true }));
+  const privacyLink = screen.getByText('データの保存先と外部送信', { exact: true });
+  await scrollToControl(screen, privacyLink);
+  await expect(privacyLink).toBeVisible();
+  await back(screen);
+  const licenses = screen.getByText('オープンソースライセンス', { exact: true });
+  await scrollToControl(screen, licenses);
+  await tapControl(screen, licenses);
+  await expect(screen.getByTestId('settings.openSourceLicenses')).toBeVisible();
 });

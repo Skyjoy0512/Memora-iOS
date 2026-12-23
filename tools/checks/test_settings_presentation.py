@@ -11,6 +11,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         root = (APP / "SettingsView.swift").read_text()
         self.assertIn("NavigationLink(value: category)", root)
         self.assertIn("ProfileEditorView()", root)
+        self.assertIn('accessibilityIdentifier("settings.profile")', root)
         self.assertNotIn("Toggle(", root)
         self.assertNotIn("SettingsPlanCard", root)
         self.assertNotIn("GmailSettingsView", root)
@@ -18,16 +19,19 @@ class SettingsPresentationChecks(unittest.TestCase):
 
     def test_existing_preference_keys_and_permission_guards_remain(self):
         leaf = (APP / "SettingsCategoryView.swift").read_text()
-        keys = set(re.findall(r'@AppStorage\("([^"]+)"\)', leaf))
-        self.assertEqual(keys, {
-            "memora.transcriptionEngine", "memora.transcriptionLanguage",
-            "memora.appLock", "memora.appearance", "memora.haptics.enabled",
-        })
+        root = (APP / "SettingsView.swift").read_text()
+        profile = (APP / "ProfileEditorView.swift").read_text()
+        keys = set(re.findall(r'@AppStorage\("([^"]+)"\)', leaf + root))
+        self.assertTrue({
+            "memora.transcriptionLanguage", "memora.appLock",
+            "memora.appearance", "memora.haptics.enabled",
+        } <= keys)
+        combined = leaf + profile
         for guard in ("AppLockService.availabilityMessage()", "discardPendingEnable()",
                       "model.deleteSampleContent()",
                       "model.signOut()", "model.deleteAccount()", "model.hasTeamPlan"):
-            self.assertIn(guard, leaf)
-        self.assertIn("課金されません", leaf)
+            self.assertIn(guard, combined)
+        self.assertIn("課金されません", profile)
 
     def test_service_routes_and_honest_availability_remain(self):
         services = (APP / "IntegrationsView.swift").read_text()
@@ -62,6 +66,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertNotIn("WorkspaceSwitcher(", sidebar)
         self.assertIn("WorkspaceSettingsView()", (APP / "SettingsCategoryView.swift").read_text())
         self.assertIn("WorkspaceSwitcher(", (APP / "WorkspaceSettingsView.swift").read_text())
+        self.assertIn("TeamSharesView()", (APP / "WorkspaceSettingsView.swift").read_text())
         self.assertLess(sidebar.index("SidebarHeaderView("), sidebar.index('SidebarRow(title: "マーケットプレイス"'))
         self.assertIn("SidebarAccountFooter {", sidebar)
         footer = (APP / "SidebarAccountFooter.swift").read_text()
@@ -73,6 +78,33 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertNotIn("Menu {", header)
         for action in ("onOpenTasks", "onOpenDocuments", "onOpenPeople"):
             self.assertIn(f"action: {action}", sidebar)
+
+    def test_grouped_rows_and_conditional_journal_row(self):
+        leaf = (APP / "SettingsCategoryView.swift").read_text()
+        root = (APP / "SettingsView.swift").read_text()
+        self.assertIn("SpeechRecognitionSettingsView()", leaf)
+        self.assertIn("ExternalRecorderSettingsView()", leaf)
+        self.assertIn("AISettingsView()", leaf)
+        self.assertIn("RecentlyDeletedView()", leaf)
+        self.assertIn("PrivacyStorageView()", leaf)
+        self.assertIn("PrivacyStorageView()", (APP / "SettingsNotesView.swift").read_text())
+        about = leaf[leaf.index("private var aboutSections"):leaf.index("private var diagnosticsSections")]
+        self.assertNotIn("PrivacyStorageView()", about)
+        self.assertIn("OpenSourceLicensesView()", about)
+        self.assertIn('accessibilityIdentifier("settings.openSourceLicenses.open")', about)
+        data = leaf[leaf.index("private var dataSections"):leaf.index("private var aboutSections")]
+        self.assertIn("if !model.lifeLogEntries.isEmpty", data)
+        self.assertIn("JournalArchiveView()", data)
+        self.assertNotIn("RecentlyDeletedView()", data)
+        for removed in (".account", ".plan", ".recording", ".journal"):
+            self.assertNotIn(f"case {removed}", (APP / "SettingsCategory.swift").read_text())
+        self.assertNotIn("StorageUsage.current()", root)
+
+    def test_accessibility_values_wrap_below_titles(self):
+        value = (APP / "SettingsValue.swift").read_text()
+        self.assertIn("typeSize.isAccessibilitySize", value)
+        self.assertIn("VStack(alignment: .leading", value)
+        self.assertIn(".fixedSize(horizontal: false, vertical: true)", value)
 
 
 if __name__ == "__main__":

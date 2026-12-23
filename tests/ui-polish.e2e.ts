@@ -14,7 +14,7 @@ async function openReview(device: any, screen: any) {
   await openLink(device, screen, 'memora://projects');
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByTestId('sidebar.settings'));
-  await expect(screen.getByText('アカウント').first()).toBeVisible();
+  await expect(screen.getByText('録音').first()).toBeVisible();
   await openSettingsGallery(screen);
   await tapControl(screen, screen.getByText('デザインと保存の検証'));
 }

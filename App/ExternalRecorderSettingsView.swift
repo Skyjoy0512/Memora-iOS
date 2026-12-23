@@ -39,7 +39,7 @@ struct ExternalRecorderSettingsView: View {
         Text("書き出した音声を取り込む")
       }
     }
-    .navigationTitle("外部レコーダー")
+    .navigationTitle("録音デバイス")
     .memoraBackButton()
     .fullScreenCover(isPresented: $isOmiPresented) {
       if OmiPairingManager.hasRememberedDevice || model.omiPairingManager.details != nil {

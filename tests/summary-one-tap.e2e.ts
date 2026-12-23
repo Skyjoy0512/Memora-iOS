@@ -8,13 +8,11 @@ test('summary has one Generate action and discloses only external destinations',
   await tapControl(screen.getByTestId('BackButton').first());
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
-  const ai = screen.getByTestId('settings.category.ai').first();
+  const ai = screen.getByTestId('settings.category.aiModel').first();
   await scrollToControl(screen, ai);
   await tapControl(ai);
-  await tapControl(screen.getByRole('button', { name: /^AIモデル/ }).first());
   await tapControl(screen.getByRole('button', { name: /^標準のAI/ }).first());
   await tapControl(screen.getByRole('button', { name: /^クラウドAI/ }).last());
-  await device.back();
   await device.back();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');

@@ -40,7 +40,7 @@ struct PrivacyStorageView: View {
         Text("クラウドAIを選ぶと、回答に必要な記録のテキストを設定したサービスへ送信します。場所の自動記録・位置情報の項目はAIへ渡しません。自分でメモに書いた場所名などは、本文の一部として送信されることがあります。")
       }
     }
-    .navigationTitle("データの保存先")
+    .navigationTitle("データの保存先と外部送信")
     .memoraBackButton()
   }
 }

@@ -39,7 +39,7 @@ struct IntegrationsView: View {
       }
     }
     .searchable(text: $query, prompt: "サービスを検索")
-    .memoraSettingsPage("連携")
+    .memoraSettingsPage("連携サービス")
   }
 
   private func status(_ id: String) -> String {
