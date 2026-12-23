@@ -1101,4 +1101,7 @@ Not Run 0**。
   Dynamic Type・Reduce Motion/Transparency/Increase Contrast・発熱・電池・GPU/FPS・
   オンデバイス文字起こし）。実LLM/有料API・実アカウント・実OAuth・課金・Office実描画は
   `Not Run`。シミュレーターの `SpeechTranscriber` は利用できないため文字起こし実開始の
-  実測は実機待ち。本文率50%・小/中規模100%・XLarge変更前の性能計測も `Not Run`。
+  実測は実機待ち。性能マトリクスは別途追加計測し、Small/Medium/Large の10/50/100%と
+  XLarge 10%変更前後を取得、XLarge 50%/100%は `Not Run`、既存10%セル等の一部資源
+  サンプリングは未実施（詳細は `docs/PERFORMANCE_OPTIMIZATION.md`）。アプリソースは
+  不変のため本 Full QA 結果は最終コードに有効。
