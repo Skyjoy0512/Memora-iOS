@@ -193,6 +193,110 @@ struct FolderScaleChecks {
       precondition(result.count <= 3 && Set(result.map(\.id)).count == result.count)
       return result.count + 1
     }
+    let overviewTarget = spaces[min(3, spaces.count - 1)].id
+    let overviewScope = FolderHierarchy.subtree(of: overviewTarget, in: spaces)
+    let overviewMeetingIDs = Set(records.filter {
+      $0.kind == .meeting && $0.folderIDs.contains(where: overviewScope.contains)
+    }.map(\.id))
+    let overviewMeetingID = overviewMeetingIDs.sorted { $0.uuidString < $1.uuidString }.first
+      ?? records.first { $0.kind == .meeting }.map(\.id)
+    let overviewStartOfToday = Date(timeIntervalSince1970: 1_800_000_000)
+    let overviewMeetingIDsResolved = overviewMeetingID.map { overviewMeetingIDs.union([$0]) } ?? overviewMeetingIDs
+    let overviewTasks: [MemoraTask] = records.filter { $0.kind == .task }.enumerated().map { index, record in
+      let meetingID: UUID?
+      switch index % 4 {
+      case 0, 3: meetingID = overviewMeetingID
+      case 1: meetingID = nil
+      default: meetingID = UUID()
+      }
+      let due: Date? = index % 5 == 0 ? nil : overviewStartOfToday.addingTimeInterval(Double((index % 9) - 3) * 86_400)
+      return MemoraTask(id: record.id, title: record.title, meetingID: meetingID, assignee: index % 7 == 0 ? "佐藤" : nil,
+                        dueDate: due, isCompleted: index % 4 == 2, detail: "", workDate: nil, progress: .notStarted,
+                        completedAt: nil, remindsAtDue: false, reminderTime: nil, ownedByMe: nil,
+                        relationships: TaskRelationships(), ownerNeedsConfirmation: nil, privacy: nil)
+    }
+    let overviewSourceTitles = overviewMeetingID.map { [$0: "対象の記録"] } ?? [:]
+    let overviewKnowledge: [KnowledgeItem] = (0..<48).map { index in
+      let kind: KnowledgeKind
+      let status: KnowledgeStatus
+      let review: KnowledgeReviewState
+      switch index % 8 {
+      case 0: kind = .decision; status = .active; review = .unreviewed
+      case 1: kind = .commitment; status = .active; review = .confirmed
+      case 2: kind = .decision; status = .proposed; review = .unreviewed
+      case 3: kind = .decision; status = .active; review = .rejected
+      case 4: kind = .openQuestion; status = .unresolved; review = .unreviewed
+      case 5: kind = .openQuestion; status = .resolved; review = .confirmed
+      case 6: kind = .decision; status = .superseded; review = .confirmed
+      default: kind = .openQuestion; status = .disputed; review = .unreviewed
+      }
+      return KnowledgeItem(kind: kind, subject: "topic \(index)", currentValue: "値 \(index)",
+                           status: status, reviewState: review, origin: .summaryExtraction,
+                           createdAt: overviewStartOfToday, updatedAt: overviewStartOfToday,
+                           effectiveAt: overviewStartOfToday.addingTimeInterval(Double(index) * 60),
+                           evidenceIDs: [UUID()], sourceIDs: overviewMeetingID.map { [$0] } ?? [])
+    }
+    let overviewFileRefs: [LibraryEntryRef] = records.prefix(3).map { record in
+      let kind: LibraryEntryRef.Kind = switch record.kind {
+      case .meeting: .meeting
+      case .source: .source
+      case .document: .document
+      default: .meeting
+      }
+      return LibraryEntryRef(kind: kind, id: record.id, date: record.date)
+    }
+    let overviewNaiveScan = benchmark(samples: scenario.samples) {
+      let direct = records.filter { $0.folderIDs.contains(overviewTarget) }.count
+      let scopedMeetings = records.filter {
+        $0.kind == .meeting && $0.folderIDs.contains(where: overviewScope.contains)
+      }.count
+      let tasks = overviewTasks.filter {
+        !$0.isCompleted && $0.meetingID.map(overviewMeetingIDsResolved.contains) == true
+      }.sorted { ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture) }.prefix(3).count
+      let decisions = overviewKnowledge.filter { $0.isCurrent && $0.isEffectiveDecision }
+        .sorted { $0.effectiveAt > $1.effectiveAt }.prefix(3).count
+      let questions = overviewKnowledge.filter { $0.isCurrent && $0.isOpenQuestion }
+        .sorted { $0.effectiveAt > $1.effectiveAt }.prefix(3).count
+      return max(1, direct + scopedMeetings + tasks + decisions + questions)
+    }
+    let overviewBuilt = FolderOverview(
+      nextMeeting: nil,
+      remainingTasks: FolderOverview.tasks(from: overviewTasks, recordIDs: overviewMeetingIDsResolved,
+                                           startOfToday: overviewStartOfToday),
+      openQuestions: FolderOverview.knowledge(from: overviewKnowledge, sourceTitles: overviewSourceTitles,
+                                             kind: .openQuestion),
+      decisions: FolderOverview.knowledge(from: overviewKnowledge, sourceTitles: overviewSourceTitles,
+                                          kind: .decision),
+      recentFiles: overviewFileRefs.map { ref in
+        FolderOverview.File(ref: ref, title: "記録", kindLabel: "議事録", icon: .docText)
+      },
+      showsBuildKnowledgeRow: false
+    )
+    let overviewBuild = benchmark(samples: scenario.samples) {
+      let tasks = FolderOverview.tasks(from: overviewTasks, recordIDs: overviewMeetingIDsResolved,
+                                       startOfToday: overviewStartOfToday)
+      let questions = FolderOverview.knowledge(from: overviewKnowledge, sourceTitles: overviewSourceTitles,
+                                               kind: .openQuestion)
+      let decisions = FolderOverview.knowledge(from: overviewKnowledge, sourceTitles: overviewSourceTitles,
+                                               kind: .decision)
+      return max(1, tasks.count + questions.count + decisions.count + overviewFileRefs.count)
+    }
+    let overviewKey = FolderOverview.CacheKey(
+      folderID: overviewTarget, collectionRevision: 1, tasksRevision: 1, knowledgeRevision: 1,
+      knowledgeItemCount: overviewKnowledge.count, knowledgeEvidenceCount: 0, knowledgeEventCount: 0,
+      workspaceGeneration: UUID(), teamID: nil, dayStart: overviewStartOfToday,
+      calendarAllowed: false, upcomingSignature: [])
+    let overviewCache: [UUID: FolderOverview.CacheEntry] = [
+      overviewTarget: FolderOverview.CacheEntry(key: overviewKey, overview: overviewBuilt)
+    ]
+    let overviewCacheRead = benchmark(samples: scenario.samples) {
+      guard let cached = overviewCache[overviewTarget], cached.key == overviewKey else {
+        preconditionFailure("overview cache missed on the same revision")
+      }
+      return max(1, cached.overview.remainingTasks.count + cached.overview.decisions.count
+        + cached.overview.openQuestions.count + cached.overview.recentFiles.count)
+    }
+    precondition(overviewBuild.maxMS > 0 || overviewBuild.medianMS >= 0)
     let cacheRebuild = benchmark(samples: scenario.samples) {
       let rebuilt = buildSummary()
       return rebuilt.allEntryCount + rebuilt.allEntryCount
@@ -211,7 +315,9 @@ struct FolderScaleChecks {
     let bounds: [(String, Stats)] = [
       ("initial", initial), ("gridList", gridList), ("sort", sort), ("detail", detail),
       ("search", search), ("bulk", bulk), ("suggestions", suggestions),
-      ("cacheRebuild", cacheRebuild), ("transcription", transcription)
+      ("cacheRebuild", cacheRebuild), ("transcription", transcription),
+      ("overviewNaiveScan", overviewNaiveScan), ("overviewBuild", overviewBuild),
+      ("overviewCacheRead", overviewCacheRead)
     ]
     for (name, stats) in bounds {
       precondition(stats.maxMS < 4_000, "\(scenario.name) \(name) exceeded host bound: \(stats.maxMS)ms")
@@ -240,6 +346,9 @@ struct FolderScaleChecks {
       "search": statsDictionary(search),
       "bulkMoveDelete": statsDictionary(bulk),
       "suggestions": statsDictionary(suggestions),
+      "overviewNaiveScan": statsDictionary(overviewNaiveScan),
+      "overviewBuild": statsDictionary(overviewBuild),
+      "overviewCacheRead": statsDictionary(overviewCacheRead),
       "cacheRebuild": statsDictionary(cacheRebuild),
       "progressUpdate": statsDictionary(transcription),
       "environment": "host CPU only; synthetic value-level fixture; not simulator/device"

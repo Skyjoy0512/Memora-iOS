@@ -108,6 +108,49 @@ export async function selectLibrarySection(screen: any, name: string) {
   throw new Error(`Unknown library section: ${name}`);
 }
 
+export async function selectFolderSection(screen: any, name: '概要' | 'ファイル' | 'チャット' | '成果物') {
+  // A pushed folder can leave the previous screen's matching control in the
+  // accessibility tree; the top screen's tab is the last one.
+  const tab = screen.getByRole('button', { name, exact: true }).last();
+  await tapControl(tab);
+  await expect(tab).toBeSelected();
+}
+
+export async function openFolderAddMenu(screen: any) {
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+}
+
+export async function openNewNoteFromCapture(screen: any) {
+  await tapControl(screen.getByRole('button', { name: '追加メニュー', exact: true }));
+  await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
+}
+
+// Creates a page from the Library's options menu, then files it into the named
+// folder through the real search and folder-picker path. The caller is at the
+// Library root before and after this helper.
+export async function createPageAndFileInFolder(screen: any, folderName: string, title: string, body: string) {
+  const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
+  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
+  await screen.getByPlaceholder('タイトル').fill(title);
+  await screen.getByRole('textbox', { name: 'ページの本文', exact: true }).fill(body);
+  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+  const input = screen.getByTestId('collection.search.input');
+  await input.fill(title);
+  const row = screen.getByRole('button', { name: new RegExp('^' + escaped(title) + '、') }).first();
+  await expect(row).toBeVisible({ timeout: 15_000 });
+  await row.longPress({ duration: 800 });
+  await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + escaped(folderName) + '$') }).first());
+  await expect(row).toBeVisible();
+  await tapControl(screen.getByTestId('collection.search.cancel'));
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+}
+
 export async function openTasks(screen: any) {
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: 'タスク', exact: true }).last());

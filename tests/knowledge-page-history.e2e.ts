@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { createPageAndFileInFolder, launchMemora, tapControl, tapTab } from './ui-helpers';
 
 async function createFolder(screen: any, name: string) {
   await tapControl(screen.getByTestId('library.options'));
@@ -17,16 +17,13 @@ test('a page keeps its previous version and can restore it', { timeout: 240_000 
   const title = `E2E履歴ページ ${stamp}`;
 
   await tapTab(screen, 'ライブラリ');
-  await createFolder(screen, `E2E History ${stamp}`);
+  const folderName = `E2E History ${stamp}`;
+  await createFolder(screen, folderName);
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+  await createPageAndFileInFolder(screen, folderName, title, '最初の版');
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + folderName + '、') }).first());
   await tapControl(screen.getByRole('button', { name: '成果物', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
-  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
-  await screen.getByPlaceholder('タイトル').fill(title);
-  const body = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
-  await body.fill('最初の版');
-  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
 
   const row = () => screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first();
   await expect(row()).toBeVisible();

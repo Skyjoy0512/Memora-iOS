@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, scrollToControl, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 
 // Uses the on-device model only. No provider key or network request is made.
 // If the model cannot run, the app must say so instead of inventing an answer.
@@ -30,7 +30,8 @@ test('a saved note is answered from its text with an openable citation and survi
   await screen.getByPlaceholder('例：開発定例会').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await selectFolderSection(screen, 'ファイル');
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -75,6 +76,7 @@ test('a saved note is answered from its text with an openable citation and survi
   await app.restart();
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first());
+  await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first());
   await pageDisclosure();
   await expect(screen.getByText(bodyText, { exact: true })).toBeVisible({ timeout: 60_000 });

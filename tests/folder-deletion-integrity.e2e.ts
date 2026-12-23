@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, readMeetings, sql, writeMeetings } from './sqlite-fixture-helpers';
 
 const options = (screen: any) => screen.getByTestId('library.options');
@@ -29,10 +29,11 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
   await screen.getByPlaceholder('例：開発定例会').fill(parentName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
 
   // Create a production note in the parent so its real text file and reference
   // travel through the deletion unchanged.
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

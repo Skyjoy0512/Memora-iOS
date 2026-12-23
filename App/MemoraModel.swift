@@ -247,6 +247,7 @@ final class MemoraModel {
   var speakerAnalysisMessages: [UUID: String] = [:]
   var tasks: [MemoraTask] {
     didSet {
+      tasksRevision &+= 1
       MemoryRetrievalOrchestrator.invalidate()
       taskIndex.invalidate()
       tasksByMeeting = nil
@@ -332,6 +333,7 @@ final class MemoraModel {
   @ObservationIgnored var folderEntryTreeCache: [UUID: [LibraryEntryRef]] = [:]
   @ObservationIgnored var knowledgeEvidenceByIDCache: (revision: Int, values: [UUID: KnowledgeEvidence])?
   private(set) var collectionSearchRevision = 0
+  private(set) var tasksRevision = 0
   private(set) var mediaSearchRevision = 0
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
@@ -341,6 +343,8 @@ final class MemoraModel {
   /// Folder counts and latest activity, built once per data change rather than
   /// rescanning every record for every card and body pass.
   @ObservationIgnored var folderSummaryCache: FolderSummaryIndex?
+  /// Each folder's cached overview, keyed by the revisions that can change it.
+  @ObservationIgnored var folderOverviewCache: [UUID: FolderOverview.CacheEntry] = [:]
   /// Deduplicated chat-suggestion counts per folder, cleared with record or
   /// folder data changes. The cache key also separates workspace and engine mode.
   @ObservationIgnored var folderChatScopeCache: [FolderChatScopeCacheKey: FolderChatScopeCounts] = [:]

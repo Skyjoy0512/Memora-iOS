@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // Opt-in only: this test performs one real HTTPS request to the URL the owner
@@ -26,7 +26,8 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   await screen.getByPlaceholder('例：開発定例会').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await selectFolderSection(screen, 'ファイル');
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, restartToLibrary, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, restartToLibrary, scrollToControl, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 test('project source notes retain failed creates and edits, persist drafts, and recover after restart', { timeout: 360_000 }, async ({ app, device, screen }) => {
@@ -24,7 +24,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   }
 
   async function openNoteEditor() {
-    await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+    await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
     await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -64,6 +64,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await requireRootMenu(app, screen);
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
   }
 
   async function openNote(name: string) {
@@ -86,6 +87,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await screen.getByPlaceholder('例：開発定例会').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     await openNoteEditor();
     await fillNote(marker, 'Isolated source database identity');
     await saveNote();

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // Uses a stock photo in the dedicated simulator's library through the real
@@ -19,7 +19,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
   let stockPhotoName: string | undefined;
 
   async function openNoteEditor() {
-    await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+    await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
     await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -53,6 +53,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await screen.getByPlaceholder('例：開発定例会').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     await openNoteEditor();
     await title.fill(marker);
     const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -76,6 +77,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectSources.v2' BEGIN SELECT RAISE(ABORT, 'isolated photo failure'); END;`);
     triggerInstalled = true;
     await openNoteEditor();
@@ -120,6 +122,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     await openNoteEditor();
     await pickSamePhoto();
     await expect(screen.getByRole('button', { name: /^写真、/ }).first()).toBeVisible({ timeout: 60_000 });
@@ -130,6 +133,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     await tapControl(screen.getByRole('button', { name: /^写真、/ }).first());
     await expect(screen.getByText(photo.errorInformation, { exact: true })).toBeVisible();
     await expect(screen.getByRole('button', { name: '元のファイルを開く', exact: true })).toBeVisible();
@@ -138,6 +142,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
     await tapControl(screen.getByRole('button', { name: /^写真、/ }).first());
     await expect(screen.getByText(photo.errorInformation, { exact: true })).toBeVisible();
     expect(read()).toEqual(saved);

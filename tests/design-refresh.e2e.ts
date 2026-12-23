@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, tapControl as tap, tapTab as tab, openSettingsGallery } from './ui-helpers';
+import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, tapControl as tap, tapTab as tab } from './ui-helpers';
 
 async function openLink(device: any, screen: any, url: string) {
   await device.openLink(url);
@@ -102,12 +102,13 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await screen.getByPlaceholder('例：開発定例会').fill(`E2E Scope ${Date.now()}`);
   await tap(screen, screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  for (const name of ['ファイル', 'チャット', '成果物']) {
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true }).first()).toBeVisible();
+  for (const name of ['概要', 'ファイル', 'チャット', '成果物']) {
     await tap(screen, screen.getByRole('button', { name, exact: true }).first());
     await expect(screen.getByRole('button', { name, exact: true, selected: true })).toBeVisible();
   }
   const input = screen.getByTestId('ai.composer.input');
-  await tap(screen, screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tap(screen, screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

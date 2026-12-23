@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // The attach sheet must save sources in the order they were tapped, survive a
@@ -14,7 +14,7 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   const titles = [0, 1, 2].map(index => `AttachOrder-${marker}-${index}`);
 
   async function openNoteEditor() {
-    await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+    await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
     await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -51,6 +51,7 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   await screen.getByPlaceholder('例：開発定例会').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   for (const [index, noteTitle] of titles.entries()) {
     await addNote(noteTitle, `本文 ${index} ${marker}`);
   }
@@ -81,6 +82,7 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + titles[0] + '、') }).first());
   await expect(screen.getByText(titles[1], { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await expect(screen.getByText(titles[2], { exact: true }).first()).toBeVisible({ timeout: 30_000 });

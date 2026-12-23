@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// One folder: its own files and subfolders, the chat that reads them, and the
-/// artifacts made from them. Files opens first, because a folder is a place to
-/// look things up before it is a place to ask about them.
+/// One folder: an overview of what is decided, open, due and recent, then its
+/// files, the chat that reads them, and the artifacts made from them.
 struct SpaceDetailView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.scenePhase) private var scenePhase
   var spaceID: UUID
   var zoomNamespace: Namespace.ID?
 
-  @State private var selectedTab = ProjectWorkspaceTab.files
+  @State private var selectedTab = ProjectWorkspaceTab.overview
+  @State private var isHeaderNameVisible = true
+  @State private var calendarAccess = CalendarService.access
+  @State private var upcoming = UpcomingMeetingStore()
   @State private var query = ""
   @State private var isSearching = false
   @State private var ownsWorkspaceSearch = false
@@ -57,6 +60,11 @@ struct SpaceDetailView: View {
         selection: isSelectionMode ? (selectedTargets.count, endSelection) : nil)
       .task(id: request) {
         await runFolderSearch(request)
+      }
+      .task { await refreshOverviewCalendar() }
+      .onChange(of: scenePhase) { _, phase in
+        guard phase == .active else { return }
+        Task { await refreshOverviewCalendar() }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if isSelectionMode { selectionBar }
@@ -193,43 +201,23 @@ struct SpaceDetailView: View {
 
   @ToolbarContentBuilder
   private func toolbar(_ space: MemoraSpace) -> some ToolbarContent {
-    ToolbarActionItem(usesSystemBackground: true) {
-      Menu {
-        Button("サブフォルダを作成", icon: .folderBadgePlus) {
-          isFolderCreationPresented = true
+    if !isSelectionMode {
+      ToolbarItem(placement: .principal) {
+        if isHeaderNameVisible {
+          Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement()
+            .accessibilityLabel(space.name)
+            .accessibilityAddTraits(.isHeader)
+        } else {
+          Text(space.name)
+            .font(MemoraTypography.secondary.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("folder.workspace.navTitle")
         }
-        .disabled(model.folderDepth(space.id) >= MemoraModel.maximumFolderDepth)
-        Button("ライブラリから追加", icon: .docOnDoc) { isAddFromLibraryPresented = true }
-          .disabled(!canEditFolder)
-        Button("録音", icon: .waveform) { startRecording() }
-          .disabled(!canEditFolder)
-        Button("ファイル・リンク・写真", icon: .paperclip) { isSourceIntakePresented = true }
-          .disabled(!canEditFolder)
-        Button("ノート", icon: .squareAndPencil) { createPage() }
-          .disabled(!canEditFolder)
-        Divider()
-        Button("新しいチャット", icon: .chatBubble) {
-          if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
-        }
-        .disabled(!canEditFolder)
-        Button("AIに資料を作ってもらう", icon: .sparkles) {
-          aiPrompt = ProjectAIPrompt(
-            id: "documents",
-            question: "このフォルダの記録から資料を作って")
-        }
-        Button("未決事項を質問", icon: .sparkles) {
-          aiPrompt = ProjectAIPrompt(
-            id: "open-questions",
-            question: "このフォルダでまだ決まっていないことは？")
-        }
-        Button("Ask AIの履歴から追加", icon: .clockArrowCirclepath) {
-          isImportingAIHistory = true
-        }
-        .disabled(!canEditProjectChats)
-      } label: {
-        ToolbarActionLabel("追加", icon: .plus)
       }
-      .accessibilityHint("ファイル・フォルダ・チャットを追加します")
     }
 
     ToolbarActionItem(usesSystemBackground: true) {
@@ -239,6 +227,37 @@ struct SpaceDetailView: View {
 
     ToolbarActionItem(usesSystemBackground: true) {
       Menu {
+        Menu {
+          Button("サブフォルダを作成", icon: .folderBadgePlus) {
+            isFolderCreationPresented = true
+          }
+          .disabled(model.folderDepth(space.id) >= MemoraModel.maximumFolderDepth)
+          Button("ライブラリから追加", icon: .docOnDoc) { isAddFromLibraryPresented = true }
+            .disabled(!canEditFolder)
+          Button("ファイル・リンク・写真", icon: .paperclip) { isSourceIntakePresented = true }
+            .disabled(!canEditFolder)
+          Button("新しいチャット", icon: .chatBubble) {
+            if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
+          }
+          .disabled(!canEditFolder)
+          Button("AIに資料を作ってもらう", icon: .sparkles) {
+            aiPrompt = ProjectAIPrompt(
+              id: "documents",
+              question: "このフォルダの記録から資料を作って")
+          }
+          Button("未決事項を質問", icon: .sparkles) {
+            aiPrompt = ProjectAIPrompt(
+              id: "open-questions",
+              question: "このフォルダでまだ決まっていないことは？")
+          }
+          Button("Ask AIの履歴から追加", icon: .clockArrowCirclepath) {
+            isImportingAIHistory = true
+          }
+          .disabled(!canEditProjectChats)
+        } label: {
+          Label("追加", icon: .plus)
+        }
+        Divider()
         Button(space.isFavorite == true ? "お気に入りを解除" : "お気に入り", icon: .starFill) {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
@@ -305,18 +324,21 @@ struct SpaceDetailView: View {
     }
   }
 
-  /// The compact identity and knowledge lines that scroll away on downward
-  /// scroll. The section switcher stays pinned separately below them.
+  /// The folder identity scrolls away on downward scroll while the section
+  /// switcher stays pinned below the navigation bar. The overview carries its
+  /// own knowledge sections, so the compact knowledge line only remains on the
+  /// other tabs.
   @ViewBuilder
   private func workspaceIntro(_ space: MemoraSpace) -> some View {
-    if !isSearching, !isSelectionMode {
-      FolderWorkspaceSummaryRow(
-        space: space,
-        summary: model.folderSummaries()[space.id],
-        parentPath: parentPath
-      )
-    }
-    if !isSearching, !isSelectionMode, model.isKnowledgeLoaded,
+    FolderWorkspaceHeader(
+      space: space,
+      summary: model.folderSummaries()[space.id],
+      parentPath: parentPath,
+      onNameVisibilityChange: { visible in
+        if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
+      }
+    )
+    if !isSearching, !isSelectionMode, selectedTab != .overview, model.isKnowledgeLoaded,
        !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
       let projection = model.knowledgeProjection(forFolder: spaceID)
       KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
@@ -330,8 +352,38 @@ struct SpaceDetailView: View {
   private func workspaceBody(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
     if isSearching && !CollectionSearch.hasQuery(query) {
       CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)
+    } else if selectedTab == .overview {
+      if isSearching && CollectionSearch.hasQuery(query) {
+        filesContent(space, request: request)
+      } else {
+        let overview = model.folderOverview(
+          forFolder: spaceID,
+          upcomingMeetings: calendarAccess == .granted ? upcoming.meetings : [],
+          calendarAllowed: calendarAccess == .granted
+        )
+        FolderOverviewContent(
+          overview: overview,
+          isEmptyFolder: model.folderSummaries()[spaceID].isEmpty,
+          onCompleteTask: { model.toggleTask($0) },
+          onOpenTasks: { model.push(.projectTasks(spaceID)) },
+          onOpenKnowledge: { isKnowledgeOverviewPresented = true },
+          onOpenFile: { file in
+            switch file.ref.kind {
+            case .meeting: model.push(.meeting(file.ref.id))
+            case .source: model.push(.projectSource(file.ref.id))
+            case .document: model.push(.document(file.ref.id))
+            }
+          },
+          onOpenFiles: {
+            selectedTab = .files
+          },
+          onRecord: { startRecording() }
+        )
+      }
     } else {
       switch selectedTab {
+      case .overview:
+        EmptyView()
       case .files, .sources, .images:
         filesContent(space, request: request)
       case .chat:
@@ -340,6 +392,11 @@ struct SpaceDetailView: View {
         documentsContent(space)
       }
     }
+  }
+
+  private func refreshOverviewCalendar() async {
+    calendarAccess = CalendarService.access
+    await upcoming.refresh()
   }
 
   private func scrollWorkspaceToTop(_ proxy: ScrollViewProxy) {
@@ -633,25 +690,25 @@ struct SpaceDetailView: View {
 
   private var searchPrompt: String {
     switch selectedTab {
+    case .overview, .files, .sources, .images: "このフォルダを検索"
     case .chat: "チャット名を検索"
     case .documents: "成果物を検索"
-    case .files, .sources, .images: "このフォルダを検索"
     }
   }
 
   private var searchScopeTitle: String {
     switch selectedTab {
+    case .overview, .files, .sources, .images: "このフォルダを検索"
     case .chat: "チャットを検索"
     case .documents: "成果物を検索"
-    case .files, .sources, .images: "このフォルダを検索"
     }
   }
 
   private var searchScopeMessage: String {
     switch selectedTab {
+    case .overview, .files, .sources, .images: "このフォルダとサブフォルダの議事録・資料のタイトルと本文から探せます。"
     case .chat: "チャット名と最後のメッセージから探せます。"
     case .documents: "成果物のタイトルと短いプレビューから探せます。"
-    case .files, .sources, .images: "このフォルダとサブフォルダの議事録・資料のタイトルと本文から探せます。"
     }
   }
 
@@ -789,6 +846,7 @@ struct SpaceDetailView: View {
     var transaction = Transaction(animation: nil)
     transaction.disablesAnimations = true
     withTransaction(transaction) {
+      selectedTab = .files
       isSelectionMode = true
       selectedTargets = target.map { [$0] } ?? []
       model.isFileSelectionActive = true

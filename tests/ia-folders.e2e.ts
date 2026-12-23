@@ -1,7 +1,7 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { randomUUID } from 'node:crypto';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
@@ -23,7 +23,8 @@ async function openFolderMenu(screen: any, name: string) {
 
 async function openFolder(screen: any, name: string) {
   await tapControl(screen.getByRole('button', { name: new RegExp(`^${name}、`) }).first());
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true }).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true }).first()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
 }
 
 function spacesIn(database: string): any[] {
@@ -49,10 +50,11 @@ test('folders keep a subfolder across a restart and promote it when the parent i
   const marker = 'E2E親フォルダ-' + randomUUID().slice(0, 8);
   await createFolder(screen, marker);
 
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await screen.getByPlaceholder('例：開発定例会').fill('定例会');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
 
   await app.restart();
@@ -125,10 +127,11 @@ test('folder search includes descendant folders and stays inside the folder it w
   const rootName = 'E2E-Search-' + randomUUID().slice(0, 8);
   await createFolder(screen, rootName);
 
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await screen.getByPlaceholder('例：開発定例会').fill('定例会');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByTestId('BackButton').first());
 

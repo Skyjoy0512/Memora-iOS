@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { createPageAndFileInFolder, launchMemora, tapControl, tapTab } from './ui-helpers';
 
 async function backToLibraryRoot(screen: any) {
   const options = screen.getByTestId('library.options');
@@ -38,16 +38,10 @@ test('a page moves between workspaces from its detail', { timeout: 240_000 }, as
   const title = `E2E移動ページ ${stamp}`;
 
   await createFolder(screen, sourceProject);
-  await tapControl(screen.getByRole('button', { name: '成果物', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
-  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
-  await screen.getByPlaceholder('タイトル').fill(title);
-  await screen.getByRole('textbox', { name: 'ページの本文', exact: true }).fill('移動の確認');
-  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+  await tapControl(screen.getByTestId('BackButton').first());
+  await expect(screen.getByTestId('library.options')).toBeVisible();
+  await createPageAndFileInFolder(screen, sourceProject, title, '移動の確認');
   const row = () => screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first();
-  await expect(row()).toBeVisible();
 
   // Create the destination only after the page exists in the source folder.
   await createFolder(screen, targetProject);

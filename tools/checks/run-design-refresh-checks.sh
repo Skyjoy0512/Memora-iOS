@@ -9,6 +9,7 @@ python3 tools/checks/test_experience_presentation.py
 python3 -B tools/checks/pricing-scenarios.py --check
 python3 -B tools/checks/run-sample-preview-checks.py
 python3 tools/checks/test_chat_surface_presentation.py
+python3 tools/checks/test_folder_overview_presentation.py
 python3 -B tools/checks/test_detail_presentation.py
 python3 -B tools/checks/test_intelligence_motion_presentation.py
 python3 -B tools/checks/test_waiting_audio_presentation.py

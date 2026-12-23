@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql, writeMeetings } from './sqlite-fixture-helpers';
 
 test('folder chat suggestions deduplicate shared items, ignore unusable records and follow subfolder scope', { timeout: 300_000 }, async ({ app, device, screen }) => {
@@ -18,8 +18,9 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
   await screen.getByPlaceholder('例：開発定例会').fill(parentName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
 
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await screen.getByPlaceholder('例：開発定例会').fill(childName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
@@ -27,7 +28,7 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
 
   // Create a real saved note in the parent so the fixture starts from the
   // production source format, then add the child as a second reference.
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

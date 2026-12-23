@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { isolatedDatabase, sql, writeMeetings } from './sqlite-fixture-helpers';
-import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, scrollToControl, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -14,11 +14,14 @@ function exactText(value: string) {
 }
 
 async function backToLibraryRoot(screen: any) {
+  const rootOptions = options(screen);
+  if (await rootOptions.isVisible().catch(() => false)) return;
   const back = screen.getByTestId('BackButton').first();
-  for (let attempt = 0; attempt < 3 && await back.isVisible(); attempt++) {
+  for (let attempt = 0; attempt < 3 && await back.isVisible().catch(() => false); attempt++) {
+    if (await rootOptions.isVisible().catch(() => false)) break;
     await tapControl(screen, back);
   }
-  await expect(options(screen)).toBeVisible();
+  await expect(rootOptions).toBeVisible();
 }
 
 async function createRootFolder(screen: any, name: string) {
@@ -148,6 +151,8 @@ test('folder selection moves and deletes folders without deleting their children
   await expect(screen.getByRole('button', { name: exactText(names[1]) })).toHaveCount(0);
 
   await tapControl(screen.getByRole('button', { name: exactText(names[2]) }).first());
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: exactText(names[0]) })).toBeVisible();
   await expect(screen.getByRole('button', { name: exactText(names[1]) })).toBeVisible();
   await tapControl(screen.getByTestId('BackButton').first());
@@ -189,8 +194,9 @@ test('subfolder row menu creates a child under the selected folder', { timeout: 
   await createRootFolder(screen, parent);
 
   await tapControl(screen.getByRole('button', { name: exactText(parent) }).first());
-  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await screen.getByPlaceholder('例：開発定例会').fill(child);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
@@ -204,6 +210,8 @@ test('subfolder row menu creates a child under the selected folder', { timeout: 
   await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
 
   await tapControl(screen.getByRole('button', { name: exactText(child) }).first());
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: exactText(grandchild) }).first()).toBeVisible();
 });
 
@@ -219,18 +227,23 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   const summary = screen.getByText('議事録 8 · 成果物 2', { exact: true }).first();
   const rootTabs = /^root\.tab\./;
   await expect(sections).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
   await expect(summary).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  const homeTab = screen.getByTestId('root.tab.home');
+  const expandedTab = await homeTab.boundingBox();
   await app.screenshot('folder-workspace-header-top');
 
   // Scrolling down scrolls the folder summary and knowledge line away while
-  // the section menu stays pinned and usable above the list.
+  // the section menu stays pinned and usable above the list. This folder is a
+  // short list (less than twice the collapse distance), so the root tabs stay.
   await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
   await expect(sections).toBeVisible();
   await expect(summary).not.toBeVisible();
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedTab?.y ?? 0))).toBeLessThan(4);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await expect(screen.getByRole('button', { name: /^05 要約中（サンプル）、/ })).toBeVisible();
   await app.screenshot('folder-workspace-header-scrolled');
@@ -239,6 +252,7 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await screen.swipe({ from: { x: 215, y: 300 }, to: { x: 215, y: 740 }, duration: 620 });
   await expect(summary).toBeVisible();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedTab?.y ?? 0))).toBeLessThan(4);
 
   // The pinned menu remains tappable while scrolled, and switching sections
   // returns to the top with the summary visible again.
@@ -429,6 +443,8 @@ test('folder review fixture renders dense, empty, pinned and long-name folders',
   const product = screen.getByRole('button', { name: /^プロダクト開発、/ }).first();
   await scrollToControl(screen, product, { minimumY: 160, maximumY: 760 });
   await tapControl(product);
+  await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: /^デザインレビュー、/ }).first()).toBeVisible();
   await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
 });
@@ -478,9 +494,11 @@ test('folder activity reflects descendant updates and meeting edits', { timeout:
 
   await tapControl(parentCard());
   await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + childName + '、') }).first());
   await expect(screen.getByRole('button', { name: new RegExp('^' + childName + '、') }).first()).not.toBeVisible();
   await expect(screen.getByTestId('folder.workspace.sections').last()).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + meetingTitle + '、') }).first());
   await expect(screen.getByText(meetingTitle, { exact: true }).last()).toBeVisible();
   await expect(screen.getByRole('button', { name: 'その他', exact: true })).toBeVisible();

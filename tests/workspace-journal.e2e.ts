@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 
 async function createFolder(screen: any, name = 'E2E Workspace') {
   await tapTab(screen, 'ライブラリ');
@@ -76,8 +76,9 @@ test('the folder workspace stays legible in dark appearance', async ({ app, devi
 test('a source added in the folder stays in the files tab', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await createFolder(screen);
+  await selectFolderSection(screen, 'ファイル');
 
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -137,7 +138,7 @@ test('the folder intake offers enabled source entries', async ({ app, device, sc
   await launchMemora(app, device, screen);
   await createFolder(screen);
 
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   for (const item of ['ライブラリから追加', '録音する', 'Web・YouTubeリンク', 'ファイル', '写真', 'テキスト・メモ']) {

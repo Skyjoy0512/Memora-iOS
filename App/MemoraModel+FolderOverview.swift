@@ -1,0 +1,112 @@
+import Foundation
+
+extension MemoraModel {
+  /// One cached overview per folder. The key includes every data revision,
+  /// workspace, day boundary and calendar snapshot that can change its rows;
+  /// a body call on the same revision only compares the key and returns it.
+  func folderOverview(
+    forFolder folderID: UUID,
+    upcomingMeetings: [UpcomingMeeting] = [],
+    calendarAllowed: Bool = false,
+    now: Date = .now
+  ) -> FolderOverview {
+    access(keyPath: \.meetings)
+    access(keyPath: \.spaces)
+    access(keyPath: \.tasks)
+    access(keyPath: \.documents)
+    access(keyPath: \.projectSources)
+    access(keyPath: \.knowledgeItems)
+    access(keyPath: \.knowledgeEvidence)
+    access(keyPath: \.knowledgeEvents)
+
+    let dayStart = Calendar.current.startOfDay(for: now)
+    let upcomingSignature = calendarAllowed
+      ? upcomingMeetings.map { "\($0.id)|\($0.title)|\($0.start.timeIntervalSinceReferenceDate)" }
+      : []
+    let key = FolderOverview.CacheKey(
+      folderID: folderID,
+      collectionRevision: collectionSearchRevision,
+      tasksRevision: tasksRevision,
+      knowledgeRevision: knowledgeContentRevision,
+      knowledgeItemCount: knowledgeItems.count,
+      knowledgeEvidenceCount: knowledgeEvidence.count,
+      knowledgeEventCount: knowledgeEvents.count,
+      workspaceGeneration: aiWorkspaceGeneration,
+      teamID: currentTeamID,
+      dayStart: dayStart,
+      calendarAllowed: calendarAllowed,
+      upcomingSignature: upcomingSignature
+    )
+    if let cached = folderOverviewCache[folderID], cached.key == key {
+      return cached.overview
+    }
+
+    var overview = FolderOverview()
+    guard space(id: folderID) != nil else {
+      folderOverviewCache[folderID] = FolderOverview.CacheEntry(key: key, overview: overview)
+      return overview
+    }
+
+    let records = meetings.map {
+      ProjectTaskList.Record(id: $0.id, spaceID: $0.spaceID, folderIDs: $0.folderIDs)
+    }
+    let recordIDs = ProjectTaskList.recordIDs(
+      projectID: folderID,
+      descendantFolderIDs: descendantFolderIDs(of: folderID),
+      records: records)
+    overview.remainingTasks = FolderOverview.tasks(
+      from: tasks, recordIDs: recordIDs, startOfToday: dayStart)
+
+    let scope = knowledgeScope(forFolder: folderID)
+    let readable = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
+    var sourceTitles: [UUID: String] = [:]
+    for item in readable {
+      for sourceID in item.sourceIDs where sourceTitles[sourceID] == nil {
+        if let meeting = meeting(id: sourceID) {
+          sourceTitles[sourceID] = meeting.displayTitle
+        } else if let source = source(id: sourceID) {
+          sourceTitles[sourceID] = source.title
+        }
+      }
+    }
+    overview.openQuestions = FolderOverview.knowledge(
+      from: readable, sourceTitles: sourceTitles, kind: .openQuestion)
+    overview.decisions = FolderOverview.knowledge(
+      from: readable, sourceTitles: sourceTitles, kind: .decision)
+    overview.showsBuildKnowledgeRow = overview.openQuestions.isEmpty && overview.decisions.isEmpty
+      && canBuildKnowledge(forFolder: folderID)
+
+    overview.recentFiles = entries(inFolder: folderID).prefix(FolderOverview.sectionLimit).map { entry in
+      let ref: LibraryEntryRef
+      switch entry {
+      case .meeting(let meeting):
+        ref = LibraryEntryRef(kind: .meeting, id: meeting.id, date: meeting.createdAt)
+      case .source(let source):
+        ref = LibraryEntryRef(kind: .source, id: source.id, date: source.createdAt)
+      case .document(let document):
+        ref = LibraryEntryRef(kind: .document, id: document.id, date: document.updatedAt)
+      }
+      return FolderOverview.File(ref: ref, title: entry.title, kindLabel: entry.kindLabel,
+                                 icon: entry.icon)
+    }
+
+    if calendarAllowed {
+      for event in upcomingMeetings {
+        guard let brief = meetingBrief(for: event, folderID: folderID) else { continue }
+        let unresolved = brief.openQuestions.count
+          + brief.currentOpenQuestions.filter { !brief.openQuestions.contains($0) }.count
+        overview.nextMeeting = FolderOverview.NextMeeting(
+          eventID: event.id,
+          title: event.title,
+          start: event.start,
+          openTaskCount: brief.openTasks.count,
+          openQuestionCount: unresolved
+        )
+        break
+      }
+    }
+
+    folderOverviewCache[folderID] = FolderOverview.CacheEntry(key: key, overview: overview)
+    return overview
+  }
+}

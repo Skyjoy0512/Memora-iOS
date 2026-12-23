@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 
 // Note entry uses only local storage and local text extraction.
 test('a note is saved, extracted, listed as text and restored after restart', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -16,6 +16,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
     await screen.getByPlaceholder('例：開発定例会').fill(marker);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
   }
 
   async function closeKeyboard() {
@@ -27,7 +28,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   }
 
   await createFolder();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -48,6 +49,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   const row = screen.getByRole('button', { name: new RegExp('^' + marker) }).first();
   await expect(row).toBeVisible();
   await tapControl(row);

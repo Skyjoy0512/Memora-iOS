@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openSidebarSearch, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, openFolderAddMenu, openSidebarSearch, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -121,7 +121,7 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await screen.getByPlaceholder('例：開発定例会').fill('E2E Source Count');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, requireRootMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, readMeetings, sql, writeMeetings } from './sqlite-fixture-helpers';
 
 const options = (screen: any) => screen.getByTestId('library.options');
@@ -19,6 +19,7 @@ async function createRootFolder(screen: any, name: string) {
 async function openFolder(screen: any, name: string) {
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + name + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
 }
 
 async function selectMixedTriple(screen: any, meetingTitle: string, noteTitle: string, documentTitle: string) {
@@ -56,7 +57,7 @@ test('mixed folder bulk move and unlink keep one reference each and roll back on
 
   // Use a production-created note so every stored field and file reference is
   // real before adding a second folder reference and mixed peers.
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));

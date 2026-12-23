@@ -4,7 +4,7 @@ import { expect } from 'e2e';
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, tapControl, tapTab } from './ui-helpers';
 
 const bundleID = 'app.bitrig.new.811eee03-bad9-4f5e-9d1d-d2820c1e93b4';
 
@@ -57,7 +57,7 @@ test('an existing Ask AI exchange can be added to a workspace chat', { timeout: 
 
   await createFolder(screen);
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'Ask AIの履歴から追加', exact: true }));
   await expect(screen.getByText(question).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: new RegExp(question) }).first());

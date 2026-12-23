@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // Only the dedicated scenario's UI-created source is seeded as interrupted.
@@ -19,10 +19,11 @@ test('interrupted source status recovers on launch without fetching content', { 
     await screen.getByPlaceholder('例：開発定例会').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await selectFolderSection(screen, 'ファイル');
   }
 
   await createFolder();
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
@@ -55,6 +56,7 @@ test('interrupted source status recovers on launch without fetching content', { 
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + project + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: /^example\.com/ }).first());
   const notice = '処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。';
   await expect(screen.getByText(notice, { exact: true })).toBeVisible();

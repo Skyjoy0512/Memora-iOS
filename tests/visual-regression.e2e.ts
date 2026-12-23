@@ -107,6 +107,10 @@ async function capturePopulatedState(
   // Folder detail (project detail), followed by its project chat surface.
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-folder-overview-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   await settle();
   await app.screenshot(`qa-folder-detail-${appearance}`);

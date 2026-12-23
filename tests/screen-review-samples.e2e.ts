@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, scrollToControl, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 
 async function openDiagnostics(screen: any) {
   await tapControl(screen.getByLabel('メニュー').first());
@@ -100,7 +100,8 @@ test('screen review samples persist without replacing existing content or duplic
   await tapTab(screen, 'プロジェクト');
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
   await app.screenshot('screen-review-folder-files');
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));

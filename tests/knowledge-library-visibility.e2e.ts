@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, openFolderAddMenu, tapControl, tapTab } from './ui-helpers';
 
 async function createFolder(screen: any, name: string) {
   await tapTab(screen, 'ライブラリ');
@@ -13,7 +13,7 @@ async function createFolder(screen: any, name: string) {
 }
 
 async function addTextMemo(screen: any, title: string, bodyText: string) {
-  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
