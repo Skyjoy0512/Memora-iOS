@@ -24,6 +24,31 @@ struct ProjectTaskListChecks {
     done.isCompleted = true
     precondition(ProjectTaskList.select(from: [done], recordIDs: records).isEmpty)
     precondition(ProjectTaskList.select(from: [done], recordIDs: records, includeCompleted: true) == [done])
-    print("ProjectTaskListChecks: passed (all assignees, completion, current membership/move/removal, no global/orphan fallback; local fixture)")
+
+    // A folder's task scope includes records filed in additional folders and
+    // in descendant folders, and each task is counted once even when a record
+    // references both the folder and its child.
+    let projectFolder = UUID(), childFolder = UUID(), otherFolder = UUID(), outsideFolder = UUID()
+    let inProject = ProjectTaskList.Record(id: UUID(), spaceID: projectFolder, folderIDs: [projectFolder])
+    let referenced = ProjectTaskList.Record(id: UUID(), spaceID: otherFolder, folderIDs: [otherFolder, projectFolder])
+    let inChild = ProjectTaskList.Record(id: UUID(), spaceID: childFolder, folderIDs: [childFolder, projectFolder])
+    let unrelated = ProjectTaskList.Record(id: UUID(), spaceID: outsideFolder, folderIDs: [outsideFolder])
+    let projectRecords = ProjectTaskList.recordIDs(
+      projectID: projectFolder, descendantFolderIDs: [projectFolder, childFolder],
+      records: [inProject, referenced, inChild, unrelated])
+    precondition(projectRecords == Set([inProject.id, referenced.id, inChild.id]))
+    let projectTask = MemoraTask(id: UUID(), title: "親フォルダ", meetingID: inProject.id, isCompleted: false)
+    let referencedTask = MemoraTask(id: UUID(), title: "追加フォルダ", meetingID: referenced.id, isCompleted: false)
+    let childTask = MemoraTask(id: UUID(), title: "サブフォルダ", meetingID: inChild.id, isCompleted: false)
+    let unrelatedTask = MemoraTask(id: UUID(), title: "無関係", meetingID: unrelated.id, isCompleted: false)
+    let projectSelection: [MemoraTask] = ProjectTaskList.select(
+      from: [projectTask, referencedTask, childTask, unrelatedTask], recordIDs: projectRecords)
+    precondition(projectSelection == [projectTask, referencedTask, childTask])
+    precondition(Set(projectSelection.map { $0.id }).count == projectSelection.count)
+    let childOnly = ProjectTaskList.recordIDs(
+      projectID: childFolder, descendantFolderIDs: [childFolder],
+      records: [inProject, referenced, inChild, unrelated])
+    precondition(childOnly == Set([inChild.id]))
+    print("ProjectTaskListChecks: passed (all assignees, completion, current membership/move/removal, no global/orphan fallback, additional-folder and descendant-folder scope without duplicates; local fixture)")
   }
 }

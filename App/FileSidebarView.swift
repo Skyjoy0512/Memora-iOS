@@ -151,7 +151,7 @@ private struct SidebarSectionTitle: View {
   var body: some View {
     Text(title)
       .memoraFont(12)
-      .foregroundStyle(Color(red: 0.26, green: 0.26, blue: 0.26))
+      .foregroundStyle(MemoraPalette.textSecondary)
       .padding(.leading, 27)
       .padding(.bottom, 8)
       .padding(.top, 16)
@@ -174,10 +174,10 @@ private struct SidebarChatRowView: View {
       HStack(spacing: 10) {
         Image(icon: icon, size: 20)
           .frame(width: 20, height: 20)
-          .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.38))
+          .foregroundStyle(MemoraPalette.textSecondary)
         Text(title)
           .font(.system(size: textSize))
-          .foregroundStyle(Color(red: 0.38, green: 0.38, blue: 0.38))
+          .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(1)
           .truncationMode(.tail)
         Spacer(minLength: 0)

@@ -121,9 +121,7 @@ struct AuthView: View {
     VStack(spacing: 12) {
       VStack(spacing: 11) {
         AuthProviderButton(provider: .apple, action: appleSignInAction)
-        AuthProviderButton(provider: .google) {
-          notice = "Googleサインインはまだ接続されていません。今はこのiPhoneだけで使えます。"
-        }
+        AuthProviderButton(provider: .google)
         #if DEBUG
         if FeatureFlags.isChatGPTSignInEnabled {
           AuthProviderButton(provider: .email)

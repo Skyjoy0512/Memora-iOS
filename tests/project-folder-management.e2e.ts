@@ -179,6 +179,34 @@ async function addScreenReviewSamples(screen: any) {
   await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
 }
 
+test('subfolder row menu creates a child under the selected folder', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Nested-' + randomUUID().slice(0, 8);
+  const parent = `Nested Parent ${marker}`;
+  const child = `Nested Child ${marker}`;
+  const grandchild = `Nested Grandchild ${marker}`;
+  await createRootFolder(screen, parent);
+
+  await tapControl(screen.getByRole('button', { name: exactText(parent) }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '追加', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(child);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
+
+  await tapControl(screen.getByLabel(`${child}の操作`).first());
+  await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
+  await expect(screen.getByText(`「${child}」の中に作成します。あと2階層まで作成できます。`, { exact: true })).toBeVisible();
+  await screen.getByPlaceholder('例：開発定例会').fill(grandchild);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
+
+  await tapControl(screen.getByRole('button', { name: exactText(child) }).first());
+  await expect(screen.getByRole('button', { name: exactText(grandchild) }).first()).toBeVisible();
+});
+
 test('folder workspace scrolls its summary away while keeping the section menu pinned', { timeout: 300_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await addScreenReviewSamples(screen);

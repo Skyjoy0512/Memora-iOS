@@ -3,7 +3,13 @@ import Foundation
 extension MemoraModel {
   func projectTasks(projectID: UUID, includeCompleted: Bool = false) -> [MemoraTask] {
     guard space(id: projectID) != nil else { return [] }
-    let recordIDs = Set(meetings.filter { $0.spaceID == projectID }.map(\.id))
+    let records = meetings.map {
+      ProjectTaskList.Record(id: $0.id, spaceID: $0.spaceID, folderIDs: $0.folderIDs)
+    }
+    let recordIDs = ProjectTaskList.recordIDs(
+      projectID: projectID,
+      descendantFolderIDs: descendantFolderIDs(of: projectID),
+      records: records)
     return ProjectTaskList.select(from: tasks, recordIDs: recordIDs, includeCompleted: includeCompleted)
   }
 

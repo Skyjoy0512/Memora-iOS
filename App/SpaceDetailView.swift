@@ -16,6 +16,7 @@ struct SpaceDetailView: View {
   @State private var isSearching = false
   @State private var ownsWorkspaceSearch = false
   @State private var isFolderCreationPresented = false
+  @State private var subfolderCreationParent: MemoraSpace?
   @State private var renameFolderTarget: MemoraSpace?
   @State private var moveFolderTarget: MemoraSpace?
   @State private var deleteFolderTarget: MemoraSpace?
@@ -65,6 +66,9 @@ struct SpaceDetailView: View {
       }
       .sheet(isPresented: $isFolderCreationPresented) {
         FolderCreationSheet(parentID: spaceID)
+      }
+      .sheet(item: $subfolderCreationParent) { parent in
+        FolderCreationSheet(parentID: parent.id)
       }
       .sheet(item: $renameFolderTarget) { folder in
         RenameSpaceSheet(space: folder)
@@ -526,8 +530,9 @@ struct SpaceDetailView: View {
         Menu {
           Button("開く", icon: .folder) { model.push(.space(folder.id)) }
           Button("サブフォルダを作成", icon: .folderBadgePlus) {
-            model.push(.space(folder.id))
+            subfolderCreationParent = folder
           }
+          .disabled(model.folderDepth(folder.id) >= MemoraModel.maximumFolderDepth)
           Button("名前を変更", icon: .pencil) { renameFolderTarget = folder }
           Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = folder }
           let siblings = model.childFolders(of: folder.parentFolderID)
