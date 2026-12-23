@@ -19,6 +19,7 @@ enum FolderReviewSamples {
     var id: Int
     var name: String
     var parent: Int?
+    var symbol = "folder.folder"
     var pinned = false
     var favorite = false
     var archived = false
@@ -28,24 +29,24 @@ enum FolderReviewSamples {
   }
 
   private static let specs: [Spec] = [
-    Spec(id: 1001, name: "事業戦略", pinned: true, meetings: 6, sources: 2, documents: 2),
-    Spec(id: 1002, name: "プロダクト開発", favorite: true, meetings: 12, sources: 2, documents: 2),
-    Spec(id: 1003, name: "営業定例会", meetings: 6),
-    Spec(id: 1004, name: "新規事業企画", meetings: 3, sources: 1, documents: 1),
-    Spec(id: 1005, name: "デザインレビュー", favorite: true, meetings: 2, documents: 1),
-    Spec(id: 1006, name: "マーケティング", sources: 6),
-    Spec(id: 1007, name: "採用面談", meetings: 1),
-    Spec(id: 1008, name: "経営会議", meetings: 100, documents: 3),
-    Spec(id: 1009, name: "競合調査", sources: 6, documents: 1),
-    Spec(id: 1010, name: "顧客インタビュー", favorite: true, meetings: 6, documents: 1),
-    Spec(id: 1011, name: "2026年度下期事業戦略および中期経営計画", pinned: true, meetings: 2),
-    Spec(id: 1012, name: "personal-notes-2026-Q4-weekly-review-archive-0123456789abcdef"),
-    Spec(id: 1013, name: "個人メモ", documents: 1),
-    Spec(id: 1014, name: "事業戦略"),
-    Spec(id: 1015, name: "アーカイブ済み案件", archived: true, meetings: 2),
-    Spec(id: 1016, name: "デザインレビュー", parent: 1002, meetings: 1),
-    Spec(id: 1017, name: "週次定例アーカイブ", meetings: 30),
-    Spec(id: 1018, name: "UIメモ", parent: 1005),
+    Spec(id: 1001, name: "事業戦略", symbol: "folder.chart-column", pinned: true, meetings: 6, sources: 2, documents: 2),
+    Spec(id: 1002, name: "プロダクト開発", symbol: "folder.wrench", favorite: true, meetings: 12, sources: 2, documents: 2),
+    Spec(id: 1003, name: "営業定例会", symbol: "folder.handshake", meetings: 6),
+    Spec(id: 1004, name: "新規事業企画", symbol: "folder.rocket", meetings: 3, sources: 1, documents: 1),
+    Spec(id: 1005, name: "デザインレビュー", symbol: "folder.palette", favorite: true, meetings: 2, documents: 1),
+    Spec(id: 1006, name: "マーケティング", symbol: "folder.megaphone", sources: 6),
+    Spec(id: 1007, name: "採用面談", symbol: "folder.briefcase", meetings: 1),
+    Spec(id: 1008, name: "経営会議", symbol: "folder.scale", meetings: 100, documents: 3),
+    Spec(id: 1009, name: "競合調査", symbol: "folder.globe", sources: 6, documents: 1),
+    Spec(id: 1010, name: "顧客インタビュー", symbol: "folder.heart", favorite: true, meetings: 6, documents: 1),
+    Spec(id: 1011, name: "2026年度下期事業戦略および中期経営計画", symbol: "folder.book-open", pinned: true, meetings: 2),
+    Spec(id: 1012, name: "personal-notes-2026-Q4-weekly-review-archive-0123456789abcdef", symbol: "folder"),
+    Spec(id: 1013, name: "個人メモ", symbol: "folder.lightbulb", documents: 1),
+    Spec(id: 1014, name: "事業戦略", symbol: "folder.folder"),
+    Spec(id: 1015, name: "アーカイブ済み案件", symbol: "square.stack.3d.up", archived: true, meetings: 2),
+    Spec(id: 1016, name: "デザインレビュー", parent: 1002, symbol: "folder.palette", meetings: 1),
+    Spec(id: 1017, name: "週次定例アーカイブ", symbol: "folder.coffee", meetings: 30),
+    Spec(id: 1018, name: "UIメモ", parent: 1005, symbol: "folder.smartphone"),
   ]
 
   static let spaces: [MemoraSpace] = specs.enumerated().map { order, spec in
@@ -53,7 +54,7 @@ enum FolderReviewSamples {
     return MemoraSpace(
       id: id(spec.id),
       name: spec.name,
-      symbol: "folder",
+      symbol: spec.symbol,
       parentFolderID: spec.parent.map(id),
       sortOrder: order,
       isFavorite: spec.favorite ? true : nil,

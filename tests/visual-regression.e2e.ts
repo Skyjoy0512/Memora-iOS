@@ -88,7 +88,7 @@ async function capturePopulatedState(
   // List mode is the same data in a full-width row.
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: 'リスト表示', exact: true }));
-  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）(?:、|$)/ })).toBeVisible();
   await settle();
   await app.screenshot(`qa-library-list-${appearance}`);
   await tapControl(screen.getByTestId('library.options'));
@@ -281,7 +281,7 @@ test('visual regression: empty and populated review surfaces in light and dark',
 
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: 'リスト表示', exact: true }));
-    await expect(screen.getByRole('button', { name: /^2026年度下期事業戦略および中期経営計画、/ }).first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: /^2026年度下期事業戦略および中期経営計画(?:、|$)/ }).first()).toBeVisible();
     await settle();
     await app.screenshot(`qa-library-review-list-${appearance}`);
     await tapControl(screen.getByTestId('library.options'));

@@ -14,12 +14,23 @@ AIPluginIcon.brandAssetNameは登録されたサービスIDだけから画像を
 | GitHub | [公式ブランドキット](https://brand.github.com/foundations/logo)の[配布ZIP](https://brand.github.com/GitHub_Logos.zip)内の`GitHub_Invertocat_Black.svg`・`GitHub_Invertocat_White.svg` |
 | MCP | [公式リポジトリのfavicon.svg](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/favicon.svg) |
 | Linear | [公式ブランドガイド](https://linear.app/brand)の[配布ZIP](https://static.linear.app/design-assets/Linear-Brand-Assets.zip?v=3)内の`logo-dark.svg`・`logo-light.svg`（2026-11-14取得、変更なし） |
+| YouTube | [YouTube Brand Resources](https://brand.youtube/youtube-icon)の`youtube-icon.zip`内`YouTube_Icon/Digital/01 Red/yt_icon_red_digital.png`（2026-12-23取得、変更なし） |
+| Figma | [Figma Brand Assets](https://www.figma.com/using-the-figma-brand/)の配布ZIP内`Figma Brand Assets/Figma Icon (Full-color)/Figma Icon (Full-color).svg`（2026-12-23取得、変更なし） |
 
 各商標・ロゴの権利はそれぞれの権利者に帰属する。サービスの識別にのみ使用する。
 Google Driveは未対応。GitHub・Linearは公式MCPの読み取り専用設定を提供する。
 ロゴは接続済みを意味しない。
 端末カレンダーはEventKitであり、Google Calendarへの直接接続ではないため、
 GoogleのロゴではなくLucideのカレンダーアイコンを使用する。
+
+## 資料の取り込み元ロゴ（2026-12-23）
+
+資料の行と詳細では、元のサービスが確実に分かるときだけ公式ロゴを表示する。
+YouTubeは `ProjectSource.Kind.youtube`、WebはURLホストの完全一致または正しいサブドメイン
+（`youtube.com`・`youtu.be`・`github.com`・`notion.so`・`notion.site`・`notion.com`・`figma.com`とそのサブドメイン）で判定し、
+題名からは推測しない。`youtube.com.example.com` のような偽ホストや未知のサービスはLucideのまま。
+保存済みサムネイルがある資料はサムネイルを優先する。録音から作った記録は波形アイコンを使う。
+ロゴは識別のためだけに使い、色・比率を変更しない。未対応の連携を示すものではない。
 
 ## アカウントとAIプロバイダー
 

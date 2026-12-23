@@ -1,6 +1,12 @@
 import Foundation
 
 extension ProjectSource {
+  /// The service whose official logo identifies this source, only when its
+  /// kind or URL host makes the service certain.
+  var service: ProjectSourceService? {
+    ProjectSourceService.resolve(isYouTubeKind: kind == .youtube, originalURL: originalURL)
+  }
+
   var kindLabel: String {
     switch kind {
     case .youtube: "YouTube"

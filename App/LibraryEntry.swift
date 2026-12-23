@@ -34,7 +34,7 @@ enum LibraryEntry: Identifiable {
 
   var icon: MemoraIcon {
     switch self {
-    case .meeting: .docText
+    case .meeting(let value): value.source.icon
     case .source(let value): value.icon
     case .document(let value): value.kind == .slides ? .chartBar : .docText
     }

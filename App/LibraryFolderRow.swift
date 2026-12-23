@@ -12,6 +12,8 @@ struct LibraryFolderRow: View {
 
   var body: some View {
     HStack(spacing: MemoraSpacing.md) {
+      FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
+        .accessibilityHidden(true)
       textContent
       Spacer(minLength: 0)
       selectionIndicator
@@ -77,10 +79,9 @@ struct LibraryFolderRow: View {
     summary.latestActivity.map { "\(MemoraFormat.shortDate($0))更新" }
   }
 
+  /// The list row reads the folder name only; its symbol, counts and pin are
+  /// visual context, not extra VoiceOver names.
   private var accessibilityLabel: String {
-    var parts = [folder.name, summary.countSummary]
-    if let updateLabel { parts.append(updateLabel) }
-    if folder.pinnedAt != nil { parts.append("ピン留め") }
-    return parts.joined(separator: "、")
+    folder.name
   }
 }

@@ -49,6 +49,13 @@ Project.json/Appのランタイム依存と混同しない。各候補とモデ�
 | 緑の葉 | https://images.unsplash.com/photo-1497250681960-ef046c08a56e |
 | 夕景 | https://images.unsplash.com/photo-1500534623283-312aade485b7 |
 
+
+## フォルダの図柄と資料の取り込み元ロゴ（2026-12-23）
+
+- フォルダの図柄18種は [thesvg](https://thesvg.org) の `@thesvg/ui` 5.1.0（duotone look）をCC BY 4.0で利用。変更点は28ptのテンプレートPNG（1x/2x/3x）へのラスタライズのみ。クレジットは「Icons by thesvg (https://thesvg.org), CC BY 4.0」。ライセンス全文を `App/Resources/thesvg-ui-LICENSE.txt` に同梱し、設定のオープンソースライセンスと `OpenSourceNotice` に掲載する。
+- 資料の取り込み元ロゴは、既存のGitHub・Notionの公式画像を再利用。YouTubeは [YouTube Brand Resources のアイコン配布](https://brand.youtube/youtube-icon) の `youtube-icon.zip`（`YouTube_Icon/Digital/01 Red/yt_icon_red_digital.png`）を2026-12-23に取得。Figmaは [Figma Brand Assets](https://www.figma.com/using-the-figma-brand/) の配布ZIP（`Figma Brand Assets/Figma Icon (Full-color)/Figma Icon (Full-color).svg`）を同日に取得。いずれも公式配布を利用できたため、theSVGのロゴファイルは使用していない。
+- ロゴは元の色・比率のまま、取り込み元の識別だけに使う。フォルダ図柄はテンプレート画像を `MemoraPalette.textPrimary` で単色表示し、背景は `MemoraPalette.selection` に統一する。操作・ナビゲーション・状態のアイコンはLucideのまま。
+
 ## コードと設計
 
 コネクタの公式ブランド画像と配布元は[コネクタの公式ロゴ](CONNECTOR_LOGOS.md)に記載。

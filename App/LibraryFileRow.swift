@@ -13,11 +13,17 @@ struct LibraryFileRow: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
-      Image(icon: entry.icon, size: 18)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(width: 24, height: 24)
-        .padding(.top, 3)
-        .accessibilityHidden(true)
+      Group {
+        if case .source(let source) = entry {
+          ProjectSourceThumbnail(source: source, size: 24, iconSize: 17)
+        } else {
+          Image(icon: entry.icon, size: 18)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(width: 24, height: 24)
+        }
+      }
+      .padding(.top, 3)
+      .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: 5) {
         Text(entry.title)

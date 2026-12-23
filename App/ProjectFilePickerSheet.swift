@@ -49,7 +49,7 @@ struct ProjectFilePickerSheet: View {
           Section("議事録") {
             ForEach(meetings) { meeting in
               row(.meeting(meeting.id), title: meeting.displayTitle,
-                  detail: meetingLocation(meeting.spaceID), icon: .docText,
+                  detail: meetingLocation(meeting.spaceID), icon: meeting.source.icon,
                   isSelected: selected.contains(.meeting(meeting.id)))
             }
           }

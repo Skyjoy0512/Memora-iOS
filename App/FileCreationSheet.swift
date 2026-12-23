@@ -4,6 +4,7 @@ struct FileCreationSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var folderName = ""
+  @State private var symbol: FolderIcon = .folder
   @FocusState private var isNameFocused: Bool
 
   var body: some View {
@@ -15,6 +16,12 @@ struct FileCreationSheet: View {
             .textInputAutocapitalization(.sentences)
             .submitLabel(.done)
             .onSubmit(createFolder)
+        }
+
+        Section {
+          FolderIconPicker(selection: $symbol)
+        } header: {
+          Text("図柄")
         }
 
         Section {
@@ -43,7 +50,7 @@ struct FileCreationSheet: View {
   private func createFolder() {
     let trimmed = folderName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
-    guard let id = model.addFolder(name: trimmed, parentID: nil) else { return }
+    guard let id = model.addFolder(name: trimmed, parentID: nil, symbol: symbol.rawValue) else { return }
     model.openProject(id)
     dismiss()
   }

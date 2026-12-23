@@ -264,13 +264,17 @@ struct ProjectSourceDetailView: View {
   }
 
   private func header(_ source: ProjectSource) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
-        .memoraTextReveal()
-      Text(metadataDescription(for: source)).font(.caption).foregroundStyle(.secondary)
-      if source.kind != .note, let state = acquisitionState(for: source) {
-        Text(state).font(.caption).foregroundStyle(.secondary)
+    HStack(alignment: .top, spacing: MemoraSpacing.md) {
+      ProjectSourceThumbnail(source: source, size: 40, iconSize: 22)
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+        Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
+          .memoraTextReveal()
+        Text(metadataDescription(for: source)).font(.caption).foregroundStyle(.secondary)
+        if source.kind != .note, let state = acquisitionState(for: source) {
+          Text(state).font(.caption).foregroundStyle(.secondary)
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 

@@ -398,7 +398,7 @@ extension MemoraModel {
   // MARK: - Mutations
 
   @discardableResult
-  func addFolder(name: String, parentID: UUID?) -> UUID? {
+  func addFolder(name: String, parentID: UUID?, symbol: String = FolderIcon.folder.rawValue) -> UUID? {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty else { return nil }
     if let parentID {
@@ -409,7 +409,7 @@ extension MemoraModel {
     let space = MemoraSpace(
       id: UUID(),
       name: trimmed,
-      symbol: "folder",
+      symbol: symbol,
       parentFolderID: parentID,
       sortOrder: (siblings.compactMap(\.sortOrder).max() ?? -1) + 1,
       createdAt: now,
@@ -435,6 +435,19 @@ extension MemoraModel {
     candidate[index].updatedAt = .now
     let siblings = candidate.filter { $0.parentFolderID == parentID && $0.id != id }
     candidate[index].sortOrder = (siblings.compactMap(\.sortOrder).max() ?? -1) + 1
+    guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
+    spaces = candidate
+    return true
+  }
+
+  @discardableResult
+  func setFolderSymbol(_ id: UUID, symbol: String) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = spaces.firstIndex(where: { $0.id == id }),
+          spaces[index].symbol != symbol else { return spaces.contains(where: { $0.id == id }) }
+    var candidate = spaces
+    candidate[index].symbol = symbol
+    candidate[index].updatedAt = .now
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
     spaces = candidate
     return true

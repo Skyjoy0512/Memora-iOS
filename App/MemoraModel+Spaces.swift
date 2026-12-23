@@ -54,7 +54,7 @@ extension MemoraModel {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty else { return nil }
     let now = Date.now
-    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder",
+    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: FolderIcon.folder.rawValue,
                             createdAt: now, updatedAt: now)
     let candidate = [space] + spaces
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return nil }
@@ -70,7 +70,7 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty,
           var source = source(id: sourceID) else { return nil }
     let now = Date.now
-    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: "folder",
+    let space = MemoraSpace(id: UUID(), name: trimmed, symbol: FolderIcon.folder.rawValue,
                             createdAt: now, updatedAt: now)
     var linked = source.additionalProjectIDs ?? []
     guard linked.count < 32 else { return nil }

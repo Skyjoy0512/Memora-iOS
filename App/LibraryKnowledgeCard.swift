@@ -72,8 +72,8 @@ struct LibraryKnowledgeCard: View {
     case .source(let source):
       if source.kind == .pdf, source.localFileReference != nil {
         LibraryPDFThumbnail(source: source)
-      } else if source.thumbnailReference != nil {
-        ProjectSourceThumbnail(source: source)
+      } else if source.thumbnailReference != nil || source.service != nil {
+        ProjectSourceThumbnail(source: source, size: 36, iconSize: 20)
           .frame(width: 36, height: 36)
           .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.small))
       } else {

@@ -10,13 +10,7 @@ struct FolderWorkspaceHeader: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
-      Image(icon: .folder, size: 28)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: 56, height: 56)
-        .background(
-          MemoraPalette.selection,
-          in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-        )
+      FolderIconTile(symbol: space.symbol, tileSize: 56, iconSize: 28)
         .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {

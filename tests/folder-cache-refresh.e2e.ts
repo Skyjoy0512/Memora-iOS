@@ -56,7 +56,7 @@ test('folder and list caches refresh after move, rename, unfile and delete', { t
   await app.restart();
   await requireRootMenu(app, screen);
   await tapTab(screen, 'ライブラリ');
-  const parentCard = () => screen.getByRole('button', { name: new RegExp('^' + escaped(parentName) + '、') }).first();
+  const parentCard = () => screen.getByRole('button', { name: new RegExp('^' + escaped(parentName) + '(?:、|$)') }).first();
   await expect(parentCard()).toBeVisible();
 
   // Grid → list → grid hits the folder-summary cache on the same screen.

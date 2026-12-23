@@ -10,6 +10,7 @@ struct FolderCreationSheet: View {
   var onCreated: (UUID) -> Void = { _ in }
   /// Shown when the folder is created; the caller can open it instead.
   @State private var name = ""
+  @State private var symbol: FolderIcon = .folder
   @State private var failure: String?
   @FocusState private var isNameFocused: Bool
 
@@ -30,6 +31,14 @@ struct FolderCreationSheet: View {
           } else {
             Text("ライブラリの一番上に作成します。\(remainingDepthMessage)")
           }
+        }
+
+        Section {
+          FolderIconPicker(selection: $symbol)
+        } header: {
+          Text("図柄")
+        } footer: {
+          Text("最初は標準の図柄です。あとから「その他」で変更できます。")
         }
 
         if let failure {
@@ -59,7 +68,7 @@ struct FolderCreationSheet: View {
         }
       }
     }
-    .presentationDetents([.medium])
+    .presentationDetents([.medium, .large])
     .presentationDragIndicator(.visible)
     .task { isNameFocused = true }
   }
@@ -79,7 +88,7 @@ struct FolderCreationSheet: View {
   private func create() {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
-    guard let id = model.addFolder(name: trimmed, parentID: parentID) else {
+    guard let id = model.addFolder(name: trimmed, parentID: parentID, symbol: symbol.rawValue) else {
       failure = "フォルダを作成できませんでした。保存先と階層を確認してください。"
       InteractionFeedback.shared.send(.error)
       return

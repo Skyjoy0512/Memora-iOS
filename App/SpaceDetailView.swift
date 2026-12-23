@@ -21,6 +21,7 @@ struct SpaceDetailView: View {
   @State private var isFolderCreationPresented = false
   @State private var subfolderCreationParent: MemoraSpace?
   @State private var renameFolderTarget: MemoraSpace?
+  @State private var iconPickerTarget: MemoraSpace?
   @State private var moveFolderTarget: MemoraSpace?
   @State private var deleteFolderTarget: MemoraSpace?
   @State private var isAddFromLibraryPresented = false
@@ -80,6 +81,9 @@ struct SpaceDetailView: View {
       }
       .sheet(item: $renameFolderTarget) { folder in
         RenameSpaceSheet(space: folder)
+      }
+      .sheet(item: $iconPickerTarget) { folder in
+        FolderIconPickerSheet(space: folder)
       }
       .sheet(item: $moveFolderTarget) { folder in
         MoveFolderSheet(folder: folder)
@@ -262,6 +266,7 @@ struct SpaceDetailView: View {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
         Button("名前を変更", icon: .pencil) { isRenaming = true }
+        Button("図柄を変更", icon: .paintpalette) { iconPickerTarget = space }
         Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
         NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
         NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
