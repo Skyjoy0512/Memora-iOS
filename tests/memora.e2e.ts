@@ -3,11 +3,12 @@ import { expect } from 'e2e';
 import { launchMemora, openTasks, tapControl, tapTab, openSettingsGallery } from './ui-helpers';
 
 // Fast checks that launch the app and read the screen. No model calls.
-test('onboarding completion survives a normal restart', async ({ app, device, screen }) => {
+test('first launch opens Home immediately and survives a normal restart', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
+  await expect(screen.getByTestId('root.tab.home')).toBeSelected();
+  await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).toHaveCount(0);
   await app.restart();
   await expect(screen.getByTestId('root.tab.home')).toBeSelected();
-  await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).not.toBeVisible();
 });
 
 test('the app opens on Home', async ({ app, device, screen }) => {

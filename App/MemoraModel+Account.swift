@@ -10,11 +10,6 @@ extension MemoraModel {
     UserDefaults.standard.set(true, forKey: StorageKey.hasCompletedOnboarding)
   }
 
-  func replayOnboarding() {
-    hasCompletedOnboarding = false
-    UserDefaults.standard.set(false, forKey: StorageKey.hasCompletedOnboarding)
-  }
-
   var isSignedIn: Bool {
     account != nil
   }

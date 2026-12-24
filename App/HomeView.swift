@@ -25,6 +25,7 @@ struct HomeView: View {
   @State private var isCalendarConnectionPresented = false
   @State private var calendarSheetHeight: CGFloat = 535
   @State private var reminderNow = Date.now
+  @State private var sampleUnavailable = false
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
   @AppStorage(BackupPreferences.reminderDismissedUntilKey) private var reminderDismissedUntil = 0.0
   @Namespace private var zoomNamespace
@@ -195,7 +196,25 @@ struct HomeView: View {
       .sheet(item: $shareTarget) { meeting in
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
       }
+      .alert("サンプルを開けませんでした", isPresented: $sampleUnavailable) {
+        Button("閉じる", role: .cancel) {}
+      } message: {
+        Text("既存の記録は変更していません。個人ワークスペースと保存先の状態を確認してください。")
+      }
     }
+  }
+
+  private var emptyHomeOptions: some View {
+    VStack(spacing: MemoraSpacing.sm) {
+      Button("要約済み音声のサンプルを見る", icon: .docText) {
+        if !model.openSummarizedAudioSample() { sampleUnavailable = true }
+      }
+      Button("AIを設定", icon: .cpu) {
+        model.isSettingsPresented = true
+      }
+    }
+    .font(.subheadline)
+    .frame(maxWidth: .infinity)
   }
 
   private var backupReminderRow: some View {
@@ -294,7 +313,12 @@ struct HomeView: View {
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: MemoraSpacing.section, leading: 0,
-                                  bottom: MemoraSpacing.section, trailing: 0))
+                                  bottom: MemoraSpacing.md, trailing: 0))
+      emptyHomeOptions
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                  bottom: MemoraSpacing.section, trailing: MemoraSpacing.screen))
     } else {
       minutesHeading
       minuteSections(groups.recent)

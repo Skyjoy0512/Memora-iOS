@@ -6,7 +6,6 @@ struct ContentView: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var appLock = AppLockService()
-  @State private var sampleUnavailable = false
   @State private var previewLegalDocument: LegalDocument?
   #if DEBUG
   @State private var previewBridge = false
@@ -22,31 +21,16 @@ struct ContentView: View {
   var body: some View {
     @Bindable var model = model
 
-    Group {
-      if model.hasCompletedOnboarding {
-        RootTabView()
-          .transition(.opacity)
-      } else {
-        OnboardingView {
-          await model.startCapture()
-          if model.isRecording, model.isCapturePresented {
-            model.completeOnboarding()
-          }
-        } showSample: {
-          if model.openSummarizedAudioSample() { model.completeOnboarding() }
-          else { sampleUnavailable = true }
-        } skip: {
-          model.completeOnboarding()
-        }
-        .transition(.opacity)
-      }
-    }
-    .animation(reduceMotion ? nil : MemoraMotion.screen, value: model.hasCompletedOnboarding)
+    RootTabView()
+      .transition(.opacity)
     .accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)
     .sheet(isPresented: $model.isCapturePresented, onDismiss: {
       model.completeCaptureDismissal()
     }) {
       CaptureSessionView()
+    }
+    .sheet(item: $model.presentationPreflightRequest) { request in
+      PresentationPreflightSheet(request: request)
     }
     .sheet(isPresented: $model.isSettingsPresented) {
       SettingsView()
@@ -311,11 +295,6 @@ struct ContentView: View {
       }
     }
     #endif
-    .alert("サンプルを開けませんでした", isPresented: $sampleUnavailable) {
-      Button("閉じる", role: .cancel) {}
-    } message: {
-      Text("既存の記録は変更していません。個人ワークスペースと保存先の状態を確認してください。「このiPhoneで始める」からも進めます。")
-    }
     .alert("マイクへのアクセスが必要です", isPresented: $model.microphonePermissionDenied) {
       Button("設定を開く") {
         if let url = URL(string: UIApplication.openSettingsURLString) {

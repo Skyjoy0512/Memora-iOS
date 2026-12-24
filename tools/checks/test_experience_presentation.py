@@ -7,30 +7,22 @@ APP = Path(__file__).resolve().parents[2] / "App"
 
 
 class ExperiencePresentationChecks(unittest.TestCase):
-    def test_onboarding_is_honest_optional_and_scrolls_at_large_text(self):
-        view = (APP / "OnboardingView.swift").read_text()
-        copy = (APP / "OnboardingPage.swift").read_text()
-        preview = (APP / "OnboardingPreview.swift").read_text()
-        for contract in ("ScrollView {", 'Button("スキップ", action: skip)', 'Button("サンプルを見る", action: showSample)',
-                         'Button("このiPhoneで始める", action: skip)', '"録音してみる"', "await startRecording()", "OccupationSelectionView()"):
-            self.assertIn(contract, view)
-        for claim in ("設定も準備もいりません", "終わった瞬間", "担当と期限まで揃います"):
-            self.assertNotIn(claim, copy)
-        self.assertIn("初回のモデル取得や処理に時間がかかる", view)
-        self.assertIn('.accessibilityIdentifier("onboarding.next")', view)
-        actions = view.split("private var actions:")[1]
-        self.assertIn("startRecording()", actions)
-        self.assertNotIn("page.next", actions)
-        for example in ("録音の例", "要約の例", "タスクの例"):
-            self.assertIn(example, preview)
-        self.assertNotIn("memoraCard", preview)
-        self.assertNotIn("repeatForever", preview)
-        self.assertIn(".accessibilityElement(children: .combine)", preview)
+    def test_first_launch_goes_straight_to_home_without_onboarding(self):
+        for removed in ("OnboardingView.swift", "OnboardingPage.swift", "OnboardingPreview.swift"):
+            self.assertFalse((APP / removed).exists())
         entry = (APP / "ContentView.swift").read_text()
-        self.assertIn("if model.isRecording, model.isCapturePresented", entry)
-        self.assertIn("if model.openSummarizedAudioSample() { model.completeOnboarding() }", entry)
-        self.assertNotIn("model.loadSampleContent()", entry)
-        self.assertIn("既存の記録は変更していません", entry)
+        self.assertNotIn("OnboardingView", entry)
+        self.assertIn("RootTabView()", entry)
+        home = (APP / "HomeView.swift").read_text()
+        self.assertIn('Button("要約済み音声のサンプルを見る"', home)
+        self.assertIn('Button("AIを設定"', home)
+        self.assertIn("model.openSummarizedAudioSample()", home)
+        model = (APP / "MemoraModel.swift").read_text()
+        self.assertIn("hasCompletedOnboarding = true", model)
+        prefs = (APP / "SummaryPreferences.swift").read_text()
+        self.assertIn("hasSeenMemoraWelcome", prefs)
+        self.assertIn("existing ? .fixed : .automatic", prefs)
+        self.assertNotIn("replayOnboarding()", (APP / "SettingsCategoryView.swift").read_text())
 
     def test_authentication_never_pretends_to_connect(self):
         auth = (APP / "AuthView.swift").read_text()

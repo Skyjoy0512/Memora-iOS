@@ -189,51 +189,18 @@ export async function focusComposer(screen: any) {
 
 export async function launchMemora(app: any, device: any, screen: any) {
   // This dedicated test simulator is not Bitrig's preview. Each scenario owns
-  // fresh app data; restart *inside* a scenario still tests durable SQLite data.
+  // fresh app data; first launch goes straight to Home with no onboarding.
   await device.installApp(undefined, { reinstall: true });
   await app.restart();
-  const skip = screen.getByRole('button', { name: 'スキップ', exact: true });
   const menu = screen.getByLabel('メニュー').first();
-  const open = screen.getByRole('button', { name: '開く', exact: true });
-  // Onboarding can raise the microphone prompt before the first screen is
-  // readable. Decline it so the flow continues; scenarios that need the
-  // microphone set their own permission.
-  const denyMicrophone = screen.getByRole('button', { name: '許可しない', exact: true });
   const ready = async () => {
-    try {
-      return await skip.isVisible() || await menu.isVisible() || await open.isVisible()
-        || await denyMicrophone.isVisible();
-    } catch {
-      return false;
-    }
+    try { return await menu.isVisible(); } catch { return false; }
   };
   try {
     await expect.poll(ready).toBe(true);
   } catch {
-    // The AX bridge can answer "no read completed" on the first launch after
-    // a fresh install. Relaunch once and re-check the same launch surface;
-    // a real onboarding failure still fails on the second read.
     await app.restart();
     await expect.poll(ready, { timeout: 15_000 }).toBe(true);
-  }
-  if (await denyMicrophone.isVisible()) await denyMicrophone.tap();
-  await expect.poll(async () => (await skip.isVisible()) || (await menu.isVisible()) || (await open.isVisible())).toBe(true);
-  if (!await skip.isVisible() && !await menu.isVisible() && await open.isVisible()) {
-    // A previous interrupted deep-link test can leave the system consent
-    // alert above a freshly installed app. Dismiss it before onboarding.
-    await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
-    await app.restart();
-  }
-  await expect.poll(async () => (await skip.isVisible()) || (await menu.isVisible())).toBe(true);
-  if (await skip.isVisible()) {
-    // Tap the semantic control so the driver targets its resting element
-    // frame. Retry once if the launch fade still swallows the first tap.
-    await tapControl(screen, skip);
-    try {
-      await expect(menu).toBeVisible({ timeout: 2_000 });
-    } catch {
-      if (await skip.isVisible()) await tapControl(screen, skip);
-    }
   }
   await requireRootMenu(app, screen);
 }
