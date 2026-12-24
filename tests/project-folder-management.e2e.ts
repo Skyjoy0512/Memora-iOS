@@ -551,9 +551,7 @@ test('folder list adapts to accessibility text size without horizontal overflow'
     expect(box.x).toBeGreaterThanOrEqual(0);
     await app.screenshot('folder-accessibility-xxxl');
     await expect(options(screen)).toBeVisible();
-    // At accessibility sizes folders use the full-width list row, which reads
-    // only the folder name so VoiceOver stays concise.
-    await expect(screen.getByRole('button', { name: marker, exact: true }).first()).toBeVisible();
+    await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first()).toBeVisible();
   } finally {
     size(previous);
   }

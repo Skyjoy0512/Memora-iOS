@@ -32,7 +32,7 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   await app.screenshot('library-folder-smartphone-icon');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: 'リスト表示', exact: true }));
-  await expect(screen.getByRole('button', { name: marker, exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first()).toBeVisible();
   await app.screenshot('library-folder-list-smartphone-icon');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: 'グリッド表示', exact: true }));

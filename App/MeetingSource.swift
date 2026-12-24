@@ -20,7 +20,7 @@ enum MeetingSource: String, Hashable, Codable {
   var icon: MemoraIcon {
     switch self {
     case .recording: .waveform
-    case .importFile: .squareAndArrowDown
+    case .importFile: .waveform
     case .call: .phoneFill
     }
   }

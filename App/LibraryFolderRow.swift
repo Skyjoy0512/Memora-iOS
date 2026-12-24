@@ -79,9 +79,12 @@ struct LibraryFolderRow: View {
     summary.latestActivity.map { "\(MemoraFormat.shortDate($0))更新" }
   }
 
-  /// The list row reads the folder name only; its symbol, counts and pin are
-  /// visual context, not extra VoiceOver names.
+  /// The symbol stays hidden and the row reads the same name, counts, update
+  /// and pin as the grid card so VoiceOver never loses folder context in list mode.
   private var accessibilityLabel: String {
-    folder.name
+    var parts = [folder.name, summary.countSummary]
+    if let updateLabel { parts.append(updateLabel) }
+    if folder.pinnedAt != nil { parts.append("ピン留め") }
+    return parts.joined(separator: "、")
   }
 }

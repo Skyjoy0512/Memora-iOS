@@ -60,7 +60,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case .transcription: .waveform
     case .voice: .personWave2
     case .recorderDevice: .dotRadiowavesLeftAndRightFill
-    case .aiModel: .sparkles
+    case .aiModel: .cpu
     case .summaryStyle: .docText
     case .askAIMemory: .noteText
     case .integrations: .plugsConnected

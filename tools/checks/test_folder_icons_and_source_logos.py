@@ -57,7 +57,11 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
             self.assertIn("FolderIconTile(symbol:", source)
             self.assertIn(".accessibilityHidden(true)", source)
         row = (APP / "LibraryFolderRow.swift").read_text()
-        self.assertIn("private var accessibilityLabel: String {\n    folder.name\n  }", row)
+        self.assertIn("FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)\n        .accessibilityHidden(true)", row)
+        for contract in ("var parts = [folder.name, summary.countSummary]", "if let updateLabel",
+                         'parts.append(updateLabel)', 'parts.append("ピン留め")',
+                         'parts.joined(separator: "、")'):
+            self.assertIn(contract, row)
 
     def test_official_source_logos_are_original_assets(self):
         for name in ("service.youtube", "service.github", "service.notion", "service.figma"):
@@ -94,6 +98,11 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         self.assertIn("serviceAssetName: value.service?.assetName", (APP / "MemoraModel+FolderOverview.swift").read_text())
         entry = (APP / "LibraryEntry.swift").read_text()
         self.assertIn("case .meeting(let value): value.source.icon", entry)
+        meeting_source = (APP / "MeetingSource.swift").read_text()
+        for contract in ("case .recording: .waveform", "case .importFile: .waveform",
+                         "case .call: .phoneFill"):
+            self.assertIn(contract, meeting_source)
+        self.assertNotIn("case .importFile: .squareAndArrowDown", meeting_source)
         picker = (APP / "ProjectFilePickerSheet.swift").read_text()
         self.assertIn("icon: meeting.source.icon", picker)
 

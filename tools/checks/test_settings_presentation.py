@@ -100,6 +100,18 @@ class SettingsPresentationChecks(unittest.TestCase):
             self.assertNotIn(f"case {removed}", (APP / "SettingsCategory.swift").read_text())
         self.assertNotIn("StorageUsage.current()", root)
 
+    def test_ai_and_workspace_actions_use_semantic_icons(self):
+        settings = (APP / "SettingsCategory.swift").read_text()
+        self.assertIn("case .aiModel: .cpu", settings)
+        self.assertNotIn("case .aiModel: .sparkles", settings)
+        sidebar = (APP / "FileSidebarView.swift").read_text()
+        self.assertIn("case .askAI: .chatBubble", sidebar)
+        space = (APP / "SpaceDetailView.swift").read_text()
+        self.assertIn('Button("AIに資料を作ってもらう", icon: .docText)', space)
+        self.assertIn('Button("未決事項を質問", icon: .chatBubble)', space)
+        self.assertNotIn('Button("AIに資料を作ってもらう", icon: .sparkles)', space)
+        self.assertNotIn('Button("未決事項を質問", icon: .sparkles)', space)
+
     def test_accessibility_values_wrap_below_titles(self):
         value = (APP / "SettingsValue.swift").read_text()
         self.assertIn("typeSize.isAccessibilitySize", value)

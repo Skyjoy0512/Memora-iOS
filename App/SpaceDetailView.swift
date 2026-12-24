@@ -244,12 +244,12 @@ struct SpaceDetailView: View {
             if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
           }
           .disabled(!canEditFolder)
-          Button("AIに資料を作ってもらう", icon: .sparkles) {
+          Button("AIに資料を作ってもらう", icon: .docText) {
             aiPrompt = ProjectAIPrompt(
               id: "documents",
               question: "このフォルダの記録から資料を作って")
           }
-          Button("未決事項を質問", icon: .sparkles) {
+          Button("未決事項を質問", icon: .chatBubble) {
             aiPrompt = ProjectAIPrompt(
               id: "open-questions",
               question: "このフォルダでまだ決まっていないことは？")

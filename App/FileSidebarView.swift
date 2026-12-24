@@ -206,7 +206,7 @@ private enum SidebarChatRow: Identifiable {
   var icon: MemoraIcon {
     switch self {
     case .project: .chatBubble
-    case .askAI: .sparkles
+    case .askAI: .chatBubble
     }
   }
 
