@@ -18,6 +18,8 @@ struct PresentationElement: Hashable, Sendable, Identifiable {
   var points: [Point] = []
   /// Decorations may intentionally contain labels or connect adjacent shapes.
   var checksCollision = true
+  /// Generated from a table; a simple table can be emitted as native OOXML.
+  var inTable = false
 
   enum Kind: String, Hashable, Sendable { case text, rectangle, ellipse, polygon, line }
   struct Point: Hashable, Sendable { var x: Double; var y: Double }

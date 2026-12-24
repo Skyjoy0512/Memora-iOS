@@ -153,7 +153,8 @@ enum PPTXWriter {
 
   private static func slideXML(_ slide: SlidePage) -> String {
     if let elements = slide.elements {
-      return header + #"<p:sld \#(namespaces)><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>\#(emptyTree)\#(PresentationOOXML.shapes(elements))</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"#
+      _ = elements
+      return header + #"<p:sld \#(namespaces)><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>\#(emptyTree)\#(PresentationOOXML.pageBody(for: slide))</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"#
     }
     var shapes: [String] = []
     let titleSize = slide.isCover ? Layout.coverTitleSize : Layout.titleSize

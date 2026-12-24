@@ -3,6 +3,52 @@ import Foundation
 /// Charts are editable vector shapes, avoiding Quick Look's missing native-chart path.
 /// Office's chart-data editor is not available for these shapes; data is edited in Memora.
 enum PresentationOOXML {
+  /// Simple unmerged data tables supported by the layout engine. Visual tables
+  /// (heat maps, bubble/harvey encodings, nested groups, highlighted columns)
+  /// stay as editable shapes because PowerPoint tables have no equivalent.
+  private static func tableFrame(for slide: DocumentSlide) -> (x: Double, y: Double, width: Double, height: Double)? {
+    guard let content = slide.composition, let table = content.table,
+          table.columns.count >= 2, table.columns.count <= 6,
+          table.rows.count >= 1, table.rows.count <= 6,
+          table.rows.allSatisfy({ $0.count == table.columns.count }) else { return nil }
+    switch content.layout {
+    case .b07: return (54, 154, 580, 294)
+    case .b09: return (54, 156, 852, 304)
+    case .m11: return (54, 178, 852, 282)
+    case .m18: return (54, 166, 852, 294)
+    default: return nil
+    }
+  }
+
+  private static func tableXML(for slide: DocumentSlide, frame: (x: Double, y: Double, width: Double, height: Double)) -> String? {
+    guard let table = slide.composition?.table else { return nil }
+    let columns = table.columns.count
+    let rows = table.rows.count + 1
+    let columnWidth = max(1, Int((Double(emu(frame.width)) / Double(columns)).rounded()))
+    let rowHeight = max(1, Int((Double(emu(frame.height)) / Double(rows)).rounded()))
+    let grid = (0..<columns).map { _ in "<a:gridCol w=\"\(columnWidth)\"/>" }.joined()
+    func cell(_ text: String, header: Bool) -> String {
+      "<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"ja-JP\" sz=\"\(header ? 1500 : 1300)\" b=\"\(header ? 1 : 0)\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill><a:latin typeface=\"Helvetica Neue\"/><a:ea typeface=\"Hiragino Sans\"/></a:rPr><a:t>\(escape(text))</a:t></a:r></a:p></a:txBody><a:tcPr anchor=\"ctr\"><a:marL w=\"91440\"/><a:marR w=\"91440\"/><a:marT w=\"45720\"/><a:marB w=\"45720\"/>\("" + (header ? "<a:lnB w=\"19050\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill></a:lnB>" : ""))</a:tcPr></a:tc>"
+    }
+    var rowXML = "<a:tr h=\"\(rowHeight)\">" + table.columns.map { cell($0, header: true) }.joined() + "</a:tr>"
+    for row in table.rows {
+      rowXML += "<a:tr h=\"\(rowHeight)\">" + row.map { cell($0, header: false) }.joined() + "</a:tr>"
+    }
+    let transform = "<a:xfrm><a:off x=\"\(emu(frame.x))\" y=\"\(emu(frame.y))\"/><a:ext cx=\"\(emu(frame.width))\" cy=\"\(emu(frame.height))\"/></a:xfrm>"
+    return "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"9001\" name=\"Memora Table\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>\(transform)<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"0\"/><a:tblGrid>\(grid)</a:tblGrid>\(rowXML)</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
+  }
+
+  /// Shapes for one page, replacing a supported simple table's shape fallback
+  /// with a native DrawingML table while keeping every other element intact.
+  static func pageBody(for page: SlidePage) -> String {
+    let elements = page.elements ?? []
+    guard let slide = page.sourceSlide, let frame = tableFrame(for: slide),
+          let table = tableXML(for: slide, frame: frame) else {
+      return shapes(elements)
+    }
+    return shapes(elements.filter { !$0.inTable }) + table
+  }
+
   static func shapes(_ elements: [PresentationElement], schemeColors: [String: String] = [:], lightenedColors: Set<String> = []) -> String {
     func color(_ hex: String) -> String {
       if let role = schemeColors[hex], ["bg1", "bg2", "tx1", "tx2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6"].contains(role) {

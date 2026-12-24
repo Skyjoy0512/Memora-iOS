@@ -10,6 +10,8 @@ struct SlidePage: Identifiable, Equatable, Sendable {
   var isCover: Bool
   var elements: [PresentationElement]? = nil
   var readingText: [String]? = nil
+  /// Source structured slide, so simple tables can export as native OOXML.
+  var sourceSlide: DocumentSlide? = nil
 
   var id: String { "\(sourceID.uuidString):\(fragment)" }
   var title: String { titleLines.joined() }

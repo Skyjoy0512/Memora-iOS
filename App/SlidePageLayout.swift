@@ -43,7 +43,7 @@ enum SlidePageLayout {
       let number = [.b01, .b04, .b10].contains(content.layout) ? nil : pageNumber
       return [SlidePage(sourceID: slide.id, fragment: 0, titleLines: [slide.title], bullets: [], notes: slide.notes,
         isCover: [.b01, .b04, .b10].contains(content.layout), elements: PresentationLayoutEngine.elements(for: slide, pageNumber: number),
-        readingText: content.readingText)]
+        readingText: content.readingText, sourceSlide: slide)]
     }
     let isCover = slide.isTitleSlide
     let headingLines = lines(slide.title, size: isCover ? coverTitleSize : titleSize,

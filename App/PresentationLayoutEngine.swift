@@ -497,6 +497,8 @@ enum PresentationLayoutEngine {
     mutating func table(_ table: SlideContent.Table?, x: Double, y: Double, width: Double, height: Double,
                         visual: Visual = .plain, large: Bool = false, highlightLast: Bool = false, nested: Bool = false) {
       guard let table, !table.columns.isEmpty else { return }
+      let tableStart = elements.count
+      defer { if tableStart < elements.count { for index in tableStart..<elements.count { elements[index].inTable = true } } }
       let n = table.columns.count, w = width / Double(n), h = height / Double(table.rows.count + 1)
       // Jinba's table rule: the header is larger and bold with no fill; the
       // data rows are separated by horizontal rules only.

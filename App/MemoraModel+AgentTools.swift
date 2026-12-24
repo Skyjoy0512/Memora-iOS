@@ -389,6 +389,7 @@ extension MemoraModel {
     )
     document.provenance = provenance
     var lines = [document.displayTitle]
+    var rawSlides: [[String: Any]] = []
     switch document.kind {
     case .document:
       document.markdown = call.string("markdown")
@@ -405,6 +406,7 @@ extension MemoraModel {
     case .slides:
       do {
         let input = call.objects("slides")
+        rawSlides = input
         guard input.count <= 65 else { return AgentToolOutcome(text: "一度の作成は65枚までです。", isError: true) }
         document.slides = try input.map { try PresentationToolInput.slide($0) }
         if !call.string("plan_json").isEmpty {
@@ -437,6 +439,40 @@ extension MemoraModel {
         document.markdown = AIAnswerDocumentBuilder.make(message: citationMessage, question: document.title, provenance: provenance).markdown
       }
     }
+    if document.kind == .slides {
+      let beforeIssues = PresentationValidator.issues(for: document)
+      if beforeIssues.contains(where: \.isError) {
+        _ = await repairPresentationDocument(&document, rawSlides: rawSlides, issues: beforeIssues)
+      }
+      let afterIssues = PresentationValidator.issues(for: document)
+      document.presentationValidationBefore = beforeIssues.count
+      document.presentationValidationAfter = afterIssues.count
+      document.presentationValidationMessages = afterIssues.prefix(30).map { issue in
+        let page = document.slides.firstIndex { $0.id == issue.slideID }.map { "\($0 + 1)枚目: " } ?? ""
+        return page + issue.message
+      }
+      let chatText = aiMessages.last(where: { $0.role == .user })?.text
+        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let plannedPurpose = document.presentationPlan?.purpose.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let evidencePurpose = document.presentationEvidence?.purpose.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let prefillPurpose = !plannedPurpose.isEmpty ? plannedPurpose : !evidencePurpose.isEmpty ? evidencePurpose
+        : String(chatText.prefix(160))
+      let plannedAudience = document.presentationPlan?.audience.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let evidenceAudience = document.presentationEvidence?.audience.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+      let prefillAudience = !plannedAudience.isEmpty ? plannedAudience : !evidenceAudience.isEmpty
+        ? evidenceAudience : "会話で確認した相手"
+      guard let preflight = await requestPresentationPreflight(
+        title: document.displayTitle, purpose: prefillPurpose, audience: prefillAudience,
+        slideCount: document.slides.count) else {
+        return Self.declinedOutcome
+      }
+      var plan = document.presentationPlan ?? PresentationPlan(storyline: document.slides.map {
+        .init(slideID: $0.id, claim: $0.title.isEmpty ? "主張を入力" : $0.title)
+      })
+      if !preflight.purpose.isEmpty { plan.purpose = preflight.purpose }
+      if !preflight.audience.isEmpty { plan.audience = preflight.audience }
+      if plan.isValid(for: document.slides) { document.presentationPlan = plan }
+    }
     let kindLabel = document.kind.label
     let approved = await approve(
       tool: tool,
@@ -468,6 +504,62 @@ extension MemoraModel {
     finishAgentStep(stepID, on: messageID, state: .done, detail: document.displayTitle)
     return AgentToolOutcome(text: "\(document.artifactFormat ?? kindLabel)ファイルを生成・再読込検証し、資料として保存しました。id=\(document.id.uuidString)。最終フォント・改ページ・文字あふれはプレビューで確認してください。", dataChange: .committed)
   }
+  /// Sends only the slides named by validation issues back to the chosen AI
+  /// once. Output is untrusted JSON and passes the same tool input validation;
+  /// existing slide ids and order stay stable, and nothing is deleted here.
+  private func repairPresentationDocument(_ document: inout MemoraDocument,
+      rawSlides: [[String: Any]], issues: [PresentationValidator.Issue]) async -> Bool {
+    let indices = Set(issues.compactMap { issue in
+      document.slides.firstIndex { $0.id == issue.slideID }.map { $0 + 1 }
+    })
+    guard !indices.isEmpty, rawSlides.count == document.slides.count else { return false }
+    let targetSlides: [[String: Any]] = indices.sorted().compactMap { index in
+      guard rawSlides.indices.contains(index - 1) else { return nil }
+      var value = rawSlides[index - 1]
+      value["index"] = index
+      return value
+    }
+    guard !targetSlides.isEmpty else { return false }
+    let issueRows = issues.filter { issue in
+      document.slides.firstIndex { $0.id == issue.slideID }.map { indices.contains($0 + 1) } ?? false
+    }.map { "\($0.message)\($0.isError ? "（要修正）" : "（要確認）")" }
+    let payload: [String: Any] = ["issues": issueRows, "slides": targetSlides]
+    guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]),
+          let text = String(data: data, encoding: .utf8) else { return false }
+    let configuration = askAIConfiguration
+    let question = """
+    次の検査指摘を直したスライドだけをJSONで返してください。出力は {"slides":[...]} だけにし、各要素に元のindexとスライド項目（title, layout, content_json, notes、従来形式ならbullets）を入れてください。指摘されていないスライドは返さず、削除や枚数変更はしません。content_jsonはスライドの内容を表すJSON文字列です。
+    """
+    let result = await AIEngineService.answer(engine: configuration.engine, llm: configuration.llm,
+      question: question, scopeLabel: "スライド資料の修正", context: text, history: "")
+    guard case .answer(let answer) = result else { return false }
+    let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+    var json = trimmed
+    if json.hasPrefix("```") {
+      json = json.replacingOccurrences(of: "```json", with: "").replacingOccurrences(of: "```", with: "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    guard let start = json.firstIndex(of: "{"), let end = json.lastIndex(of: "}"), start < end,
+          let payloadData = String(json[start...end]).data(using: .utf8),
+          let object = try? JSONSerialization.jsonObject(with: payloadData) as? [String: Any],
+          let repaired = object["slides"] as? [[String: Any]] else { return false }
+    var changed = false
+    for item in repaired {
+      guard let index = item["index"] as? Int, document.slides.indices.contains(index - 1) else { continue }
+      var input = (item["slide"] as? [String: Any]) ?? item
+      input.removeValue(forKey: "index")
+      guard let slide = try? PresentationToolInput.slide(input) else { continue }
+      var stable = slide
+      stable.id = document.slides[index - 1].id
+      document.slides[index - 1] = stable
+      changed = true
+    }
+    if document.presentationPlan != nil {
+      document.presentationPlan = document.presentationPlan?.reconciled(with: document.slides)
+    }
+    return changed
+  }
+
   private func createProjectTool(_ call: AgentToolCall, messageID: UUID) async -> AgentToolOutcome {
     let name = call.string("name")
     guard !name.isEmpty else {

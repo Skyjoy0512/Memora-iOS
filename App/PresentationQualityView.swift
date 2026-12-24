@@ -15,6 +15,13 @@ struct PresentationQualityView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text("品質チェック：要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
         .font(.subheadline.weight(.semibold))
+      if let before = document.presentationValidationBefore,
+         let after = document.presentationValidationAfter {
+        Text("作成時の検査：修正前 \(before)件 → 修正後 \(after)件")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+          .accessibilityIdentifier("presentation.validationCounts")
+      }
       if let first = errors.first {
         Text(first.message).font(.footnote).foregroundStyle(MemoraPalette.danger)
         Button { editSlide(first.slideID) } label: {
