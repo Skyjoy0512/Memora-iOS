@@ -193,6 +193,7 @@ extension MemoraModel {
       recordingErrorMessage = "録音の復旧情報を保存できないため、開始を中止しました。ストレージの空き容量を確認してください。"
       return
     }
+    await RecordingChunkTranscription.shared.begin(recordingID: recordingID, manifest: prepared.manifest)
     let generation = aiWorkspaceGeneration
     let admit: @Sendable (RecordingRotation) async -> Bool = { [weak self] rotation in
       guard let self else { return false }
@@ -212,6 +213,7 @@ extension MemoraModel {
       // recording in the workspace that replaced it or retain its audio.
       guard validateCaptureContext(context), validateCaptureContext(destinationContext) else {
         recorder.cancelContinuous()
+        await RecordingChunkTranscription.shared.cancel(recordingID: recordingID)
         recordingDraft = nil
         recordingURL = nil
         resetRecordingClock()
@@ -234,6 +236,7 @@ extension MemoraModel {
       // recorded, so a prompt or denial can never delay or block capture.
       NotificationCenter.default.post(name: Notification.Name("memoraRecordingDidStart"), object: nil)
     } catch {
+      await RecordingChunkTranscription.shared.cancel(recordingID: recordingID)
       recordingDraft = nil
       recordingURL = nil
       resetRecordingClock()
@@ -334,6 +337,9 @@ extension MemoraModel {
   func cancelCapture() async {
     guard !isSavingCapture, !hasUnsavedRecording, !isPreparingCapture, !isRecoveringRecordingDraft, isStoreWritable() else { return }
     stopRecorder()
+    if let recordingID = recordingDraft?.audioManifest?.recordingID {
+      await RecordingChunkTranscription.shared.cancel(recordingID: recordingID)
+    }
     var names = recordingDraft?.audioManifest?.fileNames ?? []
     if let name = recordingDraft?.fileName { names.append(name) }
     if let url = recordingURL, let name = MediaFiles.reference(for: url) { names.append(name) }

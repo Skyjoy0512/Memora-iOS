@@ -8,6 +8,7 @@ enum RecordingStartChecks {
     // the services beyond those boundaries and unrelated state are fixtures.
     for phase in 0...3 {
       for change in 0...5 {
+        await RecordingChunkTranscription.shared.reset()
         let model = MemoraModel()
         let project = model.spaces[0]
         let context = LocalImportContext(projectID: project.id, in: model)!
@@ -36,11 +37,24 @@ enum RecordingStartChecks {
         precondition(model.recorder.starts == (phase == 3 ? 1 : 0))
         precondition(model.recorder.stops == (phase == 3 ? 1 : 0))
         precondition(MediaFiles.deleted.count == (phase == 3 ? 1 : 0))
+        let begun = await RecordingChunkTranscription.shared.begun
+        let cancelled = await RecordingChunkTranscription.shared.cancelled
+        if phase == 3 {
+          precondition(begun.count == 1 && cancelled == begun,
+            "An admitted start that failed afterwards must cancel its chunk session")
+        } else {
+          precondition(begun.isEmpty && cancelled.isEmpty)
+        }
       }
     }
+    await RecordingChunkTranscription.shared.reset()
     let normal = MemoraModel()
     await normal.startCapture(spaceID: normal.spaces[0].id)
     precondition(normal.isRecording && normal.isCapturePresented && normal.savedDrafts == 1)
+    let normalBegun = await RecordingChunkTranscription.shared.begun
+    let normalCancelled = await RecordingChunkTranscription.shared.cancelled
+    precondition(normalBegun == [normal.recordingDraft!.id])
+    precondition(normalCancelled.isEmpty)
     precondition(normal.recordingSilenceWatch != nil)
     precondition(normal.recordingSpaceID == normal.spaces[0].id && !normal.isPreparingCapture)
     precondition(normal.recordingDraft?.audioManifest?.isValid(for: normal.recordingDraft!.id,
@@ -139,6 +153,15 @@ struct RecordingStartTranscriberFixture {
 // This checks capture admission. Voice activity analysis belongs to the microphone service.
 actor VoiceActivitySilenceWatch {
   nonisolated func submit(_ buffer: AVAudioPCMBuffer) {}
+}
+
+actor RecordingChunkTranscription {
+  static let shared = RecordingChunkTranscription()
+  private(set) var begun: [UUID] = []
+  private(set) var cancelled: [UUID] = []
+  func begin(recordingID: UUID, manifest: RecordingAudioManifest) { begun.append(recordingID) }
+  func cancel(recordingID: UUID) { cancelled.append(recordingID) }
+  func reset() { begun = []; cancelled = [] }
 }
 
 @MainActor

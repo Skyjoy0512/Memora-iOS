@@ -2,65 +2,13 @@ import BackgroundTasks
 import Foundation
 import UIKit
 
-/// Local-only backup metadata: timestamps, the one Home reminder, and the
-/// opt-in weekly export destination. No backup content or key is stored here.
-enum BackupPreferences {
-  static let lastExportedAtKey = "memora.backup.lastExportedAt"
-  static let reminderDismissedUntilKey = "memora.backup.homeReminderDismissedUntil"
-  static let weeklyEnabledKey = "memora.backup.weeklyAutoEnabled"
-  static let weeklyBookmarkKey = "memora.backup.weeklyFolderBookmark"
-  static let weeklyFolderNameKey = "memora.backup.weeklyFolderName"
-  static let lastAutoExportAtKey = "memora.backup.lastAutoExportAt"
-  static let lastAutoExportErrorKey = "memora.backup.lastAutoExportError"
-  static let reminderInterval: TimeInterval = 30 * 24 * 60 * 60
-  static let weeklyInterval: TimeInterval = 7 * 24 * 60 * 60
-  static let retentionCount = 3
-
-  static func date(forKey key: String, defaults: UserDefaults = .standard) -> Date? {
-    let value = defaults.double(forKey: key)
-    return value > 0 ? Date(timeIntervalSince1970: value) : nil
-  }
-
-  static func recordLastBackup(at date: Date = .now, defaults: UserDefaults = .standard) {
-    defaults.set(date.timeIntervalSince1970, forKey: lastExportedAtKey)
-    defaults.removeObject(forKey: lastAutoExportErrorKey)
-  }
-
-  static func ageDays(since date: Date?, now: Date = .now, calendar: Calendar = .current) -> Int? {
-    guard let date else { return nil }
-    return max(0, calendar.dateComponents([.day],
-      from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0)
-  }
-
-  static func ageText(since date: Date?, now: Date = .now, calendar: Calendar = .current) -> String {
-    guard let days = ageDays(since: date, now: now, calendar: calendar) else { return "まだありません" }
-    return "\(days)日前"
-  }
-
-  static func shouldShowHomeReminder(lastBackup: Date?, dismissedUntil: Date?, now: Date) -> Bool {
-    if let dismissedUntil, dismissedUntil > now { return false }
-    guard let lastBackup else { return true }
-    return now.timeIntervalSince(lastBackup) > reminderInterval
-  }
-
-  static func dismissHomeReminder(now: Date = .now, defaults: UserDefaults = .standard) {
-    defaults.set(now.addingTimeInterval(reminderInterval).timeIntervalSince1970,
-                 forKey: reminderDismissedUntilKey)
-  }
-
-  static func isWeeklyExportDue(lastAutoExport: Date?, now: Date) -> Bool {
-    guard let lastAutoExport else { return true }
-    return now.timeIntervalSince(lastAutoExport) >= weeklyInterval
-  }
-}
-
 /// Opt-in weekly export into a folder the person chose. The folder may be in
 /// iCloud Drive or another provider, so the UI explains that copies leave the
 /// device before the folder picker opens.
 @MainActor
 enum WeeklyBackupService {
   static let taskIdentifier = "app.memora.backup.weekly"
-  private static let prefix = "Memora-Backup-"
+  private static var activeExport: Task<Bool, Never>?
   private static let timestampFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -85,6 +33,8 @@ enum WeeklyBackupService {
     defaults.set(data, forKey: BackupPreferences.weeklyBookmarkKey)
     defaults.set(url.lastPathComponent, forKey: BackupPreferences.weeklyFolderNameKey)
     defaults.set(true, forKey: BackupPreferences.weeklyEnabledKey)
+    defaults.removeObject(forKey: BackupPreferences.lastAutoExportErrorKey)
+    defaults.removeObject(forKey: BackupPreferences.lastAutoExportFailureAtKey)
   }
 
   static func disable() {
@@ -97,38 +47,69 @@ enum WeeklyBackupService {
     let defaults = UserDefaults.standard
     guard let data = defaults.data(forKey: BackupPreferences.weeklyBookmarkKey) else { return nil }
     var stale = false
-    return try? URL(resolvingBookmarkData: data, options: [.withoutUI],
-                    relativeTo: nil, bookmarkDataIsStale: &stale)
+    guard let url = try? URL(resolvingBookmarkData: data, options: [.withoutUI],
+                             relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+    if stale {
+      let accessed = url.startAccessingSecurityScopedResource()
+      defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+      guard let refreshed = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) else {
+        return nil
+      }
+      defaults.set(refreshed, forKey: BackupPreferences.weeklyBookmarkKey)
+    }
+    return url
   }
 
   static func scheduleNext(now: Date = .now) {
     BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: taskIdentifier)
     guard isEnabled, resolveFolder() != nil else { return }
     let last = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportAtKey)
-    let next = last.map { $0.addingTimeInterval(BackupPreferences.weeklyInterval) } ?? now
+    let failure = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportFailureAtKey)
+    let next = BackupSchedulePolicy.nextAttempt(lastAutoExport: last, lastFailureAt: failure, now: now)
     let request = BGAppRefreshTaskRequest(identifier: taskIdentifier)
     request.earliestBeginDate = max(next, now.addingTimeInterval(60))
     try? BGTaskScheduler.shared.submit(request)
   }
 
   /// Exports when a destination is configured and a week has passed since the
-  /// last automatic copy. Returns true when the backup is current afterwards.
+  /// last automatic copy. Concurrent launch/foreground/sheet callers share the
+  /// same task instead of starting overlapping copies.
   @discardableResult
   static func exportIfDue(model: MemoraModel, force: Bool = false) async -> Bool {
-    guard isEnabled, let folder = resolveFolder() else { return false }
+    guard isEnabled else { return false }
+    if let activeExport { return await activeExport.value }
+    let work = Task { @MainActor in
+      await performExportIfDue(model: model, force: force)
+    }
+    activeExport = work
+    defer { activeExport = nil }
+    return await work.value
+  }
+
+  private static func performExportIfDue(model: MemoraModel, force: Bool) async -> Bool {
+    guard let folder = resolveFolder() else {
+      recordFailure("書き出し先のフォルダを開けません。設定で選び直してください。")
+      return false
+    }
+    let now = Date.now
     let last = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportAtKey)
-    guard force || BackupPreferences.isWeeklyExportDue(lastAutoExport: last, now: .now) else {
-      scheduleNext()
+    let failureAt = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportFailureAtKey)
+    if let failureAt, now.timeIntervalSince(failureAt) < BackupPreferences.failureRetryInterval {
+      scheduleNext(now: now)
+      return false
+    }
+    guard BackupSchedulePolicy.isDue(lastAutoExport: last, lastFailureAt: failureAt, now: now, force: force) else {
+      scheduleNext(now: now)
       return true
     }
     guard ProtectedDataGate.isAvailable else { return false }
     do {
       _ = try await export(model: model, to: folder)
-      WeeklyBackupService.scheduleNext()
+      scheduleNext()
       return true
     } catch {
-      UserDefaults.standard.set(error.localizedDescription, forKey: BackupPreferences.lastAutoExportErrorKey)
-      WeeklyBackupService.scheduleNext()
+      recordFailure(describe(error))
+      scheduleNext()
       return false
     }
   }
@@ -139,13 +120,10 @@ enum WeeklyBackupService {
     defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
     let package = try await model.makeBackupPackage()
     defer { try? FileManager.default.removeItem(at: package) }
-    let name = prefix + timestampFormatter.string(from: .now)
-    var destination = folder.appendingPathComponent(name, isDirectory: true)
-    if FileManager.default.fileExists(atPath: destination.path) {
-      destination = folder.appendingPathComponent(name + "-" + UUID().uuidString.prefix(8), isDirectory: true)
-    }
-    try FileManager.default.copyItem(at: package, to: destination)
-    prune(in: folder)
+    let name = WeeklyBackupFiles.prefix + timestampFormatter.string(from: .now)
+    let destination = try await Task.detached(priority: .utility) {
+      try WeeklyBackupFiles.copyAndPrune(package: package, folder: folder, name: name)
+    }.value
     let now = Date.now
     let defaults = UserDefaults.standard
     defaults.set(now.timeIntervalSince1970, forKey: BackupPreferences.lastAutoExportAtKey)
@@ -153,21 +131,22 @@ enum WeeklyBackupService {
     return destination
   }
 
-  /// Keeps the newest three automatic backup packages created by Memora and
-  /// leaves every other file or folder in the chosen destination untouched.
-  static func prune(in folder: URL) {
-    let keys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey]
-    guard let entries = try? FileManager.default.contentsOfDirectory(
-      at: folder, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return }
-    let backups = entries.filter { $0.lastPathComponent.hasPrefix(prefix) }
-      .sorted { lhs, rhs in
-        let left = (try? lhs.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast
-        let right = (try? rhs.resourceValues(forKeys: Set(keys)).contentModificationDate) ?? .distantPast
-        if left != right { return left > right }
-        return lhs.lastPathComponent > rhs.lastPathComponent
-      }
-    for url in backups.dropFirst(BackupPreferences.retentionCount) {
-      try? FileManager.default.removeItem(at: url)
+  private static func recordFailure(_ message: String, now: Date = .now) {
+    let defaults = UserDefaults.standard
+    defaults.set(message, forKey: BackupPreferences.lastAutoExportErrorKey)
+    defaults.set(now.timeIntervalSince1970, forKey: BackupPreferences.lastAutoExportFailureAtKey)
+  }
+
+  private static func describe(_ error: any Error) -> String {
+    if let backup = error as? BackupPackage.BackupError,
+       let description = backup.errorDescription {
+      return description
     }
+    let nsError = error as NSError
+    if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
+      return "ストレージの空き容量が足りません。不要なデータを削除してお試しください。"
+    }
+    let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+    return message.isEmpty ? "自動バックアップに失敗しました。" : message
   }
 }

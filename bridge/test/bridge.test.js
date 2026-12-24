@@ -1281,3 +1281,82 @@ printf 'provider/alpha\\nprovider/beta\\n'`);
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("claude-key set prompts hidden on a TTY and never passes the key in argv", async () => {
+  const { EventEmitter } = await import("node:events");
+  const { spawn } = await import("node:child_process");
+  const { promptHiddenKey, readClaudeKeyForSave, saveClaudeKey } = await import("../src/claudeKey.js");
+
+  class FakeTTY extends EventEmitter {
+    constructor() { super(); this.isTTY = true; this.isRaw = false; this.rawModes = []; this.resumed = false; }
+    setRawMode(value) { this.isRaw = value; this.rawModes.push(value); }
+    setEncoding() {}
+    resume() { this.resumed = true; }
+    pause() { this.resumed = false; }
+  }
+  const input = new FakeTTY();
+  const output = { isTTY: true, written: "", write(text) { this.written += text; } };
+  const pending = promptHiddenKey({ input, output });
+  input.emit("data", "sk-ant-");
+  input.emit("data", "secre");
+  input.emit("data", "\u007fet\r");
+  assert.equal(await pending, "sk-ant-secret");
+  assert.equal(input.rawModes[0], true);
+  assert.equal(input.rawModes.at(-1), false);
+  assert.ok(!output.written.includes("secret"), "typed key must not be echoed");
+  assert.match(output.written, /表示されません/);
+
+  const cancelInput = new FakeTTY();
+  const cancelOutput = { isTTY: true, written: "", write(text) { this.written += text; } };
+  const cancelPending = promptHiddenKey({ input: cancelInput, output: cancelOutput });
+  cancelInput.emit("data", "\u0003");
+  await assert.rejects(cancelPending, /キャンセル/);
+  assert.equal(cancelInput.rawModes.at(-1), false);
+  await assert.rejects(readClaudeKeyForSave({ env: {}, input: { isTTY: false }, output: { isTTY: false } }), /ANTHROPIC_API_KEY/);
+  assert.equal(await readClaudeKeyForSave({ env: { ANTHROPIC_API_KEY: " env-key " }, input: { isTTY: false }, output: { isTTY: false } }), "env-key");
+
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const state = path.join(root, "state");
+  fs.mkdirSync(state);
+  const security = path.join(bin, "security");
+  fs.writeFileSync(security, `#!/bin/sh
+if [ "$1" = "-i" ]; then
+  printf '%s' "$*" > "$STATE_DIR/args.txt"
+  cat > "$STATE_DIR/stdin.txt"
+  exit 0
+fi
+if [ "$1" = "find-generic-password" ]; then
+  printf 'stored-key'
+  exit 0
+fi
+exit 1
+`, { mode: 0o755 });
+  const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH || ""}`, STATE_DIR: state };
+  try {
+    const secret = "sk-ant-test-secret";
+    await saveClaudeKey({ key: secret, platform: "darwin", env });
+    assert.equal(fs.readFileSync(path.join(state, "args.txt"), "utf8"), "-i");
+    const stdin = fs.readFileSync(path.join(state, "stdin.txt"), "utf8");
+    assert.match(stdin, /^add-generic-password -U -a anthropic-api-key -s app\.memora\.bridge\.claude -X /);
+    assert.ok(stdin.includes(Buffer.from(secret, "utf8").toString("hex")));
+    assert.ok(!stdin.includes(secret), "key must be hex-encoded, not raw");
+    assert.ok(!fs.readFileSync(security, "utf8").includes(secret));
+
+    const result = await new Promise(resolve => {
+      const child = spawn(process.execPath, ["src/main.js", "claude-key", "set"], {
+        cwd: new URL("..", import.meta.url).pathname, env: { ...env, ANTHROPIC_API_KEY: secret }
+      });
+      let out = "", err = "";
+      child.stdout.on("data", chunk => { out += chunk; });
+      child.stderr.on("data", chunk => { err += chunk; });
+      child.on("close", code => resolve({ code, out, err }));
+    });
+    assert.equal(result.code, 0, result.err);
+    assert.match(result.out, /Keychainに保存しました/);
+    assert.ok(!result.out.includes(secret) && !result.err.includes(secret));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

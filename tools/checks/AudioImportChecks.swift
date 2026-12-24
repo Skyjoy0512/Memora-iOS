@@ -148,8 +148,11 @@ struct AudioImportChecks {
     precondition(model.meetings.isEmpty && model.importErrorMessage != nil)
     MediaFiles.readDuration = { _ in 1.25 }
     let context = LocalImportContext(projectID: projectID, in: model)!
+    MediaFiles.protectedRecordings = []
     let id = await model.importPickedAudio(from: url, context: context)
     precondition(id != nil && model.meetings.count == 1 && model.meetings[0].spaceID == projectID)
+    precondition(model.meetings[0].audioURL.map { MediaFiles.protectedRecordings.contains($0.lastPathComponent) } == true,
+      "Imported audio must be raised to complete protection")
     precondition(model.openedMeetingID == id)
     expect(try reload(model) == model.meetings)
     let global = LocalImportContext(in: model)!

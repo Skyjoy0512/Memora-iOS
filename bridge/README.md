@@ -75,6 +75,8 @@ environment, is never printed and is never written to config); verify or
 remove it with:
 
 ```sh
+node src/main.js claude-key set
+# 対話端末ではキーを表示せずに入力できます。自動化では環境変数でも指定できます:
 ANTHROPIC_API_KEY=... node src/main.js claude-key set
 node src/main.js claude-key verify
 node src/main.js claude-key remove

@@ -451,27 +451,14 @@ extension MemoraModel {
         let page = document.slides.firstIndex { $0.id == issue.slideID }.map { "\($0 + 1)枚目: " } ?? ""
         return page + issue.message
       }
-      let chatText = aiMessages.last(where: { $0.role == .user })?.text
-        .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       let plannedPurpose = document.presentationPlan?.purpose.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       let evidencePurpose = document.presentationEvidence?.purpose.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-      let prefillPurpose = !plannedPurpose.isEmpty ? plannedPurpose : !evidencePurpose.isEmpty ? evidencePurpose
-        : String(chatText.prefix(160))
+      let purpose = !plannedPurpose.isEmpty ? plannedPurpose : evidencePurpose
       let plannedAudience = document.presentationPlan?.audience.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       let evidenceAudience = document.presentationEvidence?.audience.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-      let prefillAudience = !plannedAudience.isEmpty ? plannedAudience : !evidenceAudience.isEmpty
-        ? evidenceAudience : "会話で確認した相手"
-      guard let preflight = await requestPresentationPreflight(
-        title: document.displayTitle, purpose: prefillPurpose, audience: prefillAudience,
-        slideCount: document.slides.count) else {
-        return Self.declinedOutcome
-      }
-      var plan = document.presentationPlan ?? PresentationPlan(storyline: document.slides.map {
-        .init(slideID: $0.id, claim: $0.title.isEmpty ? "主張を入力" : $0.title)
-      })
-      if !preflight.purpose.isEmpty { plan.purpose = preflight.purpose }
-      if !preflight.audience.isEmpty { plan.audience = preflight.audience }
-      if plan.isValid(for: document.slides) { document.presentationPlan = plan }
+      let audience = !plannedAudience.isEmpty ? plannedAudience : evidenceAudience
+      if !purpose.isEmpty { lines.append("目的: \(purpose)") }
+      if !audience.isEmpty { lines.append("対象: \(audience)") }
     }
     let kindLabel = document.kind.label
     let approved = await approve(

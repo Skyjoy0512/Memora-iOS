@@ -208,14 +208,19 @@ extension MemoraModel {
       let title = meeting(id: id)?.title ?? ""
       Task { await TaskCompletionNotifier.notify(kind: "transcription", meetingID: id, meetingTitle: title, success: true) }
       if automaticallyAnalyzesSpeakers, SpeakerModelAssets.isInstalled {
-        // Reserve the automatic summary until speaker analysis settles. A
-        // failed diarization is reported but never blocks summarization.
+        // Persist the planned summary before speaker analysis starts so an app
+        // termination during diarization does not lose the reservation. The
+        // queue skips this job while speakerAnalysisIDs holds the record and
+        // resumes it as soon as analysis settles.
+        let summaryResult = enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
         announce("文字起こしができました。")
         Task { [weak self] in
           guard let self else { return }
           await self.analyzeSpeakers(id)
           guard !Task.isCancelled else { return }
-          let summaryResult = self.enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
+          if summaryResult == .queued || summaryResult == .alreadyPending {
+            self.resumePendingSummariesIfNeeded()
+          }
           self.announce(summaryResult.completionAnnouncement)
         }
       } else {

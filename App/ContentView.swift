@@ -29,10 +29,9 @@ struct ContentView: View {
     }) {
       CaptureSessionView()
     }
-    .sheet(item: $model.presentationPreflightRequest) { request in
-      PresentationPreflightSheet(request: request)
-    }
-    .sheet(isPresented: $model.isSettingsPresented) {
+    .sheet(isPresented: $model.isSettingsPresented, onDismiss: {
+      model.settingsPath = []
+    }) {
       SettingsView()
     }
     #if DEBUG

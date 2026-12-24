@@ -50,28 +50,47 @@ struct SummaryActionItem: Hashable, Codable {
 
   /// A deterministic candidate derived from the meeting date for relative
   /// wording. This is only offered; the due date stays unset until a tap.
+  /// Ambiguous or recurring wording stays unset rather than guessing a day.
   func suggestedDueDate(relativeTo meetingDate: Date, calendar: Calendar = .current) -> Date? {
     guard let phrase = Self.normalized(due), dueDate(relativeTo: meetingDate, calendar: calendar) == nil else { return nil }
     let normalized = (phrase.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? phrase)
       .replacingOccurrences(of: " ", with: "")
+      .replacingOccurrences(of: "　", with: "")
+    guard !normalized.isEmpty, !normalized.contains(where: { $0.isNumber }) else { return nil }
+    let lower = normalized.lowercased()
+    let rejected = ["先週", "先月", "去年", "昨日", "きのう", "毎週", "毎日", "毎月",
+      "以降", "以前", "以外", "まで", "から", "頃", "ごろ", "前後", "目安",
+      "なるべく", "できれば", "可能なら", "遅くとも", "早め", "未定", "tbd", "祝", "休日"]
+    if rejected.contains(where: { lower.contains($0) }) { return nil }
     let day = calendar.startOfDay(for: meetingDate)
     if normalized == "今日" || normalized == "本日" { return day }
-    if normalized == "明日" || normalized == "あした" { return calendar.date(byAdding: .day, value: 1, to: day) }
-    if normalized == "明後日" || normalized == "あさって" { return calendar.date(byAdding: .day, value: 2, to: day) }
-    let weekdayNames = ["月": 2, "火": 3, "水": 4, "木": 5, "金": 6, "土": 7, "日": 1]
-    guard let targetWeekday = weekdayNames.first(where: { normalized.contains($0.key + "曜") })?.value else {
-      return nil
+    if normalized == "明日" || normalized == "あした" || normalized == "あす" {
+      return calendar.date(byAdding: .day, value: 1, to: day)
     }
-    let isNextWeek = normalized.contains("来週") || normalized.contains("翌週")
+    if normalized == "明後日" || normalized == "あさって" {
+      return calendar.date(byAdding: .day, value: 2, to: day)
+    }
+    let weekdayNames = ["月": 2, "火": 3, "水": 4, "木": 5, "金": 6, "土": 7, "日": 1]
+    let weekdayMatches = normalized.matches(of: #/([月火水木金土日])曜/#)
+    guard weekdayMatches.count == 1,
+          let targetWeekday = weekdayNames[String(weekdayMatches[0].1)] else { return nil }
+    // 再来週 contains 来週 as a substring, so check it first and reject mixes.
+    let hasTwoWeeks = normalized.contains("再来週")
+    let remainder = normalized.replacingOccurrences(of: "再来週", with: "")
+    let hasOneWeek = remainder.contains("来週") || remainder.contains("翌週")
+    let hasThisWeek = remainder.contains("今週")
+    if hasTwoWeeks && (hasOneWeek || hasThisWeek) { return nil }
+    if hasOneWeek && hasThisWeek { return nil }
     var mondayCalendar = calendar
     mondayCalendar.firstWeekday = 2
     guard let weekStart = mondayCalendar.dateInterval(of: .weekOfYear, for: day)?.start else { return nil }
     let offset = targetWeekday == 1 ? 6 : targetWeekday - 2
     var candidate = mondayCalendar.startOfDay(for: weekStart)
     candidate = mondayCalendar.date(byAdding: .day, value: offset, to: candidate) ?? candidate
-    if isNextWeek {
-      candidate = mondayCalendar.date(byAdding: .day, value: 7, to: candidate) ?? candidate
-    } else if candidate < day {
+    if hasTwoWeeks { return mondayCalendar.date(byAdding: .day, value: 14, to: candidate) }
+    if hasOneWeek { return mondayCalendar.date(byAdding: .day, value: 7, to: candidate) }
+    if hasThisWeek { return candidate >= day ? candidate : nil }
+    if candidate < day {
       candidate = mondayCalendar.date(byAdding: .day, value: 7, to: candidate) ?? candidate
     }
     return candidate

@@ -227,6 +227,8 @@ struct RecordingMediaChecks {
     owner.originalAudioFileNames = [manifest.fileNames[0]]
     model.meetings = [owner]
     await model.cancelCapture()
+    let cancelledChunks = await RecordingChunkTranscription.shared.cancelled
+    precondition(cancelledChunks.contains(manifest.recordingID), "Discard must cancel chunk transcription")
     precondition(model.recordingDraft == nil && model.pendingMediaDeletions.isEmpty && !model.isCapturePresented)
     precondition(exists(MediaFiles.resolve(manifest.fileNames[0])!))
     precondition(!exists(MediaFiles.resolve(manifest.fileNames[1])!))
@@ -501,4 +503,10 @@ struct TrashedLifeLogEntry: Codable {
   var entry: FixtureJournalEntry
   var deletedAt: Date
   var id: UUID { entry.id }
+}
+
+actor RecordingChunkTranscription {
+  static let shared = RecordingChunkTranscription()
+  private(set) var cancelled: [UUID] = []
+  func cancel(recordingID: UUID) { cancelled.append(recordingID) }
 }

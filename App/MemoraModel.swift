@@ -52,6 +52,7 @@ final class MemoraModel {
   /// The cloud service behind teams. Swapped for the real one once connected.
   @ObservationIgnored var teamBackend: any TeamBackend = UnconfiguredTeamBackend()
   var isSettingsPresented = false
+  var settingsPath: [SettingsRoute] = []
   /// The Plaud-style tools hub: skills, templates and connectors.
   var isToolsPresented = false
   /// Opened by the contextual create button on the tasks tab.
@@ -532,8 +533,6 @@ final class MemoraModel {
   /// streaming. Never persisted, shared or used by tasks.
   var liveSummaryPreviews: [UUID: String] = [:]
   /// One-screen pre-creation confirmation for slides.
-  var presentationPreflightRequest: PresentationPreflightRequest?
-  @ObservationIgnored var presentationPreflightContinuation: CheckedContinuation<PresentationPreflightDecision?, Never>?
   /// Transcription jobs deferred because protected files/keys were unreachable.
   @ObservationIgnored var lockedDeferredTranscriptionIDs: Set<UUID> = []
   @ObservationIgnored var lockedDeferredTranscriptionOptions: [UUID: (onDeviceOnly: Bool, automaticallySummarize: Bool)] = [:]

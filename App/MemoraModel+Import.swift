@@ -56,6 +56,12 @@ extension MemoraModel {
         let destination = directory.appendingPathComponent("\(UUID().uuidString).\(fileExtension)")
         try? FileManager.default.removeItem(at: destination)
         try FileManager.default.moveItem(at: working, to: destination)
+        // The Recordings folder stays after-first-unlock for active captures;
+        // finalized imported audio is explicitly raised to complete protection.
+        guard MediaFiles.protectFinalizedRecordings([destination.lastPathComponent]) else {
+          try? FileManager.default.removeItem(at: destination)
+          return .failed
+        }
         return .imported(destination, duration)
       } catch {
         return .failed

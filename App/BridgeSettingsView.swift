@@ -395,7 +395,7 @@ private struct BridgeAgentListView: View {
           }
         } footer: {
           if agent.id == "claude-code" {
-            Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。選択するとこのモデルを「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。")
+            Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。Macで `node src/main.js claude-key set` を実行してキーを入力するか、環境変数 `ANTHROPIC_API_KEY` を設定してください。選択するとこのモデルを「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。")
           } else {
             Text("選ぶと登録し、このiPhoneの「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。Bridgeが停止していると実行できません。")
           }

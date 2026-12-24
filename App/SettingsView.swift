@@ -13,10 +13,11 @@ struct SettingsView: View {
   var showsCloseButton = true
 
   var body: some View {
+    @Bindable var model = model
     let groups = SettingsCategory.groups.map { group in
       (group, SettingsCategory.allCases.filter { $0.group == group })
     }
-    NavigationStack {
+    NavigationStack(path: $model.settingsPath) {
       MemoraForm {
         Section {
           NavigationLink {
@@ -30,7 +31,7 @@ struct SettingsView: View {
         ForEach(groups, id: \.0) { group, categories in
           Section(group) {
             ForEach(categories) { category in
-              NavigationLink(value: category) {
+              NavigationLink(value: SettingsRoute.category(category)) {
                 if let value = value(for: category) {
                   SettingsValue(title: category.title, value: value, icon: category.icon)
                 } else {
@@ -43,9 +44,14 @@ struct SettingsView: View {
         }
       }
       .memoraSettingsPage("設定")
-      .navigationDestination(for: SettingsCategory.self) { category in
-        SettingsCategoryView(category: category) {
-          if showsCloseButton { dismiss() }
+      .navigationDestination(for: SettingsRoute.self) { route in
+        switch route {
+        case .category(let category):
+          SettingsCategoryView(category: category) {
+            if showsCloseButton { dismiss() }
+          }
+        case .backup:
+          SettingsBackupView()
         }
       }
       .toolbar {

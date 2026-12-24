@@ -16,6 +16,8 @@ swiftc "${sources[@]}" App/MemoraIntelligence.swift App/LLMModelOption.swift App
   App/SummaryGenerationPolicy.swift App/SummaryTokenBudget.swift App/SummaryInputPartition.swift App/SummarySourceIndex.swift \
   tools/checks/BridgeSummaryBudgetChecks.swift -o "$check_dir/bridge-budget"
 "$check_dir/bridge-budget"
+swiftc App/SummaryActionItem.swift tools/checks/SummaryActionItemDueChecks.swift -o "$check_dir/action-due"
+"$check_dir/action-due"
 swiftc "${sources[@]}" App/TranscriptReadability.swift tools/checks/TranscriptReadabilityChecks.swift -o "$check_dir/transcript"
 "$check_dir/transcript"
 swiftc App/SummaryKnowledge.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift \

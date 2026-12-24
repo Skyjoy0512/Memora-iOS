@@ -46,7 +46,7 @@ enum BridgeAgentReasonGuide {
       return "Codexに未ログインです。Macで `codex login` を実行してください。"
     }
     if value.contains("anthropic-api-key") || value.contains("subscription-oauth") {
-      return "Claude CodeはAPIキーが必要です。Macで `node src/main.js claude-key set` を実行してください（サブスクリプションのログインは使いません）。"
+      return "Claude CodeはAPIキーが必要です。Macで `node src/main.js claude-key set` を実行し、表示されない入力欄にキーを入力してください（環境変数 `ANTHROPIC_API_KEY` でも設定できます。サブスクリプションのログインは使いません）。"
     }
     if value.contains("opencode-unavailable") {
       return "OpenCodeを起動できませんでした。Macで `opencode` の設定とプロバイダー認証を確認してください。"

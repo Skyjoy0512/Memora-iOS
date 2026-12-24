@@ -78,7 +78,7 @@ if (command === "serve" || command === "setup") {
   const action = process.argv[3] || "verify";
   if (action === "set") {
     try {
-      saveClaudeKey();
+      await saveClaudeKey();
       console.log("Claude CodeのAPIキーをMacのKeychainに保存しました。値は表示しません。");
       console.log("このキーはAPI課金に使われ、Claudeサブスクリプションのログインには使いません。");
     } catch (error) {

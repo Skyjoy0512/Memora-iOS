@@ -443,6 +443,27 @@ enum BackgroundSummaryExecutionChecks {
     precondition(queuedAutomatic.pendingSummaryJobs[0].usesCloud == false)
     precondition(queuedAutomatic.enqueueAutomaticSummaryIfNeeded(for: queuedAutomatic.meetings[0].id) == .alreadyPending)
     queuedAutomatic.pendingSummaryJobs = []
+    // Speaker analysis reserves the summary first; the queue leaves that job
+    // untouched while analysis runs and resumes it once analysis settles.
+    let reserved = try model()
+    reserved.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    let reservedID = reserved.meetings[0].id
+    reserved.speakerAnalysisIDs.insert(reservedID)
+    precondition(reserved.enqueueAutomaticSummaryIfNeeded(for: reservedID) == .queued)
+    let savedReservation = try read(reserved, MemoraModel.StorageKey.pendingSummaryJobs, as: [PendingSummaryJob].self)
+    precondition(savedReservation.count == 1 && savedReservation[0].meetingID == reservedID
+      && savedReservation[0].requiresUserRetry != true && savedReservation[0].attemptStartedAt == nil)
+    let skipped = await reserved.runPendingBackgroundSummaries()
+    precondition(!skipped && MeetingSummarizer.requests.isEmpty)
+    precondition(reserved.pendingSummaryJobs.count == 1
+      && reserved.pendingSummaryJobs[0].requiresUserRetry != true
+      && reserved.pendingSummaryJobs[0].attemptStartedAt == nil)
+    reserved.speakerAnalysisIDs.remove(reservedID)
+    let resumedRun = Task { await reserved.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    MeetingSummarizer.requests.removeFirst().complete.resume(returning: .success(result))
+    let resumedOK = await resumedRun.value
+    precondition(resumedOK && reserved.pendingSummaryJobs.isEmpty)
     let cloudDenied = try model()
     cloudDenied.meetings[0].privacy = RecordPrivacy()
     precondition(cloudDenied.enqueueAutomaticSummaryIfNeeded(for: cloudDenied.meetings[0].id) == .cloudNotPermitted)

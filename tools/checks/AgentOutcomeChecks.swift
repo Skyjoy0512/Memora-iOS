@@ -13,6 +13,14 @@ struct AgentOutcomeChecks {
       precondition(result == accepts && !model.aiMessages[1].didChangeData && !model.aiMessages[1].hasUnconfirmedDataChange)
       precondition(model.canRetryAIAnswer(approval.messageID))
     }
+    // Cancelling the single approval waiter must not leave the action hanging.
+    let cancelModel = MemoraModel()
+    let cancelApproval = AgentApproval(messageID: cancelModel.aiMessages[1].id)
+    let cancelOperation = Task { await cancelModel.requestAgentApproval(cancelApproval) }
+    while cancelModel.agentApprovalWaiter.pendingID != cancelApproval.id { await Task.yield() }
+    cancelOperation.cancel()
+    let cancelledApproval = await cancelOperation.value
+    precondition(cancelledApproval == false && cancelModel.pendingAgentApproval == nil)
     for (outcome, retries) in [(AgentToolOutcome(text: "保存失敗", isError: true), true),
                              (.init(text: "読めました"), true), (.init(text: "重複のため変更なし"), true),
                              (.init(text: "", dataChange: .committed), false),

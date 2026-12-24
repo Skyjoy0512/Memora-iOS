@@ -410,6 +410,8 @@ struct BackupRestoreChecks {
       precondition(restored == bytes)
     }
     precondition(installed.count == 3)
+    precondition(manifest.audioFileNames.allSatisfy { MediaFiles.protectedRecordings.contains($0) },
+      "Restored audio must be raised to complete protection")
     BackupPackage.removeInstalledMedia(installed)
     print("PASS: v3 original audio package roundtrip/install, deduplication, missing/unsafe/link originals refused; v1/v2 remain supported")
   }
@@ -475,6 +477,12 @@ enum MediaFiles {
   static func isPlainName(_ name: String) -> Bool { !name.isEmpty && name != "." && name != ".." && !name.contains("/") && !name.contains("\\") && !name.contains("\0") }
   static func reference(for url: URL) -> String? { isPlainName(url.lastPathComponent) && url.deletingLastPathComponent() == directory ? url.lastPathComponent : nil }
   static func resolve(_ name: String) -> URL? { isPlainName(name) ? directory.appendingPathComponent(name) : nil }
+  static var protectedRecordings: [String] = []
+  @discardableResult
+  static func protectFinalizedRecordings(_ names: [String]) -> Bool {
+    protectedRecordings.append(contentsOf: names)
+    return names.allSatisfy { resolve($0) != nil }
+  }
   static func photoURL(_ name: String) -> URL? { isPlainName(name) ? photosDirectory.appendingPathComponent(name) : nil }
   static func requiredPhotoFiles(for name: String) -> [String] { [name] }
   static func regenerablePhotoFiles(for name: String) -> [String] { [] }

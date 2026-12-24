@@ -451,7 +451,15 @@ enum BackupPackage {
       }
       do {
         try fileManager.moveItem(at: file.url, to: destination)
+        if file.isAudio, !MediaFiles.protectFinalizedRecordings([file.name]) {
+          try? fileManager.removeItem(at: destination)
+          rollBack()
+          throw BackupError.mediaInstallFailed([file.name])
+        }
         installed.append((file.name, file.isAudio))
+      } catch let error as BackupError {
+        rollBack()
+        throw error
       } catch {
         rollBack()
         throw BackupError.mediaInstallFailed([file.name])

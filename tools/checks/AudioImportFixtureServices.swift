@@ -21,6 +21,12 @@ enum MediaFiles {
     guard reference(for: url) != nil else { return false }
     do { try FileManager.default.removeItem(at: url); return true } catch { return false }
   }
+  static var protectedRecordings: [String] = []
+  @discardableResult
+  static func protectFinalizedRecordings(_ names: [String]) -> Bool {
+    protectedRecordings.append(contentsOf: names)
+    return names.allSatisfy { resolve($0) != nil }
+  }
   static func writePhoto(_ data: Data) -> String? { preconditionFailure("Photo migration is not under test") }
   @discardableResult static func deletePhoto(_ name: String) -> Bool { preconditionFailure("Photo migration is not under test") }
 }

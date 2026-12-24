@@ -53,8 +53,7 @@ extension MemoraModel {
       isCapturePresented = true
     } else if let meetingID = pendingMeetingNavigationID {
       openSavedMeeting(meetingID)
-    } else {
-      isCapturePresented = true
     }
+    // No live or unsaved capture: stay on Home instead of opening an empty sheet.
   }
 }

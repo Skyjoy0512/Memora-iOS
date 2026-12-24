@@ -1,6 +1,18 @@
 import Foundation
 
 extension MemoraModel {
+  /// Opens Settings at its root or one focused category. Direct backup opens
+  /// the backup screen with its category as the back destination.
+  func openSettings(_ category: SettingsCategory? = nil) {
+    settingsPath = category.map { [.category($0)] } ?? []
+    isSettingsPresented = true
+  }
+
+  func openBackupSettings() {
+    settingsPath = [.category(.data), .backup]
+    isSettingsPresented = true
+  }
+
   func openSystemDestination(_ link: MemoraAppLink) {
     isSettingsPresented = false
     isAuthPresented = false

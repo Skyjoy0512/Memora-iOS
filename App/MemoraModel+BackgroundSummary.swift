@@ -118,7 +118,11 @@ extension MemoraModel {
   /// The system decides when that window comes; an empty queue cancels the
   /// request so a finished summary does not wake the app.
   func scheduleBackgroundSummary() {
-    let jobs = pendingSummaryJobs.filter { !$0.cloudDisclosureConfirmed && $0.requiresUserRetry != true && $0.attemptStartedAt == nil && $0.inputFingerprint != nil }
+    let jobs = pendingSummaryJobs.filter {
+      !$0.cloudDisclosureConfirmed && $0.requiresUserRetry != true &&
+        $0.attemptStartedAt == nil && $0.inputFingerprint != nil &&
+        !speakerAnalysisIDs.contains($0.meetingID)
+    }
     let permitted = !jobs.isEmpty && currentTeamID == nil && !isRestoring && !isStoreProtected
     summaryBackgroundScheduler.scheduleDeferred(requiresNetwork: permitted ? jobs.contains { $0.usesCloud } : nil) { [weak self] message in
       self?.backgroundSummaryNotice = message
@@ -146,7 +150,7 @@ extension MemoraModel {
         removeBackgroundSummary(meetingID: job.meetingID, jobID: job.id)
         continue
       }
-      if processing.isActive(job.meetingID) { continue }
+      if processing.isActive(job.meetingID) || speakerAnalysisIDs.contains(job.meetingID) { continue }
       // A persisted checkbox or user gesture is never a new send instruction.
       if job.cloudDisclosureConfirmed {
         pauseBackgroundSummary(job, requiresUserRetry: true)

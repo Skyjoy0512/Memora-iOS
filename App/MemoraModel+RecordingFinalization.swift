@@ -19,6 +19,15 @@ extension MemoraModel {
     let audioURL = recordingURL
     let workspaceGeneration = aiWorkspaceGeneration
     let originalDraftID = recordingDraft?.id, originalDraftName = recordingDraft?.fileName
+    #if !MEMORA_HOST_CHECKS
+    let chunkRecordingID = recordingDraft?.id ?? recordingDraft?.audioManifest?.recordingID
+    var chunkSessionHandedOff = false
+    defer {
+      if !chunkSessionHandedOff, let chunkRecordingID {
+        Task { await RecordingChunkTranscription.shared.cancel(recordingID: chunkRecordingID) }
+      }
+    }
+    #endif
     func ownsStoppedCapture() -> Bool {
       !Task.isCancelled && !isRestoring && !isStoreProtected && !isRecording &&
         recordingURL == audioURL && aiWorkspaceGeneration == workspaceGeneration &&
@@ -69,6 +78,7 @@ extension MemoraModel {
       recordingID: recordID, manifest: draft?.audioManifest ?? inspection.manifest ?? .starting(id: recordID, fileName: "missing.m4a"),
       directory: MediaFiles.directory,
       storageSafe: (try? SourceMediaStaging.availableBytes(MediaFiles.directory)) ?? 0 >= SourceMediaStaging.minimumAvailableBytes)
+    chunkSessionHandedOff = true
     #endif
 
     var meeting = Meeting(

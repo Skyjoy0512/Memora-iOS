@@ -75,7 +75,8 @@ struct HomeView: View {
         if BackupPreferences.shouldShowHomeReminder(
           lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
           dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
-          now: reminderNow
+          now: reminderNow,
+          hasRecords: !model.isEmpty
         ) {
           backupReminderRow
             .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
@@ -210,7 +211,7 @@ struct HomeView: View {
         if !model.openSummarizedAudioSample() { sampleUnavailable = true }
       }
       Button("AIを設定", icon: .cpu) {
-        model.isSettingsPresented = true
+        model.openSettings(.aiModel)
       }
     }
     .font(.subheadline)
@@ -220,7 +221,7 @@ struct HomeView: View {
   private var backupReminderRow: some View {
     HStack(spacing: MemoraSpacing.sm) {
       Button {
-        model.isSettingsPresented = true
+        model.openBackupSettings()
       } label: {
         HStack(spacing: MemoraSpacing.sm) {
           Image(icon: .externaldrive)
@@ -235,14 +236,13 @@ struct HomeView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityHint("設定のバックアップを開きます")
+      .accessibilityHint("バックアップ画面を開きます")
 
       Button {
         BackupPreferences.dismissHomeReminder(now: reminderNow)
         reminderDismissedUntil = reminderNow.addingTimeInterval(BackupPreferences.reminderInterval).timeIntervalSince1970
       } label: {
-        Image(icon: .xmark)
-          .font(.footnote.weight(.semibold))
+        Image(icon: .xmark, size: 20)
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())

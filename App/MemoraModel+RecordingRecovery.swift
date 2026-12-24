@@ -221,17 +221,7 @@ extension MemoraModel {
   func protectFinalizedRecordingOriginals(_ draft: RecordingDraft?) {
     var names = draft?.audioManifest?.fileNames ?? []
     if let name = draft?.fileName { names.append(name) }
-    #if os(iOS)
-    for name in Set(names) {
-      guard let url = MediaFiles.resolve(name) else { continue }
-      try? FileManager.default.setAttributes(
-        [.protectionKey: FileProtectionType.complete],
-        ofItemAtPath: url.path
-      )
-    }
-    #else
-    _ = names
-    #endif
+    _ = MediaFiles.protectFinalizedRecordings(Array(Set(names)))
   }
 
   /// Recovery owns the old draft until its record is committed. A new capture

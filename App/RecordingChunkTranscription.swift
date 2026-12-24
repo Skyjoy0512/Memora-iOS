@@ -24,6 +24,10 @@ actor RecordingChunkTranscription {
   private var sessions: [UUID: Session] = [:]
 
   func begin(recordingID: UUID, manifest: RecordingAudioManifest) {
+    guard RecordingChunkTranscriptionFeature.isEnabled else {
+      sessions.removeValue(forKey: recordingID)
+      return
+    }
     sessions[recordingID]?.task?.cancel()
     sessions[recordingID] = Session(manifest: manifest)
   }

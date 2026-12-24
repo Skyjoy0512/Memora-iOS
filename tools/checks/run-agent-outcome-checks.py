@@ -12,6 +12,10 @@ tools = Path('App/MemoraModel+AgentTools.swift').read_text()
 methods = agent[agent.index('  func runAgentTool('):agent.index('  /// Shows the agent\'s questions')]
 methods += ai[ai.index('  func canRetryAIAnswer('):ai.index('  /// Asks the latest question again')]
 methods += ai[ai.index('  func aiConversationContext()'):ai.index('  /// The records a question reaches:')]
+assert 'requestPresentationPreflight' not in tools
+assert 'PresentationPreflight' not in Path('App/ContentView.swift').read_text()
+assert not Path('App/PresentationPreflight.swift').exists()
+assert 'lines.append("目的: ' in tools and 'lines.append("対象: ' in tools
 for start, end in [('  private func saveMemoryTool(', '  // MARK: - Reading'),
                    ('  private func createProjectTool(', '  private func moveRecordsTool('),
                    ('  private func addJournalMemoTool(', '  private func createCalendarEventTool(')]:
