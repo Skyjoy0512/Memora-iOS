@@ -143,25 +143,60 @@ accidental reversal.
   long-press shortcut menu. No Journal tab, no Projects tab, no library segment.
 - Library is a folder browser (folders, favourites, unfiled, shared shortcuts,
   files inside folders); search covers matching files across the Library. Keep
-  folder-only visibility separate from privacy/workspace access.
+  folder-only visibility separate from privacy/workspace access. Folder cards
+  and rows lead with a monochrome `FolderIconTile` from the 18 template symbols
+  in `MemoraSpace.symbol` (legacy/unknown values show `folder.folder` without
+  rewriting stored data; no per-folder colour or cover UI). List rows read only
+  the folder name; the icon picker uses Japanese VoiceOver names.
+- A folder opens on **概要** with the visible order 概要・ファイル・チャット・成果物
+  while preserving existing `ProjectWorkspaceTab` raw values. The header shows
+  the folder symbol, two-line name and counts; the navigation title is hidden
+  while the header name is visible and appears after scroll while VoiceOver
+  always receives the screen name. The top plus is gone; unique add actions are
+  under その他 › 追加 without duplicating bottom capture recording/note actions.
+  概要 shows, in order and omitting empty sections, next meeting (calendar
+  allowed + matching past record only), up to three tasks (overdue first,
+  completable in place), up to three open questions, up to three current
+  decisions with sources and up to three recent files. It is cached per data
+  revision from on-device records only and never calls AI or a model.
+- Source rows/detail show official YouTube/GitHub/Notion/Figma logos only when
+  the service is certain (YouTube kind, or Web exact host/real subdomain; never
+  from title); thumbnails win, recordings use the waveform glyph, unknown
+  sources keep Lucide and logos are not recolored. Operation/navigation/state
+  icons stay Lucide.
 - Create controls: Library/folder workspaces have Ask AI + plus; other
   reading/management screens have Ask AI only; Marketplace has search. Plus
   opens `CaptureMenuSheet` with recording / audio import / online meeting / 新規
   ノート (recording first, note last; no title/shortcut strip/close header).
   Attachments use a paperclip; capture uses the separate plus.
 - The bottom edge is one measured footer ordering playback, shared composer and
-  centered tabs. Scroll clearance matches it. Search/file selection/recording
-  detail routes own the bottom edge; keep editor/importer identity across tab
-  changes. Ask AI hides the capture FAB and gives the composer full width.
+  centered tabs. Root scrolling continuously collapses the tab row and capture
+  plus toward the composer (about 90pt, settle to nearer side, top 8pt resets,
+  short lists stay expanded, bottom bounce ignored); the composer keeps its
+  identity and only its background expands. `bottomControlsHeight` and
+  `bottomContentClearance` stay fixed during scroll. Interaction/VoiceOver use
+  the settled state; Reduce Motion uses a short opacity change; Reduce
+  Transparency uses an opaque background at the same height. Search/file
+  selection/recording detail routes own the bottom edge; keep editor/importer
+  identity across tab changes. Ask AI hides the capture FAB and gives the
+  composer full width.
 - Ask AI is one assistant with no mode switch, one conversation with explicit new
   chat, plain-text replies (only person messages use `aiBubble`), bounded SQLite
   resume, approval cards for writes, real citations/tasks/questions, and no
   invented answers when no engine runs. Sidebar search searches the current
   destination; Ask AI opens its conversation search sheet. The recorder status
   button opens device pairing directly.
-- The journal archive is reached from Library/`memora://journal`/App Intents;
+- The journal archive is reached from Library/`memora://journal`/App Intents and
+  from Settings › このiPhone › 容量とバックアップ only when stored entries exist;
   `TasksView` stays in Library's stack. Settings is reached only from the
-  sidebar footer gear; its root has topic links only.
+  sidebar footer gear. Its root has the profile row first (name/photo, sign-in,
+  plan, AI credits, corporate license) followed by five link groups: 録音
+  (文字起こし・話者と声・録音デバイス), AI (使うAI・要約のしかた・
+  Ask AIの記憶とスキル), つながり (連携サービス・ワークスペースと共有),
+  このiPhone (表示と触覚・ロックと外部送信・容量とバックアップ・最近削除した項目)
+  and サポート (ヘルプ・規約・ライセンス). Right-side values use already-loaded
+  model/settings state only, and wrap below titles at AX XXXL. `PrivacyStorageView`
+  is linked only from ロックと外部送信 and Help; DEBUG diagnostics stay last.
 - Marketplace preserves the four-server/sixteen-tool/24 KiB schema limits,
   reviewed metadata, read-only presets and honest community availability.
 - Recording, transcription and summarisation never fill sample content, never

@@ -15,50 +15,89 @@ testing and anti-slop is [`docs/NATIVE_QUALITY.md`](docs/NATIVE_QUALITY.md);
 apply its UI definition of done to every visual change. Historical visual
 experiments are superseded.
 
-## Current information architecture (2026-12-14)
+## Current information architecture (updated 2026-12-23)
 
 This section supersedes the older Journal-tab and Projects-segment descriptions
 later in this file.
 
 - The app opens on **Home**. The three icon-only tabs are **Home / Library /
   Ask AI** (`RootTab`), in that order. There is no Journal or Projects tab.
+  While the active root surface scrolls, the tab row and capture plus
+  continuously collapse toward the composer (progress 0–1 over about 90pt, then
+  settle to the nearer side); the composer keeps its identity and its background
+  expands instead of swapping to a placeholder. Scrolling to the top 8pt always
+  restores the full footer, short lists do not collapse and bottom bounce is
+  ignored. VoiceOver and Reduce Motion use the settled state; Reduce
+  Transparency keeps an opaque background at the same height.
 - **Library is a folder browser**: folders, favorites, unfiled items, shared
   shortcuts, and the files inside a folder. There is no Files/Projects segment
   and no separate Projects list. The root folder list defaults to a responsive
   two-column grid (one column at accessibility text sizes, more columns on wide
   containers) and switches to a list from the top-right options menu; the
-  choice, sort field and direction persist per device. Cards and rows are
-  text-only: the folder name leads, followed by nonzero counts (議事録 /
-  資料 / 成果物 / フォルダ) and the latest content date; pinned folders appear
-  first with a pin glyph, and no monochrome cover image or cover editor is
-  shown. Long-press/menu keeps rename, pin, favorite, move, rules and delete;
-  multiple selection uses the same bottom glass action bar with move and
-  delete, and deleting a folder keeps its files.
-- A **folder workspace** opens on Files with the ファイル / チャット /
-  成果物 switcher pinned beneath the inline title while the content scrolls. Its
-  sources are one date-ordered list of recordings, transcripts, web/YouTube, PDF,
-  images, notes and files. A compact summary row beneath the inline title repeats
-  content counts, latest update and parent location without adding a large fixed
-  header; the summary and knowledge line scroll away on downward scroll while
-  the section switcher stays reachable, and they return at the top (switching
-  sections returns to the top). The folder's own tab picker and search stay the
-  primary filters.
-- Folder cards, rows, favorites, subfolder rows and the workspace summary are
-  text-only: no monochrome cover image or cover editor is shown. The legacy
-  stored `coverStyle` field still decodes for older documents without changing
-  behavior.
+  choice, sort field and direction persist per device. Cards and rows lead with
+  a monochrome folder symbol tile (template glyph in `textPrimary` on
+  `MemoraPalette.selection`; never a per-folder color) followed by the folder
+  name, nonzero counts (議事録 / 資料 / 成果物 / フォルダ) and the latest content
+  date; pinned folders appear first with a pin glyph, and no monochrome cover
+  image or cover editor is shown. List rows read only the folder name in
+  VoiceOver. Long-press/menu keeps rename, pin, favorite, move, rules and
+  delete; multiple selection uses the same bottom glass action bar with move
+  and delete, and deleting a folder keeps its files.
+- A **folder workspace** opens on **概要** with the visible order
+  概要・ファイル・チャット・成果物 (existing `ProjectWorkspaceTab` raw values are
+  preserved). Its body starts with the folder symbol, name (up to two lines),
+  counts and quiet activity line; the navigation title is hidden while that name
+  is visible and appears once it scrolls away, while VoiceOver always receives
+  the screen name. The top plus is removed: folder-specific add actions live
+  under その他 › 追加 without duplicating the bottom capture recording/note
+  actions. 概要 lists, in order and omitting empty sections: next meeting (only
+  with calendar permission and a matching past record from `meetingBrief`), up
+  to three remaining tasks (overdue first, completable in place), up to three
+  open questions, up to three recent decisions (current/effective only, with
+  sources) and up to three recent files. It is computed once per data revision
+  from on-device records only and never calls AI or a model; rows continue to
+  Tasks, KnowledgeOverviewView and the Files tab. The 概要・ファイル・チャット・
+  成果物 switcher stays pinned beneath the navigation bar while content scrolls;
+  switching sections returns to the top. Files remain one date-ordered list of
+  recordings, transcripts, web/YouTube, PDF, images, notes and files.
+- **Folder symbols** are the 18 monochrome template images in
+  `App/Assets.xcassets/FolderIcons` stored in `MemoraSpace.symbol` (for example
+  `folder.smartphone`). They can be chosen when creating a folder (default
+  `folder.folder`) and from その他 › 図柄を変更; unknown names and legacy values
+  such as `folder` or `square.stack.3d.up` display `folder.folder` without
+  rewriting the stored value. Each symbol has a Japanese VoiceOver name in the
+  picker; Library cards/rows and the overview header hide the decorative glyph
+  so rows read the folder name. No per-folder color or old cover UI returns.
+- **Source logos**: source rows and source detail show the official
+  YouTube/GitHub/Notion/Figma logo only when the service is certain — YouTube
+  by `ProjectSource.Kind.youtube`, Web by an exact URL host or real subdomain of
+  the service (never guessed from the title). Saved thumbnails take priority;
+  recordings use the waveform glyph; unknown services keep Lucide; logos keep
+  their original color and aspect ratio.
 - The **journal is not a tab**. Stored `LifeLogEntry` records remain readable,
-  editable and backed up in `JournalArchiveView`, opened from the Library. There
-  is no daily timeline, recap, health review, location logging or calendar.
+  editable and backed up in `JournalArchiveView`, reached from the Library,
+  `memora://journal`, App Intents, and Settings › このiPhone › 容量とバックアップ
+  only when at least one stored entry exists. There is no daily timeline,
+  recap, health review, location logging or calendar.
 - **Settings has one entry point**: the account row and gear at the bottom right
   of the sidebar (`SidebarAccountFooter`). The sidebar also holds Marketplace,
-  Library, Tasks, Documents, People and scoped search.
+  Library, Tasks, Documents, People and scoped search. Settings root shows the
+  profile row first (name/photo, sign-in, plan, AI credits, corporate license)
+  followed by five link groups: 録音 (文字起こし・話者と声・録音デバイス), AI
+  (使うAI・要約のしかた・Ask AIの記憶とスキル), つながり (連携サービス・
+  ワークスペースと共有), このiPhone (表示と触覚・ロックと外部送信・容量と
+  バックアップ・最近削除した項目) and サポート (ヘルプ・規約・ライセンス).
+  Right-hand values come only from already loaded model/settings state; opening
+  Settings does not run heavy aggregation or network work. At AX XXXL values
+  wrap below titles. `PrivacyStorageView` is reachable only from ロックと外部送信
+  and Help; DEBUG diagnostics stay last.
 - **Ask AI** keeps one conversation; new chat is in its header. The sidebar does
   not duplicate that action.
-- **Knowledge** is not a tab. A folder shows a compact 決定事項と未解決 line; the
-  overview, ledger and item detail are sheets from that line.
-- **Bridge** is reached from Settings › AIと要約 › AIモデル › Memora Bridge. The
-  QR code is the primary pairing path; manual URL/code/fingerprint is secondary.
+- **Knowledge** is not a tab. A folder’s 概要 shows current decisions and open
+  questions with their sources; the overview, ledger and item detail are sheets
+  from those rows.
+- **Bridge** is reached from Settings › 使うAI › Memora Bridge. The QR code is
+  the primary pairing path; manual URL/code/fingerprint is secondary.
 
 Onboarding uses three brief pages with one static example each. The primary
 action stays at the bottom. The final page offers recording, the sample and local
@@ -103,18 +142,21 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   content. Closing supporting content shrinks the frame. Dialogs, drawers and
   confirmations fit the currently visible native viewport, including long answers.
 - The Library is a folder browser. Folders use the persisted two-column grid
-  or flat list; files stay in a lazy list. Display, sort, filter and selection
-  remain in the adjacent native menu, and Library sources continue without a
-  three-item preview or a See All link.
+  or flat list with monochrome symbol tiles; files stay in a lazy list. Display,
+  sort, filter and selection remain in the adjacent native menu, and Library
+  sources continue without a three-item preview or a See All link.
 - Multiple selection preserves row identity and text width. Change selection,
   headers and composer visibility together without animating List row heights.
   Share, team, move and delete use a floating glass capsule, with two columns
   at accessibility text sizes.
-- A folder opens on Files. The ファイル / チャット / 成果物 switcher is a pinned
-  section header beneath the folder title: the summary and knowledge line scroll
-  out of view on downward scroll while the switcher remains visible and tappable,
-  restoring at the top; its options menu retains folder-scoped new chat. Capture
-  uses the shared bottom row and the visible folder. A paperclip denotes
+- A folder opens on 概要 with the 概要 / ファイル / チャット / 成果物 switcher
+  pinned beneath the navigation bar: the folder symbol/name/counts header
+  scrolls away while the switcher stays visible and tappable, restoring at the
+  top. 概要 shows only non-empty next meeting, remaining tasks (up to three),
+  open questions (up to three), recent decisions (up to three) and recent files
+  (up to three), computed from cached on-device data without AI calls; its その他
+  › 追加 menu retains folder-specific add actions and folder-scoped new chat.
+  Capture uses the shared bottom row and the visible folder. A paperclip denotes
   source-only attachment actions.
 - Keep the Ask AI composer compact, using untinted regular Liquid Glass without
   an opaque card backing or a simulated border. Normal ready states need no badges;
@@ -240,28 +282,28 @@ and alert retain system sizing and focus behavior.
 
 | Color role | Light | Dark | Use |
 |---|---|---|---|
-| background | FCFBF8 | 191917 | Paper reading/chat canvas |
-| secondaryBackground | F8F5EF | 1E1E1B | inset content/code |
-| card / elevated | F5F2EB / FFFFFF | 232320 / 2D2D28 | content groups / candidate menu |
-| textPrimary / action | 292822 | EDEAE2 | primary text and solid actions |
-| textSecondary | 6B685F | B3B0A6 | supporting text and metadata |
-| actionLabel | FCFBF8 | 191917 | text on solid action |
-| selection | F0EADC | 353530 | selected tab/row/field |
-| border | DCD8CF | 45453F | subtle separators |
-| focus | 416DA5 | 8CB5EE | native focus/link semantics |
+| background | F8F8F8 | 212121 | reading/chat canvas |
+| secondaryBackground | EEEEEE | 2C2C2C | inset content, sidebar drawer |
+| card | FFFFFF | 2C2C2C | content groups |
+| elevated | FFFFFF | 333333 | candidate menu/elevated surface |
+| textPrimary / action | 141414 | FFFFFF | primary text and solid actions |
+| textSecondary | 666666 | B3B3B3 | supporting text and metadata (Increase Contrast: 404040 / DDDDDD) |
+| actionLabel | FFFFFF | 000000 | text on solid action |
+| selection | E7E7E7 | 404040 | selected tab/row/field, folder symbol tile |
+| border | DDDDDD | 404040 | subtle separators (Increase Contrast: 808080 both) |
+| focus | 404040 | C7C7C7 | focus outlines and selected icon border |
 | danger | A04335 | F0A18E | errors with explanatory text |
 | warning | 805900 | EBC670 | warnings with symbol and text |
 | success | 466B48 | 9BC79A | verified completion |
 
-Paper was adopted on 2026-12-06. Secondary ink is six values darker than the
-pack (`716E65` → `6B685F`) so it keeps 4.5:1 on the warm selection surface.
-Decorative borders stay light; essential control boundaries use the pack's
-`8A867D` / `88857B` values in Increase Contrast.
-
-Supporting text and borders strengthen in Increase Contrast. Essential
-explanations are never disabled text. Provider logos, calendar categories,
-profile images and photos keep their content colors. Destructive actions retain
-their system role. No decorative content gradient or manual elevation shadow in reading or settings surfaces. Marketplace catalog artwork may use category gradients; labels stay on semantic surfaces.
+The neutral palette is the current `MemoraPalette` implementation. Earlier
+Paper/FCFBF8 values in this document are historical and superseded by the
+table above. Supporting text and borders strengthen in Increase Contrast.
+Essential explanations are never disabled text. Provider/source logos, calendar
+categories, profile images and photos keep their content colors. Destructive
+actions retain their system role. No decorative content gradient or manual
+elevation shadow in reading or settings surfaces. Marketplace catalog artwork
+may use category gradients; labels stay on semantic surfaces.
 
 | Type role | Native style | Default iOS size / weight |
 |---|---|---|
@@ -394,10 +436,10 @@ another day. Titles and event metadata wrap at accessibility text sizes. The
 daily recap follows the timeline and opens the daily summary.
 
 Home is the opening screen. Library is a folder browser; sort/filter,
-selection/share/move/delete and gallery mode remain. Project rows are
-text-only, with no compact cover artwork; the title leads. Gallery groups
+selection/share/move/delete and gallery mode remain. Folder cards and rows show
+a monochrome symbol tile before the name, with no compact cover artwork. Gallery groups
 use 16pt neutral contours. The Today, Ask AI and Project widgets carry the
-adopted mark and Paper background; capture and the recording Live Activity stay
+adopted mark and the neutral canvas background; capture and the recording Live Activity stay
 unchanged. Search and list options sit beside the Library title.
 At accessibility sizes the list options also include search. Search and
 selection own the bottom edge when active.
@@ -485,18 +527,23 @@ cards or system-grouped page backgrounds. Sections use text headings, quiet
 separators, 20pt row margins and 24pt spacing. The shared `memoraPlainList`
 also styles secondary collection pages. Editors retain their existing drafts,
 save/cancel actions, bindings and permission confirmations.
-The root is profile editing plus 12 topic links in four
-groups: account, app, data and other. Individual switches, AI models, service
-connections, storage and diagnostics live inside the relevant topic. Keep
-promotional plan cards out of this index; plan and credit operations remain in
-their category. Services have one canonical list under Integrations; skills
-belong under AI and summaries. Preserve profile editing, permission explanations,
-connection setup and the single sidebar settings entry. No fabricated service state.
-Workspace selection, team creation and joining live under Settings › ワークスペース.
+The root is the profile row followed by five link groups: 録音, AI, つながり,
+このiPhone and サポート. Individual switches, AI models, service connections,
+storage and DEBUG diagnostics live inside the relevant topic; diagnostics stay
+last. Keep promotional plan cards out of this index; plan and credit operations
+remain in the profile screen. Services have one canonical list under
+つながり › 連携サービス; skills and memory belong under AI › Ask AIの記憶とスキル.
+Preserve profile editing, permission explanations, connection setup and the
+single sidebar settings entry. No fabricated service state. Right-side values
+come from existing model/settings state and wrap below titles at AX XXXL.
+Privacy storage is linked only from ロックと外部送信 and Help; the journal archive
+row appears in 容量とバックアップ only when stored entries exist.
+Workspace selection, team creation, joining and team sharing live under
+Settings › つながり › ワークスペースと共有.
 Workspace options are visible rows with one checkmark, not a pull-down menu.
 They retain storage descriptions, selected accessibility traits and the existing
 workspace switch path. An unconfigured backend does not fabricate team options.
-The root recorder toolbar opens the same recorder hub as Settings: Omi direct
+The root recorder toolbar opens the same recorder hub as Settings › 録音 › 録音デバイス: Omi direct
 pairing/details and one audio-import destination for PLAUD, other recorders and voice memos.
 File import is explicitly distinct from Bluetooth pairing and uses the existing
 workspace-bound, validated audio/SQLite path. Other vendor protocols are unsupported.
@@ -542,8 +589,8 @@ align with the 20pt content margin and reading-width limit.
 The capture menu shows action names and icons in 44pt rows with a 260pt width
 that grows with Dynamic Type up to 320pt; explanations remain VoiceOver hints.
 
-Sidebar: Marketplace leads, then Tasks / Documents / People. Folders live in
-Library. A static wordmark and scoped search sit above the scrolling rows; the
+Sidebar: Home / Library / Ask AI / Marketplace lead, then Tasks / Documents /
+People. Folders live in Library. A static wordmark and scoped search sit above the scrolling rows; the
 footer is one account row with a trailing Settings gear. Recorder setup,
 account, plan and workspace options remain in Settings. Selected route state uses
 a subtle fill and accessibility traits. Rows retain a 28pt icon slot and 52pt
@@ -558,9 +605,12 @@ competing for a narrow horizontal column.
 ## Interaction and accessibility
 
 Liquid Glass belongs to navigation, the side menu, the floating capture controls
-and the composer. The native tab bar stays expanded during scrolling. Anchor
-the shared control row to the active tab content's bottom safe area, above the
-tab bar when visible and above the keyboard or home indicator otherwise.
+and the composer. While a root surface scrolls, the native tab row and capture
+plus continuously move down and fade out while the composer remains and widens
+its background; the footer settles to the nearer side and restores at the top.
+Anchor the shared control row to the active tab content's bottom safe area, above
+the tab bar when visible and above the keyboard or home indicator otherwise;
+`bottomControlsHeight` and `bottomContentClearance` do not change mid-scroll.
 Keep one composer and one capture importer mounted across tab visibility changes.
 Create-menu actions show a stable action name; input explanations are spoken hints.
 The create and composer attachment controls delegate presentation to native Menu,
@@ -741,10 +791,13 @@ controls belong to a fixed trailing overlay, outside the composer's resizing
 layout. Remove their visual menus without animation while typing; do not shrink
 or fade native glass. Keep the presentation host mounted so a picker's keyboard
 cannot remove its importer. Preserve the editor identity as its trailing padding changes.
-Search/selection retain the bottom edge. Above the icon row a 140pt frost fades
-from clear to the canvas colour, covering the tab row and roughly 40pt above
-it, so scrolling text cannot read through the icons. It uses a UIKit blur with
-a gradient mask and falls back to the canvas colour under Reduce Transparency.
+Search/selection retain the bottom edge. The collapsing footer uses a smaller
+frost that follows the composer upward and fades from clear to the canvas
+colour so scrolling text cannot read through the controls; it falls back to an
+opaque background at the same height under Reduce Transparency. Tabs and capture
+plus use offset/opacity/scale only (no placeholder swap, materialize or glass
+merge); their hit testing and VoiceOver exposure switch only after settling,
+and Reduce Motion uses a short opacity change instead of following scroll.
 Record, transcript, source, PDF and generated-document details show only the
 full-width Ask AI composer; the capture presentation host stays mounted with
 its visual plus hidden. Shared received

@@ -81,6 +81,17 @@ instruction file.
   drag share it; button names, identifiers, selected traits and independent
   `TabView` stacks remain stable. Do not add a long-press meaning or replace the
   custom touch surface with a gesture that fights the system.
+- Root scroll collapse (案A) is continuous: `RootTabScrollCollapse` maps roughly
+  90pt of travel to progress 0–1, settles to the nearer side, restores at the
+  top 8pt, leaves short lists expanded and ignores bottom bounce. Only the small
+  bottom chrome views read `collapseProgress`; tabs and capture plus use
+  offset/opacity/scale and never swap to a placeholder or use materialize/glass
+  merging. The composer keeps one identity and its background shape expands;
+  `bottomControlsHeight` and `bottomContentClearance` stay fixed. Hit testing
+  and VoiceOver follow the settled state; VoiceOver and Reduce Motion do not
+  track scroll (Reduce Motion uses a short opacity change) and Reduce
+  Transparency uses an opaque background at the same height. Tab switch, route
+  push, search start and keyboard presentation reset to progress 0.
 - Preserve scroll position when switching tabs or returning from detail; keep
   user scroll-up authoritative over auto-follow, offer return-to-latest, and
   never fight the keyboard/IME, selection, undo or draft state. Compute layout
@@ -186,6 +197,15 @@ instruction file.
 - Non-color cues: errors, active transcript line, selection, recording state and
   connectivity use text/weight/shape in addition to color. Contrast tokens are
   checked by `test_design_tokens.py`.
+- Folder symbols are the 18 monochrome template images tinted with
+  `textPrimary` on `MemoraPalette.selection`; never assign per-folder colors or
+  restore cover artwork. Unknown/legacy stored symbols display `folder.folder`
+  without rewriting stored values. Picker symbols have Japanese VoiceOver names;
+  folder list rows read only the folder name. Source logos are reserved for
+  certain YouTube kind or exact/subdomain Web hosts of YouTube/GitHub/Notion/
+  Figma, keep original colors/aspect ratios, defer to saved thumbnails, and
+  never guess from titles; recordings use the waveform glyph and unknown
+  sources keep Lucide.
 - Respect Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text,
   keyboard/IME composition, Switch Control sizes and 44 pt hit targets.
 - Automated host checks are not a VoiceOver/real-device audit. Claim only the
@@ -315,7 +335,8 @@ is not protected brand/approved design/system UI:
 
 Protect: monochrome palette/symbol/wordmark/app icon, Home /
 Library / Ask AI three icon-only tabs in order, moving Liquid Glass lens and
-filled-glyph clip, recording start/stop and live meter, composer, approved Figma
+filled-glyph clip, continuous scroll-collapse footer, folder 概要 and monochrome
+folder symbols, recording start/stop and live meter, composer, approved Figma
 screens (only when `node.devStatus.type == READY_FOR_DEV` has been read),
 reading surfaces, real service logos, functional color, and approved B — Flow.
 

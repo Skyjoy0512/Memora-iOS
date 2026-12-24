@@ -33,7 +33,8 @@ test('the folder workspace shows files, chat and artifacts tabs with a shared co
   await launchMemora(app, device, screen);
   await createFolder(screen);
 
-  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await selectWorkspaceTab(screen, 'ファイル');
   await expect(screen.getByText('ファイルはまだありません', { exact: true })).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await app.screenshot('workspace-empty-files');

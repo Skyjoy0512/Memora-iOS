@@ -297,3 +297,21 @@ progress remains in Git history. The canonical standards are
   Full XLarge100 baseline first-attempt failure and retry are recorded
   separately; device checks remain `Device Pending` and real LLM/services
   remain `Not Run`.
+- **Scroll footer, folder overview, settings and icon follow-up (2026-12-23/24)**:
+  implemented the approved five-step pass on `main`: Step 0 fixes (`e766d15c`),
+  continuous root footer collapse (`f628bf84`), cached folder `概要` as the
+  default workspace tab (`34474b3f`), settings profile + five-group IA
+  (`879e9e25`), and 18 monochrome template folder symbols plus official
+  YouTube/GitHub/Notion/Figma source logos (`5b4945fe`). Step 5 updated
+  `DESIGN.md`, `AGENTS.md`, `docs/NATIVE_QUALITY.md`, `docs/QUALITY_TESTING.md`,
+  `docs/THIRD_PARTY.md`, `docs/IMPROVEMENT_BACKLOG.md`, the design review and
+  reviewed visual baselines (25 surfaces × 3 widths × 2 appearances = 150).
+  Final verification: 28/28 host suites, native-polish 0 blockers (known
+  accepted `RootTabCollapseChrome.swift:32` scaleEffect warning recorded),
+  backup-restore checks, Debug/Release builds, 78 Full E2E files / **181/181
+  tests** after correcting 5 spec-outdated test expectations and recovering
+  from 5 simulator environment failures (all first-attempt logs retained), and
+  final-build visual regression **150/150**. Physical-device glass/FPS/
+  VoiceOver/haptics/IME and real services/LLM remain `Device Pending` /
+  `Not Run`; details are in `docs/QUALITY_TESTING.md` and
+  `docs/native-polish/design-review.md`.

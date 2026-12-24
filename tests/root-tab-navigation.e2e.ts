@@ -60,6 +60,8 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   const input = screen.getByTestId('ai.composer.input');
   await expect(input).toHaveValue('このフォルダに質問');
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
   await app.screenshot('folder-chat');

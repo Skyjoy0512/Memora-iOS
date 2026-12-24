@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, selectFolderSection, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql, writeMeetings } from './sqlite-fixture-helpers';
 
 const longTitle = '表示検証：定例ミーティングの決済サイクル変更・集計基準の統一・接客対応と次回リリースの確認事項';
@@ -36,6 +36,7 @@ async function createFolderAndSeed(app: any, device: any, screen: any) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + folderName + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await selectFolderSection(screen, 'ファイル');
   return { folderName, database, folder };
 }
 

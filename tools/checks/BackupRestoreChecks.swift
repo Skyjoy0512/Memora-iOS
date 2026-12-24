@@ -85,7 +85,8 @@ struct BackupRestoreChecks {
     meeting.summaryVersions = [version]
     meeting.activeSummaryVersionID = version.id
 
-    let project = MemoraSpace()
+    var project = MemoraSpace()
+    project.symbol = "folder.smartphone"
     let person = Person(id: UUID(), name: "検証用の人物", note: nil, contactIdentifier: nil)
     let now = Date.now
     var memory = AIMemory(id: UUID(), text: "簡潔な文章を好む", origin: .told, createdAt: now,
@@ -143,6 +144,8 @@ struct BackupRestoreChecks {
 
     let manifest = try BackupPackage.read(from: package)
     precondition(manifest.aiMemories == [memory] && manifest.mailDrafts == [draft] && manifest.companyTemplates == [template, powerpointTemplate])
+    precondition(manifest.spaces.first?.symbol == "folder.smartphone",
+      "the chosen folder symbol must survive backup serialization")
     precondition(manifest.documents == [document] && manifest.aiHistory.first?.episode == episode)
     precondition(manifest.customSkills?.first?.category == skill.category)
     precondition(manifest.customSkills?.first?.examplePrompts == skill.examplePrompts)
@@ -444,7 +447,7 @@ enum MarkdownBlockParser {
   static func hasBlockStructure(_ text: String) -> Bool { false }
   static func overview(of text: String) -> String { text }
 }
-struct MemoraSpace: Hashable, Codable { var id = UUID() }
+struct MemoraSpace: Hashable, Codable { var id = UUID(); var symbol: String? }
 struct MemoraTask: Hashable, Codable { var id = UUID(); var meetingID: UUID?; var title = "共有タスク" }
 struct LifeLogEntry: Hashable, Codable {
   var id = UUID()

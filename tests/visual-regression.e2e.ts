@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -70,11 +70,26 @@ async function capturePopulatedState(
   screen: any,
   appearance: 'light' | 'dark',
 ) {
+  // Home populated with the deterministic sample records.
+  await tapTab(screen, 'ホーム');
+  await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ }).first()).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-home-${appearance}`);
+  await tapTab(screen, 'ライブラリ');
+
   // Library populated (default two-column folder grid)
   const folderRow = screen.getByRole('button', { name: /^画面確認（サンプル）、/ });
   await expect(folderRow).toBeVisible();
   await settle();
   await app.screenshot(`qa-library-populated-${appearance}`);
+
+  // Sidebar in both appearances, including the dark drawer.
+  await tapControl(screen.getByLabel('メニュー').first());
+  await expect(screen.getByTestId('sidebar.settings')).toBeVisible();
+  await settle();
+  await app.screenshot(`qa-sidebar-${appearance}`);
+  await tapControl(screen.getByRole('button', { name: 'メニューを閉じる', exact: true }));
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
 
   // Pinned folder shows the pin indicator and moves to the first cell.
   await tapControl(screen.getByLabel('画面確認（サンプル）の操作').first());
@@ -191,7 +206,7 @@ async function capturePopulatedState(
   await tapControl(screen.getByTestId('sidebar.settings'));
   await tapControl(screen.getByTestId('settings.profile').first());
   const signIn = screen.getByRole('button', { name: /^サインイン \/ 新規登録/ });
-  await scrollToControl(screen, signIn);
+  await revealInScrollView(screen, signIn, 120, 460);
   await tapControl(signIn);
   await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
   await settle();

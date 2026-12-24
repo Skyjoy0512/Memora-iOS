@@ -370,14 +370,16 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  22画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
-  サンプル投入後の Library populated grid / pinned / list / selection / folder
-  detail / folder chat / meeting summary / transcript / notes / search results /
-  tasks / documents / people / marketplace / auth / Ask History / capture menu、
-  追加の DEBUG フォルダ検証データによる multi-folder grid / list）を
-  Light/Dark で撮影し、375/393/440 pt の 22×3×2 = **132 ベースライン**を比較する
-  （2026-12-19/20 に 18 から 96、2026-12-20 の folder pass で 120、同日の信頼性パスで
-  138、2026-12-21 のカバー非表示で 132 へ更新。登録前に 3 幅を目視評価）。サンプル記録・
+  25画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  サンプル投入後の Home / sidebar / Library populated grid / pinned / list /
+  selection / folder overview / folder detail / folder chat / meeting summary /
+  transcript / notes / search results / tasks / documents / people / marketplace /
+  auth / Ask History / capture menu、追加の DEBUG フォルダ検証データによる
+  multi-folder grid / list）を Light/Dark で撮影し、375/393/440 pt の
+  25×3×2 = **150 ベースライン**を比較する（2026-12-19/20 に 18 から 96、
+  2026-12-20 の folder pass で 120、同日の信頼性パスで 138、2026-12-21 のカバー非表示で
+  132、2026-12-23 のスクロール・概要・設定・アイコン改訂で Home・sidebar・
+  folder overview を追加して 150 へ更新。登録前に 3 幅を目視評価）。サンプル記録・
   タスク・資料・会話履歴の日付は表示用 fixture の固定日
   （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
   録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
@@ -1111,3 +1113,51 @@ Not Run 0**。
   （詳細は `docs/PERFORMANCE_OPTIMIZATION.md`）。アプリソースは不変のため本 Full QA
   結果は最終コードに有効（追補では計測ハーネスの待機時間環境変数とドキュメントのみ
   変更）。
+
+### 2026-12-23/24 スクロール・フォルダ概要・設定・アイコン改訂（5ステップ）最終検証
+
+承認済み5ステップ（Step 0 `e766d15c`、Step 1 `f628bf84`、Step 2 `34474b3f`、
+Step 3 `879e9e25`、Step 4 `5b4945fe`、Step 5 のドキュメント・視覚基準・検査更新）を、
+専用440ptシミュレーターと専用393/375ptシミュレーターで検証した。実機、有料API、
+実アカウント、実OAuth、課金、Office実描画は使っていない。
+
+- **ホスト/静的**: `run-quality-checks.sh` **28/28スイート合格**、
+  `run-native-polish-checks.sh` は blocker 0（UI注意25・レイアウト注意9・コピー0・
+  生成0。`RootTabCollapseChrome.swift:32` は受け入れ記録）、
+  `run-design-refresh-checks.sh`、`run-folder-presentation-checks.sh`
+  （`FolderPresentationChecks` / `FolderOverviewChecks` / `FolderScaleChecks` /
+  `FolderIconChecks` / `ProjectSourceLogoChecks`）、`run-backup-restore-checks.sh`
+  （フォルダ図柄のバックアップ往復を含む）、`test_folder_icons_and_source_logos.py`、
+  `test_qa_mode.py` 13/13、`run-leak-scan.sh`（作業ツリー約68.2MB・履歴1540コミットとも
+  漏えいなし）が合格。
+- **ビルド**: Debug `1798041706363-2782E222`（97.8秒）、Release
+  `1798041964021-DEEACE7A`（257.6秒）とも成功。既知の AppIntents metadata warning
+  1件のみ。
+- **Quick smoke**: `agent-entry` 1/1合格。
+- **Full E2E**: **78ファイル・181/181テスト合格**（selected/executed/passed 181、
+  failed 0、skipped 0、interrupted 0、flaky 0）。初回試行では10ファイルが失敗し、
+  ログを保持した。うち5ファイルは承認済み仕様に合わせたテスト期待値の更新
+  （`root-tab-navigation`・`project-move-persistence`・`project-folder-management`・
+  `workspace-journal`・`library-selection-layout`: フォルダ既定の概要タブ、ファイルタブの
+  明示選択、AX一覧行のフォルダ名のみ読み上げ）。残る5ファイルはシミュレーター環境起因
+  （`sidebar-glass`・`uiux-review`・`experience-polish` は cfprefsd が
+  `hasSeenMemoraWelcome` 書込みを拒否してオンボーディングが再表示されたため
+  シミュレーターを再起動して解消、`workflow-polish`・`ui-polish` はハードウェア
+  キーボード設定でソフトウェアキーボードが非表示だったためソフトウェアキーボードへ
+  切り替えて解消）。同一ビルドで対象ファイルを再実行し、最終進捗は181/181合格。
+  初回失敗のログと試行回数は `full-e2e-progress.json` に保持している。
+  対象には `folder-overview`、`folder-icons-and-source-logos`、`step5-accessibility`、
+  `folder-ai-scope`、`folder-bulk-filing`、`folder-deletion-integrity`、
+  `folder-cache-refresh`、`progress-refresh`、`project-chat-save-failure` を含む。
+- **3幅視覚回帰**: 375/393/440pt × Light/Dark、25画面×2外観×3幅 = **150ベースライン**。
+  最終ビルドで150枚を取得し、`visual_regression.py compare` は
+  **total 150 / passed 150 / failed 0 / skipped 0**。変更/追加した16画面96枚は
+  3幅目視レビュー済み、未変更画面は既存基準と一致した。
+- **補助確認**: 393pt AX XXXLで設定値が題名下へ折り返すことと概要ヘッダーの収まり、
+  393ptキーボード/メンション/検索、393pt Reduce Motion＋Reduce Transparency
+  （座標タップでタブ移動とサイドバー開閉、不透明なコンポーザー背景）を確認。
+  Reduce Motion下のVoiceOverスナップショット欠落は既知のシミュレーター現象のため
+  VoiceOver実読み上げは `Device Pending`。
+- **残る境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME・録音/
+  Bluetooth・Face ID・発熱/電池は `Device Pending`。実LLM/有料API・実アカウント・
+  実OAuth・課金・Office実描画、カレンダー許可済みの「次の会議」UIは `Not Run`。

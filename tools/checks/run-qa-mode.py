@@ -173,6 +173,9 @@ FULL_E2E_FILES = [
     "tests/folder-cache-refresh.e2e.ts",
     "tests/progress-refresh.e2e.ts",
     "tests/project-chat-save-failure.e2e.ts",
+    "tests/folder-overview.e2e.ts",
+    "tests/folder-icons-and-source-logos.e2e.ts",
+    "tests/step5-accessibility.e2e.ts",
 ]
 
 

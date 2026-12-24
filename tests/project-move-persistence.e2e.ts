@@ -3,7 +3,7 @@ import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { seedSummaryFixture } from './summary-fixture-helpers';
 import { readMeetings, sql, writeMeetings } from './sqlite-fixture-helpers';
-import { requireRootMenu, restartToLibrary, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
+import { requireRootMenu, restartToLibrary, selectFolderSection, selectLibrarySection, tapControl, tapTab } from './ui-helpers';
 
 test('bulk project move keeps the same records and survives a cold reopen', { timeout: 240_000 }, async ({ app, device, screen }) => {
   // This fixture creates a UUID-marked note in a dedicated fresh simulator, so
@@ -43,6 +43,7 @@ test('bulk project move keeps the same records and survives a cold reopen', { ti
   await restartToLibrary(app, screen);
   await selectLibrarySection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + sourceProject.name + '、') }).first());
+  await selectFolderSection(screen, 'ファイル');
   const firstRow = screen.getByRole('button', { name: new RegExp('^' + firstTitle + '、') });
   const secondRow = screen.getByRole('button', { name: new RegExp('^' + secondTitle + '、') });
   await expect(firstRow).toBeVisible();
