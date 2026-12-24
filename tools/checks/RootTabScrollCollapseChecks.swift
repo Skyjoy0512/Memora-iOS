@@ -43,6 +43,13 @@ struct RootTabScrollCollapseChecks {
     precondition(RootTabScrollCollapse.progress(current: 0.4, delta: 0, distanceFromTop: 300,
       previousDistance: 300, maxDistance: 600) == nil)
 
+    // ScrollGeometry's container height excludes its content insets, so the
+    // travel is content minus container rather than adding insets back in.
+    precondition(RootTabScrollCollapse.maxDistance(contentHeight: 1194, containerHeight: 806) == 388)
+    precondition(RootTabScrollCollapse.maxDistance(contentHeight: 489, containerHeight: 754) == 0)
+    precondition(RootTabScrollCollapse.progress(current: 1, delta: -120, distanceFromTop: 403,
+      previousDistance: 523, maxDistance: 388) == nil)
+
     // Short scrollable ranges (less than twice the collapse distance) never collapse.
     precondition(!RootTabScrollCollapse.canCollapse(maxDistance: 179))
     precondition(RootTabScrollCollapse.canCollapse(maxDistance: 180))
@@ -51,12 +58,20 @@ struct RootTabScrollCollapseChecks {
     precondition(RootTabScrollCollapse.progress(current: 0, delta: 90, distanceFromTop: 120,
       previousDistance: 30, maxDistance: 180) == 1)
 
+    // Programmatic returns to the top and content that became too short restore
+    // the expanded footer even without a driving scroll delta.
+    precondition(RootTabScrollCollapse.shouldRestore(distanceFromTop: 0, maxDistance: 600))
+    precondition(RootTabScrollCollapse.shouldRestore(distanceFromTop: 8, maxDistance: 600))
+    precondition(!RootTabScrollCollapse.shouldRestore(distanceFromTop: 8.01, maxDistance: 600))
+    precondition(RootTabScrollCollapse.shouldRestore(distanceFromTop: 120, maxDistance: 179))
+    precondition(!RootTabScrollCollapse.shouldRestore(distanceFromTop: 120, maxDistance: 180))
+
     // Settling moves to the nearest end.
     precondition(RootTabScrollCollapse.settleTarget(for: 0) == 0)
     precondition(RootTabScrollCollapse.settleTarget(for: 0.49) == 0)
     precondition(RootTabScrollCollapse.settleTarget(for: 0.5) == 1)
     precondition(RootTabScrollCollapse.settleTarget(for: 1) == 1)
 
-    print("RootTabScrollCollapseChecks: passed (increase/decrease, clamp, top reveal, bottom bounce ignored, short list, settle direction; local fixture)")
+    print("RootTabScrollCollapseChecks: passed (increase/decrease, clamp, top reveal, programmatic restore, geometry max distance, bottom bounce ignored, short list, settle direction; local fixture)")
   }
 }

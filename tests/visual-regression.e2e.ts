@@ -302,5 +302,19 @@ test('visual regression: empty and populated review surfaces in light and dark',
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: 'グリッド表示', exact: true }));
     await expect(screen.getByRole('button', { name: /^事業戦略、/ }).first()).toBeVisible();
+
+    // Settled collapsed footer: tabs and capture plus leave the accessibility
+    // tree while the composer keeps its identity and fills the plus slot.
+    const homeTabRole = screen.getByRole('tab', { name: 'ホーム', exact: true });
+    await screen.swipe({ from: { x: 187, y: 470 }, to: { x: 187, y: 180 }, duration: 600 });
+    await new Promise<void>(resolve => { setTimeout(resolve, 700); });
+    await expect(homeTabRole).toHaveCount(0);
+    await expect(screen.getByRole('button', { name: '追加メニュー', exact: true })).toHaveCount(0);
+    await settle();
+    await app.screenshot(`qa-scroll-collapsed-${appearance}`);
+    await app.restart();
+    await requireRootMenu(app, screen);
+    await tapTab(screen, 'ライブラリ');
+    await expect(screen.getByRole('button', { name: /^事業戦略、/ }).first()).toBeVisible();
   }
 });

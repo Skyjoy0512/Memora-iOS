@@ -4,6 +4,7 @@ struct RootTabBar: View {
   @Binding var selection: RootTab
   var interaction: RootTabInteraction
   var isInteractive: Bool
+  var collapseState: RootTabScrollState? = nil
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -17,6 +18,7 @@ struct RootTabBar: View {
   static let layoutHeight: CGFloat = height + MemoraSpacing.xs * 2
 
   var body: some View {
+    let interactive = isInteractive && !(collapseState?.isCollapsed ?? false)
     HStack(spacing: 0) {
       ForEach(RootTab.allCases) { tab in
         Button { select(tab) } label: {
@@ -26,10 +28,10 @@ struct RootTabBar: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(tab.title)
+        .accessibilityLabel(Text(interactive ? tab.title : ""))
         .accessibilityAddTraits(tab == selection ? .isSelected : [])
-        .accessibilityIdentifier("root.tab.\(tab.rawValue)")
-        .accessibilityHidden(!isInteractive)
+        .accessibilityIdentifier(interactive ? "root.tab.\(tab.rawValue)" : "")
+        .accessibilityHidden(!interactive)
       }
     }
     .frame(maxWidth: Self.preferredPitch * CGFloat(RootTab.allCases.count))
@@ -53,17 +55,17 @@ struct RootTabBar: View {
     .padding(.horizontal, MemoraSpacing.screen)
     .padding(.vertical, MemoraSpacing.xs)
     .frame(maxWidth: .infinity)
-    .allowsHitTesting(isInteractive)
-    .accessibilityHidden(!isInteractive)
+    .allowsHitTesting(interactive)
+    .accessibilityHidden(!interactive)
     .onDisappear(perform: interaction.cancel)
-    .onChange(of: isInteractive) { _, enabled in if !enabled { interaction.cancel() } }
+    .onChange(of: interactive) { _, enabled in if !enabled { interaction.cancel() } }
     .onChange(of: selection) { _, _ in interaction.cancel() }
     .onChange(of: scenePhase) { _, phase in if phase != .active { interaction.cancel() } }
     .onChange(of: reduceMotion) { _, _ in interaction.cancel() }
   }
 
   private func select(_ tab: RootTab) {
-    guard isInteractive, tab != selection else { return }
+    guard isInteractive, !(collapseState?.isCollapsed ?? false), tab != selection else { return }
     InteractionFeedback.shared.send(.selection)
     selection = tab
   }

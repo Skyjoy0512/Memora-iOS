@@ -52,15 +52,23 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertNotIn("MemoraGlassContainer", root)
         self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .tabs)", root)
         self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .composer)", root)
-        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .capture)", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .capture,", root)
         self.assertIn("ZStack(alignment: .trailing)", root)
         self.assertIn(".frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,", root)
         self.assertIn(".padding(.trailing, showsCaptureButtons", root)
         self.assertIn("compactIdle: true", root)
         self.assertIn("collapseState: rootTabScroll", root)
         self.assertIn("collapseBackgroundExtension:", root)
+        self.assertIn("collapseBackgroundExtension: showsCaptureButtons", root)
+        self.assertIn("? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0", root)
+        self.assertNotIn("collapseBackgroundExtension: MemoraSpacing.screen", root)
         self.assertNotIn("glassNamespace", root)
         self.assertNotIn(".id(composerScope)\n", root)
+        bar = (APP / "AIComposerBar.swift").read_text()
+        self.assertIn("ComposerTrailingActionOffset(", bar)
+        self.assertIn("content.offset(x: extensionWidth * progress)", bar)
+        self.assertIn("ComposerBackgroundShape(cornerRadius: cornerRadius)",
+                      (APP / "ComposerChromeBackground.swift").read_text())
         capture_start = root.index("CaptureFloatingButtons(spaceID: model.visibleProjectID")
         capture_block = root[capture_start:capture_start + 800]
         self.assertNotIn(".clipped()", capture_block)
@@ -126,6 +134,37 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         search = (APP / "SearchView.swift").read_text()
         empty = search[search.index("private var chatEmptyState"):search.index("private var assistantHeader")]
         self.assertNotIn("memoraEmptyStateAppear", empty)
+
+    def test_collapsed_footer_state_display_link_and_accessibility_contracts(self):
+        state = (APP / "RootTabScrollState.swift").read_text()
+        for contract in ("CADisplayLink", "weak var owner", "MainActor.assumeIsolated",
+                         "func setVisible", "stopDisplayLink()", "shouldRestore",
+                         "RootTabScrollCollapse.settleDuration"):
+            self.assertIn(contract, state)
+        self.assertNotIn("Task.sleep", state)
+        self.assertNotIn("settleTask", state)
+        chrome = (APP / "RootTabCollapseChrome.swift").read_text()
+        self.assertIn("allowsHitTesting(!collapsed && isPresented)", chrome)
+        self.assertIn("accessibilityHidden(collapsed || !isPresented)", chrome)
+        capture = (APP / "CaptureFloatingButtons.swift").read_text()
+        for contract in ("collapseState: RootTabScrollState?",
+                         "allowsHitTesting(!isAccessibilityHidden)",
+                         "accessibilityHidden(isAccessibilityHidden)",
+                         'accessibilityLabel(Text(isAccessibilityHidden ? "" : "追加メニュー"))'):
+            self.assertIn(contract, capture)
+        tab_bar = (APP / "RootTabBar.swift").read_text()
+        for contract in ("var collapseState: RootTabScrollState? = nil",
+                         "let interactive = isInteractive && !(collapseState?.isCollapsed ?? false)",
+                         "accessibilityHidden(!interactive)", "allowsHitTesting(interactive)"):
+            self.assertIn(contract, tab_bar)
+        reference = (APP / "Reference/ReferenceTabBar.swift").read_text()
+        for contract in ("var collapseState: RootTabScrollState? = nil",
+                         "isAccessibilityHidden: !interactive"):
+            self.assertIn(contract, reference)
+        tabs = (APP / "Reference/TabsBar.swift").read_text()
+        for contract in ("applyAccessibilityVisibility()", "segment.isAccessibilityElement = !hidden",
+                         "segment.accessibilityElementsHidden = hidden"):
+            self.assertIn(contract, tabs)
 
     def test_workspace_selection_and_recorder_paths_are_direct_and_honest(self):
         workspace = (APP / "WorkspaceSwitcher.swift").read_text()

@@ -9,12 +9,19 @@ enum RootTabScrollCollapse {
   static let minimumScrollableDistance: CGFloat = distance * 2
   static let settleDuration: TimeInterval = 0.25
 
+  /// SwiftUI's ScrollGeometry reports the container height without its
+  /// content insets, so the scrollable travel of `distanceFromTop` is the
+  /// content height minus that container height.
+  static func maxDistance(contentHeight: CGFloat, containerHeight: CGFloat) -> CGFloat {
+    max(0, contentHeight - containerHeight)
+  }
+
   static func canCollapse(maxDistance: CGFloat) -> Bool {
     maxDistance >= minimumScrollableDistance
   }
 
   /// Returns nil when the movement belongs to the bottom rubber-band and must
-  /// not change the footer's state.
+  /// not change the footer's state, or while scrolling a short list below the top.
   static func progress(
     current: CGFloat,
     delta: CGFloat,
@@ -30,6 +37,12 @@ enum RootTabScrollCollapse {
     }
     let updated = current + delta / distance
     return min(max(updated, 0), 1)
+  }
+
+  /// At the top or when the list is too short to collapse, the footer returns
+  /// to its expanded state regardless of what caused the scroll change.
+  static func shouldRestore(distanceFromTop: CGFloat, maxDistance: CGFloat) -> Bool {
+    distanceFromTop <= topRevealDistance || !canCollapse(maxDistance: maxDistance)
   }
 
   static func settleTarget(for progress: CGFloat) -> CGFloat {

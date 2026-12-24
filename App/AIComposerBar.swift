@@ -644,6 +644,10 @@ struct AIComposerBar: View {
     .disabled(onStop == nil && (isBusy || (!canSend && (recordEditControls != nil || model.isRecording))))
     .accessibilityLabel(actionLabel)
     .accessibilityIdentifier("record.aiEdit.generate", isEnabled: recordEditControls != nil)
+    .modifier(ComposerTrailingActionOffset(
+      state: collapseState,
+      extensionWidth: collapseBackgroundExtension
+    ))
   }
 
   private var actionSymbol: MemoraIcon {
@@ -911,5 +915,18 @@ struct AIComposerBar: View {
     photoItem = nil
     // Crop and adjust before attaching.
     editingPhoto = PhotoEditRequest(data: data)
+  }
+}
+
+/// Keeps the trailing action aligned with the growing background without
+/// changing the editor's width or the row's layout.
+private struct ComposerTrailingActionOffset: ViewModifier {
+  var state: RootTabScrollState?
+  var extensionWidth: CGFloat
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    let progress = state?.displayProgress(reduceMotion: reduceMotion) ?? 0
+    content.offset(x: extensionWidth * progress)
   }
 }

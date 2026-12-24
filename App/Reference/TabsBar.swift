@@ -70,6 +70,7 @@ struct TabsBar: UIViewRepresentable {
     var style: Style
     let menu: TabsMenu
     @Binding var selection: Int
+    var isAccessibilityHidden = false
 
     private var size: CGSize { CGSize(width: style.spacing * CGFloat(items.count), height: style.segment.height) }
 
@@ -84,6 +85,8 @@ struct TabsBar: UIViewRepresentable {
         bar.bounds.origin.x = -margin
         control.frame = bar.bounds.insetBy(dx: margin, dy: 0)
         [control.pill, control, control.resting].forEach(bar.addSubview)
+        bar.accessibilityElementsHidden = isAccessibilityHidden
+        control.applyAccessibilityVisibility()
         return bar
     }
 
@@ -91,6 +94,9 @@ struct TabsBar: UIViewRepresentable {
         NavigationDiagnostics.shared.updateUIViewCount += 1
         let control = context.coordinator
         control.bar = self
+        bar.accessibilityElementsHidden = isAccessibilityHidden
+        control.accessibilityElementsHidden = isAccessibilityHidden
+        control.applyAccessibilityVisibility()
         control.raise(menu.shown)
         if !control.isTouched, !control.isSelecting, control.selectedSegmentIndex != selection { control.selectedSegmentIndex = selection }
     }
@@ -230,7 +236,23 @@ final class TabsControl: UISegmentedControl {
             }
             if lifted.superview == nil { group.descendant(named: "UISegment")?.superview?.addSubview(lifted) }
         }
+        applyAccessibilityVisibility()
+        update()
+    }
+
+    func applyAccessibilityVisibility() {
+        let hidden = bar.isAccessibilityHidden
+        accessibilityElementsHidden = hidden
         for segment in lifted.superview?.subviews ?? [] where segment !== lifted {
+            segment.accessibilityElementsHidden = hidden
+            segment.isAccessibilityElement = !hidden
+            if hidden {
+                segment.accessibilityLabel = nil
+                segment.accessibilityIdentifier = nil
+                segment.accessibilityTraits = []
+                segment.accessibilityCustomActions = nil
+                continue
+            }
             let tab = tab(at: segment.frame.midX)
             segment.accessibilityLabel = bar.items[tab].title
             segment.accessibilityIdentifier = bar.items[tab].identifier
@@ -245,7 +267,6 @@ final class TabsControl: UISegmentedControl {
             }
             segment.accessibilityCustomActions = bar.items[tab].hasMenu ? [open] : nil
         }
-        update()
     }
 
     private lazy var link: UIUpdateLink = {

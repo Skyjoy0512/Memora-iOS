@@ -32,7 +32,7 @@ assert 'memoraGlassID' not in capture
 assert 'materialize' not in capture
 assert 'RootTabCollapseChrome(state: rootTabScroll, role: .tabs)' in root
 assert 'RootTabCollapseChrome(state: rootTabScroll, role: .composer)' in root
-assert 'RootTabCollapseChrome(state: rootTabScroll, role: .capture)' in root
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .capture,' in root
 assert 'collapseProgress' not in root
 assert 'tabBarSlotPlaceholder' not in root
 assert 'var collapseState: RootTabScrollState?' in (app / "QuickAIComposer.swift").read_text()

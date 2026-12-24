@@ -24,11 +24,16 @@ later in this file.
   Ask AI** (`RootTab`), in that order. There is no Journal or Projects tab.
   While the active root surface scrolls, the tab row and capture plus
   continuously collapse toward the composer (progress 0–1 over about 90pt, then
-  settle to the nearer side); the composer keeps its identity and its background
-  expands instead of swapping to a placeholder. Scrolling to the top 8pt always
-  restores the full footer, short lists do not collapse and bottom bounce is
-  ignored. VoiceOver and Reduce Motion use the settled state; Reduce
-  Transparency keeps an opaque background at the same height.
+  display-link settle to the nearer side); the composer keeps its identity and
+  its background expands only into the former capture-plus slot, without
+  changing the field width or its 20pt side margins, with the same corner radius
+  on all four corners. A trailing send/action button follows that background by
+  the same offset. Scrolling to the top 8pt or shortening the content always
+  restores the full footer regardless of how the position changed; short lists
+  do not collapse and bottom bounce is ignored. VoiceOver and interaction use
+  the settled state, with collapsed tabs and plus removed from accessibility;
+  Reduce Motion uses the short fade and Reduce Transparency an opaque background
+  at the same height.
 - **Library is a folder browser**: folders, favorites, unfiled items, shared
   shortcuts, and the files inside a folder. There is no Files/Projects segment
   and no separate Projects list. The root folder list defaults to a responsive
@@ -608,8 +613,12 @@ competing for a narrow horizontal column.
 
 Liquid Glass belongs to navigation, the side menu, the floating capture controls
 and the composer. While a root surface scrolls, the native tab row and capture
-plus continuously move down and fade out while the composer remains and widens
-its background; the footer settles to the nearer side and restores at the top.
+plus continuously move down and fade out while the composer remains and its
+background expands into the old plus slot (not the screen edge); the footer
+settles to the nearer side on a display link and restores at the top even for
+programmatic scrolls or a shorter list. The composer field width and the 20pt
+left/right margins stay fixed, all four corners keep the same radius, and a
+visible trailing action button shifts with the background.
 Anchor the shared control row to the active tab content's bottom safe area, above
 the tab bar when visible and above the keyboard or home indicator otherwise;
 `bottomControlsHeight` and `bottomContentClearance` do not change mid-scroll.
@@ -792,7 +801,11 @@ surfaces without a shared container so native menu rows remain tappable. The
 controls belong to a fixed trailing overlay, outside the composer's resizing
 layout. Remove their visual menus without animation while typing; do not shrink
 or fade native glass. Keep the presentation host mounted so a picker's keyboard
-cannot remove its importer. Preserve the editor identity as its trailing padding changes.
+cannot remove its importer. Preserve the editor identity while its background
+grows into the former plus slot; the field width stays fixed. Only the settled
+collapsed state removes the tabs and plus from hit testing and accessibility;
+Reduce Motion uses the short fade, and adding a touch during a settle resumes
+from the current value without jumping.
 Search/selection retain the bottom edge. The collapsing footer uses a smaller
 frost that follows the composer upward and fades from clear to the canvas
 colour so scrolling text cannot read through the controls; it falls back to an

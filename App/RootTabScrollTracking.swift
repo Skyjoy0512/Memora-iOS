@@ -18,21 +18,24 @@ private struct RootTabScrollTracking: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .onAppear { scrollState?.setVisible(trackerID, true) }
       .onScrollPhaseChange { _, phase in
         let driven = phase == .tracking || phase == .interacting || phase == .decelerating
         scrollState?.setDriving(trackerID, driven)
       }
       .onScrollGeometryChange(for: Metrics.self) { geometry in
         let distance = geometry.contentOffset.y + geometry.contentInsets.top
-        let maxOffset = max(0, geometry.contentSize.height + geometry.contentInsets.top
-          + geometry.contentInsets.bottom - geometry.containerSize.height)
+        let maxOffset = RootTabScrollCollapse.maxDistance(
+          contentHeight: geometry.contentSize.height,
+          containerHeight: geometry.containerSize.height
+        )
         return Metrics(distanceFromTop: distance, maxDistance: maxOffset)
       } action: { _, metrics in
         scrollState?.scrollChanged(id: trackerID, distanceFromTop: metrics.distanceFromTop,
           maxDistance: metrics.maxDistance)
       }
       .onDisappear {
-        scrollState?.setDriving(trackerID, false)
+        scrollState?.setVisible(trackerID, false)
       }
   }
 
@@ -40,4 +43,5 @@ private struct RootTabScrollTracking: ViewModifier {
     var distanceFromTop: CGFloat
     var maxDistance: CGFloat
   }
+
 }

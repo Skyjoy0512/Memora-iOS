@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import SwiftUI
+import QuartzCore
 
 /// Tracks how far the root footer has collapsed while the active root surface
 /// scrolls. `collapseProgress` is continuous (0 = full footer, 1 = composer
@@ -11,13 +11,31 @@ final class RootTabScrollState {
   private(set) var collapseProgress: CGFloat = 0
   private(set) var isCollapsed = false
   @ObservationIgnored private var activeDriver: UUID?
+  @ObservationIgnored private var visibleDrivers: Set<UUID> = []
   @ObservationIgnored private var lastDistance: CGFloat?
-  @ObservationIgnored private var settleTask: Task<Void, Never>?
+  @ObservationIgnored private var displayLink: CADisplayLink?
+  @ObservationIgnored private var displayLinkProxy: DisplayLinkProxy?
+  @ObservationIgnored private var settleStart: CFTimeInterval = 0
+  @ObservationIgnored private var settleFrom: CGFloat = 0
+  @ObservationIgnored private var settleTo: CGFloat = 0
   @ObservationIgnored private var allowsCollapse = true
 
   func setCollapseEnabled(_ enabled: Bool) {
     allowsCollapse = enabled
     if !enabled { reset() }
+  }
+
+  func setVisible(_ id: UUID, _ visible: Bool) {
+    if visible {
+      visibleDrivers.insert(id)
+    } else {
+      visibleDrivers.remove(id)
+      if activeDriver == id {
+        activeDriver = nil
+        lastDistance = nil
+        stopDisplayLink()
+      }
+    }
   }
 
   func setDriving(_ id: UUID, _ driving: Bool) {
@@ -26,9 +44,13 @@ final class RootTabScrollState {
       return
     }
     if driving {
-      guard activeDriver != id else { return }
-      settleTask?.cancel()
-      settleTask = nil
+      visibleDrivers.insert(id)
+      if let activeDriver, activeDriver != id {
+        self.activeDriver = nil
+        lastDistance = nil
+      }
+      // Touching during a settle stops it at the current value.
+      stopDisplayLink()
       activeDriver = id
       lastDistance = nil
     } else if activeDriver == id {
@@ -39,15 +61,18 @@ final class RootTabScrollState {
   }
 
   func scrollChanged(id: UUID, distanceFromTop: CGFloat, maxDistance: CGFloat) {
-    guard allowsCollapse, activeDriver == id else { return }
+    guard allowsCollapse, visibleDrivers.contains(id) else { return }
     let distance = max(0, distanceFromTop)
+    if RootTabScrollCollapse.shouldRestore(distanceFromTop: distance, maxDistance: maxDistance) {
+      lastDistance = distance
+      stopDisplayLink()
+      if collapseProgress != 0 { collapseProgress = 0 }
+      if isCollapsed { isCollapsed = false }
+      return
+    }
+    guard activeDriver == id else { return }
     guard let previous = lastDistance else {
       lastDistance = distance
-      if distance <= RootTabScrollCollapse.topRevealDistance {
-        collapseProgress = 0
-      } else if !RootTabScrollCollapse.canCollapse(maxDistance: maxDistance) {
-        collapseProgress = 0
-      }
       return
     }
     let delta = distance - previous
@@ -65,8 +90,7 @@ final class RootTabScrollState {
   }
 
   func reset() {
-    settleTask?.cancel()
-    settleTask = nil
+    stopDisplayLink()
     collapseProgress = 0
     isCollapsed = false
     activeDriver = nil
@@ -80,29 +104,64 @@ final class RootTabScrollState {
   }
 
   private func settle() {
+    guard allowsCollapse else {
+      reset()
+      return
+    }
     let target = RootTabScrollCollapse.settleTarget(for: collapseProgress)
     guard collapseProgress != target else {
+      stopDisplayLink()
       collapseProgress = target
       isCollapsed = target == 1
       return
     }
-    let start = collapseProgress
-    let startTime = Date()
-    settleTask?.cancel()
-    settleTask = Task { @MainActor [weak self] in
-      while !Task.isCancelled {
-        guard let self else { return }
-        let elapsed = Date().timeIntervalSince(startTime)
-        let fraction = min(max(elapsed / RootTabScrollCollapse.settleDuration, 0), 1)
-        let eased = 1 - pow(1 - fraction, 3)
-        self.collapseProgress = start + (target - start) * eased
-        if fraction >= 1 { break }
-        try? await Task.sleep(for: .milliseconds(16))
-      }
-      guard let self, !Task.isCancelled else { return }
-      self.collapseProgress = target
-      self.isCollapsed = target == 1
-      self.settleTask = nil
+    settleFrom = collapseProgress
+    settleTo = target
+    settleStart = CACurrentMediaTime()
+    startDisplayLink()
+  }
+
+  private func startDisplayLink() {
+    stopDisplayLink()
+    let proxy = DisplayLinkProxy(owner: self)
+    let link = CADisplayLink(target: proxy, selector: #selector(DisplayLinkProxy.tick(_:)))
+    link.add(to: .main, forMode: .common)
+    displayLinkProxy = proxy
+    displayLink = link
+  }
+
+  private func stopDisplayLink() {
+    displayLink?.invalidate()
+    displayLink = nil
+    displayLinkProxy = nil
+  }
+
+  fileprivate func stepDisplayLink(_ link: CADisplayLink) {
+    let elapsed = max(0, link.timestamp - settleStart)
+    let fraction = min(max(elapsed / RootTabScrollCollapse.settleDuration, 0), 1)
+    let eased = 1 - pow(1 - fraction, 3)
+    collapseProgress = settleFrom + (settleTo - settleFrom) * eased
+    guard fraction >= 1 else { return }
+    collapseProgress = settleTo
+    isCollapsed = settleTo == 1
+    stopDisplayLink()
+  }
+}
+
+private final class DisplayLinkProxy: NSObject {
+  weak var owner: RootTabScrollState?
+
+  init(owner: RootTabScrollState) {
+    self.owner = owner
+  }
+
+  @objc func tick(_ link: CADisplayLink) {
+    guard let owner else {
+      link.invalidate()
+      return
+    }
+    MainActor.assumeIsolated {
+      owner.stepDisplayLink(link)
     }
   }
 }

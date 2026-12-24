@@ -2,7 +2,7 @@ import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { randomUUID } from 'node:crypto';
 import { seedSummaryFixture } from './summary-fixture-helpers';
-import { sql } from './sqlite-fixture-helpers';
+import { sql, isolatedDatabase, writeMeetings } from './sqlite-fixture-helpers';
 import { focusComposer, launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 const destinations = [
@@ -165,18 +165,125 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   // Downward scrolling collapses only the tab row; the composer stays with the
   // capture button row, and upward scrolling restores the three tabs.
   // Downward scrolling collapses the tab row by offset/opacity while keeping it
-  // mounted; the tabs move below the composer and are no longer interactive until
-  // scrolling up restores them.
+  // mounted; once settled the tabs move below the composer and are no longer
+  // interactive or exposed to accessibility until scrolling up restores them.
   const homeTab = screen.getByTestId('root.tab.home');
+  const homeTabRole = screen.getByRole('tab', { name: 'ホーム', exact: true });
   const expandedFrame = await homeTab.boundingBox();
   await screen.swipe({ from: { x: 180, y: 560 }, to: { x: 180, y: 240 }, duration: 520 });
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
-  await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
-  await expect.poll(async () => (await homeTab.boundingBox())?.y ?? 0).toBeGreaterThan((expandedFrame?.y ?? 0) + 30);
+  await new Promise(resolve => { setTimeout(resolve, 600); });
+  await expect(homeTabRole).toHaveCount(0);
+  await expect(screen.getByRole('tab', { name: 'ライブラリ', exact: true })).toHaveCount(0);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await screen.swipe({ from: { x: 180, y: 280 }, to: { x: 180, y: 560 }, duration: 520 });
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(homeTabRole).toHaveCount(1);
   await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedFrame?.y ?? 0))).toBeLessThan(4);
+});
+
+test('collapsed footer hides tabs and capture, restores when folder sections scroll to top', { timeout: 180_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Scroll-' + randomUUID().slice(0, 8);
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('例：開発定例会').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
+  const spaces = JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';"));
+  const folder = spaces.find((space: any) => space.name === marker);
+  if (!folder) throw new Error('Missing scroll folder');
+
+  await device.closeApp();
+  const base = Date.now() / 1000 - 978307200;
+  writeMeetings(database, Array.from({ length: 12 }, (_, index) => ({
+    id: randomUUID(),
+    title: `スクロール検証 ${index + 1}`,
+    createdAt: base - index * 60,
+    updatedAt: base - index * 60,
+    duration: 600,
+    source: 'recording',
+    status: { ready: {} },
+    summary: '検証用の議事録です。',
+    keyPoints: [],
+    decisions: [],
+    openQuestions: [],
+    transcript: [],
+    spaceID: folder.id,
+  })));
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first());
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+
+  const homeTab = screen.getByTestId('root.tab.home');
+  const homeTabRole = screen.getByRole('tab', { name: 'ホーム', exact: true });
+  const expandedFrame = await homeTab.boundingBox();
+  if (!expandedFrame) throw new Error('Missing expanded tab frame');
+  const plus = screen.getByRole('button', { name: '追加メニュー', exact: true });
+  await expect(plus).toBeVisible();
+
+  await screen.swipe({ from: { x: 180, y: 620 }, to: { x: 180, y: 260 }, duration: 520 });
+  await new Promise(resolve => { setTimeout(resolve, 600); });
+  await expect(homeTabRole).toHaveCount(0);
+  await expect(screen.getByRole('tab', { name: 'ライブラリ', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('tab', { name: 'Ask AI', exact: true })).toHaveCount(0);
+  await expect(plus).toHaveCount(0);
+
+  // Bottom rubber-band travel at the end of the list must not restore the footer.
+  await screen.swipe({ from: { x: 180, y: 620 }, to: { x: 180, y: 220 }, duration: 520 });
+  await new Promise(resolve => { setTimeout(resolve, 600); });
+  await expect(homeTabRole).toHaveCount(0);
+  await expect(plus).toHaveCount(0);
+
+  // The old tab location is no longer a control, so tapping it keeps the folder.
+  await screen.tapAt({
+    x: expandedFrame.x + expandedFrame.width / 2,
+    y: expandedFrame.y + expandedFrame.height / 2,
+  });
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+
+  // Switching sections programmatically scrolls to the top and restores the
+  // full footer even though the finger is not driving the scroll view.
+  await tapControl(screen.getByRole('button', { name: '概要', exact: true }));
+  await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
+  await expect(homeTabRole).toHaveCount(1);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(plus).toBeVisible();
+  const restoredFrame = await homeTab.boundingBox();
+  expect(Math.abs((restoredFrame?.y ?? 999) - expandedFrame.y)).toBeLessThan(4);
+
+  // With a draft after dismissing the keyboard, the send button moves by the
+  // same 60pt extension as the composer background while the field width stays.
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
+  const input = screen.getByTestId('ai.composer.input');
+  await focusComposer(screen);
+  await input.fill('下書きの送信位置');
+  await screen.tapAt({ x: 220, y: 130 });
+  await expect(screen.getByRole('keyboard')).not.toBeVisible();
+  await expect(plus).toBeVisible();
+  const send = screen.getByRole('button', { name: '送信', exact: true });
+  const beforeInput = await input.boundingBox();
+  const beforeSend = await send.boundingBox();
+  if (!beforeInput || !beforeSend) throw new Error('Missing draft composer frames');
+
+  await screen.swipe({ from: { x: 180, y: 560 }, to: { x: 180, y: 260 }, duration: 520 });
+  await new Promise(resolve => { setTimeout(resolve, 600); });
+  await expect(homeTabRole).toHaveCount(0);
+  await expect(plus).toHaveCount(0);
+  await expect(send).toBeVisible();
+  const afterInput = await input.boundingBox();
+  const afterSend = await send.boundingBox();
+  if (!afterInput || !afterSend) throw new Error('Missing collapsed draft composer frames');
+  expect(Math.abs(afterInput.width - beforeInput.width)).toBeLessThan(1.5);
+  const actionShift = afterSend.x - beforeSend.x;
+  expect(Math.abs(actionShift - 60)).toBeLessThan(2);
 });
 
 test('dragging the tab lens commits one destination on release', async ({ app, device, screen }) => {

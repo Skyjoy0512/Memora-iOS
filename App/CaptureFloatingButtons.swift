@@ -10,6 +10,7 @@ struct CaptureFloatingButtons: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var spaceID: UUID?
   var isVisible = true
+  var collapseState: RootTabScrollState? = nil
   var includesProjectCreation = false
   var onOpenCaptureMenu: () -> Void = {}
   @State private var isDialogPresented = false
@@ -19,11 +20,12 @@ struct CaptureFloatingButtons: View {
   var body: some View {
     // The presentation host survives keyboard/picker changes. Only the visual
     // menus are removed, with no native-glass fade or zero-size interpolation.
+    let isAccessibilityHidden = !isVisible || (collapseState?.isCollapsed ?? false)
     Color.clear
       .frame(width: Self.controlSize, height: Self.controlSize)
       .overlay {
         if isVisible {
-          menus
+          menus(isAccessibilityHidden: isAccessibilityHidden)
             .transition(reduceMotion ? .identity : .opacity)
         }
       }
@@ -57,11 +59,14 @@ struct CaptureFloatingButtons: View {
       }
   }
 
-  private var menus: some View {
+  private func menus(isAccessibilityHidden: Bool) -> some View {
     Button(action: onOpenCaptureMenu) {
       menuLabel("追加メニュー", icon: .plus)
     }
     .buttonStyle(.plain)
+    .allowsHitTesting(!isAccessibilityHidden)
+    .accessibilityHidden(isAccessibilityHidden)
+    .accessibilityLabel(Text(isAccessibilityHidden ? "" : "追加メニュー"))
   }
 
   private func menuLabel(_ title: LocalizedStringKey, icon: MemoraIcon) -> some View {

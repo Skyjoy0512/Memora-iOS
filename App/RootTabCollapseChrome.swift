@@ -11,6 +11,7 @@ struct RootTabCollapseChrome: ViewModifier {
 
   var state: RootTabScrollState
   var role: Role
+  var isPresented = true
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -32,8 +33,8 @@ struct RootTabCollapseChrome: ViewModifier {
         .scaleEffect(reduceMotion ? 1 : 1 - progress * 0.12)
         .offset(y: reduceMotion ? 0 : shift)
         .opacity(reduceMotion ? (collapsed ? 0 : 1) : 1 - progress)
-        .allowsHitTesting(!collapsed)
-        .accessibilityHidden(collapsed)
+        .allowsHitTesting(!collapsed && isPresented)
+        .accessibilityHidden(collapsed || !isPresented)
         .animation(reduceMotion ? MemoraMotion.tabFade : nil, value: collapsed)
     case .composer:
       content

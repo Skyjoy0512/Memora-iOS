@@ -407,7 +407,8 @@ struct RootTabView: View {
               #if DEBUG
               ReferenceTabBar(
                 selection: $model.selectedTab,
-                isInteractive: canInteractWithRootTabs && !rootTabScroll.isCollapsed,
+                isInteractive: canInteractWithRootTabs,
+                collapseState: rootTabScroll,
                 style: referenceStyle
               )
               #endif
@@ -415,7 +416,8 @@ struct RootTabView: View {
               RootTabBar(
                 selection: $model.selectedTab,
                 interaction: rootTabInteraction,
-                isInteractive: canInteractWithRootTabs && !rootTabScroll.isCollapsed
+                isInteractive: canInteractWithRootTabs,
+                collapseState: rootTabScroll
               )
             }
           }
@@ -479,8 +481,8 @@ struct RootTabView: View {
               keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
               compactIdle: true,
               collapseState: rootTabScroll,
-              collapseBackgroundExtension: MemoraSpacing.screen
-                + (showsCaptureButtons ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
+              collapseBackgroundExtension: showsCaptureButtons
+                ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.trailing, showsCaptureButtons
@@ -493,14 +495,14 @@ struct RootTabView: View {
         // Keep the importer host mounted even while its visual plus is hidden;
         // the zero frame keeps the picker state without taking row width.
         CaptureFloatingButtons(spaceID: model.visibleProjectID, isVisible: showsCaptureButtons,
+          collapseState: rootTabScroll,
           includesProjectCreation: model.selectedTab == .library && model.libraryPath.isEmpty,
           onOpenCaptureMenu: presentCaptureMenu)
           .frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,
                  height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
           .opacity(showsCaptureButtons ? 1 : 0)
-          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .capture))
-          .allowsHitTesting(showsCaptureButtons)
-          .accessibilityHidden(!showsCaptureButtons)
+          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .capture,
+                                          isPresented: showsCaptureButtons))
           .disabled(isCaptureMediaImporting)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)

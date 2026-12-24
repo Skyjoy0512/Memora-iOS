@@ -6,15 +6,18 @@ import SwiftUI
 struct ReferenceTabBar: View {
   @Binding var selection: RootTab
   var isInteractive: Bool
+  var collapseState: RootTabScrollState? = nil
   var style: TabsBar.Style
   @State private var menu = TabsMenu()
 
   var body: some View {
-    TabsBar(items: items, style: style, menu: menu, selection: indexBinding)
+    let interactive = isInteractive && !(collapseState?.isCollapsed ?? false)
+    TabsBar(items: items, style: style, menu: menu, selection: indexBinding,
+             isAccessibilityHidden: !interactive)
       .frame(maxWidth: .infinity)
       .padding(.vertical, MemoraSpacing.xs)
-      .allowsHitTesting(isInteractive)
-      .accessibilityHidden(!isInteractive)
+      .allowsHitTesting(interactive)
+      .accessibilityHidden(!interactive)
       .onAppear { NavigationDiagnostics.shared.engine = .reference }
       .task {
         try? await Task.sleep(for: .milliseconds(700))
