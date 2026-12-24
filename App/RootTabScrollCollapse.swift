@@ -48,4 +48,14 @@ enum RootTabScrollCollapse {
   static func settleTarget(for progress: CGFloat) -> CGFloat {
     progress >= 0.5 ? 1 : 0
   }
+
+  /// The capture plus must be gone before the composer background grows into
+  /// its slot, otherwise the two glass surfaces overlap during the collapse.
+  static func captureOpacity(progress: CGFloat, extensionWidth: CGFloat, gap: CGFloat) -> CGFloat {
+    let clamped = min(max(progress, 0), 1)
+    guard extensionWidth > 0, gap > 0 else { return 1 - clamped }
+    let overlapStart = min(1, gap / extensionWidth)
+    guard overlapStart > 0 else { return 0 }
+    return max(0, 1 - clamped / overlapStart)
+  }
 }

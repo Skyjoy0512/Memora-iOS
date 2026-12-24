@@ -30,8 +30,8 @@ assert 'if isVisible {' in capture
 assert '.animation(nil, value: isVisible)' in capture
 assert 'memoraGlassID' not in capture
 assert 'materialize' not in capture
-assert 'RootTabCollapseChrome(state: rootTabScroll, role: .tabs)' in root
-assert 'RootTabCollapseChrome(state: rootTabScroll, role: .composer)' in root
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .tabs, travel: tabBarTravel)' in root
+assert 'RootTabCollapseChrome(state: rootTabScroll, role: .composer, travel: tabBarTravel)' in root
 assert 'RootTabCollapseChrome(state: rootTabScroll, role: .capture,' in root
 assert 'collapseProgress' not in root
 assert 'tabBarSlotPlaceholder' not in root

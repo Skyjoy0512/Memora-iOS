@@ -12,13 +12,17 @@ struct RootTabCollapseChrome: ViewModifier {
   var state: RootTabScrollState
   var role: Role
   var isPresented = true
+  /// Actual height of the active tab bar (the Debug reference bar is shorter
+  /// than the production bar); the composer travels exactly this distance.
+  var travel: CGFloat = RootTabBar.layoutHeight
+  var extensionWidth: CGFloat = 0
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     let progress = state.displayProgress(reduceMotion: reduceMotion)
     let collapsed = state.isCollapsed
-    let shift = progress * RootTabBar.layoutHeight
+    let shift = progress * travel
 
     switch role {
     case .tabs:
@@ -32,7 +36,8 @@ struct RootTabCollapseChrome: ViewModifier {
       content
         .scaleEffect(reduceMotion ? 1 : 1 - progress * 0.12)
         .offset(y: reduceMotion ? 0 : shift)
-        .opacity(reduceMotion ? (collapsed ? 0 : 1) : 1 - progress)
+        .opacity(reduceMotion ? (collapsed ? 0 : 1)
+          : RootTabScrollCollapse.captureOpacity(progress: progress, extensionWidth: extensionWidth, gap: MemoraSpacing.sm))
         .allowsHitTesting(!collapsed && isPresented)
         .accessibilityHidden(collapsed || !isPresented)
         .animation(reduceMotion ? MemoraMotion.tabFade : nil, value: collapsed)

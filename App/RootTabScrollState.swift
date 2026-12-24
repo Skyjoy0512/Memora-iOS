@@ -54,9 +54,10 @@ final class RootTabScrollState {
       activeDriver = id
       lastDistance = nil
     } else if activeDriver == id {
+      let nearTop = (lastDistance ?? .greatestFiniteMagnitude) <= RootTabScrollCollapse.topRevealDistance
       activeDriver = nil
       lastDistance = nil
-      settle()
+      if nearTop { startSettle(to: 0) } else { settle() }
     }
   }
 
@@ -65,9 +66,7 @@ final class RootTabScrollState {
     let distance = max(0, distanceFromTop)
     if RootTabScrollCollapse.shouldRestore(distanceFromTop: distance, maxDistance: maxDistance) {
       lastDistance = distance
-      stopDisplayLink()
-      if collapseProgress != 0 { collapseProgress = 0 }
-      if isCollapsed { isCollapsed = false }
+      restoreToExpanded()
       return
     }
     guard activeDriver == id else { return }
@@ -78,6 +77,8 @@ final class RootTabScrollState {
     let delta = distance - previous
     guard abs(delta) > 0.01 else { return }
     lastDistance = distance
+    // A finger reversing direction during the top restore owns the value again.
+    stopDisplayLink()
     if let next = RootTabScrollCollapse.progress(
       current: collapseProgress,
       delta: delta,
@@ -103,18 +104,37 @@ final class RootTabScrollState {
     reduceMotion ? (isCollapsed ? 1 : 0) : collapseProgress
   }
 
+  /// Restores the full footer from the top or a shortened list without
+  /// snapping the composer upward in a single frame.
+  private func restoreToExpanded() {
+    guard allowsCollapse else {
+      reset()
+      return
+    }
+    if collapseProgress == 0 {
+      stopDisplayLink()
+      if isCollapsed { isCollapsed = false }
+      return
+    }
+    startSettle(to: 0)
+  }
+
   private func settle() {
     guard allowsCollapse else {
       reset()
       return
     }
-    let target = RootTabScrollCollapse.settleTarget(for: collapseProgress)
-    guard collapseProgress != target else {
+    startSettle(to: RootTabScrollCollapse.settleTarget(for: collapseProgress))
+  }
+
+  private func startSettle(to target: CGFloat) {
+    if collapseProgress == target {
       stopDisplayLink()
       collapseProgress = target
       isCollapsed = target == 1
       return
     }
+    if displayLink != nil, settleTo == target { return }
     settleFrom = collapseProgress
     settleTo = target
     settleStart = CACurrentMediaTime()

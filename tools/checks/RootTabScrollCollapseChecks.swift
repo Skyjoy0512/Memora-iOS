@@ -72,6 +72,14 @@ struct RootTabScrollCollapseChecks {
     precondition(RootTabScrollCollapse.settleTarget(for: 0.5) == 1)
     precondition(RootTabScrollCollapse.settleTarget(for: 1) == 1)
 
+    // Capture fades before the 60pt background extension reaches its 8pt gap.
+    let extensionWidth: CGFloat = 60
+    precondition(RootTabScrollCollapse.captureOpacity(progress: 0, extensionWidth: extensionWidth, gap: 8) == 1)
+    precondition(abs(RootTabScrollCollapse.captureOpacity(progress: 0.05, extensionWidth: extensionWidth, gap: 8) - 0.625) < 0.0001)
+    precondition(abs(RootTabScrollCollapse.captureOpacity(progress: 0.1, extensionWidth: extensionWidth, gap: 8) - 0.25) < 0.0001)
+    precondition(RootTabScrollCollapse.captureOpacity(progress: 8.0 / 60.0, extensionWidth: extensionWidth, gap: 8) == 0)
+    precondition(RootTabScrollCollapse.captureOpacity(progress: 0.5, extensionWidth: extensionWidth, gap: 8) == 0)
+    precondition(RootTabScrollCollapse.captureOpacity(progress: 1, extensionWidth: 0, gap: 8) == 0)
     print("RootTabScrollCollapseChecks: passed (increase/decrease, clamp, top reveal, programmatic restore, geometry max distance, bottom bounce ignored, short list, settle direction; local fixture)")
   }
 }

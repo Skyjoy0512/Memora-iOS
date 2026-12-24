@@ -5,13 +5,14 @@ import SwiftUI
 /// moving offscreen.
 struct RootTabCollapsingFrost: View {
   var state: RootTabScrollState
+  var travel: CGFloat = RootTabBar.layoutHeight
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     RootTabFrost()
       .frame(height: 140)
-      .offset(y: state.displayProgress(reduceMotion: reduceMotion) * RootTabBar.layoutHeight)
+      .offset(y: state.displayProgress(reduceMotion: reduceMotion) * travel)
       .allowsHitTesting(false)
       .ignoresSafeArea(edges: .bottom)
       .accessibilityHidden(true)

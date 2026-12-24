@@ -115,7 +115,7 @@ class DesignTokenChecks(unittest.TestCase):
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",
                          "tintGradient", "registerForTraitChanges"):
             self.assertIn(contract, frost)
-        self.assertIn("RootTabCollapsingFrost(state: rootTabScroll)", root)
+        self.assertIn("RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel)", root)
         collapsing = (APP / "RootTabCollapsingFrost.swift").read_text()
         self.assertIn(".frame(height: 140)", collapsing)
         self.assertIn("displayProgress(reduceMotion: reduceMotion)", collapsing)

@@ -50,8 +50,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         # reserve fixed while collapsing; offset/opacity/scale animate the
         # chrome without glass merging or materialize.
         self.assertNotIn("MemoraGlassContainer", root)
-        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .tabs)", root)
-        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .composer)", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .tabs, travel: tabBarTravel)", root)
+        self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .composer, travel: tabBarTravel)", root)
         self.assertIn("RootTabCollapseChrome(state: rootTabScroll, role: .capture,", root)
         self.assertIn("ZStack(alignment: .trailing)", root)
         self.assertIn(".frame(width: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0,", root)

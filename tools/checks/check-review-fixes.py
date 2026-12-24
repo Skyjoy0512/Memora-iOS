@@ -85,4 +85,17 @@ assert "ANTHROPIC_API_KEY" in read("App/BridgeSettingsView.swift")
 readme = read("bridge/README.md")
 assert "node src/main.js claude-key set" in readme and "ANTHROPIC_API_KEY" in readme
 
-print("check-review-fixes: PASS; C-1..C-9 wiring, single approval confirmation, complete protection calls, off-main backup copy/backoff/bookmark, direct Settings routes, notification fallback and stdin-only Claude key storage")
+# D: measured footer travel, smooth top restore and capture fade before overlap.
+root = read("App/RootTabView.swift")
+assert "tabBarTravel" in root and "RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel)" in root
+assert "onGeometryChange(for: CGFloat.self) { $0.size.height }" in root
+chrome = read("App/RootTabCollapseChrome.swift")
+assert "var travel: CGFloat = RootTabBar.layoutHeight" in chrome
+assert "progress * travel" in chrome
+assert "captureOpacity(progress: progress, extensionWidth: extensionWidth, gap: MemoraSpacing.sm)" in chrome
+state = read("App/RootTabScrollState.swift")
+assert "restoreToExpanded()" in state and "startSettle(to: 0)" in state
+assert "collapseProgress = 0" not in state[state.index("func scrollChanged"):state.index("func reset()")]
+assert "captureOpacity" in read("App/RootTabScrollCollapse.swift")
+
+print("check-review-fixes: PASS; C-1..C-9 and D-1..D-3 wiring, single approval confirmation, complete protection calls, off-main backup copy/backoff/bookmark, direct Settings routes, notification fallback, stdin-only Claude key storage and measured footer travel")

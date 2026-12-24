@@ -38,6 +38,7 @@ struct RootTabView: View {
   @State private var isAskHistoryPresented = false
   @State private var intelligenceMotion = IntelligenceMotionController()
   @State private var rootTabScroll = RootTabScrollState()
+  @State private var tabBarTravel: CGFloat = RootTabBar.layoutHeight
 
   var body: some View {
     @Bindable var model = model
@@ -397,7 +398,7 @@ struct RootTabView: View {
       if showsPrimaryTabs {
         // The frost sits behind the footer's foreground, so it can rise above
         // the icon row without changing the measured scroll clearance.
-        RootTabCollapsingFrost(state: rootTabScroll)
+        RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel)
       }
       VStack(spacing: 0) {
         bottomControls
@@ -421,7 +422,11 @@ struct RootTabView: View {
               )
             }
           }
-          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .tabs))
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            guard height > 0, abs(height - tabBarTravel) > 0.5 else { return }
+            tabBarTravel = height
+          }
+          .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .tabs, travel: tabBarTravel))
         }
       }
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -487,7 +492,7 @@ struct RootTabView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.trailing, showsCaptureButtons
               ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0)
-            .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .composer))
+            .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .composer, travel: tabBarTravel))
             .transition(.opacity)
           }
         }
@@ -502,7 +507,9 @@ struct RootTabView: View {
                  height: showsCaptureButtons ? CaptureFloatingButtons.controlSize : 0)
           .opacity(showsCaptureButtons ? 1 : 0)
           .modifier(RootTabCollapseChrome(state: rootTabScroll, role: .capture,
-                                          isPresented: showsCaptureButtons))
+                                          isPresented: showsCaptureButtons, travel: tabBarTravel,
+                                          extensionWidth: showsCaptureButtons
+                                            ? CaptureFloatingButtons.controlSize + MemoraSpacing.sm : 0))
           .disabled(isCaptureMediaImporting)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
@@ -727,7 +734,7 @@ struct RootTabView: View {
   }
 
   private func openSettings() {
-    closeSidebar { model.isSettingsPresented = true }
+    closeSidebar { model.openSettings() }
   }
 
   private var composerScope: AIQueryScope {
