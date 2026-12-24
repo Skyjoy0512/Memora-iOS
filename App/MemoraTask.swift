@@ -14,6 +14,11 @@ struct MemoraTask: Identifiable, Hashable, Codable {
   var meetingID: UUID?
   var assignee: String?
   var dueDate: Date?
+  /// Non-date deadline wording from the meeting, e.g. 「来週の金曜」。
+  var dueDatePhrase: String?
+  /// A deterministic date candidate derived from the meeting date. Never set
+  /// as the due date until the person taps to apply it.
+  var suggestedDueDate: Date?
   var isCompleted: Bool
   /// When it was completed, so the completed list can be ordered by it.
   var completedAt: Date?
@@ -31,6 +36,8 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     meetingID: UUID? = nil,
     assignee: String? = nil,
     dueDate: Date? = nil,
+    dueDatePhrase: String? = nil,
+    suggestedDueDate: Date? = nil,
     isCompleted: Bool,
     detail: String = "",
     workDate: Date? = nil,
@@ -54,6 +61,8 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     self.meetingID = meetingID
     self.assignee = assignee
     self.dueDate = dueDate
+    self.dueDatePhrase = dueDatePhrase
+    self.suggestedDueDate = suggestedDueDate
     self.isCompleted = isCompleted
     self.completedAt = completedAt
     self.remindsAtDue = remindsAtDue
@@ -62,7 +71,7 @@ struct MemoraTask: Identifiable, Hashable, Codable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, title, detail, workDate, progress, meetingID, assignee, dueDate, isCompleted, completedAt, remindsAtDue, reminderTime, ownedByMe, ownerNeedsConfirmation, relationships, privacy
+    case id, title, detail, workDate, progress, meetingID, assignee, dueDate, dueDatePhrase, suggestedDueDate, isCompleted, completedAt, remindsAtDue, reminderTime, ownedByMe, ownerNeedsConfirmation, relationships, privacy
   }
 
   init(from decoder: Decoder) throws {
@@ -78,6 +87,8 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     meetingID = try container.decodeIfPresent(UUID.self, forKey: .meetingID)
     assignee = try container.decodeIfPresent(String.self, forKey: .assignee)
     dueDate = try container.decodeIfPresent(Date.self, forKey: .dueDate)
+    dueDatePhrase = try container.decodeIfPresent(String.self, forKey: .dueDatePhrase)
+    suggestedDueDate = try container.decodeIfPresent(Date.self, forKey: .suggestedDueDate)
     isCompleted = try container.decode(Bool.self, forKey: .isCompleted)
     completedAt = try container.decodeIfPresent(Date.self, forKey: .completedAt)
     remindsAtDue = try container.decodeIfPresent(Bool.self, forKey: .remindsAtDue) ?? false
@@ -98,6 +109,8 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     try container.encodeIfPresent(meetingID, forKey: .meetingID)
     try container.encodeIfPresent(assignee, forKey: .assignee)
     try container.encodeIfPresent(dueDate, forKey: .dueDate)
+    try container.encodeIfPresent(dueDatePhrase, forKey: .dueDatePhrase)
+    try container.encodeIfPresent(suggestedDueDate, forKey: .suggestedDueDate)
     try container.encode(isCompleted, forKey: .isCompleted)
     try container.encodeIfPresent(completedAt, forKey: .completedAt)
     try container.encode(remindsAtDue, forKey: .remindsAtDue)

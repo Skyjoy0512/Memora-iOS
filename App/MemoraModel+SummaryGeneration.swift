@@ -130,7 +130,14 @@ extension MemoraModel {
             return false
           }
           return true
-        }) { step in
+        }, onPartial: { [weak self] text in
+          guard let self, !Task.isCancelled, self.aiWorkspaceGeneration == workspaceGeneration,
+                self.currentTeamID == nil, !self.isRestoring, !self.isStoreProtected,
+                self.summaryConfigurationIdentity == configurationIdentity,
+                self.pendingSummaryJobs.contains(where: { $0.id == job.id }),
+                self.meeting(id: id)?.privacy == meeting.privacy else { return }
+          self.liveSummaryPreviews[id] = SummaryStreamingPreview.visible(text)
+        }, progress: { step in
           guard let self, !Task.isCancelled else { return }
           guard self.aiWorkspaceGeneration == workspaceGeneration, self.currentTeamID == nil,
                 !self.isRestoring, !self.isStoreProtected,
@@ -150,12 +157,14 @@ extension MemoraModel {
               meeting.status = .organizing("\(choice.processingLabel)：\(step)")
             }
           }
-        }
+        })
       }
       if Task.isCancelled { diagnostics.record(.cancelled) }
       return outcome
     } apply: { [weak self] result in
-      guard let self, !Task.isCancelled,
+      guard let self else { return }
+      self.liveSummaryPreviews.removeValue(forKey: id)
+      guard !Task.isCancelled,
             self.pendingSummaryJobs.contains(where: { $0.id == job.id }) else { return }
       var delivered = false
       defer {
@@ -280,6 +289,8 @@ extension MemoraModel {
         self.runResidentsAfterMeeting(id)
         self.offerPlusIfNeeded()
         self.announce(added > 0 ? "要約ができました。タスクを\(added)件追加しました。" : "要約ができました。")
+        let finishedTitle = self.meeting(id: id)?.title ?? ""
+        Task { await TaskCompletionNotifier.notify(kind: "summary", meetingID: id, meetingTitle: finishedTitle, success: true) }
         // Knowledge comes after the record is readable. It never delays or
         // fails the summary.
         self.knowledgeSourceChanged(meetingID: id)
@@ -312,6 +323,8 @@ extension MemoraModel {
         self.pendingSummaryJobs = candidateJobs
         self.scheduleBackgroundSummary()
         self.announce("要約を作成できませんでした。\(message)")
+        let failedTitle = self.meeting(id: id)?.title ?? ""
+        Task { await TaskCompletionNotifier.notify(kind: "summary", meetingID: id, meetingTitle: failedTitle, success: false) }
       }
       self.removeBackgroundSummary(meetingID: id, jobID: job.id)
     }

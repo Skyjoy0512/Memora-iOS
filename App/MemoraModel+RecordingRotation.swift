@@ -24,6 +24,19 @@ extension MemoraModel {
     guard persistRecordingDraftNow(draft) else { return false }
     recordingDraft = draft
     recordingURL = nextURL
+    if RecordingChunkTranscriptionFeature.isEnabled,
+       let closed = rotation.next.parts.dropLast().last,
+       let closedURL = MediaFiles.resolve(closed.fileName) {
+      let index = rotation.next.parts.count - 2
+      let offset = Double(closed.frameOffset) / Double(rotation.next.sampleRate)
+      let recordingID = rotation.next.recordingID
+      let manifest = rotation.next
+      Task.detached(priority: .utility) {
+        await RecordingChunkTranscription.shared.enqueue(
+          recordingID: recordingID, partIndex: index, fileURL: closedURL,
+          offset: offset, collectionOffset: 0, manifest: manifest)
+      }
+    }
     return true
   }
 }

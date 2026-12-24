@@ -10,6 +10,7 @@ export class JobQueue {
     this.concurrency = concurrency;
     this.timeoutMs = timeoutMs;
     this.running = new Map();
+    this.events = new Map();
     this.pumping = false;
     this.timer = null;
     // A process restart cannot know whether an external agent is still running.
@@ -45,8 +46,26 @@ export class JobQueue {
       "INSERT INTO jobs(id,device_id,idempotency_key,status,request_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
       id, deviceId, key, "queued", JSON.stringify(request), now, now);
     audit(this.db, "job.queued", deviceId, id);
+    this.publish(id, { type: "status", status: "queued" });
     this.pump();
     return this.getForDevice(id, deviceId);
+  }
+
+  publish(id, event) {
+    const list = this.events.get(id) || [];
+    list.push({ at: nowISO(), ...event });
+    if (list.length > 4096) list.splice(0, list.length - 4096);
+    this.events.set(id, list);
+  }
+
+  eventsForDevice(id, deviceId) {
+    const row = get(this.db, "SELECT status FROM jobs WHERE id=? AND device_id=?", id, deviceId);
+    if (!row) return null;
+    return {
+      events: this.events.get(id) || [],
+      status: row.status,
+      terminal: ["completed", "failed", "cancelled"].includes(row.status)
+    };
   }
 
   getForDevice(id, deviceId) {
@@ -58,6 +77,7 @@ export class JobQueue {
     if (!row) return null;
     if (row.status === "queued") {
       run(this.db, "UPDATE jobs SET status='cancelled',updated_at=? WHERE id=?", nowISO(), id);
+      this.publish(id, { type: "done", status: "cancelled" });
     } else if (row.status === "running") {
       this.running.get(id)?.abort();
     }
@@ -70,6 +90,7 @@ export class JobQueue {
     if (!row) return false;
     if (row.status === "running") this.running.get(id)?.abort();
     run(this.db, "DELETE FROM jobs WHERE id=?", id);
+    this.events.delete(id);
     return true;
   }
 
@@ -108,6 +129,7 @@ export class JobQueue {
     const id = row.id;
     this.running.set(id, controller);
     run(this.db, "UPDATE jobs SET status='running',updated_at=? WHERE id=?", nowISO(), id);
+    this.publish(id, { type: "status", status: "running" });
     let request;
     try { request = JSON.parse(row.request_json); } catch { request = null; }
     const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
@@ -122,18 +144,25 @@ export class JobQueue {
         model: request.modelID || null,
         schema: request.outputSchema || null,
         timeoutMs: this.timeoutMs,
-        signal: controller.signal
+        signal: controller.signal,
+        onPartial: text => this.publish(id, { type: "text", text })
       });
       return response;
     }).then(response => {
       if (controller.signal.aborted) throw new Error("cancelled");
+      const result = { text: response.text, usage: response.usage ?? null };
       run(this.db, "UPDATE jobs SET status='completed',result_json=?,updated_at=? WHERE id=?",
-        JSON.stringify({ text: response.text, usage: response.usage ?? null }), nowISO(), id);
+        JSON.stringify(result), nowISO(), id);
+      this.publish(id, { type: "result", text: response.text });
+      this.publish(id, { type: "done", status: "completed" });
       audit(this.db, "job.completed", row.device_id, id);
     }).catch(error => {
       const cancelled = error?.message === "cancelled" || controller.signal.aborted;
+      const status = cancelled ? "cancelled" : "failed";
       run(this.db, "UPDATE jobs SET status=?,error=?,updated_at=? WHERE id=?",
-        cancelled ? "cancelled" : "failed", String(error?.message || "failed").slice(0, 300), nowISO(), id);
+        status, String(error?.message || "failed").slice(0, 300), nowISO(), id);
+      this.publish(id, { type: "error", error: String(error?.message || "failed").slice(0, 300) });
+      this.publish(id, { type: "done", status });
       audit(this.db, cancelled ? "job.cancelled" : "job.failed", row.device_id, id);
     }).finally(() => {
       clearTimeout(timeout);

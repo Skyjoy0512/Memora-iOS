@@ -11,6 +11,7 @@ enum MeetingSummarizer {
     llm: LLMSelection,
     artifactCache: SummaryArtifactCache = .shared,
     authorize: (@MainActor () -> Bool)? = nil,
+    onPartial: (@MainActor (String) -> Void)? = nil,
     progress: @escaping @MainActor (String) -> Void
   ) async -> Result<MeetingSummary, AIAnswerFailure> {
     await AudioProcessingDiagnostics.trace(.summary, audioSeconds: input.duration) {
@@ -18,7 +19,7 @@ enum MeetingSummarizer {
       let effective = AIEngineService.effectiveEngine(engine)
       diagnostic?.setEngine(effective == .cloud || effective == .memora ? .cloudSummary : .onDeviceSummary)
       let span = diagnostic?.begin(.summary, audioSeconds: input.duration)
-      let result = await performSummary(input, engine: engine, llm: llm, artifactCache: artifactCache, authorize: authorize, progress: progress)
+      let result = await performSummary(input, engine: engine, llm: llm, artifactCache: artifactCache, authorize: authorize, onPartial: onPartial, progress: progress)
       let outcome: AudioDiagnosticReport.Outcome
       switch result {
       case .success: outcome = .success
@@ -39,6 +40,7 @@ enum MeetingSummarizer {
   private static func performSummary(_ input: MeetingSummaryInput, engine: AIEngine, llm: LLMSelection,
                                      artifactCache: SummaryArtifactCache,
                                      authorize: (@MainActor () -> Bool)?,
+                                     onPartial: (@MainActor (String) -> Void)?,
                                      progress: @escaping @MainActor (String) -> Void) async -> Result<MeetingSummary, AIAnswerFailure> {
     guard input.transcript.contains(where: { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
       return .failure(.empty)
@@ -53,7 +55,7 @@ enum MeetingSummarizer {
       // A local LLM still needs a bundled model; this build has none.
       return .failure(.notBundled)
     case .cloud, .memora:
-      return await cloud(input, llm: llm, artifactCache: artifactCache, authorize: authorize, progress: progress)
+      return await cloud(input, llm: llm, artifactCache: artifactCache, authorize: authorize, onPartial: onPartial, progress: progress)
     }
   }
 
@@ -76,6 +78,7 @@ enum MeetingSummarizer {
     llm: LLMSelection,
     artifactCache: SummaryArtifactCache,
     authorize: (@MainActor () -> Bool)?,
+    onPartial: (@MainActor (String) -> Void)?,
     progress: @escaping @MainActor (String) -> Void
   ) async -> Result<MeetingSummary, AIAnswerFailure> {
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")
@@ -242,6 +245,9 @@ enum MeetingSummarizer {
 
     guard !Task.isCancelled else { return .failure(.cancelled) }
     SummaryDiagnostics.current?.record(.generation)
+    // Only a single-request document streams written text. Chunked summaries
+    // keep their intermediate notes private and show just the final result.
+    let streamsWrittenText = parts.count == 1 ? onPartial : nil
     let reply = await CloudAIService.completeStreaming(
       system: SummaryPrompt.system,
       user: request,
@@ -250,7 +256,8 @@ enum MeetingSummarizer {
       processingMode: input.preferences.processingMode,
       operationID: input.operationID,
       authorize: authorize,
-      onActivity: { progress("要約を作成しています") }
+      onActivity: { progress("要約を作成しています") },
+      onText: streamsWrittenText
     ) { count in
       progress("AIが書いています（\(count)文字）")
     }

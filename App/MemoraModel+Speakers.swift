@@ -3,11 +3,29 @@ import Foundation
 extension MemoraModel {
   func analyzeSpeakers(_ id: UUID) async {
     guard currentTeamID == nil, !isEnrollingSpeaker, !speakerAnalysisIDs.contains(id), !processing.isActive(id), !isRestoring, isStoreWritable(),
-          let record = meeting(id: id), let audioURL = record.audioURL, !record.transcript.isEmpty else { return }
+          let record = meeting(id: id) else { return }
+    guard !record.transcript.isEmpty else { return }
     guard record.transcript.contains(where: { $0.endTime != nil }) else {
       speakerAnalysisMessages[id] = "この文字起こしには発言の終了時刻がありません。自動の話者割り当ては行いません。話者名は手動で編集できます。"
       return
     }
+    struct Part { var url: URL; var offset: TimeInterval }
+    var parts: [Part] = []
+    if let manifest = record.recordingAudioManifest, manifest.parts.count > 1 {
+      for part in manifest.parts {
+        guard let url = MediaFiles.resolve(part.fileName) else {
+          speakerAnalysisMessages[id] = "分割音声の一部が見つからないため、話者解析を実行できません。音声ファイルを確認してください。"
+          return
+        }
+        parts.append(Part(url: url, offset: Double(part.frameOffset) / Double(manifest.sampleRate)))
+      }
+    } else if let audioURL = record.audioURL {
+      parts = [Part(url: audioURL, offset: 0)]
+    } else {
+      speakerAnalysisMessages[id] = "解析できる音声ファイルがないため、話者解析を実行できません。"
+      return
+    }
+    let audioURL = record.audioURL
     let revision = ProcessingService.inputRevision(record.transcript)
     let generation = aiWorkspaceGeneration
     let enrollmentRevision = speakerEnrollmentRevision
@@ -16,10 +34,16 @@ extension MemoraModel {
     defer { speakerAnalysisIDs.remove(id) }
     do {
       let service: any SpeakerDiarizationService = FluidSpeakerDiarizationService.shared
-      let result = try await service.analyze(audioURL)
+      let result: SpeakerAnalysisResult
+      if parts.count > 1, parts.count == record.recordingAudioManifest?.parts.count {
+        result = try await service.analyze(parts: parts.map { ($0.url, $0.offset) })
+      } else {
+        result = try await service.analyze(parts[0].url)
+      }
       try Task.checkCancellation()
       guard !isRestoring, currentTeamID == nil, aiWorkspaceGeneration == generation, isStoreWritable(),
             let current = meeting(id: id), current.audioURL == audioURL, current.privacy == record.privacy,
+            current.recordingAudioManifest == record.recordingAudioManifest,
             ProcessingService.inputRevision(current.transcript) == revision else {
         speakerAnalysisMessages[id] = "記録が変わったため解析結果は反映しませんでした。"
         return

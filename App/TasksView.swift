@@ -200,6 +200,11 @@ struct TasksView: View {
       Button("期限を明日に", icon: .sunrise) {
         model.setTaskDueDate(task.id, to: Calendar.current.date(byAdding: .day, value: 1, to: .now))
       }
+      if let suggested = task.suggestedDueDate, task.dueDate == nil {
+        Button("候補の期限を設定（\(MemoraFormat.dueDate(suggested))）", icon: .calendar) {
+          model.setTaskDueDate(task.id, to: suggested)
+        }
+      }
       Button("期限を来週に", icon: .calendar) {
         model.setTaskDueDate(task.id, to: Calendar.current.date(byAdding: .day, value: 7, to: .now))
       }

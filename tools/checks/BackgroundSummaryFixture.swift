@@ -13,6 +13,7 @@ final class MemoraModel {
   var activeSummaryRuns: [UUID: UUID] = [:]
   var backgroundSummaryNotice: String?
   var pendingSummaryJobs: [PendingSummaryJob] = []
+  var liveSummaryPreviews: [UUID: String] = [:]
   var meetings: [Meeting] = []
   var tasks: [MemoraTask] = []
   var meetingSearchTexts: [UUID: String] = [:]
@@ -117,6 +118,7 @@ enum MeetingSummarizer {
   static var requests: [Request] = []
   static func summarize(_ input: MeetingSummaryInput, engine: AIEngine, llm: LLMSelection,
     authorize: (@MainActor () -> Bool)? = nil,
+    onPartial: (@MainActor (String) -> Void)? = nil,
     progress: @escaping @MainActor (String) -> Void) async -> Result<MeetingSummary, AIAnswerFailure> {
     if let authorize, !authorize() { return .failure(.cancelled) }
     return await withCheckedContinuation { requests.append(Request(input: input, engine: engine, llm: llm,
@@ -125,6 +127,12 @@ enum MeetingSummarizer {
 }
 
 enum AIEngineService { static func effectiveEngine(_ engine: AIEngine) -> AIEngine { engine } }
+enum SummaryStreamingPreview {
+  static func visible(_ raw: String) -> String { raw }
+}
+enum TaskCompletionNotifier {
+  @MainActor static func notify(kind: String, meetingID: UUID, meetingTitle: String, success: Bool) async {}
+}
 enum RecordStore { static func encoded<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) } }
 enum MemoraFormat { static func duration(_ value: Double) -> String { String(Int(value)) } }
 struct FixturePerson { var name: String }

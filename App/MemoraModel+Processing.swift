@@ -205,27 +205,42 @@ extension MemoraModel {
         meeting.status = .waitingForSummary
         meeting.updatedAt = .now
       }) else { return }
-      let summaryResult = enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
-      announce(summaryResult.completionAnnouncement)
+      let title = meeting(id: id)?.title ?? ""
+      Task { await TaskCompletionNotifier.notify(kind: "transcription", meetingID: id, meetingTitle: title, success: true) }
       if automaticallyAnalyzesSpeakers, SpeakerModelAssets.isInstalled {
+        // Reserve the automatic summary until speaker analysis settles. A
+        // failed diarization is reported but never blocks summarization.
+        announce("文字起こしができました。")
         Task { [weak self] in
-          guard let self, self.automaticallyAnalyzesSpeakers else { return }
+          guard let self else { return }
           await self.analyzeSpeakers(id)
+          guard !Task.isCancelled else { return }
+          let summaryResult = self.enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
+          self.announce(summaryResult.completionAnnouncement)
         }
+      } else {
+        let summaryResult = enqueueAutomaticSummaryIfNeeded(for: id, required: automaticallySummarize)
+        announce(summaryResult.completionAnnouncement)
       }
     case .unavailable:
       updateMeeting(id) {
         $0.status = .failed("この端末では文字起こしを利用できません。音声は保存されています。設定で別のエンジンを選ぶか、別の端末でお試しください。")
       }
       announce("文字起こしができませんでした。音声は保存されています。")
+      let title = meeting(id: id)?.title ?? ""
+      Task { await TaskCompletionNotifier.notify(kind: "transcription", meetingID: id, meetingTitle: title, success: false) }
     case .failed(let message):
       updateMeeting(id) { $0.status = .failed(message) }
       announce("文字起こしができませんでした。\(message)")
+      let title = meeting(id: id)?.title ?? ""
+      Task { await TaskCompletionNotifier.notify(kind: "transcription", meetingID: id, meetingTitle: title, success: false) }
     case .nothingRecognized:
       updateMeeting(id) {
         $0.status = .failed("音声から発言を認識できませんでした。音声は保存されています。もう一度お試しください。")
       }
       announce("音声から発言を認識できませんでした。")
+      let title = meeting(id: id)?.title ?? ""
+      Task { await TaskCompletionNotifier.notify(kind: "transcription", meetingID: id, meetingTitle: title, success: false) }
     case .cancelled:
       // Nothing was applied: the record goes back to where it can be started
       // again, rather than being left looking stuck.

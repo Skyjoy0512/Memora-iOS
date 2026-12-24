@@ -27,12 +27,17 @@ extension MemoraModel {
       }
       let ownedByMe = ownership?.ownedByMe
       let needsConfirmation = ownership == .needsConfirmation
+      let parsedDate = action.dueDate(relativeTo: meetingDate)
+      let duePhrase = parsedDate == nil ? SummaryActionItem.normalized(action.due) : nil
+      let suggested = parsedDate == nil ? action.suggestedDueDate(relativeTo: meetingDate) : nil
       added.append(MemoraTask(
         id: UUID(),
         title: title,
         meetingID: meetingID,
         assignee: ownedByMe == true || needsConfirmation ? nil : spokenOwner,
-        dueDate: action.dueDate(relativeTo: meetingDate),
+        dueDate: parsedDate,
+        dueDatePhrase: duePhrase,
+        suggestedDueDate: suggested,
         isCompleted: false,
         detail: action.detail,
         ownedByMe: ownedByMe,

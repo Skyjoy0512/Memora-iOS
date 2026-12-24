@@ -91,6 +91,18 @@ struct TaskEditView: View {
         }
 
         Section {
+          if let phrase = currentTask.dueDatePhrase, !phrase.isEmpty {
+            Text("期限の発言: \(phrase)")
+              .font(.footnote)
+              .foregroundStyle(.secondary)
+          }
+          if !hasDueDate, let suggested = currentTask.suggestedDueDate {
+            Button("候補の期限を使う: \(MemoraFormat.dueDate(suggested))", icon: .calendar) {
+              dueDate = suggested
+              hasDueDate = true
+            }
+            .accessibilityIdentifier("task.applySuggestedDueDate")
+          }
           Toggle("期限を設定", isOn: $hasDueDate)
           if hasDueDate {
             DatePicker("期限", selection: $dueDate, displayedComponents: .date)

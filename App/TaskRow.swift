@@ -88,6 +88,19 @@ struct TaskRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(overdue ? MemoraPalette.danger : MemoraPalette.textSecondary)
       }
+      if showsMetadata, !task.isCompleted, let phrase = task.dueDatePhrase, !phrase.isEmpty {
+        Text("期限の発言: \(phrase)")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if showsMetadata, !task.isCompleted, task.dueDate == nil,
+         let suggested = task.suggestedDueDate {
+        Text("期限の候補: \(MemoraFormat.dueDate(suggested))")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if showsSource, let sourceTitle {
         Text(sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "無題の記録" : sourceTitle)
           .font(MemoraTypography.metadata)

@@ -7,6 +7,7 @@ struct SettingsCategoryView: View {
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
   @AppStorage(BackupPreferences.lastExportedAtKey) private var backupLastExportedAt = 0.0
+  @AppStorage(TaskCompletionNotifier.enabledKey) private var completionNotifications = true
   #if DEBUG
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   #endif
@@ -166,8 +167,13 @@ struct SettingsCategoryView: View {
       Toggle(isOn: $hapticsEnabled) {
         SettingsLabel("触覚フィードバック", icon: .iphone)
       }
+      Toggle(isOn: $completionNotifications) {
+        SettingsLabel("文字起こし・要約の完了通知", icon: .bellFill)
+      }
     } header: {
-      Text("表示と触覚")
+      Text("表示と通知")
+    } footer: {
+      Text("アプリを閉じている間に完了したときや、確認が必要な失敗を知らせます。アプリロック中は記録名を出しません。")
     }
   }
 
@@ -407,11 +413,6 @@ struct SettingsCategoryView: View {
           PerformanceLogView()
         } label: {
           SettingsLabel("計測と自己チェック（ビルド比較用）", icon: .stopwatchFill)
-        }
-
-        Button("初回体験をもう一度見る", icon: .arrowCounterclockwise) {
-          model.replayOnboarding()
-          closeSettings()
         }
 
         #endif

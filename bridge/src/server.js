@@ -111,8 +111,36 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
           return job ? sendJSON(res, 200, { job }) : sendJSON(res, 404, { error: "not_found" });
         }
         if (jobMatch[2] === "/events" && req.method === "GET") {
-          const job = queue.getForDevice(id, device.id);
-          return job ? sendJSON(res, 200, { job }) : sendJSON(res, 404, { error: "not_found" });
+          const initial = queue.getForDevice(id, device.id);
+          if (!initial) return sendJSON(res, 404, { error: "not_found" });
+          res.writeHead(200, {
+            ...securityHeaderObject(),
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-store, no-transform",
+            "Connection": "keep-alive"
+          });
+          let sent = 0;
+          let closed = false;
+          req.on("close", () => { closed = true; });
+          const deadline = Date.now() + 16 * 60_000;
+          while (!closed && Date.now() < deadline) {
+            const state = queue.eventsForDevice(id, device.id);
+            if (!state) {
+              res.write(`data: ${JSON.stringify({ type: "error", error: "not_found" })}\n\n`);
+              break;
+            }
+            while (sent < state.events.length) {
+              res.write(`data: ${JSON.stringify(state.events[sent++])}\n\n`);
+            }
+            if (state.terminal && sent >= state.events.length) {
+              res.write("data: [DONE]\n\n");
+              break;
+            }
+            res.write(": progress\n\n");
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+          res.end();
+          return;
         }
         if (!jobMatch[2] && req.method === "GET") {
           const job = queue.getForDevice(id, device.id);

@@ -217,6 +217,7 @@ extension MemoraModel {
       BridgeCancellationRegistry.shared.mark(operationID: job.id.uuidString, reason: reason)
       processing.cancel(job.meetingID)
     }
+    liveSummaryPreviews.removeValue(forKey: job.meetingID)
     summaryBackgroundScheduler.finish(jobID: job.id, success: false)
     var jobs = pendingSummaryJobs
     jobs[index].requiresUserRetry = requiresUserRetry || jobs[index].requiresUserRetry == true || jobs[index].attemptStartedAt != nil

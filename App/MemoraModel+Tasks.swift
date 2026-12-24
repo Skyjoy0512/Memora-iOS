@@ -93,6 +93,7 @@ extension MemoraModel {
       candidate[index].privacy = taskPrivacyAfterPersonChange(tasks[index])
     }
     candidate[index].dueDate = dueDate
+    if dueDate != nil { candidate[index].suggestedDueDate = nil }
     candidate[index].meetingID = meetingID
     if let detail { candidate[index].detail = detail.trimmingCharacters(in: .whitespacesAndNewlines) }
     candidate[index].workDate = workDate.map { Calendar.current.startOfDay(for: $0) }
@@ -113,6 +114,7 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), let index = tasks.firstIndex(where: { $0.id == id }) else { return }
     var candidate = tasks
     candidate[index].dueDate = date
+    if date != nil { candidate[index].suggestedDueDate = nil }
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return }
     tasks = candidate
     TaskReminderScheduler.refresh(tasks[index])

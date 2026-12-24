@@ -84,6 +84,11 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
       await MainActor.run { model.openRecordingFromNotification() }
       return
     }
+    if let rawID = info[TaskCompletionNotifier.meetingIDKey] as? String,
+       let meetingID = UUID(uuidString: rawID) {
+      await MainActor.run { model.openSavedMeeting(meetingID) }
+      return
+    }
     // A resident agent's notice opens the conversation it posted to.
     if info[MemoraModel.residentNotificationKey] != nil {
       await MainActor.run { model.selectedTab = .askAI }

@@ -44,7 +44,7 @@ export class OpenCodeAgent extends BaseAgent {
     };
   }
 
-  async execute({ prompt, model, signal, timeoutMs }) {
+  async execute({ prompt, model, signal, timeoutMs, onPartial }) {
     const bytes = Buffer.byteLength(prompt, "utf8");
     if (bytes > MAX_PROMPT_BYTES) throw new Error("opencode-prompt-too-large");
     const cwd = temporaryWorkspace();
@@ -74,10 +74,21 @@ export class OpenCodeAgent extends BaseAgent {
     });
     const env = childEnvironment({ OPENCODE_CONFIG_CONTENT: config });
     try {
+      let partial = "";
       const result = await runProcess({
         command: "opencode",
         args: ["run", "--format", "json", "--standalone", "--model", selected, prompt],
-        cwd, env, signal, timeoutMs
+        cwd, env, signal, timeoutMs,
+        onStdoutLine: line => {
+          if (!onPartial) return;
+          try {
+            const value = collectText(JSON.parse(line));
+            if (value && value.length > partial.length && value.startsWith(partial)) {
+              partial = value;
+              onPartial(partial);
+            }
+          } catch {}
+        }
       });
       this.requireSuccess(result, "opencode-exec");
       const text = extractOpenCodeText(result.stdout);

@@ -64,6 +64,12 @@ extension MemoraModel {
     diagnostic?.setAudioSeconds(duration)
     diagnostic?.end(verification, outcome: duration == nil ? .unavailable : .success)
     let notice = inspection.notice
+    #if !MEMORA_HOST_CHECKS
+    let precomputedTranscript: [TranscriptSegment]? = await RecordingChunkTranscription.shared.finish(
+      recordingID: recordID, manifest: draft?.audioManifest ?? inspection.manifest ?? .starting(id: recordID, fileName: "missing.m4a"),
+      directory: MediaFiles.directory,
+      storageSafe: (try? SourceMediaStaging.availableBytes(MediaFiles.directory)) ?? 0 >= SourceMediaStaging.minimumAvailableBytes)
+    #endif
 
     var meeting = Meeting(
       id: recordID,
@@ -87,6 +93,12 @@ extension MemoraModel {
     meeting.recordingAudioManifest = inspection.manifest
     meeting.notes = recordingNote
     meeting.recordingMarkers = RecordingMarker.validated(recordingMarkers, duration: duration)
+    #if !MEMORA_HOST_CHECKS
+    if let precomputedTranscript, !precomputedTranscript.isEmpty, inspection.canProcess {
+      meeting.transcript = precomputedTranscript
+      meeting.status = .waitingForSummary
+    }
+    #endif
     meeting.calendarEventID = captureEvent?.id
     meeting.calendarSeriesID = captureSeriesID
     captureEvent = nil
@@ -157,5 +169,11 @@ extension MemoraModel {
           aiWorkspaceGeneration == workspaceGeneration else { return }
     noteRealSaveForSampleCleanup()
     finishCaptureSave(meetingID: meeting.id)
+    #if !MEMORA_HOST_CHECKS
+    if let precomputedTranscript, !precomputedTranscript.isEmpty, inspection.canProcess {
+      let result = enqueueAutomaticSummaryIfNeeded(for: meeting.id, required: false)
+      if result != .notEnabled { announce(result.completionAnnouncement) }
+    }
+    #endif
   }
 }

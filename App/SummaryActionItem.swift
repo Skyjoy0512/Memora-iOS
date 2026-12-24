@@ -47,4 +47,33 @@ struct SummaryActionItem: Hashable, Codable {
     }
     return nil
   }
+
+  /// A deterministic candidate derived from the meeting date for relative
+  /// wording. This is only offered; the due date stays unset until a tap.
+  func suggestedDueDate(relativeTo meetingDate: Date, calendar: Calendar = .current) -> Date? {
+    guard let phrase = Self.normalized(due), dueDate(relativeTo: meetingDate, calendar: calendar) == nil else { return nil }
+    let normalized = (phrase.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? phrase)
+      .replacingOccurrences(of: " ", with: "")
+    let day = calendar.startOfDay(for: meetingDate)
+    if normalized == "今日" || normalized == "本日" { return day }
+    if normalized == "明日" || normalized == "あした" { return calendar.date(byAdding: .day, value: 1, to: day) }
+    if normalized == "明後日" || normalized == "あさって" { return calendar.date(byAdding: .day, value: 2, to: day) }
+    let weekdayNames = ["月": 2, "火": 3, "水": 4, "木": 5, "金": 6, "土": 7, "日": 1]
+    guard let targetWeekday = weekdayNames.first(where: { normalized.contains($0.key + "曜") })?.value else {
+      return nil
+    }
+    let isNextWeek = normalized.contains("来週") || normalized.contains("翌週")
+    var mondayCalendar = calendar
+    mondayCalendar.firstWeekday = 2
+    guard let weekStart = mondayCalendar.dateInterval(of: .weekOfYear, for: day)?.start else { return nil }
+    let offset = targetWeekday == 1 ? 6 : targetWeekday - 2
+    var candidate = mondayCalendar.startOfDay(for: weekStart)
+    candidate = mondayCalendar.date(byAdding: .day, value: offset, to: candidate) ?? candidate
+    if isNextWeek {
+      candidate = mondayCalendar.date(byAdding: .day, value: 7, to: candidate) ?? candidate
+    } else if candidate < day {
+      candidate = mondayCalendar.date(byAdding: .day, value: 7, to: candidate) ?? candidate
+    }
+    return candidate
+  }
 }

@@ -119,6 +119,7 @@ enum CloudAIService {
     operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil,
     onActivity: (@MainActor () -> Void)? = nil,
+    onText: (@MainActor (String) -> Void)? = nil,
     onProgress: @escaping @MainActor (Int) -> Void
   ) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
@@ -128,7 +129,10 @@ enum CloudAIService {
     if llm.isBridge {
       let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
         operationID: operationID, authorize: authorize, onActivity: onActivity)
-      if case .answer(let text) = result { await onProgress(text.count) }
+      if case .answer(let text) = result {
+        await onText?(text)
+        await onProgress(text.count)
+      }
       return result
     }
 
@@ -152,9 +156,14 @@ enum CloudAIService {
         try Task.checkCancellation()
         let alreadyWritten = answer.count
         let request = try streamingRequest(system: system, messages: messages, llm: llm, key: key, processingMode: processingMode)
+        var attemptText = ""
         let response = try await SummaryDiagnostics.$isContinuation.withValue(attempt > 0) {
           try await CloudTurnStreaming.response(for: request, provider: provider,
-            onText: { text in onProgress(alreadyWritten + text.count) },
+            onText: { @MainActor text in
+              attemptText += text
+              onText?(answer + attemptText)
+              onProgress(alreadyWritten + attemptText.count)
+            },
             sessionConfiguration: sessionConfiguration, transport: receiver, onActivity: onActivity,
             responseKind: .textCompletion, encoding: .streamAlreadyConfigured, authorize: authorize)
         }
@@ -163,6 +172,7 @@ enum CloudAIService {
         answer += part.text
         // Also publish short/JSON responses, so access-change cancellation runs
         // before another billable continuation could be submitted.
+        await onText?(answer)
         await onProgress(answer.count)
         try Task.checkCancellation()
         guard part.wasCutOff else { return .answer(answer.trimmingCharacters(in: .whitespacesAndNewlines)) }

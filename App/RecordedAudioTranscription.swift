@@ -24,7 +24,7 @@ enum RecordedAudioTranscription {
       return try await AudioProcessingDiagnostics.trace(.recordedTranscription) {
         let diagnostic = AudioProcessingDiagnostics.current
         let queued = diagnostic?.begin(.queue)
-        return try await SourceProcessingQueue.shared.perform {
+        return try await SourceProcessingQueue.shared.perform(priority: .recordingTranscription) {
           diagnostic?.end(queued, outcome: .success)
           return try await run(input, locale: locale, vocabulary: vocabulary, store: checkpointStore,
             staging: staging, preparationPolicy: preparationPolicy, checkReadiness: checkReadiness, recognize: recognize)

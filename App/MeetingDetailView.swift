@@ -498,7 +498,11 @@ struct MeetingDetailView: View {
           isSummaryGenerationPresented = true
         }
       case .importing, .transcribing, .organizing:
-        ProcessingOverview(meeting: meeting)
+        if let preview = model.liveSummaryPreviews[meeting.id] {
+          SummaryStreamingView(text: preview)
+        } else {
+          ProcessingOverview(meeting: meeting)
+        }
       case .failed(let message):
         FailureOverview(message: message, retry: {
           retryFailedStep(meeting)
@@ -634,7 +638,7 @@ struct MeetingDetailView: View {
       // keeps its large single-text look.
       let isDocument = MarkdownBlockParser.hasBlockStructure(meeting.summary)
       InlineMarkdownEditor(
-        text: meeting.summary,
+        text: model.liveSummaryPreviews[meeting.id] ?? meeting.summary,
         placeholder: "要約を追加",
         font: MemoraTypography.readingBody,
         minHeight: isDocument ? 320 : 120,

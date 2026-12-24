@@ -66,15 +66,44 @@ enum TranscriptionService {
       return .unavailable
 
     case .cloud:
-      guard !isSegmented else {
-        return .failed("分割録音の文字起こしは端末内で利用できます。設定で端末内の文字起こしを選んで再試行してください。")
-      }
-      guard let fileURL else { return .unavailable }
-      guard let authorizeCloud, await authorizeCloud() else { return .failed(RecordAccessPolicy.refusal) }
+      guard let authorizeCloud else { return .unavailable }
       let provider = CloudProvider(
         rawValue: defaults.string(forKey: "memora.transcriptionProvider") ?? ""
       ) ?? .openAI
       do {
+        if isSegmented {
+          guard let recordingManifest, let recordingDirectory else { return .unavailable }
+          guard recordingManifest.parts.count <= 512 else {
+            return .failed("分割数が多すぎるため、クラウド文字起こしを実行できません。端末内の文字起こしを選んでください。")
+          }
+          var combined: [TranscriptSegment] = []
+          for part in recordingManifest.parts {
+            try Task.checkCancellation()
+            guard await authorizeCloud() else { return .failed(RecordAccessPolicy.refusal) }
+            guard let url = MediaFiles.resolve(part.fileName)
+                    ?? Optional(recordingDirectory.appendingPathComponent(part.fileName)),
+                  FileManager.default.fileExists(atPath: url.path) else {
+              return .failed("分割音声の一部が見つからないため、クラウド文字起こしを実行できません。")
+            }
+            let offset = Double(part.frameOffset) / Double(recordingManifest.sampleRate)
+            let segments = try await CloudTranscriptionService.transcribe(
+              fileURL: url, locale: locale, provider: provider,
+              vocabulary: cloudVocabulary, authorize: authorizeCloud
+            )
+            for segment in segments {
+              guard offset.isFinite, offset >= 0, segment.timestamp.isFinite else {
+                throw SourceMediaFailure.invalidTranscript
+              }
+              var mapped = segment
+              mapped.timestamp = segment.timestamp + offset
+              mapped.endTime = segment.endTime.map { $0 + offset }
+              combined.append(mapped)
+            }
+          }
+          return combined.isEmpty ? .nothingRecognized : .segments(combined)
+        }
+        guard let fileURL else { return .unavailable }
+        guard await authorizeCloud() else { return .failed(RecordAccessPolicy.refusal) }
         let stage = try? await SourceMediaStaging.shared.acquire()
         defer { stage?.remove() }
         let trim = if let stage {

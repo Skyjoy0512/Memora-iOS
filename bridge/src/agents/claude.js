@@ -39,7 +39,7 @@ export class ClaudeCodeAgent extends BaseAgent {
     return { available: true, reason: null, models: MODEL_ALIASES };
   }
 
-  async execute({ prompt, model, schema, signal, timeoutMs }) {
+  async execute({ prompt, model, schema, signal, timeoutMs, onPartial }) {
     const cwd = temporaryWorkspace();
     const env = childEnvironment({ ANTHROPIC_API_KEY: this.apiKey() });
     const args = [
@@ -49,8 +49,20 @@ export class ClaudeCodeAgent extends BaseAgent {
     ];
     if (model && model !== "claude-code" && MODEL_ALIASES.includes(model)) args.push("--model", model);
     if (schema) args.push("--json-schema", JSON.stringify(schema));
+    let partial = "";
     const result = await runProcess({
-      command: "claude", args, input: prompt, cwd, env, signal, timeoutMs
+      command: "claude", args, input: prompt, cwd, env, signal, timeoutMs,
+      onStdoutLine: line => {
+        if (!onPartial) return;
+        try {
+          const event = JSON.parse(line);
+          const delta = event?.event?.delta;
+          if (delta?.type === "text_delta" && typeof delta.text === "string") {
+            partial += delta.text;
+            onPartial(partial);
+          }
+        } catch {}
+      }
     });
     this.requireSuccess(result, "claude-exec");
     const parsed = parseClaudeStream(result.stdout);

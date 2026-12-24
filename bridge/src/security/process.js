@@ -47,7 +47,7 @@ export function removeDirectory(dir) {
  * accept an executable or argument from the iOS request, and never inherit the
  * user's API keys except the adapter's explicit allowlist.
  */
-export function runProcess({ command, args, input = "", cwd, env, timeoutMs, signal, maxOutput = MAX_AGENT_OUTPUT, onSpawn = null }) {
+export function runProcess({ command, args, input = "", cwd, env, timeoutMs, signal, maxOutput = MAX_AGENT_OUTPUT, onSpawn = null, onStdoutLine = null }) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
       cwd,
@@ -60,6 +60,7 @@ export function runProcess({ command, args, input = "", cwd, env, timeoutMs, sig
     let stderr = "";
     let outputBytes = 0;
     let stderrBytes = 0;
+    let stdoutLineBuffer = "";
     let settled = false;
     let timedOut = false;
     let killTimer = null;
@@ -72,6 +73,10 @@ export function runProcess({ command, args, input = "", cwd, env, timeoutMs, sig
       clearTimeout(timer);
       signal?.removeEventListener("abort", abort);
       stdout += stdoutDecoder.end();
+      if (onStdoutLine && stdoutLineBuffer.trim()) {
+        try { onStdoutLine(stdoutLineBuffer.trim()); } catch {}
+        stdoutLineBuffer = "";
+      }
       stderr += stderrDecoder.end();
       if (error) reject(error);
       else resolve({ stdout, stderr: redact(stderr).slice(0, 20_000), code, signal: signalName });
@@ -118,7 +123,19 @@ export function runProcess({ command, args, input = "", cwd, env, timeoutMs, sig
       const remaining = Math.max(0, maxOutput - outputBytes);
       const take = chunk.subarray(0, Math.min(chunk.length, remaining));
       outputBytes += take.length;
-      stdout += stdoutDecoder.write(take);
+      const textChunk = stdoutDecoder.write(take);
+      stdout += textChunk;
+      if (onStdoutLine) {
+        stdoutLineBuffer += textChunk;
+        let newline;
+        while ((newline = stdoutLineBuffer.indexOf("\n")) >= 0) {
+          const line = stdoutLineBuffer.slice(0, newline).trim();
+          stdoutLineBuffer = stdoutLineBuffer.slice(newline + 1);
+          if (line) {
+            try { onStdoutLine(line); } catch {}
+          }
+        }
+      }
       if (chunk.length > take.length) {
         kill();
         finish(new Error("output-too-large"));

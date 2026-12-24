@@ -525,6 +525,12 @@ final class MemoraModel {
   /// database can be written. The audio and recovery draft stay safe and saving
   /// resumes automatically without an error alert.
   var isAwaitingUnlockToSaveRecording = false
+  /// Written-so-far summary text per record while a single-request summary is
+  /// streaming. Never persisted, shared or used by tasks.
+  var liveSummaryPreviews: [UUID: String] = [:]
+  /// One-screen pre-creation confirmation for slides.
+  var presentationPreflightRequest: PresentationPreflightRequest?
+  @ObservationIgnored var presentationPreflightContinuation: CheckedContinuation<PresentationPreflightDecision?, Never>?
   /// Transcription jobs deferred because protected files/keys were unreachable.
   @ObservationIgnored var lockedDeferredTranscriptionIDs: Set<UUID> = []
   @ObservationIgnored var lockedDeferredTranscriptionOptions: [UUID: (onDeviceOnly: Bool, automaticallySummarize: Bool)] = [:]
@@ -819,7 +825,15 @@ final class MemoraModel {
     performance.loadStored()
     let launchStartedAt = Date()
 
-    hasCompletedOnboarding = defaults.bool(forKey: StorageKey.hasCompletedOnboarding)
+    // The onboarding screen is gone. Keep hasSeenMemoraWelcome as the marker
+    // existing users already have; new users first receive the automatic
+    // summary preference (loaded before this line), then are marked so weekly
+    // reviews continue to run like existing users.
+    let previouslySawWelcome = defaults.bool(forKey: StorageKey.hasCompletedOnboarding)
+    hasCompletedOnboarding = true
+    if !previouslySawWelcome {
+      defaults.set(true, forKey: StorageKey.hasCompletedOnboarding)
+    }
     // Earlier builds stored "personal" or "team"; neither was billed, so they
     // carry over as Pro and the team plan.
     let legacyTier = defaults.string(forKey: StorageKey.planTier)
