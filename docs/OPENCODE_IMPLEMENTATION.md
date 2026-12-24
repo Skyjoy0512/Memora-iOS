@@ -315,3 +315,12 @@ progress remains in Git history. The canonical standards are
   VoiceOver/haptics/IME and real services/LLM remain `Device Pending` /
   `Not Run`; details are in `docs/QUALITY_TESTING.md` and
   `docs/native-polish/design-review.md`.
+- **Ask AI attachment icon cleanup (2026-12-24)**: removed the opaque
+  `MemoraPalette.card` circular backing from `AIComposerAttachmentButton` and
+  set the paperclip explicitly to `MemoraPalette.textPrimary`; the 44pt target,
+  menu/sheet behavior, labels and identifiers are unchanged. Updated the host
+  presentation contract, `DESIGN.md`, targeted E2E (`chat-surface` 3/3,
+  `agent-entry` 5/5, `design-refresh` 6/6, `sidebar-glass` 3/3), and the 102
+  reviewed Light/Dark × 375/393/440pt composer-visible baselines; final visual
+  regression is 150/150 and Debug/Release builds pass. See
+  `docs/native-polish/design-review.md` and `docs/QUALITY_TESTING.md`.

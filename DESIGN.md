@@ -159,7 +159,9 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   Capture uses the shared bottom row and the visible folder. A paperclip denotes
   source-only attachment actions.
 - Keep the Ask AI composer compact, using untinted regular Liquid Glass without
-  an opaque card backing or a simulated border. Normal ready states need no badges;
+  an opaque card backing or a simulated border. The attachment paperclip sits
+  directly on that glass in `textPrimary` without an opaque circular card
+  behind it. Normal ready states need no badges;
   partial content, failures and recovery actions stay visible. Source metadata
   forms one quiet line; summary, original and source links retain their roles.
 - New Ask AI chats show quiet prompt suggestions without a marketing heading,

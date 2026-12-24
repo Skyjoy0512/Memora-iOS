@@ -1161,3 +1161,21 @@ Step 3 `879e9e25`、Step 4 `5b4945fe`、Step 5 のドキュメント・視覚基
 - **残る境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME・録音/
   Bluetooth・Face ID・発熱/電池は `Device Pending`。実LLM/有料API・実アカウント・
   実OAuth・課金・Office実描画、カレンダー許可済みの「次の会議」UIは `Not Run`。
+
+### 2026-12-24 Ask AI 添付アイコンの白い円背景除去
+
+Ask AIのコンポーザー左のpaperclipが持っていた `MemoraPalette.card` の不透明な円背景を
+削除し、`MemoraPalette.textPrimary` のアイコンをガラス上へ直接置くよう修正した。
+44ptタッチ領域と添付Menu/Sheetの動作・ラベル・識別子は維持している。
+
+- **Build**: Debug `1798073927560-50081ECF`、Release `1798076913900-76C854BC` 成功。
+- **Host/Static**: `run-native-polish-checks.sh` blocker 0（既知warningのみ）、
+  `test_chat_surface_presentation.py` 9/9、`run-design-refresh-checks.sh` 合格。
+- **Targeted E2E**: `chat-surface` 3/3、`agent-entry` 5/5、`design-refresh` 6/6、
+  `sidebar-glass` 3/3 の **17/17合格**（最終Debugビルド、440pt専用シミュレーター）。
+- **Visual regression**: コンポーザーが見える17画面のLight/Dark×375/393/440pt、
+  **102ベースライン**を更新・レビューし、`visual_regression.py compare` は
+  **150/150合格**。Before/Afterは
+  `docs/native-polish/after/askai-attachment-before-after-440.png`。
+- **境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ等は `Device Pending`、
+  実LLM・有料API・実アカウント・OAuth・課金・Office実描画は `Not Run`。

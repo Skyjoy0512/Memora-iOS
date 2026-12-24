@@ -87,6 +87,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_attachment_plus_is_plain_without_changing_its_presentation(self):
         attachment = (APP / "AIComposerAttachmentButton.swift").read_text()
         self.assertNotIn(".glass", attachment)
+        self.assertNotIn(".background(MemoraPalette.card", attachment)
+        self.assertIn(".foregroundStyle(MemoraPalette.textPrimary)", attachment)
         self.assertIn(".buttonStyle(.plain)", attachment)
         for contract in ("MemoraSpacing.touchTarget", "Menu {", "onSelect(action)"):
             self.assertIn(contract, attachment)

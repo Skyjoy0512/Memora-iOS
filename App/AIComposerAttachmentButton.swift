@@ -43,8 +43,7 @@ struct AIComposerAttachmentButton: View {
 
   private var attachmentIcon: some View {
     Image(icon: .paperclip, size: 20)
-      .frame(width: 36, height: 36)
-      .background(MemoraPalette.card, in: Circle())
+      .foregroundStyle(MemoraPalette.textPrimary)
       .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       .contentShape(Circle())
       .accessibilityHidden(true)

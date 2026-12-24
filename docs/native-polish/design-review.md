@@ -861,3 +861,40 @@ follow-up on `main` (commits `e766d15c`, `f628bf84`, `34474b3f`, `879e9e25`,
 - 視覚回帰: 375/393/440pt × Light/Dark の全150枚を取得。変更/追加した16画面（Home、sidebar、Settings root、Library populated/pinned/list/selection、folder overview/detail/chat、search results、auth、capture menu、folder review grid/list、Ask AI empty）の96枚を3幅・Light/Darkで目視確認して基準を更新し、未変更画面は既存基準との比較で一致を確認。最終ビルドでも3幅150枚を再取得し `visual_regression.py compare` は **total 150 / passed 150 / failed 0 / skipped 0**（新規はHome・sidebar・folder overviewの18枚、既存は22→25画面・132→150枚）。
 - Full QA（`full-qa-step5-final2`、Debug `1798041706363-2782E222` / Release `1798041964021-DEEACE7A`、440pt専用シミュレーター）: `run-native-polish-checks.sh` は blocker 0（UI注意25・レイアウト注意9・コピー0・生成0。`RootTabCollapseChrome.swift:32` を含む既知warningは記録済み）、`run-quality-checks.sh` は **28/28スイート合格**、`run-leak-scan.sh` は作業ツリー約68.2MB・履歴1540コミットとも漏えいなし、Debug 97.8秒 / Release 257.6秒でビルド成功（既知のAppIntents metadata warning 1件のみ）、Quick smoke 1/1合格。Full E2Eは **78ファイル・181/181テスト合格**（failed 0 / skipped 0 / interrupted 0 / flaky 0）。初回試行では10ファイルが失敗しログを保持: 承認済み仕様へのテスト期待値更新5件（`root-tab-navigation`・`project-move-persistence`・`project-folder-management`・`workspace-journal`・`library-selection-layout`。フォルダ既定の概要タブ、ファイルタブの明示選択、AX一覧行のフォルダ名のみ読み上げ）と、シミュレーター環境起因5件（`sidebar-glass`・`uiux-review`・`experience-polish` は cfprefsd が `hasSeenMemoraWelcome` 書込みを拒否してオンボーディング再表示→シミュレーター再起動で解消、`workflow-polish`・`ui-polish` はハードウェアキーボード設定でソフトウェアキーボード非表示→ソフトウェアキーボードへ切り替えで解消）。修正/環境復旧後に同一ビルドで対象ファイルを再実行し、最終進捗は全181件合格。初回失敗のログと試行回数は `full-e2e-progress.json` に保持。
 - 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME・録音/Bluetooth・Face ID・発熱/電池は `Device Pending`。実LLM/有料API/実アカウント/OAuth/課金/Office実描画と、カレンダー許可済みの「次の会議」UIは `Not Run`。
+
+## 2026-12-24 Ask AI 添付アイコンの白い円背景を修正
+
+Reviewer: OpenCode with the configured DeepSeek model (follow-up on `99ec0dd0`).
+
+### Finding
+
+- **Review Required（解消）**: Ask AIページのコンポーザー左にある添付（paperclip）が
+  `MemoraPalette.card` の不透明な円背景を持ち、Lightでは白い円、Darkではcard色の円として
+  ガラス上に浮いて見えていた。`DESIGN.md` の「untinted regular Liquid Glass without an
+  opaque card backing」と不整合だった。
+- 修正: `App/AIComposerAttachmentButton.swift` から円背景を外し、
+  `foregroundStyle(MemoraPalette.textPrimary)` を明示。44ptの
+  `MemoraSpacing.touchTarget`、CircleのcontentShape、Menu/Sheet/アクセシビリティ
+  ラベルと識別子は維持した。`DESIGN.md` に添付paperclipはガラス上へ直接
+  `textPrimary` で置き、不透明な円背景を付けないことを追記。
+  `tools/checks/test_chat_surface_presentation.py` に背景なし・`textPrimary` 指定の
+  契約を追加した。
+- Before/After: `docs/native-polish/after/askai-attachment-before-after-440.png`
+  （440pt、上段Light／下段Dark、左Before／右After）。
+
+### Verification
+
+- **Build**: `bitrig build` Debug `1798073927560-50081ECF`、
+  Release `1798076913900-76C854BC` とも成功（既知のAppIntents metadata warning 1件のみ）。
+- **Host/Static**: `run-native-polish-checks.sh` は blocker 0（UI注意25・layout注意9・
+  copy 0・generation 0、既知warningは記録済み）、
+  `test_chat_surface_presentation.py` 9/9合格、`run-design-refresh-checks.sh` 合格
+  （検査内15テストOKと各ホスト検査通過）。
+- **Targeted E2E（最終Debugビルド、440pt専用シミュレーター）**:
+  `chat-surface` 3/3、`agent-entry` 5/5、`design-refresh` 6/6、`sidebar-glass` 3/3 の
+  合計 **17/17合格**。並行実行時に出た環境起因の3件は、単独再実行で合格した。
+- **Visual regression**: 375/393/440pt × Light/Dark。コンポーザーが見える17画面について
+  2外観×3幅の**102ベースライン**を更新・目視確認し、
+  `visual_regression.py compare` は **total 150 / passed 150 / failed 0 / skipped 0**。
+- **境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME等は `Device Pending`。
+  実LLM・有料API・実アカウント・OAuth・課金・Office実描画は `Not Run`。
