@@ -98,6 +98,7 @@ SCOPE_E2E = {
 FULL_E2E_TIMEOUT_SECONDS = 10800
 
 FULL_E2E_FILES = [
+    "tests/review-fixes.e2e.ts",
     "tests/agent-approval.e2e.ts",
     "tests/chat-surface.e2e.ts",
     "tests/design-accessibility.e2e.ts",

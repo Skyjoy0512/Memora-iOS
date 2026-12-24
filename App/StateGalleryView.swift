@@ -9,6 +9,7 @@ struct StateGalleryView: View {
       #if DEBUG
       Section("表示（架空データ）") {
         NavigationLink("AI待機表示（状態遷移の確認）") { AIWaitingExampleView() }
+        NavigationLink("要約のストリーミング（表示確認）") { SummaryStreamingExampleView() }
         Button("Intelligence Motion Lab（B Flow）") {
           isIntelligenceMotionLabPresented = true
         }
