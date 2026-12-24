@@ -1,5 +1,30 @@
 import Foundation
 
+/// Per-model limits reported by Memora Bridge. Unknown fields stay nil; the
+/// planning layer falls back field-by-field to the conservative profile.
+struct ModelReportedLimit: Codable, Hashable, Sendable {
+  var contextTokens: Int?
+  var maxOutputTokens: Int?
+  var maxRequestBytes: Int?
+  var maxConcurrency: Int?
+  var source: String?
+  var note: String?
+
+  var hasUnknownCoreLimits: Bool {
+    contextTokens == nil && maxOutputTokens == nil
+  }
+
+  var displayText: String {
+    var parts: [String] = []
+    if hasUnknownCoreLimits { parts.append("上限が未確認") }
+    if let contextTokens { parts.append("コンテキスト \(contextTokens.formatted())") }
+    if let maxOutputTokens { parts.append("出力 \(maxOutputTokens.formatted())") }
+    if let maxRequestBytes { parts.append("リクエスト \(ByteCountFormatter.string(fromByteCount: Int64(maxRequestBytes), countStyle: .file))") }
+    if let maxConcurrency { parts.append("同時 \(maxConcurrency)件") }
+    return parts.isEmpty ? "上限が未確認" : parts.joined(separator: "・")
+  }
+}
+
 /// What a model can accept, kept separate from what the app happens to send.
 /// A capability is only as trustworthy as its `source`: an entry the app declares
 /// is not a provider-verified contract, and an unknown model gets the
@@ -12,6 +37,8 @@ struct ModelCapabilities: Hashable, Sendable {
     case providerAPI
     /// Adjusted by the person for a custom endpoint or a changed model.
     case userOverride
+    /// Reported by the connected local Memora Bridge for an exact model.
+    case bridgeReported
     /// The safe floor for a model whose window is unknown.
     case conservative
   }
@@ -70,18 +97,55 @@ struct ModelCapabilities: Hashable, Sendable {
     provider: LLMProvider,
     modelID: String,
     hasCustomEndpoint: Bool,
-    overrides: [String: ModelCapabilityOverride] = ModelCapabilityOverrides.stored()
+    overrides: [String: ModelCapabilityOverride] = ModelCapabilityOverrides.stored(),
+    reported: ModelReportedLimit? = nil
   ) -> Self {
+    let base = applyingReported(reported, to: base(provider: provider, modelID: modelID, hasCustomEndpoint: hasCustomEndpoint))
     let key = ModelCapabilityOverrides.key(provider: provider, modelID: modelID)
-    if let override = overrides[key], let applied = override.applying(to: base(provider: provider, modelID: modelID, hasCustomEndpoint: hasCustomEndpoint)) {
+    if let override = overrides[key], let applied = override.applying(to: base) {
       return applied
     }
-    return base(provider: provider, modelID: modelID, hasCustomEndpoint: hasCustomEndpoint)
+    return base
   }
 
-  static func resolve(llm: LLMSelection, overrides: [String: ModelCapabilityOverride] = ModelCapabilityOverrides.stored()) -> Self {
+  static func resolve(llm: LLMSelection, overrides: [String: ModelCapabilityOverride] = ModelCapabilityOverrides.stored(),
+                      reported: ModelReportedLimit? = nil) -> Self {
     resolve(provider: llm.provider, modelID: llm.modelID,
-      hasCustomEndpoint: llm.endpoint != nil || llm.credentialAccount != nil, overrides: overrides)
+      hasCustomEndpoint: llm.endpoint != nil || llm.credentialAccount != nil, overrides: overrides, reported: reported)
+  }
+
+  /// Priority is user override (applied after this) > Bridge report > base.
+  /// Only fields actually present in the report replace the safe defaults.
+  private static func applyingReported(_ reported: ModelReportedLimit?, to base: Self) -> Self {
+    guard let reported else { return base }
+    var result = base
+    var reportedContext = false
+    var reportedOutput = false
+    if let context = reported.contextTokens, (1...16_000_000).contains(context) {
+      result.contextWindowTokens = context
+      reportedContext = true
+    }
+    if let output = reported.maxOutputTokens, (1...1_000_000).contains(output) {
+      result.maximumOutputTokens = output
+      reportedOutput = true
+    }
+    if let bytes = reported.maxRequestBytes, (1...32 * 1_048_576).contains(bytes) {
+      result.maximumRequestBytes = bytes
+    }
+    if let concurrency = reported.maxConcurrency, (1...4).contains(concurrency) {
+      result.maximumConcurrentRequests = concurrency
+    }
+    if result.maximumOutputTokens >= result.contextWindowTokens {
+      result.maximumOutputTokens = max(256, result.contextWindowTokens / 4)
+    }
+    if reportedContext || reportedOutput {
+      result.source = .bridgeReported
+      result.verifiedAt = nil
+      result.note = reported.note ?? "Memora Bridgeが報告した上限です。"
+    } else if reported.maxRequestBytes != nil || reported.maxConcurrency != nil {
+      result.note = reported.note ?? result.note
+    }
+    return result
   }
 
   private static func base(provider: LLMProvider, modelID: String, hasCustomEndpoint: Bool) -> Self {

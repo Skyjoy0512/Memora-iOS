@@ -10,6 +10,35 @@ import Foundation
     precondition(budget.usesReviewedContext)
     precondition(SummaryTokenBudget(capabilities: .conservative(provider: .openAI, modelID: "unknown"), outputReservation: 2_000, instructionText: "指示")?.usesReviewedContext == false)
     precondition(SummaryTokenBudget(capabilities: capabilities, outputReservation: 2_000, instructionText: String(repeating: "原文", count: 2000)) == nil)
+    let reported = ModelReportedLimit(contextTokens: 128_000, maxOutputTokens: 8_000,
+      maxRequestBytes: 96_000, maxConcurrency: 1, source: "fixture", note: "Bridge report")
+    let bridge = ModelCapabilities.resolve(provider: .openAI, modelID: "opencode:provider/model",
+      hasCustomEndpoint: true, overrides: [:], reported: reported)
+    precondition(bridge.contextWindowTokens == 128_000 && bridge.maximumOutputTokens == 8_000)
+    precondition(bridge.maximumRequestBytes == 96_000 && bridge.source == .bridgeReported)
+    let key = ModelCapabilityOverrides.key(provider: .openAI, modelID: "opencode:provider/model")
+    let overridden = ModelCapabilities.resolve(provider: .openAI, modelID: "opencode:provider/model",
+      hasCustomEndpoint: true,
+      overrides: [key: ModelCapabilityOverride(contextWindowTokens: 64_000, maximumOutputTokens: nil, maximumRequestBytes: nil)],
+      reported: reported)
+    precondition(overridden.contextWindowTokens == 64_000 && overridden.maximumOutputTokens == 8_000
+      && overridden.source == .userOverride)
+    var byteLimited = bridge
+    byteLimited.maximumRequestBytes = 4_000
+    let byteBudget = SummaryTokenBudget(capabilities: byteLimited, outputReservation: 2_000,
+      instructionText: "指示", requestOverheadBytes: 300)!
+    precondition(byteBudget.sourceCapacity == 4_000 - 6 - 300)
+    precondition(byteBudget.usesReviewedContext)
+    let conservativeBridge = ModelCapabilities.resolve(provider: .openAI, modelID: "opencode:provider/model",
+      hasCustomEndpoint: true, overrides: [:], reported: nil)
+    precondition(conservativeBridge.source == .conservative)
+    let bridgeLLM = LLMSelection(provider: .openAI, modelID: "opencode:provider/model",
+      endpoint: URL(string: "https://bridge.local/v1"), credentialAccount: LLMSelection.bridgeCredentialAccount)
+    ModelCapabilityRegistry.updateReportedLimits(["openAI:opencode:provider/model": reported])
+    let registryCapabilities = ModelCapabilityRegistry.capabilities(for: bridgeLLM, overrides: [:])
+    precondition(registryCapabilities.source == .bridgeReported && registryCapabilities.contextWindowTokens == 128_000)
+    ModelCapabilityRegistry.updateReportedLimits([:])
+    precondition(ModelCapabilityRegistry.capabilities(for: bridgeLLM, overrides: [:]).source == .conservative)
     let raw = (0..<40).map { i in
       "  議題\(i)：API_KEY_Aとapi_key_aは別です。利益は-30万円。11月20日ではなく11月27日。\n訂正を保持します。👨‍👩‍👧‍👦  "
     }.joined()

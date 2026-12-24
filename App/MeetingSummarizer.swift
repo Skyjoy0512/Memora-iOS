@@ -81,6 +81,7 @@ enum MeetingSummarizer {
     onPartial: (@MainActor (String) -> Void)?,
     progress: @escaping @MainActor (String) -> Void
   ) async -> Result<MeetingSummary, AIAnswerFailure> {
+    if llm.isBridge { await ModelCapabilityRegistry.refreshBridgeIfNeeded() }
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")
     let configuration: URLSessionConfiguration
 #if MEMORA_SUMMARY_EVALUATION

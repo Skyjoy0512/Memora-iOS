@@ -11,7 +11,7 @@ struct ModelCapabilitiesView: View {
   @State private var saved = false
 
   private var llm: LLMSelection { model.askAIConfiguration.llm }
-  private var capabilities: ModelCapabilities { ModelCapabilities.resolve(llm: llm) }
+  private var capabilities: ModelCapabilities { ModelCapabilityRegistry.capabilities(for: llm) }
   private var overrideKey: String { ModelCapabilityOverrides.key(provider: llm.provider, modelID: llm.modelID) }
 
   var body: some View {
@@ -61,7 +61,7 @@ struct ModelCapabilitiesView: View {
       } header: {
         Text("上限を調整")
       } footer: {
-        Text("不明なモデルやOpenAI互換の独自エンドポイントは安全側の値で動きます。値を上げても、コンテキスト・出力・リクエストの各上限は有限のままです。料金の確認できないモデルでは推定費用を表示しません。")
+        Text("不明なモデルやOpenAI互換の独自エンドポイントは安全側の値で動きます。CodexやClaude Codeなど上限が未確認のBridgeモデルも、ここで手動の上限を設定できます。値を上げても、コンテキスト・出力・リクエストの各上限は有限のままです。料金の確認できないモデルでは推定費用を表示しません。")
       }
     }
     .navigationTitle("モデルの上限")
@@ -100,7 +100,7 @@ struct ModelCapabilitiesView: View {
       contextWindowTokens: Int(contextText),
       maximumOutputTokens: Int(outputText),
       maximumRequestBytes: Int(requestText))
-    guard override.applying(to: ModelCapabilities.conservative(provider: llm.provider, modelID: llm.modelID)) != nil else {
+    guard override.applying(to: capabilities) != nil else {
       saved = false
       return
     }
@@ -123,6 +123,7 @@ struct ModelCapabilitiesView: View {
     case .declared: "アプリの宣言（未検証）"
     case .providerAPI: "提供元APIで確認"
     case .userOverride: "利用者の設定"
+    case .bridgeReported: "Memora Bridgeの報告値"
     case .conservative: "安全側の既定値"
     }
   }

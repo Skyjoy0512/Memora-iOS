@@ -12,28 +12,7 @@ struct BridgeConnection: Codable, Hashable, Sendable {
   var lastConnectedAt: Date
 }
 
-struct BridgeModelLimit: Codable, Hashable, Sendable {
-  var contextTokens: Int?
-  var maxOutputTokens: Int?
-  var maxRequestBytes: Int?
-  var maxConcurrency: Int?
-  var source: String?
-  var note: String?
-
-  var hasUnknownCoreLimits: Bool {
-    contextTokens == nil && maxOutputTokens == nil
-  }
-
-  var displayText: String {
-    var parts: [String] = []
-    if hasUnknownCoreLimits { parts.append("上限が未確認") }
-    if let contextTokens { parts.append("コンテキスト \(contextTokens.formatted())") }
-    if let maxOutputTokens { parts.append("出力 \(maxOutputTokens.formatted())") }
-    if let maxRequestBytes { parts.append("リクエスト \(ByteCountFormatter.string(fromByteCount: Int64(maxRequestBytes), countStyle: .file))") }
-    if let maxConcurrency { parts.append("同時 \(maxConcurrency)件") }
-    return parts.isEmpty ? "上限が未確認" : parts.joined(separator: "・")
-  }
-}
+typealias BridgeModelLimit = ModelReportedLimit
 
 struct BridgeAgentCapability: Codable, Hashable, Identifiable, Sendable {
   var id: String
@@ -142,6 +121,9 @@ final class BridgeStore {
   private var policyEnforcementActive = false
 
   init() {
+    ModelCapabilityRegistry.bridgeRefresher = {
+      await BridgeStore.shared.refreshCapabilitiesIfNeeded()
+    }
     if let data = UserDefaults.standard.data(forKey: Self.connectionKey),
        let saved = try? JSONDecoder().decode(BridgeConnection.self, from: data) {
       connection = saved
@@ -227,6 +209,7 @@ final class BridgeStore {
         path: "/v1/capabilities", method: "GET", token: token
       )
       capabilities = value
+      publishReportedLimits(value)
       let settingsStore = BridgeShareSettingsStore.shared
       let current = settingsStore.settings
       if current.pendingRemoval && !current.isEnabled {
@@ -269,6 +252,7 @@ final class BridgeStore {
     _ = KeychainStore.set(nil, forKey: Self.tokenAccount)
     connection = nil
     capabilities = nil
+    ModelCapabilityRegistry.updateReportedLimits([:])
     lastError = nil
     isWorking = false
     UserDefaults.standard.removeObject(forKey: Self.connectionKey)
@@ -652,6 +636,25 @@ final class BridgeStore {
       current.mirror = status
       capabilities = current
     }
+  }
+
+  /// Fetches capability limits once when a summary starts before the app has
+  /// refreshed the Bridge. Failure leaves the existing conservative limits.
+  func refreshCapabilitiesIfNeeded() async {
+    guard capabilities == nil, connection != nil, !isWorking else { return }
+    await refresh()
+  }
+
+  private func publishReportedLimits(_ value: BridgeCapabilities) {
+    var limits: [String: ModelReportedLimit] = [:]
+    for agent in value.agents {
+      for model in agent.models {
+        guard let limit = agent.limit(for: model) else { continue }
+        let identifier = Self.modelIdentifier(agent: agent, model: model)
+        limits["\(LLMProvider.openAI.rawValue):\(identifier)"] = limit
+      }
+    }
+    ModelCapabilityRegistry.updateReportedLimits(limits)
   }
 
   func registeredLLM(agent: BridgeAgentCapability, model: String) -> RegisteredLLM? {

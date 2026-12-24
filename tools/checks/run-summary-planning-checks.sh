@@ -8,9 +8,11 @@ swiftc App/MemoraIntelligence.swift App/LLMModelOption.swift App/LLMProvider.swi
   App/SummaryProviderAdapter.swift App/SummaryGenerationPolicy.swift tools/checks/ModelCapabilityChecks.swift -o "$check_dir/capabilities"
 "$check_dir/capabilities"
 swiftc App/MemoraIntelligence.swift App/LLMModelOption.swift App/LLMProvider.swift App/LLMSelection.swift App/MemoraFormat.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/SummarySourceIndex.swift \
-  App/AIAnswerFailure.swift App/ModelCapabilities.swift App/SummaryTokenBudget.swift App/SummaryInputPartition.swift \
+  App/AIAnswerFailure.swift App/ModelCapabilities.swift App/ModelCapabilityRegistry.swift App/SummaryTokenBudget.swift App/SummaryInputPartition.swift \
   tools/checks/SummaryTokenPlanningChecks.swift -o "$check_dir/budget"
 "$check_dir/budget"
+swiftc App/BridgeJobEventState.swift tools/checks/BridgeJobEventChecks.swift -o "$check_dir/bridge-events"
+"$check_dir/bridge-events"
 swiftc App/AIAnswerFailure.swift App/SummaryPartScheduler.swift tools/checks/SummaryConcurrencyChecks.swift -o "$check_dir/concurrency"
 "$check_dir/concurrency"
 swiftc App/AIAnswerFailure.swift App/SummaryRetryDelay.swift App/SummaryRequestAdmission.swift tools/checks/SummaryRequestAdmissionChecks.swift -o "$check_dir/admission"

@@ -395,9 +395,9 @@ private struct BridgeAgentListView: View {
           }
         } footer: {
           if agent.id == "claude-code" {
-            Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。選択するとこのモデルを「使うAI」に設定します。")
+            Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。選択するとこのモデルを「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。")
           } else {
-            Text("選ぶと登録し、このiPhoneの「使うAI」に設定します。Bridgeが停止していると実行できません。")
+            Text("選ぶと登録し、このiPhoneの「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。Bridgeが停止していると実行できません。")
           }
         }
       }

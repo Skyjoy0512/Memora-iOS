@@ -7,7 +7,8 @@ enum BridgeJobRunner {
                   operationID: String? = nil,
                   authorize: (@MainActor () -> Bool)? = nil,
                   onActivity: (@MainActor () -> Void)? = nil,
-                  onProgress: (@MainActor (Int) -> Void)? = nil) async -> AIAnswerResult {
+                  onProgress: (@MainActor (Int) -> Void)? = nil,
+                  onText: (@MainActor (String) -> Void)? = nil) async -> AIAnswerResult {
     .failure(.network)
   }
 }

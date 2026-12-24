@@ -42,10 +42,8 @@ enum CloudAIService {
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
-      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
-        operationID: operationID, authorize: authorize)
-      if case .answer(let text) = result { onText(text) }
-      return result
+      return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
+        operationID: operationID, authorize: authorize, onText: onText)
     }
     let anthropicAPI = llm.provider.usesAnthropicAPI
     do {
@@ -127,13 +125,9 @@ enum CloudAIService {
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
-      let result = await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
-        operationID: operationID, authorize: authorize, onActivity: onActivity)
-      if case .answer(let text) = result {
-        await onText?(text)
-        await onProgress(text.count)
-      }
-      return result
+      return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
+        operationID: operationID, authorize: authorize, onActivity: onActivity,
+        onProgress: onProgress, onText: onText)
     }
 
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")

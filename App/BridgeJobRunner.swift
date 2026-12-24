@@ -61,7 +61,8 @@ enum BridgeJobRunner {
     operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil,
     onActivity: (@MainActor () -> Void)? = nil,
-    onProgress: (@MainActor (Int) -> Void)? = nil
+    onProgress: (@MainActor (Int) -> Void)? = nil,
+    onText: (@MainActor (String) -> Void)? = nil
   ) async -> AIAnswerResult {
     let prompt = prompt(system: system, user: user)
     guard prompt.utf8.count <= 1_500_000 else { return .failure(.contextTooLarge) }
@@ -105,6 +106,8 @@ enum BridgeJobRunner {
 
     let deadline = Date.now.addingTimeInterval(17 * 60)
     var backoff = 0.5
+    var eventStreamAttempted = false
+    var publishedAnswer: String?
     while true {
       if Task.isCancelled {
         return await handleCancellation(operationID: operationID, record: record,
@@ -123,6 +126,7 @@ enum BridgeJobRunner {
       do {
         var terminal: AIAnswerResult?
         var terminalJob: Job?
+        var justEnqueued = false
         if record == nil {
           let enqueuedJob = try await enqueue(client: client, key: key,
             engineID: engineID, modelID: modelID, prompt: prompt,
@@ -134,9 +138,45 @@ enum BridgeJobRunner {
           saved.operationID = normalizedOperationID(operationID)
           BridgeJobStore.shared.save(saved)
           record = saved
+          justEnqueued = true
           terminal = terminalResult(enqueuedJob, memoryKey: memoryKey)
           if terminal != nil { terminalJob = enqueuedJob }
-        } else if var existing = record {
+        }
+        // Prefer the event stream once per job. A disconnect, an old Bridge
+        // without SSE, or a CLI with no partial text falls back to the same
+        // persisted job's polling loop; no second job is enqueued.
+        if terminal == nil, !eventStreamAttempted, let active = record {
+          eventStreamAttempted = true
+          if let streamed = await streamJobEvents(client: client, key: key,
+            jobID: active.jobID, onText: onText, onProgress: onProgress,
+            onActivity: onActivity) {
+            if Task.isCancelled {
+              return await handleCancellation(operationID: operationID, record: record,
+                client: client, key: key, memoryKey: memoryKey)
+            }
+            if let authorize, await !authorize() {
+              await cancelRemote(reason: .contextRevoked, record: record,
+                client: client, key: key, memoryKey: memoryKey)
+              return .failure(.contextChanged)
+            }
+            if case .answer(let text) = streamed.result {
+              publishedAnswer = text
+              if var completed = record {
+                completed.transition(to: .completed)
+                BridgeJobStore.shared.save(completed)
+                record = completed
+              }
+            } else if let activeRecord = record {
+              try? await deleteRemote(client: client, key: key, jobID: activeRecord.jobID)
+            }
+            return streamed.result
+          }
+          if Task.isCancelled {
+            return await handleCancellation(operationID: operationID, record: record,
+              client: client, key: key, memoryKey: memoryKey)
+          }
+        }
+        if terminal == nil, !justEnqueued, var existing = record {
           let job = try await fetch(client: client, key: key, jobID: existing.jobID)
           terminal = terminalResult(job, memoryKey: memoryKey)
           if terminal != nil {
@@ -163,6 +203,10 @@ enum BridgeJobRunner {
             completed.transition(to: .completed)
             BridgeJobStore.shared.save(completed)
             record = completed
+          }
+          if case .answer(let text) = terminal, publishedAnswer != text {
+            await onText?(text)
+            await onProgress?(text.count)
           }
           return terminal
         }
@@ -228,6 +272,57 @@ enum BridgeJobRunner {
         }
         backoff = min(5.0, backoff * 1.7)
       }
+    }
+  }
+
+  /// Reads the Bridge SSE event stream. Partial text events carry the full
+  /// accumulated text; status-only streams (Codex) still end with a result.
+  /// Returns nil on any transport/shape failure so polling can continue.
+  private static func streamJobEvents(
+    client: BridgeHTTPClient, key: String, jobID: String,
+    onText: (@MainActor (String) -> Void)?,
+    onProgress: (@MainActor (Int) -> Void)?,
+    onActivity: (@MainActor () -> Void)?
+  ) async -> (result: AIAnswerResult, publishedText: String?)? {
+    var state = BridgeJobEventState()
+    do {
+      let (session, bytes, _) = try await client.openEventStream(
+        path: "jobs/\(jobID)/events", token: key)
+      defer { session.finishTasksAndInvalidate() }
+      for try await line in bytes.lines {
+        try Task.checkCancellation()
+        switch state.consume(line: line) {
+        case .none:
+          continue
+        case .activity:
+          await onActivity?()
+        case .text(let text):
+          await onText?(text)
+          await onProgress?(text.count)
+          await onActivity?()
+        case .done:
+          break
+        }
+      }
+    } catch {
+      return nil
+    }
+    guard let doneStatus = state.doneStatus else { return nil }
+    switch doneStatus {
+    case "completed":
+      let text = (state.resultText ?? state.latestText).trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !text.isEmpty else { return nil }
+      if state.publishedText != text {
+        await onText?(text)
+        await onProgress?(text.count)
+      }
+      return (.answer(text), state.publishedText)
+    case "failed":
+      return (.failure(mapJobError(state.errorMessage)), state.publishedText)
+    case "cancelled":
+      return (.failure(.cancelled), state.publishedText)
+    default:
+      return nil
     }
   }
 

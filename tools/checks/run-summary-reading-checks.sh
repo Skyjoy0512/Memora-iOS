@@ -11,6 +11,11 @@ sources=(Shared/MemoraIcon.swift App/SummaryProcessingMode.swift App/Readability
   App/OccupationSummaryTemplates.swift App/SummaryTemplateSelector.swift)
 swiftc "${sources[@]}" tools/checks/SummaryPromptChecks.swift -o "$check_dir/prompt"
 "$check_dir/prompt"
+swiftc "${sources[@]}" App/MemoraIntelligence.swift App/LLMModelOption.swift App/LLMProvider.swift App/LLMSelection.swift \
+  App/AIAnswerFailure.swift App/ModelCapabilities.swift App/ModelCapabilityRegistry.swift App/SummaryProviderAdapter.swift \
+  App/SummaryGenerationPolicy.swift App/SummaryTokenBudget.swift App/SummaryInputPartition.swift App/SummarySourceIndex.swift \
+  tools/checks/BridgeSummaryBudgetChecks.swift -o "$check_dir/bridge-budget"
+"$check_dir/bridge-budget"
 swiftc "${sources[@]}" App/TranscriptReadability.swift tools/checks/TranscriptReadabilityChecks.swift -o "$check_dir/transcript"
 "$check_dir/transcript"
 swiftc App/SummaryKnowledge.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift \

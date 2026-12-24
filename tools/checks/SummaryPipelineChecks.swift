@@ -355,9 +355,13 @@ enum SummaryPipelineChecks {
     transport: CloudHTTPTransport? = nil, processingMode: SummaryProcessingMode = .balanced,
     operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil,
-    onActivity: (@MainActor () -> Void)? = nil, onProgress: @escaping @MainActor (Int) -> Void) async -> AIAnswerResult {
+    onActivity: (@MainActor () -> Void)? = nil,
+    onText: (@MainActor (String) -> Void)? = nil,
+    onProgress: @escaping @MainActor (Int) -> Void) async -> AIAnswerResult {
     if let authorize, !authorize() { return .failure(.cancelled) }
-    return await gate.request(user: user, mode: processingMode, transport: transport)
+    let result = await gate.request(user: user, mode: processingMode, transport: transport)
+    if case .answer(let text) = result { onText?(text) }
+    return result
   }
 }
 enum AIEngineService { static func effectiveEngine(_ engine: AIEngine) -> AIEngine { engine } }

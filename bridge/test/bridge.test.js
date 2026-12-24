@@ -36,16 +36,19 @@ function fakeRegistry() {
   };
 }
 
-async function startTestBridge() {
+async function startTestBridge(options = {}) {
   const dir = tempDirectory();
   const db = openDatabase(path.join(dir, "bridge.sqlite"));
-  const registry = fakeRegistry();
+  const registry = options.registry || fakeRegistry();
   const config = {
     noTls: true, port: 0, host: "127.0.0.1", publicHost: null,
     dbPath: path.join(dir, "bridge.sqlite"), maxBodyBytes: 2 * 1024 * 1024,
     concurrency: 1, jobTimeoutMs: 30_000
   };
-  const queue = new JobQueue(db, { registry, concurrency: 1, timeoutMs: 30_000 });
+  const queue = new JobQueue(db, {
+    registry, concurrency: 1, timeoutMs: 30_000,
+    eventRetentionMs: options.eventRetentionMs ?? 60_000
+  });
   const server = createBridgeServer({ config, db, registry, queue, certificateFingerprint: null });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -151,6 +154,64 @@ test("job idempotency, cancellation and device isolation", async () => {
     })).json();
     assert.equal(final.job.status, "completed");
     assert.match(final.job.result.text, /^answer:/);
+  } finally {
+    queue.stop();
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("job events keep one partial snapshot, stream terminal results and prune memory", async () => {
+  const partialAgent = {
+    id: "claude-code",
+    name: "Claude Code",
+    async healthCheck() { return { available: true, reason: null, models: ["sonnet"] }; },
+    async execute({ onPartial }) {
+      for (const snapshot of ["途中", "途中の", "途中の回答"]) {
+        onPartial?.(snapshot);
+        await new Promise(resolve => setTimeout(resolve, 15));
+      }
+      return { text: "途中の回答", usage: null };
+    }
+  };
+  const registry = {
+    get: id => id === "claude-code" ? partialAgent : null,
+    all: () => [partialAgent],
+    resolve: model => model.startsWith("claude-code")
+      ? { agent: partialAgent, engineID: "claude-code", model: null } : null,
+    capabilities: async () => [{ id: "claude-code", name: "Claude Code", available: true, reason: null, models: ["sonnet"] }]
+  };
+  const { server, base, db, queue, dir } = await startTestBridge({ registry, eventRetentionMs: 500 });
+  queue.start();
+  try {
+    const { token } = await pair(base, db);
+    const created = await fetch(`${base}/v1/jobs`, {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ engineID: "claude-code", prompt: "stream please", idempotencyKey: "stream-1" })
+    });
+    assert.equal(created.status, 202);
+    const job = (await created.json()).job;
+    const eventsResponse = await fetch(`${base}/v1/jobs/${job.id}/events`, {
+      headers: { authorization: `Bearer ${token}` }
+    });
+    assert.equal(eventsResponse.status, 200);
+    assert.match(eventsResponse.headers.get("content-type"), /text\/event-stream/);
+    const body = await eventsResponse.text();
+    assert.match(body, /"type":"result","text":"途中の回答"/);
+    assert.match(body, /"type":"done","status":"completed"/);
+    assert.match(body, /\[DONE\]/);
+    const buffered = queue.events.get(job.id) || [];
+    assert.equal(buffered.filter(event => event.type === "text").length, 1,
+      "only the latest partial snapshot is retained");
+    assert.equal(buffered.find(event => event.type === "text").text, "途中の回答");
+    await new Promise(resolve => setTimeout(resolve, 650));
+    assert.equal(queue.events.has(job.id), false, "terminal events are pruned shortly after completion");
+    // After pruning, a late reconnect still receives a terminal snapshot from the persisted job.
+    const deviceRow = db.prepare("SELECT device_id FROM jobs WHERE id=?").get(job.id);
+    const snapshot = queue.eventsForDevice(job.id, deviceRow.device_id);
+    assert.deepEqual(snapshot.events.map(event => event.type), ["result", "done"]);
+    assert.equal(snapshot.events[0].text, "途中の回答");
+    assert.equal(snapshot.terminal, true);
   } finally {
     queue.stop();
     server.close();
@@ -1161,5 +1222,62 @@ test("autostart commands work with temporary HOME and preserve PATH without secr
     assert.match(fs.readFileSync(log, "utf8"), /bootout gui\/\d+/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("OpenCode verbose limits are forwarded only when the CLI reports them", async () => {
+  const { OpenCodeAgent, parseOpenCodeModels } = await import("../src/agents/opencode.js");
+  const parsed = parseOpenCodeModels(JSON.stringify({
+    models: [{ id: "provider/alpha", limit: { context: 128000, output: 8192 } }]
+  }));
+  assert.deepEqual(parsed.models, ["provider/alpha"]);
+  assert.deepEqual(parsed.limits["provider/alpha"], { contextTokens: 128000, maxOutputTokens: 8192 });
+  const plain = parseOpenCodeModels("provider/alpha\nprovider/beta\n");
+  assert.deepEqual(plain.models, ["provider/alpha", "provider/beta"]);
+  assert.deepEqual(plain.limits, {});
+
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const write = (name, body) => {
+    const file = path.join(bin, name);
+    fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  };
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${oldPath || ""}`;
+  try {
+    write("opencode", `if [ "$2" = "--verbose" ]; then
+  printf '%s\\n' '{"id":"provider/alpha","limit":{"context":128000,"output":8192}}'
+else
+  exit 1
+fi`);
+    const agent = new OpenCodeAgent();
+    const health = await agent.healthCheck();
+    assert.equal(health.available, true);
+    assert.deepEqual(health.models, ["provider/alpha"]);
+    const limit = agent.modelLimit("provider/alpha");
+    assert.equal(limit.contextTokens, 128000);
+    assert.equal(limit.maxOutputTokens, 8192);
+    assert.equal(limit.maxRequestBytes, 96000);
+    assert.equal(limit.source, "opencode-cli");
+
+    // The installed v2.6.5 rejects --verbose: fall back to the plain list with
+    // null context/output limits.
+    write("opencode", `if [ "$2" = "--verbose" ]; then echo "Unrecognized flag: --verbose" >&2; exit 1; fi
+printf 'provider/alpha\\nprovider/beta\\n'`);
+    const fallback = new OpenCodeAgent();
+    const fallbackHealth = await fallback.healthCheck();
+    assert.equal(fallbackHealth.available, true);
+    assert.deepEqual(fallbackHealth.models, ["provider/alpha", "provider/beta"]);
+    const unknown = fallback.modelLimit("provider/alpha");
+    assert.equal(unknown.contextTokens, null);
+    assert.equal(unknown.maxOutputTokens, null);
+    assert.equal(unknown.maxRequestBytes, 96000);
+  } finally {
+    process.env.PATH = oldPath;
+    fs.rmSync(root, { recursive: true, force: true });
   }
 });

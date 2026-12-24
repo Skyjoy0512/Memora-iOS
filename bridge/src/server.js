@@ -119,7 +119,7 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
             "Cache-Control": "no-store, no-transform",
             "Connection": "keep-alive"
           });
-          let sent = 0;
+          let lastSeq = 0;
           let closed = false;
           req.on("close", () => { closed = true; });
           const deadline = Date.now() + 16 * 60_000;
@@ -129,10 +129,15 @@ export function createBridgeServer({ config, db, registry, queue, certificateFin
               res.write(`data: ${JSON.stringify({ type: "error", error: "not_found" })}\n\n`);
               break;
             }
-            while (sent < state.events.length) {
-              res.write(`data: ${JSON.stringify(state.events[sent++])}\n\n`);
+            for (const event of state.events) {
+              const seq = Number.isFinite(event.seq) ? event.seq : 0;
+              if (seq <= lastSeq) continue;
+              lastSeq = seq;
+              res.write(`data: ${JSON.stringify(event)}\n\n`);
             }
-            if (state.terminal && sent >= state.events.length) {
+            if (state.terminal) {
+              // The persisted row is already terminal, so no later event can
+              // arrive after this snapshot.
               res.write("data: [DONE]\n\n");
               break;
             }

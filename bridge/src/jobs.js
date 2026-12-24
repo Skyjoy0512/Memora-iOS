@@ -4,13 +4,15 @@ import { nowISO } from "./config.js";
 import { uuid, sha256, randomToken } from "./crypto.js";
 
 export class JobQueue {
-  constructor(db, { registry, concurrency = 1, timeoutMs = 15 * 60_000 }) {
+  constructor(db, { registry, concurrency = 1, timeoutMs = 15 * 60_000, eventRetentionMs = 60_000 }) {
     this.db = db;
     this.registry = registry;
     this.concurrency = concurrency;
     this.timeoutMs = timeoutMs;
+    this.eventRetentionMs = eventRetentionMs;
     this.running = new Map();
     this.events = new Map();
+    this.sequences = new Map();
     this.pumping = false;
     this.timer = null;
     // A process restart cannot know whether an external agent is still running.
@@ -52,20 +54,57 @@ export class JobQueue {
   }
 
   publish(id, event) {
-    const list = this.events.get(id) || [];
-    list.push({ at: nowISO(), ...event });
+    const seq = (this.sequences.get(id) || 0) + 1;
+    this.sequences.set(id, seq);
+    let list = this.events.get(id) || [];
+    // Partial text is a replaceable snapshot: keep only the newest text event
+    // so a long stream cannot grow memory without bound. Monotonic seq values
+    // let SSE readers continue after an older snapshot is replaced.
+    if (event.type === "text") list = list.filter(item => item.type !== "text");
+    list.push({ seq, at: nowISO(), ...event });
     if (list.length > 4096) list.splice(0, list.length - 4096);
     this.events.set(id, list);
+    if (event.type === "done") {
+      // Keep the terminal events long enough for a reconnecting client, then
+      // release the buffer; the persisted job remains available for polling.
+      const timer = setTimeout(() => {
+        if (this.events.get(id) === list) {
+          this.events.delete(id);
+          this.sequences.delete(id);
+        }
+      }, this.eventRetentionMs);
+      timer.unref?.();
+    }
   }
 
   eventsForDevice(id, deviceId) {
-    const row = get(this.db, "SELECT status FROM jobs WHERE id=? AND device_id=?", id, deviceId);
+    const row = get(this.db, "SELECT status,result_json,error FROM jobs WHERE id=? AND device_id=?", id, deviceId);
     if (!row) return null;
-    return {
-      events: this.events.get(id) || [],
-      status: row.status,
-      terminal: ["completed", "failed", "cancelled"].includes(row.status)
-    };
+    const terminal = ["completed", "failed", "cancelled"].includes(row.status);
+    let events = this.events.get(id) || [];
+    if (!events.length && terminal) {
+      // The in-memory buffer is pruned shortly after completion. A reconnect
+      // still gets one terminal snapshot from the persisted job, so it does
+      // not need to fall back to polling just because it arrived late.
+      events = [];
+      // Synthetic events use high, stable sequence numbers so a reader that
+      // was already connected before pruning still receives the terminal
+      // snapshot exactly once.
+      let seq = Number.MAX_SAFE_INTEGER - 8;
+      const push = event => events.push({ seq: ++seq, ...event });
+      if (row.status === "completed") {
+        let result = null;
+        try { result = row.result_json ? JSON.parse(row.result_json) : null; } catch {}
+        if (typeof result?.text === "string") push({ type: "result", text: result.text });
+        push({ type: "done", status: "completed" });
+      } else if (row.status === "failed") {
+        push({ type: "error", error: row.error || "failed" });
+        push({ type: "done", status: "failed" });
+      } else {
+        push({ type: "done", status: "cancelled" });
+      }
+    }
+    return { events, status: row.status, terminal };
   }
 
   getForDevice(id, deviceId) {
@@ -91,6 +130,7 @@ export class JobQueue {
     if (row.status === "running") this.running.get(id)?.abort();
     run(this.db, "DELETE FROM jobs WHERE id=?", id);
     this.events.delete(id);
+    this.sequences.delete(id);
     return true;
   }
 
