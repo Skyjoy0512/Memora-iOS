@@ -60,6 +60,7 @@ enum CloudSummaryTransportChecks {
       }
     }
     try await continuationChecks()
+    try await cumulativeStreamingChecks()
     try await processingModeChecks()
     try completedJSONChecks()
     for streaming in [false, true] {
@@ -166,6 +167,48 @@ enum CloudSummaryTransportChecks {
       _ = try provider.usesAnthropicAPI ? CloudAgentTurnDecoder.anthropic(object) : CloudAgentTurnDecoder.chatCompletions(object)
       preconditionFailure("Summary continuation policy escaped to agent tools")
     } catch AIAnswerFailure.executionLimit {}
+  }
+
+  static func cumulativeStreamingChecks() async throws {
+    func sse(_ chunks: [String], finish: String? = nil) throws -> Wire.Reply {
+      var events: [[String: Any]] = []
+      for chunk in chunks {
+        events.append(["choices": [["index": 0, "delta": ["role": "assistant", "content": chunk]]]])
+      }
+      events.append(["choices": [["index": 0, "delta": [:], "finish_reason": finish ?? "stop"]]])
+      events.append(["choices": [], "usage": ["completion_tokens": 12]])
+      let lines = try events.map { "data: " + String(decoding: try JSONSerialization.data(withJSONObject: $0, options: [.sortedKeys]), as: UTF8.self) }
+      let wire = lines.joined(separator: "\r\n\r\n") + "\r\n\r\n" + "data: [DONE]\r\n\r\n"
+      return .init(data: Data(wire.utf8), contentType: "text/event-stream", chunkSize: 7)
+    }
+    let chunks = ["今日の", "会議では", "公開日を", "決定しました。"]
+    Wire.state.reset([try sse(chunks)])
+    var partials: [String] = []
+    var counts: [Int] = []
+    let result = await CloudAIService.completeStreaming(system: "fixture", user: "fixture",
+      llm: LLMSelection(provider: .openAI, modelID: "offline-fixture-model"),
+      sessionConfiguration: CloudSessionChecks.configuration(), admission: SummaryRequestAdmission(),
+      onText: { partials.append($0) }, onProgress: { counts.append($0) })
+    check(result, .answer(chunks.joined()))
+    precondition(!partials.isEmpty && partials.last == chunks.joined(), "Cumulative text duplicated: \(partials)")
+    precondition(partials.allSatisfy { chunks.joined().hasPrefix($0) })
+    precondition(!counts.isEmpty && counts.last == chunks.joined().count && counts == counts.sorted())
+    Wire.state.assertConsumed(1)
+
+    // Continuation attempts keep the earlier answer once and append only the
+    // continuation's accumulated snapshot.
+    Wire.state.reset([try sse(["前半", "の本文"], finish: "length"), try sse(["続き", "です。"])])
+    partials = []
+    counts = []
+    let continued = await CloudAIService.completeStreaming(system: "fixture", user: "fixture",
+      llm: LLMSelection(provider: .openAI, modelID: "offline-fixture-model"),
+      sessionConfiguration: CloudSessionChecks.configuration(), admission: SummaryRequestAdmission(),
+      onText: { partials.append($0) }, onProgress: { counts.append($0) })
+    check(continued, .answer("前半の本文続きです。"))
+    precondition(partials.last == "前半の本文続きです。", "Continuation duplicated: \(partials)")
+    precondition(partials.allSatisfy { "前半の本文続きです。".hasPrefix($0) })
+    precondition(counts.last == "前半の本文続きです。".count)
+    Wire.state.assertConsumed(2)
   }
 
   static func continuationChecks() async throws {

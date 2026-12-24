@@ -160,7 +160,10 @@ enum CloudAIService {
         let response = try await SummaryDiagnostics.$isContinuation.withValue(attempt > 0) {
           try await CloudTurnStreaming.response(for: request, provider: provider,
             onText: { @MainActor text in
-              attemptText += text
+              // CloudTurnStreamReader publishes the accumulated text, not a
+              // delta. Replace the attempt snapshot so repeated publications
+              // do not duplicate the answer or inflate the progress count.
+              attemptText = text
               onText?(answer + attemptText)
               onProgress(alreadyWritten + attemptText.count)
             },

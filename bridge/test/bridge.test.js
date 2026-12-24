@@ -1118,3 +1118,48 @@ test("local pairing QR codes rotate and HTTP never issues them", async () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("autostart commands work with temporary HOME and preserve PATH without secrets", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "memora-autostart-"));
+  const bin = path.join(home, "bin");
+  fs.mkdirSync(bin);
+  const log = path.join(home, "launchctl.log");
+  fs.writeFileSync(path.join(bin, "launchctl"), `#!/bin/sh\necho "$@" >> "${log}"\nexit 0\n`, { mode: 0o755 });
+  const main = path.resolve("src/main.js");
+  const env = {
+    ...process.env,
+    HOME: home,
+    PATH: `${bin}${path.delimiter}${process.env.PATH || ""}`,
+    MEMORA_BRIDGE_DIR: path.join(home, "state"),
+    ANTHROPIC_API_KEY: "must-never-enter-plist"
+  };
+  const run = action => spawnSync(process.execPath, [main, "autostart", action], { encoding: "utf8", env });
+  try {
+    const initial = run("status");
+    assert.equal(initial.status, 0, initial.stderr);
+    assert.match(initial.stdout, /設定されていません/);
+    const installed = run("install");
+    assert.equal(installed.status, 0, installed.stderr);
+    const plist = path.join(home, "Library", "LaunchAgents", "app.memora.bridge.plist");
+    assert.ok(fs.existsSync(plist));
+    const contents = fs.readFileSync(plist, "utf8");
+    assert.match(contents, /<key>EnvironmentVariables<\/key>/);
+    assert.match(contents, /<key>PATH<\/key>/);
+    assert.ok(contents.includes(bin));
+    assert.ok(!contents.includes("must-never-enter-plist"));
+    assert.match(fs.readFileSync(log, "utf8"), /bootstrap gui\/\d+/);
+    const status = run("status");
+    assert.equal(status.status, 0, status.stderr);
+    assert.match(status.stdout, /設定ファイル/);
+    const removed = run("uninstall");
+    assert.equal(removed.status, 0, removed.stderr);
+    assert.ok(!fs.existsSync(plist));
+    assert.match(fs.readFileSync(log, "utf8"), /bootout gui\/\d+/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});

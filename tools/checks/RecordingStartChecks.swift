@@ -168,6 +168,7 @@ final class MemoraModel {
   var recordingNote = ""
   var recordingMarkers: [String] = []
   var isRecordingPaused = false
+  var recordingPausedByInterruption = false
   var recordingDraft: RecordingDraft?
   var recordingSilenceWatch: VoiceActivitySilenceWatch?
   var recorder = RecordingStartRecorderFixture()

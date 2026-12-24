@@ -153,6 +153,27 @@ struct PresentationLayoutChecks {
     var conflicting = first; conflicting.id = UUID(); conflicting.composition?.metrics?[0].value = 99
     let conflictDocument = MemoraDocument(title: "出典内の不整合", kind: .slides, slides: [first, conflicting])
     precondition(PresentationValidator.issues(for: conflictDocument).contains { $0.code == "numberConflict" })
+    for layout in [SlideArchetype.b07, .b09, .m11, .m18] {
+      let slide = PresentationExample.slide(layout)
+      let deck = MemoraDocument(title: "表の規格 \(layout.rawValue)", kind: .slides, slides: [slide])
+      let page = SlidePageLayout.pages(for: deck)[0]
+      let body = PresentationOOXML.pageBody(for: page)
+      precondition(body.contains("<p:graphicFrame>"), "Native table missing for \(layout.rawValue)")
+      guard let frameStart = body.range(of: "<p:graphicFrame>") else { preconditionFailure() }
+      let frameXML = String(body[frameStart.lowerBound...])
+      precondition(frameXML.contains("<p:xfrm><a:off"), "graphicFrame must use p:xfrm for \(layout.rawValue)")
+      precondition(!frameXML.contains("<p:graphicFrame><p:nvGraphicFramePr>") || !frameXML.contains("<a:xfrm>"),
+        "graphicFrame contains a:xfrm instead of p:xfrm")
+      precondition(body.contains("<a:tcPr marL=\"91440\" marR=\"91440\" marT=\"45720\" marB=\"45720\" anchor=\"ctr\">"),
+        "tcPr margins must be attributes for \(layout.rawValue)")
+      precondition(!body.contains("<a:tcPr anchor=\"ctr\"><a:marL"), "tcPr still contains child margins")
+      let regex = try NSRegularExpression(pattern: "cNvPr id=\"([0-9]+)\"")
+      let ns = body as NSString
+      let ids = regex.matches(in: body, range: NSRange(location: 0, length: ns.length)).compactMap {
+        Int(ns.substring(with: $0.range(at: 1)))
+      }
+      precondition(!ids.isEmpty && Set(ids).count == ids.count, "Duplicate shape/table ids for \(layout.rawValue): \(ids)")
+    }
     let narrow = PresentationElement(id: 0, kind: .text, x: 0, y: 0, width: 1, height: 100, text: "👩🏽‍💻", fontSize: 30)
     precondition(PresentationText.widestLine(narrow) > narrow.width)
     var politeSlides = (0..<4).map { _ in PresentationExample.slide(.m03) }

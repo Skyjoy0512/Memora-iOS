@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import os from "node:os";
 import process from "node:process";
+import fs from "node:fs";
+import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import qrcode from "qrcode-terminal";
@@ -19,6 +21,7 @@ import { readClaudeKey, removeClaudeKey, saveClaudeKey, verifyClaudeKey } from "
 process.umask(0o077);
 const command = process.argv[2] || "serve";
 const config = bridgeConfig();
+const AUTOSTART_LABEL = "app.memora.bridge";
 
 if (command === "version" || command === "--version") {
   console.log(BRIDGE_VERSION);
@@ -41,11 +44,17 @@ if (command === "serve" || command === "setup") {
     console.log(`  Database   ${config.dbPath}`);
     console.log("  Pair from Memora › 設定 › 使うAI › Memora Bridge（QRコードを読み取る）.");
     console.log(config.noTls ? "  WARNING: TLS disabled; use for local tests only." : "  TLS enabled. The iPhone pins this certificate fingerprint.");
-    printPairingQR(db, config, fingerprint);
-    // Rotate locally in the terminal before the five-minute code expires. The
-    // pairing QR and code are never exposed through an HTTP endpoint.
-    pairingTimer = setInterval(() => printPairingQR(db, config, fingerprint), 4 * 60_000);
-    pairingTimer.unref?.();
+    // Only an interactive terminal gets a pairing code and QR. Launchd and
+    // redirected logs never receive (or retain) a code; use `pair` explicitly.
+    if (process.stdout.isTTY && process.stdin.isTTY) {
+      printPairingQR(db, config, fingerprint);
+      // Rotate locally in the terminal before the five-minute code expires. The
+      // pairing QR and code are never exposed through an HTTP endpoint.
+      pairingTimer = setInterval(() => printPairingQR(db, config, fingerprint), 4 * 60_000);
+      pairingTimer.unref?.();
+    } else {
+      console.log("  ペアリングするには、ターミナルで `node src/main.js pair` を実行してコードとQRを発行してください。");
+    }
   });
   queue.start();
   const shutdown = () => {
@@ -159,7 +168,6 @@ function printPairingQR(db, config, fingerprint) {
   }
 }
 
-const AUTOSTART_LABEL = "app.memora.bridge";
 function autostartPlistPath() {
   return path.join(os.homedir(), "Library", "LaunchAgents", `${AUTOSTART_LABEL}.plist`);
 }
@@ -177,6 +185,7 @@ function installAutostart() {
   const logDir = path.join(os.homedir(), "Library", "Logs");
   const mainPath = fileURLToPath(import.meta.url);
   const args = [process.execPath, mainPath, "serve"].map(value => `    <string>${xmlEscape(value)}</string>`).join("\n");
+  const launchPath = process.env.PATH || "/usr/bin:/bin:/usr/sbin:/sbin";
   const contents = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -184,6 +193,9 @@ function installAutostart() {
   <key>ProgramArguments</key><array>
 ${args}
   </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>${xmlEscape(launchPath)}</string>
+  </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
   <key>StandardOutPath</key><string>${xmlEscape(path.join(logDir, "MemoraBridge.log"))}</string>

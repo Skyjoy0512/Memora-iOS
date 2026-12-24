@@ -20,7 +20,7 @@ enum PresentationOOXML {
     }
   }
 
-  private static func tableXML(for slide: DocumentSlide, frame: (x: Double, y: Double, width: Double, height: Double)) -> String? {
+  private static func tableXML(for slide: DocumentSlide, frame: (x: Double, y: Double, width: Double, height: Double), shapeID: Int) -> String? {
     guard let table = slide.composition?.table else { return nil }
     let columns = table.columns.count
     let rows = table.rows.count + 1
@@ -28,22 +28,28 @@ enum PresentationOOXML {
     let rowHeight = max(1, Int((Double(emu(frame.height)) / Double(rows)).rounded()))
     let grid = (0..<columns).map { _ in "<a:gridCol w=\"\(columnWidth)\"/>" }.joined()
     func cell(_ text: String, header: Bool) -> String {
-      "<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"ja-JP\" sz=\"\(header ? 1500 : 1300)\" b=\"\(header ? 1 : 0)\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill><a:latin typeface=\"Helvetica Neue\"/><a:ea typeface=\"Hiragino Sans\"/></a:rPr><a:t>\(escape(text))</a:t></a:r></a:p></a:txBody><a:tcPr anchor=\"ctr\"><a:marL w=\"91440\"/><a:marR w=\"91440\"/><a:marT w=\"45720\"/><a:marB w=\"45720\"/>\("" + (header ? "<a:lnB w=\"19050\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill></a:lnB>" : ""))</a:tcPr></a:tc>"
+      let border = header ? "<a:lnB w=\"19050\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill></a:lnB>" : ""
+      return "<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang=\"ja-JP\" sz=\"\(header ? 1500 : 1300)\" b=\"\(header ? 1 : 0)\"><a:solidFill><a:srgbClr val=\"0D0D0D\"/></a:solidFill><a:latin typeface=\"Helvetica Neue\"/><a:ea typeface=\"Hiragino Sans\"/></a:rPr><a:t>\(escape(text))</a:t></a:r></a:p></a:txBody><a:tcPr marL=\"91440\" marR=\"91440\" marT=\"45720\" marB=\"45720\" anchor=\"ctr\">\(border)</a:tcPr></a:tc>"
     }
     var rowXML = "<a:tr h=\"\(rowHeight)\">" + table.columns.map { cell($0, header: true) }.joined() + "</a:tr>"
     for row in table.rows {
       rowXML += "<a:tr h=\"\(rowHeight)\">" + row.map { cell($0, header: false) }.joined() + "</a:tr>"
     }
-    let transform = "<a:xfrm><a:off x=\"\(emu(frame.x))\" y=\"\(emu(frame.y))\"/><a:ext cx=\"\(emu(frame.width))\" cy=\"\(emu(frame.height))\"/></a:xfrm>"
-    return "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"9001\" name=\"Memora Table\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>\(transform)<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"0\"/><a:tblGrid>\(grid)</a:tblGrid>\(rowXML)</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
+    // p:xfrm is the presentationml wrapper; its a:off/a:ext children stay DrawingML.
+    let transform = "<p:xfrm><a:off x=\"\(emu(frame.x))\" y=\"\(emu(frame.y))\"/><a:ext cx=\"\(emu(frame.width))\" cy=\"\(emu(frame.height))\"/></p:xfrm>"
+    return "<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id=\"\(shapeID)\" name=\"Memora Table\"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp=\"1\"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>\(transform)<a:graphic><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/table\"><a:tbl><a:tblPr firstRow=\"1\" bandRow=\"0\"/><a:tblGrid>\(grid)</a:tblGrid>\(rowXML)</a:tbl></a:graphicData></a:graphic></p:graphicFrame>"
   }
 
   /// Shapes for one page, replacing a supported simple table's shape fallback
   /// with a native DrawingML table while keeping every other element intact.
   static func pageBody(for page: SlidePage) -> String {
     let elements = page.elements ?? []
-    guard let slide = page.sourceSlide, let frame = tableFrame(for: slide),
-          let table = tableXML(for: slide, frame: frame) else {
+    guard let slide = page.sourceSlide, let frame = tableFrame(for: slide) else {
+      return shapes(elements)
+    }
+    // Shape ids use e.id + 2; keep the table id above every shape on the page.
+    let shapeID = (elements.map(\.id).max() ?? 0) + 3
+    guard let table = tableXML(for: slide, frame: frame, shapeID: shapeID) else {
       return shapes(elements)
     }
     return shapes(elements.filter { !$0.inTable }) + table

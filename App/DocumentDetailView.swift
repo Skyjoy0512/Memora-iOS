@@ -163,7 +163,7 @@ struct DocumentDetailView: View {
       PresentationEditorView(document: request.document, initialSlideID: request.initialSlideID)
     }
     .sheet(isPresented: $isSharing, onDismiss: cleanUpShare) {
-      ActivityView(items: shareItems, onComplete: cleanUpShare)
+      ActivityView(items: shareItems, onComplete: { _ in cleanUpShare() })
     }
     .sheet(item: $citedSource) { target in
       ArtifactSourceDetailView(target: target, workspaceID: document.provenance?.workspaceID)

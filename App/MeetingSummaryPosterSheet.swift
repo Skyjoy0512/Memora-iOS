@@ -90,7 +90,7 @@ struct MeetingSummaryPosterSheet: View {
       }
       .sheet(isPresented: $isSharing, onDismiss: cleanUp) {
         if let exportURL, snapshot.isCurrent(in: model) {
-          ActivityView(items: [exportURL], onComplete: { isSharing = false })
+          ActivityView(items: [exportURL], onComplete: { _ in isSharing = false })
         }
       }
       .alert("画像を書き出せませんでした", isPresented: Binding(get: { failure != nil && image != nil }, set: { if !$0 { failure = nil } })) {

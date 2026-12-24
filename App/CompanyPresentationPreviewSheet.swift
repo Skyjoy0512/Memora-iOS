@@ -56,7 +56,7 @@ struct CompanyPresentationPreviewSheet: View {
         exportID = nil
       }
       .sheet(isPresented: $isSharing, onDismiss: cleanUpPDF) {
-        if let pdf { ActivityView(items: [pdf], onComplete: cleanUpPDF) }
+        if let pdf { ActivityView(items: [pdf], onComplete: { _ in cleanUpPDF() }) }
       }
       .onChange(of: model.companyPresentationPreviewIsCurrent(request)) { _, current in if !current { dismiss() } }
       .onDisappear { if !isSharing { cleanUpPDF() } }

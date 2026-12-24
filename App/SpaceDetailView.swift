@@ -117,7 +117,7 @@ struct SpaceDetailView: View {
         FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
-        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
+        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) { _ in }
       }
       .sheet(item: $bulkAction) { action in
         FolderSelectionSheet(

@@ -498,6 +498,9 @@ final class MemoraModel {
   var onlineMeetingCaptureEvent: UpcomingMeeting?
   var isRecording = false
   var isRecordingPaused = false
+  /// True only when an audio interruption paused a recording that was running.
+  /// A manually paused recording stays manual across call interruption/end.
+  @ObservationIgnored var recordingPausedByInterruption = false
   /// True while the running recording has gone quiet for a while. It only
   /// describes the recording that is running now; it is not a setting.
   var isRecordingQuiet = false

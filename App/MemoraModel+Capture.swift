@@ -8,8 +8,12 @@ extension MemoraModel {
     guard isRecording else { return }
 
     func pauseForInterruption(_ message: String, title: String, body: String) {
+      // If the person already paused manually, keep that state untouched and
+      // do not claim the interruption paused it or post a still-paused alert.
+      guard RecordingInterruptionPolicy.shouldMarkPausedByInterruption(wasPaused: isRecordingPaused) else { return }
       realtimeTranscriber.stop()
       isRecordingPaused = true
+      recordingPausedByInterruption = true
       if recordingPausedAt == nil { recordingPausedAt = .now }
       recordingInterruptionMessage = message
       InteractionFeedback.shared.sendRecordingWarning()
@@ -22,13 +26,26 @@ extension MemoraModel {
         title: "録音を一時停止しました",
         body: "着信などでマイクが使えなくなりました。「再開」で録音を続けられます。")
     case .ended(let shouldResume):
-      if shouldResume, UIApplication.shared.applicationState == .active, isRecording, isRecordingPaused {
+      // A manual pause is not an interruption pause: never auto-resume and
+      // never emit the interruption "still paused" notice for it.
+      guard recordingPausedByInterruption else {
+        updateLiveActivity()
+        refreshRecordingResources()
+        return
+      }
+      if RecordingInterruptionPolicy.shouldAutoResume(
+        pausedByInterruption: recordingPausedByInterruption,
+        shouldResume: shouldResume,
+        isForeground: UIApplication.shared.applicationState == .active,
+        isRecording: isRecording,
+        isRecordingPaused: isRecordingPaused) {
         if recorder.resume() {
           if let pausedAt = recordingPausedAt {
             recordingPausedDuration += Date.now.timeIntervalSince(pausedAt)
           }
           recordingPausedAt = nil
           isRecordingPaused = false
+          recordingPausedByInterruption = false
           recordingInterruptionMessage = nil
           RecordingNotificationScheduler.cancel()
           announce("録音を再開しました")
@@ -37,7 +54,10 @@ extension MemoraModel {
           return
         }
       }
-      if isRecordingPaused {
+      let notifyStillPaused = RecordingInterruptionPolicy.shouldNotifyStillPaused(
+        pausedByInterruption: recordingPausedByInterruption, isRecordingPaused: isRecordingPaused)
+      recordingPausedByInterruption = false
+      if notifyStillPaused {
         recordingInterruptionMessage = "録音は止まったままです。「再開」で録音を続けられます。"
         InteractionFeedback.shared.sendRecordingWarning()
         Task {
@@ -156,6 +176,7 @@ extension MemoraModel {
     recordingNote = ""
     recordingMarkers = []
     isRecordingPaused = false
+    recordingPausedByInterruption = false
     recordingDraft = RecordingDraft(
       id: recordingID,
       fileName: fileName,
@@ -364,6 +385,7 @@ extension MemoraModel {
     levelMeter.reset()
     isRecording = false
     isRecordingPaused = false
+    recordingPausedByInterruption = false
   }
 
   /// Forgets the finished recording's file and timing.
@@ -379,6 +401,7 @@ extension MemoraModel {
   func toggleCapturePause() {
     guard isRecording else { return }
     if isRecordingPaused {
+      recordingPausedByInterruption = false
       guard recorder.resume() else {
         recordingInterruptionMessage = recorder.lastFailureReason
           ?? "録音を再開できませんでした。「再開」で再試行するか、ここまでの録音を保存してください。"
@@ -398,6 +421,7 @@ extension MemoraModel {
       recorder.pause()
       recordingPausedAt = .now
       isRecordingPaused = true
+      recordingPausedByInterruption = false
     }
     updateLiveActivity()
     refreshRecordingResources()

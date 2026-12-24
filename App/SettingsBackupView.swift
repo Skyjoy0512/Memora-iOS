@@ -12,6 +12,7 @@ struct SettingsBackupView: View {
   @State private var temporaryBackupURL: URL?
   @State private var errorMessage: String?
   @State private var statusMessage: String?
+  @State private var shareRecordsBackup = false
   @State private var isWeeklyFolderExplanationPresented = false
   @State private var isWeeklyFolderPickerPresented = false
   @State private var isWeeklyExporting = false
@@ -158,7 +159,10 @@ struct SettingsBackupView: View {
       chooseWeeklyFolder(result)
     }
     .sheet(isPresented: $isSharing, onDismiss: cleanUpTemporaryBackup) {
-      ActivityView(items: shareItems, onComplete: cleanUpTemporaryBackup)
+      ActivityView(items: shareItems, onComplete: { completed in
+        cleanUpTemporaryBackup()
+        recordCompletedShare(completed)
+      })
     }
     .alert("バックアップ", isPresented: errorPresented) {
       Button("閉じる", role: .cancel) {}
@@ -206,10 +210,8 @@ struct SettingsBackupView: View {
           // The package is written, media and manifest together, before anything
           // says it succeeded. The temp folder is cleaned up after sharing.
           url = try await model.makeBackupPackage()
-          let now = Date.now
-          BackupPreferences.recordLastBackup(at: now)
-          lastExportedAt = now.timeIntervalSince1970
         }
+        shareRecordsBackup = !recoveringArchive
         temporaryBackupURL = url
         shareItems = [url]
         isSharing = true
@@ -274,6 +276,16 @@ struct SettingsBackupView: View {
         errorMessage = "このフォルダを書き出し先に保存できませんでした。別のフォルダを選んでください。"
       }
     }
+  }
+
+  /// A backup counts only after the share sheet reports a completed share;
+  /// cancelling the sheet must not update the age or hide Home's reminder.
+  private func recordCompletedShare(_ completed: Bool) {
+    defer { shareRecordsBackup = false }
+    guard BackupShareResult.shouldRecord(completed: completed, isBackup: shareRecordsBackup) else { return }
+    let now = Date.now
+    BackupPreferences.recordLastBackup(at: now)
+    lastExportedAt = now.timeIntervalSince1970
   }
 
   /// Removes the temporary package once the share sheet is done with it, never
