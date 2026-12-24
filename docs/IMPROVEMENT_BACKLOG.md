@@ -284,6 +284,25 @@ deferrals and pointers to the canonical decision documents.
   absent and `Project.json` has no XCTest target, so native XCUITest/
   `performAccessibilityAudit` are still not a supported runner path; see
   `docs/QUALITY_TESTING.md` for commands, environment limits and artifacts.
+- **Resolved follow-up (2026-12-24 footer, overview and icon refinements)**:
+  footer composer background now extends only into the capture slot with one
+  corner radius and a trailing action that follows it; settlement uses a
+  display link, programmatic/short-list top restore is independent of the
+  scroll driver, bottom bounce uses the correct ScrollGeometry travel, and
+  collapsed tabs/plus leave AX/hit testing. Folder overview shows pre-limit
+  task/question/decision totals, a three-row subfolder section before recent
+  files, MemoraSectionHeading-style headings with subdued counts and compact
+  spacing, and source thumbnails in recent files. List-mode folder rows again
+  read name/counts/update/pin in VoiceOver; imported recordings use the
+  waveform glyph and settings/sidebar/folder AI actions use semantic icons.
+  Verified: 28/28 host suites, native-polish 0 blockers, Debug
+  `1798091132477-78BAB7D5` / Release `1798091431479-A54A2019`, Full E2E
+  182/182 after one expectation update + same-build rerun (78 files), visual
+  baselines 156/156 (36 reviewed updates), leak scan, 393pt AX/RM/RT checks and
+  DEBUG-only next-meeting screen preview (Release hook absent). Physical
+  device checks remain `Device Pending`; real calendar-permitted UI and real
+  external services/LLM remain `Not Run`. See `docs/native-polish/design-review.md`
+  and `docs/QUALITY_TESTING.md`.
 - **Device Pending** (no test-dedicated iPhone assumed; physical device
   operations require the user's explicit permission): real recording/audio
   session/background recovery, microphone and speech recognition quality, Live

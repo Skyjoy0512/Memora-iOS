@@ -370,16 +370,17 @@ Bitrig JSON 出力解析が JSON 後のログ行で失敗する不具合を発�
 ### Visual Regression と探索的 QA
 
 - 決定論的キャプチャ: `tests/visual-regression.e2e.ts` が fresh install から
-  25画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
+  26画面（Library empty / Ask AI empty / Settings root、および明示的な DEBUG
   サンプル投入後の Home / sidebar / Library populated grid / pinned / list /
   selection / folder overview / folder detail / folder chat / meeting summary /
   transcript / notes / search results / tasks / documents / people / marketplace /
   auth / Ask History / capture menu、追加の DEBUG フォルダ検証データによる
-  multi-folder grid / list）を Light/Dark で撮影し、375/393/440 pt の
-  25×3×2 = **150 ベースライン**を比較する（2026-12-19/20 に 18 から 96、
+  multi-folder grid / list、折りたたみ後に確定した footer）を Light/Dark で撮影し、
+  375/393/440 pt の 26×3×2 = **156 ベースライン**を比較する（2026-12-19/20 に 18 から 96、
   2026-12-20 の folder pass で 120、同日の信頼性パスで 138、2026-12-21 のカバー非表示で
   132、2026-12-23 のスクロール・概要・設定・アイコン改訂で Home・sidebar・
-  folder overview を追加して 150 へ更新。登録前に 3 幅を目視評価）。サンプル記録・
+  folder overview を追加して 150、2026-12-24 のフッター・概要・アイコン修正で
+  折りたたみ後 footer を追加して 156 へ更新。登録前に 3 幅を目視評価）。サンプル記録・
   タスク・資料・会話履歴の日付は表示用 fixture の固定日
   （2026-11-20）にし、実行日のカレンダーや時刻で画面が変わらないようにしている。
   録音中メーター、ストリーミング、キーボード表示、Fail/処理中などの動的状態は
@@ -1179,3 +1180,55 @@ Ask AIのコンポーザー左のpaperclipが持っていた `MemoraPalette.card
   `docs/native-polish/after/askai-attachment-before-after-440.png`。
 - **境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ等は `Device Pending`、
   実LLM・有料API・実アカウント・OAuth・課金・Office実描画は `Not Run`。
+
+### 2026-12-24 フッター折りたたみ・フォルダ概要・一覧/アイコン修正（4ステップ）最終検証
+
+承認済み4ステップ（Step 1 `0b02ce76`、Step 2 `5cf7f88d`、Step 3 `e024400b`、Step 4 本コミット）を、
+専用440ptシミュレーターと専用393/375ptシミュレーターで検証した。実機、有料API、
+実アカウント、実OAuth、課金、Office実描画、実カレンダーは使っていない。
+
+- **ホスト/静的**: `run-quality-checks.sh` **28/28スイート合格**、
+  `run-native-polish-checks.sh` は blocker 0（UI注意25・レイアウト注意9・コピー0・生成0。
+  `RootTabCollapseChrome.swift:33` の既知 `.scaleEffect` warning は記録済み）、
+  `run-design-refresh-checks.sh`、`run-folder-presentation-checks.sh`
+  （`FolderOverviewChecks` の制限前総数・サブフォルダのみ内容、`FolderScaleChecks`、
+  `FolderIconChecks`、`ProjectSourceLogoChecks`）、`run-backup-restore-checks.sh` が合格。
+- **ビルド**: 最終 Debug `1798091132477-78BAB7D5`、Release `1798091431479-A54A2019`
+  とも成功（既知の AppIntents metadata warning 1件のみ）。Release 実行ファイルに
+  `MEMORA_UI_PREVIEW`/`folder-overview-preview` が含まれないことを `strings` で確認。
+- **Full QA**: `python3 tools/checks/run-qa-mode.py --mode full --output-dir
+  /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/memora-qa-full-2026-12-24-step4`。
+  quick smoke 1/1、Full E2E は初回 182 テスト中 **181合格・1失敗**
+  （`project-folder-management.e2e.ts` の「folder workspace scrolls its summary away…」が
+  折りたたみ後に root tab 3件を期待していたが、Step 1 の仕様では折りたたみ確定後に
+  root tab は AX から外れるため 0件が正しい）。テスト期待値を更新し同じ最終 Debug
+  ビルドで対象ファイルを再実行して **10/10合格**（最終合計 **78ファイル・182/182**、
+  failed 0/skipped 0/interrupted 0）。初回失敗ログは
+  `logs/full-e2e-project-folder-management-attempt1.log` に保持。
+- **対象E2E（440pt/393pt専用、Debug）**: Step 1 `root-tab-navigation` 11/11、
+  Step 2 `folder-overview` 2/2、Step 3 `folder-icons-and-source-logos` 2/2、
+  `project-folder-management` の AX 対象 1/1、Step 4 `step5-accessibility`（393pt AX XXXL）
+  1/1。追加の一時 E2E で DEBUG 固定予定の「次の会議」1/1、Reduce Motion＋Reduce
+  Transparency の 393pt 座標タブ移動・サイドバー開閉・footer 折りたたみ/復元 1/1
+  （システム設定は 0 に復元）。
+- **3幅視覚回帰**: 375/393/440pt × Light/Dark、26画面×2外観×3幅 =
+  **156ベースライン**。変更・目視確認した6画面（Settings root、sidebar、folder
+  overview、folder detail、search results、settled scroll-collapsed footer）の36枚を
+  更新（`qa-scroll-collapsed` は最下部クランプで決定的に取得し、再取得で時計以外の
+  差分0を確認）。`visual_regression.py compare` は **total 156 / passed 156 /
+  failed 0 / skipped 0**。
+- **アクセシビリティ/モーション**: 393pt AX XXXL は既存 `step5-accessibility` 合格と
+  概要スクリーンショット目視。追加の populated AX セクション/サブフォルダ行の
+  専用自動テストは、AX時に `MemoraSectionPicker` がメニューへ畳まれるため操作を
+  適合できず `Not Run`（製品不具合ではなく一時テストの制約）。Reduce Motion＋
+  Reduce Transparency で、座標による3タブ移動、サイドバー開閉、折りたたみ後の
+  タブ/＋非表示とコンポーザーの不透明背景、上方向復元を確認。VoiceOver実読み上げ・
+  実IMEは `Device Pending`。
+- **次の会議**: カレンダー許可済み実 UI は `Not Run`。DEBUG 固定予定「週次定例 12/24」
+  とシード済み過去記録「週次定例 11/20」の一致で「次の会議」「前回から 未完了1件 ·
+  未解決0件」を画面確認し、Release にはフックがないことを確認した
+  （`docs/native-polish/after/folder-overview-next-meeting-preview-440.png`）。
+- **Before/Mid/After（1-1）**: `docs/native-polish/after/scroll-footer-before-mid-after-440.png`。
+- **残る境界**: 実機の Liquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME・録音/Bluetooth・
+  Face ID・発熱/電池は `Device Pending`。実LLM/有料API・実アカウント/OAuth・課金・
+  Office実描画・カレンダー許可済み「次の会議」実 UI は `Not Run`。

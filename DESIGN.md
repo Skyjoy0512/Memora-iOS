@@ -44,8 +44,9 @@ later in this file.
   `MemoraPalette.selection`; never a per-folder color) followed by the folder
   name, nonzero counts (議事録 / 資料 / 成果物 / フォルダ) and the latest content
   date; pinned folders appear first with a pin glyph, and no monochrome cover
-  image or cover editor is shown. List rows read only the folder name in
-  VoiceOver. Long-press/menu keeps rename, pin, favorite, move, rules and
+  image or cover editor is shown. List rows hide the decorative symbol and read
+  the same folder name, counts, latest update and pin in VoiceOver as the grid
+  card. Long-press/menu keeps rename, pin, favorite, move, rules and
   delete; multiple selection uses the same bottom glass action bar with move
   and delete, and deleting a folder keeps its files.
 - A **folder workspace** opens on **概要** with the visible order
@@ -59,12 +60,19 @@ later in this file.
   with calendar permission and a matching past record from `meetingBrief`), up
   to three remaining tasks (overdue first, completable in place), up to three
   open questions, up to three recent decisions (current/effective only, with
-  sources) and up to three recent files. It is computed once per data revision
-  from on-device records only and never calls AI or a model; rows continue to
-  Tasks, KnowledgeOverviewView and the Files tab. The 概要・ファイル・チャット・
-  成果物 switcher stays pinned beneath the navigation bar while content scrolls;
-  switching sections returns to the top. Files remain one date-ordered list of
-  recordings, transcripts, web/YouTube, PDF, images, notes and files.
+  sources), up to three subfolders and up to three recent files. Task, open
+  question and decision headings show their pre-limit totals; the subfolder
+  and recent-file headings carry no count. Section headings use
+  `MemoraSectionHeading`'s body-semibold `textPrimary` title with subdued
+  metadata counts and `すべて` links, tightened against their first row. A
+  subfolder row opens that folder and its `すべて` link switches to the Files
+  tab; recent source files use `ProjectSourceThumbnail` so official service
+  logos and saved thumbnails match the Files tab. It is computed once per data
+  revision from on-device records only and never calls AI or a model; rows
+  continue to Tasks, KnowledgeOverviewView and the Files tab. The 概要・ファイル・
+  チャット・成果物 switcher stays pinned beneath the navigation bar while content
+  scrolls; switching sections returns to the top. Files remain one date-ordered
+  list of recordings, transcripts, web/YouTube, PDF, images, notes and files.
 - **Folder symbols** are the 18 monochrome template images in
   `App/Assets.xcassets/FolderIcons` stored in `MemoraSpace.symbol` (for example
   `folder.smartphone`). They can be chosen when creating a folder (default
@@ -158,11 +166,12 @@ Brand assets follow the supplied canonical artwork in docs/BRANDING.md. Floating
   pinned beneath the navigation bar: the folder symbol/name/counts header
   scrolls away while the switcher stays visible and tappable, restoring at the
   top. 概要 shows only non-empty next meeting, remaining tasks (up to three),
-  open questions (up to three), recent decisions (up to three) and recent files
-  (up to three), computed from cached on-device data without AI calls; its その他
-  › 追加 menu retains folder-specific add actions and folder-scoped new chat.
-  Capture uses the shared bottom row and the visible folder. A paperclip denotes
-  source-only attachment actions.
+  open questions (up to three), recent decisions (up to three), subfolders (up to
+  three) and recent files (up to three), with pre-limit totals only on the
+  task/question/decision headings, computed from cached on-device data without
+  AI calls; its その他 › 追加 menu retains folder-specific add actions and
+  folder-scoped new chat. Capture uses the shared bottom row and the visible
+  folder. A paperclip denotes source-only attachment actions.
 - Keep the Ask AI composer compact, using untinted regular Liquid Glass without
   an opaque card backing or a simulated border. The attachment paperclip sits
   directly on that glass in `textPrimary` without an opaque circular card

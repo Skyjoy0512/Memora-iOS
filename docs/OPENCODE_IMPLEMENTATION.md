@@ -324,3 +324,23 @@ progress remains in Git history. The canonical standards are
   reviewed Light/Dark × 375/393/440pt composer-visible baselines; final visual
   regression is 150/150 and Debug/Release builds pass. See
   `docs/native-polish/design-review.md` and `docs/QUALITY_TESTING.md`.
+- **Footer collapse, folder overview and list/icon follow-up (2026-12-24)**:
+  implemented the approved 4 steps on `main` (`0b02ce76`, `5cf7f88d`,
+  `e024400b`, Step 4 docs/visual/QA commit): composer background grows only
+  into the capture slot with equal corners and trailing action offset,
+  display-link settle and corrected `ScrollGeometry` max distance, collapsed
+  chrome removed from AX/hit testing, overview pre-limit totals/subfolder
+  section/heading hierarchy/source thumbnails, list-row VoiceOver detail
+  restored, import waveform and semantic icons, plus docs and reviewed
+  baselines (26 surfaces × 3 widths × 2 appearances = 156). Final Full QA:
+  28/28 host suites, native-polish 0 blockers (known accepted
+  `RootTabCollapseChrome.swift:33` warning), Debug `1798091132477-78BAB7D5` /
+  Release `1798091431479-A54A2019`, 78 Full E2E files / 182/182 tests after
+  correcting one outdated collapsed-tab expectation and rerunning
+  `project-folder-management` 10/10 on the same build, visual 156/156, leak
+  scan clean. 393pt AX XXXL, Reduce Motion/Transparency, DEBUG-only fixed
+  next-meeting preview and before/mid/after footer evidence were verified;
+  physical devices remain `Device Pending` and real calendar-permitted UI,
+  paid APIs/LLM, accounts/OAuth/purchases/Office drawing remain `Not Run`.
+  Details are in `docs/native-polish/design-review.md` and
+  `docs/QUALITY_TESTING.md`.

@@ -403,6 +403,23 @@ struct SpaceDetailView: View {
   private func refreshOverviewCalendar() async {
     calendarAccess = CalendarService.access
     await upcoming.refresh()
+    #if DEBUG
+    if DebugUIPreview.isRequested("folder-overview-next-meeting") {
+      let today = Calendar.current.startOfDay(for: .now)
+      let start = Calendar.current.date(byAdding: .hour, value: 13, to: today) ?? today
+      let end = Calendar.current.date(byAdding: .hour, value: 14, to: today) ?? start
+      let preview = [
+        UpcomingMeeting(id: "folder-overview-preview", title: "週次定例 12/24", start: start, end: end)
+      ]
+      upcoming.setPreviewMeetings(preview)
+      calendarAccess = .granted
+      // A scene activation can refresh the real (denied) access after this
+      // task starts; re-apply the screenshot fixture once the view is active.
+      try? await Task.sleep(for: .seconds(1))
+      upcoming.setPreviewMeetings(preview)
+      calendarAccess = .granted
+    }
+    #endif
   }
 
   private func scrollWorkspaceToTop(_ proxy: ScrollViewProxy) {

@@ -146,8 +146,9 @@ accidental reversal.
   folder-only visibility separate from privacy/workspace access. Folder cards
   and rows lead with a monochrome `FolderIconTile` from the 18 template symbols
   in `MemoraSpace.symbol` (legacy/unknown values show `folder.folder` without
-  rewriting stored data; no per-folder colour or cover UI). List rows read only
-  the folder name; the icon picker uses Japanese VoiceOver names.
+  rewriting stored data; no per-folder colour or cover UI). List rows hide the
+  symbol and read the same name, counts, latest update and pin as grid cards;
+  the icon picker uses Japanese VoiceOver names.
 - A folder opens on **概要** with the visible order 概要・ファイル・チャット・成果物
   while preserving existing `ProjectWorkspaceTab` raw values. The header shows
   the folder symbol, two-line name and counts; the navigation title is hidden
@@ -157,8 +158,12 @@ accidental reversal.
   概要 shows, in order and omitting empty sections, next meeting (calendar
   allowed + matching past record only), up to three tasks (overdue first,
   completable in place), up to three open questions, up to three current
-  decisions with sources and up to three recent files. It is cached per data
-  revision from on-device records only and never calls AI or a model.
+  decisions with sources, up to three subfolders and up to three recent files.
+  Task/question/decision headings show pre-limit totals; subfolder and
+  recent-file headings carry no count. Subfolder rows push that folder and
+  their すべて link switches to Files; recent source files use
+  `ProjectSourceThumbnail`. It is cached per data revision from on-device
+  records only and never calls AI or a model.
 - Source rows/detail show official YouTube/GitHub/Notion/Figma logos only when
   the service is certain (YouTube kind, or Web exact host/real subdomain; never
   from title); thumbnails win, recordings use the waveform glyph, unknown
@@ -171,9 +176,11 @@ accidental reversal.
   Attachments use a paperclip; capture uses the separate plus.
 - The bottom edge is one measured footer ordering playback, shared composer and
   centered tabs. Root scrolling continuously collapses the tab row and capture
-  plus toward the composer (about 90pt, settle to nearer side, top 8pt resets,
-  short lists stay expanded, bottom bounce ignored); the composer keeps its
-  identity and only its background expands. `bottomControlsHeight` and
+  plus toward the composer (about 90pt, display-link settle to nearer side,
+  top 8pt restores programmatic/short content, short lists stay expanded,
+  bottom bounce ignored); the composer keeps its identity and field width,
+  only its background expands into the former capture slot with all four
+  corners at one radius, and the trailing action moves with it. `bottomControlsHeight` and
   `bottomContentClearance` stay fixed during scroll. Interaction/VoiceOver use
   the settled state; Reduce Motion uses a short opacity change; Reduce
   Transparency uses an opaque background at the same height. Search/file

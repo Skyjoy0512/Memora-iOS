@@ -201,8 +201,9 @@ instruction file.
   `textPrimary` on `MemoraPalette.selection`; never assign per-folder colors or
   restore cover artwork. Unknown/legacy stored symbols display `folder.folder`
   without rewriting stored values. Picker symbols have Japanese VoiceOver names;
-  folder list rows read only the folder name. Source logos are reserved for
-  certain YouTube kind or exact/subdomain Web hosts of YouTube/GitHub/Notion/
+  folder list rows hide the symbol and read the same name, counts, latest
+  update and pin as grid cards. Source logos are reserved for certain YouTube
+  kind or exact/subdomain Web hosts of YouTube/GitHub/Notion/
   Figma, keep original colors/aspect ratios, defer to saved thumbnails, and
   never guess from titles; recordings use the waveform glyph and unknown
   sources keep Lucide.

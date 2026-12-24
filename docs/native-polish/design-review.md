@@ -898,3 +898,30 @@ Reviewer: OpenCode with the configured DeepSeek model (follow-up on `99ec0dd0`).
   `visual_regression.py compare` は **total 150 / passed 150 / failed 0 / skipped 0**。
 - **境界**: 実機のLiquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME等は `Device Pending`。
   実LLM・有料API・実アカウント・OAuth・課金・Office実描画は `Not Run`。
+
+## 2026-12-24 フッター折りたたみ・フォルダ概要・一覧/アイコン修正（4ステップ）
+
+Reviewer: OpenCode with the configured DeepSeek model, implementing the approved
+follow-up on `main` (commits `0b02ce76`, `5cf7f88d`, `e024400b`, and this Step 4
+docs/visual/QA commit).
+
+### 原因と修正
+
+| 項目 | 原因 | 修正 |
+|---|---|---|
+| 1-1 コンポーザー背景拡張 | `RootTabView` が背景拡張に `MemoraSpacing.screen` を余分に足し、`ComposerChromeBackground` が進捗に応じて右側の角丸を潰し、送信/操作ボタンは固定位置のままだった。 | 拡張幅をキャプチャー＋ボタン分（`CaptureFloatingButtons.controlSize + MemoraSpacing.sm`）だけに限定し、四隅を同じ半径に固定。入力欄幅は変えず、`ComposerTrailingActionOffset` で末尾アクションだけを同じ幅だけ移動。Before/Mid/After: `docs/native-polish/after/scroll-footer-before-mid-after-440.png`。 |
+| 1-2 折りたたみ確定・復元・アクセシビリティ | 確定が `Task.sleep` ベース、先頭復元が active driver 依存、`ScrollGeometry` の max 距離が insets を二重加算して実際 388pt を 538pt と過大評価し、末尾バウンドで進捗が戻っていた。確定後のタブ・＋も AX/hit testing に残る経路があった。 | `CADisplayLink` 250ms ease-out（タッチで現在値のまま停止）、可視 driver 追跡、`shouldRestore`（先頭 8pt と短い一覧）、`maxDistance = contentSize - containerSize` に修正。確定後のタブ・＋は hit test/AX から除去し、Debug の UIKit `TabsBar` もセグメントのラベル/ID/traits を明示的に隠して復元。Reduce Motion は短いフェード、Reduce Transparency は同高の不透明背景。 |
+| 2-1 概要の件数・サブフォルダ・見出し | 件数が見出しと同じ文字列で制限後件数しか出さず、最近のファイルにも件数があり、サブフォルダ節がなく `hasContent` も無視していた。見出し行は 44pt ボタンで高さが膨らみ、タスク・未決・決定・ファイルで余白が空いていた。 | `FolderOverview` に制限前のタスク/未決/決定総数を保持し、見出しは `MemoraSectionHeading` と同じ body semibold/`textPrimary`＋控えめな metadata 件数＋`すべて` に統一。最近のファイル見出しは件数なし。最近のファイルの前に最大3件のサブフォルダ節（行は `model.push(.space(id))`、`すべて` はファイルタブ）を追加し、`hasContent` に含めた。見出し行は 28pt（44pt タップ領域は overlay で維持）にして詰めた。 |
+| 2-2 概要の資料行 | 最近のファイル行が汎用アイコンだけで、Files タブのサムネイル/公式ロゴ规则を使っていなかった。 | `FolderOverview.SourceThumbnail` の軽量スナップショットを追加し、`ProjectSourceThumbnail` の値ベース init でサムネイル優先・公式ロゴ・Lucide フォールバックを共有。 |
+| 3-1 一覧行の VoiceOver | 前回 `LibraryFolderRow.accessibilityLabel` をフォルダ名だけにしたため、一覧モードで件数・更新・ピン留めが読まれなくなっていた。 | グリッドカードと同じ「名前、件数、更新、ピン留め」に復元。図柄は引き続き装飾として隠す。`project-folder-management` の AX 期待値を戻し、`test_folder_icons_and_source_logos.py` の契約を更新。 |
+| 3-2 アイコン | 取り込み録音がダウンロード矢印、設定「使うAI」・サイドバー履歴・フォルダ AI 操作の一部が場違いな sparkles だった。 | `MeetingSource.importFile` は波形（通話は電話のまま、取り込み操作ボタンは不変）、`SettingsCategory.aiModel` は CPU、`SidebarChatRow.askAI` はチャット吹き出し、`AIに資料を作ってもらう` は資料、`未決事項を質問` はチャット吹き出しに変更。 |
+
+### 検証
+
+- **Host/Static**: `run-quality-checks.sh` **28/28 スイート合格**、`run-native-polish-checks.sh` は blocker 0（UI注意 25・レイアウト注意 9・コピー 0・生成 0。既知の `RootTabCollapseChrome.swift:33` `.scaleEffect` は記録済み）、`run-design-refresh-checks.sh`、`run-folder-presentation-checks.sh`（制限前総数・サブフォルダのみの内容・資料ソース見出しを含む）、`run-backup-restore-checks.sh`、各対象 Python 検査が合格。
+- **Build**: Debug `1798091132477-78BAB7D5`、Release `1798091431479-A54A2019` とも成功（既知の AppIntents metadata warning 1件のみ）。Release バイナリに `MEMORA_UI_PREVIEW` / `folder-overview-preview` の DEBUG 文字列が含まれないことを確認。
+- **Full QA（`run-qa-mode.py --mode full`、外部 `memora-qa-full-2026-12-24-step4`）**: quick smoke 1/1、Full E2E は初回 182 テスト中 181 合格・1 失敗（`project-folder-management` の「短い一覧ではタブが残る」旧期待値が新折りたたみ仕様と不一致）。期待値を折りたたみ後の 0 件に更新し、同じ最終 Debug ビルドで対象ファイルを再実行して **10/10 合格**（最終合計 78 ファイル・182/182）。視覚回帰は 26 画面 × 3 幅 × Light/Dark = **156/156** 合格、リークスキャン合格。
+- **対象 E2E**: Step 1 `root-tab-navigation` 11/11、Step 2 `folder-overview` 2/2、Step 3 `folder-icons-and-source-logos` 2/2・`project-folder-management` 対象 1/1、Step 4 `step5-accessibility`（393pt AX XXXL）1/1。追加の一時検証で、Reduce Motion＋Reduce Transparency の 393pt 座標タブ移動・サイドバー開閉・折りたたみ/復元・不透明コンポーザーを確認（設定は 0 に戻済み）。
+- **視覚基準**: 変更・目視確認した 6 画面（Settings root の CPU アイコン、sidebar のチャット吹き出し、folder overview の見出し/件数/波形、folder detail の波形、search results の波形、折りたたみ footer）を 36 ベースライン（6×2外観×3幅）更新。`qa-scroll-collapsed` はスクロール減速のぶれを避けるため Folder review Library の最下部クランプで取得し、同一条件の再取得で時計以外の差分 0 を確認した。
+- **次の会議**: カレンダー許可済み実データでの UI は `Not Run`（許可データ・実カレンダーなし）。DEBUG 固定予定「週次定例 12/24」を、シードした過去の「週次定例 11/20」と一致させ、「次の会議」「前回から 未完了 1件 · 未解決 0件」を画面確認（`docs/native-polish/after/folder-overview-next-meeting-preview-440.png`）。Release にはフックなし。
+- **残る境界**: AX XXXL の 393pt は `step5-accessibility` と概要ヘッダー/セクションの目視まで確認。AX 時の `MemoraSectionPicker` はメニューに畳まれるため、populated 概要セクション/サブフォルダ行の専用自動テストは追加せず `Not Run`。実機 Liquid Glass・FPS・触覚・VoiceOver 実読み上げ・実 IME・録音/Bluetooth・Face ID・発熱/電池は `Device Pending`。実 LLM/有料 API・実アカウント/OAuth/課金/Office 実描画・カレンダー許可済み「次の会議」実 UI は `Not Run`。

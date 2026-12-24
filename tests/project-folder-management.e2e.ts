@@ -237,13 +237,13 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await app.screenshot('folder-workspace-header-top');
 
   // Scrolling down scrolls the folder summary and knowledge line away while
-  // the section menu stays pinned and usable above the list. This folder is a
-  // short list (less than twice the collapse distance), so the root tabs stay.
+  // the section menu stays pinned and usable above the list. This folder
+  // scrolls far enough to settle the root footer collapsed, so the root tabs
+  // leave the accessibility tree until the top is restored.
   await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
   await expect(sections).toBeVisible();
   await expect(summary).not.toBeVisible();
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
-  await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedTab?.y ?? 0))).toBeLessThan(4);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await expect(screen.getByRole('button', { name: /^05 要約中（サンプル）、/ })).toBeVisible();
   await app.screenshot('folder-workspace-header-scrolled');
