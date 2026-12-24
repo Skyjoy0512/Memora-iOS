@@ -43,7 +43,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
   /// Something the system did to the audio session while recording.
   enum Interruption {
     case began
-    case ended
+    case ended(shouldResume: Bool)
     case inputLost(String)
     case reset
     case failed(String)
@@ -620,7 +620,9 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
       pause()
       onInterruption?(.began)
     case .ended:
-      onInterruption?(.ended)
+      let rawOptions = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+      let shouldResume = AVAudioSession.InterruptionOptions(rawValue: rawOptions).contains(.shouldResume)
+      onInterruption?(.ended(shouldResume: shouldResume))
     @unknown default:
       break
     }
@@ -651,9 +653,8 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
   }
 
   private func recordingsDirectory() throws -> URL {
-    let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    let directory = base.appendingPathComponent("Recordings", isDirectory: true)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let directory = MediaFiles.directory
+    guard FileManager.default.fileExists(atPath: directory.path) else { throw AudioRecorderError.couldNotStart }
     return directory
   }
 }

@@ -18,6 +18,14 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    // Permission is requested only after the first recording sample is already
+    // running, so the system prompt never delays or blocks capture.
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(handleRecordingDidStartNotification),
+      name: Notification.Name("memoraRecordingDidStart"), object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(handleProtectedDataDidBecomeAvailable),
+      name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
     // The Journal's automatic location logger is no longer started. Its stored
     // entries and any log files already written are kept and still imported.
     model.summaryBackgroundScheduler.registerContinuedProcessing()
@@ -30,8 +38,17 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
       guard let task = task as? BGProcessingTask else { return }
       MainActor.assumeIsolated { model.handleBackgroundSummary(task) }
     }
+    BGTaskScheduler.shared.register(forTaskWithIdentifier: WeeklyBackupService.taskIdentifier, using: .main) { [model] task in
+      guard let refresh = task as? BGAppRefreshTask else { task.setTaskCompleted(success: false); return }
+      let work = Task { @MainActor in
+        let done = await WeeklyBackupService.exportIfDue(model: model, force: true)
+        refresh.setTaskCompleted(success: done)
+      }
+      refresh.expirationHandler = { work.cancel() }
+    }
     // A job that survived a stop is queued again as soon as the app launches.
     model.scheduleBackgroundSummary()
+    WeeklyBackupService.scheduleNext()
     return true
   }
 
@@ -44,12 +61,29 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     }
   }
 
+  @objc private func handleRecordingDidStartNotification() {
+    Task { @MainActor in
+      await RecordingNotificationScheduler.requestAuthorizationIfNeeded()
+    }
+  }
+
+  @objc private func handleProtectedDataDidBecomeAvailable() {
+    Task { @MainActor in
+      await model.resumeAfterProtectedDataAvailable()
+    }
+  }
+
   /// A tapped reminder carries the task's id, so the app can open its editor.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     didReceive response: UNNotificationResponse
   ) async {
     let info = response.notification.request.content.userInfo
+    // A recording alert opens the paused capture screen or the saved record.
+    if RecordingNotificationScheduler.isRecordingNotice(info) {
+      await MainActor.run { model.openRecordingFromNotification() }
+      return
+    }
     // A resident agent's notice opens the conversation it posted to.
     if info[MemoraModel.residentNotificationKey] != nil {
       await MainActor.run { model.selectedTab = .askAI }

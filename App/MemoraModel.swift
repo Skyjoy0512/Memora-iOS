@@ -521,6 +521,13 @@ final class MemoraModel {
   /// and its draft are kept, and no new recording may start until it is saved
   /// or discarded, so one recording cannot replace another.
   var hasUnsavedRecording = false
+  /// True while a stopped recording waits for unlock so its complete-protected
+  /// database can be written. The audio and recovery draft stay safe and saving
+  /// resumes automatically without an error alert.
+  var isAwaitingUnlockToSaveRecording = false
+  /// Transcription jobs deferred because protected files/keys were unreachable.
+  @ObservationIgnored var lockedDeferredTranscriptionIDs: Set<UUID> = []
+  @ObservationIgnored var lockedDeferredTranscriptionOptions: [UUID: (onDeviceOnly: Bool, automaticallySummarize: Bool)] = [:]
   /// Drives the retry alert. Separate from `hasUnsavedRecording` so dismissing
   /// the alert does not lift the block on starting a new recording.
   var isUnsavedRecordingAlertPresented = false
@@ -947,32 +954,59 @@ final class MemoraModel {
       forKey: StorageKey.pendingMediaDeletions,
       fallback: []
     )
-    // The recording draft is what a recovery depends on, so a failure to read it
-    // counts like any other: the store is treated as unreadable and nothing is
-    // written over it. A draft that cannot be decoded is set aside the same way
-    // an unreadable record is.
-    switch RecordStore.load(StorageKey.recordingDraft) {
-    case .absent:
-      break
-    case .failed:
-      didFailToReadStore = true
-    case .data(let draftData):
+    // The recording draft lives in its own locked-accessible file so a stop
+    // during lock can still recover it. Older builds kept it in SQLite; read
+    // that legacy copy once and move it out without lowering DB protection.
+    var loadedDraft: RecordingDraft?
+    var draftUnreadable = false
+    var draftReadFailed = false
+    var draftDecodeMilliseconds = 0.0
+    func decodeRecordingDraft(_ data: Data, quarantine: () -> Bool) {
       let decodeStartedAt = Date()
-      let decodedDraft = try? JSONDecoder().decode(RecordingDraft.self, from: draftData)
-      startupDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
-      if let decoded = decodedDraft {
-        recordingDraft = decoded
-        // A draft from an older build has no id; give it a stable one now so a
-        // recovery that is cut off and retried does not make a second record.
-        if recordingDraft?.id == nil {
-          recordingDraft?.id = decoded.audioManifest?.recordingID ?? UUID()
+      let decodedDraft = try? JSONDecoder().decode(RecordingDraft.self, from: data)
+      draftDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
+      if var decoded = decodedDraft {
+        if decoded.id == nil {
+          // A draft from an older build has no id; give it a stable one now so
+          // a retry does not make a second record.
+          decoded.id = decoded.audioManifest?.recordingID ?? UUID()
         }
-      } else if RecordStore.quarantine(draftData, key: StorageKey.recordingDraft) {
-        didFindUnreadableData = true
+        loadedDraft = decoded
+      } else if quarantine() {
+        draftUnreadable = true
       } else {
-        didFailToReadStore = true
+        draftReadFailed = true
       }
     }
+    var draftLoaded = false
+    switch RecordingDraftStore.load() {
+    case .data(let draftData):
+      draftLoaded = true
+      decodeRecordingDraft(draftData) { RecordingDraftStore.quarantine() }
+    case .failed:
+      draftReadFailed = true
+    case .absent:
+      break
+    }
+    if !draftLoaded, !draftReadFailed {
+      switch RecordStore.load(StorageKey.recordingDraft) {
+      case .absent:
+        break
+      case .failed:
+        draftReadFailed = true
+      case .data(let legacyData):
+        decodeRecordingDraft(legacyData) { RecordStore.quarantine(legacyData, key: StorageKey.recordingDraft) }
+        if let migrated = loadedDraft,
+           let encoded = try? RecordStore.encoded(migrated),
+           (try? RecordingDraftStore.saveNow(encoded)) != nil {
+          try? RecordStore.remove(StorageKey.recordingDraft)
+        }
+      }
+    }
+    startupDecodeMilliseconds += draftDecodeMilliseconds
+    recordingDraft = loadedDraft
+    if draftUnreadable { didFindUnreadableData = true }
+    if draftReadFailed { didFailToReadStore = true }
 
     installedTemplateIDs = defaults.stringArray(forKey: StorageKey.installedTemplates) ?? []
     mailDrafts = load([MailDraft].self, forKey: "memora.mailDrafts.v1", fallback: [])
@@ -1289,6 +1323,7 @@ final class MemoraModel {
     await Task.yield()
     guard !Task.isCancelled else { return }
     measure("保守（タスク通知の更新）") { TaskReminderScheduler.refreshAll(tasks) }
+    await TaskReminderScheduler.cleanupOrphans(validTaskIDs: Set(tasks.map(\.id)))
     await Task.yield()
     guard !Task.isCancelled else { return }
     measure("保守（Inbox確認）") { scanInboxForAudio() }

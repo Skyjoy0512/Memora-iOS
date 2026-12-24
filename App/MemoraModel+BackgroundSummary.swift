@@ -129,6 +129,7 @@ extension MemoraModel {
   /// reaches a terminal state, so a window cut short leaves the work for the
   /// next one instead of losing it.
   func runPendingBackgroundSummaries() async -> Bool {
+    guard ProtectedDataGate.isAvailable else { return false }
     guard summaryQueueRunID == nil, currentTeamID == nil, !isRestoring, !isStoreProtected else { return false }
     let token = UUID()
     let generation = aiWorkspaceGeneration
@@ -136,7 +137,8 @@ extension MemoraModel {
     defer { if summaryQueueRunID == token { summaryQueueRunID = nil }; scheduleBackgroundSummary() }
     var allSucceeded = true
     for job in pendingSummaryJobs {
-      guard !Task.isCancelled, generation == aiWorkspaceGeneration, currentTeamID == nil,
+      guard !Task.isCancelled, ProtectedDataGate.isAvailable,
+            generation == aiWorkspaceGeneration, currentTeamID == nil,
             !isRestoring, !isStoreProtected else { return false }
       guard pendingSummaryJobs.contains(where: { $0.id == job.id }), job.requiresUserRetry != true,
             job.attemptStartedAt == nil else { continue }

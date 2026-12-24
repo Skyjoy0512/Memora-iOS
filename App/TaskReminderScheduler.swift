@@ -72,11 +72,33 @@ enum TaskReminderScheduler {
       .removePendingNotificationRequests(withIdentifiers: [identifier(for: taskID)])
   }
 
-  /// Re-registers every task that wants a reminder, e.g. after a restore.
+  /// Re-registers every task that wants a reminder, e.g. after a restore, and
+  /// removes stale reminders for tasks that no longer want one.
   static func refreshAll(_ tasks: [MemoraTask]) {
-    for task in tasks where task.remindsAtDue {
-      refresh(task)
+    for task in tasks { refresh(task) }
+  }
+
+  /// Identifiers in the system's pending list that no longer belong to any
+  /// stored task (for example after a delete/restore crash). Pure for host tests.
+  static func orphanReminderIdentifiers(in identifiers: [String],
+                                        validTaskIDs: Set<UUID>) -> [String] {
+    let prefix = "memora.task."
+    return identifiers.filter { identifier in
+      guard identifier.hasPrefix(prefix),
+            let id = UUID(uuidString: String(identifier.dropFirst(prefix.count))) else { return false }
+      return !validTaskIDs.contains(id)
     }
+  }
+
+  /// Cleans task reminders left behind by a crash between deleting a meeting
+  /// and cancelling its moved tasks. Unrelated notification identifiers stay.
+  static func cleanupOrphans(validTaskIDs: Set<UUID>) async {
+    let center = UNUserNotificationCenter.current()
+    let requests = await center.pendingNotificationRequests()
+    let stale = orphanReminderIdentifiers(in: requests.map(\.identifier), validTaskIDs: validTaskIDs)
+    guard !stale.isEmpty else { return }
+    center.removePendingNotificationRequests(withIdentifiers: stale)
+    center.removeDeliveredNotifications(withIdentifiers: stale)
   }
 
 }

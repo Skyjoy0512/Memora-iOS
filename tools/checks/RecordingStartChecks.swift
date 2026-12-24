@@ -188,6 +188,7 @@ final class MemoraModel {
   func recurringProjectID(forEventID: String) -> UUID? { recurringID }
   func autoFilingFolder(forEventID: String) -> UUID? { nil }
   func persistNow(_ draft: RecordingDraft?, forKey: String) -> Bool { savedDrafts += 1; return true }
+  func persistRecordingDraftNow(_ draft: RecordingDraft) -> Bool { savedDrafts += 1; return true }
   func stopRecorder() { recorder.cancelContinuous(); isRecording = false }
   func admitRecordingRotation(_ rotation: RecordingRotation, generation: UUID) -> Bool { true }
   func resetRecordingClock() { recordingURL = nil }

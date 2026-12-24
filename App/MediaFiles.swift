@@ -6,12 +6,65 @@ import UIKit
 /// Owns the app's media files. Everything lives inside the app's container, and
 /// only files that belong there are ever removed.
 enum MediaFiles {
-  /// The folder recordings and imported audio are copied into.
+  /// The folder recordings and imported audio are copied into. Its files are
+  /// protected one by one: active chunks stay readable after first unlock so a
+  /// recording can continue and be saved while locked, and finalized recordings
+  /// are raised to complete protection as soon as the record is saved.
   static var directory: URL {
     let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("Recordings", isDirectory: true)
-    _ = prepareProtectedDirectory(at: folder)
+    _ = prepareRecordingsDirectory(at: folder)
     return folder
+  }
+
+  @discardableResult
+  static func prepareRecordingsDirectory(at folder: URL) -> Bool {
+    let manager = FileManager.default
+    do {
+      var isDirectory: ObjCBool = false
+      if manager.fileExists(atPath: folder.path, isDirectory: &isDirectory) {
+        guard isDirectory.boolValue else { return false }
+      } else {
+        try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+      }
+      #if os(iOS)
+      try manager.setAttributes(
+        [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+        ofItemAtPath: folder.path
+      )
+      #endif
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      var target = folder
+      try target.setResourceValues(values)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /// Raises finalized recording originals to complete protection once their
+  /// record and journal entry are stored. Only plain managed names are touched.
+  @discardableResult
+  static func protectFinalizedRecordings(_ names: [String]) -> Bool {
+    #if os(iOS)
+    var protectedAll = true
+    for name in Set(names) {
+      guard let url = resolve(name) else { protectedAll = false; continue }
+      do {
+        try FileManager.default.setAttributes(
+          [.protectionKey: FileProtectionType.complete],
+          ofItemAtPath: url.path
+        )
+      } catch {
+        protectedAll = false
+      }
+    }
+    return protectedAll
+    #else
+    _ = names
+    return true
+    #endif
   }
 
   /// Creates a media folder, or repairs one that is already there, so its

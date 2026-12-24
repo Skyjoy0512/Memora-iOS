@@ -214,16 +214,13 @@ struct RecordingMediaChecks {
     model.isRecording = true
     model.isCapturePresented = true
     model.pendingMediaDeletions = []
-    try model.store.write("draft", data: JSONEncoder().encode(model.recordingDraft))
-    var db: OpaquePointer?
-    precondition(sqlite3_open(storeURL.path, &db) == SQLITE_OK)
-    defer { sqlite3_close(db) }
-    precondition(sqlite3_exec(db, "CREATE TRIGGER reject_discard BEFORE DELETE ON documents WHEN OLD.key = 'draft' BEGIN SELECT RAISE(ABORT, 'fixture'); END;", nil, nil, nil) == SQLITE_OK)
+    try RecordingDraftStore.saveNow(Data("draft".utf8))
+    RecordingDraftStore.failRemovals = true
     await model.cancelCapture()
+    RecordingDraftStore.failRemovals = false
     precondition(model.recordingDraft?.audioManifest == manifest && model.pendingMediaDeletions.isEmpty)
     precondition(model.isCapturePresented && model.recordingErrorMessage != nil)
     for name in manifest.fileNames { precondition(exists(MediaFiles.resolve(name)!)) }
-    precondition(sqlite3_exec(db, "DROP TRIGGER reject_discard", nil, nil, nil) == SQLITE_OK)
     // Another record owns the first part; explicit discard removes only the other.
     var owner = record
     owner.audioURL = nil
@@ -233,7 +230,7 @@ struct RecordingMediaChecks {
     precondition(model.recordingDraft == nil && model.pendingMediaDeletions.isEmpty && !model.isCapturePresented)
     precondition(exists(MediaFiles.resolve(manifest.fileNames[0])!))
     precondition(!exists(MediaFiles.resolve(manifest.fileNames[1])!))
-    guard case .missing = model.store.readOutcome("draft") else { preconditionFailure("Discard did not settle draft") }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure("Discard did not settle draft") }
   }
 
   static func record(_ prefix: String, date: Date = .now) throws -> Meeting {

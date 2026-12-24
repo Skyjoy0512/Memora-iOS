@@ -107,6 +107,18 @@ extension MemoraModel {
       ),
       at: 0
     )
+    // While the device is locked the complete-protected database cannot be
+    // written. Keep the finalized audio and separate draft, leave the in-memory
+    // record withheld, and save automatically once protected data is available.
+    if !ProtectedDataGate.isAvailable {
+      persistenceFailureMessage = nil
+      hasUnsavedRecording = true
+      isAwaitingUnlockToSaveRecording = true
+      isUnsavedRecordingAlertPresented = false
+      pendingMeetingNavigationID = meeting.id
+      isCapturePresented = false
+      return
+    }
     // The record, its journal entry and the draft removal are one commit: the
     // draft is only gone once the record is stored, so a failure or a stop here
     // leaves the audio recoverable rather than lost. On failure the draft stays
@@ -118,16 +130,28 @@ extension MemoraModel {
     diagnosticOutcome = committed && inspection.canProcess ? .success : .failed
     guard committed else {
       guard isCurrent() else { return }
+      if !ProtectedDataGate.isAvailable {
+        persistenceFailureMessage = nil
+        hasUnsavedRecording = true
+        isAwaitingUnlockToSaveRecording = true
+        isUnsavedRecordingAlertPresented = false
+        pendingMeetingNavigationID = meeting.id
+        isCapturePresented = false
+        return
+      }
       // Do not take the success path: keep the title, note, audio and draft so
       // the recording can be saved again, and refuse to start another one until
       // it is. The generic save alert is replaced by the recording one.
       persistenceFailureMessage = nil
       hasUnsavedRecording = true
+      isAwaitingUnlockToSaveRecording = false
       isUnsavedRecordingAlertPresented = true
       pendingMeetingNavigationID = meeting.id
       isCapturePresented = false
       return
     }
+    protectFinalizedRecordingOriginals(draft)
+    isAwaitingUnlockToSaveRecording = false
     if recordingDraft == draft { recordingDraft = nil }
     guard !Task.isCancelled, !isRestoring, !isStoreProtected, recordingURL == audioURL,
           aiWorkspaceGeneration == workspaceGeneration else { return }

@@ -1,5 +1,8 @@
 import Foundation
 import SQLite3
+#if os(iOS)
+import UIKit
+#endif
 
 /// The app's structured data, kept in the system SQLite database inside the app
 /// container. Settings stay in `UserDefaults`; media files live beside it.
@@ -360,3 +363,171 @@ final class LocalStore {
   /// SQLite copies the bound value immediately.
   private static let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 }
+
+/// The small recovery copy of an in-progress recording. It lives in its own
+/// file outside the protected SQLite store so a recording can still checkpoint
+/// and be recovered while the device is locked, without lowering the
+/// protection of the main record database or finalized recordings.
+enum RecordingDraftStore {
+  enum LoadOutcome {
+    case absent
+    case data(Data)
+    case failed
+  }
+
+  private static let queue = DispatchQueue(label: "app.memora.recordingDraft")
+
+  #if MEMORA_HOST_CHECKS
+  /// Host checks use these boundary hooks to suspend or fail a draft write.
+  nonisolated(unsafe) static var beforeAsyncWrite: (() async -> Void)?
+  nonisolated(unsafe) static var afterAsyncWrite: (() async -> Void)?
+  nonisolated(unsafe) static var asyncWriteCount = 0
+  nonisolated(unsafe) static var failWrites = false
+  nonisolated(unsafe) static var failRemovals = false
+  #endif
+
+  static var directoryURL: URL {
+    let environment = ProcessInfo.processInfo.environment
+    if let override = environment["MEMORA_RECORDING_DRAFT_DIRECTORY"], !override.isEmpty {
+      return URL(fileURLWithPath: override, isDirectory: true)
+    }
+    // Host checks run against temporary roots beside the audio inbox. Never
+    // touch the developer's real Application Support directory there.
+    if let inbox = environment["MEMORA_AUDIO_INBOX_DIRECTORY"], !inbox.isEmpty {
+      return URL(fileURLWithPath: inbox, isDirectory: true)
+        .deletingLastPathComponent()
+        .appendingPathComponent("RecordingDraft", isDirectory: true)
+    }
+    return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("MemoraRecordingDraft", isDirectory: true)
+  }
+
+  static var fileURL: URL { directoryURL.appendingPathComponent("draft.json") }
+
+  static func load() -> LoadOutcome {
+    queue.sync {
+      let url = fileURL
+      guard FileManager.default.fileExists(atPath: url.path) else { return .absent }
+      do {
+        return .data(try Data(contentsOf: url))
+      } catch {
+        return .failed
+      }
+    }
+  }
+
+  static func saveNow(_ data: Data) throws {
+    #if MEMORA_HOST_CHECKS
+    if failWrites { throw LocalStore.StoreError.filesystem }
+    #endif
+    try queue.sync { try writeLocked(data) }
+    #if MEMORA_HOST_CHECKS
+    asyncWriteCount += 1
+    #endif
+  }
+
+  static func saveAsync(_ data: Data) async throws {
+    #if MEMORA_HOST_CHECKS
+    if let beforeAsyncWrite { await beforeAsyncWrite() }
+    if failWrites { throw LocalStore.StoreError.filesystem }
+    #endif
+    try await withCheckedThrowingContinuation { continuation in
+      queue.async {
+        do {
+          try writeLocked(data)
+          continuation.resume()
+        } catch {
+          continuation.resume(throwing: error)
+        }
+      }
+    }
+    #if MEMORA_HOST_CHECKS
+    asyncWriteCount += 1
+    if let afterAsyncWrite { await afterAsyncWrite() }
+    #endif
+  }
+
+  static func remove() throws {
+    #if MEMORA_HOST_CHECKS
+    if failRemovals { throw LocalStore.StoreError.filesystem }
+    #endif
+    try queue.sync { try removeLocked() }
+  }
+
+  /// Keeps unreadable bytes beside the draft instead of overwriting them.
+  @discardableResult
+  static func quarantine() -> Bool {
+    queue.sync {
+      let url = fileURL
+      guard FileManager.default.fileExists(atPath: url.path) else { return false }
+      let archive = directoryURL.appendingPathComponent("draft.unreadable.\(UUID().uuidString).json")
+      do {
+        try FileManager.default.moveItem(at: url, to: archive)
+        return true
+      } catch {
+        return false
+      }
+    }
+  }
+
+  private static func writeLocked(_ data: Data) throws {
+    let manager = FileManager.default
+    let directory = directoryURL
+    var isDirectory: ObjCBool = false
+    if manager.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
+      guard isDirectory.boolValue else { throw LocalStore.StoreError.filesystem }
+    } else {
+      try manager.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var folder = directory
+    try? folder.setResourceValues(values)
+    applyProtection(.completeUntilFirstUserAuthentication, to: directory)
+
+    let url = fileURL
+    try data.write(to: url, options: .atomic)
+    applyProtection(.completeUntilFirstUserAuthentication, to: url)
+    var fileValues = URLResourceValues()
+    fileValues.isExcludedFromBackup = true
+    var file = url
+    try? file.setResourceValues(fileValues)
+  }
+
+  private static func removeLocked() throws {
+    let url = fileURL
+    guard FileManager.default.fileExists(atPath: url.path) else { return }
+    try FileManager.default.removeItem(at: url)
+  }
+
+  private static func applyProtection(_ type: FileProtectionType, to url: URL) {
+    #if os(iOS)
+    try? FileManager.default.setAttributes([.protectionKey: type], ofItemAtPath: url.path)
+    #endif
+  }
+}
+
+/// Waits for protected files and Keychain items to become reachable again
+/// instead of turning a locked device into a missing-key or missing-audio
+/// failure. On the host and in the simulator this is always satisfied.
+@MainActor
+enum ProtectedDataGate {
+  static var isAvailable: Bool {
+    #if os(iOS)
+    UIApplication.shared.isProtectedDataAvailable
+    #else
+    true
+    #endif
+  }
+
+  /// Returns once the app can read complete-protected files and Keychain
+  /// entries, or when the current task is cancelled.
+  static func waitUntilAvailable() async {
+    #if os(iOS)
+    while !UIApplication.shared.isProtectedDataAvailable, !Task.isCancelled {
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+    #endif
+  }
+}
+

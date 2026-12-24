@@ -52,6 +52,7 @@ extension MemoraModel {
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
     trashedRecords = candidateTrash
+    for task in removedTasks { TaskReminderScheduler.cancel(taskID: task.id) }
     Task { [weak self] in await self?.removeKnowledge(forMeeting: id) }
 
     let trashID = candidateTrash[0].id
@@ -117,6 +118,7 @@ extension MemoraModel {
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
     trashedRecords = candidateTrash
+    for task in removedTasks { TaskReminderScheduler.cancel(taskID: task.id) }
     Task { [weak self] in
       for meeting in removed { await self?.removeKnowledge(forMeeting: meeting.id) }
     }
@@ -190,6 +192,7 @@ extension MemoraModel {
     meetings = candidateMeetings
     tasks = candidateTasks
     lifeLogEntries = candidateEntries
+    TaskReminderScheduler.refreshAll(restoredTasks)
     for record in ordered { scheduleKnowledgeExtraction(meetingID: record.meeting.id) }
     return true
   }

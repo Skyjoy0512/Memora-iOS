@@ -83,7 +83,7 @@ struct RecordingRecoveryChecks {
     precondition(saved.count == 1 && saved[0].recordingMarkers == record.recordingMarkers)
     precondition(saved[0].status == record.status && saved[0].duration == record.duration)
     precondition(saved[0].audioURL == audio && saved[0].notes == draft.note)
-    guard case .missing = reopened.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure() }
     expect(try Data(contentsOf: audio) == bytes)
     await model.recoverRecordingDraft()
     precondition(model.meetings.count == 1 && model.lifeLogEntries.count == 1)
@@ -120,7 +120,7 @@ struct RecordingRecoveryChecks {
     await operation.value
     precondition(!model.isRecoveringRecordingDraft && model.recordingDraft == expectedDraft)
     precondition(model.meetings == meetings && model.lifeLogEntries == entries)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("Stale inspection wrote records") }
     expect(try Data(contentsOf: audio) == originalBytes)
   }
@@ -155,7 +155,7 @@ struct RecordingRecoveryChecks {
     try sql("CREATE TRIGGER reject_recovery BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
     expect(await !model.resolvePendingRecordingBeforeCapture())
     precondition(model.recordingDraft == draft && model.meetings.isEmpty && model.lifeLogEntries.isEmpty)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure() }
     precondition(FileManager.default.fileExists(atPath: audio.path))
     try sql("DROP TRIGGER reject_recovery;", url: model.storeURL)
@@ -209,7 +209,7 @@ struct RecordingRecoveryChecks {
       && storedMeetings[0].title == savedMeeting.title && storedMeetings[0].audioURL == audio
       && storedMeetings[0].status == .waitingForTranscription
       && storedEntries == model.lifeLogEntries)
-    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure() }
   }
 
   static func partialMeetingRepairRollback(_ root: URL) async throws {
@@ -224,12 +224,12 @@ struct RecordingRecoveryChecks {
     await model.recoverRecordingDraft()
     precondition(model.recordingDraft == draft && model.meetings == [savedMeeting] && model.lifeLogEntries.isEmpty)
     precondition(model.uncommittedRecordingMeetingID == nil && model.uncommittedRecordingEntryID == nil)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.lifeLogEntries) else { preconditionFailure() }
     try sql("DROP TRIGGER reject_partial;", url: model.storeURL)
     await model.recoverRecordingDraft()
     precondition(model.recordingDraft == nil && model.lifeLogEntries.count == 1 && model.meetings == [savedMeeting])
-    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure() }
   }
 
   static func partialJournalRepairRollback(_ root: URL) async throws {
@@ -243,7 +243,7 @@ struct RecordingRecoveryChecks {
     await model.recoverRecordingDraft()
     precondition(model.recordingDraft == draft && model.meetings.isEmpty && model.lifeLogEntries == [savedEntry])
     precondition(model.uncommittedRecordingMeetingID == nil && model.uncommittedRecordingEntryID == nil)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure() }
     try sql("DROP TRIGGER reject_partial;", url: model.storeURL)
     await model.recoverRecordingDraft()
@@ -270,7 +270,7 @@ struct RecordingRecoveryChecks {
     MediaFiles.readDuration = { _ in preconditionFailure("A complete recovery pair must not inspect audio again") }
     await model.recoverRecordingDraft()
     precondition(model.recordingDraft == nil && model.meetings == [savedMeeting] && model.lifeLogEntries == [savedEntry])
-    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure() }
   }
 
   static func write<T: Encodable>(_ value: T, key: String, model: MemoraModel) throws {

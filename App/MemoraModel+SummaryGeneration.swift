@@ -113,6 +113,9 @@ extension MemoraModel {
 
     processing.run(id: id) { [weak self] in
       let outcome = await SummaryDiagnostics.$current.withValue(diagnostics) {
+        // Wait for Keychain/files instead of turning a locked device into a
+        // missing-key or provider failure.
+        await ProtectedDataGate.waitUntilAvailable()
         guard !Task.isCancelled else { return Result<MeetingSummary, AIAnswerFailure>.failure(.cancelled) }
         return await MeetingSummarizer.summarize(input, engine: engine, llm: llm, authorize: { [weak self] in
           guard let self, !Task.isCancelled, self.aiWorkspaceGeneration == workspaceGeneration,
@@ -158,6 +161,22 @@ extension MemoraModel {
       defer {
         self.activeSummaryRuns.removeValue(forKey: job.id)
         self.summaryBackgroundScheduler.finish(jobID: job.id, success: delivered)
+      }
+      guard ProtectedDataGate.isAvailable else {
+        // Keep the same request and resume automatically after unlock. Do not
+        // write a failure or consume the job while protected data is unavailable.
+        if let index = self.pendingSummaryJobs.firstIndex(where: { $0.id == job.id }) {
+          var jobs = self.pendingSummaryJobs
+          jobs[index].requiresUserRetry = false
+          jobs[index].attemptStartedAt = nil
+          self.pendingSummaryJobs = jobs
+        }
+        Task { [weak self] in
+          await ProtectedDataGate.waitUntilAvailable()
+          guard !Task.isCancelled else { return }
+          self?.resumePendingSummariesIfNeeded()
+        }
+        return
       }
       self.performance.record(
         "処理（要約）",

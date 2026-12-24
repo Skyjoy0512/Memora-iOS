@@ -6,6 +6,7 @@ struct SettingsCategoryView: View {
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
+  @AppStorage(BackupPreferences.lastExportedAtKey) private var backupLastExportedAt = 0.0
   #if DEBUG
   @AppStorage(NavigationEngine.defaultsKey) private var navigationEngine = NavigationEngine.defaultEngine
   #endif
@@ -228,6 +229,8 @@ struct SettingsCategoryView: View {
         }
       } header: {
         Text("保存とバックアップ")
+      } footer: {
+        Text("最後のバックアップ: \(BackupPreferences.ageText(since: backupLastExportedAt > 0 ? Date(timeIntervalSince1970: backupLastExportedAt) : nil))")
       }
 
       if !model.lifeLogEntries.isEmpty {

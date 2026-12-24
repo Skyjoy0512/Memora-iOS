@@ -17,13 +17,27 @@ extension MemoraModel {
     var audioManifest: RecordingAudioManifest? = nil
   }
 
-  /// Writes what a running recording would need if the app stopped now.
+  /// Writes what a running recording would need if the app stopped now. The
+  /// draft lives in its own small file, outside the complete-protected SQLite
+  /// database, so checkpoints and stop recovery keep working while locked.
   func persistRecordingDraft() {
     guard let recordingDraft else {
+      try? RecordingDraftStore.remove()
       try? RecordStore.remove(StorageKey.recordingDraft)
       return
     }
-    persistInBackground(recordingDraft, forKey: StorageKey.recordingDraft)
+    _ = persistRecordingDraftNow(recordingDraft)
+  }
+
+  @discardableResult
+  func persistRecordingDraftNow(_ draft: RecordingDraft) -> Bool {
+    do {
+      try RecordingDraftStore.saveNow(try RecordStore.encoded(draft))
+      return true
+    } catch {
+      persistenceFailureMessage = "データを保存できませんでした。ストレージの空き容量を確認してください。"
+      return false
+    }
   }
 
   /// Brings back a recording that was interrupted: its audio becomes a record
@@ -31,6 +45,12 @@ extension MemoraModel {
   /// audio keeps its file with an error; a missing file leaves a memo instead.
   /// Recording is never restarted on its own.
   func recoverRecordingDraft() async {
+    guard ProtectedDataGate.isAvailable else {
+      await ProtectedDataGate.waitUntilAvailable()
+      guard !Task.isCancelled else { return }
+      await recoverRecordingDraft()
+      return
+    }
     guard !isRecoveringRecordingDraft, !isRecording, !isPreparingCapture,
           !isSavingCapture, !hasUnsavedRecording, !isRestoring, !Task.isCancelled,
           let draft = recordingDraft else { return }
@@ -95,6 +115,7 @@ extension MemoraModel {
         return
       }
       if recordingDraft == draft { recordingDraft = nil }
+      protectFinalizedRecordingOriginals(draft)
       return
     }
 
@@ -119,9 +140,9 @@ extension MemoraModel {
         createdAt: draft.startedAt,
         photoData: nil,
         eventDate: nil,
-        locationName: nil,
-        removingDraft: StorageKey.recordingDraft
+        locationName: nil
       ) {
+        try? RecordingDraftStore.remove()
         clearRecordingDraft(alreadyRemoved: true)
       }
       return
@@ -192,6 +213,25 @@ extension MemoraModel {
       return
     }
     if recordingDraft == draft { recordingDraft = nil }
+    protectFinalizedRecordingOriginals(draft)
+  }
+
+  /// Finalized audio becomes complete-protected once its record is stored. The
+  /// folder stays accessible after first unlock for active/future recordings.
+  func protectFinalizedRecordingOriginals(_ draft: RecordingDraft?) {
+    var names = draft?.audioManifest?.fileNames ?? []
+    if let name = draft?.fileName { names.append(name) }
+    #if os(iOS)
+    for name in Set(names) {
+      guard let url = MediaFiles.resolve(name) else { continue }
+      try? FileManager.default.setAttributes(
+        [.protectionKey: FileProtectionType.complete],
+        ofItemAtPath: url.path
+      )
+    }
+    #else
+    _ = names
+    #endif
   }
 
   /// Recovery owns the old draft until its record is committed. A new capture
@@ -219,8 +259,7 @@ extension MemoraModel {
   /// a stop in the middle leaves either the saved recording or its draft.
   func commitRecordingSave() async -> Bool {
     let lifeLogKey = StorageKey.lifeLogEntries
-    let draftKey = StorageKey.recordingDraft
-    let stored = await persistBatchAsync(removing: [draftKey], snapshot: {
+    let stored = await persistBatchAsync(removing: [], snapshot: {
       (payload: self.lifeLogEntries, meetings: self.meetings,
        revision: self.recordsPersistenceRevision)
     }, build: { entries in
@@ -229,6 +268,11 @@ extension MemoraModel {
     if stored {
       uncommittedRecordingMeetingID = nil
       uncommittedRecordingEntryID = nil
+      // The record and journal are durable; only then does the recovery copy
+      // go away. A failed removal merely leaves a draft the next recovery
+      // recognizes as already saved instead of creating a duplicate.
+      try? RecordingDraftStore.remove()
+      try? RecordStore.remove(StorageKey.recordingDraft)
     }
     return stored
   }

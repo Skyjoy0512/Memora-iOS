@@ -7,28 +7,68 @@ extension MemoraModel {
   func handleRecorderInterruption(_ event: AudioRecorderService.Interruption) {
     guard isRecording else { return }
 
-    switch event {
-    case .began:
+    func pauseForInterruption(_ message: String, title: String, body: String) {
       realtimeTranscriber.stop()
       isRecordingPaused = true
       if recordingPausedAt == nil { recordingPausedAt = .now }
-      recordingInterruptionMessage = "着信などでマイクが使えなくなり、録音を一時停止しました。「再開」で続けられます。"
-    case .ended:
-      if recordingInterruptionMessage == nil {
+      recordingInterruptionMessage = message
+      InteractionFeedback.shared.sendRecordingWarning()
+      Task { await RecordingNotificationScheduler.post(title: title, body: body) }
+    }
+
+    switch event {
+    case .began:
+      pauseForInterruption("着信などでマイクが使えなくなり、録音を一時停止しました。「再開」で続けられます。",
+        title: "録音を一時停止しました",
+        body: "着信などでマイクが使えなくなりました。「再開」で録音を続けられます。")
+    case .ended(let shouldResume):
+      if shouldResume, UIApplication.shared.applicationState == .active, isRecording, isRecordingPaused {
+        if recorder.resume() {
+          if let pausedAt = recordingPausedAt {
+            recordingPausedDuration += Date.now.timeIntervalSince(pausedAt)
+          }
+          recordingPausedAt = nil
+          isRecordingPaused = false
+          recordingInterruptionMessage = nil
+          RecordingNotificationScheduler.cancel()
+          announce("録音を再開しました")
+          updateLiveActivity()
+          refreshRecordingResources()
+          return
+        }
+      }
+      if isRecordingPaused {
+        recordingInterruptionMessage = "録音は止まったままです。「再開」で録音を続けられます。"
+        InteractionFeedback.shared.sendRecordingWarning()
+        Task {
+          await RecordingNotificationScheduler.post(
+            title: "録音は止まったままです",
+            body: "「再開」で録音を続けられます。タップして録音画面を開きます。"
+          )
+        }
+      } else if recordingInterruptionMessage == nil {
         recordingInterruptionMessage = "マイクが使えるようになりました。「再開」で録音を続けられます。"
       }
     case .inputLost(let reason):
-      realtimeTranscriber.stop()
-      isRecordingPaused = true
-      if recordingPausedAt == nil { recordingPausedAt = .now }
-      recordingInterruptionMessage = reason
+      pauseForInterruption(reason, title: "録音を一時停止しました",
+        body: "\(reason) タップして録音画面を開きます。")
     case .reset:
       realtimeTranscriber.stop()
       recordingInterruptionMessage = "オーディオがリセットされました。ここまでの録音を保存します。"
+      InteractionFeedback.shared.sendRecordingWarning()
+      Task {
+        await RecordingNotificationScheduler.post(title: "録音を保存します",
+          body: "オーディオがリセットされました。ここまでの録音を保存します。")
+      }
       Task { await stopCapture() }
     case .failed(let reason):
       realtimeTranscriber.stop()
       recordingInterruptionMessage = reason
+      InteractionFeedback.shared.sendRecordingWarning()
+      Task {
+        await RecordingNotificationScheduler.post(title: "録音を停止しました",
+          body: "\(reason) ここまでの録音を保存します。")
+      }
       Task { await stopCapture() }
     }
 
@@ -125,7 +165,7 @@ extension MemoraModel {
       spaceID: destinationID,
       audioManifest: prepared.manifest
     )
-    guard persistNow(recordingDraft, forKey: StorageKey.recordingDraft) else {
+    guard let startingDraft = recordingDraft, persistRecordingDraftNow(startingDraft) else {
       recordingDraft = nil
       recordingURL = nil
       resetRecordingClock()
@@ -154,7 +194,7 @@ extension MemoraModel {
         recordingDraft = nil
         recordingURL = nil
         resetRecordingClock()
-        try? RecordStore.remove(StorageKey.recordingDraft)
+        try? RecordingDraftStore.remove()
         if !MediaFiles.delete(prepared.fileURL) {
           deletionFailureMessage = "開始を取り消した録音ファイルを削除できませんでした。ストレージの空き容量を確認してください。"
         }
@@ -169,11 +209,14 @@ extension MemoraModel {
       startLiveActivity()
       refreshRecordingResources()
       announce("録音を開始しました")
+      // Ask for notification permission after the first sample is already being
+      // recorded, so a prompt or denial can never delay or block capture.
+      NotificationCenter.default.post(name: Notification.Name("memoraRecordingDidStart"), object: nil)
     } catch {
       recordingDraft = nil
       recordingURL = nil
       resetRecordingClock()
-      try? RecordStore.remove(StorageKey.recordingDraft)
+      try? RecordingDraftStore.remove()
       if !Task.isCancelled { recordingErrorMessage = error.localizedDescription }
     }
   }
@@ -211,7 +254,9 @@ extension MemoraModel {
       return
     }
     hasUnsavedRecording = false
+    isAwaitingUnlockToSaveRecording = false
     recordingDraft = nil
+    protectFinalizedRecordingOriginals(draft)
     let meetingID = pendingMeetingNavigationID
     if let meetingID {
       finishCaptureSave(meetingID: meetingID)
@@ -224,6 +269,7 @@ extension MemoraModel {
       projectFilingNotice = "録音中に保存先のプロジェクトが削除されたため、音声は未分類のファイルに保存しました。"
     }
     hasUnsavedRecording = false
+    isAwaitingUnlockToSaveRecording = false
     recordingInterruptionMessage = nil
     resetRecordingClock()
     recordingTitle = ""
@@ -276,14 +322,21 @@ extension MemoraModel {
     })
     let additions = managed.map { PendingMediaDeletion(id: UUID(), audioReference: $0, photoNames: []) }
     let pending = pendingMediaDeletions + additions
-    guard persistBatch({
-      [(key: StorageKey.pendingMediaDeletions, data: try RecordStore.encoded(pending))]
-    }, removing: [StorageKey.recordingDraft]) else {
+    do {
+      try RecordingDraftStore.remove()
+    } catch {
       recordingErrorMessage = "録音の破棄を保存できませんでした。元のファイルと下書きは変更していません。空き容量を確認してください。"
       await endLiveActivity()
       return
     }
     recordingDraft = nil
+    guard persistBatch({
+      [(key: StorageKey.pendingMediaDeletions, data: try RecordStore.encoded(pending))]
+    }) else {
+      recordingErrorMessage = "録音の破棄を保存できませんでした。音声ファイルは残っています。空き容量を確認してください。"
+      await endLiveActivity()
+      return
+    }
     pendingMediaDeletions = pending
     retryPendingMediaDeletions(onlyIDs: Set(additions.map(\.id)))
     isCapturePresented = false

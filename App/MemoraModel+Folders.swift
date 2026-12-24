@@ -631,9 +631,6 @@ extension MemoraModel {
       if rulesChanged {
         batch.append((key: StorageKey.autoFilingRules, data: try RecordStore.encoded(candidateRules)))
       }
-      if let updatedDraft {
-        batch.append((key: StorageKey.recordingDraft, data: try RecordStore.encoded(updatedDraft)))
-      }
       #if canImport(UIKit)
       PerformanceLog.shared.record(
         "削除（フォルダ削除・JSON変換）",
@@ -693,7 +690,11 @@ extension MemoraModel {
     if let captureID = recordingSpaceID, removedFolderIDs.contains(captureID) {
       recordingSpaceID = plan.fallback(for: captureID)
     }
-    if let updatedDraft { recordingDraft = updatedDraft }
+    if let updatedDraft {
+      // The folder delete has landed; move the separate recovery draft with it.
+      // A failed checkpoint keeps the newer in-memory draft for the next save.
+      if persistRecordingDraftNow(updatedDraft) { recordingDraft = updatedDraft }
+    }
     if announceResult {
       announce("\(removedFolderIDs.count)件のフォルダを削除しました。ファイルは残っています")
     }

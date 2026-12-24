@@ -32,6 +32,7 @@ final class MemoraModel {
   var captureSeriesID: String?
   var persistenceFailureMessage: String?
   var hasUnsavedRecording = false
+  var isAwaitingUnlockToSaveRecording = false
   var isUnsavedRecordingAlertPresented = false
   var pendingMeetingNavigationID: UUID?
   var isCapturePresented = true
@@ -108,12 +109,13 @@ final class MemoraModel {
   // Memo insertion is a boundary fixture; separate Journal checks execute the
   // real editor. Its codec and the SQLite commit/removal here are real.
   func addLifeLogEntry(id: UUID, kind: LifeLogKind, title: String, summary: String, createdAt: Date,
-                      photoData: Data?, eventDate: Date?, locationName: String?, removingDraft: String) -> Bool {
+                      photoData: Data?, eventDate: Date?, locationName: String?, removingDraft: String? = nil) -> Bool {
     let entry = LifeLogEntry(id: id, createdAt: createdAt, title: title, summary: summary,
       source: .iphone, meetingID: nil, kind: kind)
     let candidate = [entry] + lifeLogEntries
     do {
-      try store.applyBatch(writes: [(StorageKey.lifeLogEntries, try RecordStore.encoded(candidate))], removing: [removingDraft])
+      try store.applyBatch(writes: [(StorageKey.lifeLogEntries, try RecordStore.encoded(candidate))],
+                           removing: removingDraft.map { [$0] } ?? [])
       lifeLogEntries = candidate
       return true
     } catch { return false }

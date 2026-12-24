@@ -47,6 +47,16 @@ extension MemoraModel {
   /// Starts transcription for any record that has audio and is not already being
   /// processed: an imported file and a recovered recording take the same path.
   func startTranscription(_ id: UUID, onDeviceOnly: Bool = false, automaticallySummarize: Bool = false) {
+    guard ProtectedDataGate.isAvailable else {
+      lockedDeferredTranscriptionIDs.insert(id)
+      lockedDeferredTranscriptionOptions[id] = (onDeviceOnly, automaticallySummarize)
+      Task { [weak self] in
+        await ProtectedDataGate.waitUntilAvailable()
+        guard !Task.isCancelled else { return }
+        await self?.resumeAfterProtectedDataAvailable()
+      }
+      return
+    }
     guard let meeting = meeting(id: id),
           meeting.hasTranscriptionAudio,
           !processing.isActive(id), !speakerAnalysisIDs.contains(id), !isRestoring, isStoreWritable() else { return }
@@ -91,6 +101,10 @@ extension MemoraModel {
       if selectedEngine == .cloud, !RecordAccessPolicy.allows(original.effectivePrivacy, purpose: .cloudAI) {
         return .failed(RecordAccessPolicy.refusal)
       }
+      // Wait for protected files and Keychain entries. While locked this job
+      // must pause rather than report a false missing-key or missing-audio error.
+      await ProtectedDataGate.waitUntilAvailable()
+      guard !Task.isCancelled else { return .cancelled }
       // Checked before the job starts, so a missing key or an unsupported
       // language is reported at once instead of after a spinner.
       let availability = await EngineAvailability.transcription(
@@ -158,7 +172,20 @@ extension MemoraModel {
       }
       return outcome
     } apply: { [weak self] outcome in
-      guard let self, !Task.isCancelled, self.currentTeamID == nil, self.aiWorkspaceGeneration == generation, !self.isRestoring, self.isStoreWritable(),
+      guard let self, !Task.isCancelled else { return }
+      guard ProtectedDataGate.isAvailable else {
+        // A lock during an engine run is not an engine failure. Keep the audio
+        // and retry automatically once protected data is available again.
+        self.lockedDeferredTranscriptionIDs.insert(id)
+        self.lockedDeferredTranscriptionOptions[id] = (onDeviceOnly, automaticallySummarize)
+        Task { [weak self] in
+          await ProtectedDataGate.waitUntilAvailable()
+          guard !Task.isCancelled else { return }
+          await self?.resumeAfterProtectedDataAvailable()
+        }
+        return
+      }
+      guard self.currentTeamID == nil, self.aiWorkspaceGeneration == generation, !self.isRestoring, self.isStoreWritable(),
             let current = self.meeting(id: id) else { return }
       guard current.privacy == original.privacy, current.hasSameAudioInput(as: original),
             ProcessingService.inputRevision(current.transcript) == revision else {

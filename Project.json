@@ -75,6 +75,7 @@
           "BGTaskSchedulerPermittedIdentifiers" : [
             "app.memora.residents.refresh",
             "app.memora.summaries.processing",
+            "app.memora.backup.weekly",
             "$(PRODUCT_BUNDLE_IDENTIFIER).summaries.continued.*"
           ],
           "CFBundleDisplayName" : "Memora",

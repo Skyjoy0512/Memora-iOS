@@ -163,6 +163,14 @@ final class RecordingChunkWriter: @unchecked Sendable {
       let descriptor = Darwin.open(url.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
       guard descriptor >= 0 else { throw Failure.storage }
       Darwin.close(descriptor)
+      // Active chunks stay reachable while the screen is locked so the writer
+      // can finish a stop and recovery. Finalization raises them to complete.
+      #if os(iOS)
+      try? FileManager.default.setAttributes(
+        [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+        ofItemAtPath: url.path
+      )
+      #endif
       file = try AVAudioFile(forWriting: url, settings: [
         AVFormatIDKey: Int(kAudioFormatMPEG4AAC), AVSampleRateKey: manifest.sampleRate,
         AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000,

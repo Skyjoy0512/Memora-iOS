@@ -79,7 +79,7 @@ struct RecordingFinalizationChecks {
     var decodedExpected = record
     decodedExpected.rawAudioReference = audio.lastPathComponent
     precondition(saved == [decodedExpected] && entries == model.lifeLogEntries)
-    guard case .missing = reopened.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure("Draft not atomically removed") }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure("Draft not atomically removed") }
     expect(try Data(contentsOf: audio) == original)
     await model.stopCapture()
     precondition(model.meetings.count == 1 && model.stops == 1)
@@ -113,7 +113,7 @@ struct RecordingFinalizationChecks {
     await operation.value
     precondition(!model.isSavingCapture && model.recordingDraft == expectedDraft)
     precondition(model.meetings == records && model.lifeLogEntries == entries && model.processed.isEmpty)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("Stale save reached SQLite") }
     precondition(FileManager.default.fileExists(atPath: audio.path))
   }
@@ -139,7 +139,7 @@ struct RecordingFinalizationChecks {
     precondition(model.hasUnsavedRecording && model.isUnsavedRecordingAlertPresented)
     precondition(model.recordingDraft == draft && model.meetings.count == 1 && model.lifeLogEntries.count == 1 && model.processed.isEmpty)
     precondition(model.uncommittedRecordingMeetingID == draft.id && model.uncommittedRecordingEntryID == draft.id)
-    guard case .data = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = model.store.readOutcome(MemoraModel.StorageKey.meetings) else { preconditionFailure("Partial recording save") }
     try sql("DROP TRIGGER reject_recording;", url: model.storeURL)
     MediaFiles.readDuration = { _ in preconditionFailure("Retry re-inspected a settled recording") }
@@ -207,7 +207,7 @@ struct RecordingFinalizationChecks {
     precondition(!model.hasUnsavedRecording && model.recordingDraft == nil && !model.isSavingCapture)
     precondition(model.processed == [draft.id!] && model.meetings.map(\.id) == [draft.id!])
     precondition(FileManager.default.fileExists(atPath: audio.path))
-    guard case .missing = model.store.readOutcome(MemoraModel.StorageKey.recordingDraft) else {
+    guard case .absent = RecordingDraftStore.load() else {
       preconditionFailure("Cancelled retry left the committed draft on disk")
     }
     let saved: [Meeting] = try document(MemoraModel.StorageKey.meetings, store: model.store)!
@@ -234,7 +234,7 @@ struct RecordingFinalizationChecks {
     await cancelled.value
     precondition(cancelledModel.hasUnsavedRecording && cancelledModel.recordingDraft == cancelledDraft)
     precondition(cancelledModel.meetings == records && cancelledModel.processed.isEmpty)
-    guard case .data = cancelledModel.store.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = cancelledModel.store.readOutcome(MemoraModel.StorageKey.meetings) else {
       preconditionFailure("Pre-cancelled retry reached SQLite")
     }
@@ -254,7 +254,7 @@ struct RecordingFinalizationChecks {
     precondition(model.uncommittedRecordingMeetingID == draft.id && model.uncommittedRecordingEntryID == draft.id)
     let beforeCrash = LocalStore(fileURL: model.storeURL)
     try beforeCrash.prepare()
-    guard case .data = beforeCrash.readOutcome(MemoraModel.StorageKey.recordingDraft),
+    guard case .data = RecordingDraftStore.load(),
           case .missing = beforeCrash.readOutcome(MemoraModel.StorageKey.meetings),
           case .missing = beforeCrash.readOutcome(MemoraModel.StorageKey.lifeLogEntries) else {
       preconditionFailure("Uncommitted recording reached SQLite before admission")
@@ -263,7 +263,7 @@ struct RecordingFinalizationChecks {
     // A new process recovers from the still-stored draft while the old save
     // never ran. Both the record and its journal entry must appear once.
     let recoveredModel = try MemoraModel(storeURL: model.storeURL)
-    let storedDraft: MemoraModel.RecordingDraft? = try document(MemoraModel.StorageKey.recordingDraft, store: beforeCrash)
+    let storedDraft: MemoraModel.RecordingDraft? = try loadStoredDraft()
     recoveredModel.recordingDraft = storedDraft
     await recoveredModel.recoverRecordingDraft()
     precondition(recoveredModel.meetings.count == 1 && recoveredModel.lifeLogEntries.count == 1)
@@ -285,7 +285,7 @@ struct RecordingFinalizationChecks {
     precondition(savedMeetings.count == 1 && savedEntries.count == 1 && savedMeetings[0].id == draft.id)
     let finalAudio = try Data(contentsOf: audio)
     precondition(finalAudio == originalAudio)
-    guard case .missing = reopened.readOutcome(MemoraModel.StorageKey.recordingDraft) else { preconditionFailure() }
+    guard case .absent = RecordingDraftStore.load() else { preconditionFailure() }
   }
 
   static func finalizationMetrics(_ root: URL) async throws {
@@ -322,34 +322,34 @@ struct RecordingFinalizationChecks {
   static func draftCheckpoints(_ root: URL) async throws {
     let (model, audio, old) = try fixture(root, "draft-checkpoints")
     let originalBytes = try Data(contentsOf: audio)
-    let baseline = RecordStore.asyncCommits
+    let baseline = RecordingDraftStore.asyncWriteCount
     expect(await model.checkpointRecordingDraft())
-    precondition(RecordStore.asyncCommits == baseline)
+    precondition(RecordingDraftStore.asyncWriteCount == baseline)
     model.recordingTitle = "録音中に編集した名前"
     model.recordingNote = "否定と固有名詞を保持する新しいメモ"
     model.recordingMarkers.append(.init(timestamp: 900))
     expect(await model.checkpointRecordingDraft())
-    precondition(RecordStore.asyncCommits == baseline + 1)
+    precondition(RecordingDraftStore.asyncWriteCount == baseline + 1)
     let acknowledged = model.recordingDraft!
     precondition(acknowledged.id == old.id && acknowledged.fileName == old.fileName && acknowledged.startedAt == old.startedAt)
     precondition(acknowledged.title == model.recordingTitle && acknowledged.note == model.recordingNote && acknowledged.markers == model.recordingMarkers)
     let reopened = LocalStore(fileURL: model.storeURL)
     try reopened.prepare()
-    let stored: MemoraModel.RecordingDraft = try document(MemoraModel.StorageKey.recordingDraft, store: reopened)!
+    let stored: MemoraModel.RecordingDraft = try loadStoredDraft()!
     precondition(stored == acknowledged && model.meetings.isEmpty && model.lifeLogEntries.isEmpty)
     expect(await model.checkpointRecordingDraft())
-    precondition(RecordStore.asyncCommits == baseline + 1)
+    precondition(RecordingDraftStore.asyncWriteCount == baseline + 1)
     model.recordingNote = "失敗しても編集中の内容を保持する"
-    try sql("CREATE TRIGGER reject_checkpoint BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
+    RecordingDraftStore.failWrites = true
     expect(await !model.checkpointRecordingDraft())
+    RecordingDraftStore.failWrites = false
     precondition(model.recordingDraft == acknowledged && model.recordingNote == "失敗しても編集中の内容を保持する")
-    let retained: MemoraModel.RecordingDraft = try document(MemoraModel.StorageKey.recordingDraft, store: reopened)!
+    let retained: MemoraModel.RecordingDraft = try loadStoredDraft()!
     precondition(retained == acknowledged)
-    try sql("DROP TRIGGER reject_checkpoint;", url: model.storeURL)
     expect(await model.checkpointRecordingDraft())
     model.isStoreProtected = true
     model.recordingNote = "保護中には書かない"
-    let writes = RecordStore.asyncCommits
+    let writes = RecordingDraftStore.asyncWriteCount
     expect(await !model.checkpointRecordingDraft())
     model.isStoreProtected = false
     model.isRestoring = true
@@ -357,7 +357,7 @@ struct RecordingFinalizationChecks {
     model.isRestoring = false
     model.recordingURL = MediaFiles.directory.appendingPathComponent("wrong-capture.m4a")
     expect(await !model.checkpointRecordingDraft())
-    precondition(RecordStore.asyncCommits == writes)
+    precondition(RecordingDraftStore.asyncWriteCount == writes)
     model.recordingURL = audio
     model.isRecording = false
     expect(await !model.checkpointRecordingDraft())
@@ -370,7 +370,7 @@ struct RecordingFinalizationChecks {
     for change in 0..<4 {
       let (model, audio, original) = try fixture(root, "stale-checkpoint-\(change)")
       let gate = RecordingRecoveryGate<Bool>()
-      RecordStore.beforeAsyncCommit = { _ = await gate.wait() }
+      RecordingDraftStore.beforeAsyncWrite = { _ = await gate.wait() }
       model.recordingNote = "書き込みへ渡したメモ"
       let operation = Task { await model.checkpointRecordingDraft() }
       await gate.entered()
@@ -381,13 +381,13 @@ struct RecordingFinalizationChecks {
       default: operation.cancel()
       }
       let replacement = model.recordingDraft
-      RecordStore.beforeAsyncCommit = nil
+      RecordingDraftStore.beforeAsyncWrite = nil
       gate.resume(true)
       expect(await !operation.value)
       precondition(model.recordingDraft == replacement && FileManager.default.fileExists(atPath: audio.path))
       // The accepted local write can finish; stale completion must not restore
       // its model draft or replace a later capture's metadata.
-      let stored: MemoraModel.RecordingDraft = try document(MemoraModel.StorageKey.recordingDraft, store: model.store)!
+      let stored: MemoraModel.RecordingDraft = try loadStoredDraft()!
       precondition(stored.id == original.id && stored.note == "書き込みへ渡したメモ")
     }
   }
@@ -395,7 +395,7 @@ struct RecordingFinalizationChecks {
   static func newerCheckpointWins(_ root: URL) async throws {
     let (model, _, old) = try fixture(root, "newer-checkpoint")
     let gate = RecordingRecoveryGate<Bool>()
-    RecordStore.afterAsyncCommit = { _ = await gate.wait() }
+    RecordingDraftStore.afterAsyncWrite = { _ = await gate.wait() }
     model.recordingNote = "先に送ったcheckpoint"
     let operation = Task { await model.checkpointRecordingDraft() }
     await gate.entered()
@@ -404,28 +404,28 @@ struct RecordingFinalizationChecks {
     newer.markers = [RecordingMarker(timestamp: 900)]
     // Simulate a later acknowledged marker save after the first disk write,
     // before that write's acknowledgement has returned to the model.
-    try model.store.write(MemoraModel.StorageKey.recordingDraft, data: RecordStore.encoded(newer))
+    try RecordingDraftStore.saveNow(try RecordStore.encoded(newer))
     model.recordingDraft = newer
     model.recordingNote = newer.note
     model.recordingMarkers = newer.markers!
-    RecordStore.afterAsyncCommit = nil
+    RecordingDraftStore.afterAsyncWrite = nil
     gate.resume(true)
     expect(await operation.value)
-    let saved: MemoraModel.RecordingDraft = try document(MemoraModel.StorageKey.recordingDraft, store: model.store)!
+    let saved: MemoraModel.RecordingDraft = try loadStoredDraft()!
     precondition(model.recordingDraft == newer && saved == newer)
   }
 
   static func finalizationCheckpointRace(_ root: URL) async throws {
     let (model, _, _) = try fixture(root, "finalization-checkpoint-race")
     let gate = RecordingRecoveryGate<Bool>()
-    RecordStore.beforeAsyncCommit = { _ = await gate.wait() }
+    RecordingDraftStore.beforeAsyncWrite = { _ = await gate.wait() }
     model.recordingNote = "停止直前のメモ"
     MediaFiles.readDuration = { _ in preconditionFailure("Replaced draft reached inspection") }
     let operation = Task { await model.stopCapture() }
     await gate.entered()
     model.recordingDraft?.id = UUID()
     let replacement = model.recordingDraft
-    RecordStore.beforeAsyncCommit = nil
+    RecordingDraftStore.beforeAsyncWrite = nil
     gate.resume(true)
     await operation.value
     precondition(model.recordingDraft == replacement && model.meetings.isEmpty && model.processed.isEmpty && !model.isSavingCapture)
@@ -434,12 +434,14 @@ struct RecordingFinalizationChecks {
   static func dismissalCheckpointFailure(_ root: URL) async throws {
     let (model, _, old) = try fixture(root, "dismissal-checkpoint-failure")
     model.recordingNote = "閉じる直前の新しいメモ"
-    try sql("CREATE TRIGGER reject_checkpoint BEFORE INSERT ON documents BEGIN SELECT RAISE(ABORT, 'fixture'); END;", url: model.storeURL)
+    RecordingDraftStore.failWrites = true
+    defer { RecordingDraftStore.failWrites = false }
     model.completeCaptureDismissal()
     for _ in 0..<200 {
       if model.recordingErrorMessage != nil { break }
       try await Task.sleep(for: .milliseconds(10))
     }
+    RecordingDraftStore.failWrites = false
     precondition(model.recordingDraft == old && model.recordingNote == "閉じる直前の新しいメモ")
     precondition(model.recordingErrorMessage?.contains("保存できません") == true && model.isRecording && model.stops == 0)
   }
@@ -478,6 +480,11 @@ struct RecordingFinalizationChecks {
     expect(await RecordingAudioValidation.readDuration(of: root) == nil)
     expect(await RecordingAudioValidation.readDuration(of: root.appendingPathComponent("absent.wav")) == nil)
     expect(try Data(contentsOf: url) == original)
+  }
+
+  static func loadStoredDraft() throws -> MemoraModel.RecordingDraft? {
+    guard case .data(let data) = RecordingDraftStore.load() else { return nil }
+    return try JSONDecoder().decode(MemoraModel.RecordingDraft.self, from: data)
   }
 
   static func document<T: Decodable>(_ key: String, store: LocalStore) throws -> T? {

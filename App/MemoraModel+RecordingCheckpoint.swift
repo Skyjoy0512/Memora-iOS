@@ -15,7 +15,7 @@ extension MemoraModel {
     draft.markers = recordingMarkers.isEmpty ? nil : recordingMarkers
     guard draft != recordingDraft else { return true }
     do {
-      try await RecordStore.commitAsync(writes: [(key: StorageKey.recordingDraft, data: try RecordStore.encoded(draft))], removing: [])
+      try await RecordingDraftStore.saveAsync(try RecordStore.encoded(draft))
     } catch { return false }
     guard !Task.isCancelled, !isRestoring, !isStoreProtected, (isRecording || isSavingCapture),
           recordingURL == url, recordingDraft?.id == previous.id,

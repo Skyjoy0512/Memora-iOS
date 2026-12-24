@@ -13,6 +13,8 @@ final class InteractionFeedback {
     case selection
     case success
     case error
+    /// A recording-critical warning is allowed while the microphone owns audio.
+    case recordingWarning
 
     var sensoryFeedback: SensoryFeedback {
       switch self {
@@ -20,6 +22,7 @@ final class InteractionFeedback {
       case .selection: .selection
       case .success: .success
       case .error: .error
+      case .recordingWarning: .warning
       }
     }
   }
@@ -59,8 +62,25 @@ final class InteractionFeedback {
       && isActive() && !isCapturingAudio()
   }
 
+  func canPlay(_ kind: Kind?) -> Bool {
+    guard let kind else { return false }
+    guard (defaults.object(forKey: Self.settingsKey) as? Bool ?? true), isActive() else { return false }
+    return kind == .recordingWarning || !isCapturingAudio()
+  }
+
   func send(_ kind: Kind) {
     guard canPlay else { return }
+    emit(kind)
+  }
+
+  /// Recording alerts are the one haptic that must reach the person while the
+  /// microphone is owned by recording; they still honor the haptics setting.
+  func sendRecordingWarning() {
+    guard canPlay(.recordingWarning) else { return }
+    emit(.recordingWarning)
+  }
+
+  private func emit(_ kind: Kind) {
     let instant = now()
     if let lastSentAt, lastSentAt.duration(to: instant) < .milliseconds(90) { return }
     lastSentAt = instant

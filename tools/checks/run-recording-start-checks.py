@@ -18,6 +18,8 @@ with tempfile.TemporaryDirectory(prefix='memora-recording-start-', dir=os.enviro
     binary = root / 'checks'
     subprocess.run(['swiftc', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/RecordingRotation.swift', 'Shared/MemoraIcon.swift', 'App/MemoraSpace.swift',
                     'App/LocalImportContext.swift', 'App/LibraryVisibility.swift', 'App/ProjectFiling.swift',
+                    'App/LocalStore.swift',
                     'tools/checks/RecordingStartChecks.swift', str(production),
                     '-o', str(binary)], check=True)
-    subprocess.run([str(binary)], check=True)
+    env = dict(os.environ, MEMORA_RECORDING_DRAFT_DIRECTORY=str(root / 'RecordingDraft'))
+    subprocess.run([str(binary)], check=True, env=env)

@@ -9,7 +9,7 @@ struct InteractionFeedbackView: View {
       .allowsHitTesting(false)
       .accessibilityHidden(true)
       .sensoryFeedback(trigger: feedback.event) { _, event in
-        feedback.canPlay ? event?.kind.sensoryFeedback : nil
+        feedback.canPlay(event?.kind) ? event?.kind.sensoryFeedback : nil
       }
   }
 }

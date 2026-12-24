@@ -34,9 +34,10 @@ with tempfile.TemporaryDirectory(prefix='memora-recording-media-', dir=os.enviro
     generated = root / 'ProductionFilePaths.swift'
     generated.write_text('import Foundation\nextension MediaFiles {\n' + paths + delete + '}\nextension MemoraModel {\n' + methods + '}\n' + usage)
     binary = root / 'checks'
-    subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/LocalStore.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/AudioPlaybackInput.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/Meeting+AudioFiles.swift',
+    subprocess.run(['swiftc', '-D', 'MEMORA_HOST_CHECKS', 'Shared/MemoraIcon.swift', 'App/LocalStore.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/AudioPlaybackInput.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/Meeting+AudioFiles.swift',
                     'App/MeetingSource.swift', 'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift', 'App/MemoraSpace.swift', 'App/FolderIcon.swift', 'App/ProjectFiling.swift',
                     'App/RecordPrivacy.swift', 'App/SummarySensitivity.swift', 'App/RecordingMarker.swift', 'App/UndoAction.swift', 'App/StorageUsage.swift',
                     'App/MemoraModel+Media.swift', 'tools/checks/RecordingRecoveryStoreFixture.swift',
                     'tools/checks/RecordingMediaChecks.swift', str(generated), '-lsqlite3', '-o', str(binary)], check=True)
-    subprocess.run([str(binary), str(root)], check=True, env=dict(os.environ, SWIFT_BACKTRACE='enable=no'))
+    subprocess.run([str(binary), str(root)], check=True, env=dict(os.environ,
+      SWIFT_BACKTRACE='enable=no', MEMORA_RECORDING_DRAFT_DIRECTORY=str(root / 'RecordingDraft')))

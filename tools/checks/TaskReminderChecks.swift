@@ -18,6 +18,16 @@ struct TaskReminderChecks {
     precondition(scheduled.hour == 16 && scheduled.minute == 35)
     let defaultTime = TaskReminderScheduler.fireComponents(dueDate: due, reminderTime: nil)!
     precondition(defaultTime.hour == 9 && defaultTime.minute == 0)
+    let otherID = UUID()
+    let identifiers = [
+      TaskReminderScheduler.identifier(for: id),
+      TaskReminderScheduler.identifier(for: otherID),
+      "resident-\(id.uuidString)",
+      "memora.task.not-a-uuid"
+    ]
+    let orphans = TaskReminderScheduler.orphanReminderIdentifiers(in: identifiers, validTaskIDs: [id])
+    precondition(orphans == [TaskReminderScheduler.identifier(for: otherID)])
+    precondition(TaskReminderScheduler.orphanReminderIdentifiers(in: identifiers, validTaskIDs: [id, otherID]).isEmpty)
     print("TaskReminderChecks: passed (identifiers, payload validation, due day, custom/default reminder time)")
   }
 }

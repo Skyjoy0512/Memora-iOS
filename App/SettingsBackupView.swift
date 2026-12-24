@@ -12,6 +12,13 @@ struct SettingsBackupView: View {
   @State private var temporaryBackupURL: URL?
   @State private var errorMessage: String?
   @State private var statusMessage: String?
+  @State private var isWeeklyFolderExplanationPresented = false
+  @State private var isWeeklyFolderPickerPresented = false
+  @State private var isWeeklyExporting = false
+  @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
+  @AppStorage(BackupPreferences.weeklyEnabledKey) private var weeklyEnabled = false
+  @AppStorage(BackupPreferences.weeklyFolderNameKey) private var weeklyFolderName = ""
+  @AppStorage(BackupPreferences.lastAutoExportErrorKey) private var lastAutoExportError = ""
   @AccessibilityFocusState private var isProgressFocused: Bool
 
   private enum BackupWork {
@@ -32,6 +39,44 @@ struct SettingsBackupView: View {
 
   var body: some View {
     MemoraForm {
+      Section {
+        Text("最後のバックアップ: \(BackupPreferences.ageText(since: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil))")
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
+      } header: {
+        Text("バックアップの状態")
+      }
+
+      Section {
+        Toggle("毎週自動で書き出す", isOn: Binding(
+          get: { weeklyEnabled && !weeklyFolderName.isEmpty },
+          set: { enabled in
+            if enabled {
+              isWeeklyFolderExplanationPresented = true
+            } else {
+              weeklyEnabled = false
+              WeeklyBackupService.disable()
+            }
+          }
+        ))
+        Button(weeklyFolderName.isEmpty ? "書き出し先のフォルダを選ぶ" : "書き出し先: \(weeklyFolderName)") {
+          isWeeklyFolderExplanationPresented = true
+        }
+        .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
+        if isWeeklyExporting {
+          ProgressView("書き出しています…")
+        }
+        if !lastAutoExportError.isEmpty {
+          Text("前回の自動バックアップ: \(lastAutoExportError)")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        }
+      } header: {
+        Text("毎週の自動バックアップ")
+      } footer: {
+        Text("書き出し先にiCloud Driveなど端末の外のフォルダを選んだ場合、バックアップはこの端末の外へ書き出されます。自動バックアップは最新3件だけを残し、それ以前の自動バックアップは選んだフォルダから削除します。")
+      }
+
       if model.isStoreProtected {
         if model.currentTeamID == nil {
           Section {
@@ -86,6 +131,14 @@ struct SettingsBackupView: View {
     }
     .navigationTitle("バックアップ")
     .memoraBackButton()
+    .task(id: weeklyEnabled) {
+      guard weeklyEnabled else { return }
+      isWeeklyExporting = true
+      _ = await WeeklyBackupService.exportIfDue(model: model)
+      isWeeklyExporting = false
+      lastExportedAt = UserDefaults.standard.double(forKey: BackupPreferences.lastExportedAtKey)
+      lastAutoExportError = UserDefaults.standard.string(forKey: BackupPreferences.lastAutoExportErrorKey) ?? ""
+    }
     .accessibilityHidden(isWorking)
     .overlay {
       if let activeWork {
@@ -94,6 +147,15 @@ struct SettingsBackupView: View {
     }
     .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in
       restore(result)
+    }
+    .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
+      Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }
+      Button("キャンセル", role: .cancel) {}
+    } message: {
+      Text("選んだフォルダがiCloud Driveなど端末の外にある場合、バックアップは端末の外へ書き出されます。最新3件だけを残します。")
+    }
+    .fileImporter(isPresented: $isWeeklyFolderPickerPresented, allowedContentTypes: [.folder]) { result in
+      chooseWeeklyFolder(result)
     }
     .sheet(isPresented: $isSharing, onDismiss: cleanUpTemporaryBackup) {
       ActivityView(items: shareItems, onComplete: cleanUpTemporaryBackup)
@@ -144,6 +206,9 @@ struct SettingsBackupView: View {
           // The package is written, media and manifest together, before anything
           // says it succeeded. The temp folder is cleaned up after sharing.
           url = try await model.makeBackupPackage()
+          let now = Date.now
+          BackupPreferences.recordLastBackup(at: now)
+          lastExportedAt = now.timeIntervalSince1970
         }
         temporaryBackupURL = url
         shareItems = [url]
@@ -177,6 +242,36 @@ struct SettingsBackupView: View {
         statusMessage = "バックアップから復元しました。"
       } catch {
         errorMessage = message(for: error)
+      }
+    }
+  }
+
+  private func chooseWeeklyFolder(_ result: Result<URL, any Error>) {
+    switch result {
+    case .failure(let error):
+      if !isCancellation(error) { errorMessage = "書き出し先のフォルダを選択できませんでした。" }
+    case .success(let url):
+      do {
+        try WeeklyBackupService.saveBookmark(for: url)
+        weeklyEnabled = true
+        weeklyFolderName = url.lastPathComponent
+        lastAutoExportError = ""
+        statusMessage = "毎週の自動バックアップの書き出し先を設定しました。"
+        isWeeklyExporting = true
+        Task {
+          let done = await WeeklyBackupService.exportIfDue(model: model, force: false)
+          isWeeklyExporting = false
+          lastExportedAt = UserDefaults.standard.double(forKey: BackupPreferences.lastExportedAtKey)
+          lastAutoExportError = UserDefaults.standard.string(forKey: BackupPreferences.lastAutoExportErrorKey) ?? ""
+          if done {
+            WeeklyBackupService.scheduleNext()
+          } else if !lastAutoExportError.isEmpty {
+            errorMessage = "自動バックアップを書き出せませんでした：\(lastAutoExportError)"
+          }
+        }
+      } catch {
+        weeklyEnabled = false
+        errorMessage = "このフォルダを書き出し先に保存できませんでした。別のフォルダを選んでください。"
       }
     }
   }

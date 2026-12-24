@@ -38,7 +38,7 @@ extension MemoraModel {
     draft.markers = markers.isEmpty ? nil : markers
     draft.title = recordingTitle
     draft.note = recordingNote
-    guard persistNow(draft, forKey: StorageKey.recordingDraft) else { return false }
+    guard persistRecordingDraftNow(draft) else { return false }
     recordingDraft = draft
     recordingMarkers = markers
     return true

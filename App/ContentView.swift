@@ -73,6 +73,8 @@ struct ContentView: View {
     .modifier(WidgetSnapshotUpdates())
     .task {
       model.runDeferredStartupMaintenance()
+      await model.resumeAfterProtectedDataAvailable()
+      await WeeklyBackupService.exportIfDue(model: model)
       model.resumePendingSummariesIfNeeded()
       await model.refreshWidgetSnapshot()
       #if DEBUG
@@ -270,6 +272,8 @@ struct ContentView: View {
       if phase == .active || phase == .background { model.recordSummaryLifecycle() }
       if phase == .active {
         model.scheduleWidgetSnapshot()
+        Task { await model.resumeAfterProtectedDataAvailable() }
+        Task { await WeeklyBackupService.exportIfDue(model: model) }
         model.resumePendingSummariesIfNeeded()
         Task { await PasteboardResumeNotice.postIfNeeded() }
         if BridgeStore.shared.isConnected {

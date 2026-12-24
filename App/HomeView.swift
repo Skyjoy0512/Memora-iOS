@@ -24,6 +24,9 @@ struct HomeView: View {
   @State private var calendarAccess = CalendarService.access
   @State private var isCalendarConnectionPresented = false
   @State private var calendarSheetHeight: CGFloat = 535
+  @State private var reminderNow = Date.now
+  @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
+  @AppStorage(BackupPreferences.reminderDismissedUntilKey) private var reminderDismissedUntil = 0.0
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -68,6 +71,18 @@ struct HomeView: View {
             .listRowBackground(Color.clear)
         }
 
+        if BackupPreferences.shouldShowHomeReminder(
+          lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
+          dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
+          now: reminderNow
+        ) {
+          backupReminderRow
+            .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                      bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+        }
+
         upcomingRow
           .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.lg, trailing: 0))
           .listRowSeparator(.hidden)
@@ -104,6 +119,7 @@ struct HomeView: View {
         await upcoming.refresh()
       }
       .task {
+        reminderNow = .now
         calendarAccess = CalendarService.access
         await upcoming.refresh()
         #if DEBUG
@@ -141,11 +157,14 @@ struct HomeView: View {
       }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
+        reminderNow = .now
         Task {
           calendarAccess = CalendarService.access
           await upcoming.refresh()
         }
       }
+      .onChange(of: lastExportedAt) { _, _ in reminderNow = .now }
+      .onChange(of: reminderDismissedUntil) { _, _ in reminderNow = .now }
       .onChange(of: model.selectedTab) { _, tab in
         guard tab == .home else {
           isSearching = false
@@ -177,6 +196,43 @@ struct HomeView: View {
         ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) {}
       }
     }
+  }
+
+  private var backupReminderRow: some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      Button {
+        model.isSettingsPresented = true
+      } label: {
+        HStack(spacing: MemoraSpacing.sm) {
+          Image(icon: .externaldrive)
+            .foregroundStyle(MemoraPalette.textSecondary)
+          Text(lastExportedAt > 0 ? "30日以上バックアップしていません" : "バックアップがまだありません")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.leading)
+          Spacer(minLength: 0)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityHint("設定のバックアップを開きます")
+
+      Button {
+        BackupPreferences.dismissHomeReminder(now: reminderNow)
+        reminderDismissedUntil = reminderNow.addingTimeInterval(BackupPreferences.reminderInterval).timeIntervalSince1970
+      } label: {
+        Image(icon: .xmark)
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("バックアップの通知を30日間閉じる")
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier("home.backup.reminder")
   }
 
   private var upcomingRow: some View {

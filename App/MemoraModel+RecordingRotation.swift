@@ -21,7 +21,7 @@ extension MemoraModel {
     draft.title = recordingTitle
     draft.note = recordingNote
     draft.markers = recordingMarkers.isEmpty ? nil : recordingMarkers
-    guard persistNow(draft, forKey: StorageKey.recordingDraft) else { return false }
+    guard persistRecordingDraftNow(draft) else { return false }
     recordingDraft = draft
     recordingURL = nextURL
     return true

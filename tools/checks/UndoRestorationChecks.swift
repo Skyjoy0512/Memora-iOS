@@ -12,6 +12,15 @@ struct UndoRestorationChecks {
         let model = try fixture(root)
         let initial = model.snapshot
         remove(kind, from: model)
+        var expectedTaskIDs: Set<UUID> = []
+        if kind == 1 || kind == 2 {
+          expectedTaskIDs = Set(model.trashedRecords.flatMap(\.tasks).map(\.id))
+          precondition(!expectedTaskIDs.isEmpty)
+          precondition(expectedTaskIDs.isSubset(of: Set(TaskReminderScheduler.canceledTaskIDs)),
+            "Deleted meeting did not cancel its moved task reminders")
+        } else if kind >= 3 {
+          precondition(TaskReminderScheduler.canceledTaskIDs.isEmpty)
+        }
         let deleted = model.snapshot
         let actionID = model.pendingUndo!.id
         try sql("CREATE TRIGGER reject_restore BEFORE INSERT ON documents WHEN NEW.key='\(key)' BEGIN SELECT RAISE(ABORT, 'fixture'); END;", at: model.url)
@@ -25,6 +34,12 @@ struct UndoRestorationChecks {
         precondition(model.meetings == initial.meetings && model.tasks == initial.tasks)
         precondition(Set(model.lifeLogEntries) == Set(initial.entries) && model.trashedRecords.isEmpty && model.trashedLifeLogEntries.isEmpty)
         try stored(model, equals: model.snapshot)
+        if kind == 1 || kind == 2 {
+          precondition(expectedTaskIDs.isSubset(of: Set(TaskReminderScheduler.refreshedTaskIDs)),
+            "Restored tasks were not re-registered")
+        } else if kind >= 3 {
+          precondition(TaskReminderScheduler.refreshedTaskIDs.isEmpty)
+        }
         let restored = model.snapshot
         model.performPendingUndo()
         precondition(model.snapshot == restored)
@@ -73,9 +88,11 @@ struct UndoRestorationChecks {
     let beforeReplay = manual.snapshot
     precondition(offer.undo() && manual.snapshot == beforeReplay)
     manual.finalizePendingUndo()
-    print("PASS production Undo: \(cases) real SQLite rollback/retry cases across task, single/batch meeting and single/batch journal; multi-document atomic restoration, positions, collision refusal, idempotence, retained offers and 15 read-only guards. Record shapes/reminder/processing/accessibility boundaries are fixtures, no user data or OS notifications.")
+    print("PASS production Undo: \(cases) real SQLite rollback/retry cases across task, single/batch meeting and single/batch journal; multi-document atomic restoration, positions, collision refusal, idempotence, retained offers and 15 read-only guards. Record shapes and processing/accessibility boundaries are fixtures; reminder cancel/refresh calls are asserted for single and batch meeting delete/restore; no user data or OS notifications.")
   }
   static func fixture(_ root: URL) throws -> MemoraModel {
+    TaskReminderScheduler.canceledTaskIDs.removeAll()
+    TaskReminderScheduler.refreshedTaskIDs.removeAll()
     let model = try MemoraModel(url: root.appendingPathComponent(UUID().uuidString + ".sqlite"))
     model.meetings = (0..<3).map { Meeting(title: "会議\($0)", createdAt: Date(timeIntervalSince1970: Double(100 - $0))) }
     model.tasks = [2, 0, 1].map { MemoraTask(id: UUID(), title: "課題\($0)", meetingID: model.meetings[$0].id, isCompleted: false) }
@@ -154,5 +171,11 @@ enum RecordStore { static func encoded<T: Encodable>(_ value: T) throws -> Data 
 struct Meeting: Identifiable, Codable, Hashable { var id = UUID(); var title: String; var createdAt: Date; var displayTitle: String { title } }
 struct LifeLogEntry: Identifiable, Codable, Hashable { var id = UUID(); var title: String; var meetingID: UUID? }
 struct PendingSummaryJob { var id = UUID(); var meetingID: UUID }
-enum TaskReminderScheduler { static func cancel(taskID: UUID) {}; static func refresh(_ task: MemoraTask) {} }
+enum TaskReminderScheduler {
+  nonisolated(unsafe) static var canceledTaskIDs: [UUID] = []
+  nonisolated(unsafe) static var refreshedTaskIDs: [UUID] = []
+  static func cancel(taskID: UUID) { canceledTaskIDs.append(taskID) }
+  static func refresh(_ task: MemoraTask) {}
+  static func refreshAll(_ tasks: [MemoraTask]) { refreshedTaskIDs.append(contentsOf: tasks.map(\.id)) }
+}
 enum UIAccessibility { static var isVoiceOverRunning: Bool { false }; static var isSwitchControlRunning: Bool { false } }
