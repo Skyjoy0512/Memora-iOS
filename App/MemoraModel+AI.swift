@@ -131,7 +131,7 @@ extension MemoraModel {
         return false
       }
     } else if attachment != nil, AgentAttachmentContext.requestsOperation(trimmed) {
-      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（BYOK）が必要です。設定の「AI整理」で選んでください。入力と添付は保持しています。"
+      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。入力と添付は保持しています。"
       return false
     }
 
@@ -147,7 +147,7 @@ extension MemoraModel {
     if AIEngineService.effectiveEngine(askAIConfiguration.engine) == .cloud, !askAIConfiguration.llm.supportsToolCalling {
       if !didRemember, Self.shouldRunAsAgent(trimmed, engine: .foundation, hasAttachment: attachment != nil) {
         aiMessages.append(AIChatMessage(role: .user, text: trimmed))
-        aiMessages.append(AIChatMessage(role: .assistant, text: "このモデルのツール呼び出しはオフです。対応モデルを設定 → AI整理で登録して有効にすると、連携サービスや書き込み操作を使えます。通常の質問には回答できます。"))
+        aiMessages.append(AIChatMessage(role: .assistant, text: "このモデルのツール呼び出しはオフです。対応モデルを設定の「使うAI」で登録して有効にすると、連携サービスや書き込み操作を使えます。通常の質問には回答できます。"))
         return true
       }
       return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil)

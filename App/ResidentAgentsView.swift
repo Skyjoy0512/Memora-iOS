@@ -12,7 +12,7 @@ struct ResidentAgentsView: View {
     MemoraForm {
       if !isAvailable {
         Section {
-          Label("常駐エージェントは、ご自身のAPIキー（BYOK）でクラウドのモデルを使うときだけ動きます。設定の「AIと要約」でキーとモデルを登録してください。Memora Intelligenceや端末内のAIでは動きません。", icon: .infoCircle)
+          Label("常駐エージェントは、ご自身のAPIキー（BYOK）でクラウドのモデルを使うときだけ動きます。設定の「使うAI」でキーとモデルを登録してください。Memora Intelligenceや端末内のAIでは動きません。", icon: .infoCircle)
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }

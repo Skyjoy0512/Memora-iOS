@@ -50,7 +50,7 @@ extension MemoraModel {
     }
     guard options.isValid else { return "要約の設定を選び直してください。" }
     guard let template = sourceSummaryTemplate(for: options) else { return "選んだテンプレートは削除されています。別の形式を選んでください。" }
-    guard let configuration = sourceSummaryConfiguration(for: options) else { return "選んだAIモデルは削除されています。別のモデルを選んでください。" }
+    guard let configuration = sourceSummaryConfiguration(for: options) else { return "選んだモデルは削除されています。別のモデルを選んでください。" }
     if case .market(let market) = template,
        !market.supportedSummaryLengths.contains(options.length ?? summaryPreferences.length) {
       return "このテンプレートに対応する長さを選んでください。"

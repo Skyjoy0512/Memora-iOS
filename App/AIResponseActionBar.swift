@@ -69,7 +69,7 @@ struct AIResponseActionBar: View {
           }
           if let configureAI {
             Divider()
-            Button("AIモデルの設定", icon: .cpu, action: configureAI)
+            Button("使うAIの設定", icon: .cpu, action: configureAI)
           }
         } label: {
           Label("回答のその他の操作", icon: .ellipsis)

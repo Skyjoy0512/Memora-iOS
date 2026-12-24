@@ -78,7 +78,7 @@ extension MemoraModel {
     default:
       aiMessages.append(AIChatMessage(
         role: .assistant,
-        text: "この端末ではエージェントを動かせるAIがありません。Apple Intelligenceを有効にするか、設定の「AI整理」でクラウド（BYOK）を選んでください。"
+        text: "この端末ではエージェントを動かせるAIがありません。Apple Intelligenceを有効にするか、設定の「使うAI」でクラウド（BYOK）を選んでください。"
       ))
       return true
     }

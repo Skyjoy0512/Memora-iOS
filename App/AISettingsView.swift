@@ -60,7 +60,7 @@ struct AISettingsView: View {
         NavigationLink {
           FeatureAIModelSettingsView()
         } label: {
-          SettingsLabel("機能別AIモデル", icon: .sliderHorizontal3)
+          SettingsLabel("機能別に使うAI", icon: .sliderHorizontal3)
         }
       }
 

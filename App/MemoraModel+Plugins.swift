@@ -112,7 +112,7 @@ extension MemoraModel {
       var entry = entry
       if entry.state.isReady, let onDeviceTools,
          entry.provider == .mcp || !entry.toolIDs.isSubset(of: Set(onDeviceTools.map { "memora:" + $0 })) {
-        entry.state = .setup("この指定にはツール対応のクラウドAI（BYOK）が必要です。AI整理で選んでください。")
+        entry.state = .setup("この指定にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。")
       }
       return entry
     }

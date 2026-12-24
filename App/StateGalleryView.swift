@@ -149,7 +149,7 @@ struct StateGalleryView: View {
         )
         StateExampleRow(
           symbol: .exclamationmarkTriangle,
-          title: "AI整理だけ未完了",
+          title: "AIによる整理だけ未完了",
           detail: "文字起こしはそのまま利用できます",
           tint: .orange
         )
@@ -159,7 +159,7 @@ struct StateGalleryView: View {
         StateExampleRow(
           symbol: .wifiSlash,
           title: "ネットワークに接続できません",
-          detail: "ローカル処理は継続 · AI整理は後で再試行",
+          detail: "ローカル処理は継続 · AIによる整理は後で再試行",
           tint: .orange
         )
         StateExampleRow(

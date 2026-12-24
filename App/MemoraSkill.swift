@@ -81,7 +81,7 @@ struct MemoraSkill: Identifiable, Codable, Sendable {
   func unavailabilityReason(enabled: Bool, availableTools: Set<String>, onDeviceTools: Set<String>?) -> String? {
     guard enabled else { return "スキル設定で有効にしてください。" }
     if let onDeviceTools, !Set(toolNames).isSubset(of: onDeviceTools) {
-      return "この手順にはツール対応のクラウドAI（BYOK）が必要です。AI整理で選んでください。"
+      return "この手順にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。"
     }
     guard Set(toolNames).isSubset(of: availableTools) else { return "必要なツールが無効または未接続です。連携・ツール設定を確認してください。" }
     return nil

@@ -42,15 +42,15 @@ extension MemoraModel {
     guard plugins.filter({ $0.id.hasPrefix("skill:") }).count <= 2 else { return refuse("1つの依頼で組み合わせるスキルは2つまでです。必要な手順を選び直してください。") }
     let configuration = askAIConfiguration
     guard !configuration.llm.isMemoraIntelligence else {
-      return refuse("プラグインは端末内AIまたは利用者自身のキーを登録したクラウドAIで利用してください。設定の「AI整理」で切り替えられます。")
+      return refuse("プラグインは端末内AIまたは利用者自身のキーを登録したクラウドAIで利用してください。設定の「使うAI」で切り替えられます。")
     }
     if AIEngineService.effectiveEngine(configuration.engine) == .cloud, !configuration.llm.supportsToolCalling {
-      return refuse("このモデルのツール呼び出しはオフです。設定の「AI整理」でツール対応モデルを選び、有効にしてください。")
+      return refuse("このモデルのツール呼び出しはオフです。設定の「使うAI」でツール対応モデルを選び、有効にしてください。")
     }
     let onDevice = AIEngineService.effectiveEngine(configuration.engine) != .cloud
     if onDevice, attachment != nil { return refuse("添付とプラグインの併用にはツール対応のクラウドAI（BYOK）が必要です。入力と添付は保持しています。") }
     if onDevice, plugins.contains(where: { $0.provider == .mcp || !($0.toolIDs.isSubset(of: Set(AgentTool.onDeviceTools.map { "memora:" + $0.rawValue }))) }) {
-      return refuse("この指定にはツール対応のクラウドAI（BYOK）が必要です。設定の「AI整理」で登録済みモデルを選んでください。外部サービスは実行していません。")
+      return refuse("この指定にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で登録済みモデルを選んでください。外部サービスは実行していません。")
     }
     let policy = AIPluginExecutionPolicy.forSelection(pluginIDs: pluginIDs, plugins: plugins, onDevice: onDevice)
     return sendAgentChat(question, attachment: attachment, pluginPolicy: policy, preparedAttachment: preparedAttachment)

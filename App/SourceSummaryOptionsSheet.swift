@@ -40,7 +40,7 @@ struct SourceSummaryOptionsSheet: View {
             }
             if let choice = options.engineChoice, case .registered(let id) = choice,
                !model.registeredLLMs.models.contains(where: { $0.id == id }) {
-              Text("保存済みのAIモデル（利用できません）").tag(options.engineChoice)
+              Text("保存済みのモデル（利用できません）").tag(options.engineChoice)
             }
           }
         } footer: {

@@ -985,3 +985,136 @@ test("MCP exposes read-only tools over the official SDK", async () => {
   assert.ok(typeof server.connect === "function");
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test("agent model identifiers use the engine prefix and capabilities forward limits", async () => {
+  const { AgentRegistry } = await import("../src/agents/registry.js");
+  const registry = new AgentRegistry({ concurrency: 2 });
+  const resolved = registry.resolve("opencode:provider/model:variant");
+  assert.equal(resolved.engineID, "opencode");
+  assert.equal(resolved.model, "provider/model:variant");
+  const fake = {
+    id: "codex", name: "Codex",
+    async healthCheck() { return { available: true, reason: null, models: ["codex", "codex-mini"] }; },
+    modelLimit(model) {
+      return model === "codex"
+        ? { contextTokens: 200000, maxOutputTokens: 32000, maxRequestBytes: 96000, source: "fixture-doc" }
+        : { source: "unverified" };
+    }
+  };
+  registry.agents.set("codex", fake);
+  const caps = await registry.capabilities();
+  const codex = caps.find(agent => agent.id === "codex");
+  assert.equal(codex.modelLimits.codex.contextTokens, 200000);
+  assert.equal(codex.modelLimits.codex.maxOutputTokens, 32000);
+  assert.equal(codex.modelLimits.codex.maxRequestBytes, 96000);
+  assert.equal(codex.modelLimits.codex.maxConcurrency, 2);
+  assert.equal(codex.modelLimits["codex-mini"].contextTokens, null);
+  assert.equal(codex.modelLimits["codex-mini"].source, "unverified");
+});
+
+test("Claude stream parser records partial/final text and actual CLI model", async () => {
+  const { parseClaudeStream } = await import("../src/agents/claude.js");
+  const stdout = [
+    JSON.stringify({ type: "system", subtype: "init", model: "claude-sonnet-5" }),
+    JSON.stringify({ type: "stream_event", event: { delta: { type: "text_delta", text: "par" } } }),
+    JSON.stringify({ type: "stream_event", event: { delta: { type: "text_delta", text: "tial" } } }),
+    JSON.stringify({ type: "result", subtype: "success", result: "final answer", is_error: false, usage: { input_tokens: 3 } })
+  ].join("\n");
+  const parsed = parseClaudeStream(stdout);
+  assert.equal(parsed.text, "final answer");
+  assert.equal(parsed.actualModel, "claude-sonnet-5");
+  assert.equal(parsed.usage.input_tokens, 3);
+  const fallback = parseClaudeStream([
+    JSON.stringify({ type: "stream_event", event: { delta: { type: "text_delta", text: "部分回答" } } })
+  ].join("\n"));
+  assert.equal(fallback.text, "部分回答");
+});
+
+test("paired command fixtures: OpenCode-only, Codex-only, Claude-only without real AI", async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  const { OpenCodeAgent } = await import("../src/agents/opencode.js");
+  const { CodexAgent } = await import("../src/agents/codex.js");
+  const { ClaudeCodeAgent } = await import("../src/agents/claude.js");
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const write = (name, body) => {
+    const file = path.join(bin, name);
+    fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  };
+  write("codex", 'if [ "$1" = "login" ]; then echo "Logged in"; exit 0; fi; exit 1');
+  write("claude", 'exit 0');
+  const models = Array.from({ length: 45 }, (_, index) => `fixture/model-${String(index).padStart(2, "0")}`).join("\n");
+  write("opencode", `cat <<'MODELS'\n${models}\nMODELS`);
+  const oldPath = process.env.PATH;
+  const oldKey = process.env.ANTHROPIC_API_KEY;
+  process.env.PATH = `${bin}${path.delimiter}${oldPath || ""}`;
+  process.env.ANTHROPIC_API_KEY = "fixture-key-never-shown";
+  try {
+    const opencode = await new OpenCodeAgent().healthCheck();
+    assert.equal(opencode.available, true);
+    assert.equal(opencode.models.length, 45);
+    assert.equal(opencode.models[44], "fixture/model-44");
+    const codex = await new CodexAgent({}).healthCheck();
+    assert.equal(codex.available, true);
+    assert.deepEqual(codex.models, ["codex"]);
+    const claude = await new ClaudeCodeAgent().healthCheck();
+    assert.equal(claude.available, true);
+    assert.deepEqual(claude.models, ["fable", "opus", "sonnet", "haiku"]);
+    assert.equal(new OpenCodeAgent().modelLimit().maxRequestBytes, 96000);
+  } finally {
+    process.env.PATH = oldPath;
+    if (oldKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+    else process.env.ANTHROPIC_API_KEY = oldKey;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("Codex config only accepts validated model and reasoning values", async () => {
+  const { bridgeConfig } = await import("../src/config.js");
+  const oldEnv = { ...process.env };
+  const oldDir = process.env.MEMORA_BRIDGE_DIR;
+  const dir = tempDirectory();
+  process.env.MEMORA_BRIDGE_DIR = dir;
+  process.env.MEMORA_BRIDGE_CODEX_MODEL = "--dangerously-bypass";
+  process.env.MEMORA_BRIDGE_CODEX_REASONING = "high";
+  try {
+    const config = bridgeConfig();
+    assert.equal(config.codexModel, "");
+    assert.equal(config.codexReasoningEffort, "high");
+    fs.writeFileSync(path.join(dir, "config.json"), JSON.stringify({ codex: { model: "gpt-5-codex", reasoningEffort: "medium" } }));
+    delete process.env.MEMORA_BRIDGE_CODEX_MODEL;
+    delete process.env.MEMORA_BRIDGE_CODEX_REASONING;
+    const stored = bridgeConfig();
+    assert.equal(stored.codexModel, "gpt-5-codex");
+    assert.equal(stored.codexReasoningEffort, "medium");
+  } finally {
+    Object.keys(process.env).forEach(key => { delete process.env[key]; });
+    Object.assign(process.env, oldEnv);
+    if (oldDir === undefined) delete process.env.MEMORA_BRIDGE_DIR;
+    else process.env.MEMORA_BRIDGE_DIR = oldDir;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("local pairing QR codes rotate and HTTP never issues them", async () => {
+  const { server, base, db, dir } = await startTestBridge();
+  try {
+    const first = startPairing(db, { deviceName: "Memora", workspaceId: "personal" });
+    const second = startPairing(db, { deviceName: "Memora", workspaceId: "personal" });
+    assert.notEqual(first.code, second.code);
+    assert.equal(first.code.length, 8);
+    const issued = await fetch(`${base}/v1/pairing/start`, { method: "POST" });
+    assert.equal(issued.status, 401);
+    const { token } = await pair(base, db);
+    const issuedAuthenticated = await fetch(`${base}/v1/pairing/start`, {
+      method: "POST", headers: { authorization: `Bearer ${token}` }
+    });
+    assert.equal(issuedAuthenticated.status, 404);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

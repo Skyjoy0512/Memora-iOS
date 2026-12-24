@@ -5,8 +5,19 @@ import { BaseAgent } from "./base.js";
 import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace, removeDirectory } from "../security/process.js";
 
 export class CodexAgent extends BaseAgent {
-  constructor() {
+  constructor(config = {}) {
     super({ id: "codex", name: "Codex", command: "codex" });
+    this.config = config;
+  }
+
+  modelLimit() {
+    return {
+      contextTokens: null,
+      maxOutputTokens: null,
+      maxRequestBytes: null,
+      source: "unverified",
+      note: "Codexの上限は未確認です。"
+    };
   }
 
   async check() {
@@ -44,7 +55,15 @@ export class CodexAgent extends BaseAgent {
       "--ignore-user-config", "--ignore-rules", "--color", "never", "--json",
       "-C", cwd, "-o", outputPath
     ];
-    if (model && model !== "codex") args.push("-m", model);
+    // Only Bridge-side configuration can choose the Codex model or reasoning
+    // depth. The iPhone merely selects the agent/model identifier; it cannot
+    // inject CLI flags or arbitrary arguments.
+    const configuredModel = this.config.codexModel || null;
+    const selectedModel = configuredModel || (model && model !== "codex" ? model : null);
+    if (selectedModel) args.push("-m", selectedModel);
+    if (this.config.codexReasoningEffort) {
+      args.push("-c", `model_reasoning_effort="${this.config.codexReasoningEffort}"`);
+    }
     if (schemaPath) args.push("--output-schema", schemaPath);
     try {
       const result = await runProcess({

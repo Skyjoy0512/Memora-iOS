@@ -12,12 +12,72 @@ struct BridgeConnection: Codable, Hashable, Sendable {
   var lastConnectedAt: Date
 }
 
+struct BridgeModelLimit: Codable, Hashable, Sendable {
+  var contextTokens: Int?
+  var maxOutputTokens: Int?
+  var maxRequestBytes: Int?
+  var maxConcurrency: Int?
+  var source: String?
+  var note: String?
+
+  var hasUnknownCoreLimits: Bool {
+    contextTokens == nil && maxOutputTokens == nil
+  }
+
+  var displayText: String {
+    var parts: [String] = []
+    if hasUnknownCoreLimits { parts.append("上限が未確認") }
+    if let contextTokens { parts.append("コンテキスト \(contextTokens.formatted())") }
+    if let maxOutputTokens { parts.append("出力 \(maxOutputTokens.formatted())") }
+    if let maxRequestBytes { parts.append("リクエスト \(ByteCountFormatter.string(fromByteCount: Int64(maxRequestBytes), countStyle: .file))") }
+    if let maxConcurrency { parts.append("同時 \(maxConcurrency)件") }
+    return parts.isEmpty ? "上限が未確認" : parts.joined(separator: "・")
+  }
+}
+
 struct BridgeAgentCapability: Codable, Hashable, Identifiable, Sendable {
   var id: String
   var name: String
   var available: Bool
   var reason: String?
   var models: [String]
+  var modelLimits: [String: BridgeModelLimit]? = nil
+
+  func limit(for model: String) -> BridgeModelLimit? {
+    modelLimits?[model]
+  }
+
+  /// The single-line next action shown for an unusable agent.
+  var nextAction: String {
+    BridgeAgentReasonGuide.message(for: reason, agentID: id)
+  }
+}
+
+enum BridgeAgentReasonGuide {
+  static func message(for reason: String?, agentID: String) -> String {
+    let value = (reason ?? "").lowercased()
+    if value.contains("not-installed") {
+      switch agentID {
+      case "opencode": return "OpenCodeがありません。Macで `npm install -g opencode-ai` を実行してください。"
+      case "codex": return "Codexがありません。Macで `npm install -g @openai/codex` を実行してください。"
+      default: return "Claude Codeがありません。Macで `npm install -g @anthropic-ai/claude-code` を実行してください。"
+      }
+    }
+    if value.contains("codex-not-authenticated") {
+      return "Codexに未ログインです。Macで `codex login` を実行してください。"
+    }
+    if value.contains("anthropic-api-key") || value.contains("subscription-oauth") {
+      return "Claude CodeはAPIキーが必要です。Macで `node src/main.js claude-key set` を実行してください（サブスクリプションのログインは使いません）。"
+    }
+    if value.contains("opencode-unavailable") {
+      return "OpenCodeを起動できませんでした。Macで `opencode` の設定とプロバイダー認証を確認してください。"
+    }
+    if value.contains("no-opencode-models") {
+      return "OpenCodeのモデルがありません。Macで `opencode auth login` を実行し、プロバイダーを設定してください。"
+    }
+    if value.isEmpty { return "このAIは現在利用できません。Macで設定を確認してください。" }
+    return "このAIは現在利用できません（\(reason ?? "")）。Macで設定を確認してください。"
+  }
 }
 
 struct BridgeMirrorStatus: Codable, Hashable, Sendable {
@@ -216,6 +276,32 @@ final class BridgeStore {
     clearManifest()
   }
 
+  nonisolated static func modelIdentifier(agent: BridgeAgentCapability, model: String) -> String {
+    let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed == agent.id ? agent.id : "\(agent.id):\(trimmed)"
+  }
+
+  nonisolated static func registeredModelName(agent: BridgeAgentCapability, model: String) -> String {
+    let modelLabel = model == agent.id ? agent.name : "\(agent.name) · \(model)"
+    return "Memora Bridge · \(modelLabel)"
+  }
+
+  func capability(for agentID: String, model: String) -> BridgeModelLimit? {
+    guard let agent = availableAgents.first(where: { $0.id == agentID }) else { return nil }
+    return agent.limit(for: model)
+  }
+
+  /// The per-model limit the current Bridge reported, if this is a Bridge model.
+  func modelLimit(for llm: LLMSelection) -> BridgeModelLimit? {
+    guard llm.isBridge, llm.credentialAccount == Self.tokenAccount,
+          llm.endpoint != nil else { return nil }
+    let pieces = llm.modelID.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+    let agentID = pieces.first.map(String.init) ?? ""
+    guard let agent = availableAgents.first(where: { $0.id == agentID }) else { return nil }
+    let model = pieces.count > 1 ? String(pieces[1]) : agentID
+    return agent.limit(for: model)
+  }
+
   func testConnection() async throws -> String {
     guard let connection, let token = KeychainStore.string(forKey: Self.tokenAccount),
           let base = URL(string: connection.baseURL), let agent = availableAgents.first(where: \.available),
@@ -226,7 +312,7 @@ final class BridgeStore {
     let data = try await client.sendData(
       path: "/v1/chat/completions", method: "POST", token: token,
       body: [
-        "model": model,
+        "model": Self.modelIdentifier(agent: agent, model: model),
         "stream": false,
         "messages": [
           ["role": "system", "content": "This is a Memora Bridge connection test. Reply with exactly OK."],
@@ -571,11 +657,11 @@ final class BridgeStore {
   func registeredLLM(agent: BridgeAgentCapability, model: String) -> RegisteredLLM? {
     guard let connection, let base = URL(string: connection.baseURL) else { return nil }
     let endpoint = base.appendingPathComponent("v1")
-    let modelID = model == agent.id ? agent.id : "\(agent.id):\(model)"
+    let modelID = Self.modelIdentifier(agent: agent, model: model)
     return RegisteredLLM(
       provider: .openAI,
       modelID: modelID,
-      name: "Memora Bridge · \(agent.name)",
+      name: Self.registeredModelName(agent: agent, model: model),
       endpoint: endpoint,
       credentialAccount: Self.tokenAccount,
       supportsToolCalling: false

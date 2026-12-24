@@ -12,8 +12,26 @@ export function bridgeDirectory() {
   return dir;
 }
 
+function storedConfig(dir) {
+  try {
+    const raw = fs.readFileSync(path.join(dir, "config.json"), "utf8");
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+const REASONING_LEVELS = new Set(["low", "medium", "high", "xhigh"]);
+
 export function bridgeConfig() {
   const dir = bridgeDirectory();
+  const saved = storedConfig(dir);
+  const savedCodex = saved.codex && typeof saved.codex === "object" ? saved.codex : {};
+  const rawCodexModel = String(process.env.MEMORA_BRIDGE_CODEX_MODEL || savedCodex.model || "").trim();
+  const codexModel = rawCodexModel && !rawCodexModel.startsWith("-") && /^[A-Za-z0-9._/@:-]+$/.test(rawCodexModel)
+    ? rawCodexModel.slice(0, 200) : "";
+  const rawReasoning = String(process.env.MEMORA_BRIDGE_CODEX_REASONING || savedCodex.reasoningEffort || "").trim().toLowerCase();
   return {
     dir,
     dbPath: path.join(dir, "bridge.sqlite"),
@@ -25,7 +43,9 @@ export function bridgeConfig() {
     noTls: process.env.MEMORA_BRIDGE_NO_TLS === "1",
     jobTimeoutMs: Math.max(30_000, Number(process.env.MEMORA_BRIDGE_JOB_TIMEOUT_MS || 15 * 60_000)),
     maxBodyBytes: Math.max(64 * 1024, Number(process.env.MEMORA_BRIDGE_MAX_BODY || 2 * 1024 * 1024)),
-    concurrency: Math.max(1, Math.min(4, Number(process.env.MEMORA_BRIDGE_CONCURRENCY || 1)))
+    concurrency: Math.max(1, Math.min(4, Number(process.env.MEMORA_BRIDGE_CONCURRENCY || 1))),
+    codexModel,
+    codexReasoningEffort: REASONING_LEVELS.has(rawReasoning) ? rawReasoning : ""
   };
 }
 

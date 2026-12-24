@@ -65,6 +65,10 @@ enum BridgeJobRunner {
   ) async -> AIAnswerResult {
     let prompt = prompt(system: system, user: user)
     guard prompt.utf8.count <= 1_500_000 else { return .failure(.contextTooLarge) }
+    if let limit = await MainActor.run(body: { BridgeStore.shared.modelLimit(for: llm) }),
+       let maxBytes = limit.maxRequestBytes, prompt.utf8.count > maxBytes {
+      return .failure(.contextTooLarge)
+    }
     let components = llm.modelID.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
     let engineID = components.first.map(String.init) ?? ""
     let modelID = components.count > 1 ? String(components[1]) : nil

@@ -26,25 +26,73 @@ provider. The adapter reports this reason instead of pretending to be ready.
 
 ## Start
 
+One command prepares the certificate, starts HTTPS and prints a rotating
+pairing QR in the terminal (the QR/code is never served over HTTP):
+
 ```sh
 cd bridge
 npm ci
-npm start
+npm run setup          # same server as npm start, with setup output/QR
 ```
 
-The server creates `~/.memora-bridge/`, generates a self-signed certificate,
-starts HTTPS on port 8765, and prints the LAN URL and SHA-256 fingerprint.
-Keep the terminal running.
+`npm start` also prints and rotates the terminal QR every four minutes. The
+server creates `~/.memora-bridge/`, generates a self-signed certificate and
+listens on HTTPS port 8765. The iPhone accepts numeric LAN IPs and `.local`
+hostnames while still pinning the certificate SHA-256 fingerprint.
 
-Optional environment:
+Optional login auto-start (macOS LaunchAgent; remove it at any time):
+
+```sh
+npm run autostart:install
+npm run autostart:uninstall
+node src/main.js autostart status
+```
+
+Optional environment/config (`~/.memora-bridge/config.json` supports the same
+`codex` keys):
 
 ```sh
 MEMORA_BRIDGE_PORT=8765
 MEMORA_BRIDGE_HOST=0.0.0.0
 MEMORA_BRIDGE_PUBLIC_HOST=192.168.1.10
 MEMORA_BRIDGE_DIR=/path/to/private/state
-ANTHROPIC_API_KEY=...          # only for Claude Code; never logged
+MEMORA_BRIDGE_CODEX_MODEL=gpt-5-codex
+MEMORA_BRIDGE_CODEX_REASONING=medium   # low|medium|high|xhigh
 ```
+
+`codex.model` and `codex.reasoningEffort` in `~/.memora-bridge/config.json`
+control Codex from the Mac side only; the iPhone cannot pass arbitrary CLI
+arguments or flags. `POST /v1/capabilities` includes per-model limits:
+context/output/request bytes/concurrency. Unknown limits are returned as null
+and shown as 「上限が未確認」 on the iPhone; OpenCode's 96,000-byte prompt cap
+is reported from the bridge source.
+
+### Claude Code API key (API billing only)
+
+Claude Code never uses a Claude subscription login from this third-party
+bridge. Store the key once in the macOS Keychain (input comes from the
+environment, is never printed and is never written to config); verify or
+remove it with:
+
+```sh
+ANTHROPIC_API_KEY=... node src/main.js claude-key set
+node src/main.js claude-key verify
+node src/main.js claude-key remove
+```
+
+The Claude Code adapter passes `--bare`, `--output-format stream-json
+--verbose --include-partial-messages` and accepts the aliases `fable`, `opus`,
+`sonnet`, `haiku`; the CLI-resolved model is recorded from the stream. API
+usage is billed separately from any Claude subscription.
+
+### OpenCode prompt passing investigation
+
+`opencode run --help` documents the message as positional `message...` with an
+optional `--file` attachment; stdin prompt input is not documented. The bridge
+therefore keeps the prompt as a single fixed positional argument bounded to
+96,000 UTF-8 bytes (below OS single-argument limits), never builds a shell
+command and denies every tool in the temporary workspace. No provider keys are
+copied into logs or config.
 
 Do not expose port 8765 directly to the public internet. For away-from-home
 use, put the same service on a private network such as Tailscale.

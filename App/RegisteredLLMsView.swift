@@ -33,7 +33,7 @@ struct RegisteredLLMsView: View {
         Text("登録したモデルだけがAsk AIの手動選択に表示されます。選択中の登録を削除するとAutoに戻ります。APIキーと会話は削除しません。")
       }
       Section("Auto") {
-        Text("Autoは「AI整理」で設定したエンジンに従います。エンジンが自動の場合は対応端末のApple Foundation Modelsを使います。クラウドを設定した場合は、そのプロバイダーとモデルを使います。")
+        Text("Autoは「使うAI」で設定したエンジンに従います。エンジンが自動の場合は対応端末のApple Foundation Modelsを使います。クラウドを設定した場合は、そのプロバイダーとモデルを使います。")
           .font(.footnote).foregroundStyle(.secondary)
       }
     }

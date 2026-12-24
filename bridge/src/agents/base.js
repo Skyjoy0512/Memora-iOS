@@ -35,6 +35,16 @@ export class BaseAgent {
     return { available: true, reason: null, models: [] };
   }
 
+  modelLimit() {
+    return {
+      contextTokens: null,
+      maxOutputTokens: null,
+      maxRequestBytes: null,
+      source: "unverified",
+      note: "上限が未確認です。"
+    };
+  }
+
   async execute() {
     throw new AgentError("not-implemented");
   }

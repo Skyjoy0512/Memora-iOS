@@ -1,6 +1,13 @@
 import SwiftUI
 import UIKit
 
+private enum BridgeQRConnectionState: Equatable {
+  case idle
+  case connecting
+  case connected
+  case failed(String)
+}
+
 struct BridgeSettingsView: View {
   @Environment(MemoraModel.self) private var model
   @State private var store = BridgeStore.shared
@@ -12,6 +19,7 @@ struct BridgeSettingsView: View {
   @State private var isScannerPresented = false
   @State private var isDisconnectPresented = false
   @State private var isTesting = false
+  @State private var qrConnection: BridgeQRConnectionState = .idle
   @State private var message: String?
 
   var body: some View {
@@ -55,6 +63,7 @@ struct BridgeSettingsView: View {
           code = scanned.code
           fingerprint = scanned.fingerprint ?? ""
           isScannerPresented = false
+          Task { await connectFromQR(scanned) }
         }
         .ignoresSafeArea()
         .navigationTitle("QRコード")
@@ -70,6 +79,7 @@ struct BridgeSettingsView: View {
       Button("接続を解除", role: .destructive) {
         store.disconnect()
         model.registeredLLMs.removeBridgeModels()
+        qrConnection = .idle
         message = "Bridgeとの接続を解除しました。登録済みのBridgeモデルも削除しました。"
       }
       Button("キャンセル", role: .cancel) {}
@@ -82,9 +92,10 @@ struct BridgeSettingsView: View {
     Group {
       Section {
         Button {
+          qrConnection = .idle
           isScannerPresented = true
         } label: {
-          Label("QRコードを読み取る", icon: .camera)
+          Label(qrButtonTitle, icon: .camera)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MemoraButtonStyle())
@@ -93,10 +104,13 @@ struct BridgeSettingsView: View {
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .disabled(store.isWorking)
+        .accessibilityIdentifier("bridge.qr.scan")
+
+        qrStatusRow
       } header: {
         Text("Bridgeに接続")
       } footer: {
-        Text("MacのMemora Bridgeに表示されるQRコードを使います。コードは短時間だけ有効です。接続後は証明書を固定し、HTTPでは接続しません。")
+        Text("MacのMemora Bridgeに表示されるQRコードを使います。コードは短時間だけ有効です。読むとそのまま接続します。接続後は証明書を固定し、HTTPでは接続しません。")
       }
 
       Section {
@@ -141,6 +155,10 @@ struct BridgeSettingsView: View {
   private func connected(_ connection: BridgeConnection) -> some View {
     Group {
       Section {
+        if qrConnection == .connected {
+          Label("接続しました", icon: .checkmark)
+            .foregroundStyle(.secondary)
+        }
         LabeledContent("接続先", value: connection.name)
         LabeledContent("状態", value: connectionStateLabel)
         LabeledContent("最終接続", value: connection.lastConnectedAt.formatted(date: .abbreviated, time: .shortened))
@@ -173,9 +191,10 @@ struct BridgeSettingsView: View {
           LabeledContent {
             Text(modelSummary).foregroundStyle(.secondary)
           } label: {
-            SettingsLabel("エージェントとモデル", icon: .cpu)
+            SettingsLabel("使うAIを選ぶ", icon: .cpu)
           }
         }
+        .accessibilityIdentifier("bridge.choose.ai")
         NavigationLink { BridgeSharingView() } label: {
           LabeledContent {
             Text(share.settings.isEnabled ? "オン" : "オフ")
@@ -200,7 +219,7 @@ struct BridgeSettingsView: View {
       } header: {
         Text("外部AI")
       } footer: {
-        Text("登録したモデルは「AIモデル」の登録済みモデル、Ask AI、要約のモデル選択に表示されます。Bridgeが停止していると実行できません。")
+        Text("登録したモデルは「使うAI」の登録済みモデル、Ask AI、要約のモデル選択に表示されます。Bridgeが停止していると実行できません。")
       }
 
       Section {
@@ -245,6 +264,7 @@ struct BridgeSettingsView: View {
 
   private func connect() async {
     message = nil
+    qrConnection = .idle
     do {
       try await store.connect(baseURL: baseURL, fingerprint: fingerprint, code: code, deviceName: deviceName)
       if let endpoint = store.connection.flatMap({ URL(string: $0.baseURL)?.appendingPathComponent("v1").absoluteString }) {
@@ -256,111 +276,257 @@ struct BridgeSettingsView: View {
       message = BridgeStore.message(for: error)
     }
   }
+
+  /// A scanned Bridge QR connects immediately, without a second tap. Status is
+  /// shown below the QR control; a failure re-enables scanning.
+  private func connectFromQR(_ scanned: BridgeQRCode) async {
+    guard !store.isWorking, !isTesting else { return }
+    guard scanned.isValidBridgeQR else {
+      qrConnection = .failed("MemoraのQRコードではありません")
+      return
+    }
+    message = nil
+    qrConnection = .connecting
+    do {
+      try await store.connect(baseURL: scanned.url, fingerprint: scanned.fingerprint ?? "",
+                             code: scanned.code, deviceName: deviceName)
+      if let endpoint = store.connection.flatMap({ URL(string: $0.baseURL)?.appendingPathComponent("v1").absoluteString }) {
+        model.registeredLLMs.removeBridgeModels(exceptEndpoint: endpoint)
+      }
+      code = ""
+      qrConnection = .connected
+      message = "Bridgeに接続しました。「使うAIを選ぶ」から使うモデルを選んでください。"
+    } catch {
+      let reason = BridgeStore.message(for: error)
+      qrConnection = .failed(reason)
+      message = "Bridgeに接続できませんでした：\(reason)"
+    }
+  }
+
+  private var qrButtonTitle: String {
+    if case .failed = qrConnection { return "もう一度QRコードを読み取る" }
+    return "QRコードを読み取る"
+  }
+
+  @ViewBuilder
+  private var qrStatusRow: some View {
+    switch qrConnection {
+    case .idle:
+      EmptyView()
+    case .connecting:
+      HStack(spacing: 8) {
+        ProgressView().controlSize(.small)
+        Text("接続しています…").font(.footnote).foregroundStyle(.secondary)
+      }
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+      .accessibilityIdentifier("bridge.qr.connecting")
+    case .connected:
+      Label("接続しました", icon: .checkmark)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    case .failed(let reason):
+      VStack(alignment: .leading, spacing: 2) {
+        Text("接続できませんでした").font(.footnote.weight(.medium))
+        Text(reason).font(.caption).foregroundStyle(.secondary)
+        Text("QRコードを読み直してください。").font(.caption).foregroundStyle(.secondary)
+      }
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+      .accessibilityIdentifier("bridge.qr.failed")
+    }
+  }
 }
 
 private struct BridgeAgentListView: View {
   @Environment(MemoraModel.self) private var model
   @State private var store = BridgeStore.shared
+  @State private var query = ""
   @State private var notice: String?
+  @State private var frequentCounts: [String: Int] = [:]
+  @FocusState private var isSearchFocused: Bool
+  private let frequentDefaultsKey = "memora.bridge.frequentModels"
 
   var body: some View {
     let agents = store.availableAgents
+    let usable = agents.filter { $0.available && !$0.models.isEmpty }
+    let unavailable = agents.filter { !$0.available || $0.models.isEmpty }
     MemoraForm {
       if agents.isEmpty {
         Section {
-          Text(store.capabilities == nil ? "接続状態を確認しています…" : "Bridgeから情報を取得できませんでした。起動しているか確認してください。")
+          Text(store.capabilities == nil
+            ? "接続状態を確認しています…"
+            : "Bridgeから情報を取得できませんでした。MacでBridgeが起動しているか確認してください。")
             .foregroundStyle(.secondary)
         }
-      } else {
+      }
+      if usable.isEmpty && !agents.isEmpty {
         Section {
-          ForEach(Array(agents.enumerated()), id: \.offset) { _, agent in
-            NavigationLink {
-              BridgeAgentModelsView(agent: agent)
-            } label: {
-              HStack(spacing: MemoraSpacing.md) {
-                VStack(alignment: .leading, spacing: 4) {
-                  Text(agent.name).foregroundStyle(.primary)
-                  Text(agent.available ? "利用できます" : "利用できません")
-                    .font(.caption)
-                    .foregroundStyle(agent.available ? Color.secondary : Color.red)
-                  if let reason = agent.reason {
-                    Text(reason).font(.caption2).foregroundStyle(.secondary)
-                  }
-                }
-                Spacer()
-                Text("\(agent.models.count)モデル").font(.caption).foregroundStyle(.secondary)
-              }
+          Text("利用できるAIがありません。MacでCLIのインストールとログインを済ませてください。")
+            .foregroundStyle(.secondary)
+        }
+      }
+      ForEach(usable) { agent in
+        let models = visibleModels(for: agent)
+        Section {
+          if agent.id == "opencode" {
+            HStack(spacing: 8) {
+              Image(icon: .magnifyingglass, size: 14).foregroundStyle(.secondary)
+              TextField("OpenCodeのモデルを検索", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($isSearchFocused)
             }
+            .accessibilityIdentifier("bridge.opencode.search")
           }
+          if models.isEmpty {
+            Text("一致するモデルがありません").font(.footnote).foregroundStyle(.secondary)
+          }
+          ForEach(models, id: \.self) { modelID in
+            modelRow(agent: agent, modelID: modelID)
+          }
+        } header: {
+          HStack {
+            Text(agent.name)
+            Spacer()
+            Text("\(agent.models.count)モデル").font(.caption).foregroundStyle(.secondary)
+          }
+        } footer: {
+          if agent.id == "claude-code" {
+            Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。選択するとこのモデルを「使うAI」に設定します。")
+          } else {
+            Text("選ぶと登録し、このiPhoneの「使うAI」に設定します。Bridgeが停止していると実行できません。")
+          }
+        }
+      }
+      if !unavailable.isEmpty {
+        Section {
+          ForEach(unavailable) { agent in
+            VStack(alignment: .leading, spacing: 3) {
+              Text(agent.name).foregroundStyle(.primary)
+              Text(agent.nextAction)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+          }
+        } header: {
+          Text("利用できないAI")
+        } footer: {
+          Text("表示された準備をMacで済ませ、Bridgeを起動したままこの画面を開き直してください。")
         }
       }
       if let notice {
         Section { Text(notice).font(.footnote).foregroundStyle(.secondary) }
       }
     }
-    .navigationTitle("エージェントとモデル")
+    .navigationTitle("使うAIを選ぶ")
     .memoraBackButton()
-    .onAppear { Task { await store.refresh() } }
-  }
-}
-
-private struct BridgeAgentModelsView: View {
-  @Environment(MemoraModel.self) private var model
-  @State private var notice: String?
-  let agent: BridgeAgentCapability
-
-  var body: some View {
-    MemoraForm {
-      Section {
-        ForEach(agent.models, id: \.self) { modelID in
-          Button {
-            add(modelID)
-          } label: {
-            HStack {
-              VStack(alignment: .leading, spacing: 3) {
-                Text(modelID).foregroundStyle(.primary)
-                if isRegistered(modelID) {
-                  Text("登録済み").font(.caption).foregroundStyle(.secondary)
-                }
-              }
-              Spacer()
-              Image(icon: isRegistered(modelID) ? .checkmark : .plus, size: 16)
-                .foregroundStyle(MemoraPalette.textPrimary)
-            }
-            .frame(minHeight: 44)
-          }
-          .disabled(!agent.available)
-        }
-      } header: {
-        Text(agent.name)
-      } footer: {
-        Text(agent.available
-          ? "選んだモデルはMemoraの登録済みモデルに追加されます。Bridgeが停止していると実行できません。"
-          : (agent.reason ?? "このエージェントは利用できません。"))
-      }
-      if let notice {
-        Section { Text(notice).font(.footnote).foregroundStyle(.secondary) }
-      }
+    .onAppear {
+      frequentCounts = UserDefaults.standard.dictionary(forKey: frequentDefaultsKey) as? [String: Int] ?? [:]
+      Task { await store.refresh() }
     }
-    .navigationTitle(agent.name)
-    .memoraBackButton()
+    .refreshable { await store.refresh() }
   }
 
-  private func isRegistered(_ modelID: String) -> Bool {
-    let id = modelID == agent.id ? agent.id : "\(agent.id):\(modelID)"
-    return model.registeredLLMs.models.contains { $0.modelID == id && $0.endpoint != nil }
+  @ViewBuilder
+  private func modelRow(agent: BridgeAgentCapability, modelID: String) -> some View {
+    let selected = isSelected(agent: agent, modelID: modelID)
+    Button {
+      select(agent: agent, modelID: modelID)
+    } label: {
+      HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(modelTitle(agent: agent, modelID: modelID))
+            .foregroundStyle(.primary)
+            .multilineTextAlignment(.leading)
+          Text(limitText(agent: agent, modelID: modelID))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+          if selected {
+            Text("使用中").font(.caption).foregroundStyle(.secondary)
+          }
+        }
+        Spacer(minLength: 0)
+        Image(icon: selected ? .checkmark : .plus, size: 16)
+          .foregroundStyle(MemoraPalette.textPrimary)
+      }
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .disabled(!agent.available)
+    .accessibilityIdentifier("bridge.model.\(agent.id)")
   }
 
-  private func add(_ modelID: String) {
+  private func modelTitle(agent: BridgeAgentCapability, modelID: String) -> String {
+    modelID == agent.id ? agent.name : modelID
+  }
+
+  private func limitText(agent: BridgeAgentCapability, modelID: String) -> String {
+    guard let limit = agent.limit(for: modelID) else { return "上限が未確認" }
+    return limit.displayText
+  }
+
+  private func visibleModels(for agent: BridgeAgentCapability) -> [String] {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    var models = agent.models
+    if agent.id == "opencode" {
+      let indexed = models.enumerated()
+      models = indexed.sorted { lhs, rhs in
+        let left = frequentCounts[frequentKey(agent.id, lhs.element)] ?? 0
+        let right = frequentCounts[frequentKey(agent.id, rhs.element)] ?? 0
+        if left != right { return left > right }
+        return lhs.offset < rhs.offset
+      }.map(\.element)
+    }
+    guard agent.id == "opencode", !trimmed.isEmpty else { return models }
+    return models.filter { $0.localizedCaseInsensitiveContains(trimmed) }
+  }
+
+  private func frequentKey(_ agentID: String, _ modelID: String) -> String {
+    "\(agentID):\(modelID)"
+  }
+
+  private func recordFrequent(_ agentID: String, _ modelID: String) {
+    let key = frequentKey(agentID, modelID)
+    frequentCounts[key, default: 0] += 1
+    UserDefaults.standard.set(frequentCounts, forKey: frequentDefaultsKey)
+  }
+
+  private func existingRegistration(agent: BridgeAgentCapability, modelID: String) -> RegisteredLLM? {
+    let id = BridgeStore.modelIdentifier(agent: agent, model: modelID)
+    return model.registeredLLMs.models.first {
+      $0.modelID == id && $0.endpoint != nil && $0.credentialAccount == BridgeStore.tokenAccount
+    }
+  }
+
+  private func isSelected(agent: BridgeAgentCapability, modelID: String) -> Bool {
+    guard let existing = existingRegistration(agent: agent, modelID: modelID) else { return false }
+    return model.registeredLLMs.selectedID == existing.id
+  }
+
+  private func select(agent: BridgeAgentCapability, modelID: String) {
     guard agent.available, let registered = BridgeStore.shared.registeredLLM(agent: agent, model: modelID) else {
       notice = "このモデルは現在利用できません。"
       return
     }
-    if model.registeredLLMs.save(registered) {
-      notice = "「\(registered.name)」を登録しました。"
+    let target: RegisteredLLM
+    if let existing = existingRegistration(agent: agent, modelID: modelID) {
+      target = existing
+    } else if model.registeredLLMs.save(registered) {
+      target = registered
     } else {
-      notice = "同じモデルがすでに登録されています。"
+      notice = "このモデルを登録できませんでした。"
+      return
     }
+    model.registeredLLMs.select(target.id)
+    recordFrequent(agent.id, modelID)
+    notice = "「\(target.name)」を「使うAI」に設定しました。"
   }
 }
 

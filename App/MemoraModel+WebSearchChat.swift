@@ -17,7 +17,7 @@ extension MemoraModel {
       return true
     }
     guard KeychainStore.has(WebResearchClient.keyName) else {
-      aiMessages.append(AIChatMessage(role: .assistant, text: "Web検索はまだ接続されていません。設定 → AI整理 → Web検索でBrave Search APIキーを登録すると、このチャットから検索できます。"))
+      aiMessages.append(AIChatMessage(role: .assistant, text: "Web検索はまだ接続されていません。設定の「使うAI」→「Web検索・調査」でBrave Search APIキーを登録すると、このチャットから検索できます。"))
       return true
     }
     let reportID: UUID

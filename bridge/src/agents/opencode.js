@@ -2,7 +2,7 @@ import fs from "node:fs";
 import { BaseAgent } from "./base.js";
 import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace } from "../security/process.js";
 
-const MAX_PROMPT_BYTES = 96_000;
+export const MAX_PROMPT_BYTES = 96_000;
 const FALLBACK_MODELS = ["opencode-go/deepseek-v4.1-flash"];
 
 export class OpenCodeAgent extends BaseAgent {
@@ -20,10 +20,11 @@ export class OpenCodeAgent extends BaseAgent {
       if (!processSucceeded(result)) {
         return { available: false, reason: "opencode-unavailable", models: [] };
       }
-      const models = result.stdout.split("\n")
+      // Keep every model the CLI reports; the iPhone provides search and
+      // frequent-model ordering instead of silently dropping after 40 rows.
+      const models = [...new Set(result.stdout.split("\n")
         .map(line => line.trim())
-        .filter(line => line && !/\s/.test(line) && line.includes("/"))
-        .slice(0, 40);
+        .filter(line => line && !/\s/.test(line) && line.includes("/")))];
       if (!models.length) {
         return { available: false, reason: "no-opencode-models", models: [] };
       }
@@ -31,6 +32,16 @@ export class OpenCodeAgent extends BaseAgent {
     } finally {
       try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
     }
+  }
+
+  modelLimit() {
+    return {
+      contextTokens: null,
+      maxOutputTokens: null,
+      maxRequestBytes: MAX_PROMPT_BYTES,
+      source: "bridge-code",
+      note: "OpenCodeへ渡すプロンプトは96,000バイトまでです。コンテキストと出力の上限は未確認です。"
+    };
   }
 
   async execute({ prompt, model, signal, timeoutMs }) {
