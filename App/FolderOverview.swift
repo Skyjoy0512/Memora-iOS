@@ -25,11 +25,25 @@ struct FolderOverview: Equatable, Sendable {
     var sourceTitle: String?
   }
 
+  struct Subfolder: Identifiable, Equatable, Sendable {
+    var id: UUID
+    var name: String
+    var symbol: String
+    var countSummary: String
+  }
+
+  struct SourceThumbnail: Equatable, Sendable {
+    var reference: String?
+    var icon: MemoraIcon
+    var serviceAssetName: String?
+  }
+
   struct File: Identifiable, Equatable, Sendable {
     var ref: LibraryEntryRef
     var title: String
     var kindLabel: String
     var icon: MemoraIcon
+    var sourceThumbnail: SourceThumbnail? = nil
     var id: String { ref.sortID }
   }
 
@@ -62,30 +76,33 @@ struct FolderOverview: Equatable, Sendable {
 
   var nextMeeting: NextMeeting?
   var remainingTasks: [Task] = []
+  var remainingTaskCount = 0
   var openQuestions: [Knowledge] = []
+  var openQuestionCount = 0
   var decisions: [Knowledge] = []
+  var decisionCount = 0
+  var subfolders: [Subfolder] = []
   var recentFiles: [File] = []
   var showsBuildKnowledgeRow = false
 
   var hasContent: Bool {
     nextMeeting != nil || !remainingTasks.isEmpty || !openQuestions.isEmpty
-      || !decisions.isEmpty || !recentFiles.isEmpty || showsBuildKnowledgeRow
+      || !decisions.isEmpty || !subfolders.isEmpty || !recentFiles.isEmpty || showsBuildKnowledgeRow
   }
 
-  /// Overdue tasks first, then by due date and title. Completed and unrelated
-  /// tasks never reach the overview.
-  static func tasks(
+  static func taskSection(
     from tasks: [MemoraTask],
     recordIDs: Set<UUID>,
     startOfToday: Date,
     limit: Int = sectionLimit
-  ) -> [Task] {
+  ) -> (items: [Task], total: Int) {
     func overdue(_ task: MemoraTask) -> Bool {
       guard let due = task.dueDate else { return false }
       return due < startOfToday
     }
-    let selected = tasks
+    let matching = tasks
       .filter { !$0.isCompleted && $0.meetingID.map(recordIDs.contains) == true }
+    let selected = matching
       .sorted { lhs, rhs in
         let leftOverdue = overdue(lhs)
         let rightOverdue = overdue(rhs)
@@ -101,10 +118,54 @@ struct FolderOverview: Equatable, Sendable {
         return lhs.id.uuidString < rhs.id.uuidString
       }
       .prefix(limit)
-    return selected.map {
+    let items = selected.map {
       Task(id: $0.id, title: $0.title, assignee: $0.assignee, dueDate: $0.dueDate,
            isOverdue: overdue($0))
     }
+    return (items, matching.count)
+  }
+
+  /// Overdue tasks first, then by due date and title. Completed and unrelated
+  /// tasks never reach the overview.
+  static func tasks(
+    from tasks: [MemoraTask],
+    recordIDs: Set<UUID>,
+    startOfToday: Date,
+    limit: Int = sectionLimit
+  ) -> [Task] {
+    taskSection(from: tasks, recordIDs: recordIDs, startOfToday: startOfToday, limit: limit).items
+  }
+
+  static func knowledgeSection(
+    from items: [KnowledgeItem],
+    sourceTitles: [UUID: String],
+    kind: KnowledgeKind,
+    limit: Int = sectionLimit
+  ) -> (items: [Knowledge], total: Int) {
+    let matching = items
+      .filter { item in
+        guard item.isCurrent else { return false }
+        switch kind {
+        case .decision: return item.isEffectiveDecision
+        case .openQuestion: return item.isOpenQuestion
+        }
+      }
+    let selected = matching
+      .sorted { lhs, rhs in
+        if lhs.effectiveAt != rhs.effectiveAt { return lhs.effectiveAt > rhs.effectiveAt }
+        return lhs.id.uuidString < rhs.id.uuidString
+      }
+      .prefix(limit)
+    let knowledge = selected.map { item in
+      var seen: Set<UUID> = []
+      var titles: [String] = []
+      for id in item.sourceIDs where seen.insert(id).inserted {
+        if let title = sourceTitles[id], !title.isEmpty { titles.append(title) }
+      }
+      return Knowledge(id: item.id, text: item.currentValue,
+                       sourceTitle: titles.isEmpty ? nil : titles.joined(separator: "・"))
+    }
+    return (knowledge, matching.count)
   }
 
   /// Current decisions or open questions only; proposals, rejected rows and
@@ -115,27 +176,6 @@ struct FolderOverview: Equatable, Sendable {
     kind: KnowledgeKind,
     limit: Int = sectionLimit
   ) -> [Knowledge] {
-    let selected = items
-      .filter { item in
-        guard item.isCurrent else { return false }
-        switch kind {
-        case .decision: return item.isEffectiveDecision
-        case .openQuestion: return item.isOpenQuestion
-        }
-      }
-      .sorted { lhs, rhs in
-        if lhs.effectiveAt != rhs.effectiveAt { return lhs.effectiveAt > rhs.effectiveAt }
-        return lhs.id.uuidString < rhs.id.uuidString
-      }
-      .prefix(limit)
-    return selected.map { item in
-      var seen: Set<UUID> = []
-      var titles: [String] = []
-      for id in item.sourceIDs where seen.insert(id).inserted {
-        if let title = sourceTitles[id], !title.isEmpty { titles.append(title) }
-      }
-      return Knowledge(id: item.id, text: item.currentValue,
-                       sourceTitle: titles.isEmpty ? nil : titles.joined(separator: "・"))
-    }
+    knowledgeSection(from: items, sourceTitles: sourceTitles, kind: kind, limit: limit).items
   }
 }

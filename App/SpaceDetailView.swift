@@ -372,6 +372,7 @@ struct SpaceDetailView: View {
           onCompleteTask: { model.toggleTask($0) },
           onOpenTasks: { model.push(.projectTasks(spaceID)) },
           onOpenKnowledge: { isKnowledgeOverviewPresented = true },
+          onOpenSubfolder: { id in model.push(.space(id)) },
           onOpenFile: { file in
             switch file.ref.kind {
             case .meeting: model.push(.meeting(file.ref.id))

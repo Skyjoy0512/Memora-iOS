@@ -54,8 +54,10 @@ extension MemoraModel {
       projectID: folderID,
       descendantFolderIDs: descendantFolderIDs(of: folderID),
       records: records)
-    overview.remainingTasks = FolderOverview.tasks(
+    let taskSection = FolderOverview.taskSection(
       from: tasks, recordIDs: recordIDs, startOfToday: dayStart)
+    overview.remainingTasks = taskSection.items
+    overview.remainingTaskCount = taskSection.total
 
     let scope = knowledgeScope(forFolder: folderID)
     let readable = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)
@@ -69,25 +71,42 @@ extension MemoraModel {
         }
       }
     }
-    overview.openQuestions = FolderOverview.knowledge(
+    let questionSection = FolderOverview.knowledgeSection(
       from: readable, sourceTitles: sourceTitles, kind: .openQuestion)
-    overview.decisions = FolderOverview.knowledge(
+    overview.openQuestions = questionSection.items
+    overview.openQuestionCount = questionSection.total
+    let decisionSection = FolderOverview.knowledgeSection(
       from: readable, sourceTitles: sourceTitles, kind: .decision)
+    overview.decisions = decisionSection.items
+    overview.decisionCount = decisionSection.total
     overview.showsBuildKnowledgeRow = overview.openQuestions.isEmpty && overview.decisions.isEmpty
       && canBuildKnowledge(forFolder: folderID)
 
+    let summaries = folderSummaries()
+    overview.subfolders = childFolders(of: folderID)
+      .prefix(FolderOverview.sectionLimit)
+      .map { child in
+        FolderOverview.Subfolder(id: child.id, name: child.name, symbol: child.symbol,
+                                 countSummary: summaries[child.id].countSummary)
+      }
+
     overview.recentFiles = entries(inFolder: folderID).prefix(FolderOverview.sectionLimit).map { entry in
       let ref: LibraryEntryRef
+      var sourceThumbnail: FolderOverview.SourceThumbnail?
       switch entry {
       case .meeting(let meeting):
         ref = LibraryEntryRef(kind: .meeting, id: meeting.id, date: meeting.createdAt)
-      case .source(let source):
-        ref = LibraryEntryRef(kind: .source, id: source.id, date: source.createdAt)
+      case .source(let value):
+        ref = LibraryEntryRef(kind: .source, id: value.id, date: value.createdAt)
+        sourceThumbnail = FolderOverview.SourceThumbnail(
+          reference: value.thumbnailReference,
+          icon: value.icon,
+          serviceAssetName: value.service?.assetName)
       case .document(let document):
         ref = LibraryEntryRef(kind: .document, id: document.id, date: document.updatedAt)
       }
       return FolderOverview.File(ref: ref, title: entry.title, kindLabel: entry.kindLabel,
-                                 icon: entry.icon)
+                                 icon: entry.icon, sourceThumbnail: sourceThumbnail)
     }
 
     if calendarAllowed {

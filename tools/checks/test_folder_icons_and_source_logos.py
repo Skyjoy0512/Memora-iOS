@@ -80,13 +80,18 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         presentation = (APP / "ProjectSource+Presentation.swift").read_text()
         self.assertIn("ProjectSourceService.resolve(isYouTubeKind: kind == .youtube, originalURL: originalURL)", presentation)
         thumbnail = (APP / "ProjectSourceThumbnail.swift").read_text()
-        self.assertLess(thumbnail.index("if let image"), thumbnail.index("source.service"))
-        self.assertIn("source.thumbnailReference == nil", thumbnail)
-        self.assertIn(".renderingMode(.original)", thumbnail)
-        self.assertNotIn(".foregroundStyle", thumbnail[thumbnail.index("source.service"):thumbnail.index("} else {")])
+        for contract in ("thumbnailReference == nil", "let serviceAssetName",
+                         ".renderingMode(.original)", "serviceAssetName = source.service?.assetName",
+                         "thumbnailReference = source.thumbnailReference"):
+            self.assertIn(contract, thumbnail)
+        self.assertNotIn(".foregroundStyle", thumbnail[thumbnail.index("let serviceAssetName"):thumbnail.index("} else {")])
         self.assertIn("ProjectSourceThumbnail(source: source", (APP / "ProjectSourceDetailView.swift").read_text())
         self.assertIn("ProjectSourceThumbnail(source: source", (APP / "LibraryFileRow.swift").read_text())
         self.assertIn("ProjectSourceThumbnail(source: source", (APP / "LibraryKnowledgeCard.swift").read_text())
+        overview = (APP / "FolderOverviewContent.swift").read_text()
+        self.assertIn("ProjectSourceThumbnail(", overview)
+        self.assertIn("serviceAssetName: thumbnail.serviceAssetName", overview)
+        self.assertIn("serviceAssetName: value.service?.assetName", (APP / "MemoraModel+FolderOverview.swift").read_text())
         entry = (APP / "LibraryEntry.swift").read_text()
         self.assertIn("case .meeting(let value): value.source.icon", entry)
         picker = (APP / "ProjectFilePickerSheet.swift").read_text()

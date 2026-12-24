@@ -35,6 +35,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("model.folderOverview(", space)
         self.assertIn("onCompleteTask: { model.toggleTask($0) }", space)
         self.assertIn("model.push(.projectTasks(spaceID))", space)
+        self.assertIn("onOpenSubfolder: { id in model.push(.space(id)) }", space)
         self.assertIn("selectedTab = .files", space[space.index("onOpenFiles: {"):space.index("onOpenFiles: {") + 120])
 
     def test_header_hides_navigation_title_until_scrolled_away(self):
@@ -68,6 +69,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
             "tasksSection",
             "openQuestions.isEmpty",
             "decisions.isEmpty",
+            "subfoldersSection",
             "filesSection",
             "showsBuildKnowledgeRow",
         ]
@@ -79,8 +81,22 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("まだ決まっていないこと", content)
         self.assertIn("最近決まったこと", content)
         self.assertIn("最近のファイル", content)
+        self.assertIn("サブフォルダ", content)
         self.assertIn("すべてのタスクを開く", content)
         self.assertIn("ファイルを開く", content)
+        self.assertIn("すべてのサブフォルダを開く", content)
+        self.assertNotIn("最近のファイル \\(overview.recentFiles.count)件", content)
+        self.assertIn("detail: \"\\(overview.remainingTaskCount)件\"", content)
+        self.assertIn("detail: \"\\(overview.openQuestionCount)件\"", content)
+        self.assertIn("detail: \"\\(overview.decisionCount)件\"", content)
+        # The overview heading matches MemoraSectionHeading: primary body
+        # semibold title, subdued metadata count and a subdued all link.
+        self.assertIn("MemoraTypography.body.weight(.semibold)", content)
+        self.assertIn("MemoraPalette.textPrimary", content)
+        self.assertIn("MemoraPalette.textSecondary", content)
+        self.assertIn("ProjectSourceThumbnail(\n                    thumbnailReference: thumbnail.reference", content)
+        self.assertIn("serviceAssetName: thumbnail.serviceAssetName", content)
+        self.assertIn("onOpenSubfolder(folder.id)", content)
         model = (APP / "FolderOverview.swift").read_text()
         self.assertIn("static let sectionLimit = 3", model)
         self.assertIn("leftOverdue != rightOverdue", model)
@@ -88,6 +104,11 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("item.isCurrent", model)
         self.assertIn("item.isEffectiveDecision", model)
         self.assertIn("item.isOpenQuestion", model)
+        for contract in ("struct Subfolder", "var subfolders: [Subfolder]", "remainingTaskCount",
+                         "openQuestionCount", "decisionCount", "taskSection(", "knowledgeSection(",
+                         "struct SourceThumbnail", "var sourceThumbnail: SourceThumbnail?",
+                         "!subfolders.isEmpty"):
+            self.assertIn(contract, model)
 
     def test_overview_is_computed_once_per_revision(self):
         extension = (APP / "MemoraModel+FolderOverview.swift").read_text()

@@ -6,7 +6,7 @@ struct FolderOverviewChecks {
     checkTasks()
     checkKnowledge()
     checkContentFlags()
-    print("FolderOverviewChecks: passed (overdue-first task order, limit, completed/unrelated exclusion; current decisions and open questions exclude proposals/rejected/superseded; source titles, section limits and empty/build-row state; local fixture)")
+    print("FolderOverviewChecks: passed (overdue-first task order, limit and pre-limit totals, completed/unrelated exclusion; current decisions and open questions exclude proposals/rejected/superseded with pre-limit totals; source titles, section limits, subfolder-only content and empty/build-row state; local fixture)")
   }
 
   static func checkTasks() {
@@ -40,6 +40,10 @@ struct FolderOverviewChecks {
     precondition(all.count == 4 && !all.contains { $0.title == "完了済み" || $0.title == "別フォルダ" || $0.title == "全体" })
     precondition(all.last?.title == "期限なし" && all.last?.dueDate == nil)
     precondition(FolderOverview.tasks(from: [taskE, taskF], recordIDs: ids, startOfToday: boundary).isEmpty)
+    let taskSection = FolderOverview.taskSection(
+      from: [taskA, taskB, taskC, taskD, taskE, taskF, taskG],
+      recordIDs: ids, startOfToday: boundary, limit: 2)
+    precondition(taskSection.items.count == 2 && taskSection.total == 4)
   }
 
   static func checkKnowledge() {
@@ -72,6 +76,10 @@ struct FolderOverviewChecks {
     precondition(questions[1].sourceTitle == "会議A")
     let limited = FolderOverview.knowledge(from: items, sourceTitles: titles, kind: .openQuestion, limit: 1)
     precondition(limited.map(\.text) == ["質問2"])
+    let knowledgeSection = FolderOverview.knowledgeSection(
+      from: items, sourceTitles: titles, kind: .decision, limit: 1)
+    precondition(knowledgeSection.items.map(\.text) == ["新しい決定"]
+      && knowledgeSection.total == 2)
     let unknown = FolderOverview.knowledge(from: items, sourceTitles: [:], kind: .decision)
     precondition(unknown.allSatisfy { $0.sourceTitle == nil })
   }
@@ -86,5 +94,9 @@ struct FolderOverviewChecks {
       ref: LibraryEntryRef(kind: .meeting, id: UUID(), date: Date(timeIntervalSince1970: 1)),
       title: "記録", kindLabel: "議事録", icon: .docText)]
     precondition(empty.hasContent)
+    var onlySubfolder = FolderOverview()
+    onlySubfolder.subfolders = [FolderOverview.Subfolder(
+      id: UUID(), name: "子フォルダ", symbol: "folder.folder", countSummary: "空のフォルダ")]
+    precondition(onlySubfolder.hasContent)
   }
 }
