@@ -155,7 +155,7 @@ class BrandLabAssetChecks(unittest.TestCase):
                       "compactSymbolWidth: CGFloat = MemoraMarkPath.compactSize.width",
                       "compactSymbolHeight: CGFloat = MemoraMarkPath.compactSize.height",
                       "askAIEmptyStateSymbolWidth: CGFloat = 176",
-                      "inlineSymbolWidth: CGFloat = 28",
+                      "inlineSymbolWidth: CGFloat = 34",
                       "appIconSymbolOccupancy: CGFloat = 0.68",
                       "wordmarkAspectRatio: CGFloat = 82.440 / 438.120"):
             self.assertIn(value, brand_tokens)

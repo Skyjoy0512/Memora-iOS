@@ -10,27 +10,40 @@ struct ProcessingOverview: View {
         MemoraFramePlayer(drawing: drawing, label: LocalizedStringKey(label))
           .frame(maxWidth: 320)
           .accessibilityHidden(true)
-      }
-      HStack(spacing: MemoraSpacing.sm) {
-        if drawing == nil {
+        VStack(spacing: MemoraSpacing.xs) {
+          Text(label)
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          if let startedAt = model.processing.startedAt[meeting.id] {
+            ElapsedText(since: startedAt)
+              .font(MemoraTypography.secondary)
+              .monospacedDigit()
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityHidden(true)
+          }
+        }
+        .multilineTextAlignment(.center)
+      } else {
+        HStack(spacing: MemoraSpacing.sm) {
           MemoraSpinner(color: MemoraPalette.textSecondary)
             .accessibilityHidden(true)
+          Text(label)
+          if let startedAt = model.processing.startedAt[meeting.id] {
+            ElapsedText(since: startedAt)
+              .monospacedDigit()
+              .accessibilityHidden(true)
+          }
         }
-        Text(label)
-        if let startedAt = model.processing.startedAt[meeting.id] {
-          ElapsedText(since: startedAt)
-            .monospacedDigit()
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .accessibilityHidden(true)
-        }
+        .font(MemoraTypography.metadata.weight(.medium))
+        .foregroundStyle(MemoraPalette.textSecondary)
       }
-      .font(MemoraTypography.metadata.weight(.medium))
     }
     .frame(maxWidth: .infinity)
     .frame(minHeight: MemoraSpacing.touchTarget)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(label))
     .accessibilityIdentifier("ai.waitingStatus")
+    .task(id: label) { AccessibilityNotification.Announcement(label).post() }
   }
 
   private var drawing: MemoraFramePlayer.Drawing? {

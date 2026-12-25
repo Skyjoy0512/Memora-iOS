@@ -11,6 +11,7 @@ struct ConversationStatusLine: View {
       MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth,
                         isAnimating: showsShimmer && !isWaiting)
       Text(label)
+        .foregroundStyle(MemoraPalette.textSecondary)
       if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(MemoraPalette.textSecondary).accessibilityHidden(true) }
     }
     .font(MemoraTypography.metadata.weight(.medium))

@@ -12,7 +12,7 @@ enum MemoraBrandTokens {
   /// Ask AI's empty state is a quiet full mark above the suggestions.
   static let askAIEmptyStateSymbolWidth: CGFloat = 176
   /// Beside an answer and while thinking the compact mark stays subordinate to text.
-  static let inlineSymbolWidth: CGFloat = 28
+  static let inlineSymbolWidth: CGFloat = 34
   /// Authentication uses the full mark, not a square app-icon plate.
   static let authSymbolWidth: CGFloat = 184
   static let calendarBadgeSymbolWidth: CGFloat = 40

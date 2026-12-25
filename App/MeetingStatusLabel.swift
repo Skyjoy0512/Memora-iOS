@@ -8,7 +8,7 @@ struct MeetingStatusLabel: View {
     Group {
       if isProcessing {
         HStack(spacing: MemoraSpacing.xs) {
-          MemoraSpinner(size: 16)
+          MemoraSpinner(size: 16, color: color)
           Text(status.shortLabel)
         }
       } else {
@@ -17,7 +17,7 @@ struct MeetingStatusLabel: View {
     }
     .contentTransition(.opacity)
     .font(MemoraTypography.metadata.weight(.medium))
-    .foregroundStyle(style)
+    .foregroundStyle(color)
     .animation(reduceMotion ? nil : MemoraMotion.control, value: status)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(status.shortLabel)
@@ -30,16 +30,11 @@ struct MeetingStatusLabel: View {
     }
   }
 
-  private var style: AnyShapeStyle {
+  private var color: Color {
     switch status {
-    case .ready:
-      AnyShapeStyle(MemoraPalette.textSecondary)
-    case .partialFailure:
-      AnyShapeStyle(MemoraPalette.warning)
-    case .failed:
-      AnyShapeStyle(MemoraPalette.danger)
-    default:
-      AnyShapeStyle(MemoraPalette.textSecondary)
+    case .partialFailure: MemoraPalette.warning
+    case .failed: MemoraPalette.danger
+    default: MemoraPalette.textSecondary
     }
   }
 }

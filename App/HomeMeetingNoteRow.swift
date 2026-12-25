@@ -17,9 +17,17 @@ struct HomeMeetingNoteRow: View {
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
 
-      Text(timeAndDuration)
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+      let metadataLayout = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xxs))
+        : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
+      metadataLayout {
+        Text(timeAndDuration)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        if meeting.status != .ready {
+          MeetingStatusLabel(status: meeting.status)
+        }
+      }
 
       if let folderName, !folderName.isEmpty {
         HStack(spacing: MemoraSpacing.xs) {

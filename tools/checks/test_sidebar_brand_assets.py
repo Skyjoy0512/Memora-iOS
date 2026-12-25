@@ -54,7 +54,7 @@ class BrandAssetChecks(unittest.TestCase):
             "static let compactSymbolWidth: CGFloat = MemoraMarkPath.compactSize.width",
             "static let compactSymbolHeight: CGFloat = MemoraMarkPath.compactSize.height",
             "static let askAIEmptyStateSymbolWidth: CGFloat = 176",
-            "static let inlineSymbolWidth: CGFloat = 28",
+            "static let inlineSymbolWidth: CGFloat = 34",
             "static let authSymbolWidth: CGFloat = 184",
             "static let calendarBadgeSymbolWidth: CGFloat = 40",
             "static let appIconSymbolOccupancy: CGFloat = 0.68",

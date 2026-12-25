@@ -11,7 +11,7 @@ struct WorkingStatus: View {
   }
 }
 
-/// Seconds since a moment, ticking: 3.4s, then 1m 12.0s.
+/// Seconds since a moment, ticking: 12秒, then 1分12秒.
 struct ElapsedText: View {
   var since: Date
 
@@ -22,8 +22,8 @@ struct ElapsedText: View {
   }
 
   static func format(_ seconds: TimeInterval) -> String {
-    let total = max(0, seconds)
-    if total < 60 { return String(format: "%.1fs", total) }
-    return "\(Int(total) / 60)m " + String(format: "%.1fs", total.truncatingRemainder(dividingBy: 60))
+    let total = max(0, Int(seconds))
+    if total < 60 { return "\(total)秒" }
+    return "\(total / 60)分\(total % 60)秒"
   }
 }

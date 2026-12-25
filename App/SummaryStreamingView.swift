@@ -6,9 +6,9 @@ struct SummaryStreamingView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(spacing: MemoraSpacing.sm) {
-        MemoraWritingMark(width: 24)
+        MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth)
         Text("作成中")
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
       .accessibilityElement(children: .combine)
