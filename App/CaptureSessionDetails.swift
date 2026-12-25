@@ -13,7 +13,8 @@ struct CaptureSessionDetails: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
-      MemoraSectionPicker(items: Section.allCases, selection: $section, title: \.title)
+      MemoraSectionPicker(items: Section.allCases, selection: $section, title: \.title,
+                          compact: true, showsTrack: true)
 
       Group {
         switch section {

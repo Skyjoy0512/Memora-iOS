@@ -9,24 +9,36 @@ struct ActiveRecordingStrip: View {
     Button {
       model.isCapturePresented = true
     } label: {
-      HStack(spacing: MemoraSpacing.md) {
-        Image(icon: model.isRecordingPaused ? .pauseFill : .waveform)
-          .foregroundStyle(MemoraPalette.danger)
-
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-          Text(model.isRecordingPaused ? "録音を一時停止中" : "録音を続けています")
-            .font(MemoraTypography.body.weight(.semibold))
-            .foregroundStyle(MemoraPalette.textPrimary)
+      HStack(spacing: MemoraSpacing.sm) {
+        if model.isRecordingPaused {
+          Color.clear
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
+        } else {
+          MemoraRecordingDot(size: 8)
         }
 
-        Spacer()
+        Text(model.isRecordingPaused ? "録音を一時停止中" : "録音を続けています")
+          .font(MemoraTypography.secondary.weight(.medium))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+
+        Spacer(minLength: MemoraSpacing.xs)
+
+        MemoraSymbol(width: 40, variant: .compact)
+          .accessibilityHidden(true)
 
         Text(MemoraFormat.duration(model.recordingElapsed))
           .font(MemoraTypography.secondary.monospacedDigit().weight(.medium))
           .foregroundStyle(MemoraPalette.textPrimary)
       }
       .padding(MemoraSpacing.lg)
-      .background(MemoraPalette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .overlay {
+        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
+          .strokeBorder(MemoraPalette.textPrimary, lineWidth: 1.5)
+      }
     }
     .buttonStyle(.plain)
     .accessibilityHint("録音画面を表示します")

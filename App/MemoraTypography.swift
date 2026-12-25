@@ -73,4 +73,10 @@ extension View {
                                     relativeTo: style ?? MemoraTypography.scaledStyle(for: size),
                                     weight: weight))
   }
+
+  /// The recording timer follows the mock's larger size and scales with the
+  /// large-title curve, as the renewal typography rules allow for this screen.
+  func memoraRecordingTime(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
+    modifier(MemoraScaledSystemFont(size: size, relativeTo: .largeTitle, weight: weight))
+  }
 }

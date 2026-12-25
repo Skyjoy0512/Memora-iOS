@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// One content-level section switcher shared by folder, record, task, dialer,
-/// capture and selector surfaces. It replaces the older text tab bar so the
-/// same roles, colors and accessible menu behavior apply everywhere.
 struct MemoraSectionPicker<Item: Hashable>: View {
   var items: [Item]
   @Binding var selection: Item
   var title: (Item) -> String
   /// Set on compact rows that must hold more titles than the default measure.
   var compact = false
+  /// Recording details use a filled track with a lifted selected segment.
+  var showsTrack = false
   var horizontalPadding: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -26,40 +25,23 @@ struct MemoraSectionPicker<Item: Hashable>: View {
       .tint(MemoraPalette.textPrimary)
       .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .padding(.horizontal, horizontalPadding)
+    } else if showsTrack {
+      HStack(spacing: 0) {
+        ForEach(items, id: \.self) { item in
+          pickerButton(item, fillsWidth: true)
+            .id(item)
+        }
+      }
+      .padding(MemoraSpacing.xxs)
+      .background(Capsule().fill(MemoraPalette.secondaryBackground))
+      .padding(.horizontal, horizontalPadding)
     } else {
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
           HStack(spacing: MemoraSpacing.xs) {
             ForEach(items, id: \.self) { item in
-              Button {
-                guard selection != item else { return }
-                InteractionFeedback.shared.send(.selection)
-                withAnimation(reduceMotion ? nil : MemoraMotion.control) {
-                  selection = item
-                }
-              } label: {
-                Text(title(item))
-                  .font(compact
-                    ? MemoraTypography.secondary.weight(selection == item ? .semibold : .regular)
-                    : MemoraTypography.body.weight(selection == item ? .semibold : .regular))
-                  .foregroundStyle(selection == item
-                    ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
-                  .lineLimit(1)
-                  .fixedSize(horizontal: true, vertical: false)
-                  .padding(.horizontal, compact ? MemoraSpacing.sm : MemoraSpacing.lg)
-                  .frame(minHeight: MemoraSpacing.touchTarget)
-                  .background {
-                    if selection == item {
-                      Capsule()
-                        .fill(MemoraPalette.selection)
-                        .matchedGeometryEffect(id: "selection", in: selectionNamespace)
-                    }
-                  }
-                  .contentShape(Capsule())
-              }
-              .buttonStyle(MemoraQuietButtonStyle())
-              .id(item)
-              .accessibilityAddTraits(selection == item ? .isSelected : [])
+              pickerButton(item, fillsWidth: false)
+                .id(item)
             }
           }
           .padding(.horizontal, horizontalPadding)
@@ -70,5 +52,36 @@ struct MemoraSectionPicker<Item: Hashable>: View {
         }
       }
     }
+  }
+
+  private func pickerButton(_ item: Item, fillsWidth: Bool) -> some View {
+    Button {
+      guard selection != item else { return }
+      InteractionFeedback.shared.send(.selection)
+      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+        selection = item
+      }
+    } label: {
+      Text(title(item))
+        .font(compact
+          ? MemoraTypography.secondary.weight(selection == item ? .semibold : .regular)
+          : MemoraTypography.body.weight(selection == item ? .semibold : .regular))
+        .foregroundStyle(selection == item
+          ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, compact ? MemoraSpacing.sm : MemoraSpacing.lg)
+        .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: MemoraSpacing.touchTarget)
+        .background {
+          if selection == item {
+            Capsule()
+              .fill(showsTrack ? MemoraPalette.card : MemoraPalette.selection)
+              .matchedGeometryEffect(id: "selection", in: selectionNamespace)
+          }
+        }
+        .contentShape(Capsule())
+    }
+    .buttonStyle(MemoraQuietButtonStyle())
+    .accessibilityAddTraits(selection == item ? .isSelected : [])
   }
 }

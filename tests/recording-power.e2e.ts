@@ -51,6 +51,8 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   // recording options and detail sections.
   await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
   await expect(screen.getByTestId('recording.options')).toBeVisible();
+  await expect(screen.getByTestId('recording.details')).toBeVisible();
+  await tapControl(screen.getByTestId('recording.details'));
   const title = screen.getByTestId('recording.title');
   await expect(title).toBeVisible();
   const recordingTitle = 'Recording ' + marker;

@@ -61,6 +61,8 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
   // The compact recording card shows pause/完了; swipe it to the large detent
   // for the options and marker controls.
   if (process.env.MEMORA_RECORDING_BASELINE !== '1') {
+    // Let the native sheet finish presenting before dragging it to .large.
+    await new Promise<void>(resolve => { setTimeout(resolve, 500); });
     await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
     await expect(screen.getByTestId('recording.options')).toBeVisible();
     await tapControl(screen.getByTestId('recording.options'));
@@ -135,13 +137,14 @@ test('background low-power recording keeps the same draft and a complete decodab
     await expect(screen.getByRole('button', { name: '録音画面を閉じる', exact: true })).toBeVisible();
     expect(capture.readDraft()?.fileName).toBe(capture.draft.fileName);
     await app.screenshot('recording-after-background');
-    // Stop from the compact card's 完了 action after the recording was kept
-    // through backgrounding; the large detent is for notes/options.
-    if (await screen.getByTestId('recording.details').isVisible()) {
-      await tapControl(screen.getByTestId('recording.details'));
-    }
-    await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
-    await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+    // Stop after the recording was kept through backgrounding. The expanded
+    // overview uses 終了して保存; the compact card uses 完了.
+    const finish = (await screen.getByRole('button', { name: '終了して保存', exact: true })
+      .isVisible().catch(() => false))
+      ? screen.getByRole('button', { name: '終了して保存', exact: true })
+      : screen.getByRole('button', { name: '完了', exact: true });
+    await expect(finish).toBeVisible();
+    await tapControl(finish);
     await expect.poll(() => capture.readDraft()).toBeNull();
     const record = capture.document('memoraMeetings').find((item: any) => item.id === capture.draft.id);
     expect(record).toBeDefined();
@@ -204,7 +207,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
     const audio = readable ? validateAAC(capture.audio) : { readable: false, bytes: statSync(capture.audio).size };
     await app.screenshot('recording-recovered-after-sigkill');
     await app.restart();
-    await expect(screen.getByLabel('メニュー').first()).toBeVisible();
+    await requireRootMenu(app, screen);
     expect(recovered()).toHaveLength(1);
     if (expectsReadFailure) expect(recovered()[0].recordingMarkers).toEqual(capture.draft.markers);
     expect(capture.document('memoraLifeLogEntries').filter((entry: any) => entry.meetingID === capture.draft.id)).toHaveLength(1);
@@ -219,11 +222,12 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
 test('a finalized AAC staged as a recovery draft still offers manual transcription',
   { timeout: 240_000 }, async ({ app, device, screen }) => {
     const capture = await startIsolatedRecording(app, device, screen);
-    if (await screen.getByTestId('recording.details').isVisible()) {
-      await tapControl(screen.getByTestId('recording.details'));
-    }
-    await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
-    await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+    const finish = (await screen.getByRole('button', { name: '終了して保存', exact: true })
+      .isVisible().catch(() => false))
+      ? screen.getByRole('button', { name: '終了して保存', exact: true })
+      : screen.getByRole('button', { name: '完了', exact: true });
+    await expect(finish).toBeVisible();
+    await tapControl(finish);
     await expect.poll(() => capture.readDraft()).toBeNull();
     const audio = validateAAC(capture.audio);
     const original = createHash('sha256').update(readFileSync(capture.audio)).digest('hex');

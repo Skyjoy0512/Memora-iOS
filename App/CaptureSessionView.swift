@@ -9,11 +9,16 @@ struct CaptureSessionView: View {
   @State private var section = CaptureSessionDetails.Section.notes
   @State private var isShowingDetails = false
   @State private var isDiscardConfirmationPresented = false
-  @State private var selectedDetent = PresentationDetent.height(400)
+  @State private var selectedDetent = PresentationDetent.height(430)
   @State private var markerFeedback = 0
+  /// One local history shared by the compact, overview and detail leaves.
+  @State private var waveformHistory = Array(repeating: 0.0, count: 56)
+
+  private static let compactHeight: CGFloat = 430
+  private static let compactStatusGap = MemoraSpacing.page + MemoraSpacing.md
 
   private var isCompact: Bool {
-    selectedDetent == .height(400) && !dynamicTypeSize.isAccessibilitySize
+    selectedDetent == .height(Self.compactHeight) && !dynamicTypeSize.isAccessibilitySize
   }
 
   var body: some View {
@@ -25,20 +30,19 @@ struct CaptureSessionView: View {
       }
     }
     .memoraSheet(MemoraSheetConfiguration(
-      detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large]))
+      detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(Self.compactHeight), .large],
+      background: MemoraPalette.card))
     .presentationDetents(
-      dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
+      dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(Self.compactHeight), .large],
       selection: $selectedDetent
     )
     .onChange(of: selectedDetent) { _, detent in
-      if detent == .large {
-        isShowingDetails = true
-      } else {
+      if detent == .height(Self.compactHeight) {
         isShowingDetails = false
       }
     }
     .onChange(of: dynamicTypeSize, initial: true) { _, size in
-      selectedDetent = size.isAccessibilitySize ? .large : .height(400)
+      selectedDetent = size.isAccessibilitySize ? .large : .height(Self.compactHeight)
     }
     .onChange(of: canShowInputMeter, initial: true) { _, visible in
       model.setRecordingMeterVisible(visible)
@@ -62,14 +66,18 @@ struct CaptureSessionView: View {
     }
   }
 
-  // MARK: - The 400 pt card
+  private var displayTitle: String {
+    let trimmed = model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? "新規のレコーディング" : trimmed
+  }
+
+  // MARK: - The compact card
 
   private var compact: some View {
     VStack(spacing: 0) {
       ZStack {
-        Text(model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-             ? "新規のレコーディング" : model.recordingTitle)
-          .font(MemoraTypography.body.weight(.medium))
+        Text(displayTitle)
+          .font(MemoraTypography.rowTitle)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(1)
           .truncationMode(.tail)
@@ -89,30 +97,25 @@ struct CaptureSessionView: View {
           Spacer()
         }
       }
-      .padding(.top, MemoraSpacing.sm)
+      .padding(.top, MemoraSpacing.group)
 
-      RecordingTimerText()
-        .padding(.top, MemoraSpacing.touchTarget)
+      RecordingElapsedLabel(history: $waveformHistory, style: .compactCard)
+        .padding(.top, Self.compactStatusGap)
 
-      RecordingWaveform()
-        .frame(height: MemoraSpacing.xxl)
-        .padding(.top, MemoraSpacing.xl)
+      RecordingWaveform(history: $waveformHistory)
+        .frame(height: 56)
+        .padding(.top, MemoraSpacing.group)
 
       Spacer(minLength: MemoraSpacing.md)
 
-      HStack(spacing: MemoraSpacing.xs) {
+      HStack(spacing: MemoraSpacing.md) {
         Button {
           model.toggleCapturePause()
           InteractionFeedback.shared.send(.selection)
         } label: {
           Text(model.isRecordingPaused ? "再開" : "一時停止")
-            .font(MemoraTypography.body.weight(.medium))
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
-            .background(MemoraPalette.selection, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RecordingActionButtonStyle(emphasis: .secondary))
         .disabled(model.isSavingCapture || !model.isRecording)
 
         Button {
@@ -123,18 +126,12 @@ struct CaptureSessionView: View {
           }
         } label: {
           Text(model.isSavingCapture ? "保存中…" : "完了")
-            .font(MemoraTypography.body.weight(.medium))
-            .foregroundStyle(MemoraPalette.actionLabel)
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
-            .background(MemoraPalette.action, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RecordingActionButtonStyle())
         .disabled(model.isSavingCapture || !model.isRecording)
       }
-      .padding(.bottom, MemoraSpacing.xxl)
     }
-    .padding(.horizontal, MemoraSpacing.sm)
+    .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
@@ -144,7 +141,8 @@ struct CaptureSessionView: View {
     VStack(spacing: MemoraSpacing.sm) {
       toolbar
       if isShowingDetails {
-        RecordingElapsedLabel(compact: true)
+        RecordingElapsedLabel(history: $waveformHistory, style: .details)
+          .padding(.top, MemoraSpacing.xs)
         CaptureSessionDetails(section: $section)
           .frame(maxHeight: .infinity)
         detailsButton
@@ -153,7 +151,7 @@ struct CaptureSessionView: View {
         controls
       }
     }
-    .padding(.horizontal, MemoraSpacing.xl)
+    .padding(.horizontal, MemoraSpacing.screen)
     .padding(.top, MemoraSpacing.md)
     .padding(.bottom, MemoraSpacing.sm)
   }
@@ -201,6 +199,7 @@ struct CaptureSessionView: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("recording.options")
     }
+    .foregroundStyle(MemoraPalette.textPrimary)
   }
 
   private var markerButton: some View {
@@ -213,7 +212,8 @@ struct CaptureSessionView: View {
       HStack(spacing: MemoraSpacing.xs) {
         Image(icon: .flag, size: MemoraIconMetrics.glyph)
         if !model.recordingMarkers.isEmpty {
-          Text("\(model.recordingMarkers.count)").font(MemoraTypography.caption.monospacedDigit())
+          Text("\(model.recordingMarkers.count)")
+            .font(MemoraTypography.metadata.monospacedDigit())
         }
       }
       .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
@@ -230,30 +230,38 @@ struct CaptureSessionView: View {
   private var overview: some View {
     GeometryReader { geometry in
       ScrollView {
-        VStack(spacing: MemoraSpacing.sm) {
-          Spacer(minLength: MemoraSpacing.xs)
-          RecordingElapsedLabel()
-          if canShowInputMeter && model.isRecording && !model.isRecordingPaused
-            && !model.recordingConservesResources && !model.isSavingCapture {
-            RecordingInputMeter()
-          }
+        VStack(spacing: 0) {
+          Spacer(minLength: MemoraSpacing.lg)
+          Text(displayTitle)
+            .font(MemoraTypography.editorialTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, MemoraSpacing.xxl)
+          RecordingElapsedLabel(history: $waveformHistory, style: .overview)
+          RecordingWaveform(history: $waveformHistory)
+            .frame(height: 68)
+            .padding(.top, MemoraSpacing.xl)
           if model.recordingConservesResources {
             Text("省電力動作中")
-              .font(MemoraTypography.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .accessibilityHint("ライブ認識は休止します。録音品質は変わりません。")
+              .padding(.top, MemoraSpacing.md)
           }
           if let spaceID = model.recordingSpaceID, let space = model.space(id: spaceID) {
             Label("保存先：\(space.name)", icon: .folder)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
+              .padding(.top, MemoraSpacing.xxl)
           }
           if let message = model.recordingStatusMessage {
             Label(message, icon: .exclamationmarkTriangle)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
+              .padding(.top, MemoraSpacing.sm)
           }
-          Spacer(minLength: MemoraSpacing.xs)
+          Spacer(minLength: MemoraSpacing.lg)
           detailsButton
         }
         .multilineTextAlignment(.center)
@@ -267,9 +275,6 @@ struct CaptureSessionView: View {
     Button {
       withAnimation(reduceMotion ? nil : MemoraMotion.control) {
         isShowingDetails.toggle()
-        if !dynamicTypeSize.isAccessibilitySize {
-          selectedDetent = isShowingDetails ? .large : .height(400)
-        }
       }
     } label: {
       Label(isShowingDetails ? "録音の概要に戻る" : "メモ・文字起こし",
@@ -286,17 +291,15 @@ struct CaptureSessionView: View {
   private var controls: some View {
     let layout = dynamicTypeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(spacing: MemoraSpacing.sm))
-      : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
+      : AnyLayout(HStackLayout(spacing: MemoraSpacing.md))
     return layout {
       Button {
         model.toggleCapturePause()
         InteractionFeedback.shared.send(.selection)
       } label: {
-        Label(model.isRecordingPaused ? "再開" : "一時停止",
-          icon: model.isRecordingPaused ? .playFill : .pauseFill)
-          .frame(maxWidth: .infinity)
+        Text(model.isRecordingPaused ? "再開" : "一時停止")
       }
-      .buttonStyle(MemoraButtonStyle(emphasis: .secondary))
+      .buttonStyle(RecordingActionButtonStyle(emphasis: .secondary))
       .disabled(model.isSavingCapture || !model.isRecording)
 
       Button {
@@ -307,9 +310,8 @@ struct CaptureSessionView: View {
         }
       } label: {
         Text(model.isSavingCapture ? "保存しています…" : "終了して保存")
-          .frame(maxWidth: .infinity)
       }
-      .buttonStyle(MemoraButtonStyle())
+      .buttonStyle(RecordingActionButtonStyle())
       .disabled(model.isSavingCapture || !model.isRecording)
     }
   }
