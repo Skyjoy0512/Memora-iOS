@@ -15,19 +15,20 @@ struct LibraryFileRow: View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Group {
         if case .source(let source) = entry {
-          ProjectSourceThumbnail(source: source, size: 24, iconSize: 17)
+          ProjectSourceThumbnail(source: source, size: MemoraIconMetrics.slot,
+                                 iconSize: MemoraIconMetrics.glyph)
         } else {
-          Image(icon: entry.icon, size: 18)
+          Image(icon: entry.icon, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(width: 24, height: 24)
+            .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
         }
       }
-      .padding(.top, 3)
+      .padding(.top, MemoraSpacing.xxs)
       .accessibilityHidden(true)
 
-      VStack(alignment: .leading, spacing: 5) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(entry.title)
-          .font(.headline)
+          .font(MemoraTypography.body.weight(.medium))
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .fixedSize(horizontal: false, vertical: true)
         Text(metadata)
@@ -44,20 +45,20 @@ struct LibraryFileRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      if isSelecting {
-        Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
-          .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
-          .padding(.top, 4)
-          .accessibilityHidden(true)
-      } else {
-        Image(icon: .chevronRight, size: 11)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .padding(.top, 5)
-          .accessibilityHidden(true)
+      Group {
+        if isSelecting, isSelected {
+          Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        } else {
+          Color.clear
+        }
       }
+      .frame(width: MemoraIconMetrics.glyph, height: MemoraIconMetrics.glyph)
+      .padding(.top, MemoraSpacing.xs)
+      .accessibilityHidden(true)
     }
-    .padding(.vertical, MemoraSpacing.lg)
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

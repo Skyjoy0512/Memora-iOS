@@ -20,8 +20,8 @@ struct CollectionSearchState: View {
 
   private var guidance: some View {
     VStack(spacing: MemoraSpacing.sm) {
-      Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-      Text(message).font(.subheadline).foregroundStyle(MemoraPalette.textSecondary)
+      Text(title).font(MemoraTypography.body.weight(.semibold)).accessibilityAddTraits(.isHeader)
+      Text(message).font(MemoraTypography.secondary).foregroundStyle(MemoraPalette.textSecondary)
         .lineSpacing(MemoraSpacing.xs)
       // Embedded results already have a clear button next to the query.
       if let clear, !isEmbedded || !typeSize.isAccessibilitySize {

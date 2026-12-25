@@ -19,23 +19,24 @@ struct AIChatModelSheet: View {
           Text("次のメッセージから選択したモデルを使います。")
         }
         Section {
-          NavigationLink("モデルを管理", destination: RegisteredLLMsView())
-            .listRowBackground(MemoraPalette.elevated)
+          MemoraMenuLink {
+            RegisteredLLMsView()
+          } label: {
+            SettingsLabel("モデルを管理", icon: .cpu)
+          }
+          .listRowBackground(MemoraPalette.background)
         }
       }
-      .listStyle(.insetGrouped)
-      .scrollContentBackground(.hidden)
-      .background(MemoraPalette.secondaryBackground)
+      .memoraPlainList()
       .navigationTitle("モデルを選択")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
     }
-    .presentationDetents([.medium, .large])
-    .presentationDragIndicator(.visible)
+    .memoraSheet(MemoraSheetConfiguration(detents: [.medium, .large]))
   }
 
   private func modelRow(_ title: String, detail: String, id: UUID?, isReady: Bool = true) -> some View {
@@ -49,19 +50,19 @@ struct AIChatModelSheet: View {
     } label: {
       HStack(spacing: MemoraSpacing.md) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(title).font(.body).foregroundStyle(.primary)
-          Text(detail).font(.footnote).foregroundStyle(.secondary)
+          Text(title).font(MemoraTypography.body).foregroundStyle(MemoraPalette.textPrimary)
+          Text(detail).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
         if model.registeredLLMs.selectedID == id {
-          Image(icon: .checkmark, size: 20)
+          Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityHidden(true)
         }
-      }.frame(minHeight: 52).contentShape(Rectangle())
+      }.frame(minHeight: MemoraSpacing.rowDetailedHeight).contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .disabled(!isReady)
-    .listRowBackground(MemoraPalette.elevated)
+    .listRowBackground(MemoraPalette.background)
     .accessibilityAddTraits(model.registeredLLMs.selectedID == id ? .isSelected : [])
   }
 }

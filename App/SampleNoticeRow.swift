@@ -16,7 +16,7 @@ struct SampleNoticeRow: View {
       HStack(spacing: MemoraSpacing.sm) {
         Text("サンプル表示中")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
 
       }
@@ -24,7 +24,7 @@ struct SampleNoticeRow: View {
 
       Button { isConfirming = true } label: {
         Text("削除")
-          .font(.subheadline.weight(.medium))
+          .font(MemoraTypography.body.weight(.medium))
           .fixedSize(horizontal: false, vertical: true)
           .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
           .contentShape(Rectangle())

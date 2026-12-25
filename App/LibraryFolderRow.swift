@@ -18,9 +18,9 @@ struct LibraryFolderRow: View {
       Spacer(minLength: 0)
       selectionIndicator
       pinBadge
-      if !isSelecting { chevron }
     }
-    .padding(.vertical, 12)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(minHeight: MemoraSpacing.rowDetailedHeight)
     .contentShape(Rectangle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibilityLabel)
@@ -31,17 +31,17 @@ struct LibraryFolderRow: View {
 
   @ViewBuilder
   private var selectionIndicator: some View {
-    if isSelecting {
-      Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
-        .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
+    if isSelecting, isSelected {
+      Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
+        .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityHidden(true)
     }
   }
 
   private var textContent: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
       Text(folder.name)
-        .font(MemoraTypography.body.weight(.semibold))
+        .font(MemoraTypography.body.weight(.medium))
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .fixedSize(horizontal: false, vertical: true)
@@ -52,7 +52,7 @@ struct LibraryFolderRow: View {
         .fixedSize(horizontal: false, vertical: true)
       if let updateLabel {
         Text(updateLabel)
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(1)
       }
@@ -63,16 +63,10 @@ struct LibraryFolderRow: View {
   @ViewBuilder
   private var pinBadge: some View {
     if folder.pinnedAt != nil {
-      Image(icon: .pin, size: 12)
+      Image(icon: .pin, size: MemoraIconMetrics.accessory)
         .foregroundStyle(MemoraPalette.textSecondary)
         .accessibilityHidden(true)
     }
-  }
-
-  private var chevron: some View {
-    Image(icon: .chevronRight, size: 11)
-      .foregroundStyle(MemoraPalette.textSecondary.opacity(0.7))
-      .accessibilityHidden(true)
   }
 
   private var updateLabel: String? {

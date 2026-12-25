@@ -42,6 +42,7 @@ test('AX XXXL wraps settings values below titles and keeps folder overview usabl
     await expect(screen.getByTestId('library.options')).toBeVisible();
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByTestId('sidebar.settings'));
+    await expect(screen.getByTestId('settings.profile').first()).toBeVisible();
     const row = screen.getByTestId('settings.category.transcription');
     await scrollToControl(screen, row);
     const title = screen.getByText('文字起こし', { exact: true }).first();

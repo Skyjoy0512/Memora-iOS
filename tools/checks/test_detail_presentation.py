@@ -73,12 +73,13 @@ class DetailPresentationChecks(unittest.TestCase):
         # The waiting label is gone; only the real action remains.
         self.assertNotIn('title: "文字起こし前"', detail)
         self.assertNotIn('title: "文字起こし前"', (APP / "MeetingTranscriptContent.swift").read_text())
-        # Record toolbar controls each render their own circular glass shape:
-        # the edit button and play/share use the explicit glass wrapper while
-        # the native Menu keeps its own system platter (custom glass on Menu
-        # rendered no ring in the simulator).
-        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: false)"), 1)
-        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: true)"), 1)
+        # Record toolbar controls each render their own circular glass shape.
+        # AI edit moved into the overflow menu so playback, share and more stay
+        # within three independent circles.
+        self.assertEqual(detail.count("ToolbarMenuActionItem {"), 1)
+        self.assertNotIn("ToolbarActionItem(usesSystemBackground: false)", detail)
+        self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", detail)
+        self.assertIn('Button("AIに編集を指示", icon: .pencil)', detail)
         actions = (APP / "MeetingDetailToolbarActions.swift").read_text()
         self.assertNotIn("ToolbarItemGroup", actions)
         self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 2)

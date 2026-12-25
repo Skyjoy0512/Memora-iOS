@@ -45,10 +45,10 @@ struct QuickAIComposer: View {
       if model.composerDraftFailure != nil { ComposerDraftRecoveryPrompt() }
       if isPreparingAttachment, attachmentPreparationTask != nil {
         HStack {
-          Text("添付を解析しています").font(.footnote).foregroundStyle(.secondary)
+          Text("添付を解析しています").font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           Spacer()
           Button("停止", icon: .stopFill) { attachmentPreparationTask?.cancel() }
-            .font(.footnote).frame(minHeight: 44)
+            .font(MemoraTypography.metadata).frame(minHeight: MemoraSpacing.touchTarget)
         }.padding(.horizontal, MemoraSpacing.lg)
       } else if let token = activeMention, token != dismissedMention {
         AIPluginMenu(candidates: model.mentionCandidates(query: token.query, scope: scope),
@@ -88,7 +88,7 @@ struct QuickAIComposer: View {
     .sheet(item: $selectedSetup) { plugin in
       NavigationStack {
         AIPluginSetupView(plugin: plugin)
-          .toolbar { ToolbarItem(placement: .cancellationAction) {
+          .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { selectedSetup = nil }
           } }
       }

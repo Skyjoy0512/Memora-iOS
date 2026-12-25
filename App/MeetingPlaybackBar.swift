@@ -15,14 +15,14 @@ struct MeetingPlaybackBar: View {
   private static let rates: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
   var body: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: MemoraSpacing.sm) {
       positionSlider
       transportRow
 
       if model.isRecording {
         Text("録音中は再生できません")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.caption)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
     .padding(.horizontal, MemoraSpacing.lg)
@@ -32,7 +32,7 @@ struct MeetingPlaybackBar: View {
   }
 
   private var positionSlider: some View {
-    VStack(spacing: 2) {
+    VStack(spacing: MemoraSpacing.xxs) {
       Slider(
         value: sliderValue,
         in: 0...max(player.duration, 0.01),
@@ -55,25 +55,25 @@ struct MeetingPlaybackBar: View {
         Spacer()
         Text("-" + MemoraFormat.duration(max(0, player.duration - displayedTime)))
       }
-      .font(.caption.monospacedDigit())
-      .foregroundStyle(.secondary)
+      .font(MemoraTypography.metadata.monospacedDigit())
+      .foregroundStyle(MemoraPalette.textSecondary)
       .accessibilityHidden(true)
     }
   }
 
   private var transportRow: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: MemoraSpacing.md) {
       Button { player.skip(by: -15) } label: {
-        Label("15秒戻す", icon: .gobackward15, size: 24).labelStyle(.iconOnly)
-          .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        Label("15秒戻す", icon: .gobackward15, size: MemoraIconMetrics.glyph).labelStyle(.iconOnly)
+          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
       }
       Button { player.toggle() } label: {
-        Label(player.isPlaying ? "一時停止" : "再生", icon: player.isPlaying ? .pauseFill : .playFill, size: 26)
-          .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        Label(player.isPlaying ? "一時停止" : "再生", icon: player.isPlaying ? .pauseFill : .playFill, size: MemoraIconMetrics.glyph)
+          .labelStyle(.iconOnly).frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
       }
       Button { player.skip(by: 15) } label: {
-        Label("15秒送る", icon: .goforward15, size: 24).labelStyle(.iconOnly)
-          .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        Label("15秒送る", icon: .goforward15, size: MemoraIconMetrics.glyph).labelStyle(.iconOnly)
+          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
       }
 
       Spacer(minLength: 0)
@@ -86,10 +86,9 @@ struct MeetingPlaybackBar: View {
       .pickerStyle(.menu)
       .accessibilityLabel("再生速度")
     }
-    .font(.title3)
     .buttonStyle(.plain)
     .disabled(model.isRecording)
-    .foregroundStyle(model.isRecording ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+    .foregroundStyle(model.isRecording ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
   }
 
   private var displayedTime: TimeInterval {

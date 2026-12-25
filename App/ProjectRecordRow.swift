@@ -6,7 +6,7 @@ struct ProjectRecordRow: View {
   var showsSourceIcon = true
   var reservesSelectionSpace = false
   var selectionState: Bool? = nil
-  var minimumHeight: CGFloat = ProjectLayout.minimumRowHeight
+  var minimumHeight: CGFloat = MemoraSpacing.rowDetailedHeight
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -18,8 +18,8 @@ struct ProjectRecordRow: View {
       + (meeting.duration > 0 ? [MemoraFormat.duration(meeting.duration)] : [])
     return layout {
       if showsSourceIcon {
-        Image(icon: meeting.source.icon, size: 17)
-          .frame(width: ProjectLayout.iconSide, height: 24)
+        Image(icon: meeting.source.icon, size: MemoraIconMetrics.glyph)
+          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
           .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
       }
@@ -36,10 +36,16 @@ struct ProjectRecordRow: View {
           // A swipe can still be settling when selection starts. Keep the
           // metadata's wrapping and the cell's measured height stable.
           if reservesSelectionSpace || selectionState != nil {
-            Image(icon: selectionState == true ? .checkmarkCircleFill : .circle, size: 17)
-              .frame(width: ProjectLayout.iconSide, height: 20)
-              .opacity(selectionState == nil ? 0 : 1)
-              .accessibilityHidden(true)
+            Group {
+              if selectionState == true {
+                Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+              } else {
+                Color.clear
+              }
+            }
+            .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.glyph)
+            .accessibilityHidden(true)
           }
         }
         .foregroundStyle(MemoraPalette.textSecondary)

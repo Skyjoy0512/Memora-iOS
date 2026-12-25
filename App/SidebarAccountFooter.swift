@@ -29,7 +29,7 @@ struct SidebarAccountFooter: View {
           if model.profile.avatarKind == .none {
             Circle().fill(MemoraPalette.selection)
             Text(initials)
-              .memoraFont(16, weight: .semibold)
+              .font(MemoraTypography.body.weight(.semibold))
               .foregroundStyle(MemoraPalette.textPrimary)
           } else {
             ProfileAvatar(profile: model.profile, size: 40)
@@ -38,35 +38,35 @@ struct SidebarAccountFooter: View {
         .frame(width: 40, height: 40)
         .clipShape(Circle())
 
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(name)
-            .font(.subheadline.weight(.medium))
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(1)
           Text("設定")
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
 
         Spacer(minLength: MemoraSpacing.sm)
 
-        Image(icon: .gearshape, size: 18)
+        Image(icon: .gearshape, size: MemoraIconMetrics.glyph)
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
-      .padding(.leading, 20)
-      .padding(.trailing, 12)
-      .frame(height: 64)
+      .padding(.leading, MemoraSpacing.screen)
+      .padding(.trailing, MemoraSpacing.md)
+      .frame(height: MemoraSpacing.rowDetailedHeight)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel("設定")
     .accessibilityHint("プロフィール、AI、録音、外部連携を設定します")
     .accessibilityIdentifier("sidebar.settings")
-    .background(.ultraThinMaterial)
+    .background(MemoraPalette.secondaryBackground)
     .overlay(alignment: .top) {
       Rectangle()
-        .fill(MemoraPalette.border.opacity(0.35))
+        .fill(MemoraPalette.border)
         .frame(height: 0.5)
     }
   }

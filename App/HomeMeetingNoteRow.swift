@@ -9,31 +9,31 @@ struct HomeMeetingNoteRow: View {
   var folderName: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 3) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
       Text(meeting.title)
-        .memoraFont(16, weight: .medium)
+        .font(MemoraTypography.body.weight(.medium))
         .foregroundStyle(MemoraPalette.textPrimary)
-        .lineSpacing(4)
+        .lineSpacing(MemoraSpacing.xs)
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
 
       Text(timeAndDuration)
-        .memoraFont(13)
-        .foregroundStyle(.secondary)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
 
       if let folderName, !folderName.isEmpty {
-        HStack(spacing: 5) {
-          Image(icon: .folder, size: 14)
+        HStack(spacing: MemoraSpacing.xs) {
+          Image(icon: .folder, size: MemoraIconMetrics.accessory)
           Text(folderName)
-            .memoraFont(12)
+            .font(MemoraTypography.metadata)
             .lineLimit(1)
         }
-        .foregroundStyle(.secondary)
-        .padding(.top, 5)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .padding(.top, MemoraSpacing.xxs)
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.vertical, 10)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+    .padding(.vertical, MemoraSpacing.sm)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityHint("開きます")

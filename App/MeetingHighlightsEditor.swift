@@ -20,7 +20,7 @@ struct MeetingHighlightsEditor: View {
         Section("要点") { TextEditor(text: $points).frame(minHeight: 110).accessibilityLabel("要点") }
         Section("決定事項") { TextEditor(text: $decisions).frame(minHeight: 110).accessibilityLabel("決定事項") }
         Section("未決事項") { TextEditor(text: $questions).frame(minHeight: 110).accessibilityLabel("未決事項") }
-        if let failure { Section { Text(failure).foregroundStyle(.red) } }
+        if let failure { Section { Text(failure).foregroundStyle(MemoraPalette.danger) } }
       }
       .scrollDismissesKeyboard(.interactively)
       .disabled(isSaving || !isDraftReady)

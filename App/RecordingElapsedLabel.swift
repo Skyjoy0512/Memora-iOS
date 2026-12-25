@@ -13,16 +13,16 @@ struct RecordingElapsedLabel: View {
     layout {
       HStack(spacing: MemoraSpacing.xs) {
         Circle()
-          .fill(model.isRecordingPaused || model.isSavingCapture ? Color.secondary : Color.red)
+          .fill(model.isRecordingPaused || model.isSavingCapture ? MemoraPalette.textSecondary : MemoraPalette.danger)
           .frame(width: 7, height: 7)
           .accessibilityHidden(true)
         Text(status)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
 
       Text(duration)
-        .font((compact ? Font.headline : .largeTitle).monospacedDigit().weight(.semibold))
+        .font((compact ? MemoraTypography.body.weight(.semibold) : MemoraTypography.display).monospacedDigit())
         .accessibilityLabel("録音時間 \(duration)")
     }
   }
@@ -37,11 +37,9 @@ struct RecordingElapsedLabel: View {
 /// once-a-second elapsed value, so a tick does not redraw the sheet.
 struct RecordingTimerText: View {
   @Environment(MemoraModel.self) private var model
-  @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 32
-
   var body: some View {
     Text(MemoraFormat.duration(model.recordingElapsed))
-      .font(.system(size: size, weight: .regular).monospacedDigit())
+      .font(MemoraTypography.display.monospacedDigit())
       .foregroundStyle(MemoraPalette.textPrimary)
       .accessibilityLabel("録音時間 \(MemoraFormat.duration(model.recordingElapsed))")
   }

@@ -116,9 +116,9 @@ struct SearchView: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.section) {
           if let first = model.aiMessages.first {
-            Text(first.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
-              .font(.caption)
-              .foregroundStyle(.secondary)
+            Text(MemoraFormat.dateTime(first.createdAt))
+              .font(MemoraTypography.caption)
+              .foregroundStyle(MemoraPalette.textSecondary)
               .frame(maxWidth: .infinity)
           }
           ForEach(model.aiMessages) { message in
@@ -186,10 +186,11 @@ struct SearchView: View {
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, prompt: "会議、発言、決定、タスク")
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           ToolbarIconButton("完了", icon: .checkmark) { isSearchSheetPresented = false }
         }
       }
+      .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
     }
   }
 
@@ -218,8 +219,8 @@ struct SearchView: View {
             }
           } label: {
             Label("検索語をMemoraに聞く", icon: .sparkles)
-              .font(.headline)
-              .foregroundStyle(.primary)
+              .font(MemoraTypography.body.weight(.semibold))
+              .foregroundStyle(MemoraPalette.textPrimary)
               .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
               .contentShape(Rectangle())
           }
@@ -248,6 +249,7 @@ struct SearchView: View {
               } label: {
                 MeetingRow(meeting: meeting, showsDisclosure: false)
               }
+              .navigationLinkIndicatorVisibility(.hidden)
             }
           }
         }
@@ -301,7 +303,7 @@ struct SearchView: View {
       }
     }
     .padding(.vertical, MemoraSpacing.sm)
-    .background(.bar)
+    .background(MemoraPalette.background)
   }
 
   private var periodMenu: some View {
@@ -381,16 +383,16 @@ struct SearchView: View {
 
   private func filterChip(title: String, symbol: MemoraIcon, isActive: Bool, showsMenuIndicator: Bool = true) -> some View {
     HStack(spacing: MemoraSpacing.xs) {
-      Image(icon: symbol, size: 11)
+      Image(icon: symbol, size: MemoraIconMetrics.accessory)
       Text(title)
-      if showsMenuIndicator { Image(icon: .chevronDown, size: 11) }
+      if showsMenuIndicator { Image(icon: .chevronDown, size: MemoraIconMetrics.accessory) }
     }
-    .font(.subheadline.weight(.medium))
-    .foregroundStyle(.primary)
+    .font(MemoraTypography.secondary.weight(.medium))
+    .foregroundStyle(MemoraPalette.textPrimary)
     .padding(.horizontal, MemoraSpacing.md)
     .padding(.vertical, MemoraSpacing.sm)
     .frame(minHeight: MemoraSpacing.touchTarget)
-    .background(Color.primary.opacity(isActive ? 0.12 : 0.06), in: Capsule())
+    .background(isActive ? MemoraPalette.selection : MemoraPalette.secondaryBackground, in: Capsule())
     .contentShape(Capsule())
   }
 }

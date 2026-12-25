@@ -29,7 +29,7 @@ struct AIResponseActionBar: View {
         .opacity(0.7)
         .accessibilityHidden(true)
 
-      HStack(spacing: 2) {
+      HStack(spacing: MemoraSpacing.xxs) {
         Button(didCopy ? "コピーしました" : "コピー", icon: didCopy ? .checkmark : .docOnDoc) {
           copy()
         }
@@ -78,7 +78,7 @@ struct AIResponseActionBar: View {
       }
       .labelStyle(.iconOnly)
       .buttonStyle(AIResponseActionStyle())
-      .foregroundStyle(.secondary)
+      .foregroundStyle(MemoraPalette.textSecondary)
     }
     .sheet(item: $selection) { presentation in
       AIAnswerTextSelectionView(text: presentation.text)
@@ -108,7 +108,7 @@ struct AIResponseActionBar: View {
 private struct AIResponseActionStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.font(.system(size: MemoraIconMetrics.glyph, weight: .regular))
-      .frame(width: 44, height: 44).contentShape(Rectangle())
+      .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget).contentShape(Rectangle())
       .opacity(configuration.isPressed ? 0.5 : 1)
   }
 }

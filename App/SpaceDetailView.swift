@@ -197,7 +197,8 @@ struct SpaceDetailView: View {
       }
       .onDisappear { endWorkspaceSearchWhenLeaving() }
     } else {
-      ContentUnavailableView("フォルダが見つかりません", icon: .folderBadgeQuestionmark)
+      MemoraEmptyState(icon: .folderBadgeQuestionmark, title: "フォルダが見つかりません",
+        message: "削除されたか、この端末の保存先にありません。")
     }
   }
 
@@ -224,12 +225,12 @@ struct SpaceDetailView: View {
       }
     }
 
-    ToolbarActionItem(usesSystemBackground: true) {
+    ToolbarActionItem(usesSystemBackground: false) {
       ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
         .accessibilityHint(Text(searchPrompt))
     }
 
-    ToolbarActionItem(usesSystemBackground: true) {
+    ToolbarMenuActionItem {
       Menu {
         Menu {
           Button("サブフォルダを作成", icon: .folderBadgePlus) {
@@ -284,7 +285,7 @@ struct SpaceDetailView: View {
         Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
           .disabled(!canEditFolder)
       } label: {
-        ToolbarActionLabel("その他", icon: .ellipsis)
+        ToolbarMenuGlyph("その他", icon: .ellipsis)
       }
     }
   }
@@ -578,6 +579,7 @@ struct SpaceDetailView: View {
           }
         }
         .buttonStyle(.plain)
+        .navigationLinkIndicatorVisibility(.hidden)
       }
     }
   }
@@ -596,14 +598,13 @@ struct SpaceDetailView: View {
               .foregroundStyle(MemoraPalette.textSecondary)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          Image(icon: .chevronRight, size: 12)
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
-        .frame(minHeight: 56, alignment: .leading)
+        .frame(minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
         .contentShape(Rectangle())
         .matchedTransitionSourceIfAvailable(id: AnyHashable(folder.id), in: zoomNamespace)
       }
       .buttonStyle(.plain)
+      .navigationLinkIndicatorVisibility(.hidden)
       .padding(.vertical, MemoraSpacing.xs)
 
       if !typeSize.isAccessibilitySize {
@@ -626,10 +627,11 @@ struct SpaceDetailView: View {
           Divider()
           Button("削除", icon: .trash, role: .destructive) { deleteFolderTarget = folder }
         } label: {
-          Image(icon: .ellipsis)
+          Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textSecondary)
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-            .contentShape(Rectangle())
+            .contentShape(Circle())
+            .accessibilityHidden(true)
         }
         .accessibilityLabel("\(folder.name)の操作")
         .tint(MemoraPalette.textPrimary)
@@ -932,14 +934,14 @@ struct SpaceDetailView: View {
       action()
     } label: {
       VStack(spacing: MemoraSpacing.xs) {
-        Image(icon: icon, size: 19)
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
         Text(title)
-          .font(.caption2.weight(.medium))
+          .font(MemoraTypography.caption.weight(.medium))
           .lineLimit(1)
       }
       .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, minHeight: 48)
-      .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
+      .foregroundStyle(isDestructive ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(MemoraPalette.textPrimary))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

@@ -11,7 +11,7 @@ struct DocumentRow: View {
     let preview = document.preview
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(document.displayTitle)
-        .font(.body.weight(.medium))
+        .font(MemoraTypography.body.weight(.medium))
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .fixedSize(horizontal: false, vertical: true)
       Text(caption)
@@ -25,7 +25,7 @@ struct DocumentRow: View {
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
       }
     }
-    .padding(.vertical, MemoraSpacing.xs)
+    .padding(.vertical, MemoraSpacing.sm)
     .frame(maxWidth: .infinity, minHeight: ProjectLayout.minimumRowHeight, alignment: .leading)
     .accessibilityElement(children: .combine)
   }

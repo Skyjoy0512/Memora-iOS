@@ -15,20 +15,20 @@ struct AIHistoryDetailView: View {
   var body: some View {
     let entry = model.aiHistory.first { $0.id == self.entry.id } ?? self.entry
     ScrollView {
-      VStack(alignment: .leading, spacing: 18) {
-        VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           Text("質問")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textSecondary)
           Text(entry.question)
-            .font(.headline)
+            .font(MemoraTypography.body.weight(.semibold))
             .textSelection(.enabled)
         }
 
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           Text("回答")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textSecondary)
           AIResponseText(text: entry.answer, animates: false, restoredSnapshot: entry.generatedUI) {
             model.saveJSONRenderHistorySnapshot($0, entryID: entry.id)
           }
@@ -36,13 +36,13 @@ struct AIHistoryDetailView: View {
           AIResponseActionBar(text: entry.generatedUI.map { NativeAIInterface.response(entry.answer).markdown + "\n\n" + $0.text } ?? entry.answer, retry: {})
         }
 
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           detailRow("対象", entry.scopeLabel)
           detailRow("エンジン", engineLabel)
-          detailRow("日時", entry.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
+          detailRow("日時", MemoraFormat.dateTime(entry.createdAt))
         }
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
 
         if !(entry.sourceCitations ?? []).isEmpty || !(entry.attachmentCitations ?? []).isEmpty {
           DisclosureGroup("出典") {
@@ -52,13 +52,13 @@ struct AIHistoryDetailView: View {
         }
         if let attachment = entry.attachment?.resolve() {
           ForEach(attachment.files) { file in
-            NavigationLink(file.name) { ConversationAttachmentView(file: file) }.frame(minHeight: 44)
+            NavigationLink(file.name) { ConversationAttachmentView(file: file) }.frame(minHeight: MemoraSpacing.touchTarget)
           }
         }
 
         if let id = entry.webResearchReportID, model.webResearch(id: id) != nil {
           NavigationLink("出典・プロジェクトへの保存") { WebResearchDetailView(reportID: id, openProjectAction: openProjectAction) }
-            .frame(minHeight: 44)
+            .frame(minHeight: MemoraSpacing.touchTarget)
         }
         if let continueConversation {
           Button {
@@ -66,12 +66,10 @@ struct AIHistoryDetailView: View {
             continueConversation(entry)
           } label: {
             Label("この会話の続きから", icon: .bubbleLeftAndBubbleRight)
-              .font(.headline)
-              .frame(maxWidth: .infinity, minHeight: 48)
+              .font(MemoraTypography.body.weight(.medium))
+              .frame(maxWidth: .infinity)
           }
-          .buttonStyle(.borderedProminent)
-          .tint(MemoraPalette.action)
-          .foregroundStyle(MemoraPalette.actionLabel)
+          .buttonStyle(MemoraButtonStyle())
         }
 
         Button {
@@ -79,11 +77,10 @@ struct AIHistoryDetailView: View {
           ask(entry.question)
         } label: {
           Label("もう一度聞く", icon: .arrowClockwise)
-            .font(.headline)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .font(MemoraTypography.body.weight(.medium))
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
-        .tint(MemoraPalette.textPrimary)
+        .buttonStyle(MemoraButtonStyle(emphasis: .secondary))
       }
       .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
       .padding(MemoraSpacing.screen)
@@ -103,9 +100,9 @@ struct AIHistoryDetailView: View {
   }
 
   private func detailRow(_ title: String, _ value: String) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
       Text(title)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(MemoraPalette.textSecondary)
       Text(value)
       Spacer(minLength: 0)
     }

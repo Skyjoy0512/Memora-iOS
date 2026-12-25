@@ -9,24 +9,24 @@ struct ActiveRecordingStrip: View {
     Button {
       model.isCapturePresented = true
     } label: {
-      HStack(spacing: 12) {
+      HStack(spacing: MemoraSpacing.md) {
         Image(icon: model.isRecordingPaused ? .pauseFill : .waveform)
-          .foregroundStyle(.red)
+          .foregroundStyle(MemoraPalette.danger)
 
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(model.isRecordingPaused ? "録音を一時停止中" : "録音を続けています")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.primary)
+            .font(MemoraTypography.body.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textPrimary)
         }
 
         Spacer()
 
         Text(MemoraFormat.duration(model.recordingElapsed))
-          .font(.subheadline.monospacedDigit().weight(.medium))
-          .foregroundStyle(.primary)
+          .font(MemoraTypography.secondary.monospacedDigit().weight(.medium))
+          .foregroundStyle(MemoraPalette.textPrimary)
       }
       .padding(MemoraSpacing.lg)
-      .background(.red.opacity(0.08), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .background(MemoraPalette.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityHint("録音画面を表示します")

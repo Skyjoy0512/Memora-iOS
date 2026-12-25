@@ -82,8 +82,8 @@ struct TranscriptSegmentText: View {
 
   private var timeText: some View {
     Text(MemoraFormat.duration(segment.timestamp))
-      .font(.caption.monospacedDigit().weight(isActive ? .bold : .medium))
-      .foregroundStyle(isActive ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+      .font(MemoraTypography.metadata.monospacedDigit().weight(isActive ? .bold : .medium))
+      .foregroundStyle(isActive ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
       .lineLimit(1)
       .fixedSize(horizontal: true, vertical: false)
   }
@@ -105,15 +105,15 @@ struct TranscriptSegmentText: View {
   }
 
   private var speakerLabel: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: MemoraSpacing.xs) {
       Text(segment.speaker)
         .font(MemoraTypography.secondary.weight(.semibold))
         .fixedSize(horizontal: false, vertical: true)
       if !segment.speakerIsCertain {
-        Image(icon: .questionmark, size: 11)
+        Image(icon: .questionmark, size: MemoraIconMetrics.accessory)
           .accessibilityHidden(true)
       }
     }
-    .foregroundStyle(.primary)
+    .foregroundStyle(MemoraPalette.textPrimary)
   }
 }

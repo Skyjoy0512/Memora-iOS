@@ -36,7 +36,7 @@ struct MeetingTranscriptContent: View {
           }
           .disabled(model.speakerAnalysisIDs.contains(meeting.id) || model.processing.isActive(meeting.id))
           if let message = model.speakerAnalysisMessages[meeting.id] {
-            Text(message).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+            Text(message).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           }
         }
       }

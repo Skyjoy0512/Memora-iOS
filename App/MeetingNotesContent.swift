@@ -40,7 +40,7 @@ struct MeetingNotesContent: View {
                   Button {
                     model.removeMeetingPhoto(meetingID, index: index)
                   } label: {
-                    Image(icon: .xmark, size: 13)
+                    Image(icon: .xmark, size: MemoraIconMetrics.accessory)
                       .foregroundStyle(.white)
                       .frame(width: 26, height: 26)
                       .background(.black.opacity(0.45), in: Circle())
@@ -54,14 +54,14 @@ struct MeetingNotesContent: View {
           }
 
           PhotosPicker(selection: $photoItem, matching: .images) {
-            VStack(spacing: 8) {
-              Image(icon: .photoBadgePlus, size: 22)
+            VStack(spacing: MemoraSpacing.sm) {
+              Image(icon: .photoBadgePlus, size: MemoraIconMetrics.glyph)
               Text("写真を追加")
-                .font(.caption.weight(.medium))
+                .font(MemoraTypography.caption.weight(.medium))
             }
-            .foregroundStyle(.primary)
+            .foregroundStyle(MemoraPalette.textPrimary)
             .frame(width: 160, height: 160)
-            .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+            .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
           }
           .buttonStyle(.plain)

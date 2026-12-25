@@ -17,20 +17,20 @@ struct UpcomingEventsRow: View {
   private var shownMeetings: [UpcomingMeeting] { Array(meetings.prefix(3)) }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text("今後のイベント")
-        .memoraFont(16, weight: .medium)
+        .font(MemoraTypography.body.weight(.medium))
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
 
       if access == .granted {
         if shownMeetings.isEmpty {
           Text("今後のイベントはありません")
-            .memoraFont(13)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-            .padding(.vertical, 8)
+            .padding(.vertical, MemoraSpacing.sm)
         } else {
-          VStack(spacing: 8) {
+          VStack(spacing: MemoraSpacing.sm) {
             ForEach(shownMeetings) { meeting in
               HomeCalendarEventCard(meeting: meeting) {
                 chosenMeeting = meeting
@@ -42,7 +42,7 @@ struct UpcomingEventsRow: View {
         CalendarConnectCard(action: onConnect)
       }
     }
-    .padding(.horizontal, 16)
+    .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity, alignment: .leading)
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in

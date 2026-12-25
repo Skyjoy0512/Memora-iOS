@@ -9,7 +9,7 @@ struct ConversationStatusLine: View {
   var body: some View {
     HStack(spacing: MemoraSpacing.sm) {
       ShimmerText(text: label, isActive: showsShimmer && !isWaiting)
-      if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(.secondary).accessibilityHidden(true) }
+      if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(MemoraPalette.textSecondary).accessibilityHidden(true) }
     }
     .font(MemoraTypography.metadata.weight(.medium))
     .padding(.vertical, MemoraSpacing.xs)

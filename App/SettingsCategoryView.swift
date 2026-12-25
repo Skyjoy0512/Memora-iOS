@@ -93,14 +93,14 @@ struct SettingsCategoryView: View {
   private var voiceSections: some View {
     Group {
       Section("声") {
-        NavigationLink {
+        MemoraMenuLink {
           VoiceProfileView()
         } label: {
           SettingsValue(title: "声のプロフィール", value: voiceStatus, icon: .personWave2)
         }
       }
       Section {
-        NavigationLink {
+        MemoraMenuLink {
           SpeakerIdentificationSettingsView()
         } label: {
           SettingsValue(
@@ -124,12 +124,12 @@ struct SettingsCategoryView: View {
 
   private var summaryStyleSections: some View {
     Section("要約") {
-      NavigationLink { SummaryStyleSettingsView() } label: { SettingsLabel("要約スタイル", icon: .docText) }
-      NavigationLink { SummaryTemplateMarketplaceView() } label: { SettingsLabel("要約テンプレート", icon: .docOnDoc) }
-      NavigationLink { OccupationSelectionView() } label: {
+      MemoraMenuLink { SummaryStyleSettingsView() } label: { SettingsLabel("要約スタイル", icon: .docText) }
+      MemoraMenuLink { SummaryTemplateMarketplaceView() } label: { SettingsLabel("要約テンプレート", icon: .docOnDoc) }
+      MemoraMenuLink { OccupationSelectionView() } label: {
         SettingsValue(title: "仕事・活動", value: model.occupationSummary, icon: .briefcase)
       }
-      NavigationLink { JobsStatusView() } label: {
+      MemoraMenuLink { JobsStatusView() } label: {
         SettingsValue(title: "処理の状況", value: jobsStatusValue, icon: .checklist)
       }
     }
@@ -145,11 +145,11 @@ struct SettingsCategoryView: View {
 
   private var askAIMemorySections: some View {
     Section("Ask AI") {
-      NavigationLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
-      NavigationLink { AIMemoryView() } label: {
+      MemoraMenuLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
+      MemoraMenuLink { AIMemoryView() } label: {
         SettingsValue(title: "メモリ", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .noteText)
       }
-      NavigationLink { ResidentAgentsView() } label: {
+      MemoraMenuLink { ResidentAgentsView() } label: {
         SettingsValue(
           title: "常駐エージェント",
           value: model.residentLLM == nil ? "未設定" : "オン（\(model.residentAgents.filter(\.isEnabled).count)件）",
@@ -189,7 +189,7 @@ struct SettingsCategoryView: View {
         SettingsLabel("Face IDでロック", icon: .faceidFill)
       }
 
-      NavigationLink {
+      MemoraMenuLink {
         PrivacyStorageView()
       } label: {
         SettingsLabel("データの保存先と外部送信", icon: .lockShieldFill)
@@ -204,7 +204,7 @@ struct SettingsCategoryView: View {
   private var dataSections: some View {
     Group {
       Section {
-        NavigationLink {
+        MemoraMenuLink {
           StorageUsageView()
         } label: {
           SettingsLabel("保存容量", icon: .internaldriveFill)
@@ -216,19 +216,19 @@ struct SettingsCategoryView: View {
           SettingsLabel("クラウド保管", icon: .cloudFill)
         }
 
-        NavigationLink {
+        MemoraMenuLink {
           ComposerDraftRecoveryView()
         } label: {
           SettingsLabel("Ask AIの下書き", icon: .docText)
         }
 
-        NavigationLink {
+        MemoraMenuLink {
           SettingsBackupView()
         } label: {
           SettingsLabel("バックアップ", icon: .externaldriveFill)
         }
 
-        NavigationLink {
+        MemoraMenuLink {
           ShareInboxView()
         } label: {
           SettingsLabel("共有からの取り込み", icon: .tray)
@@ -241,7 +241,7 @@ struct SettingsCategoryView: View {
 
       if !model.lifeLogEntries.isEmpty {
         Section {
-          NavigationLink {
+          MemoraMenuLink {
             JournalArchiveView()
           } label: {
             LabeledContent {
@@ -263,7 +263,7 @@ struct SettingsCategoryView: View {
   private var aboutSections: some View {
     Group {
       Section {
-        NavigationLink {
+        MemoraMenuLink {
           SettingsNotesView()
         } label: {
           SettingsLabel("ヘルプ", icon: .questionmarkCircleFill)
@@ -278,12 +278,12 @@ struct SettingsCategoryView: View {
       }
 
       Section("法務") {
-        NavigationLink {
+        MemoraMenuLink {
           LegalDocumentView(document: .terms)
         } label: {
           SettingsLabel("利用規約", icon: .docText)
         }
-        NavigationLink {
+        MemoraMenuLink {
           LegalDocumentView(document: .privacy)
         } label: {
           SettingsLabel("プライバシーポリシー", icon: .lockShieldFill)
@@ -291,7 +291,7 @@ struct SettingsCategoryView: View {
       }
 
       Section("ライセンス") {
-        NavigationLink {
+        MemoraMenuLink {
           OpenSourceLicensesView()
         } label: {
           SettingsLabel("オープンソースライセンス", icon: .docText)
@@ -304,7 +304,7 @@ struct SettingsCategoryView: View {
   private var diagnosticsSections: some View {
     Group {
       Section("音声の計測") {
-        NavigationLink {
+        MemoraMenuLink {
           AudioDiagnosticsView()
         } label: {
           SettingsLabel("音声処理の計測", icon: .stopwatchFill)
@@ -319,8 +319,8 @@ struct SettingsCategoryView: View {
         }
         .pickerStyle(.inline)
         Text(navigationEngine.detail)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
         LabeledContent("Active", value: navigationEngine.title)
         LabeledContent("Build", value: "Debug")
         LabeledContent("Upstream", value: "51fb191")
@@ -340,8 +340,8 @@ struct SettingsCategoryView: View {
           }
         }
         Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
       #endif
       Section("表示と動作") {
@@ -357,7 +357,7 @@ struct SettingsCategoryView: View {
         .disabled(model.currentTeamID != nil || model.isRestoring)
         .accessibilityIdentifier("screenReview.samples.add")
         Text("文字起こし前・要約前・処理中・失敗・完了の記録と、ジャーナル・タスク・資料・質問履歴を追加します。既存のデータは残り、繰り返し押しても重複しません。")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         Button("フォルダ表示の検証データを追加", icon: .folderBadgePlus) {
           folderReviewFailure = nil
           if model.handlingPersistenceFailureLocally({ model.addFolderReviewSamples() }) {
@@ -379,9 +379,9 @@ struct SettingsCategoryView: View {
         .disabled(model.currentTeamID != nil || model.isRestoring)
         .accessibilityIdentifier("folderReview.samples.remove")
         Text("0件・1件・大量・長い名前・同名・ピン留め・お気に入り・サブフォルダ・アーカイブを含む18フォルダを追加します。既存のデータは残ります。")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         if let folderReviewFailure {
-          Text(folderReviewFailure).font(.footnote).foregroundStyle(MemoraPalette.danger)
+          Text(folderReviewFailure).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.danger)
         }
         #endif
         Button("要約済み音声のサンプルを見る", icon: .docText) {
@@ -396,12 +396,12 @@ struct SettingsCategoryView: View {
         .accessibilityIdentifier("summary.sample.open")
         .accessibilityHint("表示用の架空データを1件追加します。既存の記録は置き換えません。音声やAI処理は含みません")
         if let summarySampleFailure {
-          Text(summarySampleFailure).font(.footnote).foregroundStyle(MemoraPalette.danger)
+          Text(summarySampleFailure).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.danger)
             .accessibilityIdentifier("summary.sample.failure")
         }
 
         #if DEBUG
-        NavigationLink {
+        MemoraMenuLink {
           StateGalleryView()
         } label: {
           SettingsLabel("状態と復旧UIを確認", icon: .rectangleStackFill)
@@ -409,7 +409,7 @@ struct SettingsCategoryView: View {
         #endif
 
         #if DEBUG
-        NavigationLink {
+        MemoraMenuLink {
           PerformanceLogView()
         } label: {
           SettingsLabel("計測と自己チェック（ビルド比較用）", icon: .stopwatchFill)

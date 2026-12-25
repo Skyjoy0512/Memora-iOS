@@ -20,7 +20,7 @@ struct ToolbarSearchField: View {
     layout {
       HStack(spacing: MemoraSpacing.sm) {
         Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
 
         TextField("", text: $text, prompt: Text(typeSize.isAccessibilitySize ? "検索" : prompt)
@@ -36,7 +36,7 @@ struct ToolbarSearchField: View {
 
         if let selection {
           Text("\(selection.count)件を選択")
-            .font(.subheadline.weight(.medium))
+            .font(MemoraTypography.secondary.weight(.medium))
             .lineLimit(1)
         } else if !text.isEmpty {
           MemoraIconButton("検索語を消去", icon: .xmarkCircleFill) {

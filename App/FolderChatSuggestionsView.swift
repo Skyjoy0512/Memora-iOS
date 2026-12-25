@@ -31,7 +31,7 @@ struct FolderChatSuggestionsView: View {
                   .multilineTextAlignment(.leading)
                   .fixedSize(horizontal: false, vertical: true)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                Image(icon: .arrowUpRight, size: 14)
+                Image(icon: .arrowUpRight, size: MemoraIconMetrics.accessory)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .accessibilityHidden(true)
               }
@@ -42,7 +42,7 @@ struct FolderChatSuggestionsView: View {
             .buttonStyle(MemoraQuietButtonStyle())
             .accessibilityHint("入力欄に提案を入れます。自動では送信しません。")
             .accessibilityIdentifier("folder.chat.suggestion.\(index)")
-            if index < suggestions.count - 1 { Divider() }
+            if index < suggestions.count - 1 { MemoraRowDivider() }
           }
         }
         .accessibilityElement(children: .contain)

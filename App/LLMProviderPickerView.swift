@@ -14,21 +14,23 @@ struct LLMProviderPickerView: View {
             model.aiProvider = provider
             dismiss()
           } label: {
-            HStack(spacing: 12) {
-              ProviderLogo(provider: provider, size: 34)
-              VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: MemoraSpacing.md) {
+              ProviderLogo(provider: provider, size: 30)
+              VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(provider.label)
-                  .foregroundStyle(.primary)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
                 Text(savedKeys.contains(provider) ? "\(provider.company) · キー保存済み" : provider.company)
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(MemoraPalette.textSecondary)
               }
-              Spacer(minLength: 8)
+              Spacer(minLength: MemoraSpacing.sm)
               if provider == model.aiProvider {
-                Image(icon: .checkmark, size: 17)
-                  .foregroundStyle(.primary)
+                Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
+                  .foregroundStyle(MemoraPalette.textPrimary)
               }
             }
+            .frame(minHeight: MemoraSpacing.rowDetailedHeight)
             .contentShape(Rectangle())
           }
           .accessibilityAddTraits(provider == model.aiProvider ? .isSelected : [])

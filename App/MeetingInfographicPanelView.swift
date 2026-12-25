@@ -9,9 +9,9 @@ struct MeetingInfographicPanelView: View {
       ForEach(panel.items.enumerated(), id: \.element.id) { index, item in
         VStack(alignment: .leading, spacing: 8) {
           if index > 0, panel.kind == .flow || panel.kind == .timeline {
-            Text("↓").font(.system(size: 24)).foregroundStyle(.secondary).accessibilityHidden(true)
+            Text("↓").font(.system(size: 24)).foregroundStyle(MemoraPalette.textSecondary).accessibilityHidden(true)
           }
-          Text(item.label).font(.system(size: 15, weight: .medium)).foregroundStyle(.secondary)
+          Text(item.label).font(.system(size: 15, weight: .medium)).foregroundStyle(MemoraPalette.textSecondary)
           Text(item.text)
             .font(.system(size: panel.kind == .metric && index == 0 ? 44 : 24, weight: .semibold))
             .lineSpacing(4).fixedSize(horizontal: false, vertical: true)

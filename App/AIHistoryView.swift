@@ -24,10 +24,11 @@ struct AIHistoryView: View {
     NavigationStack {
       Group {
         if scopedEntries.isEmpty && scopedReports.isEmpty {
-          ContentUnavailableView("まだ履歴がありません", icon: .clockArrowCirclepath,
-            description: Text("この範囲で質問すると、ここに履歴が表示されます。"))
+          MemoraEmptyState(icon: .clockArrowCirclepath, title: "まだ履歴がありません",
+            message: "この範囲で質問すると、ここに履歴が表示されます。")
         } else if filteredEntries.isEmpty && legacyReports.isEmpty {
-          ContentUnavailableView.search(text: query)
+          MemoraEmptyState(icon: .magnifyingglass, title: "見つかりませんでした",
+            message: "別の語句を入力してください。")
         } else {
           MemoraList {
             ForEach(filteredEntries) { entry in
@@ -35,17 +36,19 @@ struct AIHistoryView: View {
                 AIHistoryDetailView(entry: entry, ask: ask, continueConversation: continueConversation,
                   openProjectAction: { id in dismiss(); model.openProject(id) })
               } label: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
                   Text(entry.question)
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(.primary)
-                  Text("\(entry.scopeLabel) · \(entry.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(MemoraTypography.body.weight(.medium))
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                  Text("\(entry.scopeLabel) · \(MemoraFormat.dateTime(entry.createdAt))")
+                    .font(MemoraTypography.metadata)
+                    .foregroundStyle(MemoraPalette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, MemoraSpacing.xs)
               }
+              .navigationLinkIndicatorVisibility(.hidden)
+              .memoraRowSeparatorGuides(leadingInset: 0)
             }
             .onDelete { indexSet in
               for index in indexSet where filteredEntries.indices.contains(index) {
@@ -58,11 +61,15 @@ struct AIHistoryView: View {
                   NavigationLink {
                     WebResearchDetailView(reportID: report.id, openProjectAction: { id in dismiss(); model.openProject(id) })
                   } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                      Text(report.query).font(.body.weight(.medium)).lineLimit(2)
-                      Text(report.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(.caption).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                      Text(report.query).font(MemoraTypography.body.weight(.medium)).lineLimit(2)
+                      Text(MemoraFormat.dateTime(report.createdAt)).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, MemoraSpacing.xs)
                   }
+                  .navigationLinkIndicatorVisibility(.hidden)
+                  .memoraRowSeparatorGuides(leadingInset: 0)
                 }
                 .onDelete { offsets in for index in offsets where legacyReports.indices.contains(index) { _ = model.deleteWebResearch(legacyReports[index].id) } }
               }
@@ -79,15 +86,16 @@ struct AIHistoryView: View {
         }
       }
       .toolbar {
-        ToolbarActionItem {
+        ToolbarActionItem(usesSystemBackground: false) {
           ToolbarIconButton("履歴を検索", icon: .magnifyingglass) {
             isSearching = true
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
         }
       }
     }
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
   }
 }

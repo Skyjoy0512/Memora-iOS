@@ -14,16 +14,16 @@ struct ProjectChatRow: View {
           .navigationTransition(.zoom(sourceID: thread.id, in: zoom))
       }
     } label: {
-      VStack(alignment: .leading, spacing: 5) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(thread.title)
           .font(MemoraTypography.body.weight(.medium))
           .lineLimit(2)
         Text(preview)
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(1)
       }
-      .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
       .contentShape(Rectangle())
       .accessibilityElement(children: .combine)
       .matchedTransitionSource(id: thread.id, in: zoom)

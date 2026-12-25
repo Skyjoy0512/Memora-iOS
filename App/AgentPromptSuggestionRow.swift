@@ -19,7 +19,7 @@ struct AgentPromptSuggestionRow: View {
         Image(icon: icon, size: 18)
           .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityHidden(true)
-        Text(suggestion.title).font(.subheadline)
+        Text(suggestion.title).font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textPrimary)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)

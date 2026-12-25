@@ -66,59 +66,51 @@ struct CaptureSessionView: View {
 
   private var compact: some View {
     VStack(spacing: 0) {
-      Capsule()
-        .fill(Color(red: 0.75, green: 0.75, blue: 0.75))
-        .frame(width: 54, height: 4)
-        .padding(.top, 10)
-
       ZStack {
         Text(model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
              ? "新規のレコーディング" : model.recordingTitle)
-          .memoraFont(16)
+          .font(MemoraTypography.body.weight(.medium))
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(1)
           .truncationMode(.tail)
-          .padding(.horizontal, 52)
+          .padding(.horizontal, MemoraSpacing.page)
 
         HStack {
-          Spacer()
           Button { model.isCapturePresented = false } label: {
-            Image(icon: .xmark, size: 22)
+            Image(icon: .xmark, size: MemoraIconMetrics.glyph)
               .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: 37, height: 37)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .memoraGlass(in: Circle(), interactive: true)
-              .frame(width: 44, height: 44)
               .contentShape(Circle())
           }
           .buttonStyle(.plain)
           .accessibilityLabel("録音画面を閉じる")
           .accessibilityHint("録音は続きます")
+          Spacer()
         }
       }
-      .padding(.top, 8)
+      .padding(.top, MemoraSpacing.sm)
 
       RecordingTimerText()
-        .padding(.top, 44)
+        .padding(.top, MemoraSpacing.touchTarget)
 
       RecordingWaveform()
-        .frame(height: 26)
-        .padding(.top, 22)
+        .frame(height: MemoraSpacing.xxl)
+        .padding(.top, MemoraSpacing.xl)
 
-      Spacer(minLength: 12)
+      Spacer(minLength: MemoraSpacing.md)
 
-      HStack(spacing: 5) {
+      HStack(spacing: MemoraSpacing.xs) {
         Button {
           model.toggleCapturePause()
           InteractionFeedback.shared.send(.selection)
         } label: {
           Text(model.isRecordingPaused ? "再開" : "一時停止")
-            .memoraFont(16, weight: .medium)
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
             .background(MemoraPalette.selection, in: Capsule())
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(model.isSavingCapture || !model.isRecording)
@@ -131,20 +123,18 @@ struct CaptureSessionView: View {
           }
         } label: {
           Text(model.isSavingCapture ? "保存中…" : "完了")
-            .memoraFont(16, weight: .medium)
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.actionLabel)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
             .background(MemoraPalette.action, in: Capsule())
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(model.isSavingCapture || !model.isRecording)
       }
-      .padding(.bottom, 31)
+      .padding(.bottom, MemoraSpacing.xxl)
     }
-    .padding(.horizontal, 9)
+    .padding(.horizontal, MemoraSpacing.sm)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
@@ -221,9 +211,9 @@ struct CaptureSessionView: View {
       }
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
-        Image(icon: .flag, size: 18)
+        Image(icon: .flag, size: MemoraIconMetrics.glyph)
         if !model.recordingMarkers.isEmpty {
-          Text("\(model.recordingMarkers.count)").font(.caption.monospacedDigit())
+          Text("\(model.recordingMarkers.count)").font(MemoraTypography.caption.monospacedDigit())
         }
       }
       .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
@@ -249,19 +239,19 @@ struct CaptureSessionView: View {
           }
           if model.recordingConservesResources {
             Text("省電力動作中")
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(MemoraTypography.caption)
+              .foregroundStyle(MemoraPalette.textSecondary)
               .accessibilityHint("ライブ認識は休止します。録音品質は変わりません。")
           }
           if let spaceID = model.recordingSpaceID, let space = model.space(id: spaceID) {
             Label("保存先：\(space.name)", icon: .folder)
-              .font(.footnote)
-              .foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
           }
           if let message = model.recordingStatusMessage {
             Label(message, icon: .exclamationmarkTriangle)
-              .font(.footnote)
-              .foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
           }
           Spacer(minLength: MemoraSpacing.xs)
           detailsButton
@@ -284,12 +274,12 @@ struct CaptureSessionView: View {
     } label: {
       Label(isShowingDetails ? "録音の概要に戻る" : "メモ・文字起こし",
         icon: isShowingDetails ? .chevronDown : .noteText)
-        .font(.subheadline)
+        .font(MemoraTypography.secondary)
         .frame(minHeight: MemoraSpacing.touchTarget)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .foregroundStyle(.secondary)
+    .foregroundStyle(MemoraPalette.textSecondary)
     .accessibilityIdentifier("recording.details")
   }
 

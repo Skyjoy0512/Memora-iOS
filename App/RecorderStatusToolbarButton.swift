@@ -17,14 +17,15 @@ struct RecorderStatusToolbarButton: View {
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
         ToolbarIconGlyph(icon: isConnected ? .dotRadiowavesLeftAndRight : .link)
-        if !compactWhenDisconnected || isConnected {
+        if !compactWhenDisconnected {
           Text(battery.map { "\($0)%" } ?? status)
-            .font(.caption.weight(.medium))
+            .font(MemoraTypography.caption.weight(.medium))
             .monospacedDigit()
         }
       }
-      .frame(minHeight: compactWhenDisconnected ? MemoraSpacing.touchTarget : MemoraIconMetrics.slot)
-      .contentShape(Rectangle())
+      .frame(minHeight: compactWhenDisconnected ? MemoraSpacing.touchTarget : MemoraIconMetrics.slot,
+             alignment: .center)
+      .contentShape(Circle())
     }
     .accessibilityLabel("デバイスの接続状態")
     .accessibilityValue(battery.map { "\(status)、バッテリー\($0)%" } ?? status)

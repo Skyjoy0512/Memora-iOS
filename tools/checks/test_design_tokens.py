@@ -29,7 +29,9 @@ class DesignTokenChecks(unittest.TestCase):
                     self.assertGreaterEqual((b + .05) / (a + .05), 4.5, (role, surface, appearance))
         sidebar = (APP / "FileSidebarView.swift").read_text()
         self.assertNotIn("Color(red:", sidebar)
-        self.assertGreaterEqual(sidebar.count("MemoraPalette.textSecondary"), 3)
+        # Disclosure arrows share MemoraDisclosureArrow's textSecondary colour.
+        secondary_uses = sidebar.count("MemoraPalette.textSecondary") + sidebar.count("MemoraDisclosureArrow()")
+        self.assertGreaterEqual(secondary_uses, 3)
         self.assertIn(".background(MemoraPalette.secondaryBackground.ignoresSafeArea())", sidebar)
 
     def test_typography_scales_with_native_roles(self):

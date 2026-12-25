@@ -26,12 +26,12 @@ enum AIAnswerSourceViews {
       HStack(spacing: spacing) {
         Image(icon: icon, size: iconSize)
         Text(source.title)
-          .font(.subheadline.weight(fontWeight))
+          .font(MemoraTypography.body.weight(fontWeight))
           .lineLimit(lineLimit)
         Spacer(minLength: spacerMinLength)
         Image(icon: trailingIcon, size: trailingIconSize)
       }
-      .foregroundStyle(.primary)
+      .foregroundStyle(MemoraPalette.textPrimary)
     }
   }
 
@@ -39,13 +39,13 @@ enum AIAnswerSourceViews {
     var excerpt: AIChatSource.Excerpt
 
     var body: some View {
-      HStack(alignment: .top, spacing: 8) {
+      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
         Text(MemoraFormat.duration(excerpt.start))
-          .font(.caption.monospacedDigit())
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata.monospacedDigit())
+          .foregroundStyle(MemoraPalette.textSecondary)
         Text(excerpt.text)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(2)
         Spacer(minLength: 0)
       }

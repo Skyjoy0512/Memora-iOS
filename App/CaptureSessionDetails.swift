@@ -10,8 +10,8 @@ struct CaptureSessionDetails: View {
     return VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       if let message = model.recordingStatusMessage {
         Label(message, icon: .exclamationmarkTriangle)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
       MemoraSectionPicker(items: Section.allCases, selection: $section, title: \.title)
 
@@ -20,26 +20,26 @@ struct CaptureSessionDetails: View {
         case .notes:
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             TextField("タイトルを追加", text: $model.recordingTitle, axis: .vertical)
-              .font(.title3.weight(.semibold))
+              .font(MemoraTypography.sectionHeading)
               .lineLimit(1...2)
               .submitLabel(.done)
               .accessibilityIdentifier("recording.title")
 
             if let event = model.captureEvent {
               Label("\(event.title)の予定から録音しています", icon: .calendar)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
             }
 
             TextEditor(text: $model.recordingNote)
-              .font(.body)
+              .font(MemoraTypography.body)
               .accessibilityLabel("録音中のメモ")
               .scrollContentBackground(.hidden)
               .overlay(alignment: .topLeading) {
                 if model.recordingNote.isEmpty {
                   Text("メモを追加")
-                    .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 5)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .padding(.horizontal, MemoraSpacing.xs)
                     .padding(.vertical, MemoraSpacing.sm)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -51,8 +51,12 @@ struct CaptureSessionDetails: View {
         case .markers:
           ScrollView {
             if model.recordingMarkers.isEmpty {
-              ContentUnavailableView("重要マークはありません", icon: .flag,
-                description: Text("旗のボタンで、あとから聞き返す位置を記録できます。"))
+              MemoraEmptyState(
+                icon: .flag,
+                title: "重要マークはありません",
+                message: "旗のボタンで、あとから聞き返す位置を記録できます。"
+              )
+              .padding(.top, MemoraSpacing.lg)
             } else {
               RecordingMarkersView(markers: model.recordingMarkers, onDelete: model.removeRecordingMarker)
             }

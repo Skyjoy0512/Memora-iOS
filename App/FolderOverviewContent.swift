@@ -138,7 +138,7 @@ struct FolderOverviewContent: View {
       HStack(spacing: MemoraSpacing.xxs) {
         Text(title)
           .font(MemoraTypography.metadata.weight(.medium))
-        Image(icon: .chevronRight, size: 10)
+        MemoraDisclosureArrow()
       }
       .foregroundStyle(MemoraPalette.textSecondary)
       .frame(minHeight: MemoraSpacing.touchTarget)
@@ -187,7 +187,7 @@ struct FolderOverviewContent: View {
               InteractionFeedback.shared.send(.success)
               onCompleteTask(task.id)
             } label: {
-              Image(icon: .circle, size: 22)
+              Image(icon: .circle, size: MemoraIconMetrics.glyph)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget,
                        alignment: .leading)
@@ -214,6 +214,7 @@ struct FolderOverviewContent: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, MemoraSpacing.md)
           }
+          .frame(minHeight: MemoraSpacing.rowMinHeight, alignment: .top)
           .accessibilityIdentifier("folder.overview.task.\(task.id.uuidString)")
         }
       }
@@ -250,7 +251,7 @@ struct FolderOverviewContent: View {
                   .fixedSize(horizontal: false, vertical: true)
               }
             }
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
@@ -289,9 +290,6 @@ struct FolderOverviewContent: View {
                   .fixedSize(horizontal: false, vertical: true)
               }
               .frame(maxWidth: .infinity, alignment: .leading)
-              Image(icon: .chevronRight, size: 11)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
@@ -323,15 +321,15 @@ struct FolderOverviewContent: View {
                     thumbnailReference: thumbnail.reference,
                     icon: thumbnail.icon,
                     serviceAssetName: thumbnail.serviceAssetName,
-                    size: 24,
-                    iconSize: 17)
+                    size: MemoraIconMetrics.slot,
+                    iconSize: MemoraIconMetrics.glyph)
                 } else {
-                  Image(icon: file.icon, size: 18)
+                  Image(icon: file.icon, size: MemoraIconMetrics.glyph)
                     .foregroundStyle(MemoraPalette.textSecondary)
-                    .frame(width: 24, height: 24)
+                    .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
                 }
               }
-              .padding(.top, 3)
+              .padding(.top, MemoraSpacing.xxs)
               .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(file.title)
@@ -344,10 +342,6 @@ struct FolderOverviewContent: View {
                   .foregroundStyle(MemoraPalette.textSecondary)
               }
               .frame(maxWidth: .infinity, alignment: .leading)
-              Image(icon: .chevronRight, size: 11)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .padding(.top, MemoraSpacing.xs)
-                .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
@@ -365,7 +359,7 @@ struct FolderOverviewContent: View {
     var parts: [String] = []
     if let assignee = task.assignee, !assignee.isEmpty { parts.append(assignee) }
     if let dueDate = task.dueDate {
-      let date = dueDate.formatted(.dateTime.month().day().locale(Locale(identifier: "ja_JP")))
+      let date = MemoraFormat.dueDate(dueDate)
       parts.append(task.isOverdue ? "期限切れ \(date)" : "期限 \(date)")
     }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")

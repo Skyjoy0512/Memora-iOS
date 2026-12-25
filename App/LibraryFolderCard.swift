@@ -17,21 +17,21 @@ struct LibraryFolderCard: View {
 
         Spacer(minLength: 0)
 
-        if isSelecting {
-          Image(icon: isSelected ? .checkmarkCircleFill : .circle, size: 20)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(MemoraPalette.textSecondary))
-            .frame(width: MemoraSpacing.touchTarget, height: 25)
+        if isSelecting, isSelected {
+          Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
             .accessibilityHidden(true)
-        } else {
+        } else if !isSelecting {
           // Space for the menu control overlaid at the card's top trailing edge.
           Color.clear
-            .frame(width: MemoraSpacing.touchTarget, height: 25)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
             .accessibilityHidden(true)
         }
       }
 
       Text(folder.name)
-        .font(MemoraTypography.body.weight(.semibold))
+        .font(MemoraTypography.body.weight(.medium))
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .multilineTextAlignment(.leading)
@@ -48,13 +48,13 @@ struct LibraryFolderCard: View {
         if hasStatusLine {
           HStack(spacing: MemoraSpacing.xxs) {
             if folder.pinnedAt != nil {
-              Image(icon: .pin, size: 11)
+              Image(icon: .pin, size: MemoraIconMetrics.accessory)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .accessibilityHidden(true)
             }
             if let updateLabel {
               Text(updateLabel)
-                .font(MemoraTypography.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .lineLimit(1)
             }

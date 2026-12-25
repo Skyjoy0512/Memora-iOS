@@ -110,7 +110,7 @@ struct HomeView: View {
       .memoraTabContent(isSelected: model.selectedTab == .home)
       .background(MemoraPalette.background)
       .navigationTitle("ホーム")
-      .navigationBarTitleDisplayMode(.inline)
+      .memoraLeadingInlineTitle()
       .toolbar { homeToolbar }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
       .navigationDestination(for: LibraryRoute.self) { route in
@@ -214,7 +214,8 @@ struct HomeView: View {
         model.openSettings(.aiModel)
       }
     }
-    .font(.subheadline)
+    .font(MemoraTypography.secondary)
+    .foregroundStyle(MemoraPalette.textPrimary)
     .frame(maxWidth: .infinity)
     .buttonStyle(.plain)
   }
@@ -243,7 +244,7 @@ struct HomeView: View {
         BackupPreferences.dismissHomeReminder(now: reminderNow)
         reminderDismissedUntil = reminderNow.addingTimeInterval(BackupPreferences.reminderInterval).timeIntervalSince1970
       } label: {
-        Image(icon: .xmark, size: 20)
+        Image(icon: .xmark, size: MemoraIconMetrics.glyph)
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
@@ -291,16 +292,16 @@ struct HomeView: View {
 
   @ToolbarContentBuilder
   private var homeToolbar: some ToolbarContent {
-    ToolbarItem(placement: .topBarLeading) {
+    ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
       ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
     }
-    ToolbarItem(placement: .topBarTrailing) {
-      RecorderStatusToolbarButton(compactWhenDisconnected: true)
-    }
     if !typeSize.isAccessibilitySize {
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
         ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
       }
+    }
+    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+      RecorderStatusToolbarButton(compactWhenDisconnected: true)
     }
   }
 
@@ -360,19 +361,19 @@ struct HomeView: View {
   }
 
   private var minutesHeading: some View {
-    let sortLabel = HStack(spacing: 4) {
+    let sortLabel = HStack(spacing: MemoraSpacing.xs) {
       Text("日付順")
-        .memoraFont(13, weight: .medium)
-      Image(icon: .chevronDown, size: 12)
+        .font(MemoraTypography.metadata.weight(.medium))
+      Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
     }
-    .foregroundStyle(.secondary)
+    .foregroundStyle(MemoraPalette.textSecondary)
     .accessibilityHidden(true)
 
     return Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text("会議ノート")
-            .memoraFont(16, weight: .semibold)
+            .font(MemoraTypography.body.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
           sortLabel
@@ -380,7 +381,7 @@ struct HomeView: View {
       } else {
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
           Text("会議ノート")
-            .memoraFont(16, weight: .semibold)
+            .font(MemoraTypography.body.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
           Spacer(minLength: 0)
@@ -395,15 +396,16 @@ struct HomeView: View {
   }
 
   private func minuteSections(_ sections: [HomeMinuteGroup]) -> some View {
-    ForEach(sections) { section in
+    ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
       Section {
-        ForEach(section.meetings) { meeting in
-          minuteRow(meeting)
+        ForEach(Array(section.meetings.enumerated()), id: \.element.id) { index, meeting in
+          minuteRow(meeting, showsDivider: !(sectionIndex == sections.count - 1
+            && index == section.meetings.count - 1))
         }
       } header: {
         Text(section.title)
-          .memoraFont(13)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
           .textCase(nil)
           .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                                     bottom: 0, trailing: ProjectLayout.horizontalInset))
@@ -411,7 +413,7 @@ struct HomeView: View {
     }
   }
 
-  private func minuteRow(_ meeting: Meeting) -> some View {
+  private func minuteRow(_ meeting: Meeting, showsDivider: Bool) -> some View {
     let entry = LibraryEntry.meeting(meeting)
     return VStack(spacing: 0) {
       Button {
@@ -423,8 +425,9 @@ struct HomeView: View {
       }
       .buttonStyle(.plain)
 
-      Divider()
-        .padding(.top, 10)
+      if showsDivider {
+        MemoraRowDivider()
+      }
     }
     .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                               bottom: 0, trailing: ProjectLayout.horizontalInset))
@@ -458,7 +461,7 @@ struct HomeView: View {
         Text("過去の議事録をさらに表示")
           .font(MemoraTypography.secondary.weight(.medium))
         Spacer(minLength: 0)
-        Image(icon: .chevronDown, size: 12)
+        Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
       .foregroundStyle(MemoraPalette.textPrimary)
@@ -478,13 +481,13 @@ struct HomeView: View {
         Text("すべての議事録")
           .font(MemoraTypography.secondary.weight(.medium))
         Spacer(minLength: 0)
-        Image(icon: .chevronRight, size: 12)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraDisclosureArrow()
       }
       .foregroundStyle(MemoraPalette.textPrimary)
       .frame(minHeight: MemoraSpacing.touchTarget)
       .contentShape(Rectangle())
     }
+    .navigationLinkIndicatorVisibility(.hidden)
     .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)

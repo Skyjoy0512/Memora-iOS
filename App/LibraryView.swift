@@ -72,28 +72,26 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
-      .navigationBarTitleDisplayMode(.inline)
+      .memoraLeadingInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
-        ToolbarActionItem(placement: .topBarLeading) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
           if isFolderSelectionMode {
             ToolbarIconButton("選択を終了", icon: .xmark) { endFolderSelection() }
           } else {
             ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
           }
         }
-        ToolbarItem(placement: .topBarTrailing) {
-          if !isFolderSelectionMode {
-            RecorderStatusToolbarButton(compactWhenDisconnected: true)
-          }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          if !typeSize.isAccessibilitySize, !isFolderSelectionMode {
+        if !typeSize.isAccessibilitySize, !isFolderSelectionMode {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
             ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
           }
         }
-        ToolbarItem(placement: .topBarTrailing) {
-          if !isFolderSelectionMode {
+        if !isFolderSelectionMode {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+            RecorderStatusToolbarButton(compactWhenDisconnected: true)
+          }
+          ToolbarMenuActionItem {
             libraryOptionsMenu
           }
         }
@@ -241,9 +239,11 @@ struct LibraryView: View {
         shortcutRow("未分類", icon: .tray, count: unfiledCount) {
           model.push(.unfiled)
         }
+        MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
         shortcutRow("すべてのファイル", icon: .docOnDoc, count: allCount) {
           model.push(.allFiles)
         }
+        MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
         shortcutRow("お気に入り", icon: .starFill, count: favorites.count) {
           model.push(.favoriteFolders)
         }
@@ -267,7 +267,7 @@ struct LibraryView: View {
         sectionHeading("チームから共有")
         LazyVStack(spacing: 0) {
           ForEach(sharedProjects) { project in
-            NavigationLink(value: LibraryRoute.sharedProject(project.id)) {
+            MemoraMenuValueLink(value: LibraryRoute.sharedProject(project.id)) {
               HStack(spacing: MemoraSpacing.md) {
                 MemoraInterfaceIcon(icon: project.icon)
                 VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
@@ -282,10 +282,7 @@ struct LibraryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
               }
               .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(minHeight: 56, alignment: .leading)
-              .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
           }
         }
       }
@@ -300,6 +297,7 @@ struct LibraryView: View {
                 .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
             }
             .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
             .accessibilityHint("共有された記録を閲覧のみで開きます")
           }
         }
@@ -352,14 +350,10 @@ struct LibraryView: View {
         }
       }
     } label: {
-      Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .contentShape(Rectangle())
+      ToolbarMenuGlyph("ライブラリの表示オプション", icon: .ellipsis)
     }
     .buttonStyle(.plain)
     .tint(MemoraPalette.textPrimary)
-    .accessibilityLabel("ライブラリの表示オプション")
     .accessibilityIdentifier("library.options")
   }
 
@@ -553,14 +547,14 @@ struct LibraryView: View {
       action()
     } label: {
       VStack(spacing: MemoraSpacing.xs) {
-        Image(icon: icon, size: 19)
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
         Text(title)
-          .font(.caption2.weight(.medium))
+          .font(MemoraTypography.caption.weight(.medium))
           .lineLimit(1)
       }
       .multilineTextAlignment(.center)
-      .frame(maxWidth: .infinity, minHeight: 48)
-      .foregroundStyle(isDestructive ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
+      .foregroundStyle(isDestructive ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(MemoraPalette.textPrimary))
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -624,11 +618,11 @@ struct LibraryView: View {
       action()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: 18)
-          .frame(width: ProjectLayout.iconSide, height: 24)
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
+          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
           .foregroundStyle(MemoraPalette.textSecondary)
         Text(title)
-          .font(MemoraTypography.body.weight(.medium))
+          .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
         Spacer(minLength: MemoraSpacing.sm)
         if count > 0 {
@@ -636,12 +630,10 @@ struct LibraryView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
-        Image(icon: .chevronRight, size: 12)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
+        MemoraDisclosureArrow()
       }
-      .padding(.vertical, MemoraSpacing.sm)
-      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .padding(.vertical, MemoraSpacing.xs)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -744,8 +736,8 @@ struct LibraryView: View {
         ForEach(people) { person in
           NavigationLink(value: LibraryRoute.person(person.id)) {
             HStack(spacing: MemoraSpacing.md) {
-              Image(icon: .person2, size: 18)
-                .frame(width: ProjectLayout.iconSide, height: 24)
+              Image(icon: .person2, size: MemoraIconMetrics.glyph)
+                .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
                 .foregroundStyle(MemoraPalette.textSecondary)
               VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(person.name)
@@ -760,10 +752,11 @@ struct LibraryView: View {
               .frame(maxWidth: .infinity, alignment: .leading)
             }
             .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(minHeight: 56, alignment: .leading)
+            .frame(minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
+          .navigationLinkIndicatorVisibility(.hidden)
         }
       }
     }
@@ -779,6 +772,7 @@ struct LibraryView: View {
               .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
           }
           .buttonStyle(.plain)
+          .navigationLinkIndicatorVisibility(.hidden)
         }
       }
     }

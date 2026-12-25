@@ -20,18 +20,17 @@ struct SettingsView: View {
     NavigationStack(path: $model.settingsPath) {
       MemoraForm {
         Section {
-          NavigationLink {
+          MemoraMenuLink(dividerLeadingInset: MemoraSpacing.touchTarget + MemoraSpacing.md) {
             ProfileEditorView()
           } label: {
             profileRow
           }
-          .buttonStyle(.plain)
           .accessibilityIdentifier("settings.profile")
         }
         ForEach(groups, id: \.0) { group, categories in
           Section(group) {
             ForEach(categories) { category in
-              NavigationLink(value: SettingsRoute.category(category)) {
+              MemoraMenuValueLink(value: SettingsRoute.category(category)) {
                 if let value = value(for: category) {
                   SettingsValue(title: category.title, value: value, icon: category.icon)
                 } else {
@@ -56,12 +55,13 @@ struct SettingsView: View {
       }
       .toolbar {
         if showsCloseButton {
-          ToolbarItem(placement: .confirmationAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }
       }
     }
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
     .accessibilityIdentifier("settings")
   }
 
@@ -72,7 +72,7 @@ struct SettingsView: View {
       .font(MemoraTypography.body.weight(.medium))
       .foregroundStyle(MemoraPalette.textPrimary)
     let name = Text(profileName)
-      .font(MemoraTypography.caption)
+      .font(MemoraTypography.metadata)
       .foregroundStyle(MemoraPalette.textSecondary)
     let value = Text(profileValue)
       .font(MemoraTypography.secondary)

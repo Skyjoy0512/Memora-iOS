@@ -12,7 +12,7 @@ struct SidebarHeaderView: View {
       MemoraWordmark(width: 97)
         .offset(y: -11)
         .accessibilityIdentifier("sidebar.logo")
-      Spacer(minLength: 8)
+      Spacer(minLength: MemoraSpacing.sm)
       Button {
         InteractionFeedback.shared.send(.tap)
         onSearch()
@@ -25,9 +25,9 @@ struct SidebarHeaderView: View {
       .accessibilityLabel(Text("\(searchDestinationTitle)を検索"))
       .accessibilityIdentifier("sidebar.search")
     }
-    .padding(.leading, 27)
-    .padding(.trailing, 12)
-    .padding(.top, 4)
-    .padding(.bottom, 6)
+    .padding(.leading, MemoraSpacing.screen)
+    .padding(.trailing, MemoraSpacing.sm)
+    .padding(.top, MemoraSpacing.xs)
+    .padding(.bottom, MemoraSpacing.sm)
   }
 }

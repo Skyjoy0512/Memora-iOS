@@ -64,12 +64,12 @@ struct FileSidebarView: View {
                         isSelected: !model.isToolsPresented && model.selectedTab == .askAI,
                         action: onAskAI)
           SidebarRow(title: "マーケットプレイス", icon: .bag,
-                        isSelected: model.isToolsPresented,
+                        isSelected: model.isToolsPresented, showsDisclosure: true,
                         action: onTools)
 
-          SidebarRow(title: "タスク", icon: .checkmarkSquare, action: onOpenTasks)
-          SidebarRow(title: "資料", icon: .docRichtext, action: onOpenDocuments)
-          SidebarRow(title: "人物", icon: .person2, action: onOpenPeople)
+          SidebarRow(title: "タスク", icon: .checkmarkSquare, showsDisclosure: true, action: onOpenTasks)
+          SidebarRow(title: "資料", icon: .docRichtext, showsDisclosure: true, action: onOpenDocuments)
+          SidebarRow(title: "人物", icon: .person2, showsDisclosure: true, action: onOpenPeople)
 
           if !recentMeetings.isEmpty {
             SidebarSectionTitle("最近の項目")
@@ -82,7 +82,7 @@ struct FileSidebarView: View {
 
           if !chatRows.isEmpty {
             SidebarSectionTitle("チャット履歴")
-              .padding(.top, 18)
+              .padding(.top, MemoraSpacing.xl)
             ForEach(chatRows) { row in
               SidebarChatRowView(icon: row.icon, title: row.title) {
                 switch row {
@@ -94,8 +94,8 @@ struct FileSidebarView: View {
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 6)
-        .padding(.bottom, 24)
+        .padding(.top, MemoraSpacing.sm)
+        .padding(.bottom, MemoraSpacing.xxl)
       }
       .scrollIndicators(.hidden)
 
@@ -115,27 +115,28 @@ private struct SidebarRow: View {
   var title: String
   var icon: MemoraIcon
   var isSelected = false
+  var showsDisclosure = false
   var action: () -> Void
-
-  @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 18
 
   var body: some View {
     Button {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      HStack(spacing: 10) {
+      HStack(spacing: MemoraSpacing.md) {
         MemoraInterfaceIcon(icon: icon)
         Text(title)
-          .font(.system(size: textSize, weight: isSelected ? .medium : .regular))
+          .font(MemoraTypography.body.weight(isSelected ? .medium : .regular))
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(3)
           .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
+        if showsDisclosure {
+          MemoraDisclosureArrow()
+        }
       }
-      .padding(.leading, 27)
-      .padding(.trailing, 16)
-      .frame(minHeight: 46)
+      .padding(.horizontal, MemoraSpacing.screen)
+      .frame(minHeight: MemoraSpacing.rowMinHeight)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -150,11 +151,11 @@ private struct SidebarSectionTitle: View {
 
   var body: some View {
     Text(title)
-      .memoraFont(12)
+      .font(MemoraTypography.metadata.weight(.medium))
       .foregroundStyle(MemoraPalette.textSecondary)
-      .padding(.leading, 27)
-      .padding(.bottom, 8)
-      .padding(.top, 16)
+      .padding(.leading, MemoraSpacing.screen)
+      .padding(.bottom, MemoraSpacing.sm)
+      .padding(.top, MemoraSpacing.md)
       .accessibilityAddTraits(.isHeader)
   }
 }
@@ -164,27 +165,24 @@ private struct SidebarChatRowView: View {
   var title: String
   var action: () -> Void
 
-  @ScaledMetric(relativeTo: .body) private var textSize: CGFloat = 16
-
   var body: some View {
     Button {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      HStack(spacing: 10) {
-        Image(icon: icon, size: 20)
-          .frame(width: 20, height: 20)
+      HStack(spacing: MemoraSpacing.md) {
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
+          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
           .foregroundStyle(MemoraPalette.textSecondary)
         Text(title)
-          .font(.system(size: textSize))
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(1)
           .truncationMode(.tail)
         Spacer(minLength: 0)
       }
-      .padding(.leading, 27)
-      .padding(.trailing, 16)
-      .frame(minHeight: 41)
+      .padding(.horizontal, MemoraSpacing.screen)
+      .frame(minHeight: MemoraSpacing.rowMinHeight)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

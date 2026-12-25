@@ -183,17 +183,15 @@ struct MeetingDetailView: View {
             }
           }
           playbackAndShareActions(meeting)
-          if let field = aiEditField(meeting) {
-            ToolbarActionItem(usesSystemBackground: false) {
-              ToolbarIconButton("AIに編集を指示", icon: .pencil) {
-                model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
-              }
-              .accessibilityIdentifier("record.aiEdit.open")
-              .accessibilityHint("選んだ欄の文章をAIに書き直させます")
-            }
-          }
-          ToolbarActionItem(usesSystemBackground: true) {
+          ToolbarMenuActionItem {
             Menu {
+              if let field = aiEditField(meeting) {
+                Button("AIに編集を指示", icon: .pencil) {
+                  model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
+                }
+                .accessibilityIdentifier("record.aiEdit.open")
+                .accessibilityHint("選んだ欄の文章をAIに書き直させます")
+              }
               Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
               Button("チームで共有", icon: .personBadgePlus) {
                 Task { await model.shareMeetingWithTeam(meeting.id) }
@@ -240,7 +238,7 @@ struct MeetingDetailView: View {
                 isDeleting = true
               }
             } label: {
-              ToolbarActionLabel("その他", icon: .ellipsis)
+              ToolbarMenuGlyph("その他", icon: .ellipsis)
             }
           }
         }
@@ -318,7 +316,7 @@ struct MeetingDetailView: View {
         }
         .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
       } else {
-        ContentUnavailableView("会議が見つかりません", icon: .docQuestionmark)
+        MemoraEmptyState(icon: .docQuestionmark, title: "会議が見つかりません", message: "削除されたか、この端末の記録にありません。")
       }
     }
     .disabled(pdfExport.isRunning)
@@ -326,7 +324,7 @@ struct MeetingDetailView: View {
     .overlay {
       if let progress = pdfExport.progress {
         ZStack {
-          Color.black.opacity(0.08).ignoresSafeArea().accessibilityHidden(true)
+          MemoraPalette.scrim.ignoresSafeArea().accessibilityHidden(true)
           DocumentPDFExportProgressView(progress: progress) { pdfExport.cancel() }
         }
       }
@@ -572,8 +570,8 @@ struct MeetingDetailView: View {
 
       if !meeting.hasAudioFiles, !SampleContent.isSample(meetingID: meeting.id) {
         Label("音声なし", icon: .waveformSlash)
-          .font(.caption)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.caption)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
     .padding(.top, MemoraSpacing.sm)
@@ -588,12 +586,12 @@ struct MeetingDetailView: View {
       isChoosingSpace = true
     } label: {
       HStack(spacing: MemoraSpacing.sm) {
-        Image(icon: .folder)
-          .frame(width: 24)
+        Image(icon: .folder, size: MemoraIconMetrics.glyph)
+          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
           .foregroundStyle(MemoraPalette.textSecondary)
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(title)
-            .font(MemoraTypography.metadata.weight(.medium))
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(2)
           if placements.count > 1 {

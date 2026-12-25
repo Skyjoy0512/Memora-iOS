@@ -33,7 +33,7 @@ struct FolderWorkspaceHeader: View {
           .fixedSize(horizontal: false, vertical: true)
         if let detail {
           Text(detail)
-            .font(MemoraTypography.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)

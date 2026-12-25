@@ -13,7 +13,7 @@ struct TaskRow: View {
   var onOpen: (() -> Void)?
 
   var body: some View {
-    HStack(alignment: .top, spacing: 12) {
+    HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Button {
         withAnimation(reduceMotion ? nil : .snappy) {
           model.toggleTask(task.id)
@@ -23,15 +23,14 @@ struct TaskRow: View {
       } label: {
         Image(icon: task.isCompleted ? .checkmarkCircleFill : .circle, size: MemoraIconMetrics.glyph)
           .contentTransition(.opacity)
-          .frame(width: 44, height: 44)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
       }
       .accessibilityLabel("\(task.title)を\(task.isCompleted ? "未完了に戻す" : "完了にする")")
       .accessibilityValue(task.isCompleted ? "完了" : "未完了")
       .buttonStyle(.plain)
       .labelStyle(.iconOnly)
-      .font(.title3)
-      .foregroundStyle(task.isCompleted ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+      .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
 
       if let onOpen {
         Button {
@@ -56,9 +55,9 @@ struct TaskRow: View {
       : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
     return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text(task.title)
-        .font(.body)
+        .font(MemoraTypography.body.weight(.medium))
         .strikethrough(task.isCompleted)
-        .foregroundStyle(task.isCompleted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+        .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let context {
@@ -108,7 +107,7 @@ struct TaskRow: View {
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
       }
     }
-    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityLabel(accessibilityLabel)

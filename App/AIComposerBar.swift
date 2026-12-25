@@ -116,7 +116,7 @@ struct AIComposerBar: View {
   private var textField: some View {
     TextField("", text: $text, selection: $textSelection,
       prompt: Text(placeholder).foregroundStyle(MemoraPalette.textSecondary), axis: .vertical)
-      .font(.body)
+      .font(MemoraTypography.body)
       .lineLimit(AIComposerLayoutPolicy.lines(isExpanded: isExpanded, isTall: isEditorTall,
         lineHeight: editorLineHeight))
       .submitLabel(.send)
@@ -167,15 +167,15 @@ struct AIComposerBar: View {
             .padding(.horizontal, MemoraSpacing.lg)
             .padding(.top, MemoraSpacing.sm)
 
-          Divider()
+          MemoraRowDivider()
             .padding(.horizontal, MemoraSpacing.lg)
             .padding(.top, MemoraSpacing.sm)
         }
 
         // Keep the native editor mounted while controls move between rows.
-        HStack(alignment: .center, spacing: 4) {
+        HStack(alignment: .center, spacing: MemoraSpacing.xs) {
           if !usesStackedLayout {
-            Color.clear.frame(width: 44, height: 44)
+            Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .accessibilityHidden(true)
           }
 
@@ -200,8 +200,8 @@ struct AIComposerBar: View {
         .frame(minHeight: usesStackedLayout ? stackedFieldHeight : collapsedHeight)
 
         if usesStackedLayout {
-          HStack(spacing: 6) {
-            Color.clear.frame(width: 44, height: 44)
+          HStack(spacing: MemoraSpacing.sm) {
+            Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .accessibilityHidden(true)
             if isConversation {
               modelButton
@@ -217,7 +217,7 @@ struct AIComposerBar: View {
               .accessibilityValue(isEditorTall ? "拡大" : "通常")
             }
             // The spacer owns the row's spare width, so the model chip keeps its natural size.
-            Spacer(minLength: 8)
+            Spacer(minLength: MemoraSpacing.sm)
             if !isConversation && onResearch != nil {
               researchButton
                 .matchedGeometryEffect(id: "research", in: controlsNamespace)
@@ -388,7 +388,7 @@ struct AIComposerBar: View {
       NavigationStack {
         ConnectorHubView()
           .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
               ToolbarIconButton("閉じる", icon: .xmark) { isIntegrationsPresented = false }
             }
           }
@@ -427,28 +427,28 @@ struct AIComposerBar: View {
   }
 
   private var attachmentStrip: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: MemoraSpacing.sm) {
       Image(icon: .paperclip)
       Text(attachment?.displayName ?? "")
         .lineLimit(1)
-      Spacer(minLength: 4)
+      Spacer(minLength: MemoraSpacing.xs)
       MemoraIconButton("添付を外す", icon: .xmark) {
         InteractionFeedback.shared.send(.selection)
         attachment = nil
       }
     }
-    .font(.caption)
-    .foregroundStyle(.secondary)
+    .font(MemoraTypography.metadata)
+    .foregroundStyle(MemoraPalette.textSecondary)
   }
 
   @ViewBuilder
   private var leadingControl: some View {
     if let controls = recordEditControls {
       Button(action: controls.close) {
-        Image(icon: .xmark, size: 18)
-          .frame(width: 36, height: 36)
+        Image(icon: .xmark, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .background(MemoraPalette.card, in: Circle())
-          .frame(width: 44, height: 44)
           .contentShape(Circle())
       }
       .buttonStyle(.plain)
@@ -470,8 +470,8 @@ struct AIComposerBar: View {
       .accessibilityIdentifier("record.aiEdit.field")
     } else {
       Text(controls.field.wrappedValue.title)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
         .accessibilityLabel("編集する内容：\(controls.field.wrappedValue.title)")
     }
   }
@@ -598,11 +598,11 @@ struct AIComposerBar: View {
     })) {
       HStack(spacing: MemoraSpacing.xs) {
         ToolbarIconGlyph(icon: .magnifyingglass)
-        if researchSelected { Text("Web").font(.caption.weight(.medium)) }
+        if researchSelected { Text("Web").font(MemoraTypography.caption.weight(.medium)) }
       }
       .padding(.horizontal, researchSelected ? MemoraSpacing.sm : 0)
-      .frame(minWidth: 44, minHeight: 44)
-      .background(.primary.opacity(researchSelected ? 0.08 : 0), in: Capsule())
+      .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+      .background(researchSelected ? MemoraPalette.selection : Color.clear, in: Capsule())
       .contentShape(Capsule())
     }
     .toggleStyle(.button)
@@ -633,11 +633,10 @@ struct AIComposerBar: View {
       }
         .foregroundStyle(showsFilledAction ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
         .contentTransition(.opacity)
-        .frame(width: 36, height: 36)
-        .background(Circle().fill(showsFilledAction ? MemoraPalette.action : .clear))
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .background(Circle().fill(showsFilledAction ? MemoraPalette.action : Color.clear))
         .opacity(recordEditControls != nil && !canSend ? 0.35 : 1)
-        // The circle stays small; the target around it does not.
-        .frame(width: 44, height: 44)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
         .contentShape(Circle())
     }
     .buttonStyle(.plain)
@@ -795,17 +794,17 @@ struct AIComposerBar: View {
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
         Text(model.askAIModelName)
-          .font(.subheadline)
+          .font(MemoraTypography.secondary)
           .lineLimit(1)
           .truncationMode(.tail)
-        Image(icon: .chevronDown, size: 12)
+        Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
       }
-      .padding(.horizontal, 14)
+      .padding(.horizontal, MemoraSpacing.md)
       // Keep the capsule at its original compact height; the outer frame supplies
       // the 44pt hit target without stretching the label.
-      .frame(minHeight: 36)
+      .frame(minHeight: MemoraSpacing.touchTarget)
       .background(MemoraPalette.card, in: Capsule())
-      .frame(minWidth: 44, minHeight: 44)
+      .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
       .contentShape(Capsule())
     }
     .buttonStyle(.plain)
@@ -815,10 +814,11 @@ struct AIComposerBar: View {
 
   private var dictationButton: some View {
     Button { toggleSpeechInput() } label: {
-      Image(icon: .mic, size: 21)
-        .frame(width: 36, height: 36)
+      Image(icon: .mic, size: MemoraIconMetrics.glyph)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
         .background(MemoraPalette.card, in: Circle())
-        .frame(width: 44, height: 44).contentShape(Circle())
+        .contentShape(Circle())
     }
     .buttonStyle(.plain).disabled(isBusy || onStop != nil)
     .accessibilityLabel("音声で入力")
@@ -826,7 +826,7 @@ struct AIComposerBar: View {
   }
 
   private var dictationBar: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: MemoraSpacing.xs) {
       MemoraIconButton("音声入力をキャンセル", icon: .xmark) {
         speechTask?.cancel()
         speechInput.stop(); text = dictationOriginalText; isDictating = false
@@ -841,13 +841,14 @@ struct AIComposerBar: View {
         speechInput.stop(); isDictating = false
         submit()
       } label: {
-        Image(icon: .arrowUp, size: 24)
-          .foregroundStyle(.white).frame(width: 36, height: 36)
-          .background(Color(red: 0.82, green: 0.30, blue: 0.16), in: Circle())
-          .frame(width: 44, height: 44).contentShape(Circle())
+        Image(icon: .arrowUp, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.actionLabel)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .background(MemoraPalette.action, in: Circle())
+          .contentShape(Circle())
       }.buttonStyle(.plain).disabled(!canSend).accessibilityLabel("音声入力を送信")
     }
-    .padding(6)
+    .padding(MemoraSpacing.sm)
     .memoraGlass(in: Capsule(), interactive: true, backed: false)
   }
 

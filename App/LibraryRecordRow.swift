@@ -15,7 +15,7 @@ struct LibraryRecordRow: View {
       ProjectRecordRow(meeting: meeting, showsReadyStatus: false, showsSourceIcon: false,
         reservesSelectionSpace: reservesSelectionSpace,
         selectionState: isSelecting ? isSelected : nil,
-        minimumHeight: showsPreview ? ProjectLayout.minimumRowHeight : 56)
+        minimumHeight: ProjectLayout.minimumRowHeight)
       if let sharedBy {
         SharedOwnerBadge(ownerName: sharedBy)
       }
@@ -24,7 +24,7 @@ struct LibraryRecordRow: View {
       }
       if showsPreview, hasPreview {
         Text(meeting.shortSummaryPreview)
-          .font(MemoraTypography.secondary)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
       }
@@ -32,7 +32,7 @@ struct LibraryRecordRow: View {
     .padding(.horizontal, ProjectLayout.horizontalInset)
     .frame(maxWidth: .infinity, alignment: .leading)
     .fixedSize(horizontal: false, vertical: true)
-    .foregroundStyle(.primary)
+    .foregroundStyle(MemoraPalette.textPrimary)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])

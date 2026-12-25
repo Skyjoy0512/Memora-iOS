@@ -30,12 +30,12 @@ struct AskAIHeader: View {
       .buttonStyle(.plain)
       .accessibilityLabel(searchLabel)
       .accessibilityIdentifier("ai.header.scope")
-      headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
       headerButton("新しいチャット", icon: .squareAndPencil, action: onNewChat)
         .disabled(model.aiMessages.isEmpty)
+      headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
     }
     .padding(.horizontal, MemoraSpacing.screen)
-    .frame(minHeight: 48)
+    .frame(minHeight: MemoraSpacing.touchTarget)
   }
 
   private func headerButton(_ title: String, icon: MemoraIcon, action: @escaping () -> Void) -> some View {
@@ -51,7 +51,7 @@ struct AskAIHeader: View {
 
   private func headerGlyph(_ icon: MemoraIcon) -> some View {
     ToolbarIconGlyph(icon: icon)
-      .frame(width: 44, height: 44)
+      .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       .contentShape(Circle())
       .memoraGlass(in: Circle(), interactive: true, backed: false)
   }

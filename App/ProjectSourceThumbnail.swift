@@ -31,7 +31,7 @@ struct ProjectSourceThumbnail: View {
       if let image {
         Image(uiImage: image).resizable().scaledToFill()
           .frame(width: size, height: size).clipped()
-          .clipShape(RoundedRectangle(cornerRadius: 4))
+          .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
       } else if thumbnailReference == nil, let serviceAssetName {
         // Official logos keep their colours and aspect ratio; only sources
         // without a saved thumbnail show them in place of the Lucide glyph.
@@ -42,7 +42,7 @@ struct ProjectSourceThumbnail: View {
           .frame(width: size * 0.78, height: size * 0.78)
           .frame(width: size, height: size)
       } else {
-        Image(icon: icon, size: iconSize).foregroundStyle(.secondary)
+        Image(icon: icon, size: iconSize).foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: size, height: size)
       }
     }

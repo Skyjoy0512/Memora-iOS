@@ -27,7 +27,7 @@ struct AIMessageView: View {
   }
 
   private var userBubble: some View {
-    VStack(alignment: .trailing, spacing: 4) {
+    VStack(alignment: .trailing, spacing: MemoraSpacing.xs) {
       AIUserMessageView(text: message.text, attachmentName: message.attachment?.displayName) {
         model.restoreAIRequestToComposer(message)
       }
@@ -36,7 +36,7 @@ struct AIMessageView: View {
           ForEach(attachment.files) { file in
             Button(file.name) { attachmentFile = file }
           }
-        }.font(.footnote).frame(minHeight: 44)
+        }.font(MemoraTypography.metadata).frame(minHeight: MemoraSpacing.touchTarget)
       }
     }
     .sheet(item: $attachmentFile) { file in ConversationAttachmentView(file: file) }
@@ -44,14 +44,14 @@ struct AIMessageView: View {
 
   @ViewBuilder
   private var assistantReply: some View {
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       if let name = message.residentName {
         Label(name, icon: message.residentSymbol ?? .sparkles)
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textSecondary)
           .accessibilityLabel("常駐エージェント \(name)")
         if message.isThinking, let id = message.residentAgentID {
-          Button("実行を停止", icon: .stopFill) { model.cancelResident(id) }.frame(minHeight: 44)
+          Button("実行を停止", icon: .stopFill) { model.cancelResident(id) }.frame(minHeight: MemoraSpacing.touchTarget)
         }
       }
 
@@ -80,9 +80,9 @@ struct AIMessageView: View {
       ForEach(message.webResearchReportIDs, id: \.self) { id in
         if let report = model.webResearch(id: id), !report.sources.isEmpty {
           NavigationLink("出典 \(report.sources.count)件") { WebResearchDetailView(reportID: id) }
-            .frame(minHeight: 44)
+            .frame(minHeight: MemoraSpacing.touchTarget)
           if !message.isThinking, report.savedProjectID == nil {
-            Button("プロジェクトにまとめる") { savingWebReportID = id }.frame(minHeight: 44)
+            Button("プロジェクトにまとめる") { savingWebReportID = id }.frame(minHeight: MemoraSpacing.touchTarget)
           }
         }
       }
@@ -95,8 +95,8 @@ struct AIMessageView: View {
         if let task = model.task(id: id) {
           Button { editingTask = model.task(id: id) } label: {
             Label(task.title, icon: .checklist)
-              .font(.subheadline).multilineTextAlignment(.leading)
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .font(MemoraTypography.secondary).multilineTextAlignment(.leading)
+              .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
           }.tint(MemoraPalette.textPrimary)
         }
       }
@@ -180,7 +180,7 @@ struct AIMessageView: View {
   /// The records the answer was built from, each opening the record; each stored
   /// excerpt in it plays from its own time.
   private var sourceList: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       ForEach(spokenSources) { source in
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           NavigationLink {
@@ -190,12 +190,12 @@ struct AIMessageView: View {
               source: source,
               icon: .docText,
               iconSize: 12,
-              spacing: 8,
+              spacing: MemoraSpacing.sm,
               fontWeight: .regular,
               lineLimit: 1,
               spacerMinLength: 4,
               trailingIcon: .chevronRight,
-              trailingIconSize: 11
+              trailingIconSize: MemoraIconMetrics.accessory
             )
           }
           .buttonStyle(.plain)
@@ -217,7 +217,7 @@ struct AIMessageView: View {
         .padding(.horizontal, MemoraSpacing.md)
         .padding(.vertical, MemoraSpacing.sm)
         .background(
-          Color.primary.opacity(0.06),
+          MemoraPalette.selection,
           in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
         )
         .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))

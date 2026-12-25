@@ -30,7 +30,7 @@ struct LLMModelPickerView: View {
           row(id: option.id, title: option.name, detail: option.detail.map { "\($0) · \(option.id)" } ?? option.id)
         }
       } header: {
-        HStack(spacing: 8) {
+        HStack(spacing: MemoraSpacing.sm) {
           ProviderLogo(provider: provider, size: 20)
           Text("おすすめ")
         }
@@ -43,17 +43,17 @@ struct LLMModelPickerView: View {
 
       Section {
         if isLoading {
-          HStack(spacing: 10) {
+          HStack(spacing: MemoraSpacing.md) {
             ProgressView()
             Text("モデル一覧を読み込み中…")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(MemoraPalette.textSecondary)
           }
         } else if let loadError {
           Label(loadError, icon: .exclamationmarkTriangle)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
         } else if !hasKey {
           Text("APIキーを保存すると、そのキーで使えるモデルを一覧できます。")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
 
         ForEach(otherModels, id: \.self) { id in
@@ -97,22 +97,24 @@ struct LLMModelPickerView: View {
       model.registeredLLMs.register(provider: provider, modelID: id, name: title)
       dismiss()
     } label: {
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 2) {
+      HStack(spacing: MemoraSpacing.md) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(title)
-            .foregroundStyle(.primary)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
           if let detail {
             Text(detail)
-              .font(.caption)
-              .foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
           }
         }
-        Spacer(minLength: 8)
+        Spacer(minLength: MemoraSpacing.sm)
         if id == model.aiModelID {
-          Image(icon: .checkmark, size: 17)
-            .foregroundStyle(.primary)
+          Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
+      .frame(minHeight: detail == nil ? MemoraSpacing.rowMinHeight : MemoraSpacing.rowDetailedHeight)
       .contentShape(Rectangle())
     }
     .accessibilityAddTraits(id == model.aiModelID ? .isSelected : [])

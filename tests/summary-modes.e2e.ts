@@ -13,6 +13,7 @@ test('summary processing mode is separate from detail and never regenerates on s
   await tapControl(screen.getByTestId('BackButton'));
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
+  await expect(screen.getByTestId('settings.profile').first()).toBeVisible();
   const ai = screen.getByTestId('settings.category.aiModel').first();
   await scrollToControl(screen, ai);
   await tapControl(ai);

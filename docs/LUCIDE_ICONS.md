@@ -19,7 +19,7 @@
 
 mail／notebook／calendar／hardDrive／code／plugは一般操作の図形として使用する。
 Lucideにブランドロゴは含まれない。外部サービス、Memora、AI提供元のロゴと利用者の写真は識別用の画像として扱う。
-OSが描く標準ナビゲーション矢印やシステムシート内の記号はシステムに任せる。
+メニュー行の右矢印は `MemoraDisclosureArrow`（12pt、`textSecondary`）に統一し、ネイティブの `NavigationLink` 矢印は `.navigationLinkIndicatorVisibility(.hidden)` で隠す。記録行には右矢印を付けない。システムシート内の記号はシステムに任せる。
 ブランド画像の出典は[CONNECTOR_LOGOS.md](CONNECTOR_LOGOS.md)、ライセンスは[THIRD_PARTY.md](THIRD_PARTY.md)を参照。
 
 ## 検証

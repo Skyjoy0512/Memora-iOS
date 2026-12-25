@@ -10,30 +10,30 @@ struct HomeCalendarEventCard: View {
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: 8) {
+      HStack(spacing: MemoraSpacing.sm) {
         CalendarDateTile(date: meeting.start)
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(meeting.title)
-            .memoraFont(16, weight: .semibold)
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
           Text(HomeCalendarFormat.timeRange(meeting))
-            .memoraFont(12)
-            .foregroundStyle(MemoraPalette.textPrimary.opacity(0.72))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .padding(.horizontal, 8)
-      .padding(.vertical, 9)
-      .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .padding(.horizontal, MemoraSpacing.sm)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
           .stroke(MemoraPalette.calendarCardBorder, lineWidth: 1)
       }
-      .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timeRange(meeting))")
@@ -51,36 +51,36 @@ struct CalendarConnectCard: View {
     let isAccessibility = typeSize.isAccessibilitySize
     let layout = isAccessibility
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.md))
-      : AnyLayout(HStackLayout(spacing: 8))
+      : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
     Button(action: action) {
       layout {
-        HStack(spacing: 8) {
+        HStack(spacing: MemoraSpacing.sm) {
           CalendarDateTile(date: .now)
           Text("カレンダーを連携する")
-            .memoraFont(16)
+            .font(MemoraTypography.body.weight(.medium))
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(isAccessibility ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         Text("連携する")
-          .memoraFont(14, weight: .medium)
+          .font(MemoraTypography.body.weight(.medium))
           .foregroundStyle(MemoraPalette.actionLabel)
           .lineLimit(1)
-          .padding(.horizontal, 14)
-          .padding(.vertical, 7)
-          .frame(maxWidth: isAccessibility ? .infinity : nil, minHeight: 33)
+          .padding(.horizontal, MemoraSpacing.md)
+          .padding(.vertical, MemoraSpacing.xs)
+          .frame(maxWidth: isAccessibility ? .infinity : nil, minHeight: MemoraSpacing.touchTarget)
           .background(MemoraPalette.action, in: Capsule())
       }
-      .padding(.horizontal, 8)
-      .padding(.vertical, 9)
-      .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .padding(.horizontal, MemoraSpacing.sm)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
       .overlay {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
+        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
           .stroke(MemoraPalette.calendarCardBorder, lineWidth: 1)
       }
-      .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("カレンダーを連携する")
@@ -118,7 +118,7 @@ struct CalendarDateTile: View {
     }
     .frame(width: 42, height: 42)
     .background(MemoraPalette.calendarTile,
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                in: RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
     .accessibilityHidden(true)
   }
 }
@@ -127,10 +127,6 @@ enum HomeCalendarFormat {
   /// The compact 24-hour range on Home: 13:00-14:00. The meeting sheet keeps
   /// its wider, localised en dash form.
   static func timeRange(_ meeting: UpcomingMeeting) -> String {
-    func time(_ date: Date) -> String {
-      date.formatted(Date.FormatStyle(date: .omitted, time: .shortened)
-        .locale(Locale(identifier: "en_GB")))
-    }
-    return "\(time(meeting.start))-\(time(meeting.end))"
+    "\(MemoraFormat.meetingTime(meeting.start))-\(MemoraFormat.meetingTime(meeting.end))"
   }
 }
