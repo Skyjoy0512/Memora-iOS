@@ -39,6 +39,21 @@ class QualityRunnerChecks(unittest.TestCase):
             self.assertEqual(error.exception.code, 2)
         self.assertFalse((self.repo / "output").exists())
 
+    def test_suites_can_pass_extra_arguments_and_defaults_stay_three_tuples(self):
+        (self.scripts / "args.sh").write_text('test "$1" = "--strict" && test "$#" = 1\n')
+        (self.scripts / "legacy.sh").write_text('test "$#" = 0\n')
+        output = self.base / "extra-args"
+        code = self.run_checks("--output-dir", str(output),
+            suites=(("strict", "bash", "args.sh", ("--strict",)),
+                    ("legacy", "bash", "legacy.sh")))
+        self.assertEqual(code, 0)
+        listed = io.StringIO()
+        with contextlib.redirect_stdout(listed):
+            self.assertEqual(runner.main(["--list"]), 0)
+        for name in ("brand-renewal", "brand-addition", "liquid-glass"):
+            self.assertIn(name, listed.getvalue())
+        self.assertIn(("brand-addition", "python3", "test_brand_addition.py", ("--strict",)), runner.SUITES)
+
     def test_failure_is_preserved_and_later_suite_still_runs(self):
         (self.scripts / "fail.sh").write_text("exit 17\n")
         (self.scripts / "later.sh").write_text('test -d "$TMPDIR" && test "$MEMORA_CHECK_ROOT/" = "$TMPDIR"\n')

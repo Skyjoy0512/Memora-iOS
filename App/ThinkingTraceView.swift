@@ -5,7 +5,7 @@ struct ThinkingTraceView: View {
   @Environment(MemoraModel.self) private var model
   var message: AIChatMessage
   var isWaitingForApproval = false
-  var permitsShimmer = true
+  var permitsWritingMotion = true
   @State private var source: ArtifactSourceTarget?
 
   /// Shown only while a reply is being formed.
@@ -20,7 +20,7 @@ struct ThinkingTraceView: View {
     VStack(alignment: .leading, spacing: 0) {
       if message.isThinking && (message.text.isEmpty || isWaiting) {
         ConversationStatusLine(label: isWaiting ? "確認を待っています" : label,
-          isWaiting: isWaiting, showsShimmer: message.text.isEmpty && permitsShimmer)
+          isWaiting: isWaiting, animatesWritingMark: message.text.isEmpty && permitsWritingMotion)
           .transition(.opacity)
       }
       if !message.agentSteps.isEmpty {

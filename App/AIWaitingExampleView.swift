@@ -4,7 +4,7 @@ import SwiftUI
 /// Exercises the actual status components without invoking an engine or store.
 struct AIWaitingExampleView: View {
   @State private var state = State.waiting
-  @State private var reducedMotion = false
+  @State private var pausesWritingMotion = false
 
   var body: some View {
     ScrollView {
@@ -14,8 +14,8 @@ struct AIWaitingExampleView: View {
         Picker("状態", selection: $state) {
           ForEach(State.allCases) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.menu)
-        Toggle("シマーを休止（表示検証）", isOn: $reducedMotion)
-        ThinkingTraceView(message: message, isWaitingForApproval: state == .approval, permitsShimmer: !reducedMotion)
+        Toggle("動きを休止（表示検証）", isOn: $pausesWritingMotion)
+        ThinkingTraceView(message: message, isWaitingForApproval: state == .approval, permitsWritingMotion: !pausesWritingMotion)
         if state == .streaming { Text("本文の受信が始まりました。") }
         if state == .failed { Text("接続できませんでした。再試行できます。") }
         if state == .cancelled { Text("回答を停止しました。") }

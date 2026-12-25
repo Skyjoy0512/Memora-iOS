@@ -5,10 +5,18 @@ import { createPageAndFileInFolder, launchMemora, tapControl, tapTab } from './u
 
 async function backToLibraryRoot(screen: any) {
   const options = screen.getByTestId('library.options');
-  const back = screen.getByTestId('BackButton').first();
-  for (let depth = 0; depth < 3 && !await options.isVisible(); depth++) {
-    if (!await back.isVisible()) break;
+  for (let depth = 0; depth < 4; depth++) {
+    if (await options.count() > 0) {
+      await expect(options).toBeVisible();
+      return;
+    }
+    let back: any = null;
+    for (const candidate of await screen.getByTestId('BackButton').all()) {
+      if (await candidate.isVisible().catch(() => false)) { back = candidate; break; }
+    }
+    if (!back) break;
     await tapControl(back);
+    await expect.poll(async () => await options.count(), { timeout: 5_000 }).toBeGreaterThan(0);
   }
   await expect(options).toBeVisible();
 }

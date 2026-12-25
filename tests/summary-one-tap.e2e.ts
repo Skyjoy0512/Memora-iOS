@@ -8,6 +8,7 @@ test('summary has one Generate action and discloses only external destinations',
   await tapControl(screen.getByTestId('BackButton').first());
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
+  await expect(screen.getByTestId('settings')).toBeVisible();
   const ai = screen.getByTestId('settings.category.aiModel').first();
   await scrollToControl(screen, ai);
   await tapControl(ai);

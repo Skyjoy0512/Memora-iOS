@@ -151,7 +151,6 @@
     "App/ShareInboxView.swift": 3,
     "App/SharedProjectView.swift": 2,
     "App/SharedRecordView.swift": 6,
-    "App/ShimmerText.swift": 3,
     "App/SkillDetailView.swift": 1,
     "App/SkillEditorView.swift": 6,
     "App/SkillsView.swift": 2,
@@ -351,7 +350,6 @@
     "App/PhoneNumberEntryView.swift": 2,
     "App/PhoneVerificationView.swift": 4,
     "App/PhotoEditorView.swift": 5,
-    "App/PixelLoader.swift": 2,
     "App/PresentationEditorView.swift": 1,
     "App/PresentationQualityView.swift": 2,
     "App/PrivacyStorageView.swift": 1,
@@ -455,7 +453,6 @@
     "App/OmiPairingView.swift": 8,
     "App/PhotoEditorView.swift": 2,
     "App/PhotoSelectionLoader.swift": 1,
-    "App/PixelLoader.swift": 1,
     "App/RecordDiscardAlert.swift": 1,
     "App/SidebarContainer.swift": 1
   },

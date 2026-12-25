@@ -642,7 +642,7 @@ struct AIComposerBar: View {
     .buttonStyle(.plain)
     .disabled(onStop == nil && (isBusy || (!canSend && (recordEditControls != nil || model.isRecording))))
     .accessibilityLabel(actionLabel)
-    .accessibilityIdentifier("record.aiEdit.generate", isEnabled: recordEditControls != nil)
+    .accessibilityIdentifier(recordEditControls != nil ? "record.aiEdit.generate" : "ai.composer.send")
     .modifier(ComposerTrailingActionOffset(
       state: collapseState,
       extensionWidth: collapseBackgroundExtension

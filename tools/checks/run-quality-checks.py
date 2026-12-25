@@ -20,6 +20,8 @@ SUITES = (
     ("next-generation", "bash", "run-next-generation-checks.sh"),
     ("design-refresh", "bash", "run-design-refresh-checks.sh"),
     ("liquid-glass", "python3", "test_liquid_glass.py"),
+    ("brand-renewal", "python3", "test_brand_renewal.py", ("--strict",)),
+    ("brand-addition", "python3", "test_brand_addition.py", ("--strict",)),
     ("background-summary", "bash", "run-background-summary-job-checks.sh"),
     ("bridge-job-runner", "bash", "run-bridge-job-runner-checks.sh"),
     ("summary-reliability", "bash", "run-summary-reliability-checks.sh"),
@@ -126,7 +128,9 @@ def main(argv=None):
     if baseline.get("inputUnavailable"):
         print("Code inputs are unavailable; no suites were started", flush=True)
         return 1
-    for name, interpreter, filename in SUITES:
+    for suite in SUITES:
+        name, interpreter, filename, *extra = suite
+        extra_args = list(extra[0]) if extra else []
         log = output / (name + ".log")
         result = {"suite": name, "status": "failed", "exitCode": None, "log": log.name,
                   "sourceSHA256": baseline["sha256"]}
@@ -140,7 +144,7 @@ def main(argv=None):
             return 1
         with log.open("x") as stream:
             try:
-                with subprocess.Popen([interpreter, str(ROOT / "tools/checks" / filename)],
+                with subprocess.Popen([interpreter, str(ROOT / "tools/checks" / filename), *extra_args],
                                       cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT,
                                       start_new_session=True) as process:
                     try:

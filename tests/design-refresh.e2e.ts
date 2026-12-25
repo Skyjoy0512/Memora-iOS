@@ -135,7 +135,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await openLink(device, screen, 'memora://ask-ai');
   await expect(screen.getByLabel('ScopeEvidence、利用不可、情報を表示')).toBeVisible();
-  await tap(screen, screen.getByRole('button', { name: '送信', exact: true }));
+  await tap(screen, screen.getByTestId('ai.composer.send'));
   await expect(screen.getByText(/このソースは所属プロジェクト内のAsk AI/)).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await expect(input).toHaveValue(/ScopeEvidence/);

@@ -57,5 +57,7 @@ swiftc -typecheck -swift-version 6 -sdk "$sdk" -target arm64-apple-ios26.0-simul
   App/AIInterfaceTaskProgressSummary.swift App/AIInterfaceSourceRow.swift App/AIInterfaceSourceListModel.swift \
   App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift App/MemoraPalette.swift App/MemoraSpacing.swift \
   App/AIInterfaceComparisonTable.swift App/AIInterfaceSourceList.swift App/AIInterfaceTaskProgress.swift \
+  App/MemoraTypography.swift App/MemoraEmptyNote.swift App/MemoraProgressLine.swift \
+  App/MemoraMotion.swift App/TextRevealRenderer.swift \
   "$check_dir/OpenUINativePolishViewStubs.swift"
 echo "OpenUINativePolishViewTypeCheck: passed (views compile against the iOS SDK; icon/destination stubs only)"

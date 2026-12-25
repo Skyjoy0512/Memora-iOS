@@ -142,6 +142,8 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const input = screen.getByTestId('collection.search.input');
+  await expect(input).toBeVisible();
+  await stableBounds(input);
   await input.fill(title);
   const row = screen.getByRole('button', { name: new RegExp('^' + escaped(title) + '、') }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });

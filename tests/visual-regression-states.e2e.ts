@@ -1,0 +1,148 @@
+import { afterEach, test } from '@e2e-dev/mobile';
+import { expect } from 'e2e';
+import { launchMemora, primeNotificationPermission, tapControl, tapTab } from './ui-helpers';
+
+afterEach(async ({ device }) => { await device.setAppearance('light'); });
+
+const settle = (ms = 850) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
+
+async function revealInScrollView(screen: any, control: any, minY = 120, maxY = 560) {
+  for (let attempt = 0; attempt < 14; attempt++) {
+    if (await control.isVisible()) {
+      const box = await control.boundingBox();
+      if (box && box.y >= minY && box.y + box.height <= maxY) return;
+    }
+    await screen.swipe({ from: { x: 187, y: 430 }, to: { x: 187, y: 170 }, duration: 600 });
+  }
+  await expect(control).toBeVisible();
+}
+
+async function scrollToTop(screen: any) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await screen.swipe({ from: { x: 187, y: 180 }, to: { x: 187, y: 560 }, duration: 420 });
+  }
+  await settle(500);
+}
+
+async function backToRoot(screen: any) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const menu = screen.getByLabel('メニュー').first();
+    if (await menu.isVisible().catch(() => false)) return;
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible().catch(() => false)) await back.tap().catch(() => {});
+    await settle(450);
+  }
+  await expect(screen.getByLabel('メニュー').first()).toBeVisible();
+}
+
+async function openSidebarDestination(screen: any, name: string) {
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByRole('button', { name, exact: true }).last());
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+}
+
+async function openDiagnostics(screen: any) {
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  const diagnostics = screen.getByTestId('settings.category.diagnostics');
+  await revealInScrollView(screen, diagnostics);
+  await tapControl(diagnostics);
+}
+
+async function addScreenReviewSamples(screen: any) {
+  await openDiagnostics(screen);
+  const add = screen.getByTestId('screenReview.samples.add');
+  await revealInScrollView(screen, add);
+  await tapControl(add);
+  await expect(screen.getByTestId('sidebar.settings')).not.toBeVisible();
+  await expect(screen.getByRole('button', { name: /^画面確認（サンプル）、/ })).toBeVisible();
+}
+
+async function openSampleFromHome(screen: any, title: string) {
+  await tapTab(screen, 'ホーム');
+  await scrollToTop(screen);
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
+  await revealInScrollView(screen, row, 120, 560);
+  await tapControl(row);
+  await expect(screen.getByText(title, { exact: true }).last()).toBeVisible();
+  await settle(900);
+}
+
+async function captureBoth(app: any, device: any, name: string) {
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+    await settle(650);
+    await app.screenshot(`${name}-${appearance}`);
+  }
+  await device.setAppearance('light');
+}
+
+test('visual regression: empty Home/Tasks and processing/error states', { timeout: 600_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+    await tapTab(screen, 'ホーム');
+    await expect(screen.getByText('議事録はまだありません', { exact: true })).toBeVisible();
+    await settle();
+    await app.screenshot(`qa-home-empty-${appearance}`);
+
+    await openSidebarDestination(screen, 'タスク');
+    await expect(screen.getByText('タスクはありません', { exact: true })).toBeVisible();
+    await settle();
+    await app.screenshot(`qa-tasks-empty-${appearance}`);
+    await backToRoot(screen);
+  }
+  await device.setAppearance('light');
+
+  await tapTab(screen, 'ライブラリ');
+  await addScreenReviewSamples(screen);
+
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+
+    await openSampleFromHome(screen, '04 文字起こし中（サンプル）');
+    await app.screenshot(`qa-transcribing-${appearance}`);
+    await backToRoot(screen);
+
+    await openSampleFromHome(screen, '05 要約中（サンプル）');
+    await app.screenshot(`qa-summarizing-${appearance}`);
+    await backToRoot(screen);
+
+    await openSampleFromHome(screen, '07 文字起こし失敗（サンプル）');
+    await expect(screen.getByText('処理を完了できませんでした', { exact: true })).toBeVisible();
+    await app.screenshot(`qa-error-${appearance}`);
+    await backToRoot(screen);
+  }
+  await device.setAppearance('light');
+});
+
+test('visual regression: recording sheet normal, paused and large states', { timeout: 360_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen, { microphone: 'grant' });
+  await primeNotificationPermission(app, device, screen);
+
+  await tapControl(screen.getByLabel('追加メニュー').first());
+  await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
+  await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
+  await settle(900);
+
+  await captureBoth(app, device, 'qa-recording-normal');
+
+  await tapControl(screen.getByRole('button', { name: '一時停止', exact: true }));
+  await expect(screen.getByRole('button', { name: '再開', exact: true })).toBeVisible();
+  await captureBoth(app, device, 'qa-recording-paused');
+
+  await tapControl(screen.getByRole('button', { name: '再開', exact: true }));
+  await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
+  await settle(500);
+  await screen.swipe({ from: { x: 187, y: 600 }, to: { x: 187, y: 210 }, duration: 500 });
+  await expect(screen.getByTestId('recording.options')).toBeVisible();
+  await captureBoth(app, device, 'qa-recording-large');
+
+  await tapControl(screen.getByTestId('recording.options'));
+  await tapControl(screen.getByText('録音を破棄', { exact: true }));
+  await expect(screen.getByTestId('recording.discard.confirm')).toBeVisible();
+  await tapControl(screen.getByTestId('recording.discard.confirm'));
+  await expect(screen.getByTestId('recording.discard.confirm')).not.toBeVisible();
+});

@@ -21,7 +21,7 @@ test('waiting text yields to streaming, stops for approval and terminal states',
   await expect(screen.getByText('実行中', { exact: true }).first()).toBeVisible();
   await app.screenshot('waiting-tool-detail');
   await tapControl(history);
-  const reduce = screen.getByRole('switch', { name: 'シマーを休止（表示検証）', exact: true });
+  const reduce = screen.getByRole('switch', { name: '動きを休止（表示検証）', exact: true });
   await reduce.check();
   await expect(reduce).toBeChecked();
   await app.screenshot('waiting-shimmer-paused');

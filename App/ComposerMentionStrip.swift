@@ -23,31 +23,28 @@ struct ComposerMentionStrip: View {
       }
       return plugin
     }
-    ScrollView(.horizontal) {
-      HStack(spacing: 8) {
-        ForEach(mentions) { mention in
-          let plugin = plugins.first { $0.id == mention.pluginID }
-          let icon = plugin?.icon ?? AIPluginIcon.resolve(pluginID: mention.pluginID, name: mention.label)
-          HStack(spacing: 0) {
-            Button { inspectedPlugin = plugin } label: {
-              HStack(spacing: 6) {
-                AIPluginIconView(icon: icon)
-                Text(mention.label).lineLimit(1)
-              }
-              .padding(.leading, MemoraSpacing.md).padding(.trailing, MemoraSpacing.xs).frame(minHeight: 44)
-              .contentShape(Rectangle())
+    FlowLayout(spacing: 8, lineSpacing: MemoraSpacing.xs) {
+      ForEach(mentions) { mention in
+        let plugin = plugins.first { $0.id == mention.pluginID }
+        let icon = plugin?.icon ?? AIPluginIcon.resolve(pluginID: mention.pluginID, name: mention.label)
+        HStack(spacing: 0) {
+          Button { inspectedPlugin = plugin } label: {
+            HStack(spacing: 6) {
+              AIPluginIconView(icon: icon)
+              Text(mention.label).lineLimit(1)
             }
-            .accessibilityLabel("\(mention.label)、\(plugin?.state.label ?? "指定した記録")、情報を表示")
-            MemoraIconButton("\(mention.label)の指定を削除", icon: .xmark) { remove(mention) }
+            .padding(.leading, MemoraSpacing.md).padding(.trailing, MemoraSpacing.xs).frame(minHeight: 44)
+            .contentShape(Rectangle())
           }
-          .font(MemoraTypography.metadata)
-          .buttonStyle(.plain)
-          .background(MemoraPalette.secondaryBackground, in: Capsule())
+          .accessibilityLabel("\(mention.label)、\(plugin?.state.label ?? "指定した記録")、情報を表示")
+          MemoraIconButton("\(mention.label)の指定を削除", icon: .xmark) { remove(mention) }
         }
+        .font(MemoraTypography.metadata)
+        .buttonStyle(.plain)
+        .background(MemoraPalette.secondaryBackground, in: Capsule())
       }
     }
-    .scrollIndicators(.hidden)
-    .scrollDismissesKeyboard(.never)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .preservesComposerFocus()
     .sheet(item: $inspectedPlugin) { plugin in
       NavigationStack {

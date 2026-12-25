@@ -96,6 +96,7 @@ SCOPE_E2E = {
 # checkpoints; allow up to three hours for the batch and distinguish skips,
 # timeouts and interrupted runs from real passes.
 FULL_E2E_TIMEOUT_SECONDS = 10800
+VISUAL_E2E_FILES = ["tests/visual-regression.e2e.ts", "tests/visual-regression-states.e2e.ts"]
 
 FULL_E2E_FILES = [
     "tests/review-fixes.e2e.ts",
@@ -1036,7 +1037,7 @@ def run_visual_matrix(app_path: str, run_dir: Path, standard_udid: str,
                 "status": "Blocked", "reason": f"Could not boot simulator {udid}",
             })
             continue
-        step = run_e2e(label, ["tests/visual-regression.e2e.ts"], None, app_path, udid, run_dir)
+        step = run_e2e(label, VISUAL_E2E_FILES, None, app_path, udid, run_dir, timeout=1800)
         steps.append(step)
         if step["status"] == "Verified":
             captures[width] = Path(step["e2eOutput"])
