@@ -12,8 +12,13 @@ struct CompanyPresentationExportControls: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       if isWorking {
-        ShimmerText(text: "PPTXを書き出しています")
-          .font(.subheadline)
+        HStack(spacing: MemoraSpacing.sm) {
+          MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth)
+          Text("PPTXを書き出しています")
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
         Button("キャンセル", role: .cancel, action: cancel)
           .frame(minHeight: MemoraSpacing.touchTarget)
           .accessibilityIdentifier("presentation.companyExport.cancel")

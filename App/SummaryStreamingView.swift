@@ -5,9 +5,13 @@ struct SummaryStreamingView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Label("作成中", icon: .sparkles)
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+      HStack(spacing: MemoraSpacing.sm) {
+        MemoraWritingMark(width: 24)
+        Text("作成中")
+          .font(MemoraTypography.caption)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .accessibilityElement(children: .combine)
       if !text.isEmpty {
         MarkdownDocumentView(markdown: text)
           .accessibilityIdentifier("summary.streaming.text")

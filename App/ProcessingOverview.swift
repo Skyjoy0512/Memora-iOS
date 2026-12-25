@@ -5,9 +5,40 @@ struct ProcessingOverview: View {
   var meeting: Meeting
 
   var body: some View {
-    WorkingStatus(label: label, startedAt: model.processing.startedAt[meeting.id])
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .frame(minHeight: MemoraSpacing.touchTarget)
+    VStack(spacing: MemoraSpacing.lg) {
+      if let drawing {
+        MemoraFramePlayer(drawing: drawing, label: LocalizedStringKey(label))
+          .frame(maxWidth: 320)
+          .accessibilityHidden(true)
+      }
+      HStack(spacing: MemoraSpacing.sm) {
+        if drawing == nil {
+          MemoraSpinner(color: MemoraPalette.textSecondary)
+            .accessibilityHidden(true)
+        }
+        Text(label)
+        if let startedAt = model.processing.startedAt[meeting.id] {
+          ElapsedText(since: startedAt)
+            .monospacedDigit()
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .accessibilityHidden(true)
+        }
+      }
+      .font(MemoraTypography.metadata.weight(.medium))
+    }
+    .frame(maxWidth: .infinity)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(label))
+    .accessibilityIdentifier("ai.waitingStatus")
+  }
+
+  private var drawing: MemoraFramePlayer.Drawing? {
+    switch meeting.status {
+    case .transcribing: .transcribing
+    case .organizing: .summarizing
+    default: nil
+    }
   }
 
   private var label: String {

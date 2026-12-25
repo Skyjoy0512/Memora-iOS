@@ -11,7 +11,14 @@ struct CompanyPresentationPreviewExampleView: View {
         .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, MemoraSpacing.screen)
       if let preview { CompanyPresentationPreviewContent(preview: preview) }
       else if let failure { Text(failure).padding() }
-      else { ShimmerText(text: "会社書式を確認しています") }
+      else {
+        HStack(spacing: MemoraSpacing.sm) {
+          MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth)
+          Text("会社書式を確認しています")
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .navigationTitle("追加ページ・会社書式")

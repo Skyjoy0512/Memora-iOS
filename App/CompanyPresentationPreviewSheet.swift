@@ -27,7 +27,15 @@ struct CompanyPresentationPreviewSheet: View {
             Button("再試行") { self.failure = nil; attempt = UUID() }
               .frame(minHeight: MemoraSpacing.touchTarget)
           }.padding().frame(maxWidth: .infinity, alignment: .leading)
-        } else { ShimmerText(text: "会社書式を確認しています").accessibilityElement(children: .ignore).accessibilityLabel("会社書式を確認しています") }
+        } else {
+          HStack(spacing: MemoraSpacing.sm) {
+            MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth)
+            Text("会社書式を確認しています")
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("会社書式を確認しています")
+        }
       }
       .navigationTitle("追加ページ・会社書式")
       .navigationBarTitleDisplayMode(.inline)

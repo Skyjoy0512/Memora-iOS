@@ -166,15 +166,15 @@
 
 | 済 | 場所 | 状態 | 使う部品 |
 |---|---|---|---|
-| | 記録の詳細（MeetingDetailView / ProcessingOverview） | `.transcribing` | `MemoraFramePlayer(drawing: .transcribing)` |
-| | 記録の詳細（MeetingDetailView / ProcessingOverview） | `.organizing`（本文が届くまで） | `MemoraFramePlayer(drawing: .summarizing)` |
-| | SummaryStreamingView | 本文が届いている間 | `MemoraWritingMark`＋「作成中」 |
-| | ThinkingTraceView / MemoraThinkingIndicator | AIが考えている間 | `MemoraWritingMark` |
-| | 一覧の行（MeetingStatusLabel など） | 処理中 | `MemoraSpinner(size: 16)`＋状態の文字 |
+| 済 | 記録の詳細（MeetingDetailView / ProcessingOverview） | `.transcribing` | `MemoraFramePlayer(drawing: .transcribing)` |
+| 済 | 記録の詳細（MeetingDetailView / ProcessingOverview） | `.organizing`（本文が届くまで） | `MemoraFramePlayer(drawing: .summarizing)` |
+| 済 | SummaryStreamingView | 本文が届いている間 | `MemoraWritingMark`＋「作成中」 |
+| 済 | ThinkingTraceView / MemoraThinkingIndicator | AIが考えている間 | `MemoraWritingMark` |
+| 済 | 一覧の行（MeetingStatusLabel など） | 処理中 | `MemoraSpinner(size: 16)`＋状態の文字 |
 
 ## 光が流れる文字（4か所）→ 動かない文字＋`MemoraWritingMark`
 
-- PresentationRevisionView.swift
-- CompanyPresentationPreviewSheet.swift
-- ConversationStatusLine.swift
-- CompanyPresentationExportControls.swift
+- 済 PresentationRevisionView.swift
+- 済 CompanyPresentationPreviewSheet.swift
+- 済 ConversationStatusLine.swift
+- 済 CompanyPresentationExportControls.swift

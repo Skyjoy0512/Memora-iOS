@@ -38,7 +38,12 @@ struct PresentationRevisionView: View {
       }
       Section {
         if session.isBusy {
-          ShimmerText(text: "修正案を作成しています", isActive: true)
+          HStack(spacing: MemoraSpacing.sm) {
+            MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth)
+            Text("修正案を作成しています")
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .accessibilityElement(children: .combine)
           Button("停止") { stop() }.frame(minHeight: 44)
         } else {
           Button(session.proposal == nil ? "修正案を生成" : "もう一度生成") { generate() }

@@ -154,7 +154,10 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertIn("sidebar.logo", sidebar)
 
         thinking = read("App/ThinkingTraceView.swift")
-        self.assertIn("MemoraThinkingIndicator(motion: .still", thinking)
+        self.assertIn("ConversationStatusLine(label:", thinking)
+        self.assertNotIn("MemoraThinkingIndicator", thinking)
+        self.assertIn("MemoraWritingMark", read("App/ConversationStatusLine.swift"))
+        self.assertIn("MemoraWritingMark", read("App/MemoraThinkingIndicator.swift"))
         self.assertTrue((ROOT / "App/MemoraThinkingMotionExampleView.swift").exists())
 
         answer_bar = read("App/AIResponseActionBar.swift")

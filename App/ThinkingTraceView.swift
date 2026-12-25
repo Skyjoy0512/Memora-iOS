@@ -19,14 +19,9 @@ struct ThinkingTraceView: View {
 
     VStack(alignment: .leading, spacing: 0) {
       if message.isThinking && (message.text.isEmpty || isWaiting) {
-        HStack(spacing: MemoraSpacing.sm) {
-          MemoraThinkingIndicator(motion: .still,
-            width: MemoraBrandTokens.inlineSymbolWidth,
-            isAnimating: !isWaiting)
-          ConversationStatusLine(label: isWaiting ? "確認を待っています" : label,
-            isWaiting: isWaiting, showsShimmer: message.text.isEmpty && permitsShimmer)
-        }
-        .transition(.opacity)
+        ConversationStatusLine(label: isWaiting ? "確認を待っています" : label,
+          isWaiting: isWaiting, showsShimmer: message.text.isEmpty && permitsShimmer)
+          .transition(.opacity)
       }
       if !message.agentSteps.isEmpty {
         AgentActivityView(steps: message.agentSteps, isRunning: message.isThinking, isWaiting: isWaiting) { id in

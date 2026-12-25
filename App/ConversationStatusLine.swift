@@ -8,7 +8,9 @@ struct ConversationStatusLine: View {
 
   var body: some View {
     HStack(spacing: MemoraSpacing.sm) {
-      ShimmerText(text: label, isActive: showsShimmer && !isWaiting)
+      MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth,
+                        isAnimating: showsShimmer && !isWaiting)
+      Text(label)
       if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(MemoraPalette.textSecondary).accessibilityHidden(true) }
     }
     .font(MemoraTypography.metadata.weight(.medium))
