@@ -163,8 +163,13 @@ class BrandAssetChecks(unittest.TestCase):
             answer_bar)
 
         empty_state = read("App/AgentPromptSuggestionsView.swift")
-        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
+        self.assertIn("MemoraIllustration.chat.image", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
+        empty = read("App/MemoraEmptyState.swift")
+        self.assertIn("illustration.image", empty)
+        self.assertNotIn("case legacyIcon", empty)
+        loading = read("App/MemoraLoadingLabel.swift")
+        self.assertIn("MemoraSpinner(size: size, color: color)", loading)
 
         spinner = read("App/MemoraSpinner.swift")
         self.assertIn("MemoraMarkPath.ring", spinner)
@@ -172,8 +177,6 @@ class BrandAssetChecks(unittest.TestCase):
         skeleton = read("App/MemoraSkeleton.swift")
         self.assertIn("MemoraHandwriting.rows", skeleton)
         self.assertIn("accessibilityReduceMotion", skeleton)
-        empty = read("App/MemoraEmptyState.swift")
-        self.assertIn("case illustration(MemoraIllustration)", empty)
 
         content = read("App/ContentView.swift")
         self.assertNotIn("MemoraLaunchView", content)

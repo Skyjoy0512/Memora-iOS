@@ -205,6 +205,15 @@
         },
         {
           "path" : "Shared/ShareInbox"
+        },
+        {
+          "path" : "Shared/MemoraHandPath.swift"
+        },
+        {
+          "path" : "Shared/MemoraMarkPath.swift"
+        },
+        {
+          "path" : "Shared/Fonts"
         }
       ],
       "settings" : {

@@ -29,7 +29,7 @@ struct MeetingInfographicGenerationSheet: View {
         }
         Section {
           if isGenerating {
-            ProgressView("内容を整理しています…")
+            MemoraLoadingLabel(label: "内容を整理しています…")
             Text("この画面を閉じると生成を中止します。確定するまで既存の図解は置き換えません。")
               .font(.footnote).foregroundStyle(.secondary)
           } else {

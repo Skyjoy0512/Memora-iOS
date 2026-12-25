@@ -15,7 +15,7 @@ struct FolderRulesView: View {
       LazyVStack(alignment: .leading, spacing: 0) {
         if rules.isEmpty {
           MemoraEmptyState(
-            icon: .calendar,
+            illustration: .calendar,
             title: "自動追加はまだありません",
             message: "カレンダーの定例会を選ぶか、定例会の議事録をこのフォルダに移動すると、次回以降も自動で追加できます。",
             actionTitle: "カレンダーから追加",

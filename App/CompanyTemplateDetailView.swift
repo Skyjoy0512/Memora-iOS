@@ -48,7 +48,7 @@ struct CompanyTemplateDetailView: View {
             }
           }
           .disabled(!template.analysis.isAvailable || busy)
-          if busy { ProgressView(progressText) }
+          if busy { MemoraLoadingLabel(label: progressText) }
         }
         if let output {
           Section("生成したファイル") {

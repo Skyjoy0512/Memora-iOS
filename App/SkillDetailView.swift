@@ -103,9 +103,10 @@ struct SkillDetailView: View {
       }
       .alert("削除できません", isPresented: $failure) { Button("閉じる", role: .cancel) {} }
     } else {
-      ContentUnavailableView {
-        Label { Text("スキルが見つかりません") } icon: { Image(icon: .docText, size: 48) }
-      }
+      MemoraEmptyState(
+        illustration: .search,
+        title: "スキルが見つかりません"
+      )
     }
   }
 

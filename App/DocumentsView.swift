@@ -51,7 +51,7 @@ struct DocumentsView: View {
           .accessibilityIdentifier("documents.search.state")
       } else if model.documents.isEmpty {
         ScrollView {
-          MemoraEmptyState(icon: .docRichtext, title: "資料はまだありません",
+          MemoraEmptyState(illustration: .sources, title: "資料はまだありません",
             message: "AIに頼んで、記録から資料を作れます。",
             actionTitle: "AIで資料を作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
             .padding(.top, MemoraSpacing.section)

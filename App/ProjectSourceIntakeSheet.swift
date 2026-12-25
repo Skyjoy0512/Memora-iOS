@@ -135,7 +135,7 @@ struct ProjectSourceIntakeSheet: View {
       }
       .overlay {
         if isImportingPhotos {
-          ProgressView("取り込んでいます…")
+          MemoraLoadingLabel(label: "取り込んでいます…")
             .padding()
             .memoraGlass(in: RoundedRectangle(cornerRadius: MemoraRadius.card))
         }

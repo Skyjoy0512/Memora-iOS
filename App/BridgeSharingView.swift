@@ -68,7 +68,7 @@ struct BridgeSharingView: View {
             Task { await sync() }
           } label: {
             HStack {
-              if isSyncing { ProgressView().controlSize(.small) }
+              if isSyncing { MemoraSpinner() }
               Text(isSyncing ? "同期しています…" : "Bridgeへ同期")
             }
             .frame(maxWidth: .infinity)
@@ -99,7 +99,7 @@ struct BridgeSharingView: View {
             Task { await stopSharing() }
           } label: {
             HStack {
-              if isRemoving { ProgressView().controlSize(.small) }
+              if isRemoving { MemoraSpinner() }
               Text(isRemoving ? "削除しています…" : "Bridge側のコピーを削除")
             }
             .frame(maxWidth: .infinity)

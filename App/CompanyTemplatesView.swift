@@ -21,7 +21,7 @@ struct CompanyTemplatesView: View {
           }
         }
         Button("DOCX・PPTXを登録", icon: .plus) { importing = true }.disabled(busy)
-        if busy { ProgressView("端末内で解析しています") }
+        if busy { MemoraLoadingLabel(label: "端末内で解析しています") }
       } footer: { Text("原本を上書きせず、この端末に別のテンプレートとして保存します。外部サービスへは送信しません。") }
     }
     .tint(.primary)

@@ -69,11 +69,11 @@ private struct AttachmentCitationDestination: View {
           ConversationAttachmentView(file: file, initialExcerpt: citation.excerpt)
         }
       } else {
-        ContentUnavailableView {
-          Label { Text("資料を開けません") } icon: { Image(icon: .docQuestionmark, size: 48) }
-        } description: {
-          Text("会話から資料を開き直すか、元のファイルを追加してください。")
-        }
+        MemoraEmptyState(
+          illustration: .error,
+          title: "資料を開けません",
+          message: "会話から資料を開き直すか、元のファイルを追加してください。"
+        )
       }
     }
   }

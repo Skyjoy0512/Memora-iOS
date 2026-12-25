@@ -68,7 +68,11 @@ struct SummaryTemplateMarketplaceView: View {
     .searchable(text: $query, prompt: "テンプレートを検索")
     .overlay {
       if !trimmed.isEmpty, matching.isEmpty, custom.isEmpty {
-        ContentUnavailableView.search(text: trimmed)
+        MemoraEmptyState(
+          illustration: .tools,
+          title: "見つかりませんでした",
+          message: "別の語句で検索してください。"
+        )
       }
     }
     .sheet(item: $editing) { template in

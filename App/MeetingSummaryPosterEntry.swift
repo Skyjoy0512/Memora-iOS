@@ -43,7 +43,7 @@ struct MeetingSummaryPosterEntry: View {
           Text("画像を作成できませんでした。要約本文はこの下で確認できます。")
             .font(.footnote).foregroundStyle(.secondary)
         } else {
-          ProgressView("サマリー画像を作成しています")
+          MemoraLoadingLabel(label: "サマリー画像を作成しています")
             .frame(maxWidth: .infinity, minHeight: 100)
         }
       }

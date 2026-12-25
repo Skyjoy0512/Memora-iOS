@@ -72,9 +72,10 @@ struct SummaryTemplateDetailView: View {
         Button("キャンセル", role: .cancel) {}
       } message: { Text("作成済みの要約はそのまま残ります。") }
     } else {
-      ContentUnavailableView {
-        Label { Text("テンプレートが見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) }
-      }
+      MemoraEmptyState(
+        illustration: .search,
+        title: "テンプレートが見つかりません"
+      )
     }
   }
 

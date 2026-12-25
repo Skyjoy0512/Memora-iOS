@@ -7,7 +7,7 @@ struct EditorSaveStatus: View {
 
   var body: some View {
     if isSaving {
-      ProgressView("保存しています…")
+      MemoraLoadingLabel(label: "保存しています…")
         .font(.footnote)
         .accessibilityIdentifier("editor.save.pending")
     } else if hasFailure {

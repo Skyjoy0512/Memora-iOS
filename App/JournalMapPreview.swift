@@ -26,7 +26,7 @@ struct JournalMapPreview: View {
           Text("地図を読み込めませんでした。タップして再試行")
             .font(.caption).padding()
         } else {
-          ProgressView().accessibilityLabel("地図を読み込み中")
+          MemoraSpinner(label: "地図を読み込み中")
         }
         if !failed {
           VStack {

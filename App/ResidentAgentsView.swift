@@ -73,7 +73,7 @@ private struct ResidentAgentRow: View {
       }
       Spacer()
       if isRunning {
-        ProgressView()
+        MemoraSpinner(size: 16)
       } else if !agent.isEnabled {
         Text("オフ").font(.caption).foregroundStyle(.secondary)
       }

@@ -115,8 +115,7 @@ struct OmiDeviceDetailView: View {
           .monospacedDigit()
       }
       if let percentage = manager.batteryState.percentage {
-        ProgressView(value: Double(percentage), total: 100)
-          .tint(MemoraPalette.textPrimary)
+        MemoraProgressLine(value: Double(percentage) / 100, label: "バッテリー残量")
       }
     }
     .padding(.horizontal, 16)

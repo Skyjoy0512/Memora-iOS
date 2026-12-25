@@ -41,9 +41,10 @@ struct TranscriptView: View {
         }
         .contentMargins(.bottom, typeSize.isAccessibilitySize ? MemoraSpacing.lg : model.bottomContentClearance, for: .scrollContent)
       } else {
-        ContentUnavailableView {
-          Label { Text("文字起こしが見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) }
-        }
+        MemoraEmptyState(
+          illustration: .search,
+          title: "文字起こしが見つかりません"
+        )
       }
     }
   }

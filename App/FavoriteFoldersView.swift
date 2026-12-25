@@ -17,7 +17,7 @@ struct FavoriteFoldersView: View {
       LazyVStack(alignment: .leading, spacing: 0) {
         if folders.isEmpty {
           MemoraEmptyState(
-            icon: .starFill,
+            illustration: .folder,
             title: "お気に入りはありません",
             message: "フォルダのメニューから「お気に入り」を選ぶと、ここからすぐ開けます。"
           )

@@ -26,7 +26,7 @@ struct TeamTaskBoardView: View {
           }
           .pickerStyle(.menu)
           Spacer()
-          if isLoading { ProgressView() }
+          if isLoading { MemoraSpinner(size: 16) }
         }
         .padding(.horizontal, MemoraSpacing.lg)
         ScrollView(.horizontal) {
@@ -65,14 +65,14 @@ struct TeamTaskBoardView: View {
         .frame(maxWidth: .infinity)
         .refreshable { await reload() }
       } else if isLoading {
-        ProgressView("チームの課題を同期しています")
+        MemoraLoadingLabel(label: "チームの課題を同期しています")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        ContentUnavailableView {
-          Label { Text("チーム課題は未接続です") } icon: { Image(icon: .person2, size: 48) }
-        } description: {
-          Text(errorMessage ?? "サイドメニューでチームを選択してください。チームのクラウドが接続されるまで課題は同期できません。個人のタスクは共有しません。")
-        }
+        MemoraEmptyState(
+          illustration: .offline,
+          title: "チーム課題は未接続です",
+          message: LocalizedStringKey(errorMessage ?? "サイドメニューでチームを選択してください。チームのクラウドが接続されるまで課題は同期できません。個人のタスクは共有しません。")
+        )
       }
       if snapshot != nil, let errorMessage {
         Text(errorMessage).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, MemoraSpacing.lg)

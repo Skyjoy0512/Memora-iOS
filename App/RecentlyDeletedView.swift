@@ -9,11 +9,11 @@ struct RecentlyDeletedView: View {
   var body: some View {
     List {
       if model.trashedRecords.isEmpty && model.trashedLifeLogEntries.isEmpty {
-        ContentUnavailableView {
-          Label("最近削除した項目はありません", icon: .trash)
-        } description: {
-          Text("削除した記録は30日間ここに残り、いつでも元に戻せます。")
-        }
+        MemoraEmptyState(
+          illustration: .trash,
+          title: "最近削除した項目はありません",
+          message: "削除した記録は30日間ここに残り、いつでも元に戻せます。"
+        )
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
       }

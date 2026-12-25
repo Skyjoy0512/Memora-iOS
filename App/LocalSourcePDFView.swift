@@ -14,14 +14,14 @@ struct LocalSourcePDFView: View {
            let index = ProjectCitationLocation.pageIndex(page, count: document.pageCount) {
           NativeLocalPDF(document: document, pageIndex: index)
         } else {
-          ContentUnavailableView {
-            Label { Text("PDFを開けません") } icon: { Image(icon: .docQuestionmark, size: 48) }
-          } description: {
-            Text("ファイルの状態とページ番号を確認してください。暗号化されたPDFは対応していません。")
-          }
+          MemoraEmptyState(
+            illustration: .error,
+            title: "PDFを開けません",
+            message: "ファイルの状態とページ番号を確認してください。暗号化されたPDFは対応していません。"
+          )
         }
       } else {
-        ProgressView("PDFを読み込んでいます…")
+        MemoraLoadingLabel(label: "PDFを読み込んでいます…")
       }
     }
     .task(id: url) {

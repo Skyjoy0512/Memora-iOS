@@ -82,10 +82,10 @@ struct VoiceProfileView: View {
           VoiceEnrollmentProgress(enrollment: enrollment)
           Button("録音を終了", icon: .stopFill) { enrollment.finish() }
         } else if isGeneratingEmbedding {
-          ProgressView("サンプル\(processingSampleNumber) / \(processingSampleCount)：発話・音質を確認しています…")
+          MemoraLoadingLabel(label: "サンプル\(processingSampleNumber) / \(processingSampleCount)：発話・音質を確認しています…")
           Button("登録処理を中止", role: .cancel) { registrationTask?.cancel() }
         } else if enrollment.isPreparing {
-          ProgressView("マイクを準備しています…")
+          MemoraLoadingLabel(label: "マイクを準備しています…")
         } else {
           Button(enrollment.candidateURL != nil || model.voiceProfile != nil ? "もう一度録音" : "録音を開始", icon: .mic) {
             player.stop()

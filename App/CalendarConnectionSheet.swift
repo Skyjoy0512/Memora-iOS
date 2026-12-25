@@ -191,9 +191,7 @@ struct CalendarConnectionSheet: View {
         Spacer(minLength: 0)
 
         if isBusy {
-          ProgressView()
-            .controlSize(.small)
-            .tint(MemoraPalette.textPrimary)
+          MemoraSpinner(size: 16, color: MemoraPalette.textPrimary)
         } else {
           Image(icon: .chevronRight, size: 18)
             .foregroundStyle(MemoraPalette.textPrimary)

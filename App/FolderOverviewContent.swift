@@ -19,7 +19,7 @@ struct FolderOverviewContent: View {
     if !overview.hasContent {
       if isEmptyFolder {
         MemoraEmptyState(
-          icon: ProjectWorkspaceTab.files.emptyIcon,
+          illustration: .folder,
           title: ProjectWorkspaceTab.files.emptyTitle,
           message: ProjectWorkspaceTab.files.emptyDescription,
           actionTitle: "録音する",

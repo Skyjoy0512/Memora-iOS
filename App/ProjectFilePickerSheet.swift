@@ -75,13 +75,13 @@ struct ProjectFilePickerSheet: View {
       }
       .overlay {
         if meetings.isEmpty && sources.isEmpty && documents.isEmpty {
-          ContentUnavailableView {
-            Label { Text(query.isEmpty ? "追加できる項目がありません" : "見つかりませんでした") } icon: { Image(icon: .folder, size: 48) }
-          } description: {
-            Text(query.isEmpty
+          MemoraEmptyState(
+            illustration: .search,
+            title: query.isEmpty ? "追加できる項目がありません" : "見つかりませんでした",
+            message: query.isEmpty
               ? "このフォルダにまだ入っていないライブラリの項目がここに表示されます。"
-              : "別の語句で検索してください。")
-          }
+              : "別の語句で検索してください。"
+          )
         }
       }
       .searchable(text: $query, prompt: "タイトル・本文で検索")

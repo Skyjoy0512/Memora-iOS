@@ -27,7 +27,7 @@ struct GmailSettingsView: View {
               AIPluginIconView(icon: .resolve(pluginID: "service:gmail", name: "Gmail"))
               Text("Gmailと連携")
               Spacer()
-              if gmail.isWorking { ProgressView() }
+              if gmail.isWorking { MemoraSpinner() }
             }
           }
           .disabled(!GmailService.isConfigured || gmail.isWorking)

@@ -65,7 +65,7 @@ struct SettingsBackupView: View {
         }
         .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
         if isWeeklyExporting {
-          ProgressView("書き出しています…")
+          MemoraLoadingLabel(label: "書き出しています…")
         }
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
@@ -178,7 +178,7 @@ struct SettingsBackupView: View {
 
   private func workingOverlay(_ label: String) -> some View {
     VStack(spacing: 12) {
-      ProgressView()
+      MemoraSpinner()
       Text(label)
         .font(.subheadline)
         .foregroundStyle(.secondary)

@@ -24,8 +24,8 @@ struct AgentPromptSuggestionsView: View {
           } else {
             Spacer(minLength: MemoraSpacing.section)
           }
-          MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
-            .opacity(0.26)
+          MemoraIllustration.chat.image
+            .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
           if typeSize.isAccessibilitySize {
             Color.clear.frame(height: MemoraSpacing.lg)

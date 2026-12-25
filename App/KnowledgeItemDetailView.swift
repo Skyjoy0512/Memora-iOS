@@ -19,7 +19,7 @@ struct KnowledgeItemDetailView: View {
         if let item = model.knowledgeItems.first(where: { $0.id == itemID }) {
           content(item)
         } else {
-          MemoraEmptyState(icon: .checkmarkCircle, title: "この項目は見つかりません",
+          MemoraEmptyState(illustration: .search, title: "この項目は見つかりません",
                            message: "原本が削除されたか、別のワークスペースに移りました。")
         }
       }

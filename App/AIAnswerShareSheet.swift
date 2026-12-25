@@ -70,7 +70,7 @@ struct AIAnswerShareSheet: View {
         .accessibilityLabel("回答カードのプレビュー")
         .accessibilityIdentifier("ai.screenshotShare.preview")
     } else {
-      ProgressView()
+      MemoraSpinner()
         .frame(maxWidth: .infinity, minHeight: 240)
     }
   }

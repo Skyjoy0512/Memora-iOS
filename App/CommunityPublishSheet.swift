@@ -42,7 +42,7 @@ struct CommunityPublishSheet: View {
             }
           }
         }
-        if isWorking { ProgressView("送信中") }
+        if isWorking { MemoraLoadingLabel(label: "送信中") }
         if let message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
       }
       .disabled(isWorking)

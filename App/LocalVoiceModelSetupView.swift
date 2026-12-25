@@ -17,12 +17,15 @@ struct LocalVoiceModelSetupView: View {
       Section {
         if store.isDownloading {
           if store.isVerifying {
-            ProgressView("モデルを検証しています…")
+            MemoraLoadingLabel(label: "モデルを検証しています…")
           } else {
-            ProgressView(value: store.progress) {
-              Text("ダウンロード中")
-            } currentValueLabel: {
-              Text(store.progress, format: .percent.precision(.fractionLength(0)))
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              HStack {
+                Text("ダウンロード中")
+                Spacer(minLength: MemoraSpacing.sm)
+                Text(store.progress, format: .percent.precision(.fractionLength(0)))
+              }
+              MemoraProgressLine(value: store.progress, label: "ダウンロード")
             }
           }
           Button("ダウンロードをキャンセル", role: .cancel) { store.cancel() }

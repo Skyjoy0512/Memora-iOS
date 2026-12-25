@@ -124,11 +124,11 @@ struct PresentationQualityView: View {
            let target = ArtifactSourceTarget.presentationSourceID(reference.id) {
           ArtifactSourceDetailView(target: target, workspaceID: document.provenance?.workspaceID)
         } else {
-          ContentUnavailableView {
-            Label { Text("元の情報を開けません") } icon: { Image(icon: .lockShield, size: 48) }
-          } description: {
-            Text("ワークスペースと参照権限を確認してください。")
-          }
+          MemoraEmptyState(
+            illustration: .error,
+            title: "元の情報を開けません",
+            message: "ワークスペースと参照権限を確認してください。"
+          )
         }
       }
     }

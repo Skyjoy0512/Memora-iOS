@@ -96,7 +96,7 @@ struct MCPServerEditor: View {
             HStack {
               Label("接続を確認", icon: .plugsConnected)
               Spacer()
-              if isChecking { ProgressView() }
+              if isChecking { MemoraSpinner() }
             }
           }
           .disabled(isChecking || !isValid)

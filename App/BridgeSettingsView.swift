@@ -141,7 +141,7 @@ struct BridgeSettingsView: View {
             Task { await connect() }
           } label: {
             HStack {
-              if store.isWorking { ProgressView().controlSize(.small) }
+              if store.isWorking { MemoraSpinner() }
               Text(store.isWorking ? "接続しています…" : "接続")
             }
             .frame(maxWidth: .infinity)
@@ -207,7 +207,7 @@ struct BridgeSettingsView: View {
           Task { await testConnection() }
         } label: {
           HStack {
-            if isTesting { ProgressView().controlSize(.small) }
+            if isTesting { MemoraSpinner() }
             SettingsLabel(isTesting ? "接続を確認しています…" : "接続テスト", icon: .checkmarkSeal)
           }
         }
@@ -315,7 +315,7 @@ struct BridgeSettingsView: View {
       EmptyView()
     case .connecting:
       HStack(spacing: 8) {
-        ProgressView().controlSize(.small)
+        MemoraSpinner(size: 16, color: MemoraPalette.textSecondary)
         Text("接続しています…").font(.footnote).foregroundStyle(.secondary)
       }
       .listRowSeparator(.hidden)

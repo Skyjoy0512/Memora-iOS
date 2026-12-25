@@ -197,7 +197,7 @@ struct SpaceDetailView: View {
       }
       .onDisappear { endWorkspaceSearchWhenLeaving() }
     } else {
-      MemoraEmptyState(icon: .folderBadgeQuestionmark, title: "フォルダが見つかりません",
+      MemoraEmptyState(illustration: .search, title: "フォルダが見つかりません",
         message: "削除されたか、この端末の保存先にありません。")
     }
   }
@@ -445,8 +445,8 @@ struct SpaceDetailView: View {
     let summaries = model.folderSummaries()
 
     if isQuerying && isPending && !localReady {
-      ProgressView()
-        .accessibilityLabel("検索中")
+      MemoraSkeleton(rowCount: 2)
+        .accessibilityRepresentation { Text("検索中") }
         .frame(maxWidth: .infinity)
         .padding(.top, MemoraSpacing.section)
     } else if isQuerying && entries.isEmpty && !isSearchingSourceText {
@@ -462,9 +462,8 @@ struct SpaceDetailView: View {
         entryRow(entry, in: space, isSearching: isQuerying)
       }
       if isSearchingSourceText {
-        ProgressView("資料の本文を検索しています…")
+        MemoraLoadingLabel(label: "資料の本文を検索しています…", color: MemoraPalette.textSecondary)
           .font(MemoraTypography.secondary)
-          .foregroundStyle(MemoraPalette.textSecondary)
           .frame(maxWidth: .infinity)
           .padding(.vertical, MemoraSpacing.sm)
       }
@@ -690,7 +689,7 @@ struct SpaceDetailView: View {
                               actionIcon: MemoraIcon? = nil,
                               action: @escaping () -> Void) -> some View {
     MemoraEmptyState(
-      icon: tab.emptyIcon,
+      illustration: .folder,
       title: tab.emptyTitle,
       message: tab.emptyDescription,
       actionTitle: actionTitle ?? tab.emptyActionTitle,

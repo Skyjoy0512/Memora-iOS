@@ -14,7 +14,7 @@ struct RecordAIEditSheet: View {
     NavigationStack {
       Form {
         if isGenerating {
-          ProgressView("変更案を作成中…")
+          MemoraLoadingLabel(label: "変更案を作成中…")
         }
         if let status {
           Text(status).foregroundStyle(.secondary)

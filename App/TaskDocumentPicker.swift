@@ -22,17 +22,17 @@ struct TaskDocumentPicker: View {
       }
       .overlay {
         if model.documents.isEmpty {
-          ContentUnavailableView {
-            Label { Text("資料はありません") } icon: { Image(icon: .docText, size: 48) }
-          } description: {
-            Text("資料を作成・保存すると、課題に添付できます。")
-          }
+          MemoraEmptyState(
+            illustration: .sources,
+            title: "資料はありません",
+            message: "資料を作成・保存すると、課題に添付できます。"
+          )
         } else if matches.isEmpty {
-          ContentUnavailableView {
-            Label { Text("見つかりません") } icon: { Image(icon: .magnifyingglass, size: 48) }
-          } description: {
-            Text("資料名や本文の一部で検索してください。")
-          }
+          MemoraEmptyState(
+            illustration: .search,
+            title: "見つかりません",
+            message: "資料名や本文の一部で検索してください。"
+          )
         }
       }
       .searchable(text: $query, prompt: "資料を検索")

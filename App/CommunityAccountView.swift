@@ -43,7 +43,7 @@ struct CommunityAccountView: View {
             }.disabled(email.isEmpty || password.count < 8)
           }
         }
-        if isWorking { Section { ProgressView() } }
+        if isWorking { Section { MemoraSpinner().frame(maxWidth: .infinity) } }
         if let message { Section { Text(message).font(.subheadline) } }
       }
       .disabled(isWorking)

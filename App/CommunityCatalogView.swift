@@ -15,7 +15,7 @@ struct CommunityCatalogView: View {
         }
       }
       if !community.isConfigured {
-        Section { ContentUnavailableView { Label { Text("コミュニティは準備中") } icon: { Image(icon: .person2, size: 48) } } description: { Text("公開サービスの接続後に利用できます。") } }
+        Section { MemoraEmptyState(illustration: .offline, title: "コミュニティは準備中", message: "公開サービスの接続後に利用できます。") }
       } else {
         if let failure = community.failure {
           Section { Text(failure).font(.subheadline); Button("再読み込み") { Task { await community.refresh(mine: mine) } } }
@@ -25,11 +25,12 @@ struct CommunityCatalogView: View {
             .buttonStyle(.plain)
         }
         if community.posts.isEmpty && !community.isLoading && community.failure == nil {
-          ContentUnavailableView {
-            Label { Text(mine ? "投稿はまだありません" : "投稿をお待ちしています") } icon: { Image(icon: .person2, size: 48) }
-          }
+          MemoraEmptyState(
+            illustration: .tools,
+            title: mine ? "投稿はまだありません" : "投稿をお待ちしています"
+          )
         }
-        if community.isLoading { ProgressView().frame(maxWidth: .infinity) }
+        if community.isLoading { MemoraSkeleton().frame(maxWidth: .infinity) }
         if community.nextCursor != nil && !community.isLoading {
           Button("もっと見る") { Task { await community.refresh(mine: mine, more: true) } }
         }

@@ -44,7 +44,7 @@ struct LLMModelPickerView: View {
       Section {
         if isLoading {
           HStack(spacing: MemoraSpacing.md) {
-            ProgressView()
+            MemoraSpinner(color: MemoraPalette.textSecondary)
             Text("モデル一覧を読み込み中…")
               .foregroundStyle(MemoraPalette.textSecondary)
           }

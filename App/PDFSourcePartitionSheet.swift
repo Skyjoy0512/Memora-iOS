@@ -28,7 +28,7 @@ struct PDFSourcePartitionSheet: View {
         Text(request.context.projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
           .font(.subheadline)
       }
-      if job != nil { Section { ProgressView("準備しています…") } }
+      if job != nil { Section { MemoraLoadingLabel(label: "準備しています…") } }
       if let failure { Section { Text(failure).foregroundStyle(MemoraPalette.danger) } }
     }
     .navigationTitle("PDFを分けて追加")

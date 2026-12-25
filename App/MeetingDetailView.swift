@@ -178,8 +178,7 @@ struct MeetingDetailView: View {
         .toolbar {
           if isSavingToNotion {
             ToolbarItem(placement: .topBarTrailing) {
-              ProgressView()
-                .accessibilityLabel("Notionへ保存中")
+              MemoraSpinner(label: "Notionへ保存中")
             }
           }
           playbackAndShareActions(meeting)
@@ -316,7 +315,7 @@ struct MeetingDetailView: View {
         }
         .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
       } else {
-        MemoraEmptyState(icon: .docQuestionmark, title: "会議が見つかりません", message: "削除されたか、この端末の記録にありません。")
+        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、この端末の記録にありません。")
       }
     }
     .disabled(pdfExport.isRunning)

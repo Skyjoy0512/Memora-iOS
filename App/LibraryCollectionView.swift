@@ -45,7 +45,7 @@ struct LibraryCollectionView: View {
       LazyVStack(alignment: .leading, spacing: 0) {
         if entries.isEmpty {
           MemoraEmptyState(
-            icon: .docOnDoc,
+            illustration: .folder,
             title: scope.emptyTitle,
             message: scope.emptyMessage
           )

@@ -33,7 +33,7 @@ struct CameraCaptureView: View {
             Button("再試行") { Task { await controller.start() } }.frame(minHeight: 44)
           }
         } else if !controller.isReady {
-          ProgressView("カメラを準備しています").tint(.white)
+          MemoraLoadingLabel(label: "カメラを準備しています", color: .white)
         }
         Spacer()
         Button { controller.capture(onPhoto: onPhoto) } label: {

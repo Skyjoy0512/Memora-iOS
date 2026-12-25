@@ -9,7 +9,6 @@ import SwiftUI
 /// implementation.
 struct AIInterfaceTaskProgress: View {
   var tasks: [MemoraTask]
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let summary = AIInterfaceTaskProgressSummary(tasks: tasks)
@@ -23,10 +22,7 @@ struct AIInterfaceTaskProgress: View {
           Text("残り\(summary.remaining)件").font(.caption).foregroundStyle(MemoraPalette.textSecondary)
         }
       }
-      ProgressView(value: summary.fraction)
-        .tint(MemoraPalette.textPrimary)
-        .animation(reduceMotion ? nil : .smooth, value: summary.completed)
-        .accessibilityLabel("タスクの完了状況")
+      MemoraProgressLine(value: summary.fraction, label: "タスクの完了状況")
         .accessibilityValue(summary.accessibilityValue)
       if tasks.count >= 2 {
         DisclosureGroup("内訳") {

@@ -11,9 +11,10 @@ struct DocumentPDFExportProgressView: View {
         .accessibilityFocused($isTitleFocused)
       switch progress {
       case .preparing:
-        ProgressView("ページを組んでいます…")
+        MemoraLoadingLabel(label: "ページを組んでいます…")
       case .writing(let completed, let total):
-        ProgressView(value: Double(completed), total: Double(max(1, total))) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          MemoraProgressLine(value: Double(completed) / Double(max(1, total)), label: "PDFの書き出し")
           Text("\(completed) / \(total)ページを作成")
         }
       }

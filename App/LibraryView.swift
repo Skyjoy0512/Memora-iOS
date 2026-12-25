@@ -251,7 +251,7 @@ struct LibraryView: View {
 
       if roots.isEmpty && allCount == 0 {
         MemoraEmptyState(
-          icon: .folder,
+          illustration: .folder,
           title: "ライブラリは空です",
           message: "会議を録音するか、資料を取り込むと、フォルダにまとめられます。",
           actionTitle: "フォルダを作成",
@@ -778,18 +778,16 @@ struct LibraryView: View {
     }
 
     if isSearchingSourceText {
-      ProgressView("資料の本文を検索しています…")
+      MemoraLoadingLabel(label: "資料の本文を検索しています…", color: MemoraPalette.textSecondary)
         .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
         .padding(.vertical, MemoraSpacing.sm)
     } else if isPending {
-      ProgressView()
-        .accessibilityLabel("検索中")
+      MemoraSkeleton(rowCount: 2)
+        .accessibilityRepresentation { Text("検索中") }
         .padding(.vertical, MemoraSpacing.sm)
     } else if isReadingPhotoText {
-      ProgressView("写真の文字を読み取っています…")
+      MemoraLoadingLabel(label: "写真の文字を読み取っています…", color: MemoraPalette.textSecondary)
         .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
         .padding(.vertical, MemoraSpacing.sm)
     }
 

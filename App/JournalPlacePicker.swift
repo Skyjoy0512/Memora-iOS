@@ -44,7 +44,7 @@ struct JournalPlacePicker: View {
           }
         }
         Section("検索結果") {
-          if isSearching { ProgressView("検索中…") }
+          if isSearching { MemoraLoadingLabel(label: "検索中…") }
           if let message { Text(message).foregroundStyle(.secondary) }
           ForEach(results.indices, id: \.self) { index in
             let item = results[index]

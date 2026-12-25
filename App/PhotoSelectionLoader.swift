@@ -14,7 +14,7 @@ struct PhotoSelectionLoader: ViewModifier {
     content
       .overlay(alignment: .bottom) {
         if isLoading {
-          ProgressView("写真を読み込んでいます…")
+          MemoraLoadingLabel(label: "写真を読み込んでいます…")
             .padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
             .padding().allowsHitTesting(false)
         }

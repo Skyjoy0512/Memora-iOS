@@ -42,7 +42,7 @@ struct PhoneVerificationView: View {
         Button(action: start) {
           Group {
             if isStarting {
-              ProgressView().tint(.black)
+              MemoraSpinner(color: .black)
             } else {
               Image(icon: .phoneFill, size: 22)
             }

@@ -10,6 +10,6 @@ struct SourceMediaPlayerView: View {
        let url = ProjectSourceFiles.resolve(name) {
       LocalSourceMediaPlayerView(url: url, title: source.title, start: start)
       .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
-    } else { ContentUnavailableView { Label { Text("ファイルが見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) } } }
+    } else { MemoraEmptyState(illustration: .search, title: "ファイルが見つかりません") }
   }
 }

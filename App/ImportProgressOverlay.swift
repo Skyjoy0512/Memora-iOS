@@ -11,10 +11,9 @@ struct ImportProgressOverlay: View {
 
       VStack(spacing: 16) {
         if let progress {
-          ProgressView(value: progress)
-            .progressViewStyle(.linear)
+          MemoraProgressLine(value: progress, label: "取り込みの進み具合")
         } else {
-          ProgressView()
+          MemoraSpinner(label: "取り込み中")
         }
 
         VStack(spacing: 4) {

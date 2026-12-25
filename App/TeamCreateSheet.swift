@@ -43,7 +43,7 @@ struct TeamCreateSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           if isWorking {
-            ProgressView()
+            MemoraSpinner()
           } else {
             Button("作成", action: create)
               .disabled(trimmedName.isEmpty)

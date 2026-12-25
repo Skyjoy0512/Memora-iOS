@@ -25,7 +25,13 @@ struct ShareCaptureView: View {
             .font(.footnote).foregroundStyle(.secondary)
         }
         if let failure { Text(failure).foregroundStyle(.secondary) }
-        if isSaving { ProgressView("保存しています") }
+        if isSaving {
+          HStack(spacing: 8) {
+            ShareSpinner()
+            Text("保存しています")
+          }
+          .accessibilityElement(children: .combine)
+        }
         if didSave {
           Text("保存しました。Memoraを開くと取り込みます。")
           Button("完了") { context?.completeRequest(returningItems: nil) }

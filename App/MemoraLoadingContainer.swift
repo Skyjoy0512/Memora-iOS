@@ -19,7 +19,7 @@ struct MemoraLoadingContainer<Content: View>: View {
         MemoraSkeleton().opacity(stage >= 1 ? 1 : 0)
         if stage >= 2 { Text(label).font(.footnote).foregroundStyle(.secondary) }
       } else if state == .refreshing {
-        ProgressView(label).font(.footnote)
+        MemoraLoadingLabel(label: label).font(.footnote)
       }
       if state == .failed, let failure {
         Label(failure, icon: .exclamationmarkTriangle)

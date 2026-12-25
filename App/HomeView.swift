@@ -48,8 +48,8 @@ struct HomeView: View {
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
         } else if isSearching && completedHomeSearch != request {
-          ProgressView()
-            .accessibilityLabel("検索中")
+          MemoraSkeleton(rowCount: 2)
+            .accessibilityRepresentation { Text("検索中") }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         } else if isSearching && groups.recent.isEmpty && groups.past.isEmpty {
@@ -496,7 +496,7 @@ struct HomeView: View {
 
   private var homeEmptyState: some View {
     MemoraEmptyState(
-      icon: .docText,
+      illustration: .minutes,
       title: "議事録はまだありません",
       message: "会議を録音すると、文字起こしと要約が一つの議事録になります。",
       actionTitle: "録音する",

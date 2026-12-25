@@ -16,16 +16,17 @@ struct ProjectPhotoViewer: View {
       Group {
         switch state {
         case .loading:
-          ProgressView()
+          MemoraSpinner()
         case .loaded(let image):
           Image(uiImage: image)
             .resizable()
             .scaledToFit()
             .accessibilityLabel("\(photo.recordTitle)の写真")
         case .unavailable:
-          ContentUnavailableView {
-            Label { Text("写真を表示できません") } icon: { Image(icon: .photo, size: 48) }
-          }
+          MemoraEmptyState(
+            illustration: .error,
+            title: "写真を表示できません"
+          )
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

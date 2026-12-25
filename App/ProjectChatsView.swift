@@ -24,7 +24,7 @@ struct ProjectChatsView: View {
           }
         }
       }
-      .overlay { if threads.isEmpty { ContentUnavailableView { Label { Text("チャットはまだありません") } icon: { Image(icon: .chatBubble, size: 48) } } } }
+      .overlay { if threads.isEmpty { MemoraEmptyState(illustration: .chat, title: "チャットはまだありません") } }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .tracksRootTabScroll()
   }

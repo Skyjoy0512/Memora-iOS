@@ -48,11 +48,12 @@ struct ProjectSourcesView: View {
     .overlay {
       if items.isEmpty {
         if CollectionSearch.hasQuery(query), completedQuery != query {
-          ProgressView("検索しています")
+          MemoraLoadingLabel(label: "検索しています")
         } else {
-          ContentUnavailableView {
-            Label { Text(query.isEmpty ? "参考資料はまだありません" : "見つかりません") } icon: { Image(icon: .doc, size: 48) }
-          }
+          MemoraEmptyState(
+            illustration: .sources,
+            title: query.isEmpty ? "参考資料はまだありません" : "見つかりません"
+          )
         }
       }
     }

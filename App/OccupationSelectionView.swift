@@ -72,7 +72,11 @@ struct OccupationSelectionView: View {
     .sensoryFeedback(.selection, trigger: model.occupationProfile.selectedOccupationIDs)
     .overlay {
       if !query.isEmpty && matching.isEmpty {
-        ContentUnavailableView.search(text: query)
+        MemoraEmptyState(
+          illustration: .search,
+          title: "見つかりませんでした",
+          message: "別の語句で検索してください。"
+        )
           .allowsHitTesting(false)
       }
     }

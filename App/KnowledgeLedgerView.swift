@@ -19,7 +19,7 @@ struct KnowledgeLedgerView: View {
       List {
         if entries.isEmpty && rejected.isEmpty {
           MemoraEmptyState(
-            icon: .clockArrowCirclepath,
+            illustration: .minutes,
             title: kind == .decision ? "意思決定の履歴はありません" : "未解決事項の履歴はありません",
             message: "会議の要約から知識ができると、ここに変遷が残ります。"
           )

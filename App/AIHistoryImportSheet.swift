@@ -12,7 +12,7 @@ struct AIHistoryImportSheet: View {
       Group {
         if entries.isEmpty {
           MemoraEmptyState(
-            icon: .clockArrowCirclepath,
+            illustration: .chat,
             title: "Ask AIの履歴はありません",
             message: "Ask AIで質問すると、その履歴がここに表示されます。")
             .frame(maxWidth: .infinity, maxHeight: .infinity)

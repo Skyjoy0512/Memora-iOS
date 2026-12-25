@@ -14,25 +14,25 @@ struct GlossaryMailSuggestionsView: View {
       Group {
         if let candidates {
           if candidates.isEmpty {
-            ContentUnavailableView {
-              Label { Text("新しい候補はありません") } icon: { Image(icon: .characterBookClosed, size: 48) }
-            } description: {
-              Text("よく出てくる名前や用語は、すでに登録されています。")
-            }
+            MemoraEmptyState(
+              illustration: .tasks,
+              title: "新しい候補はありません",
+              message: "よく出てくる名前や用語は、すでに登録されています。"
+            )
           } else {
             list(candidates)
           }
         } else if let errorMessage {
-          ContentUnavailableView {
-            Label("メールを読めませんでした", icon: .exclamationmarkTriangle)
-          } description: {
-            Text(errorMessage)
-          } actions: {
-            Button("もう一度") { Task { await load() } }
-          }
+          MemoraEmptyState(
+            illustration: .error,
+            title: "メールを読めませんでした",
+            message: LocalizedStringKey(errorMessage),
+            actionTitle: "もう一度",
+            actionIcon: .arrowClockwise
+          ) { Task { await load() } }
         } else {
           VStack(spacing: 12) {
-            ProgressView()
+            MemoraSpinner(color: MemoraPalette.textSecondary)
             Text("最近のメールから候補を集めています…")
               .font(.subheadline)
               .foregroundStyle(.secondary)

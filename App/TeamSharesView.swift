@@ -18,11 +18,11 @@ struct TeamSharesView: View {
       }
 
       if model.cloudSharing.receivedItems.isEmpty {
-        ContentUnavailableView {
-          Label("共有されたものはありません", icon: .person3)
-        } description: {
-          Text("チームのメンバーがプロジェクトや記録を共有すると、ここに表示されます。")
-        }
+        MemoraEmptyState(
+          illustration: .people,
+          title: "共有されたものはありません",
+          message: "チームのメンバーがプロジェクトや記録を共有すると、ここに表示されます。"
+        )
       } else {
         ForEach(model.cloudSharing.receivedItems) { item in
           VStack(alignment: .leading, spacing: 4) {

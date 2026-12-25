@@ -19,11 +19,11 @@ struct ConversationAttachmentView: View {
     NavigationStack {
       Group {
         if let workspaceGeneration, workspaceGeneration != model.aiWorkspaceGeneration {
-          ContentUnavailableView {
-            Label { Text("資料を開き直してください") } icon: { Image(icon: .docQuestionmark, size: 48) }
-          } description: {
-            Text("保存先が変わりました。この会話からもう一度開いてください。")
-          }
+          MemoraEmptyState(
+            illustration: .error,
+            title: "資料を開き直してください",
+            message: "保存先が変わりました。この会話からもう一度開いてください。"
+          )
         } else {
           attachmentContent
         }
@@ -74,7 +74,7 @@ struct ConversationAttachmentView: View {
           } else if let readingFailure {
             Text(readingFailure).font(.footnote).foregroundStyle(.secondary)
             Button("再試行", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
-          } else { ProgressView("読み込んでいます…") }
+          } else { MemoraLoadingLabel(label: "読み込んでいます…") }
 
         }
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)

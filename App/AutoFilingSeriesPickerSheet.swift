@@ -43,11 +43,11 @@ struct AutoFilingSeriesPickerSheet: View {
   private var grantedContent: some View {
     Group {
       if isLoading {
-        ProgressView("カレンダーを読み込んでいます…")
+        MemoraLoadingLabel(label: "カレンダーを読み込んでいます…")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if series.isEmpty {
         MemoraEmptyState(
-          icon: .calendar,
+          illustration: .calendar,
           title: "定例会が見つかりません",
           message: "今後60日以内に、繰り返しの予定がありません。カレンダーに定例会を追加すると、ここから選べます。"
         )

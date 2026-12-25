@@ -38,7 +38,7 @@ struct TeamJoinSheet: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           if isWorking {
-            ProgressView()
+            MemoraSpinner()
           } else {
             Button("参加", action: join)
               .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

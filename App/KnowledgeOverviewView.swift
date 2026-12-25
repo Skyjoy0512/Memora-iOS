@@ -31,7 +31,7 @@ struct KnowledgeOverviewView: View {
         if items.isEmpty {
           let canBuild = model.canBuildKnowledge(forFolder: folderID) && !model.knowledgeLoadFailed
           MemoraEmptyState(
-            icon: .checklist,
+            illustration: .error,
             title: model.knowledgeLoadFailed ? "決定事項を読み込めませんでした" : "まだ整理されていません",
             message: model.knowledgeLoadFailed
               ? "記録はそのまま残っています。アプリを開き直すと再び読み込みます。"

@@ -17,7 +17,7 @@ struct JournalArchiveView: View {
 
       if model.lifeLogEntries.isEmpty {
         MemoraEmptyState(
-          icon: .calendar,
+          illustration: .minutes,
           title: "保管された記録はありません",
           message: "以前のジャーナルは、ここに残っています。"
         )

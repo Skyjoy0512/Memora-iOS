@@ -50,15 +50,16 @@ struct ProjectNoteAttachSheet: View {
       }
       .overlay {
         if remainingCapacity == 0 {
-          ContentUnavailableView {
-            Label { Text("添付は64件までです") } icon: { Image(icon: .paperclip, size: 48) }
-          } description: {
-            Text("追加するには、ノートから既存の添付を外してください。")
-          }
+          MemoraEmptyState(
+            illustration: .sources,
+            title: "添付は64件までです",
+            message: "追加するには、ノートから既存の添付を外してください。"
+          )
         } else if matches.isEmpty {
-          ContentUnavailableView {
-            Label { Text(allCandidates.isEmpty ? "添付できる資料がありません" : "見つかりません") } icon: { Image(icon: .doc, size: 48) }
-          }
+          MemoraEmptyState(
+            illustration: .sources,
+            title: allCandidates.isEmpty ? "添付できる資料がありません" : "見つかりません"
+          )
         }
       }
       .searchable(text: $query, prompt: "資料名を検索")

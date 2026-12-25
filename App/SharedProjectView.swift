@@ -42,11 +42,11 @@ struct SharedProjectView: View {
       .navigationTitle("共有プロジェクト")
       .navigationBarTitleDisplayMode(.inline)
     } else {
-      ContentUnavailableView {
-        Label { Text("共有が見つかりません") } icon: { Image(icon: .person3, size: 48) }
-      } description: {
-        Text("共有が停止されたか、まだ読み込まれていません。")
-      }
+      MemoraEmptyState(
+        illustration: .search,
+        title: "共有が見つかりません",
+        message: "共有が停止されたか、まだ読み込まれていません。"
+      )
     }
   }
 }

@@ -17,9 +17,10 @@ struct MarketplaceInstalledView: View {
       if !templates.isEmpty { MarketplaceCardSection(title: "要約テンプレート", items: templates) }
       if !skills.isEmpty { MarketplaceCardSection(title: "スキル", items: skills) }
       if services.isEmpty && templates.isEmpty && skills.isEmpty {
-        ContentUnavailableView {
-          Label { Text("マイツールはまだありません") } icon: { Image(icon: .bag, size: 48) }
-        }
+        MemoraEmptyState(
+          illustration: .tools,
+          title: "マイツールはまだありません"
+        )
       }
     }
     .navigationTitle("マイツール")

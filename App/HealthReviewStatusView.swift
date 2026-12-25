@@ -15,7 +15,7 @@ struct HealthReviewStatusView: View {
           .frame(minHeight: 44)
           .disabled(loader.isLoading)
       }
-      if loader.isLoading { ProgressView("健康データを更新しています") }
+      if loader.isLoading { MemoraLoadingLabel(label: "健康データを更新しています") }
       if loader.period == period, let snapshot = loader.snapshot {
         if snapshot.hasData {
           Text("歩数：\(snapshot.stepCount.map { $0.formatted() + "歩" } ?? "取得できたデータなし")")

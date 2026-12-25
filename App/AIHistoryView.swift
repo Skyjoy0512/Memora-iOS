@@ -24,10 +24,10 @@ struct AIHistoryView: View {
     NavigationStack {
       Group {
         if scopedEntries.isEmpty && scopedReports.isEmpty {
-          MemoraEmptyState(icon: .clockArrowCirclepath, title: "まだ履歴がありません",
+          MemoraEmptyState(illustration: .chat, title: "まだ履歴がありません",
             message: "この範囲で質問すると、ここに履歴が表示されます。")
         } else if filteredEntries.isEmpty && legacyReports.isEmpty {
-          MemoraEmptyState(icon: .magnifyingglass, title: "見つかりませんでした",
+          MemoraEmptyState(illustration: .search, title: "見つかりませんでした",
             message: "別の語句を入力してください。")
         } else {
           MemoraList {

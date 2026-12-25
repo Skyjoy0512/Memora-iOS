@@ -204,7 +204,7 @@ struct ProjectSourceDetailView: View {
         Button("削除", role: .destructive) { if model.deleteProjectSource(sourceID) { dismiss() } }
       } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    } else { ContentUnavailableView { Label { Text("資料が見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) } } }
+    } else { MemoraEmptyState(illustration: .search, title: "資料が見つかりません") }
   }
 
   /// A lexical hint, not a classification. The person taps a folder; nothing

@@ -111,7 +111,7 @@ struct DialerView: View {
   private func callButton(action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Group {
-        if isCalling { ProgressView().tint(.white) } else { Image(icon: .phoneFill, size: 28) }
+        if isCalling { MemoraSpinner(color: .white) } else { Image(icon: .phoneFill, size: 28) }
       }
       .foregroundStyle(.white)
       .frame(width: 84, height: 84)
@@ -132,11 +132,11 @@ struct DialerView: View {
     }
 
     if !CallContactsLoader.isAuthorized {
-      ContentUnavailableView {
-        Label("連絡先がつながっていません", icon: .personCropCircleBadgePlus)
-      } description: {
-        Text("設定アプリのMemoraで連絡先へのアクセスを許可すると、ここから電話をかけられます。")
-      }
+      MemoraEmptyState(
+        illustration: .mic,
+        title: "連絡先がつながっていません",
+        message: "設定アプリのMemoraで連絡先へのアクセスを許可すると、ここから電話をかけられます。"
+      )
     } else {
       List(shown) { contact in
         Button {

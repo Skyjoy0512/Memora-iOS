@@ -21,7 +21,10 @@ struct SpeakerIdentificationSettingsView: View {
         Text("初回は約22MBの通信が必要です。空き容量に余裕がある状態で、Wi-Fiでの取得をおすすめします。")
           .font(.footnote).foregroundStyle(.secondary)
         if isInstalling {
-          ProgressView("取得・検証中（\(completedFiles)/\(totalFiles)）", value: Double(completedFiles), total: Double(totalFiles))
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            MemoraLoadingLabel(label: "取得・検証中（\(completedFiles)/\(totalFiles)）")
+            MemoraProgressLine(value: totalFiles > 0 ? Double(completedFiles) / Double(totalFiles) : 0, label: "モデルの取得")
+          }
           Button("ダウンロードを中止", role: .cancel) { downloadTask?.cancel() }
         } else {
           Button(SpeakerModelAssets.isInstalled ? "モデルを検証・再取得" : "モデルをダウンロード", icon: .arrowDownDoc) {

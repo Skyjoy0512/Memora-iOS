@@ -27,7 +27,7 @@ struct MailDraftsView: View {
     .overlay(alignment: .top) {
       if drafts.isEmpty {
         ScrollView {
-          MemoraEmptyState(icon: .envelope, title: "下書きはありません",
+          MemoraEmptyState(illustration: .sources, title: "下書きはありません",
             message: "Ask AIへメールの下書きを依頼すると、ここに保存されます。送信は本人がMailで行います。",
             actionTitle: "Ask AIを開く", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
             .padding(.top, MemoraSpacing.section)

@@ -27,7 +27,11 @@ struct AllMeetingsView: View {
     .searchable(text: $query, prompt: "タイトル、発言、決定、タスク")
     .overlay {
       if meetings.isEmpty {
-        ContentUnavailableView.search(text: query)
+        MemoraEmptyState(
+          illustration: .minutes,
+          title: query.isEmpty ? "会話はまだありません" : "見つかりませんでした",
+          message: query.isEmpty ? "会議を録音すると、ここに議事録が並びます。" : "別の語句で検索してください。"
+        )
       }
     }
   }

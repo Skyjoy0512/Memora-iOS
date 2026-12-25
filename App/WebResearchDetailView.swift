@@ -15,7 +15,7 @@ struct WebResearchDetailView: View {
           Text(report.query).font(.body.weight(.semibold))
           Text(report.mode.label).font(.footnote).foregroundStyle(.secondary)
           if model.webResearchBusyIDs.contains(reportID) {
-            ProgressView(report.status == .writing ? "結果をまとめています" : "Webを検索しています")
+            MemoraLoadingLabel(label: report.status == .writing ? "結果をまとめています" : "Webを検索しています")
             Button("停止") { model.cancelWebResearch(reportID) }
           } else if report.status == .searching || report.status == .writing {
             Text("前の調査は中断されています。自動で再送はしません。").foregroundStyle(.secondary)
@@ -91,6 +91,6 @@ struct WebResearchDetailView: View {
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .alert("資料を保存できませんでした", isPresented: Binding(get: { artifactError != nil }, set: { if !$0 { artifactError = nil } })) { Button("閉じる", role: .cancel) {} } message: { Text(artifactError ?? "") }
       .sheet(isPresented: $isSaving) { WebResearchSaveSheet(reportID: reportID) }
-    } else { ContentUnavailableView { Label { Text("調査が見つかりません") } icon: { Image(icon: .magnifyingglass, size: 48) } } }
+    } else { MemoraEmptyState(illustration: .search, title: "調査が見つかりません") }
   }
 }

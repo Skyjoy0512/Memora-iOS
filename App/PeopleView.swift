@@ -59,7 +59,7 @@ struct PeopleView: View {
           .accessibilityIdentifier("people.search.state")
       } else if model.people.isEmpty {
         ScrollView {
-          MemoraEmptyState(icon: .person2, title: "まだ人がいません",
+          MemoraEmptyState(illustration: .people, title: "まだ人がいません",
             message: "会議に参加した人を登録すると、話したことや約束がここにまとまります。",
             actionTitle: "人を追加", actionIcon: .personBadgePlus) { isManaging = true }
             .padding(.top, MemoraSpacing.section)
