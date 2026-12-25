@@ -20,13 +20,13 @@ struct FeatureAIModelSettingsView: View {
           } label: {
             VStack(alignment: .leading, spacing: 3) {
               Text(function.title)
-              Text(function.detail).font(.caption).foregroundStyle(.secondary)
+              Text(function.detail).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
           }
           .pickerStyle(.menu)
         }
       } header: {
-        Text("機能別AI")
+        SettingsSectionTitle("機能別AI")
       } footer: {
         Text("指定しない機能は「標準のAI」と登録済みモデルの選択に従います。モデルを削除すると、その機能は標準設定へ戻ります。")
       }

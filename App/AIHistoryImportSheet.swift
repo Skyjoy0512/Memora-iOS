@@ -32,7 +32,7 @@ struct AIHistoryImportSheet: View {
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
                   Text(metadata(for: entry))
-                    .font(MemoraTypography.caption)
+                    .font(MemoraTypography.metadata)
                     .foregroundStyle(MemoraPalette.textSecondary)
                     .multilineTextAlignment(.leading)
                 }

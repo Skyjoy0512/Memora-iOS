@@ -24,8 +24,7 @@ struct SharedProjectView: View {
 
         Section {
           if project.records.isEmpty {
-            Text("記録はありません")
-              .foregroundStyle(.secondary)
+            MemoraEmptyNote("記録はありません")
           } else {
             ForEach(project.records) { record in
               NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {

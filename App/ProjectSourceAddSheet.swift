@@ -248,7 +248,7 @@ struct ProjectSourceAddSheet: View {
     return VStack(alignment: .leading, spacing: 14) {
       if !sources.isEmpty {
         Text("追加した資料は保存済みです")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
         ForEach(sources) { source in
           NavigationLink { ProjectSourceDetailView(sourceID: source.id) } label: {
             ProjectSourceRow(source: source)

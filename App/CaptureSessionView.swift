@@ -210,7 +210,7 @@ struct CaptureSessionView: View {
       }
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
-        Image(icon: .flag, size: MemoraIconMetrics.glyph)
+        MemoraFlagMark(count: model.recordingMarkers.count, size: MemoraIconMetrics.glyph)
         if !model.recordingMarkers.isEmpty {
           Text("\(model.recordingMarkers.count)")
             .font(MemoraTypography.metadata.monospacedDigit())

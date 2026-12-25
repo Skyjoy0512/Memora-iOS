@@ -12,7 +12,7 @@ struct DocumentRevisionExampleView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: 24) {
         Text("編集後の資料と生成済みファイル")
-          .font(.title2.bold())
+          .font(MemoraTypography.editorialTitle.bold())
         Text("架空データの表示確認です。記録の保存・変更や外部通信は行いません。")
           .font(.footnote)
           .foregroundStyle(.secondary)

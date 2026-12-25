@@ -15,7 +15,7 @@ struct AIInterfaceCalendarPreview: View {
         .accessibilityElement(children: .combine)
       }
       Text("取得時点の予定 · \(readAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(MemoraTypography.metadata).foregroundStyle(.secondary)
     }.frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
   }
 

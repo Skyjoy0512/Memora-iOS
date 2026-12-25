@@ -26,13 +26,13 @@ struct SkillDetailView: View {
 
           if let output = skill.outputDescription {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              Text("できあがるもの").font(.headline).accessibilityAddTraits(.isHeader)
+              Text("できあがるもの").font(MemoraTypography.rowTitle).accessibilityAddTraits(.isHeader)
               Text(output).foregroundStyle(MemoraPalette.textSecondary)
             }
           }
           if let examples = skill.examplePrompts, !examples.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              Text("依頼の例").font(.headline).accessibilityAddTraits(.isHeader)
+              Text("依頼の例").font(MemoraTypography.rowTitle).accessibilityAddTraits(.isHeader)
               ForEach(examples, id: \.self) { Text($0) }
             }
           }

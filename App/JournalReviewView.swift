@@ -39,12 +39,12 @@ struct JournalReviewView: View {
 
           if !places.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-              Text("記録された場所").font(.headline)
+              Text("記録された場所").font(MemoraTypography.rowTitle)
               ForEach(places) { entry in
                 VStack(alignment: .leading, spacing: 4) {
                   Text(entry.locationName ?? entry.title)
                   Text(entry.occurredAt.formatted(Date.FormatStyle(date: weekly ? .abbreviated : .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }
               }
               Text("場所は確認用です。滞在の目的や気分は推測しません。")
@@ -53,8 +53,8 @@ struct JournalReviewView: View {
           }
 
           VStack(alignment: .leading, spacing: 12) {
-            Text(weekly ? "前週との比較" : "前日との比較").font(.headline)
-            Text("比較対象：\(previous.label)").font(.caption).foregroundStyle(.secondary)
+            Text(weekly ? "前週との比較" : "前日との比較").font(MemoraTypography.rowTitle)
+            Text("比較対象：\(previous.label)").font(MemoraTypography.metadata).foregroundStyle(.secondary)
             Text("会議・録音 \(statistics.meetingCount)件 / 前回 \(previousStatistics.meetingCount)件")
             Text("完了タスク \(statistics.completedTaskCount)件 / 前回 \(previousStatistics.completedTaskCount)件")
             if period.end > .now {
@@ -68,7 +68,7 @@ struct JournalReviewView: View {
           }
 
           VStack(alignment: .leading, spacing: 12) {
-            Text("自分に問いかける").font(.headline)
+            Text("自分に問いかける").font(MemoraTypography.rowTitle)
             VStack(alignment: .leading, spacing: 7) {
               Text("よかったことは？")
               Text("気になったことは？")

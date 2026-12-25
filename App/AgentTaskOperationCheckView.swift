@@ -16,10 +16,10 @@ struct AgentTaskOperationCheckView: View {
         Text(check.result).font(.body).textSelection(.enabled)
         ForEach(model.tasks.filter { check.savedIDs.contains($0.id) }) { task in
           VStack(alignment: .leading, spacing: 4) {
-            Text(task.title).font(.headline)
+            Text(task.title).font(MemoraTypography.rowTitle)
             if !task.detail.isEmpty { Text(task.detail).font(.footnote) }
-            if let assignee = task.assignee { Text(assignee).font(.caption) }
-            if let dueDate = task.dueDate { Text(dueDate, style: .date).font(.caption) }
+            if let assignee = task.assignee { Text(assignee).font(MemoraTypography.metadata) }
+            if let dueDate = task.dueDate { Text(dueDate, style: .date).font(MemoraTypography.metadata) }
           }
         }
         if check.isRunning {

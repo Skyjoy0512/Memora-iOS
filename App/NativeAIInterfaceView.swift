@@ -32,7 +32,7 @@ struct NativeAIInterfaceView: View {
   @ViewBuilder
   private func block(_ component: NativeAIInterface.Component, message: AIChatMessage?, taskIDs: Set<UUID>, sources: [UUID: AIChatSource]) -> some View {
     VStack(alignment: .leading, spacing: 12) {
-      if component.kind != .disclosure, let title = component.title, !title.isEmpty { Text(title).font(.headline) }
+      if component.kind != .disclosure, let title = component.title, !title.isEmpty { Text(title).font(MemoraTypography.rowTitle) }
       content(component, message: message, taskIDs: taskIDs, sources: sources)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,7 +62,7 @@ struct NativeAIInterfaceView: View {
         if let id = item.referenceID, let messageID, taskIDs.contains(id), let task = model.task(id: id) {
           VStack(alignment: .leading, spacing: 4) {
             Text(task.title).font(.body)
-            Text(task.statusLabel).font(.caption).foregroundStyle(.secondary)
+            Text(task.statusLabel).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             if item.action == .completeTask, !task.isCompleted {
               Button("完了にする", icon: .checkmark) { model.completeInterfaceTask(id, messageID: messageID) }
                 .frame(minHeight: 44).disabled(!allowsInteractions || model.isAIChatResponding)
@@ -129,7 +129,7 @@ struct NativeAIInterfaceView: View {
             VStack(alignment: .leading, spacing: 6) {
               Label(draft.subject.isEmpty ? "メール下書き" : draft.subject, icon: .envelope).font(.subheadline.weight(.medium))
               Text(draft.body).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
-              Text(draft.recipients.isEmpty ? "宛先未設定 · 下書き" : "下書き · 編集して確認").font(.caption).foregroundStyle(.secondary)
+              Text(draft.recipients.isEmpty ? "宛先未設定 · 下書き" : "下書き · 編集して確認").font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
           }.buttonStyle(.plain).disabled(!allowsInteractions)
         } else { unavailable }

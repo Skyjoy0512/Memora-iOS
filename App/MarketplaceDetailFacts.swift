@@ -7,7 +7,7 @@ struct MarketplaceDetailFacts: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Text("情報")
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .padding(.bottom, MemoraSpacing.xl)
         .accessibilityAddTraits(.isHeader)
       ForEach(fields, id: \.0) { field in

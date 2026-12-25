@@ -33,7 +33,7 @@ struct ProjectSuggestionCard: View {
       if isDrawerOpen {
         VStack(alignment: .leading, spacing: 2) {
           Text("ほかの候補")
-            .font(.caption.weight(.medium))
+            .font(MemoraTypography.metadata.weight(.medium))
             .foregroundStyle(.tertiary)
             .padding(.horizontal, MemoraSpacing.sm)
             .padding(.bottom, MemoraSpacing.xxs)
@@ -50,7 +50,7 @@ struct ProjectSuggestionCard: View {
                     .lineLimit(1)
                   Spacer(minLength: 8)
                   Text(suggestion.label)
-                    .font(.caption)
+                    .font(MemoraTypography.metadata)
                     .foregroundStyle(.tertiary)
                 }
                 .padding(.horizontal, MemoraSpacing.sm)

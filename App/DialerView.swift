@@ -60,7 +60,7 @@ struct DialerView: View {
     VStack(spacing: MemoraSpacing.xl) {
       Spacer()
       Text(number.isEmpty ? " " : number)
-        .font(.largeTitle.monospacedDigit())
+        .font(MemoraTypography.display.monospacedDigit())
         .lineLimit(1)
         .minimumScaleFactor(0.5)
         .padding(.horizontal, MemoraSpacing.xxl)
@@ -72,9 +72,9 @@ struct DialerView: View {
             number.append(key.digit)
           } label: {
             VStack(spacing: 0) {
-              Text(key.digit).font(.title.weight(.medium))
+              Text(key.digit).font(MemoraTypography.screenTitle)
               if !key.letters.isEmpty {
-                Text(key.letters).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                Text(key.letters).font(MemoraTypography.metadata.weight(.semibold)).foregroundStyle(.secondary)
               }
             }
             .frame(width: 84, height: 84)

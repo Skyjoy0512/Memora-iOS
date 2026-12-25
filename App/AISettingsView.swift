@@ -8,7 +8,7 @@ struct AISettingsView: View {
 
   var body: some View {
     MemoraForm {
-      Section("使用中のAI") {
+      Section {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(effectiveLabel).font(MemoraTypography.body.weight(.medium))
           Text(usesEffectiveCloud ? model.askAIConfiguration.llm.summaryDestination : "このiPhoneで処理")
@@ -18,7 +18,7 @@ struct AISettingsView: View {
         .accessibilityIdentifier("settings.ai.effective")
         LabeledContent("状態", value: availability.summary)
         if let message = availability.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-      }
+      } header: { SettingsSectionTitle("使用中のAI") }
       Section {
         Picker("標準のAI", selection: Binding(get: { model.aiEngine }, set: { model.aiEngine = $0 })) {
           ForEach(AIEngine.allCases) { option in
@@ -94,7 +94,7 @@ struct AISettingsView: View {
             }
           }
         } header: {
-          Text("クラウドAI")
+          SettingsSectionTitle("クラウドAI")
         }
       }
 
@@ -107,7 +107,7 @@ struct AISettingsView: View {
           }
         }
       } header: {
-        Text("外部AIエージェント")
+        SettingsSectionTitle("外部AIエージェント")
       } footer: {
         Text("Macなどで動作するMemora Bridge経由で、Codex・Claude Code・OpenCodeを要約やAsk AIに使います。")
       }

@@ -31,15 +31,13 @@ struct ResearchWatchSettingsView: View {
 
       Section {
         if model.researchWatches.isEmpty {
-          Text("監視中のテーマはありません。")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+          MemoraEmptyState(illustration: .search, title: "監視中のテーマはありません")
         }
         ForEach(model.researchWatches) { watch in
           watchRow(watch)
         }
       } header: {
-        Text("監視中 \(model.researchWatches.count)件")
+        SettingsSectionTitle("監視中 \(model.researchWatches.count)件")
       }
     }
     .navigationTitle("調査テーマ")
@@ -60,7 +58,7 @@ struct ResearchWatchSettingsView: View {
         .font(.body)
         .fixedSize(horizontal: false, vertical: true)
       Text(watch.lastCheckedAt.map { "最終確認 \(MemoraFormat.documentDate($0))" } ?? "まだ確認していません")
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
       HStack(spacing: MemoraSpacing.md) {
         Button(checkingID == watch.id ? "確認中…" : "更新を確認", icon: .arrowClockwise) {
@@ -77,26 +75,24 @@ struct ResearchWatchSettingsView: View {
       .font(.subheadline)
       if let diff = diffs[watch.id] {
         if diff.isEmpty {
-          Text("前回から変わった資料はありません。")
-            .font(.caption)
-            .foregroundStyle(MemoraPalette.textSecondary)
+          MemoraEmptyNote("前回から変わった資料はありません")
         } else {
           if !diff.added.isEmpty {
             Text("新しい資料 \(diff.added.count)件")
-              .font(.caption.weight(.medium))
+              .font(MemoraTypography.metadata.weight(.medium))
             ForEach(diff.added.prefix(3), id: \.url) { entry in
               Text("+ \(entry.title)")
-                .font(.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .lineLimit(2)
             }
           }
           if !diff.removed.isEmpty {
             Text("前回から見つからない資料 \(diff.removed.count)件")
-              .font(.caption.weight(.medium))
+              .font(MemoraTypography.metadata.weight(.medium))
             ForEach(diff.removed.prefix(3), id: \.url) { entry in
               Text("− \(entry.title)")
-                .font(.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .lineLimit(2)
             }
@@ -105,7 +101,7 @@ struct ResearchWatchSettingsView: View {
       }
       if let error = errors[watch.id] {
         Text(error)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.danger)
       }
     }

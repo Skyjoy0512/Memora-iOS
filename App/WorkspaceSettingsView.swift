@@ -29,7 +29,7 @@ struct WorkspaceSettingsView: View {
           }
         }
       } header: {
-        Text("共有")
+        SettingsSectionTitle("共有")
       }
     }
     .memoraSettingsPage("ワークスペースと共有")

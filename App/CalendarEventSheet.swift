@@ -47,7 +47,7 @@ struct CalendarEventSheet: View {
       MemoraList {
         Section {
           Text(event.title)
-            .font(.title3.bold())
+            .font(MemoraTypography.sectionHeading.bold())
         }
 
         Section {

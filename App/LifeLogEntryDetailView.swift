@@ -150,7 +150,7 @@ struct LifeLogEntryDetailView: View {
         }
 
         Text(entry.title)
-          .font(.title2.bold())
+          .font(MemoraTypography.editorialTitle.bold())
 
         if !entry.summary.isEmpty {
           Text(entry.summary)

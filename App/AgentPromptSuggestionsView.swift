@@ -24,7 +24,7 @@ struct AgentPromptSuggestionsView: View {
           } else {
             Spacer(minLength: MemoraSpacing.section)
           }
-          MemoraIllustration.chat.image
+          MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth, variant: .full)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
           if typeSize.isAccessibilitySize {
@@ -61,7 +61,7 @@ struct AgentPromptSuggestionsView: View {
         .frame(minHeight: max(0, proxy.size.height - bottomInset))
         .padding(.horizontal, MemoraSpacing.screen)
         .padding(.bottom, bottomInset)
-        .frame(maxWidth: MemoraSpacing.messageWidth)
+        .frame(maxWidth: MemoraSpacing.readingWidth)
         .frame(maxWidth: .infinity)
       }
       .scrollBounceBehavior(.basedOnSize)

@@ -19,7 +19,7 @@ struct RecentlyDeletedView: View {
       }
 
       if !model.trashedLifeLogEntries.isEmpty {
-        Section("ジャーナル") {
+        Section {
           ForEach(model.trashedLifeLogEntries) { record in
             entryRow(record)
               .swipeActions(edge: .trailing) {
@@ -40,7 +40,7 @@ struct RecentlyDeletedView: View {
                 .tint(MemoraPalette.textPrimary)
               }
           }
-        }
+        } header: { SettingsSectionTitle("ジャーナル") }
       }
 
       if !model.trashedRecords.isEmpty {
@@ -100,11 +100,11 @@ struct RecentlyDeletedView: View {
   private func row(_ record: TrashedRecord) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(record.meeting.title)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .lineLimit(2)
 
       Text("削除 \(record.deletedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) ・ 残り\(record.daysRemaining())日")
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
     }
     .padding(.vertical, MemoraSpacing.xs)
@@ -130,11 +130,11 @@ struct RecentlyDeletedView: View {
   private func entryRow(_ record: TrashedLifeLogEntry) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Text(record.entry.title)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .lineLimit(2)
 
       Text("削除 \(record.deletedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) ・ 残り\(record.daysRemaining())日")
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
     }
     .padding(.vertical, MemoraSpacing.xs)

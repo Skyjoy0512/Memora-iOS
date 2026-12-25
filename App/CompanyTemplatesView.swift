@@ -16,7 +16,7 @@ struct CompanyTemplatesView: View {
             VStack(alignment: .leading, spacing: 4) {
               Label(template.name, icon: template.format == .docx ? .docRichtext : .rectangleOnRectangleAngled)
               Text(template.format.rawValue.uppercased() + " · " + (template.analysis.isAvailable ? "差し込み可能" : "差し込み未対応"))
-                .font(.caption).foregroundStyle(.secondary)
+                .font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
           }
         }

@@ -17,7 +17,7 @@ struct AIAnswerShareSheet: View {
     VStack(spacing: 0) {
       VStack(spacing: MemoraSpacing.xs) {
         Text("整えた回答を共有")
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         Text("スクリーンショットの代わりに、読みやすいカード画像で共有できます。")
           .font(.footnote)
           .foregroundStyle(MemoraPalette.textSecondary)
@@ -34,7 +34,7 @@ struct AIAnswerShareSheet: View {
 
       HStack(alignment: .top, spacing: MemoraSpacing.xxl) {
         shareAction
-        action(didCopy ? "コピーしました" : "コピー", icon: didCopy ? .checkmark : .docOnDoc, perform: copy)
+        copyAction
         action("閉じる", icon: .xmark) { dismiss() }
       }
       .padding(.bottom, MemoraSpacing.page)
@@ -90,6 +90,29 @@ struct AIAnswerShareSheet: View {
     }
   }
 
+  private var copyAction: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      copy()
+    } label: {
+      VStack(spacing: MemoraSpacing.sm) {
+        MemoraDoneIcon(icon: .docOnDoc, isDone: didCopy)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: 56, height: 56)
+          .memoraGlass(in: Circle(), interactive: true, backed: false)
+        Text(didCopy ? "コピーしました" : "コピー")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(1)
+          .frame(maxWidth: .infinity)
+      }
+      .frame(minWidth: 76)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(didCopy ? "コピーしました" : "コピー")
+  }
+
   private func action(_ title: String, icon: MemoraIcon, perform: @escaping () -> Void) -> some View {
     Button {
       InteractionFeedback.shared.send(.tap)
@@ -108,7 +131,7 @@ struct AIAnswerShareSheet: View {
         .frame(width: 56, height: 56)
         .memoraGlass(in: Circle(), interactive: true, backed: false)
       Text(title)
-        .font(.caption2)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .lineLimit(1)
         .frame(maxWidth: .infinity)

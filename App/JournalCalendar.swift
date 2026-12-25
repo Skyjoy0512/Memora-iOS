@@ -90,7 +90,7 @@ struct JournalCalendar: View {
           .foregroundStyle(weekdayStyle)
 
         Text(day.formatted(.dateTime.day()))
-          .font(.title2.weight(isSelected || isToday ? .semibold : .regular))
+          .font(MemoraTypography.editorialTitle)
           .foregroundStyle(MemoraPalette.textPrimary)
       }
       .frame(width: cellWidth, height: cellHeight)

@@ -30,7 +30,7 @@ struct MemoraThinkingMotionExampleView: View {
         }
 
         Text("Reduce Motionではすべて静止シンボルになります。画面が非アクティブの間も停止します。")
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -50,7 +50,7 @@ struct MemoraThinkingMotionExampleView: View {
 
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(motion.title)
-            .font(.headline)
+            .font(MemoraTypography.rowTitle)
           Text(motion.detail)
             .font(.footnote)
             .foregroundStyle(.secondary)
@@ -60,7 +60,7 @@ struct MemoraThinkingMotionExampleView: View {
 
         if motion == .still {
           Text("現行")
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .frame(width: MemoraSpacing.touchTarget)
         } else {

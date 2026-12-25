@@ -24,8 +24,7 @@ struct AIInterfaceSourceList: View {
     let unavailableCount = rows.count - available.count
     VStack(alignment: .leading, spacing: 0) {
       if available.isEmpty {
-        Text("参照できる資料がありません。必要な情報を改めて依頼してください。")
-          .font(.footnote).foregroundStyle(MemoraPalette.textSecondary)
+        MemoraEmptyNote("参照できる資料がありません。必要な情報を改めて依頼してください。")
       } else {
         ForEach(Array(available.enumerated()), id: \.element.id) { index, row in
           link(row)
@@ -35,7 +34,7 @@ struct AIInterfaceSourceList: View {
         }
         if unavailableCount > 0 {
           Text("ほか\(unavailableCount)件の資料は現在参照できません。")
-            .font(.caption).foregroundStyle(MemoraPalette.textSecondary)
+            .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
             .padding(.top, MemoraSpacing.sm)
         }
       }
@@ -79,13 +78,13 @@ struct AIInterfaceSourceList: View {
           .fixedSize(horizontal: false, vertical: true)
         if let supplement = row.supplement, !supplement.isEmpty {
           Text(supplement)
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
         }
         Text(metadata(row))
-          .font(.caption2)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
       Spacer(minLength: 0)

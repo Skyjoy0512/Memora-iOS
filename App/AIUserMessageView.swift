@@ -14,7 +14,7 @@ struct AIUserMessageView: View {
         Text(text).font(MemoraTypography.body).lineSpacing(lineSpacing).textSelection(.enabled)
         if let attachmentName {
           Label(attachmentName, icon: .paperclip)
-            .font(.caption).foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }

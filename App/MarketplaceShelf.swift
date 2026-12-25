@@ -9,7 +9,7 @@ struct MarketplaceShelf: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       NavigationLink { MarketplaceCatalogView(section: section) } label: {
         HStack(spacing: MemoraSpacing.sm) {
-          Text(section.title).font(.headline)
+          Text(section.title).font(MemoraTypography.rowTitle)
           Image(icon: .chevronRight, size: 12).accessibilityHidden(true)
         }
         .foregroundStyle(MemoraPalette.textSecondary)

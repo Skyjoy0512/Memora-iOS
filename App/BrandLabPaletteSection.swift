@@ -32,9 +32,9 @@ struct BrandLabPaletteSection: View {
     swatches: BrandLabCatalog.Swatches) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text(palette.title)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
       Text(palette.detail)
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
 
       sample(swatches)
@@ -53,10 +53,10 @@ struct BrandLabPaletteSection: View {
                   .strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5)
               }
             Text(swatch.name)
-              .font(.caption2)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
             Text("#\(swatch.hex)")
-              .font(.caption2.monospaced())
+              .font(MemoraTypography.metadata.monospaced())
               .foregroundStyle(.tertiary)
           }
         }
@@ -71,23 +71,23 @@ struct BrandLabPaletteSection: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack {
         Text("記録")
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(BrandLabColor(hex: swatches.secondary).color)
         Spacer()
         Text("比較表示")
-          .font(.caption2)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(BrandLabColor(hex: swatches.secondary).color)
       }
 
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text("プロジェクト会議")
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
           .foregroundStyle(BrandLabColor(hex: swatches.ink).color)
         Text("決まったことと、次に動く人。")
           .font(.subheadline)
           .foregroundStyle(BrandLabColor(hex: swatches.secondary).color)
         Text("要約あり")
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(BrandLabColor(hex: swatches.success).color)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,13 +101,13 @@ struct BrandLabPaletteSection: View {
 
       HStack(spacing: MemoraSpacing.sm) {
         Text("操作")
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(BrandLabColor(hex: swatches.onAction).color)
           .padding(.horizontal, MemoraSpacing.md)
           .frame(minHeight: 36)
           .background(BrandLabColor(hex: swatches.action).color, in: Capsule())
         Text("状態色")
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(BrandLabColor(hex: swatches.danger).color)
       }
     }

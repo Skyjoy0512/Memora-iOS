@@ -25,9 +25,7 @@ struct UpcomingEventsRow: View {
 
       if access == .granted {
         if shownMeetings.isEmpty {
-          Text("今後のイベントはありません")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+          MemoraEmptyNote("今後のイベントはありません")
             .padding(.vertical, MemoraSpacing.sm)
         } else {
           VStack(spacing: MemoraSpacing.sm) {

@@ -17,7 +17,7 @@ struct CommunityPostDetailView: View {
       VStack(alignment: .leading, spacing: 24) {
         if let item {
           MarketplaceDetailHero(item: item, subtitle: "\(post.authorName) · \(post.definition.kind == .skill ? "スキル" : "要約テンプレート")") { EmptyView() }
-        } else { Text(post.title).font(.largeTitle.weight(.semibold)) }
+        } else { Text(post.title).font(MemoraTypography.display) }
         if let message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
         MarketplaceDescription(text: post.summary)
         MarketplaceDetailFacts(fields: facts)
@@ -29,7 +29,7 @@ struct CommunityPostDetailView: View {
           } label: { Label("\(post.liked == true ? "いいね済み" : "いいね") \(post.likes)", icon: .starFill).frame(minHeight: 44) }
             .accessibilityAddTraits(post.liked == true ? .isSelected : [])
         }
-        if post.status != "published" { Text(post.statusLabel).font(.headline) }
+        if post.status != "published" { Text(post.statusLabel).font(MemoraTypography.rowTitle) }
         postActions
         MarketplaceDefinitionContent(definition: post.definition)
       }

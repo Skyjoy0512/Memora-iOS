@@ -19,7 +19,7 @@ struct MotionLoadingGalleryView: View {
         VStack(alignment: .leading, spacing: 20) {
           Text("架空データだけの表示検証です。記録の保存・外部通信は行いません。")
             .font(.footnote).foregroundStyle(.secondary)
-          Text("検証用タイトル").font(.title2.bold())
+          Text("検証用タイトル").font(MemoraTypography.editorialTitle.bold())
           Picker("取得時間", selection: $scenario) {
             ForEach(Scenario.allCases) { value in Text(value.rawValue).tag(value) }
           }.pickerStyle(.menu)

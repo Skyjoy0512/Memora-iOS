@@ -34,7 +34,7 @@ struct IntelligenceMotionLabConversation: View {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.section) {
           Text(Self.fixtureDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened)
             .locale(Locale(identifier: "ja_JP"))))
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
           AIMessageView(message: userMessage, animates: false)

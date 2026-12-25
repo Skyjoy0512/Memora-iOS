@@ -28,7 +28,7 @@ struct SettingsView: View {
           .accessibilityIdentifier("settings.profile")
         }
         ForEach(groups, id: \.0) { group, categories in
-          Section(group) {
+          Section {
             ForEach(categories) { category in
               MemoraMenuValueLink(value: SettingsRoute.category(category)) {
                 if let value = value(for: category) {
@@ -39,6 +39,11 @@ struct SettingsView: View {
               }
               .accessibilityIdentifier("settings.category.\(category.rawValue)")
             }
+          } header: {
+            Text(group)
+              .font(MemoraTypography.secondary.weight(.semibold))
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityAddTraits(.isHeader)
           }
         }
       }

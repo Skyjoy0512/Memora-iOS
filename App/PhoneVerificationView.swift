@@ -19,7 +19,7 @@ struct PhoneVerificationView: View {
         Spacer()
         badge
         Text("電話番号を確認")
-          .font(.title.bold())
+          .font(MemoraTypography.screenTitle.bold())
         Text("確認のために誰かと話す必要はありません。")
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
@@ -34,7 +34,7 @@ struct PhoneVerificationView: View {
         }
 
         Text(PhoneNumberFormat.display(phoneNumber))
-          .font(.title3.monospacedDigit())
+          .font(MemoraTypography.sectionHeading.monospacedDigit())
         Text("この番号に電話をかけて確認します")
           .font(.subheadline)
           .foregroundStyle(.secondary)
@@ -75,7 +75,7 @@ struct PhoneVerificationView: View {
   private func steps(_ verification: CallerVerification) -> some View {
     VStack(spacing: 18) {
       Text("確認の手順")
-        .font(.title2.bold())
+        .font(MemoraTypography.editorialTitle.bold())
       Label("電話をかけています…", icon: .phone)
         .font(.subheadline)
         .padding(.horizontal, MemoraSpacing.lg)
@@ -101,7 +101,7 @@ struct PhoneVerificationView: View {
   private func stepRow(_ number: Int, _ title: String, detail: String?, isCode: Bool = false) -> some View {
     HStack(alignment: .top, spacing: 14) {
       Text("\(number)")
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .frame(width: 32, height: 32)
         .background(Color.primary.opacity(0.08), in: Circle())
       VStack(alignment: .leading, spacing: 6) {

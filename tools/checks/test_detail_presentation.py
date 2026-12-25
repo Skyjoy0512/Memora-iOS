@@ -10,38 +10,38 @@ class DetailPresentationChecks(unittest.TestCase):
     def test_transcript_time_and_speaker_share_one_slot_contract(self):
         segment = (APP / "TranscriptSegmentText.swift").read_text()
         transcript = (APP / "MeetingTranscriptContent.swift").read_text()
-        # Both text slots reserve the same 44 pt height and center their label;
-        # the time follows the first speaker line's baseline so a wrapped name
-        # cannot drag the timestamp down. The body and speaker live in one
-        # remaining-width column.
-        self.assertIn("HStackLayout(alignment: .firstTextBaseline, spacing: MemoraSpacing.md)", segment)
-        self.assertIn("VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs)", segment)
-        self.assertIn("if let onSeek {\n      Button {\n        onSeek(segment.timestamp)", segment)
-        self.assertIn("timeText\n          .frame(width: typeSize.isAccessibilitySize ? nil : timeWidth, alignment: .leading)\n          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)", segment)
-        self.assertIn("if showsTime { timeSlot }", segment)
+        # The speaker and time share one line above the quote; at accessibility
+        # sizes they stack so neither is squeezed. The body stays below them.
+        self.assertIn("HStackLayout(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm)", segment)
+        self.assertIn("VStackLayout(alignment: .leading, spacing: 0)", segment)
+        self.assertIn("if showsSpeaker || showsTime", segment)
         self.assertIn("if showsSpeaker { speakerSlot }", segment)
-        self.assertIn("VStack(alignment: .leading, spacing: 0)", segment)
+        self.assertIn("if showsTime { timeSlot }", segment)
+        self.assertLess(segment.index("if showsSpeaker { speakerSlot }"),
+                        segment.index("InlineMarkdownEditor("))
+        self.assertIn("VStack(alignment: .leading, spacing: MemoraSpacing.xxs)", segment)
         self.assertIn("private var timeSlot", segment)
         self.assertIn("private var speakerSlot", segment)
+        self.assertIn("if let onSeek {\n      Button {\n        onSeek(segment.timestamp)", segment)
         time_block = segment[segment.index("private var timeSlot"):segment.index("private var timeText")]
         speaker_block = segment[segment.index("private var speakerSlot"):segment.index("private var speakerLabel")]
         for block in (time_block, speaker_block):
             self.assertIn("minHeight: MemoraSpacing.touchTarget, alignment: .leading", block)
-        # The time never wraps; both seekable and plain states reserve its width.
+        # The time never wraps; both seekable and plain states reserve a 44pt target.
         self.assertIn(".lineLimit(1)", segment)
         self.assertIn(".fixedSize(horizontal: true, vertical: false)", segment)
+        self.assertIn("timeText\n          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)", time_block)
         self.assertIn(".contentShape(Rectangle())", time_block)
         self.assertIn("Text(segment.speaker)", segment)
+        self.assertIn("Text(segment.speaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
         self.assertIn(".fixedSize(horizontal: false, vertical: true)", segment)
         self.assertIn(".frame(maxWidth: .infinity, alignment: .leading)", segment)
-        self.assertNotIn("timeWidth: 42", transcript)
-        self.assertIn("TranscriptTimeMetrics.usesExtendedColumn", transcript)
-        self.assertIn("@ScaledMetric(relativeTo: .caption)", transcript)
-        metrics = (APP / "TranscriptTimeMetrics.swift").read_text()
-        self.assertIn("compactColumnWidth: CGFloat = 44", metrics)
-        self.assertIn("extendedColumnWidth: CGFloat = 60", metrics)
-        self.assertIn("segment.timestamp >= 3_600", metrics)
-        self.assertIn("segment.endTime ?? 0", metrics)
+        # Only the active playback line receives a surface.
+        self.assertIn(".background {\n      if isActive {\n        RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)\n          .fill(MemoraPalette.selection)", segment)
+        self.assertNotIn("timeWidth", transcript)
+        self.assertNotIn("TranscriptTimeMetrics", transcript)
+        self.assertIn("focusedWhileStopped", transcript)
+        self.assertIn("segment.id == activeSegmentID || segment.id == focusedWhileStopped", transcript)
 
     def test_detail_tabs_scroll_with_content_and_top_stays_translucent(self):
         detail = (APP / "MeetingDetailView.swift").read_text()
@@ -65,9 +65,15 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertNotIn("protectsStatusBar", root)
         self.assertNotIn("protectsStatusBar", sidebar)
         self.assertNotIn("proxy.safeAreaInsets.top", sidebar)
-        # Remove trailing chevrons from the participants and folder rows.
+        # Remove trailing chevrons from the combined metadata row (folder and
+        # participants share one line, stacking at accessibility sizes).
+        identity = detail[detail.index("private func identityRow"):detail.index("private func copyLink")]
         participants = detail[detail.index("private func participantsRow"):detail.index("private func copyLink")]
         folder = detail[detail.index("private func folderRow"):detail.index("private func insightContent")]
+        self.assertIn("folderRow(meeting)", identity)
+        self.assertIn("participantsRow(meeting)", identity)
+        self.assertIn("HStackLayout(alignment: .center, spacing: MemoraSpacing.lg)", identity)
+        self.assertNotIn("chevronRight", identity)
         self.assertNotIn("chevronRight", participants)
         self.assertNotIn("chevronRight", folder)
         # The waiting label is gone; only the real action remains.

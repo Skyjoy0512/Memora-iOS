@@ -107,7 +107,7 @@ struct ProjectSourceDetailView: View {
                   DisclosureGroup("原文の更新履歴") {
                     ForEach(Array(revisions.enumerated()), id: \.offset) { _, revision in
                       VStack(alignment: .leading, spacing: 8) {
-                        Text(revision.acquiredAt.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
+                        Text(revision.acquiredAt.formatted(date: .abbreviated, time: .shortened)).font(MemoraTypography.metadata).foregroundStyle(.secondary)
                         if let summary = nonempty(revision.summary) { MarkdownDocumentView(markdown: summary, isLazy: true) }
                       }
                     }
@@ -213,12 +213,12 @@ struct ProjectSourceDetailView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack(alignment: .firstTextBaseline) {
         Label("この資料の置き場所", icon: .folder)
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         Spacer(minLength: 8)
         Button("あとで") {
           hidesFilingSuggestions = true
         }
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
       }
       ForEach(suggestions) { suggestion in
@@ -239,7 +239,7 @@ struct ProjectSourceDetailView: View {
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(MemoraPalette.textPrimary)
               Text("共通する語：\(suggestion.reason)")
-                .font(.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -269,9 +269,9 @@ struct ProjectSourceDetailView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
           .memoraTextReveal()
-        Text(metadataDescription(for: source)).font(.caption).foregroundStyle(.secondary)
+        Text(metadataDescription(for: source)).font(MemoraTypography.metadata).foregroundStyle(.secondary)
         if source.kind != .note, let state = acquisitionState(for: source) {
-          Text(state).font(.caption).foregroundStyle(.secondary)
+          Text(state).font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -328,7 +328,7 @@ struct ProjectSourceDetailView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         if let summary = nonempty(source.summary) {
           if source.summaryTextReference != source.extractedTextReference {
-            Text("以前の原文から作成した要約です").font(.caption).foregroundStyle(.secondary)
+            Text("以前の原文から作成した要約です").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
           MarkdownDocumentView(markdown: summary, isLazy: true, hidesDocumentTitle: true)
             .memoraTextReveal()
@@ -382,7 +382,7 @@ struct ProjectSourceDetailView: View {
     let attachments = model.attachedSources(of: source)
     return VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text("添付資料").font(MemoraTypography.sectionHeading)
-      Text("添付資料はそれぞれ独立して検索・引用されます。").font(.caption).foregroundStyle(.secondary)
+      Text("添付資料はそれぞれ独立して検索・引用されます。").font(MemoraTypography.metadata).foregroundStyle(.secondary)
       ForEach(Array(attachments.enumerated()), id: \.element.id) { index, attachment in
         HStack(spacing: 8) {
           NavigationLink {

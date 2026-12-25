@@ -24,12 +24,12 @@ struct CompanyPresentationProfileView: View {
           VStack(alignment: .leading, spacing: 4) {
             Text(layout.name)
             Text("使用 \(layout.useCount)枚 · プレースホルダー \(layout.placeholders.count)個")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
           .frame(minHeight: 44, alignment: .leading)
         }
       }
-      if profile.layouts.isEmpty { Text("関連付けられたレイアウトはありません。") }
+      if profile.layouts.isEmpty { MemoraEmptyNote("関連付けられたレイアウトはありません") }
     }
   }
 }

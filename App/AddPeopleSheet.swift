@@ -49,9 +49,7 @@ struct AddPeopleSheet: View {
               .font(.footnote)
               .foregroundStyle(.secondary)
           } else if contacts.isEmpty {
-            Text("連絡先が見つかりません。")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
+            MemoraEmptyNote("連絡先が見つかりません")
           } else {
             ForEach(contacts) { contact in
               row(title: contact.name, isOn: isContactParticipant(contact)) {

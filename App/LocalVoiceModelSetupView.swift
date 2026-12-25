@@ -7,12 +7,18 @@ struct LocalVoiceModelSetupView: View {
 
   var body: some View {
     Form {
+      if !store.isInstalled {
+        Section {
+          MemoraSetupHeader(illustration: .download, title: "端末内モデルを取得",
+                            message: "会話はこのiPhone内で処理します。初回のモデル取得にはインターネット接続が必要です。")
+        }
+      }
       Section {
         LabeledContent("会話モデル", value: LocalVoiceModel.name)
         LabeledContent("保存容量", value: "約1.33 GB")
         LabeledContent("状態", value: store.isInstalled ? "導入済み" : store.isVerifying ? "検証中" : store.isDownloading ? "ダウンロード中" : "未導入")
       } footer: {
-        Text("会話はこのiPhone内で処理します。APIキーは不要です。初回のモデル取得にはインターネット接続が必要です。日本語の音声認識と読み上げは端末内の音声機能を使います。")
+        Text("APIキーは不要です。日本語の音声認識と読み上げは端末内の音声機能を使います。")
       }
       Section {
         if store.isDownloading {

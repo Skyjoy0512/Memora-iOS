@@ -40,12 +40,18 @@ struct SettingsBackupView: View {
 
   var body: some View {
     MemoraForm {
+      if lastExportedAt == 0 {
+        Section {
+          MemoraSetupHeader(illustration: .jar, title: "バックアップ",
+                            message: "記録と音声をこの端末の外にも書き出せます。")
+        }
+      }
       Section {
         Text("最後のバックアップ: \(BackupPreferences.ageText(since: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil))")
           .font(.subheadline)
           .foregroundStyle(.secondary)
       } header: {
-        Text("バックアップの状態")
+        SettingsSectionTitle("バックアップの状態")
       }
 
       Section {
@@ -73,7 +79,7 @@ struct SettingsBackupView: View {
             .foregroundStyle(.secondary)
         }
       } header: {
-        Text("毎週の自動バックアップ")
+        SettingsSectionTitle("毎週の自動バックアップ")
       } footer: {
         Text("書き出し先にiCloud Driveなど端末の外のフォルダを選んだ場合、バックアップはこの端末の外へ書き出されます。自動バックアップは最新3件だけを残し、それ以前の自動バックアップは選んだフォルダから削除します。")
       }
@@ -87,7 +93,7 @@ struct SettingsBackupView: View {
             .disabled(isWorking)
             .accessibilityIdentifier("backup.archive.recover")
           } header: {
-            Text("保護された保存データ")
+            SettingsSectionTitle("保護された保存データ")
           } footer: {
             Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
           }
@@ -104,7 +110,7 @@ struct SettingsBackupView: View {
           SettingsValue(title: "資料", value: "\(model.documents.count)件", icon: .docText)
           SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
         } header: {
-          Text("含まれるもの")
+          SettingsSectionTitle("含まれるもの")
         } footer: {
           Text("プロジェクトの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
         }
@@ -121,7 +127,7 @@ struct SettingsBackupView: View {
         }
         .disabled(isWorking || model.isStoreProtected || !model.isEmpty)
       } header: {
-        Text("バックアップ")
+        SettingsSectionTitle("バックアップ")
       } footer: {
         Text(model.isStoreProtected
              ? "保存データを保護している間は、通常のバックアップと復元は行えません。"

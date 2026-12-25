@@ -49,7 +49,7 @@ struct PersonBubble: View {
       }
 
       Text(title)
-        .font(.caption.weight(isSelected ? .semibold : .regular))
+        .font(MemoraTypography.metadata.weight(isSelected ? .semibold : .regular))
         .foregroundStyle(.primary)
         .lineLimit(1)
         .frame(width: size + 4)

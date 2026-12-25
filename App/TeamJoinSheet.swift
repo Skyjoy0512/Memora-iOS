@@ -13,6 +13,10 @@ struct TeamJoinSheet: View {
     NavigationStack {
       MemoraForm {
         Section {
+          MemoraSetupHeader(illustration: .letter, title: "チームに参加",
+                            message: "チームのメンバーから届いた招待コードを入力します。")
+        }
+        Section {
           TextField("招待コード", text: $code)
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
@@ -20,7 +24,7 @@ struct TeamJoinSheet: View {
             .submitLabel(.join)
             .onSubmit(join)
         } footer: {
-          Text("チームのメンバーから届いた招待コードを入力します。参加すると、チームのファイルをこの端末でも見て編集できます。")
+          Text("参加すると、チームのファイルをこの端末でも見て編集できます。")
         }
 
         if let errorMessage {

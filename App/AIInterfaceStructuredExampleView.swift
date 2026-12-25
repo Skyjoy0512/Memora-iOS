@@ -43,7 +43,7 @@ struct AIInterfaceStructuredExampleView: View {
 
   private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(title).font(.headline)
+      Text(title).font(MemoraTypography.rowTitle)
       content()
     }
     .frame(maxWidth: .infinity, alignment: .leading)

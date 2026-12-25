@@ -19,43 +19,44 @@ struct AIAnswerShareCard: View {
       ?? AttributedString(content.answer)
   }
 
+  private let paper = MemoraPalette.exportPaper
+  private let ink = MemoraPalette.exportInk
+  private let border = MemoraPalette.exportBorder
+
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       Text(content.question.isEmpty ? "Memoraの回答" : content.question)
         .font(.footnote.weight(.medium))
-        .foregroundStyle(Color.black.opacity(0.5))
+        .foregroundStyle(ink.opacity(0.55))
         .lineLimit(2)
 
       Text(excerpt)
         .font(.system(size: 15))
         .lineSpacing(5)
-        .foregroundStyle(Color.black.opacity(0.86))
+        .foregroundStyle(ink.opacity(0.86))
         .lineLimit(12)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       Spacer(minLength: 0)
 
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        MemoraWordmark(width: 60, color: .black)
-        Text(dateText)
-          .font(.system(size: 10))
-          .foregroundStyle(Color.black.opacity(0.4))
+      HStack(alignment: .bottom, spacing: MemoraSpacing.sm) {
+        MemoraSignatureLine(loopScale: 0.95)
+          .stroke(ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+          .frame(width: 190, height: 30)
+        Spacer(minLength: 0)
+        MemoraWordmark(width: 87, color: ink)
       }
+      Text(dateText)
+        .font(.system(size: 10))
+        .foregroundStyle(ink.opacity(0.55))
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
     .padding(22)
     .frame(width: width, height: height, alignment: .topLeading)
-    .background(Color.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    .padding(14)
-    .background(gradient, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
-  }
-
-  /// A neutral wash keeps the shared answer legible in another app's
-  /// timeline without reintroducing a brand colour.
-  private var gradient: LinearGradient {
-    LinearGradient(colors: [
-      Color(white: 0.96),
-      Color(white: 0.90),
-      Color(white: 0.84)
-    ], startPoint: .topLeading, endPoint: .bottomTrailing)
+    .background(paper, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .overlay {
+      RoundedRectangle(cornerRadius: 24, style: .continuous)
+        .strokeBorder(border, lineWidth: 1)
+    }
   }
 }

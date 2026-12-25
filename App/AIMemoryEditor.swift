@@ -28,7 +28,7 @@ struct AIMemoryEditor: View {
           AIMemoryEditFields(draft: $draft, related: related).disabled(!canEdit)
           Section("出典") {
             Text(memory.semantic?.sourceReference ?? "以前のバージョンで明示的に保存")
-              .font(.caption).textSelection(.enabled)
+              .font(MemoraTypography.metadata).textSelection(.enabled)
             ForEach(Array(sources)) { entry in
               NavigationLink("元の会話: " + String(entry.question.prefix(60))) {
                 AIHistoryDetailView(entry: entry, ask: { _ = model.sendAIChat($0); dismiss() })
@@ -42,7 +42,7 @@ struct AIMemoryEditor: View {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(revision.text)
                   Text("\(revision.semantic?.status.label ?? AIMemory.Status.current.label) · \(revision.supersededAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }
               }
             }

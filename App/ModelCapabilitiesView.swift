@@ -23,7 +23,7 @@ struct ModelCapabilitiesView: View {
         labeled("リクエスト上限", ByteCountFormatter.string(fromByteCount: Int64(capabilities.maximumRequestBytes), countStyle: .file))
         labeled("取得元", sourceLabel(capabilities.source))
       } header: {
-        Text("選択中のモデル")
+        SettingsSectionTitle("選択中のモデル")
       } footer: {
         Text(capabilities.note ?? "アプリが宣言した上限です。提供元での確認結果ではありません。")
       }
@@ -39,12 +39,12 @@ struct ModelCapabilitiesView: View {
                 .foregroundStyle(.secondary)
             }
             Text(budget.estimatedCostUSD.map { "推定 $\(String(format: "%.3f", $0))" } ?? "料金は未確認")
-              .font(.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.tertiary)
           }
         }
       } header: {
-        Text("このモデルで使う予算")
+        SettingsSectionTitle("このモデルで使う予算")
       } footer: {
         Text("入力はコンテキスト窓から出力予約と安全余白を引いた範囲です。日本語は1文字≒1トークンとして安全側に見積もります。料金は提供元で確認できるまで表示しません。")
       }
@@ -59,7 +59,7 @@ struct ModelCapabilitiesView: View {
           .disabled(!ModelCapabilityOverrides.stored().keys.contains(overrideKey))
         if saved { Text("保存しました。次の依頼から使います。").foregroundStyle(.secondary) }
       } header: {
-        Text("上限を調整")
+        SettingsSectionTitle("上限を調整")
       } footer: {
         Text("不明なモデルやOpenAI互換の独自エンドポイントは安全側の値で動きます。CodexやClaude Codeなど上限が未確認のBridgeモデルも、ここで手動の上限を設定できます。値を上げても、コンテキスト・出力・リクエストの各上限は有限のままです。料金の確認できないモデルでは推定費用を表示しません。")
       }

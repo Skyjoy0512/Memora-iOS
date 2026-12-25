@@ -30,9 +30,10 @@ struct AIResponseActionBar: View {
         .accessibilityHidden(true)
 
       HStack(spacing: MemoraSpacing.xxs) {
-        Button(didCopy ? "コピーしました" : "コピー", icon: didCopy ? .checkmark : .docOnDoc) {
-          copy()
+        Button(action: copy) {
+          MemoraDoneIcon(icon: .docOnDoc, isDone: didCopy)
         }
+        .accessibilityLabel(didCopy ? "コピーしました" : "コピー")
         .contentTransition(reduceMotion ? .identity : .opacity)
         .disabled(text.isEmpty)
 

@@ -9,8 +9,7 @@ struct MCPServersView: View {
     MemoraForm {
       Section {
         if model.mcpServers.isEmpty {
-          Text("まだ接続先がありません")
-            .foregroundStyle(.secondary)
+          MemoraEmptyState(illustration: .link, title: "まだ接続先がありません")
         }
         ForEach(model.mcpServers) { server in
           Button {
@@ -23,11 +22,11 @@ struct MCPServersView: View {
                   .foregroundStyle(server.isEnabled ? .primary : .secondary)
                 Spacer()
                 if !server.isEnabled {
-                  Text("オフ").font(.caption).foregroundStyle(.secondary)
+                  Text("オフ").font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }
               }
               Text(server.url)
-                .font(.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             }
@@ -45,7 +44,7 @@ struct MCPServersView: View {
           editing = MCPServerConfig(id: UUID(), name: "", url: "")
         }
       } header: {
-        Text("Ask AIで使う外部ツール")
+        SettingsSectionTitle("Ask AIで使う外部ツール")
       } footer: {
         Text("MCP（Model Context Protocol）に対応したサーバーをつなぐと、Ask AIのエージェントがその道具を使えます。例: Notion・Linear・社内システム。確認した無料の読み取りツールのみ自動許可できます。料金が不明な操作・変更・外部への記録送信は実行前に確認します。クラウドのAIを使うときだけ利用できます。")
       }
@@ -61,7 +60,7 @@ struct MCPServersView: View {
           }
         }
       } header: {
-        Text("他のAIからMemoraを使う")
+        SettingsSectionTitle("他のAIからMemoraを使う")
       } footer: {
         Text("ChatGPTやClaudeなどに公開する内容を設定します。公開用のMCPサーバーは未接続で、ここでは接続先と公開範囲を保存します。")
       }

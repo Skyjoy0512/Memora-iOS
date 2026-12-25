@@ -41,9 +41,7 @@ struct PersonDetailView: View {
       }
       Section("関連する記録") {
         if memory.meetings.isEmpty {
-          Text("関連する記録はありません。記録を開いて参加者に追加できます。")
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
+          MemoraEmptyNote("関連する記録はありません。記録を開いて参加者に追加できます。")
         } else {
           ForEach(memory.meetings) { meeting in
             NavigationLink(value: LibraryRoute.meeting(meeting.id)) {

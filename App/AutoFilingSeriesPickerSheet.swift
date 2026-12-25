@@ -136,7 +136,7 @@ struct AutoFilingSeriesPickerSheet: View {
         .frame(width: ProjectLayout.iconSide, height: 24)
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(item.title)
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
           .lineLimit(2)
         Text(detail(item))
           .font(MemoraTypography.metadata)

@@ -10,7 +10,7 @@ struct MeetingBriefSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       Label("前回から", icon: .clockArrowCirclepath)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
 
       Button {
         onOpenRecord(brief.lastMeeting.id)
@@ -22,7 +22,7 @@ struct MeetingBriefSection: View {
               .foregroundStyle(.primary)
               .lineLimit(2)
             Text(lastMeetingCaption)
-              .font(.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
             if !brief.lastMeeting.summary.isEmpty {
               Text(brief.lastMeeting.shortSummaryPreview)
@@ -44,9 +44,7 @@ struct MeetingBriefSection: View {
       .accessibilityHint("前回の記録を開きます")
 
       if brief.isEmpty {
-        Text("前回の記録に、残っているタスクや未決事項はありません。")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        MemoraEmptyNote("前回の記録に、残っているタスクや未決事項はありません")
       }
 
       if !brief.openTasks.isEmpty {
@@ -110,13 +108,13 @@ struct MeetingBriefSection: View {
                 .fixedSize(horizontal: false, vertical: true)
               if let previous = change.previousValue, !previous.isEmpty {
                 Text("以前：\(previous)")
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
                   .fixedSize(horizontal: false, vertical: true)
               }
               if let reason = change.reason, !reason.isEmpty {
                 Text("理由：\(reason)")
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
                   .fixedSize(horizontal: false, vertical: true)
               }

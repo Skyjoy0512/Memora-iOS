@@ -115,17 +115,17 @@ private struct TemplateArticleContent: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.section) {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        Text(template.usesPrompt ? "プロンプト" : "まとめる項目").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+        Text(template.usesPrompt ? "プロンプト" : "まとめる項目").font(MemoraTypography.sectionHeading).accessibilityAddTraits(.isHeader)
         if template.usesPrompt {
           Text(template.prompt).memoraReadingText()
         } else {
-          Text("概要").font(.headline)
+          Text("概要").font(MemoraTypography.rowTitle)
           ForEach(template.sections, id: \.self) { section in
-            Text(section).font(.headline)
+            Text(section).font(MemoraTypography.rowTitle)
           }
         }
         if template.includesActions {
-          Text("アクションアイテム").font(.headline)
+          Text("アクションアイテム").font(MemoraTypography.rowTitle)
           Text("会議で示された担当と期限を整理し、タスクに追加します。")
             .memoraReadingText()
             .foregroundStyle(.secondary)
@@ -133,7 +133,7 @@ private struct TemplateArticleContent: View {
       }
       if !template.focus.isEmpty {
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Text("注目すること").font(.title3.weight(.semibold))
+          Text("注目すること").font(MemoraTypography.sectionHeading)
           Text(template.focus).memoraReadingText()
         }
       }

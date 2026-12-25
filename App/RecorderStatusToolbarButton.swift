@@ -19,7 +19,7 @@ struct RecorderStatusToolbarButton: View {
         ToolbarIconGlyph(icon: isConnected ? .dotRadiowavesLeftAndRight : .link)
         if !compactWhenDisconnected {
           Text(battery.map { "\($0)%" } ?? status)
-            .font(MemoraTypography.caption.weight(.medium))
+            .font(MemoraTypography.metadata.weight(.medium))
             .monospacedDigit()
         }
       }

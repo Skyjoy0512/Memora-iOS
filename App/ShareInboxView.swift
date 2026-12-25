@@ -15,7 +15,7 @@ struct ShareInboxView: View {
         if model.currentTeamID != nil { Text("共有からの取り込みは個人ワークスペースで利用できます。") }
         if let failure = model.shareInboxFailure { Text(failure).foregroundStyle(MemoraPalette.danger) }
         if model.isImportingShareInbox { MemoraLoadingLabel(label: "取り込んでいます") }
-        if model.shareInboxRequests.isEmpty && model.shareInboxRejectedIDs.isEmpty { Text("未取り込みの共有はありません").foregroundStyle(.secondary) }
+        if model.shareInboxRequests.isEmpty && model.shareInboxRejectedIDs.isEmpty { MemoraEmptyState(illustration: .letter, title: "未取り込みの共有はありません") }
         else {
           Picker("取り込み先", selection: $projectID) {
             Text("共有時の保存先").tag(Optional<UUID>.none)
@@ -34,7 +34,7 @@ struct ShareInboxView: View {
           Section("読み込めない共有") {
             Text("元のアプリから共有し直してください。正常な共有の取り込みは継続します。")
               .foregroundStyle(.secondary)
-            Text("\(id.uuidString.prefix(8))…").font(.caption).foregroundStyle(.secondary)
+            Text("\(id.uuidString.prefix(8))…").font(MemoraTypography.metadata).foregroundStyle(.secondary)
               .accessibilityValue(id.uuidString)
             Button("この共有を削除", role: .destructive) { deleting = id }
               .disabled(model.isImportingShareInbox)

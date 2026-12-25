@@ -15,7 +15,7 @@ struct BrandLabStatusPill: View {
 
   var body: some View {
     Text(text)
-      .font(.caption2.weight(.semibold))
+      .font(MemoraTypography.metadata.weight(.semibold))
       .foregroundStyle(foreground)
       .padding(.horizontal, MemoraSpacing.sm)
       .padding(.vertical, MemoraSpacing.xxs + 1)

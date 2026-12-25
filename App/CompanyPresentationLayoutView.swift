@@ -9,14 +9,14 @@ struct CompanyPresentationLayoutView: View {
       Section {
         LabeledContent("種類", value: layout.kind)
         LabeledContent("使用スライド", value: layout.useCount.formatted())
-        Text(layout.id).font(.caption).textSelection(.enabled)
+        Text(layout.id).font(MemoraTypography.metadata).textSelection(.enabled)
         if let background = layout.background { LabeledContent("背景", value: background) }
         ForEach(layout.notices, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
       }
       Section("プレースホルダー") {
         ForEach(layout.placeholders) { placeholder in
           VStack(alignment: .leading, spacing: 5) {
-            Text("\(placeholder.kind) · \(placeholder.index)").font(.headline)
+            Text("\(placeholder.kind) · \(placeholder.index)").font(MemoraTypography.rowTitle)
             if let frame = placeholder.frame {
               Text("位置 \(point(frame.x)), \(point(frame.y)) pt")
               Text("サイズ \(point(frame.width)) × \(point(frame.height)) pt")
@@ -30,11 +30,11 @@ struct CompanyPresentationLayoutView: View {
           .font(.subheadline).fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
         }
-        if layout.placeholders.isEmpty { Text("プレースホルダーはありません。") }
+        if layout.placeholders.isEmpty { MemoraEmptyNote("プレースホルダーはありません") }
       }
       Section {
         if let master {
-          Text(master.id).font(.caption).textSelection(.enabled)
+          Text(master.id).font(MemoraTypography.metadata).textSelection(.enabled)
           LabeledContent("マスター図形・画像", value: master.decorations.count.formatted())
           if let theme = master.theme {
             DisclosureGroup("テーマのフォント") {

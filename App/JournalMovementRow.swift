@@ -19,9 +19,9 @@ struct JournalMovementRow: View {
           Text(
             "\(movement.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))))〜\(movement.end.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))))"
           )
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
-          Text("移動").font(.headline)
+          Text("移動").font(MemoraTypography.rowTitle)
           Text(stations.joined(separator: " → "))
             .font(.subheadline)
             .foregroundStyle(.primary)

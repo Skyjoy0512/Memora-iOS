@@ -14,7 +14,7 @@ struct BrandLabSection<Content: View>: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(number)
-          .font(.caption.monospacedDigit())
+          .font(MemoraTypography.metadata.monospacedDigit())
           .foregroundStyle(.tertiary)
         Text(title)
           .font(MemoraTypography.sectionHeading)

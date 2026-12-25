@@ -16,8 +16,7 @@ struct SharedRecordView: View {
 
           CollapsibleInsightSection(.summary, showsDivider: false) {
             if meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-              Text("要約はありません")
-                .foregroundStyle(.secondary)
+              MemoraEmptyNote("要約はありません")
             } else if MarkdownBlockParser.hasBlockStructure(meeting.summary) {
               MarkdownDocumentView(markdown: meeting.summary, isLazy: true)
                 .textSelection(.enabled)
@@ -34,9 +33,7 @@ struct SharedRecordView: View {
 
           CollapsibleInsightSection(.tasks) {
             if record.tasks.isEmpty {
-              Text("タスクはありません")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+              MemoraEmptyNote("タスクはありません")
             } else {
               VStack(alignment: .leading, spacing: MemoraSpacing.md) {
                 ForEach(record.tasks) { task in
@@ -119,14 +116,14 @@ struct SharedRecordView: View {
 
   private func taskRow(_ task: MemoraTask) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
-      Image(icon: task.isCompleted ? .checkmarkCircleFill : .circle)
+      MemoraCheckCircle(isOn: task.isCompleted)
         .foregroundStyle(task.isCompleted ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
       VStack(alignment: .leading, spacing: 2) {
         Text(task.title)
-          .strikethrough(task.isCompleted)
+          .memoraStruck(task.isCompleted)
         if let assignee = task.assignee, !assignee.isEmpty {
           Text(assignee)
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
         }
       }
@@ -140,7 +137,7 @@ struct SharedRecordView: View {
       Divider()
         .padding(.bottom, MemoraSpacing.sm)
       Label("文字起こし", icon: .textBubble)
-        .font(.title3.bold())
+        .font(MemoraTypography.sectionHeading.bold())
 
       LazyVStack(alignment: .leading, spacing: 16) {
         ForEach(meeting.transcript) { segment in
@@ -153,7 +150,7 @@ struct SharedRecordView: View {
                   .fontWeight(.semibold)
               }
             }
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             Text(segment.text)
           }

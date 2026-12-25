@@ -8,9 +8,9 @@ struct MeetingSummaryPosterGroupView: View {
       ForEach(group.lines) { line in
         HStack(alignment: .top, spacing: 9) {
           if line.depth > 0 {
-            Text("↳").foregroundStyle(Color.black.opacity(0.4))
+            Text("↳").foregroundStyle(MemoraPalette.exportMuted.opacity(0.75))
           } else if !line.prefix.isEmpty {
-            Text(line.prefix).foregroundStyle(Color.black.opacity(0.6))
+            Text(line.prefix).foregroundStyle(MemoraPalette.exportMuted)
           }
           Text(line.text)
             .frame(maxWidth: .infinity, alignment: .leading)

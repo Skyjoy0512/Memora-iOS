@@ -8,7 +8,7 @@ struct AIMemoryEditFields: View {
     Section {
       TextField("覚えていること", text: $draft.text, axis: .vertical)
       Text("\(draft.text.count) / 200文字")
-        .font(.caption).foregroundStyle(.secondary)
+        .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       Picker("種類", selection: $draft.kind) {
         ForEach(AIMemory.Kind.allCases, id: \.self) { Text($0.label).tag($0) }
       }
@@ -30,7 +30,7 @@ struct AIMemoryEditFields: View {
           VStack(alignment: .leading, spacing: 4) {
             Text(memory.text)
             Text("\(memory.status.label) · \(memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
           .accessibilityElement(children: .combine)
         }

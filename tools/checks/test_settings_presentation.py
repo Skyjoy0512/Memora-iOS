@@ -52,7 +52,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn("MemoraInterfaceIcon", (APP / "SettingsIcon.swift").read_text())
         self.assertIn("MemoraIconMetrics.glyph", (APP / "ToolbarIconGlyph.swift").read_text())
         self.assertIn("minHeight: MemoraIconMetrics.touchTarget", (APP / "SettingsLabel.swift").read_text())
-        self.assertIn("MemoraInterfaceIcon(icon: icon)", (APP / "FileSidebarView.swift").read_text())
+        self.assertIn("MemoraInterfaceIcon(icon: icon, filled: isSelected)", (APP / "FileSidebarView.swift").read_text())
 
     def test_pushed_diagnostics_keep_the_settings_navigation_stack(self):
         diagnostics = (APP / "PerformanceLogView.swift").read_text()
@@ -106,7 +106,8 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn("case .aiModel: .cpu", settings)
         self.assertNotIn("case .aiModel: .sparkles", settings)
         sidebar = (APP / "FileSidebarView.swift").read_text()
-        self.assertIn("case .askAI: .chatBubble", sidebar)
+        self.assertIn('SidebarRow(title: "Ask AI", icon: .chatBubbleFill', sidebar)
+        self.assertNotIn("SidebarChatRowView(icon:", sidebar)
         space = (APP / "SpaceDetailView.swift").read_text()
         self.assertIn('Button("AIに資料を作ってもらう", icon: .docText)', space)
         self.assertIn('Button("未決事項を質問", icon: .chatBubble)', space)

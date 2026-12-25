@@ -11,7 +11,7 @@ struct MeetingKnowledgeDiffSection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       Label("前回からの変化", icon: .arrowLeftArrowRight)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
 
       group("新しく決まったこと", changes: diff.changes(of: [.newDecision])
         .sorted { $0.date > $1.date }, icon: .checkmarkCircle)
@@ -67,13 +67,13 @@ struct MeetingKnowledgeDiffSection: View {
           .fixedSize(horizontal: false, vertical: true)
         if let previous = change.previousValue, !previous.isEmpty {
           Text("以前：\(previous)")
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }
         if let reason = change.reason, !reason.isEmpty {
           Text("理由：\(reason)")
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }

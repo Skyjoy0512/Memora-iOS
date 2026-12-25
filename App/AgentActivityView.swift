@@ -12,14 +12,14 @@ struct AgentActivityView: View {
     let summary = AgentActivitySummary(steps: steps, isRunning: isRunning, isWaiting: isWaiting)
     DisclosureGroup(isExpanded: $isExpanded) {
       VStack(alignment: .leading, spacing: 16) {
-        if steps.count > 24 { Text("直近24件を表示").font(.caption).foregroundStyle(.secondary) }
+        if steps.count > 24 { Text("直近24件を表示").font(MemoraTypography.metadata).foregroundStyle(.secondary) }
         ForEach(steps.suffix(24)) { step in
           VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
               status(step).frame(width: 18)
               Text(step.title).font(.subheadline.weight(.medium))
               Spacer(minLength: 0)
-              Text(stateLabel(step)).font(.caption).foregroundStyle(.secondary)
+              Text(stateLabel(step)).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
             if let detail = step.detail, !detail.isEmpty {
               Text(detail).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
@@ -27,7 +27,7 @@ struct AgentActivityView: View {
             if !step.results.isEmpty || !step.output.isEmpty || step.query != nil {
               DisclosureGroup("取得した情報") {
                 VStack(alignment: .leading, spacing: 8) {
-                  if let query = step.query { Text("検索語: " + query).font(.caption).foregroundStyle(.secondary) }
+                  if let query = step.query { Text("検索語: " + query).font(MemoraTypography.metadata).foregroundStyle(.secondary) }
                   ForEach(Array(step.results.prefix(20).enumerated()), id: \.offset) { _, result in
                     if let id = result.meetingID, let openSource {
                       Button(result.title, icon: .docText) { openSource(id) }
@@ -35,10 +35,10 @@ struct AgentActivityView: View {
                     } else {
                       Text(result.title).font(.footnote)
                     }
-                    if let subtitle = result.subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary) }
+                    if let subtitle = result.subtitle { Text(subtitle).font(MemoraTypography.metadata).foregroundStyle(.secondary) }
                   }
                   ForEach(Array(step.output.prefix(8).enumerated()), id: \.offset) { _, line in
-                    Text(verbatim: line).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(verbatim: line).font(MemoraTypography.metadata).foregroundStyle(.secondary).textSelection(.enabled)
                   }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, MemoraSpacing.sm)
               }.font(.footnote)

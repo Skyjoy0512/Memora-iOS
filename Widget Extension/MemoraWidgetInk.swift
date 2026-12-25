@@ -30,6 +30,8 @@ struct MemoraWidgetVoiceLine: View {
 
 enum MemoraWidgetInk {
   static let heading = Font.headline
+  static let count = Font.largeTitle.weight(.semibold)
+  static let liveTime = Font.title3.monospacedDigit().weight(.semibold)
   static let ink = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)
   static let card = adaptive(light: 0xFFFDFA, dark: 0x383532)
   static let secondaryText = adaptive(light: 0x69625A, dark: 0xBFB8B0)

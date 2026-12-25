@@ -400,9 +400,12 @@ struct LibraryView: View {
       .transition(reduceMotion ? .identity : .opacity)
     } else {
       LazyVStack(spacing: 0) {
-        ForEach(folders) { folder in
+        ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
           folderRow(folder, summary: summaries[folder.id],
                     allowsManualReorder: allowsManualReorder)
+          if index < folders.count - 1 {
+            MemoraRowDivider(leadingInset: 44 + MemoraSpacing.md)
+          }
         }
       }
       .transition(reduceMotion ? .identity : .opacity)
@@ -549,7 +552,7 @@ struct LibraryView: View {
       VStack(spacing: MemoraSpacing.xs) {
         Image(icon: icon, size: MemoraIconMetrics.glyph)
         Text(title)
-          .font(MemoraTypography.caption.weight(.medium))
+          .font(MemoraTypography.metadata.weight(.medium))
           .lineLimit(1)
       }
       .multilineTextAlignment(.center)

@@ -16,7 +16,7 @@ struct CallExplanationView: View {
             .accessibilityHidden(true)
 
           Text("Memoraで電話をかける")
-            .font(.title.bold())
+            .font(MemoraTypography.screenTitle.bold())
             .multilineTextAlignment(.center)
 
           VStack(alignment: .leading, spacing: 14) {
@@ -29,7 +29,7 @@ struct CallExplanationView: View {
 
           VStack(alignment: .leading, spacing: 12) {
             Label("通話の録音には、相手への告知と同意が必要な場合があります。", icon: .bellFill)
-              .font(.headline)
+              .font(MemoraTypography.rowTitle)
             Text("国や地域によっては、通話を録音する前に参加者へ知らせ、同意を得ることが法律で求められています。")
             Text("通話の冒頭で「記録のために録音します」と伝えるなど、要件を守るのは利用者の責任です。通話中はいつでも録音を一時停止できます。")
           }

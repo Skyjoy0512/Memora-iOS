@@ -20,7 +20,7 @@ struct BrandLabView: View {
           HStack(spacing: MemoraSpacing.md) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
               Text("判断台帳（30項目）")
-                .font(.headline)
+                .font(MemoraTypography.rowTitle)
               Text("維持基準・選択済み方向・比較候補・実験・保留")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
@@ -57,7 +57,7 @@ private struct BrandLabIntroduction: View {
       }
 
       Text("適用済みの識別と読み物の基準を見る画面です")
-        .font(.title2.weight(.semibold))
+        .font(MemoraTypography.editorialTitle)
 
       Text("""
       2026年12月25日、一筆で描く手描きのMemoraマークと iPhone標準の書体へ移行しました。\
@@ -74,7 +74,7 @@ private struct BrandLabIntroduction: View {
         Text("·")
         Label("新モーションは比較候補", icon: .circleDotted)
       }
-      .font(MemoraTypography.caption)
+      .font(MemoraTypography.metadata)
       .foregroundStyle(.tertiary)
     }
     .padding(MemoraSpacing.lg)

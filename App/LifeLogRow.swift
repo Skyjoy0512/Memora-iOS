@@ -14,7 +14,7 @@ struct LifeLogRow: View {
       VStack(alignment: .leading, spacing: 10) {
         HStack(alignment: .firstTextBaseline) {
           Text(timeLabel)
-            .font(.caption.monospacedDigit().weight(.medium))
+            .font(MemoraTypography.metadata.monospacedDigit().weight(.medium))
             .foregroundStyle(.secondary)
           Spacer()
           if SampleContent.isSample(lifeLogEntry: entry), !entry.title.contains("（サンプル）") {
@@ -42,13 +42,13 @@ struct LifeLogRow: View {
         if let eventDate = entry.eventDate,
            abs(eventDate.timeIntervalSince(entry.occurredAt)) > 60 {
           Label(eventDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))), icon: .calendar)
-            .font(.caption.weight(.medium))
+            .font(MemoraTypography.metadata.weight(.medium))
             .foregroundStyle(.secondary)
         }
 
         if let locationName = entry.locationName, !locationName.isEmpty {
           Label(locationName, icon: .locationFill)
-            .font(.caption.weight(.medium))
+            .font(MemoraTypography.metadata.weight(.medium))
             .foregroundStyle(.secondary)
         }
         if (entry.kind == .location || entry.kind == .event),

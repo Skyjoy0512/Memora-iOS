@@ -13,7 +13,7 @@ struct AIMarkdownBaselineExampleView: View {
         case .code(let language, let code):
           VStack(alignment: .leading, spacing: 0) {
             HStack {
-              Text(language).font(.caption.monospaced()).foregroundStyle(.secondary)
+              Text(language).font(MemoraTypography.metadata.monospaced()).foregroundStyle(.secondary)
               Spacer(minLength: 12)
               Image(icon: .docOnDoc).frame(width: 44, height: 44).accessibilityHidden(true)
             }.padding(.leading, 14).padding(.trailing, 4)

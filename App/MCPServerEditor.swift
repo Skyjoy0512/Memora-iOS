@@ -114,7 +114,7 @@ struct MCPServerEditor: View {
               VStack(alignment: .leading, spacing: 2) {
                 Text(tool.name).font(.subheadline)
                 Text(tool.isReadOnly ? "読み取り" : "実行前に確認")
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
               }
             }

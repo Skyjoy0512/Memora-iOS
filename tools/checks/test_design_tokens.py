@@ -31,8 +31,14 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertNotIn("Color(red:", sidebar)
         # Disclosure arrows share MemoraDisclosureArrow's textSecondary colour.
         secondary_uses = sidebar.count("MemoraPalette.textSecondary") + sidebar.count("MemoraDisclosureArrow()")
-        self.assertGreaterEqual(secondary_uses, 3)
+        self.assertGreaterEqual(secondary_uses, 2)
         self.assertIn(".background(MemoraPalette.secondaryBackground.ignoresSafeArea())", sidebar)
+        selected_row = sidebar[sidebar.index("private struct SidebarRow"):sidebar.index("private struct SidebarSectionTitle")]
+        self.assertIn("MemoraInterfaceIcon(icon: icon, filled: isSelected)", selected_row)
+        self.assertIn("isSelected ? MemoraPalette.selection : Color.clear", selected_row)
+        history = sidebar[sidebar.index("private struct SidebarChatRowView"):sidebar.index("private enum SidebarChatRow")]
+        self.assertNotIn("Image(", history)
+        self.assertIn("Text(title)", history)
 
     def test_typography_scales_with_native_roles(self):
         typography = (APP / "MemoraTypography.swift").read_text()

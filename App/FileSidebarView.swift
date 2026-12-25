@@ -54,13 +54,13 @@ struct FileSidebarView: View {
 
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          SidebarRow(title: "ホーム", icon: .house,
+          SidebarRow(title: "ホーム", icon: .houseFill,
                         isSelected: !model.isToolsPresented && model.selectedTab == .home,
                         action: onHome)
-          SidebarRow(title: "ライブラリ", icon: .folder,
+          SidebarRow(title: "ライブラリ", icon: .folderFill,
                         isSelected: !model.isToolsPresented && model.selectedTab == .library,
                         action: onLibrary)
-          SidebarRow(title: "Ask AI", icon: .chatBubble,
+          SidebarRow(title: "Ask AI", icon: .chatBubbleFill,
                         isSelected: !model.isToolsPresented && model.selectedTab == .askAI,
                         action: onAskAI)
           SidebarRow(title: "マーケットプレイス", icon: .bag,
@@ -74,7 +74,7 @@ struct FileSidebarView: View {
           if !recentMeetings.isEmpty {
             SidebarSectionTitle("最近の項目")
             ForEach(recentMeetings) { meeting in
-              SidebarChatRowView(icon: .docText, title: meeting.displayTitle) {
+              SidebarChatRowView(title: meeting.displayTitle) {
                 onOpenRecord(meeting.id)
               }
             }
@@ -84,7 +84,7 @@ struct FileSidebarView: View {
             SidebarSectionTitle("チャット履歴")
               .padding(.top, MemoraSpacing.xl)
             ForEach(chatRows) { row in
-              SidebarChatRowView(icon: row.icon, title: row.title) {
+              SidebarChatRowView(title: row.title) {
                 switch row {
                 case .project(let thread): onOpenProjectChat(thread.id)
                 case .askAI: onOpenAskHistory()
@@ -124,9 +124,9 @@ private struct SidebarRow: View {
       action()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        MemoraInterfaceIcon(icon: icon)
+        MemoraInterfaceIcon(icon: icon, filled: isSelected)
         Text(title)
-          .font(MemoraTypography.body.weight(isSelected ? .medium : .regular))
+          .font(MemoraTypography.body.weight(isSelected ? .semibold : .regular))
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(3)
           .fixedSize(horizontal: false, vertical: true)
@@ -135,11 +135,14 @@ private struct SidebarRow: View {
           MemoraDisclosureArrow()
         }
       }
-      .padding(.horizontal, MemoraSpacing.screen)
-      .frame(minHeight: MemoraSpacing.rowMinHeight)
-      .contentShape(Rectangle())
+      .padding(.horizontal, MemoraSpacing.md)
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .background(isSelected ? MemoraPalette.selection : Color.clear,
+                  in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
     }
     .buttonStyle(.plain)
+    .padding(.horizontal, MemoraSpacing.sm)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityLabel(title)
   }
@@ -161,7 +164,6 @@ private struct SidebarSectionTitle: View {
 }
 
 private struct SidebarChatRowView: View {
-  var icon: MemoraIcon
   var title: String
   var action: () -> Void
 
@@ -170,20 +172,14 @@ private struct SidebarChatRowView: View {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: MemoraIconMetrics.glyph)
-          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
-          .foregroundStyle(MemoraPalette.textSecondary)
-        Text(title)
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(1)
-          .truncationMode(.tail)
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, MemoraSpacing.screen)
-      .frame(minHeight: MemoraSpacing.rowMinHeight)
-      .contentShape(Rectangle())
+      Text(title)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.screen)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)
@@ -198,13 +194,6 @@ private enum SidebarChatRow: Identifiable {
     switch self {
     case .project(let thread): "project-\(thread.id.uuidString)"
     case .askAI(let entry): "ai-\(entry.id.uuidString)"
-    }
-  }
-
-  var icon: MemoraIcon {
-    switch self {
-    case .project: .chatBubble
-    case .askAI: .chatBubble
     }
   }
 

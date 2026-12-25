@@ -228,7 +228,7 @@ private struct StateExampleRow: View {
         Text(title)
           .font(.body.weight(.medium))
         Text(detail)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
         if let progress {
           ProgressView(value: progress)

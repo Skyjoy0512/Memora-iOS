@@ -42,7 +42,7 @@ struct ProjectChatView: View {
                       }
                     }
                   }
-                  if let engine = message.engineLabel { Text(engine).font(.caption).foregroundStyle(.secondary) }
+                  if let engine = message.engineLabel { Text(engine).font(MemoraTypography.metadata).foregroundStyle(.secondary) }
                 }
               }.id(message.id)
             }

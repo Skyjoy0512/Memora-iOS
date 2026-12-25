@@ -338,21 +338,36 @@ struct MeetingDetailView: View {
     case top
   }
 
-  private func participantsRow(_ meeting: Meeting) -> some View {
-    let names = model.participants(in: meeting.id).map(\.name).joined(separator: "、")
+  /// The folder and participants share one compact metadata line under the date.
+  @ViewBuilder
+  private func identityRow(_ meeting: Meeting) -> some View {
+    let hasPeople = !model.participants(in: meeting.id).isEmpty
     let layout = typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
-      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: MemoraSpacing.lg))
+    layout {
+      folderRow(meeting)
+      if hasPeople { participantsRow(meeting) }
+    }
+  }
+
+  private func participantsRow(_ meeting: Meeting) -> some View {
+    let people = model.participants(in: meeting.id)
+    let names = people.map(\.name).joined(separator: "、")
+    let visible = people.count > 2
+      ? people.prefix(2).map(\.name).joined(separator: "、") + " ほか\(people.count - 2)人"
+      : names
     return Button { isAddingPeople = true } label: {
-      layout {
-        Text("参加者")
-        Text(names)
-          .frame(maxWidth: .infinity, alignment: .leading)
+      HStack(spacing: MemoraSpacing.xs) {
+        Image(icon: .person2, size: 14)
+          .accessibilityHidden(true)
+        Text(visible)
+          .font(MemoraTypography.metadata)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .font(MemoraTypography.secondary)
       .foregroundStyle(MemoraPalette.textSecondary)
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(minHeight: MemoraSpacing.touchTarget)
+      .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
@@ -566,13 +581,11 @@ struct MeetingDetailView: View {
         if !meeting.displayTitle.contains("（サンプル）") { SampleTag() }
       }
 
-      if !model.participants(in: meeting.id).isEmpty { participantsRow(meeting) }
-
-      folderRow(meeting)
+      identityRow(meeting)
 
       if !meeting.hasAudioFiles, !SampleContent.isSample(meetingID: meeting.id) {
         Label("音声なし", icon: .waveformSlash)
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
@@ -587,23 +600,24 @@ struct MeetingDetailView: View {
     return Button {
       isChoosingSpace = true
     } label: {
-      HStack(spacing: MemoraSpacing.sm) {
-        Image(icon: .folder, size: MemoraIconMetrics.glyph)
-          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
-          .foregroundStyle(MemoraPalette.textSecondary)
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        HStack(spacing: MemoraSpacing.xs) {
+          Image(icon: .folder, size: 14)
+            .accessibilityHidden(true)
           Text(title)
-            .font(MemoraTypography.body.weight(.medium))
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(2)
-          if placements.count > 1 {
-            Text("ほか\(placements.count - 1)件のフォルダにもあります")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-          }
+            .font(MemoraTypography.metadata)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        Spacer(minLength: 0)
+        if placements.count > 1 {
+          Text("ほか\(placements.count - 1)件のフォルダにもあります")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
+      .foregroundStyle(MemoraPalette.textSecondary)
       .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())
     }

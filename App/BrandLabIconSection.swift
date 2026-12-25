@@ -16,7 +16,7 @@ struct BrandLabIconSection: View {
             Text("現在のアイコン")
               .font(.subheadline.weight(.semibold))
             Text("白背景・黒／黒背景・白\n手描きマーク 68%")
-              .font(MemoraTypography.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
           }
           Spacer(minLength: 0)
@@ -40,7 +40,7 @@ struct BrandLabIconSection: View {
         .environment(\.colorScheme, scheme)
         .accessibilityLabel(accessibilityLabel)
       Text(scheme == .dark ? "ダーク" : "ライト")
-        .font(.caption2)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
     }
   }

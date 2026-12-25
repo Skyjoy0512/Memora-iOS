@@ -30,8 +30,7 @@ struct AIPluginMenu: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
           if candidates.isEmpty {
-            Text("候補がありません")
-              .font(.subheadline).foregroundStyle(.secondary).padding(MemoraSpacing.lg)
+            MemoraEmptyNote("候補がありません").padding(MemoraSpacing.lg)
           }
           ForEach(groups, id: \.0) { kind, rows in
             Text(kind.rawValue)

@@ -27,10 +27,10 @@ struct RealtimeTranscriptView: View {
           LazyVStack(alignment: .leading, spacing: 8) {
             if service.history.hasTrimmedHistory {
               Text("ライブ表示は直近200文、長い発言は末尾のみです。全文は保存した音声から文字起こしします。")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
             if let reason = service.unavailableReason {
-              Text(reason).font(.caption).foregroundStyle(.secondary)
+              Text(reason).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
             ForEach(service.history.lines) { line in
               Text(line.text)

@@ -18,7 +18,7 @@ struct ConnectContactsView: View {
         .accessibilityHidden(true)
 
       Text("連絡先をつなぐ")
-        .font(.largeTitle.bold())
+        .font(MemoraTypography.display.bold())
       Text("連絡先の人にMemoraから電話をかけるには、連絡先をつなぎます。")
         .foregroundStyle(.secondary)
       VStack(alignment: .leading, spacing: 8) {
@@ -39,7 +39,7 @@ struct ConnectContactsView: View {
         Task { await connect() }
       }
       Button("スキップ", action: onFinish)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .frame(maxWidth: .infinity, minHeight: 44)
     }
     .padding(MemoraSpacing.xxl)

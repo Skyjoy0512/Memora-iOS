@@ -20,7 +20,7 @@ struct JournalMovementSheet: View {
           } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
               Text(entry.createdAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))))
-                .font(.caption.monospacedDigit())
+                .font(MemoraTypography.metadata.monospacedDigit())
                 .foregroundStyle(.secondary)
               Text(Self.stationName(from: entry.title))
                 .font(.body)

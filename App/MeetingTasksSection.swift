@@ -10,9 +10,7 @@ struct MeetingTasksSection: View {
     let meetingTasks = model.tasks(forMeeting: meetingID)
     VStack(alignment: .leading, spacing: 12) {
       if meetingTasks.isEmpty {
-        Text("この会議からタスクは見つかりませんでした")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+        MemoraEmptyNote("この会議からタスクは見つかりませんでした")
       } else {
         ForEach(meetingTasks) { task in
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {

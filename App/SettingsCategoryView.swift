@@ -92,13 +92,13 @@ struct SettingsCategoryView: View {
 
   private var voiceSections: some View {
     Group {
-      Section("声") {
+      Section {
         MemoraMenuLink {
           VoiceProfileView()
         } label: {
           SettingsValue(title: "声のプロフィール", value: voiceStatus, icon: .personWave2)
         }
-      }
+      } header: { SettingsSectionTitle("声") }
       Section {
         MemoraMenuLink {
           SpeakerIdentificationSettingsView()
@@ -110,7 +110,7 @@ struct SettingsCategoryView: View {
           )
         }
       } header: {
-        Text("録音後の解析")
+        SettingsSectionTitle("録音後の解析")
       } footer: {
         Text("声の特徴量はこの端末に保存し、録音後の話者分離に使います。")
       }
@@ -123,7 +123,7 @@ struct SettingsCategoryView: View {
   }
 
   private var summaryStyleSections: some View {
-    Section("要約") {
+    Section {
       MemoraMenuLink { SummaryStyleSettingsView() } label: { SettingsLabel("要約スタイル", icon: .docText) }
       MemoraMenuLink { SummaryTemplateMarketplaceView() } label: { SettingsLabel("要約テンプレート", icon: .docOnDoc) }
       MemoraMenuLink { OccupationSelectionView() } label: {
@@ -132,7 +132,7 @@ struct SettingsCategoryView: View {
       MemoraMenuLink { JobsStatusView() } label: {
         SettingsValue(title: "処理の状況", value: jobsStatusValue, icon: .checklist)
       }
-    }
+    } header: { SettingsSectionTitle("要約") }
   }
 
   /// Stopped work is named as such; a quiet queue stays quiet.
@@ -144,7 +144,7 @@ struct SettingsCategoryView: View {
   }
 
   private var askAIMemorySections: some View {
-    Section("Ask AI") {
+    Section {
       MemoraMenuLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
       MemoraMenuLink { AIMemoryView() } label: {
         SettingsValue(title: "メモリ", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .noteText)
@@ -156,7 +156,7 @@ struct SettingsCategoryView: View {
           icon: .clockArrowCirclepath
         )
       }
-    }
+    } header: { SettingsSectionTitle("Ask AI") }
   }
 
   private var appearanceSections: some View {
@@ -171,7 +171,7 @@ struct SettingsCategoryView: View {
         SettingsLabel("文字起こし・要約の完了通知", icon: .bellFill)
       }
     } header: {
-      Text("表示と通知")
+      SettingsSectionTitle("表示と通知")
     } footer: {
       Text("アプリを閉じている間に完了したときや、確認が必要な失敗を知らせます。アプリロック中は記録名を出しません。")
     }
@@ -195,7 +195,7 @@ struct SettingsCategoryView: View {
         SettingsLabel("データの保存先と外部送信", icon: .lockShieldFill)
       }
     } header: {
-      Text("ロックと外部送信")
+      SettingsSectionTitle("ロックと外部送信")
     } footer: {
       Text("録音中はロックしません。")
     }
@@ -234,7 +234,7 @@ struct SettingsCategoryView: View {
           SettingsLabel("共有からの取り込み", icon: .tray)
         }
       } header: {
-        Text("保存とバックアップ")
+        SettingsSectionTitle("保存とバックアップ")
       } footer: {
         Text("最後のバックアップ: \(BackupPreferences.ageText(since: backupLastExportedAt > 0 ? Date(timeIntervalSince1970: backupLastExportedAt) : nil))")
       }
@@ -252,7 +252,7 @@ struct SettingsCategoryView: View {
           }
           .accessibilityIdentifier("settings.journalArchive")
         } header: {
-          Text("ジャーナル")
+          SettingsSectionTitle("ジャーナル")
         } footer: {
           Text("保存済みの記録はここで読めます。新しい日記の作成、移動履歴の自動記録、カレンダー表示は終了しています。記録は削除されず、バックアップと復元の対象です。")
         }
@@ -274,10 +274,10 @@ struct SettingsCategoryView: View {
           SettingsLabel("バージョン", icon: .infoCircleFill)
         }
       } header: {
-        Text("サポート")
+        SettingsSectionTitle("サポート")
       }
 
-      Section("法務") {
+      Section {
         MemoraMenuLink {
           LegalDocumentView(document: .terms)
         } label: {
@@ -288,30 +288,30 @@ struct SettingsCategoryView: View {
         } label: {
           SettingsLabel("プライバシーポリシー", icon: .lockShieldFill)
         }
-      }
+      } header: { SettingsSectionTitle("法務") }
 
-      Section("ライセンス") {
+      Section {
         MemoraMenuLink {
           OpenSourceLicensesView()
         } label: {
           SettingsLabel("オープンソースライセンス", icon: .docText)
         }
         .accessibilityIdentifier("settings.openSourceLicenses.open")
-      }
+      } header: { SettingsSectionTitle("ライセンス") }
     }
   }
 
   private var diagnosticsSections: some View {
     Group {
-      Section("音声の計測") {
+      Section {
         MemoraMenuLink {
           AudioDiagnosticsView()
         } label: {
           SettingsLabel("音声処理の計測", icon: .stopwatchFill)
         }
-      }
+      } header: { SettingsSectionTitle("音声の計測") }
       #if DEBUG
-      Section("ナビゲーション") {
+      Section {
         Picker("描画エンジン", selection: $navigationEngine) {
           ForEach(NavigationEngine.allCases) { engine in
             Text(engine.title).tag(engine)
@@ -342,9 +342,9 @@ struct SettingsCategoryView: View {
         Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }
+      } header: { SettingsSectionTitle("ナビゲーション") }
       #endif
-      Section("表示と動作") {
+      Section {
         #if DEBUG
         Button("画面確認用のサンプルを追加", icon: .rectangleStackFill) {
           summarySampleFailure = nil
@@ -416,9 +416,9 @@ struct SettingsCategoryView: View {
         }
 
         #endif
-      }
+      } header: { SettingsSectionTitle("表示と動作") }
       #if DEBUG
-      Section("開発用のデータ操作") {
+      Section {
         Button("デモデータに置き換える", icon: .arrowClockwise, role: .destructive) {
           confirmsDemoReplacement = true
         }
@@ -427,7 +427,7 @@ struct SettingsCategoryView: View {
         Button("表示用サンプルを削除", icon: .tray, role: .destructive) {
           isDeleteConfirmationPresented = true
         }
-      }
+      } header: { SettingsSectionTitle("開発用のデータ操作") }
       #endif
     }
   }

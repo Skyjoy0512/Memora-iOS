@@ -19,7 +19,7 @@ struct VideoTranscriptImportSheet: View {
     NavigationStack {
       MemoraForm {
         Section {
-          Text(source.title).font(.headline)
+          Text(source.title).font(MemoraTypography.rowTitle)
           Button("動画・字幕ファイルを選択", icon: .paperclip) { isImporting = true }
             .frame(minHeight: 44)
         } footer: {

@@ -3,13 +3,17 @@ import SwiftUI
 /// Regular outline glyphs share a consistent size and alignment slot.
 struct MemoraInterfaceIcon: View {
   var icon: MemoraIcon
+  var filled = false
+  var size: CGFloat = MemoraIconMetrics.glyph
 
   var body: some View {
-    Image(icon: outline, size: MemoraIconMetrics.glyph)
+    Image(icon: resolved, size: size)
       .foregroundStyle(MemoraPalette.textPrimary)
       .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
       .accessibilityHidden(true)
   }
+
+  private var resolved: MemoraIcon { filled ? icon : outline }
 
   private var outline: MemoraIcon {
     switch icon {

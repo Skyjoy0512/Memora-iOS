@@ -36,7 +36,7 @@ struct CollapsibleInsightSection<Content: View>: View {
       } label: {
         HStack(spacing: 8) {
           Text(section.title)
-            .font(.title3.bold())
+            .font(MemoraTypography.sectionHeading.bold())
             .foregroundStyle(.primary)
           Spacer(minLength: 8)
           Image(icon: .chevronDown, size: 15)

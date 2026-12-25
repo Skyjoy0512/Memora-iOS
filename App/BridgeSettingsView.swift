@@ -24,6 +24,10 @@ struct BridgeSettingsView: View {
 
   var body: some View {
     MemoraForm {
+      if store.connection == nil {
+        MemoraSetupHeader(illustration: .mac, title: "Macとつなぐ",
+                          message: "MacでMemora Bridgeを起動し、QRコードを読み取って接続します。")
+      }
       if let connection = store.connection {
         connected(connection)
       } else {
@@ -330,8 +334,8 @@ struct BridgeSettingsView: View {
     case .failed(let reason):
       VStack(alignment: .leading, spacing: 2) {
         Text("接続できませんでした").font(.footnote.weight(.medium))
-        Text(reason).font(.caption).foregroundStyle(.secondary)
-        Text("QRコードを読み直してください。").font(.caption).foregroundStyle(.secondary)
+        Text(reason).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+        Text("QRコードを読み直してください。").font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
@@ -364,8 +368,7 @@ private struct BridgeAgentListView: View {
       }
       if usable.isEmpty && !agents.isEmpty {
         Section {
-          Text("利用できるAIがありません。MacでCLIのインストールとログインを済ませてください。")
-            .foregroundStyle(.secondary)
+          MemoraEmptyNote("利用できるAIがありません。MacでCLIのインストールとログインを済ませてください。")
         }
       }
       ForEach(usable) { agent in
@@ -382,7 +385,7 @@ private struct BridgeAgentListView: View {
             .accessibilityIdentifier("bridge.opencode.search")
           }
           if models.isEmpty {
-            Text("一致するモデルがありません").font(.footnote).foregroundStyle(.secondary)
+            MemoraEmptyNote("一致するモデルがありません")
           }
           ForEach(models, id: \.self) { modelID in
             modelRow(agent: agent, modelID: modelID)
@@ -391,7 +394,7 @@ private struct BridgeAgentListView: View {
           HStack {
             Text(agent.name)
             Spacer()
-            Text("\(agent.models.count)モデル").font(.caption).foregroundStyle(.secondary)
+            Text("\(agent.models.count)モデル").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
         } footer: {
           if agent.id == "claude-code" {
@@ -407,7 +410,7 @@ private struct BridgeAgentListView: View {
             VStack(alignment: .leading, spacing: 3) {
               Text(agent.name).foregroundStyle(.primary)
               Text(agent.nextAction)
-                .font(.caption)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -444,11 +447,11 @@ private struct BridgeAgentListView: View {
             .foregroundStyle(.primary)
             .multilineTextAlignment(.leading)
           Text(limitText(agent: agent, modelID: modelID))
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.leading)
           if selected {
-            Text("使用中").font(.caption).foregroundStyle(.secondary)
+            Text("使用中").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
         }
         Spacer(minLength: 0)

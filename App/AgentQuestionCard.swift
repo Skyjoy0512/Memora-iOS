@@ -140,7 +140,7 @@ struct AgentQuestionCard: View {
         .accessibilityLabel("前の質問")
 
         Text("\(index + 1) / \(questions.count)")
-          .font(.caption.weight(.medium).monospacedDigit())
+          .font(MemoraTypography.metadata.weight(.medium).monospacedDigit())
           .foregroundStyle(.secondary)
           .contentTransition(.numericText(value: Double(index)))
 

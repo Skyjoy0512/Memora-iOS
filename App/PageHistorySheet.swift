@@ -35,7 +35,7 @@ struct PageHistorySheet: View {
                   Text(revision.savedAt.formatted(
                     Date.FormatStyle(date: .abbreviated, time: .shortened)
                       .locale(Locale(identifier: "ja_JP"))))
-                    .font(MemoraTypography.caption)
+                    .font(MemoraTypography.metadata)
                     .foregroundStyle(MemoraPalette.textSecondary)
                   if !revision.preview.isEmpty {
                     Text(revision.preview)

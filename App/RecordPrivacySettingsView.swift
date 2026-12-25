@@ -30,7 +30,7 @@ struct RecordPrivacySettingsView: View {
         } footer: {
           Text("未判定の記録は自動送信しません。顧客・医療・介護・未成年者の情報は慎重に扱ってください。")
         }
-        Section("外部送信の許可") {
+        Section {
           Toggle("クラウドAIでの利用", isOn: $draft.allowsCloudAI)
           Toggle("常駐AIによる自動アクセス", isOn: $draft.allowsAutomaticAgentAccess)
             .disabled(!draft.allowsCloudAI)
@@ -40,7 +40,7 @@ struct RecordPrivacySettingsView: View {
           if model.supportsTeamPermission(target) {
             Toggle(teamPermissionLabel, isOn: $draft.allowsTeamSharing)
           }
-        }
+        } header: { SettingsSectionTitle("外部送信の許可") }
         .disabled(draft.classification == .unknown || !model.cloudReadingIsAvailable(for: target))
         Section {
           if case .person = target {

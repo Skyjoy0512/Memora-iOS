@@ -8,7 +8,7 @@ struct HealthReviewStatusView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text("健康と活動").font(.headline)
+        Text("健康と活動").font(MemoraTypography.rowTitle)
         Spacer()
         Button("再読み込み", icon: .arrowClockwise, action: reload)
           .font(.subheadline)
@@ -28,7 +28,7 @@ struct HealthReviewStatusView: View {
       if loader.period == period, let error = loader.errorMessage { Text(error).foregroundStyle(.secondary) }
       if loader.period == period, let updatedAt = loader.updatedAt {
         Text("最終取得：\(updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
       Text("データなしと読み取り不許可は区別できません。端末内でのみ表示し、AIや共有には渡しません。")
         .font(.footnote).foregroundStyle(.secondary)

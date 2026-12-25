@@ -39,7 +39,7 @@ struct SummaryExtractionView: View {
             Section(current ? "原文からの抽出" : "生成時の抽出") {
               ForEach(visibleFacts) { fact in
                 VStack(alignment: .leading, spacing: 8) {
-                  Text(fact.category.label + " · " + fact.status.label + (fact.origin == .user ? " · 本人の編集" : "")).font(.caption).foregroundStyle(.secondary)
+                  Text(fact.category.label + " · " + fact.status.label + (fact.origin == .user ? " · 本人の編集" : "")).font(MemoraTypography.metadata).foregroundStyle(.secondary)
                   Text(fact.content).textSelection(.enabled)
                   Button("編集", icon: .pencil) { editedFact = fact }
                     .buttonStyle(.borderless)

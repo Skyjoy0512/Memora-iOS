@@ -935,7 +935,7 @@ struct SpaceDetailView: View {
       VStack(spacing: MemoraSpacing.xs) {
         Image(icon: icon, size: MemoraIconMetrics.glyph)
         Text(title)
-          .font(MemoraTypography.caption.weight(.medium))
+          .font(MemoraTypography.metadata.weight(.medium))
           .lineLimit(1)
       }
       .multilineTextAlignment(.center)

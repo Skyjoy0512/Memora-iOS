@@ -36,7 +36,7 @@ struct BrandLabDecisionRegisterView: View {
           2026年12月20日、B02の新モノトーンシンボル、B03の光学サイズ、B04の60%コンパクトアイコン、\
           無彩色パレットを本番へ反映しました。旧v2.2の判断は比較履歴として残しています。
           """)
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
 
@@ -95,15 +95,15 @@ struct BrandLabDecisionRegisterView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(decision.id)
-          .font(.caption.monospaced().weight(.semibold))
+          .font(MemoraTypography.metadata.monospaced().weight(.semibold))
           .padding(.horizontal, MemoraSpacing.sm)
           .padding(.vertical, MemoraSpacing.xxs + 1)
           .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 6))
         Text(decision.target)
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         Spacer(minLength: 0)
         Text(decision.reference)
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.tertiary)
       }
 
@@ -112,7 +112,7 @@ struct BrandLabDecisionRegisterView: View {
         .fixedSize(horizontal: false, vertical: true)
 
       Text(decision.boundary)
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -28,7 +28,7 @@ struct RecordingMethodSheet: View {
               .font(.subheadline.weight(.semibold))
               .foregroundStyle(meeting.calendarColor ?? .accentColor)
             Text(meeting.title)
-              .font(.title2.bold())
+              .font(MemoraTypography.editorialTitle.bold())
               .lineLimit(2)
           }
 

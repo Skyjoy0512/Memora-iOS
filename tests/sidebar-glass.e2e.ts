@@ -19,10 +19,11 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     const row = await marketplace.boundingBox();
     expect(mark).not.toBeNull();
     expect(row).not.toBeNull();
-    expect(mark!.width).toBeGreaterThan(95);
-    expect(mark!.width).toBeLessThan(97);
-    expect(mark!.height).toBeGreaterThan(14.5);
-    expect(mark!.height).toBeLessThan(15.8);
+    // The compact 40pt mark plus the 88pt wordmark share the drawer header.
+    expect(mark!.width).toBeGreaterThan(130);
+    expect(mark!.width).toBeLessThan(145);
+    expect(mark!.height).toBeGreaterThan(15);
+    expect(mark!.height).toBeLessThan(20);
     expect(mark!.y + mark!.height).toBeLessThan(row!.y);
     const search = screen.getByTestId('sidebar.search');
     await expect(search).toHaveText('ホームを検索');

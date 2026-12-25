@@ -57,7 +57,7 @@ struct MeetingNotesContent: View {
             VStack(spacing: MemoraSpacing.sm) {
               Image(icon: .photoBadgePlus, size: MemoraIconMetrics.glyph)
               Text("写真を追加")
-                .font(MemoraTypography.caption.weight(.medium))
+                .font(MemoraTypography.metadata.weight(.medium))
             }
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(width: 160, height: 160)

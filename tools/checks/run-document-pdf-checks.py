@@ -11,10 +11,12 @@ parser = argparse.ArgumentParser()
 parser.add_argument("--output", type=Path)
 args = parser.parse_args()
 sources = ["DocumentPDFError", "DocumentPDFProgress", "MarkdownBlock", "SourcedMarkdownBlock",
-           "MarkdownFence", "MarkdownBlockParser", "DocumentPDFLayout", "DocumentPDFFile", "DocumentPDFRenderer"]
+           "MarkdownFence", "MarkdownBlockParser", "DocumentPDFLayout", "DocumentPDFFile", "DocumentPDFRenderer",
+           "MemoraInkGesture", "MemoraSignatureLine"]
+shared = ["Shared/MemoraMarkPath.swift", "Shared/MemoraHandPath.swift"]
 with tempfile.TemporaryDirectory(prefix="memora-pdf-checks-") as temporary:
     executable = str(Path(temporary) / "pdf-checks")
-    subprocess.run(["swiftc", *[f"App/{name}.swift" for name in sources],
+    subprocess.run(["swiftc", *[f"App/{name}.swift" for name in sources], *shared,
                     "tools/checks/DocumentPDFChecks.swift", "-o", executable], cwd=root, check=True)
     output = Path(temporary) / "output"
     subprocess.run([executable, str(output)], cwd=root, check=True)
@@ -34,7 +36,7 @@ with tempfile.TemporaryDirectory(prefix="memora-pdf-session-checks-") as tempora
 
 with tempfile.TemporaryDirectory(prefix="memora-meeting-pdf-checks-") as temporary:
     executable = str(Path(temporary) / "meeting-checks")
-    subprocess.run(["swiftc", *[f"App/{name}.swift" for name in sources],
+    subprocess.run(["swiftc", *[f"App/{name}.swift" for name in sources], *shared,
                     "App/ArtifactExportFile.swift", "App/SummaryContentProjection.swift", "App/MeetingPDFContent.swift", "App/MeetingPDF.swift",
                     "tools/checks/MeetingPDFChecks.swift", "-o", executable], cwd=root, check=True)
     subprocess.run([executable], cwd=root, check=True)

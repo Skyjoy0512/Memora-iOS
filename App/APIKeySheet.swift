@@ -39,7 +39,7 @@ struct APIKeySheet: View {
               ProviderLogo(provider: llmProvider, size: 44)
               VStack(alignment: .leading, spacing: 2) {
                 Text(llmProvider.label)
-                  .font(.headline)
+                  .font(MemoraTypography.rowTitle)
                 Text(llmProvider.company)
                   .font(.subheadline)
                   .foregroundStyle(.secondary)

@@ -18,7 +18,7 @@ struct ExternalRecorderSettingsView: View {
         }
         .accessibilityIdentifier("recorder.omi")
       } header: {
-        Text("Bluetoothで接続")
+        SettingsSectionTitle("Bluetoothで接続")
       }
 
       Section {
@@ -36,7 +36,7 @@ struct ExternalRecorderSettingsView: View {
         }
         .accessibilityIdentifier("recorder.other")
       } header: {
-        Text("書き出した音声を取り込む")
+        SettingsSectionTitle("書き出した音声を取り込む")
       }
     }
     .navigationTitle("録音デバイス")

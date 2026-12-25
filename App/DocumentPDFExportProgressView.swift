@@ -7,7 +7,7 @@ struct DocumentPDFExportProgressView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      Text("PDFを書き出しています").font(.headline)
+      Text("PDFを書き出しています").font(MemoraTypography.rowTitle)
         .accessibilityFocused($isTitleFocused)
       switch progress {
       case .preparing:

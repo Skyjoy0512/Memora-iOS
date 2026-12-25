@@ -13,7 +13,7 @@ struct IntelligenceMotionLabSliderRow: View {
         Text(title)
         Spacer(minLength: MemoraSpacing.sm)
         Text(formatted)
-          .font(.caption.monospacedDigit())
+          .font(MemoraTypography.metadata.monospacedDigit())
           .foregroundStyle(.secondary)
       }
       Slider(value: $value, in: range)

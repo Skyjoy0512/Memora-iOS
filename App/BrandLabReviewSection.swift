@@ -33,7 +33,7 @@ struct BrandLabReviewSection: View {
           保存・設定・配色・書体はこの画面から変更しません。適用ボタンもありません。\
           採否はレビューの後、人が明示的に決めます。
           """)
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
         }
@@ -44,7 +44,7 @@ struct BrandLabReviewSection: View {
         Text("""
         録音UIとLive Activityは現行維持（R01/R02）。実機レビューと公開は保留（G01）です。
         """)
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -55,7 +55,7 @@ struct BrandLabReviewSection: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(gate.id)
-          .font(.caption.monospacedDigit().weight(.semibold))
+          .font(MemoraTypography.metadata.monospacedDigit().weight(.semibold))
           .foregroundStyle(.secondary)
         Text(gate.area)
           .font(.subheadline.weight(.semibold))
@@ -66,7 +66,7 @@ struct BrandLabReviewSection: View {
         .font(MemoraTypography.metadata)
         .fixedSize(horizontal: false, vertical: true)
       Text("判断 \(gate.decisions)")
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.tertiary)
     }
     .padding(.vertical, MemoraSpacing.md)

@@ -15,7 +15,7 @@ struct TaskMeetingPicker: View {
           choice(meeting.displayTitle, id: meeting.id)
         }
         if !query.isEmpty && matches.isEmpty {
-          Text("一致する会議はありません").foregroundStyle(.secondary)
+          MemoraEmptyNote("一致する会議はありません")
         }
       }
       .searchable(text: $query, prompt: "会議名を検索")

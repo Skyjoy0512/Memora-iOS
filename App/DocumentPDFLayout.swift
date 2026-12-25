@@ -279,12 +279,17 @@ enum DocumentPDFLayout {
   }
 
   static func styled(_ text: String, size: CGFloat, bold: Bool, literal: Bool = false) -> NSAttributedString {
-    let base = CTFontCreateUIFontForLanguage(literal ? .userFixedPitch : .system, size, nil)!
+    func typeface(_ strong: Bool) -> CTFont {
+      if literal { return CTFontCreateUIFontForLanguage(.userFixedPitch, size, nil)! }
+      return CTFontCreateUIFontForLanguage(strong ? .emphasizedSystem : .system, size, nil)!
+    }
+    let base = typeface(bold)
     func font(_ strong: Bool, _ italic: Bool) -> CTFont {
-      var traits: CTFontSymbolicTraits = []
-      if strong { traits.insert(.boldTrait) }
-      if italic { traits.insert(.italicTrait) }
-      return traits.isEmpty ? base : CTFontCreateCopyWithSymbolicTraits(base, size, nil, traits, traits) ?? base
+      let current = strong ? typeface(true) : base
+      if italic {
+        return CTFontCreateCopyWithSymbolicTraits(current, size, nil, .italicTrait, .italicTrait) ?? current
+      }
+      return current
     }
     let parsed = literal ? AttributedString(text) :
       ((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))

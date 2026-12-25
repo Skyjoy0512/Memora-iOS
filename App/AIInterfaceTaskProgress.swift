@@ -17,9 +17,9 @@ struct AIInterfaceTaskProgress: View {
         Text(summary.accessibilityValue).font(.subheadline)
         Spacer(minLength: 0)
         if summary.isComplete {
-          Label("完了", icon: .checkmarkCircleFill).font(.caption).foregroundStyle(MemoraPalette.textSecondary)
+          Label("完了", icon: .checkmarkCircleFill).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         } else if summary.remaining > 0 {
-          Text("残り\(summary.remaining)件").font(.caption).foregroundStyle(MemoraPalette.textSecondary)
+          Text("残り\(summary.remaining)件").font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         }
       }
       MemoraProgressLine(value: summary.fraction, label: "タスクの完了状況")

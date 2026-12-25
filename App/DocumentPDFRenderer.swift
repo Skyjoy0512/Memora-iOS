@@ -40,6 +40,19 @@ enum DocumentPDFRenderer {
       pdf.beginPDFPage(nil)
       pdf.setFillColor(CGColor(gray: 1, alpha: 1))
       pdf.fill(box)
+      if index == 0 {
+        // PDF y grows upward, while the pen path is authored for y growing down.
+        pdf.saveGState()
+        pdf.setStrokeColor(CGColor(gray: 0.11, alpha: 1))
+        pdf.setLineWidth(2)
+        pdf.setLineCap(.round)
+        pdf.setLineJoin(.round)
+        pdf.translateBy(x: DocumentPDFLayout.margin, y: box.height - 114)
+        pdf.scaleBy(x: 1, y: -1)
+        pdf.addPath(MemoraSignatureLine.cgPath(width: 250, loopScale: 0.62))
+        pdf.strokePath()
+        pdf.restoreGState()
+      }
       pdf.setFillColor(CGColor(gray: 0.95, alpha: 1))
       for rect in page.fills { pdf.fill(flipped(rect)) }
       pdf.setStrokeColor(CGColor(gray: 0.72, alpha: 1))
@@ -59,7 +72,17 @@ enum DocumentPDFRenderer {
       }
       let footer = CTLineCreateWithAttributedString(DocumentPDFLayout.styled("Memora · \(index + 1) / \(pages.count)", size: 9, bold: false))
       let width = CTLineGetTypographicBounds(footer, nil, nil, nil)
-      pdf.textPosition = CGPoint(x: (box.width - width) / 2, y: 23)
+      let markWidth: CGFloat = 18
+      let markGap: CGFloat = 4
+      let groupWidth = markWidth + markGap + width
+      let groupX = (box.width - groupWidth) / 2
+      pdf.setFillColor(CGColor(gray: 0.11, alpha: 1))
+      pdf.saveGState()
+      pdf.translateBy(x: groupX, y: 17)
+      pdf.addPath(MemoraHandPath.cgPath(MemoraMarkPath.compact, scale: markWidth / MemoraMarkPath.compactSize.width))
+      pdf.fillPath()
+      pdf.restoreGState()
+      pdf.textPosition = CGPoint(x: groupX + markWidth + markGap, y: 23)
       CTLineDraw(footer, pdf)
       pdf.endPDFPage()
       if (index + 1).isMultiple(of: max(1, pages.count / 100)) || index + 1 == pages.count {

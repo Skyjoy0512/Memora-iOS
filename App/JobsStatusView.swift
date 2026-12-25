@@ -11,9 +11,7 @@ struct JobsStatusView: View {
     List {
       if rows.isEmpty {
         Section {
-          Text("処理待ちのジョブはありません。")
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(.secondary)
+          MemoraEmptyState(illustration: .tasks, title: "処理待ちのジョブはありません")
         }
       } else {
         ForEach(rows) { row in

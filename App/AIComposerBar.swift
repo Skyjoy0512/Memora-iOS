@@ -598,7 +598,7 @@ struct AIComposerBar: View {
     })) {
       HStack(spacing: MemoraSpacing.xs) {
         ToolbarIconGlyph(icon: .magnifyingglass)
-        if researchSelected { Text("Web").font(MemoraTypography.caption.weight(.medium)) }
+        if researchSelected { Text("Web").font(MemoraTypography.metadata.weight(.medium)) }
       }
       .padding(.horizontal, researchSelected ? MemoraSpacing.sm : 0)
       .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)

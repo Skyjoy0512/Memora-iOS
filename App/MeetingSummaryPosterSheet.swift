@@ -35,7 +35,7 @@ struct MeetingSummaryPosterSheet: View {
             if showsText {
               ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                  Text(snapshot.title).font(.title2.bold())
+                  Text(snapshot.title).font(MemoraTypography.editorialTitle.bold())
                   if let document { MeetingInfographicEvidenceView(document: document) }
                   MarkdownDocumentView(markdown: snapshot.summary, isLazy: true)
                 }
@@ -53,7 +53,7 @@ struct MeetingSummaryPosterSheet: View {
               Button(isEnlarged ? "全体を表示" : "拡大して読む") { isEnlarged.toggle() }
                 .frame(minHeight: 44)
               Text("端末内で画像化・\(Int(image.size.width * image.scale)) × \(Int(image.size.height * image.scale)) PNG\n図解の解釈・抜粋は、条件や根拠を含む全文もご確認ください。")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .font(MemoraTypography.metadata).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .padding(.horizontal)
             } else if let failure {
               MemoraEmptyState(

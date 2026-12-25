@@ -18,7 +18,7 @@ struct SummarySectionIndex: View {
                   onSelect?()
                   model.detailPlaybackRequest = DetailPlaybackRequest(meetingID: meeting.id, time: meeting.duration > 0 ? segment.timestamp : nil, segmentID: segment.id)
                 }
-                .font(.caption)
+                .font(MemoraTypography.metadata)
               }
             }
           }
@@ -26,7 +26,7 @@ struct SummarySectionIndex: View {
           .padding(.vertical, MemoraSpacing.sm)
         }
         Text("検証できた発言ID・原文引用、または一意な文字一致を表示します。リンクは要約の正しさを保証しません。")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
     }
   }

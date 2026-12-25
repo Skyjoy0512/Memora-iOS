@@ -270,38 +270,15 @@ struct OmiPairingView: View {
   }
 
   private var rings: some View {
-    ZStack {
-      ForEach([CGFloat(280), CGFloat(215), CGFloat(150), CGFloat(100)], id: \.self) { diameter in
-        Circle()
-          .stroke(MemoraPalette.border.opacity(0.65), lineWidth: 1)
-          .frame(width: diameter, height: diameter)
-      }
-
-      Circle()
-        .fill(MemoraPalette.card)
-        .frame(width: 80, height: 80)
-        .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
-
-      Image("DeviceBluetoothGlyph")
-        .resizable()
-        .scaledToFit()
-        .frame(width: 76, height: 66)
-    }
-    .frame(maxWidth: .infinity)
+    DeviceSearchArtwork(illustration: .device)
+      .frame(maxWidth: .infinity)
   }
 
   private var connected: some View {
     VStack(spacing: 0) {
       Spacer().frame(height: 166)
 
-      Circle()
-        .fill(.black)
-        .frame(width: 80, height: 80)
-        .overlay {
-          Image(icon: .checkmark, size: 30)
-            .foregroundStyle(.white)
-        }
-        .accessibilityHidden(true)
+      MemoraDoneFlower(width: 232)
 
       Text("接続が完了しました")
         .memoraFont(20, weight: .semibold)
@@ -445,4 +422,9 @@ struct OmiPairingView: View {
       dismiss()
     }
   }
+}
+
+private struct DeviceSearchArtwork: View {
+  var illustration: MemoraIllustration
+  var body: some View { illustration.image }
 }

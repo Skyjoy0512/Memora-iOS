@@ -11,7 +11,7 @@ struct PhoneNumberEntryView: View {
 
     VStack(alignment: .leading, spacing: 16) {
       Text("電話番号を登録")
-        .font(.largeTitle.bold())
+        .font(MemoraTypography.display.bold())
       Text("相手の画面にはこの番号が表示されます。番号は安全に扱います。")
         .foregroundStyle(.secondary)
 
@@ -24,7 +24,7 @@ struct PhoneNumberEntryView: View {
           .textContentType(.telephoneNumber)
           .focused($isFocused)
       }
-      .font(.title3)
+      .font(MemoraTypography.sectionHeading)
       .padding(.horizontal, MemoraSpacing.xl)
       .frame(minHeight: 56)
       .background(MemoraPalette.card, in: Capsule())

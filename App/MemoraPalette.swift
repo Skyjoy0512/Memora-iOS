@@ -31,6 +31,17 @@ enum MemoraPalette {
   static let warning = adaptive(light: 0x805900, dark: 0xEBC670)
   static let success = adaptive(light: 0x466B48, dark: 0x9BC79A)
 
+  /// Fixed light paper and ink for exported artwork, even when the app is dark.
+  static let exportPaper = fixed(0xFFFDFA)
+  static let exportInk = fixed(0x1C1A17)
+  static let exportMuted = fixed(0x69625A)
+  static let exportBorder = fixed(0xE2DBD1)
+
+  private static func fixed(_ hex: UInt32) -> Color {
+    Color(.sRGB, red: Double((hex >> 16) & 0xFF) / 255,
+      green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: 1)
+  }
+
   private static func adaptive(light: UInt32, dark: UInt32,
     increasedLight: UInt32? = nil, increasedDark: UInt32? = nil) -> Color {
     Color(uiColor: UIColor { traits in

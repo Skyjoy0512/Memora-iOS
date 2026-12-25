@@ -89,7 +89,7 @@ struct SkillEditorView: View {
               })) {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(tool.name).font(.subheadline)
-                  Text(tool.summary).font(.caption).foregroundStyle(.secondary)
+                  Text(tool.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }
               }
             }

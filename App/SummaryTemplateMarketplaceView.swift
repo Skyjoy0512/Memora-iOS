@@ -103,7 +103,7 @@ struct SummaryTemplateMarketplaceView: View {
               .foregroundStyle(.primary)
             if isDefault {
               Text("既定")
-                .font(.caption2.weight(.semibold))
+                .font(MemoraTypography.metadata.weight(.semibold))
                 .padding(.horizontal, MemoraSpacing.sm)
                 .padding(.vertical, MemoraSpacing.xxs)
                 .background(MemoraPalette.selection, in: Capsule())

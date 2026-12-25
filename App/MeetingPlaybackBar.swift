@@ -21,7 +21,7 @@ struct MeetingPlaybackBar: View {
 
       if model.isRecording {
         Text("録音中は再生できません")
-          .font(MemoraTypography.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
     }

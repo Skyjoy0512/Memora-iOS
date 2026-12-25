@@ -11,7 +11,7 @@ struct CompanyPresentationPreviewContent: View {
         ForEach(preview.pages.enumerated(), id: \.element.id) { index, page in
           VStack(alignment: .leading, spacing: MemoraSpacing.md) {
             Text("追加ページ \(index + 1) / \(preview.pages.count)")
-              .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata.monospacedDigit()).foregroundStyle(.secondary)
             SlideView(page: page)
             DisclosureGroup {
               Text(([page.title] + (page.readingText ?? []) + [page.notes]).filter { !$0.isEmpty }.joined(separator: "\n\n"))

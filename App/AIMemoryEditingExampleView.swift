@@ -43,7 +43,7 @@ struct AIMemoryEditingExampleView: View {
           VStack(alignment: .leading, spacing: 4) {
             Text(memory.text)
             Text("\(memory.status.label) · 変更履歴 \(memory.revisions?.count ?? 0)件")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }.accessibilityElement(children: .combine)
         }
       }

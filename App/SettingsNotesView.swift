@@ -3,26 +3,26 @@ import SwiftUI
 struct SettingsNotesView: View {
   var body: some View {
     MemoraForm {
-      Section("アカウント") {
+      Section {
         Text("同期とアカウントはまだ接続されていません。録音と整理は、このiPhoneの中で使えます。")
-      }
-      Section("プラン") {
+      } header: { SettingsSectionTitle("アカウント") }
+      Section {
         Text("プランはこの端末の設定として保存します。アプリ内購入は準備中です。")
         Text("チームの作成には、サービスへの接続とチームプランまたは法人ライセンスが必要です。")
-      }
-      Section("表示") {
+      } header: { SettingsSectionTitle("プラン") }
+      Section {
         Text("「表示と触覚」の外観で「システムに合わせる」「ライト」「ダーク」を選べます。")
-      }
-      Section("録音と保存") {
+      } header: { SettingsSectionTitle("表示") }
+      Section {
         Text("ライブラリの＋から録音や音声の取り込みを始められます。録音は端末に保存し、ライブラリから開けます。")
         Text("機種変更に備えて、容量とバックアップのバックアップから記録を書き出せます。")
-      }
-      Section("Face IDでロック") {
+      } header: { SettingsSectionTitle("録音と保存") }
+      Section {
         Text("アプリを開いたときと、5分以上離れたあとに戻ったときに解除を求めます。録音中はロックしません。")
-      }
-      Section("データ") {
+      } header: { SettingsSectionTitle("Face IDでロック") }
+      Section {
         NavigationLink("データの保存先と外部送信") { PrivacyStorageView() }
-      }
+      } header: { SettingsSectionTitle("データ") }
     }
     .navigationTitle("ヘルプ")
     .memoraBackButton()

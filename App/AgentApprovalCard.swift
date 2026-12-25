@@ -8,7 +8,7 @@ struct AgentApprovalCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Label(approval.taskDrafts.map { "タスクを\($0.filter(\.isSelected).count)件追加" } ?? approval.title, icon: approval.icon)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
 
       if let drafts = approval.taskDrafts {
         AgentTaskDraftList(drafts: drafts) { draft in model.editAgentTaskDraft(draft, approvalID: approval.id) }

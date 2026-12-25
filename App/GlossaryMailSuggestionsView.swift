@@ -72,12 +72,12 @@ struct GlossaryMailSuggestionsView: View {
             HStack(spacing: 12) {
               Image(icon: selected.contains(candidate.term) ? .checkmarkCircleFill : .circle)
                 .foregroundStyle(selected.contains(candidate.term) ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                .font(.title3)
+                .font(MemoraTypography.sectionHeading)
               VStack(alignment: .leading, spacing: 2) {
                 Text(candidate.term)
                   .foregroundStyle(.primary)
                 Text("\(candidate.kind.rawValue) · \(candidate.count)件のメール")
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
               }
               Spacer(minLength: 0)

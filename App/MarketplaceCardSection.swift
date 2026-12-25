@@ -14,7 +14,7 @@ struct MarketplaceCardSection: View {
       }
     } header: {
       Text(title)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textSecondary)
         .padding(.top, MemoraSpacing.xl)
         .padding(.bottom, MemoraSpacing.sm)

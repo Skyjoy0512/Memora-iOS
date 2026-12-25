@@ -71,32 +71,11 @@ struct CalendarConnectionSheet: View {
   /// The hero follows the sheet width; the Figma's 371 × 204 ratio keeps the
   /// ambient image and the three badges in proportion on every screen.
   private var hero: some View {
-    Color.clear
-      .aspectRatio(371.0 / 204.0, contentMode: .fit)
-      .overlay {
-        ZStack {
-          Image("CalendarAmbientGradient")
-            .resizable()
-            .scaledToFill()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .accessibilityHidden(true)
-
-          Rectangle()
-            .fill(.white.opacity(0.85))
-            .frame(width: 186, height: 1)
-            .accessibilityHidden(true)
-
-          HStack(spacing: 24) {
-            calendarBadge(size: 62, icon: "CalendarApple", iconSize: 34)
-            memoraBadge
-            calendarBadge(size: 62, icon: "CalendarGoogle",
-                          iconSize: 32, iconHeight: 34)
-          }
-        }
-      }
+    CalendarHeroArtwork(illustration: .link)
+      .frame(maxWidth: .infinity)
+      .background(MemoraPalette.card)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Appleカレンダー、Memora、Googleカレンダー")
+      .accessibilityLabel("カレンダーを連携")
   }
 
   private func calendarBadge(size: CGFloat, icon: String,
@@ -225,5 +204,14 @@ struct CalendarConnectionSheet: View {
         alert = .permissionDenied
       }
     }
+  }
+}
+
+private struct CalendarHeroArtwork: View {
+  var illustration: MemoraIllustration
+  var body: some View {
+    illustration.image
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, MemoraSpacing.sm)
   }
 }

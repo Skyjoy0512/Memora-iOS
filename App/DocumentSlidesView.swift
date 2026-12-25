@@ -22,7 +22,7 @@ private struct DocumentSlidePageView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text("\(number) / \(total)")
-        .font(.caption.monospacedDigit())
+        .font(MemoraTypography.metadata.monospacedDigit())
         .foregroundStyle(.secondary)
         .accessibilityLabel("\(total)ページ中\(number)ページ")
       if dynamicTypeSize.isAccessibilitySize {
@@ -60,7 +60,7 @@ private struct SlideReadingContent: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       Text(page.title)
-        .font(.title3.bold())
+        .font(MemoraTypography.sectionHeading.bold())
         .accessibilityAddTraits(.isHeader)
       ForEach(page.bullets) { bullet in
         Text(bullet.text).memoraReadingText()

@@ -40,7 +40,7 @@ struct ComposerMentionStrip: View {
             .accessibilityLabel("\(mention.label)、\(plugin?.state.label ?? "指定した記録")、情報を表示")
             MemoraIconButton("\(mention.label)の指定を削除", icon: .xmark) { remove(mention) }
           }
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .buttonStyle(.plain)
           .background(MemoraPalette.secondaryBackground, in: Capsule())
         }

@@ -23,7 +23,7 @@ struct BrandLabSymbolSection: View {
         Divider()
 
         Text("本番のサイズ")
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 78), spacing: MemoraSpacing.md)],
           alignment: .leading, spacing: MemoraSpacing.md) {
           ForEach(BrandLabCatalog.symbolSizes, id: \.self) { width in
@@ -32,7 +32,7 @@ struct BrandLabSymbolSection: View {
         }
 
         Text("回答横の大きさ")
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         Picker("回答横の大きさ", selection: $inlineWidth) {
           ForEach(BrandLabCatalog.inlineSymbolSizes, id: \.self) { width in
             Text("\(Int(width))pt").tag(width)
@@ -46,7 +46,7 @@ struct BrandLabSymbolSection: View {
             Text("回答の見出し")
               .font(.subheadline.weight(.semibold))
             Text("表示例 · 保存しません")
-              .font(MemoraTypography.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
           }
           Spacer(minLength: 0)
@@ -68,11 +68,11 @@ struct BrandLabSymbolSection: View {
     @ViewBuilder artwork: () -> Artwork) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text(title)
-        .font(MemoraTypography.caption.weight(.semibold))
+        .font(MemoraTypography.metadata.weight(.semibold))
       artwork()
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
       Text(note)
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,9 +83,9 @@ struct BrandLabSymbolSection: View {
       MemoraSymbol(width: width)
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       Text("\(Int(width))pt")
-        .font(.caption.monospacedDigit())
+        .font(MemoraTypography.metadata.monospacedDigit())
       Text(width <= 28 ? "最小〜回答横" : width <= 64 ? "ブランド表示" : "空状態・起動")
-        .font(.caption2)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.tertiary)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

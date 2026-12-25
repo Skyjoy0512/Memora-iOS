@@ -33,9 +33,7 @@ struct ProjectPhotoGrid: View {
           .foregroundStyle(.secondary)
       }
       if matching.isEmpty {
-        Text("一致する写真はありません")
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(.secondary)
+        MemoraEmptyNote("一致する写真はありません")
       } else {
         grid(matching)
       }

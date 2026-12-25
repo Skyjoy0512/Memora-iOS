@@ -49,9 +49,9 @@ struct PresentationEditorView: View {
           ForEach($draft.slides) { $slide in
             NavigationLink(value: slide.id) {
               VStack(alignment: .leading, spacing: 8) {
-                Text(slide.title.isEmpty ? "無題のスライド" : slide.title).font(.headline)
+                Text(slide.title.isEmpty ? "無題のスライド" : slide.title).font(MemoraTypography.rowTitle)
                 Text(slide.composition?.layout.title ?? "従来のスライド")
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(MemoraTypography.metadata).foregroundStyle(.secondary)
               }
               .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }

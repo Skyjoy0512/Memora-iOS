@@ -29,7 +29,7 @@ struct TeamSharesView: View {
             Label(item.title, icon: item.kind == "project" ? .folder : .docText)
               .font(.body.weight(.medium))
             Text(item.kind == "project" ? "プロジェクト" : "記録")
-              .font(.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
             SharedOwnerBadge(ownerName: item.ownerName)
               .padding(.top, MemoraSpacing.xxs)

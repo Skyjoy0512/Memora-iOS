@@ -43,9 +43,7 @@ struct ProjectSourceMembershipSheet: View {
           }
         } else {
           Section {
-            Text("資料が見つかりません。")
-              .font(MemoraTypography.secondary)
-              .foregroundStyle(MemoraPalette.textSecondary)
+            MemoraEmptyState(illustration: .sources, title: "資料が見つかりません")
           }
         }
       }
@@ -109,11 +107,11 @@ struct ProjectSourceMembershipSheet: View {
             .fixedSize(horizontal: false, vertical: true)
           if source.projectID == project.id {
             Text("元の保存先")
-              .font(.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           } else if isMember {
             Text("追加先")
-              .font(.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
         }

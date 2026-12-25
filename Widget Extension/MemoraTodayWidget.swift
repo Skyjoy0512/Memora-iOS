@@ -38,7 +38,7 @@ private struct TodayWidgetContent: View {
               Text("未完了タスク")
                 .font(MemoraWidgetInk.heading)
               Text(snapshot.openTaskCount, format: .number)
-                .font(.largeTitle.weight(.semibold))
+                .font(MemoraWidgetInk.count.weight(.semibold))
                 .privacySensitive()
             }
             Spacer(minLength: 0)
@@ -56,7 +56,7 @@ private struct TodayWidgetContent: View {
           Text("未完了タスク")
             .font(MemoraWidgetInk.heading)
           Text(snapshot.openTaskCount, format: .number)
-            .font(.largeTitle.weight(.semibold))
+            .font(MemoraWidgetInk.count.weight(.semibold))
             .privacySensitive()
         }
       } else {

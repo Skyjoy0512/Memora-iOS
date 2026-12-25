@@ -16,7 +16,7 @@ struct SummaryDiagnosticsView: View {
       ForEach(reports.indices, id: \.self) { index in
         Section("処理 \(index + 1)") {
           Text(reports[index])
-            .font(.caption.monospaced())
+            .font(MemoraTypography.metadata.monospaced())
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
         }

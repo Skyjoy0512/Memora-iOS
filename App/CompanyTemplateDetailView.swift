@@ -59,7 +59,7 @@ struct CompanyTemplateDetailView: View {
         }
         Section {
           DisclosureGroup("解析したXML構造") {
-            ForEach(Array(template.analysis.features.enumerated()), id: \.offset) { _, feature in Text(feature).font(.caption).textSelection(.enabled) }
+            ForEach(Array(template.analysis.features.enumerated()), id: \.offset) { _, feature in Text(feature).font(MemoraTypography.metadata).textSelection(.enabled) }
           }
         }
       } else {

@@ -30,7 +30,7 @@ struct AIChatVoicePanel: View {
       }
       if let attachmentName {
         HStack(spacing: 8) {
-          Label(attachmentName, icon: .paperclip).font(.caption).lineLimit(1)
+          Label(attachmentName, icon: .paperclip).font(MemoraTypography.metadata).lineLimit(1)
           Button("添付を外す", icon: .xmark, action: onRemoveAttachment)
             .labelStyle(.iconOnly).frame(width: 44, height: 44)
         }

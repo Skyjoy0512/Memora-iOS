@@ -41,7 +41,7 @@ struct ConversationAttachmentView: View {
     ScrollViewReader { proxy in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 20) {
-          Text(file.name).font(.title2.weight(.semibold)).textSelection(.enabled)
+          Text(file.name).font(MemoraTypography.editorialTitle).textSelection(.enabled)
           if let url = file.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
           if kind == .pdf {
             NavigationLink("PDFを開く") { LocalSourcePDFView(url: file.url).navigationTitle(file.name).navigationBarTitleDisplayMode(.inline) }
@@ -61,12 +61,11 @@ struct ConversationAttachmentView: View {
             Button("画像内の文字を再読み取り", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
           }
             if content.blocks.isEmpty {
-              Text("読み取れる本文がありません。元の資料を確認できます。")
-                .font(.subheadline).foregroundStyle(.secondary)
+              MemoraEmptyNote("読み取れる本文がありません。元の資料を確認できます。")
               Button("再試行", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
             } else {
               Text(kind == .audio || kind == .video || content.blocks.contains(where: { $0.time != nil }) ? "文字起こし・字幕" : "原文")
-                .font(.headline)
+                .font(MemoraTypography.rowTitle)
               ForEach(content.blocks.indices, id: \.self) { index in
                 originalBlock(content.blocks[index]).id("attachment.text.\(index)")
               }

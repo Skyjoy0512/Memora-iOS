@@ -18,7 +18,7 @@ struct ExcludedPlacesView: View {
 
       if places.isEmpty {
         MemoraEmptyState(
-          illustration: .tasks,
+          illustration: .place,
           title: "記録しない場所はありません",
           message: "記録の詳細から「この場所を今後記録しない」を選ぶと、ここに並びます。"
         )

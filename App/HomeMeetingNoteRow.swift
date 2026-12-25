@@ -24,20 +24,18 @@ struct HomeMeetingNoteRow: View {
         Text(timeAndDuration)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+        if let folderName, !folderName.isEmpty {
+          HStack(spacing: MemoraSpacing.xxs) {
+            Image(icon: .folder, size: MemoraIconMetrics.accessory)
+            Text(folderName).lineLimit(1)
+          }
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        }
         if meeting.status != .ready {
           MeetingStatusLabel(status: meeting.status)
         }
-      }
-
-      if let folderName, !folderName.isEmpty {
-        HStack(spacing: MemoraSpacing.xs) {
-          Image(icon: .folder, size: MemoraIconMetrics.accessory)
-          Text(folderName)
-            .font(MemoraTypography.metadata)
-            .lineLimit(1)
-        }
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .padding(.top, MemoraSpacing.xxs)
       }
     }
     .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)

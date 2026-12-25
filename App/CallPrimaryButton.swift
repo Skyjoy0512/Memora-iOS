@@ -13,7 +13,7 @@ struct CallPrimaryButton: View {
         if let icon { Image(icon: icon) }
         Text(title)
       }
-      .font(.headline)
+      .font(MemoraTypography.rowTitle)
       .foregroundStyle(MemoraPalette.actionLabel)
       .frame(maxWidth: .infinity, minHeight: 54)
       .background(isEnabled ? Color.primary : Color.secondary.opacity(0.5), in: Capsule())

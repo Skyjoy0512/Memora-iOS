@@ -14,7 +14,7 @@ struct RegisteredLLMsView: View {
               VStack(alignment: .leading, spacing: 4) {
                 Text(registered.name).foregroundStyle(.primary)
                 Text("\(registered.provider.label) · \(registered.modelID)")
-                  .font(.caption).foregroundStyle(.secondary)
+                  .font(MemoraTypography.metadata).foregroundStyle(.secondary)
               }
               Spacer()
               Image(icon: .pencil).foregroundStyle(.primary)
@@ -32,10 +32,10 @@ struct RegisteredLLMsView: View {
       } footer: {
         Text("登録したモデルだけがAsk AIの手動選択に表示されます。選択中の登録を削除するとAutoに戻ります。APIキーと会話は削除しません。")
       }
-      Section("Auto") {
+      Section {
         Text("Autoは「使うAI」で設定したエンジンに従います。エンジンが自動の場合は対応端末のApple Foundation Modelsを使います。クラウドを設定した場合は、そのプロバイダーとモデルを使います。")
           .font(.footnote).foregroundStyle(.secondary)
-      }
+      } header: { SettingsSectionTitle("Auto") }
     }
     .navigationTitle("登録済みモデル")
     .memoraBackButton()

@@ -10,8 +10,7 @@ struct WebhookSettingsView: View {
     MemoraForm {
       Section {
         if model.webhookEndpoints.isEmpty {
-          Text("まだ送り先がありません")
-            .foregroundStyle(.secondary)
+          MemoraEmptyState(illustration: .link, title: "まだ送り先がありません")
         }
         ForEach(model.webhookEndpoints) { endpoint in
           Button {
@@ -48,15 +47,15 @@ struct WebhookSettingsView: View {
           .foregroundStyle(endpoint.isEnabled ? .primary : .secondary)
         Spacer()
         if !endpoint.isEnabled {
-          Text("オフ").font(.caption).foregroundStyle(.secondary)
+          Text("オフ").font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
       }
       Text(endpoint.format.label)
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
       if let result = model.webhookResults[endpoint.id] {
         Label(result.message, icon: result.succeeded ? .checkmarkCircleFill : .exclamationmarkTriangle)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(result.succeeded ? AnyShapeStyle(.green) : AnyShapeStyle(.orange))
       }
     }

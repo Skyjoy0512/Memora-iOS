@@ -102,14 +102,14 @@ struct AIMessageView: View {
       }
 
       if !message.isThinking, !message.text.isEmpty {
+        // One source face sits before the final brand/actions row, folded until asked for.
+        if isSourcesOpen, !spokenSources.isEmpty {
+          sourceList
+            .transition(.opacity)
+        }
         AIReplyActionsRow(message: message,
           excerptCount: spokenSources.reduce(0) { $0 + $1.excerpts.count },
           isSourcesOpen: isSourcesOpen) { isSourcesOpen.toggle() }
-        // The lines worth playing back, folded until asked for.
-        if isSourcesOpen, !spokenSources.isEmpty {
-          sourceList
-            .transition(.opacity.combined(with: .move(edge: .top)))
-        }
       }
 
       if !message.isThinking {
@@ -180,48 +180,55 @@ struct AIMessageView: View {
   /// The records the answer was built from, each opening the record; each stored
   /// excerpt in it plays from its own time.
   private var sourceList: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      ForEach(spokenSources) { source in
-        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(spokenSources.enumerated()), id: \.offset) { sourceIndex, source in
+        NavigationLink {
+          MeetingDetailView(meetingID: source.meetingID)
+        } label: {
+          AIAnswerSourceViews.Header(
+            source: source,
+            icon: .docText,
+            iconSize: MemoraIconMetrics.glyph,
+            spacing: MemoraSpacing.md,
+            fontWeight: .medium,
+            lineLimit: 2,
+            spacerMinLength: MemoraSpacing.sm,
+            trailingIcon: .chevronRight,
+            trailingIconSize: MemoraIconMetrics.accessory
+          )
+          .padding(.vertical, MemoraSpacing.sm)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(AIAnswerSourceViews.spokenLabel(for: source))
+        .accessibilityHint("記録を開きます")
+
+        ForEach(Array(source.excerpts.enumerated()), id: \.offset) { _, excerpt in
+          MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
           NavigationLink {
-            MeetingDetailView(meetingID: source.meetingID)
+            MeetingDetailView(meetingID: source.meetingID, initialPlaybackStart: excerpt.start)
           } label: {
-            AIAnswerSourceViews.Header(
-              source: source,
-              icon: .docText,
-              iconSize: 12,
-              spacing: MemoraSpacing.sm,
-              fontWeight: .regular,
-              lineLimit: 1,
-              spacerMinLength: 4,
-              trailingIcon: .chevronRight,
-              trailingIconSize: MemoraIconMetrics.accessory
-            )
+            AIAnswerSourceViews.ExcerptRow(excerpt: excerpt)
+              .padding(.vertical, MemoraSpacing.sm)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(AIAnswerSourceViews.spokenLabel(for: source))
-          .accessibilityHint("記録を開きます")
-
-          ForEach(Array(source.excerpts.enumerated()), id: \.offset) { _, excerpt in
-            NavigationLink {
-              MeetingDetailView(meetingID: source.meetingID, initialPlaybackStart: excerpt.start)
-            } label: {
-              AIAnswerSourceViews.ExcerptRow(excerpt: excerpt)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(MemoraFormat.duration(excerpt.start))、\(excerpt.text)")
-            .accessibilityHint("この位置から再生します")
-          }
+          .accessibilityLabel("\(MemoraFormat.duration(excerpt.start))、\(excerpt.text)")
+          .accessibilityHint("この位置から再生します")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.md)
-        .padding(.vertical, MemoraSpacing.sm)
-        .background(
-          MemoraPalette.selection,
-          in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
-        )
-        .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+        if sourceIndex < spokenSources.count - 1 {
+          MemoraRowDivider()
+        }
       }
+    }
+    .padding(.horizontal, MemoraSpacing.md)
+    .background(
+      MemoraPalette.card,
+      in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
+    )
+    .overlay {
+      RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
+        .strokeBorder(MemoraPalette.border, lineWidth: 1)
     }
   }
 }

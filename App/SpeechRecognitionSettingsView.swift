@@ -23,7 +23,7 @@ struct SpeechRecognitionSettingsView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
       } header: {
-        Text("文字起こし方法")
+        SettingsSectionTitle("文字起こし方法")
       } footer: {
         Text("端末内を優先し、必要な時だけクラウドを使います。")
       }
@@ -41,7 +41,7 @@ struct SpeechRecognitionSettingsView: View {
             isKeySheetPresented = true
           }
         } header: {
-          Text("クラウド（BYOK）")
+          SettingsSectionTitle("クラウド（BYOK）")
         } footer: {
           Text("キーはKeychainに保存し、設定画面にも再表示しません。")
         }
@@ -56,7 +56,7 @@ struct SpeechRecognitionSettingsView: View {
           SettingsLabel("主な言語", icon: .textBubble)
         }
       } header: {
-        Text("言語")
+        SettingsSectionTitle("言語")
       } footer: {
         Text(language.detail)
       }
@@ -99,7 +99,7 @@ struct SpeechRecognitionSettingsView: View {
           SettingsLabel("録音中に文字起こしを表示", icon: .textDocument)
         }
       } header: {
-        Text("録音中")
+        SettingsSectionTitle("録音中")
       } footer: {
         Text("通常モードでは端末内エンジンでライブ表示します。省電力モード・低電力モード・高温時はライブ認識と音量アニメーションを休止します。録音品質は変えず、正式な文字起こしは保存後に音声から作成します。")
       }
@@ -112,7 +112,7 @@ struct SpeechRecognitionSettingsView: View {
             .foregroundStyle(.secondary)
         }
       } header: {
-        Text("対応状況")
+        SettingsSectionTitle("対応状況")
       } footer: {
         Text("対応言語・モデルの準備・キーの有無を、実行前にここで確認できます。")
       }

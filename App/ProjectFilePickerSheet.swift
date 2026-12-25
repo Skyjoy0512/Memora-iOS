@@ -131,7 +131,7 @@ struct ProjectFilePickerSheet: View {
             .foregroundStyle(.primary)
             .lineLimit(2)
           Text(detail)
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
         }
         Spacer(minLength: 0)

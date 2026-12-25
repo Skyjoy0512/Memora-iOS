@@ -28,7 +28,7 @@ struct MemoraRecordingLiveActivity: Widget {
         }
         DynamicIslandExpandedRegion(.trailing) {
           elapsedText(context.state)
-            .font(.title3.monospacedDigit().weight(.semibold))
+            .font(MemoraWidgetInk.liveTime.monospacedDigit().weight(.semibold))
             .foregroundStyle(paused ? Color.secondary : Color.primary)
         }
         DynamicIslandExpandedRegion(.bottom) {
@@ -99,7 +99,7 @@ private struct MemoraLiveActivityView: View {
       MemoraWidgetVoiceLine(isPaused: paused)
         .frame(maxWidth: .infinity)
       elapsedText(context.state)
-        .font(.title3.monospacedDigit().weight(.semibold))
+        .font(MemoraWidgetInk.liveTime.monospacedDigit().weight(.semibold))
         .foregroundStyle(paused ? Color.secondary : Color.white)
     }
     .padding(10)
@@ -122,7 +122,7 @@ private struct MemoraLiveActivityView: View {
           .lineLimit(1)
         Spacer(minLength: 8)
         elapsedText(context.state)
-          .font(.title3.monospacedDigit().weight(.semibold))
+          .font(MemoraWidgetInk.liveTime.monospacedDigit().weight(.semibold))
           .foregroundStyle(paused ? MemoraWidgetInk.secondaryText : MemoraWidgetInk.ink)
       }
       Text(paused ? "一時停止中 · 端末に保存" : "録音中 · 端末に保存")

@@ -12,8 +12,6 @@ struct MeetingTranscriptContent: View {
   /// the list redraws when playback moves to another line, not on every tick.
   @State private var activeSegmentID: UUID?
   @State private var activeIndexCache = TranscriptActiveSegmentIndexCache()
-  @ScaledMetric(relativeTo: .caption) private var compactTimeWidth = TranscriptTimeMetrics.compactColumnWidth
-  @ScaledMetric(relativeTo: .caption) private var extendedTimeWidth = TranscriptTimeMetrics.extendedColumnWidth
 
   var body: some View {
     // Each of these scans the transcript. Read once here rather than per line,
@@ -21,8 +19,7 @@ struct MeetingTranscriptContent: View {
     let showsSpeaker = !meeting.transcript.isEmpty
     let hasTimeline = self.hasTimeline
     let seekAction = hasTimeline ? self.seekAction : nil
-    let timeWidth = TranscriptTimeMetrics.usesExtendedColumn(duration: meeting.duration, segments: meeting.transcript)
-      ? extendedTimeWidth : compactTimeWidth
+    let focusedWhileStopped = (player?.isPlaying ?? false) ? nil : focusedSegmentID
     let activeIndex = activeIndexCache.index(
       for: meeting.transcript,
       isEnabled: hasTimeline && player != nil
@@ -51,9 +48,7 @@ struct MeetingTranscriptContent: View {
         case .failed(let message):
           FailureOverview(message: message) { model.retryProcessing(meeting.id) }
         default:
-          Text("文字起こしはありません")
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
+          MemoraEmptyState(illustration: .minutes, title: "文字起こしはありません")
         }
       } else {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.xl) {
@@ -63,8 +58,7 @@ struct MeetingTranscriptContent: View {
               segment: segment,
               showsSpeaker: showsSpeaker,
               showsTime: meeting.audioURL != nil || meeting.duration > 0,
-              timeWidth: timeWidth,
-              isActive: segment.id == activeSegmentID || segment.id == focusedSegmentID,
+              isActive: segment.id == activeSegmentID || segment.id == focusedWhileStopped,
               onSeek: seekAction,
               onEditSpeaker: showsSpeaker
                 ? { editingSpeakerSegment = segment }

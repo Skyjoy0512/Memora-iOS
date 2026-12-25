@@ -14,10 +14,10 @@ struct SummaryHistoryView: View {
         } label: {
           VStack(alignment: .leading, spacing: 4) {
             Text(version.templateID.flatMap(model.summaryChoice)?.title ?? "旧形式・手動編集")
-              .font(.headline)
+              .font(MemoraTypography.rowTitle)
             Text(version.generatedAt, format: .dateTime.year().month().day().hour().minute())
             Text("\(version.summaryLength.title) · \(version.modelInfo)")
-              .font(.caption).foregroundStyle(.secondary)
+              .font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
         }
       }

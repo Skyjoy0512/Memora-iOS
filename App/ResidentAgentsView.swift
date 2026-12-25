@@ -68,14 +68,14 @@ private struct ResidentAgentRow: View {
           .font(.body.weight(.medium))
           .foregroundStyle(agent.isEnabled ? .primary : .secondary)
         Text(subtitle)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
       }
       Spacer()
       if isRunning {
         MemoraSpinner(size: 16)
       } else if !agent.isEnabled {
-        Text("オフ").font(.caption).foregroundStyle(.secondary)
+        Text("オフ").font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

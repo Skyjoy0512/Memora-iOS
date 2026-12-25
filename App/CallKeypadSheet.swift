@@ -10,7 +10,7 @@ struct CallKeypadSheet: View {
   var body: some View {
     VStack(spacing: 14) {
       Text(typed.isEmpty ? " " : typed)
-        .font(.title.monospacedDigit())
+        .font(MemoraTypography.screenTitle.monospacedDigit())
         .padding(.top, MemoraSpacing.xl)
       LazyVGrid(columns: Array(repeating: GridItem(.fixed(70), spacing: 20), count: 3), spacing: 12) {
         ForEach(Self.digits, id: \.self) { digit in
@@ -19,7 +19,7 @@ struct CallKeypadSheet: View {
             onDigit(digit)
           } label: {
             Text(digit)
-              .font(.title2.weight(.medium))
+              .font(MemoraTypography.editorialTitle)
               .frame(width: 70, height: 70)
               .background(MemoraPalette.card, in: Circle())
           }

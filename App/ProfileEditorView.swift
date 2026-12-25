@@ -53,11 +53,11 @@ struct ProfileEditorView: View {
         .listRowBackground(Color.clear)
       }
 
-      Section("名前") {
+      Section {
         TextField("表示する名前", text: $profile.name)
           .textContentType(.name)
           .submitLabel(.done)
-      }
+      } header: { SettingsSectionTitle("名前") }
 
       Section {
         Button("ミー文字・絵文字を選ぶ", icon: .faceSmiling) {
@@ -83,15 +83,15 @@ struct ProfileEditorView: View {
           }
         }
       } header: {
-        Text("写真")
+        SettingsSectionTitle("写真")
       } footer: {
         Text("ミー文字は、絵文字キーボードの左端にあるステッカーから選べます。出てこないときは、iPhoneの「設定」>「一般」>「キーボード」で「ミー文字ステッカー」をオンにしてください。")
       }
 
       if profile.avatarKind == .sticker {
-        Section("背景") {
+        Section {
           backgroundPicker(selection: $profile.background)
-        }
+        } header: { SettingsSectionTitle("背景") }
       }
 
       accountSections
@@ -156,7 +156,7 @@ struct ProfileEditorView: View {
                 Text(account.displayName)
                   .font(.body.weight(.medium))
                 Text(account.email)
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
               }
             } icon: {
@@ -181,7 +181,7 @@ struct ProfileEditorView: View {
           }
         }
       } header: {
-        Text("アカウント")
+        SettingsSectionTitle("アカウント")
       } footer: {
         Text(model.chatGPTSignInFailureMessage ?? "サインイン情報はこのiPhoneに保存されます。クラウド同期は未接続です。クラウドAIのAPIキーは「使うAI」で設定できます。")
       }
@@ -236,7 +236,7 @@ struct ProfileEditorView: View {
         }
       }
     } header: {
-      Text("プランと利用状況")
+      SettingsSectionTitle("プランと利用状況")
     } footer: {
       Text("購入は未接続です。プランの変更は端末の設定のみで、課金されません。")
     }

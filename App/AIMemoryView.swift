@@ -25,8 +25,11 @@ struct AIMemoryView: View {
 
       Section {
         if memories.isEmpty {
-          Text(query.isEmpty ? "まだ何も覚えていません" : "一致する記憶はありません")
-            .foregroundStyle(.secondary)
+          if query.isEmpty {
+            MemoraEmptyState(illustration: .notebook, title: "まだ何も覚えていません")
+          } else {
+            MemoraEmptyNote("一致する記憶はありません")
+          }
         } else {
           ForEach(memories) { memory in
             Button {
@@ -36,7 +39,7 @@ struct AIMemoryView: View {
                 Text(memory.text)
                   .foregroundStyle(.primary)
                 Text("\(memory.status.label) · \(memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))")
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
               }
               .frame(maxWidth: .infinity, alignment: .leading)

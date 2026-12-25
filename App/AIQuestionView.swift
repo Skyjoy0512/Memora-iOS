@@ -112,7 +112,7 @@ struct AIQuestionView: View {
   private var intro: some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(focusedSourceID == nil ? "資料をまたいで、答えを探します" : "この資料について質問")
-        .font(.title2.bold())
+        .font(MemoraTypography.editorialTitle.bold())
       Text(focusedSourceID == nil ? "保存した本文・文字起こし・要約から、関係する部分を探して答えます。" : "この資料の原文から、根拠のある箇所を探して答えます。")
         .font(.subheadline)
         .foregroundStyle(.secondary)
@@ -123,10 +123,10 @@ struct AIQuestionView: View {
     VStack(alignment: .leading, spacing: 8) {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(engineLabel)
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(.secondary)
         Text(label(for: request.scope))
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(.secondary)
       }
       AIUserMessageView(text: request.effectiveQuestion, attachmentName: request.attachment?.displayName) {
@@ -136,13 +136,13 @@ struct AIQuestionView: View {
 
       if let unsupportedAttachmentNote {
         Text(unsupportedAttachmentNote)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
       }
 
       if let contextNote {
         Text(contextNote)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
       }
 
@@ -169,7 +169,7 @@ struct AIQuestionView: View {
   private func failureContent(_ message: String) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Label("回答できませんでした", icon: .exclamationmarkTriangle)
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
         .foregroundStyle(.primary)
 
       Text(message)
@@ -273,7 +273,7 @@ struct AIQuestionView: View {
   private var suggestions: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("たとえば")
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
       ForEach(focusedSourceID == nil ? Self.suggestedQuestions : ["要約して", "この資料の要点を詳しく説明して"], id: \.self) { suggestion in
         SuggestionButton(title: suggestion) {
           question = suggestion

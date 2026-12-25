@@ -16,7 +16,7 @@ struct JournalMapSheet: View {
       }
       .safeAreaInset(edge: .bottom) {
         VStack(alignment: .leading, spacing: 8) {
-          Text(place.name).font(.headline)
+          Text(place.name).font(MemoraTypography.rowTitle)
           if let date {
             Text(date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
               .font(.subheadline).foregroundStyle(.secondary)

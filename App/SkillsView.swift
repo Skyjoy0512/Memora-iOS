@@ -18,8 +18,8 @@ struct SkillsView: View {
           NavigationLink { SkillDetailView(skillID: skill.id) } label: {
             VStack(alignment: .leading, spacing: 4) {
               Text(skill.name)
-              Text(skill.summary).font(.caption).foregroundStyle(.secondary)
-              Text(model.disabledSkillIDs.contains(skill.id) ? "無効" : "有効").font(.caption).foregroundStyle(.secondary)
+              Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+              Text(model.disabledSkillIDs.contains(skill.id) ? "無効" : "有効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }.padding(.vertical, MemoraSpacing.xs)
           }
         }

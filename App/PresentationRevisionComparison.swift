@@ -18,7 +18,7 @@ struct PresentationRevisionComparison: View {
             .foregroundStyle(issue.isError ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(.secondary))
         }
         Text("数値と出典の保持検査は通過。文言の意味・条件は確認が必要です。")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
     }
   }

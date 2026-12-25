@@ -52,13 +52,13 @@ struct BrandLabTypeSection: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(title)
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
         BrandLabStatusPill(text: status,
           emphasis: isCandidate ? .candidate : .neutral)
         Spacer(minLength: 0)
       }
       Text(detail)
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
       Text(BrandLabCatalog.typeSampleText)
         .font(.system(size: bodySize, design: design))
@@ -82,7 +82,7 @@ struct BrandLabTypeSection: View {
   private var hierarchyCard: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text("見出しの階層")
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text("画面タイトル 26pt")
           .font(.system(size: titleSize, weight: .semibold))
@@ -95,7 +95,7 @@ struct BrandLabTypeSection: View {
           .foregroundStyle(.secondary)
       }
       Text("ブランド見出しと読み物だけserif候補。操作・AI・議事録はsansのままです。")
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -107,7 +107,7 @@ struct BrandLabTypeSection: View {
   private var citationRow: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text("引用行（比較候補）")
-        .font(.headline)
+        .font(MemoraTypography.rowTitle)
       HStack(spacing: MemoraSpacing.sm) {
         Text("【資料1】")
           .font(.subheadline.weight(.semibold))
@@ -116,13 +116,13 @@ struct BrandLabTypeSection: View {
           .foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.tertiary)
       }
       .frame(minHeight: MemoraSpacing.touchTarget)
       .contentShape(Rectangle())
       Text("段落末尾の短い行として置く案。既存のinline引用と番号の対応は変えません。")
-        .font(MemoraTypography.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
     }

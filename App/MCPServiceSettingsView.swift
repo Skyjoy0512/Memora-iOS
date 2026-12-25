@@ -14,7 +14,7 @@ struct MCPServiceSettingsView: View {
       } footer: {
         Text("読み取り専用です。接続確認は外部サービスへ通信します。トークンはキーチェーンに保存します。")
       }
-      Section("接続先") {
+      Section {
         ForEach(servers) { server in
           Button { editing = server } label: {
             HStack {
@@ -31,7 +31,7 @@ struct MCPServiceSettingsView: View {
         }
         Button(servers.isEmpty ? "トークンを登録" : "別の接続を追加", icon: .plus) { editing = preset.server() }
           .accessibilityIdentifier("connector.preset.add")
-      }
+      } header: { SettingsSectionTitle("接続先") }
     }
     .navigationTitle(preset.name)
     .navigationBarTitleDisplayMode(.inline)

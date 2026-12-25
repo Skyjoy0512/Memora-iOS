@@ -23,7 +23,7 @@ struct PresentationRevisionView: View {
         Text("生成先: \(cloud ? configuration.llm.summaryDestination : "この端末のAI")")
           .font(.footnote)
         Text("クラウドは1操作1回、最大8,000出力トークン。自動再試行・外部検索は行いません。設定済みBYOKまたは端末内AIを使います。")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
       Section("対象のスライド") {
         ForEach(draft.slides.enumerated(), id: \.element.id) { index, slide in

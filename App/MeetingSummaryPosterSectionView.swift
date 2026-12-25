@@ -7,10 +7,10 @@ struct MeetingSummaryPosterSectionView: View {
     VStack(alignment: .leading, spacing: 12) {
       if section.headings.count > 1 {
         Text(section.headings.dropLast().joined(separator: " / "))
-          .font(.system(size: 14, weight: .medium)).foregroundStyle(Color.black.opacity(0.6))
+          .font(.system(size: 14, weight: .medium)).foregroundStyle(MemoraPalette.exportMuted)
       }
       if let heading = section.headings.last {
-        Text(heading).font(.system(size: 21, weight: .bold))
+        Text(heading).font(.system(size: 21, weight: .semibold)).foregroundStyle(MemoraPalette.exportInk)
       }
       ForEach(section.groups) { group in
         MeetingSummaryPosterGroupView(group: group)

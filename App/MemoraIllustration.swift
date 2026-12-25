@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The thirteen approved drawings for empty, permission and error states.
+/// The approved drawings: thirteen for empty, permission and error states, and
+/// thirteen for connections and setup.
 /// Each asset carries its own light and dark version.
 enum MemoraIllustration: String, CaseIterable, Sendable {
   /// まだ議事録・履歴がない
@@ -29,6 +30,34 @@ enum MemoraIllustration: String, CaseIterable, Sendable {
   case error
   /// テンプレート・スキル・道具がない
   case tools
+
+  // 設定とつながりの絵
+  /// カレンダーなど、外の予定や道具をつなぐ
+  case link
+  /// 録音デバイスを探す
+  case device
+  /// Mac（Memora Bridge）とつなぐ
+  case mac
+  /// アプリのロック
+  case lock
+  /// 声の登録
+  case voice
+  /// 端末内モデルの取得
+  case download
+  /// 接続・確認ができた（動かさない場所用）
+  case done
+  /// AIクレジット
+  case ink
+  /// バックアップ
+  case jar
+  /// 共有・招待が届く
+  case letter
+  /// AIの記憶
+  case notebook
+  /// 場所の記録
+  case place
+  /// 新機能のお知らせ（まだ使う画面はない）
+  case gift
 
   static let width: CGFloat = 232
 

@@ -16,7 +16,7 @@ struct CommunityPublishSheet: View {
     NavigationStack {
       MemoraForm {
         Section {
-          Text(definition.title).font(.headline)
+          Text(definition.title).font(MemoraTypography.rowTitle)
           Text(definition.summary).font(.subheadline).foregroundStyle(.secondary)
           DisclosureGroup("公開する内容") { MarketplaceDefinitionContent(definition: definition) }
         }

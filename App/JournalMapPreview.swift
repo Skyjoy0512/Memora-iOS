@@ -24,7 +24,7 @@ struct JournalMapPreview: View {
           Image(uiImage: image).resizable().scaledToFit()
         } else if failed {
           Text("地図を読み込めませんでした。タップして再試行")
-            .font(.caption).padding()
+            .font(MemoraTypography.metadata).padding()
         } else {
           MemoraSpinner(label: "地図を読み込み中")
         }
@@ -32,7 +32,7 @@ struct JournalMapPreview: View {
           VStack {
           Spacer()
           Label("地図を拡大", icon: .locationFill)
-            .font(.caption.weight(.semibold))
+            .font(MemoraTypography.metadata.weight(.semibold))
             .padding(MemoraSpacing.sm).background(.regularMaterial, in: Capsule())
             .padding(MemoraSpacing.sm)
           }

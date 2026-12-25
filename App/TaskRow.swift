@@ -9,6 +9,8 @@ struct TaskRow: View {
   /// Off where the row is read as part of a summary, so the assignee and due
   /// date do not add noise.
   var showsMetadata = true
+  /// Search term to mark inside the task title.
+  var highlightQuery = ""
   /// Called when the text is tapped, so the task can be edited.
   var onOpen: (() -> Void)?
 
@@ -21,7 +23,7 @@ struct TaskRow: View {
         let updated = model.tasks.first { $0.id == task.id }
         InteractionFeedback.shared.send(updated?.isCompleted == !task.isCompleted ? .selection : .error)
       } label: {
-        Image(icon: task.isCompleted ? .checkmarkCircleFill : .circle, size: MemoraIconMetrics.glyph)
+        MemoraCheckCircle(isOn: task.isCompleted, size: MemoraIconMetrics.glyph)
           .contentTransition(.opacity)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
@@ -54,9 +56,9 @@ struct TaskRow: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
       : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
     return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text(task.title)
+      MemoraSearchHighlight.text(task.title, query: highlightQuery)
         .font(MemoraTypography.body.weight(.medium))
-        .strikethrough(task.isCompleted)
+        .memoraStruck(task.isCompleted)
         .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
 

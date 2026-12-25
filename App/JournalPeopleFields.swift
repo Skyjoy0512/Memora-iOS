@@ -24,8 +24,7 @@ struct JournalPeopleFields: View {
             }
           }
           if options.isEmpty && missing.isEmpty {
-            Text("登録された人物はまだいません。サイドメニューの「人物」から追加できます。")
-              .foregroundStyle(.secondary)
+            MemoraEmptyNote("登録された人物はまだいません。サイドメニューの「人物」から追加できます。")
           }
         }
         .navigationTitle("関連する人物")

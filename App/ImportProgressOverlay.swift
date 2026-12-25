@@ -18,7 +18,7 @@ struct ImportProgressOverlay: View {
 
         VStack(spacing: 4) {
           Text("取り込んでいます")
-            .font(.headline)
+            .font(MemoraTypography.rowTitle)
           Text("元のファイルを残して、内容を準備します")
             .font(.footnote)
             .foregroundStyle(.secondary)

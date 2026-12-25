@@ -7,6 +7,7 @@ struct LibraryRecordRow: View {
   var isSelecting = false
   var isSelected = false
   var sharedBy: String?
+  var highlightQuery = ""
 
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -23,7 +24,7 @@ struct LibraryRecordRow: View {
         SampleTag()
       }
       if showsPreview, hasPreview {
-        Text(meeting.shortSummaryPreview)
+        MemoraSearchHighlight.text(meeting.shortSummaryPreview, query: highlightQuery)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)

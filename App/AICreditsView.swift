@@ -8,11 +8,15 @@ struct AICreditsView: View {
   var body: some View {
     MemoraForm {
       Section {
+        MemoraSetupHeader(illustration: .ink, title: "AIクレジット",
+                          message: "利用状況と、使うクレジットの目安です。")
+      }
+      Section {
         LabeledContent("プラン", value: model.planName)
         LabeledContent("利用状況", value: model.memoraCreditStatus)
         LabeledContent("文字起こし", value: "端末内（無制限）")
       } header: {
-        Text("利用状況")
+        SettingsSectionTitle("利用状況")
           .accessibilityAddTraits(.isHeader)
       } footer: {
         if let blocker = model.memoraIntelligenceBlocker {

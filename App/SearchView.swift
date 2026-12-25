@@ -117,7 +117,7 @@ struct SearchView: View {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.section) {
           if let first = model.aiMessages.first {
             Text(MemoraFormat.dateTime(first.createdAt))
-              .font(MemoraTypography.caption)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .frame(maxWidth: .infinity)
           }
@@ -218,12 +218,26 @@ struct SearchView: View {
               model.sendAIChat(question)
             }
           } label: {
-            Label("検索語をMemoraに聞く", icon: .sparkles)
-              .font(MemoraTypography.body.weight(.semibold))
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
-              .contentShape(Rectangle())
+            HStack(spacing: MemoraSpacing.md) {
+              MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
+                .accessibilityHidden(true)
+              Text("検索語をMemoraに聞く")
+                .font(MemoraTypography.body.weight(.semibold))
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: 0)
+              MemoraDisclosureArrow()
+            }
+            .padding(.horizontal, MemoraSpacing.md)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
+            .background(MemoraPalette.card,
+                        in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+            .overlay {
+              RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
+                .strokeBorder(MemoraPalette.border, lineWidth: 1)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
           }
+          .accessibilityLabel("検索語をMemoraに聞く")
           .accessibilityHint("入力した検索語を質問として送信します")
         }
 
@@ -247,7 +261,7 @@ struct SearchView: View {
               NavigationLink {
                 MeetingDetailView(meetingID: meeting.id)
               } label: {
-                MeetingRow(meeting: meeting, showsDisclosure: false)
+                MeetingRow(meeting: meeting, showsDisclosure: false, highlightQuery: query)
               }
               .navigationLinkIndicatorVisibility(.hidden)
             }
@@ -257,7 +271,7 @@ struct SearchView: View {
         if !matchingTasks.isEmpty {
           Section("タスク") {
             ForEach(matchingTasks) { task in
-              TaskRow(task: task, showsSource: true)
+              TaskRow(task: task, showsSource: true, highlightQuery: query)
             }
           }
         }

@@ -17,7 +17,7 @@ struct MarketplaceInstalledStrip: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       NavigationLink { MarketplaceInstalledView() } label: {
         HStack(spacing: MemoraSpacing.sm) {
-          Text("マイツール").font(.headline)
+          Text("マイツール").font(MemoraTypography.rowTitle)
           Image(icon: .chevronRight, size: 12).accessibilityHidden(true)
         }
         .foregroundStyle(MemoraPalette.textSecondary)

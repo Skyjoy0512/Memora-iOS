@@ -23,7 +23,11 @@ struct MemoraEmptyState: View {
 
   var body: some View {
     VStack(spacing: MemoraSpacing.lg) {
-      illustration.image
+      if illustration == .tasks {
+        MemoraCoffee()
+      } else {
+        illustration.image
+      }
       VStack(spacing: MemoraSpacing.sm) {
         Text(title)
           .font(MemoraTypography.sectionHeading)

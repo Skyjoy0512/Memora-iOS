@@ -6,7 +6,7 @@ struct OpenSourceLicensesView: View {
       NavigationLink {
         ScrollView {
           VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-            Text(notice.name).font(.title2.bold())
+            Text(notice.name).font(MemoraTypography.editorialTitle.bold())
             Text("\(notice.version) · \(notice.license)").font(.subheadline)
             Text(notice.copyright).font(.footnote)
             if let url = URL(string: notice.url) { Link("配布元を開く", destination: url) }
@@ -21,7 +21,7 @@ struct OpenSourceLicensesView: View {
       } label: {
         VStack(alignment: .leading, spacing: 4) {
           Text(notice.name)
-          Text("\(notice.version) · \(notice.license)").font(.caption).foregroundStyle(.secondary)
+          Text("\(notice.version) · \(notice.license)").font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
         .frame(minHeight: 44)
       }

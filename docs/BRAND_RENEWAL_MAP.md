@@ -170,7 +170,7 @@
 | 済 | 記録の詳細（MeetingDetailView / ProcessingOverview） | `.organizing`（本文が届くまで） | `MemoraFramePlayer(drawing: .summarizing)` |
 | 済 | SummaryStreamingView | 本文が届いている間 | `MemoraWritingMark`＋「作成中」 |
 | 済 | ThinkingTraceView / MemoraThinkingIndicator | AIが考えている間 | `MemoraWritingMark` |
-| 済 | 一覧の行（MeetingStatusLabel など） | 処理中 | `MemoraSpinner(size: 16)`＋状態の文字 |
+| 済 | 一覧の行（MeetingStatusLabel） | 処理中→完了 | `MemoraFinishingSpinner(isFinished:)`＋状態の文字（E-1で置換） |
 
 ## 光が流れる文字（4か所）→ 動かない文字＋`MemoraWritingMark`
 
@@ -178,3 +178,10 @@
 - 済 CompanyPresentationPreviewSheet.swift
 - 済 ConversationStatusLine.swift
 - 済 CompanyPresentationExportControls.swift
+
+## 段階E 追加分（2026-12-26）
+
+`Memora_next_kit/MAP_ADD.md` の全行を `docs/MAP_ADD.md` に取り込み、確認済みにした。
+- 設定・接続の絵 13か所、文字だけの空表示 30か所、小さな動き、共有カード・ポスター・PDF・Web 2ページを反映。
+- 共有カード・ポスター・PDF はライト固定の紙色トークン（`MemoraPalette.export*`）と `MemoraSignatureLine`、PDF は反転描画とロゴ付きフッター。
+- 追加検査: `test_brand_addition.py --strict` 0件。

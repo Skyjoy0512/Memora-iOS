@@ -14,7 +14,7 @@ struct CallIntroView: View {
 
       VStack(spacing: 14) {
         Text("電話の内容を\nMemoraでメモする")
-          .font(.title.bold())
+          .font(MemoraTypography.screenTitle.bold())
           .multilineTextAlignment(.center)
         Text("Memoraからかけた電話は、相手の声も含めて録音し、端末内で文字起こしと要約をします。最初に一度だけ、電話番号の確認をします。")
           .font(.body)
@@ -40,13 +40,13 @@ private struct CallIllustration: View {
       VStack(alignment: .leading, spacing: 10) {
         Capsule().fill(.quaternary).frame(width: 36, height: 4).frame(maxWidth: .infinity)
         Text("田中さんとの通話")
-          .font(.title3.bold())
+          .font(MemoraTypography.sectionHeading.bold())
         Label("メモを自由にどうぞ…", icon: .pencil)
           .font(.footnote)
           .foregroundStyle(.secondary)
         Spacer(minLength: 40)
         Text("通話の録音には、相手への告知と同意が必要な場合があります。")
-          .font(.caption2)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .padding(MemoraSpacing.md)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,8 +57,8 @@ private struct CallIllustration: View {
       VStack(spacing: 12) {
         HStack {
           VStack(alignment: .leading, spacing: 2) {
-            Text("+81 90-1234-5678").font(.caption.weight(.semibold))
-            Text("00:12").font(.caption2).opacity(0.7)
+            Text("+81 90-1234-5678").font(MemoraTypography.metadata.weight(.semibold))
+            Text("00:12").font(MemoraTypography.metadata).opacity(0.7)
           }
           Spacer()
           ForEach([MemoraIcon.circleGrid3x3Fill, .mic, .speakerWave2Fill], id: \.self) { icon in
@@ -73,7 +73,7 @@ private struct CallIllustration: View {
             .background(.white.opacity(0.12), in: Capsule())
           Spacer()
           Label("00:12", icon: .waveform)
-            .font(.caption2.monospacedDigit())
+            .font(MemoraTypography.metadata.monospacedDigit())
             .foregroundStyle(.green)
           Spacer()
           Image(icon: .phoneDownFill, size: 12)

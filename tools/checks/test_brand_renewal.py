@@ -39,6 +39,15 @@ RULES = {
     "R8": ("文字の上を光が流れる表示 → 文字は動かさず MemoraWritingMark を添える",
            r"\bShimmerText\(", ()),
     "R9": ("キラキラの絵文字・記号", r"[✨🪄🧠]", ()),
+    "R10": ("12pt以下の文字 → metadata（13）",
+            r"\.font\(\s*(?:\.caption2?\b|MemoraTypography\.caption\b)",
+            ("HomeCalendarCards.swift", "AIAnswerShareCard.swift", "MeetingSummaryPosterCanvas.swift",
+             "MeetingSummaryPosterGroupView.swift", "MeetingSummaryPosterSectionView.swift",
+             "MeetingInfographicCanvas.swift", "MeetingInfographicPanelView.swift", "SlideView.swift",
+             "SharedOwnerBadge.swift", "AutomaticLogTag.swift", "MemoraTypography.swift",
+             "MemoraTodayWidget.swift", "MemoraProjectWidget.swift", "MemoraAskAIWidget.swift",
+             "MemoraCaptureWidget.swift", "MemoraRecordingLiveActivity.swift", "MemoraRecordControl.swift",
+             "MemoraWidgetInk.swift", "MemoraWidgetBrand.swift", "MemoraWidgetBundle.swift")),
 }
 
 ILLUSTRATIONS = ("minutes", "search", "folder", "tasks", "people", "calendar", "sources",

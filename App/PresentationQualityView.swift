@@ -18,7 +18,7 @@ struct PresentationQualityView: View {
       if let before = document.presentationValidationBefore,
          let after = document.presentationValidationAfter {
         Text("作成時の検査：修正前 \(before)件 → 修正後 \(after)件")
-          .font(.caption)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .accessibilityIdentifier("presentation.validationCounts")
       }
@@ -42,7 +42,7 @@ struct PresentationQualityView: View {
           Text("目的・対象読者・ストーリーラインは未設定です。編集から整理できます。")
             .foregroundStyle(.secondary)
         }
-        if issues.isEmpty { Text("機械検査の指摘はありません。") }
+        if issues.isEmpty { MemoraEmptyNote("機械検査の指摘はありません") }
         ForEach(issues) { issue in
           let page = document.slides.firstIndex { $0.id == issue.slideID }.map { $0 + 1 }
           Button { editSlide(issue.slideID) } label: {

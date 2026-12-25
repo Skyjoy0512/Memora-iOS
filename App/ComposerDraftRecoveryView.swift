@@ -118,8 +118,7 @@ private struct ComposerDraftRecoveryArchivesSection: View {
         Text(errorMessage).foregroundStyle(.secondary)
         Button("一覧を読み直す", action: reload)
       } else if archives.isEmpty {
-        Text("退避した下書きはありません。")
-          .foregroundStyle(.secondary)
+        MemoraEmptyNote("退避した下書きはありません")
       }
       ForEach(archives) { archive in
         Button { export(archive) } label: {

@@ -18,11 +18,11 @@ struct AskAIExperienceExampleView: View {
         }.pickerStyle(.menu)
         AgentActivityView(steps: steps, isRunning: status == .running || status == .waiting, isWaiting: status == .waiting)
         VStack(alignment: .leading, spacing: 10) {
-          Text("タスクの進捗（架空データ）").font(.headline)
+          Text("タスクの進捗（架空データ）").font(MemoraTypography.rowTitle)
           AIInterfaceTaskProgress(tasks: Self.tasks)
         }
         VStack(alignment: .leading, spacing: 10) {
-          Text("予定（架空データ）").font(.headline)
+          Text("予定（架空データ）").font(MemoraTypography.rowTitle)
           AIInterfaceCalendarPreview(events: Self.calendarEvents, readAt: Date(timeIntervalSince1970: 1_792_353_600))
         }
         Button(isStreaming ? "表示を停止" : "部品単位の表示を再生", icon: isStreaming ? .stopFill : .playFill) {

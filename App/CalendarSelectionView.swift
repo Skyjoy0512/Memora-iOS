@@ -20,8 +20,7 @@ struct CalendarSelectionView: View {
     MemoraForm {
       Section {
         if calendars.isEmpty {
-          Text("カレンダーが見つかりません。")
-            .foregroundStyle(.secondary)
+          MemoraEmptyState(illustration: .calendar, title: "カレンダーが見つかりません")
         } else {
           Button {
             selectedIDsValue = ""

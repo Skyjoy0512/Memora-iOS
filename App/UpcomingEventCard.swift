@@ -20,23 +20,23 @@ struct UpcomingEventCard: View {
           if meeting.isOnline {
             Label("Web会議", icon: .video)
               .labelStyle(.iconOnly)
-              .font(.caption.weight(.semibold))
+              .font(MemoraTypography.metadata.weight(.semibold))
               .foregroundStyle(.secondary)
           }
         }
         Text(meeting.title)
-          .font(.headline)
+          .font(MemoraTypography.rowTitle)
           .foregroundStyle(.primary)
           .lineLimit(2)
         if !meeting.attendees.isEmpty {
           Text(meeting.attendees.joined(separator: "、"))
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         }
         if let destinationName {
           Label(destinationName, icon: .folder)
-            .font(.caption)
+            .font(MemoraTypography.metadata)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         }
@@ -52,7 +52,7 @@ struct UpcomingEventCard: View {
 
   private var dateTile: some View {
     Text(Calendar.current.component(.day, from: meeting.start), format: .number.grouping(.never))
-      .font(.title2.monospacedDigit())
+      .font(MemoraTypography.editorialTitle.monospacedDigit())
       .foregroundStyle(.primary)
       .padding(.vertical, MemoraSpacing.sm)
       .frame(width: dateTileWidth)

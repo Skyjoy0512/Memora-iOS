@@ -21,7 +21,7 @@ struct IntegrationDetailView: View {
 
         if service.isImplemented {
           VStack(alignment: .leading, spacing: 16) {
-            Text("このコネクタでできること").font(.headline)
+            Text("このコネクタでできること").font(MemoraTypography.rowTitle)
             ForEach(service.capabilities, id: \.self) { capability in
               Label(capability, icon: .checkmark).font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -35,7 +35,7 @@ struct JournalPlacePicker: View {
         }
         if let selection {
           Section("選択した場所") {
-            Text(selection.name).font(.headline)
+            Text(selection.name).font(MemoraTypography.rowTitle)
             JournalMapPreview(place: selection)
             if usedCurrentLocation {
               Text("現在地はおおよその位置です。場所名は近くの施設などの候補です。")
@@ -57,7 +57,7 @@ struct JournalPlacePicker: View {
               VStack(alignment: .leading, spacing: 4) {
                 Text(item.name ?? "場所")
                 if let address = item.address?.shortAddress ?? item.address?.fullAddress {
-                  Text(address).font(.caption).foregroundStyle(.secondary)
+                  Text(address).font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }
               }
             }

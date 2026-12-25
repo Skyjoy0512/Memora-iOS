@@ -16,10 +16,16 @@ struct VoiceProfileView: View {
 
   var body: some View {
     MemoraForm {
+      if model.speakerProfile == nil {
+        Section {
+          MemoraSetupHeader(illustration: .voice, title: "自分の声を登録",
+                            message: "声を登録すると、録音の中からあなたの発言を確認しやすくなります。")
+        }
+      }
       Section {
         Label(model.speakerProfile == nil ? "自分の声を登録" : "声の特徴量を登録済み", icon: .personWave2)
-          .font(.headline)
-        Text("声を登録すると、録音の中からあなたの発言を確認しやすくなります。静かな場所で、自分だけで20〜40秒を目安に自然な声で話してください。")
+          .font(MemoraTypography.rowTitle)
+        Text("静かな場所で、自分だけで20〜40秒を目安に自然な声で話してください。")
           .foregroundStyle(.secondary)
         if let profile = model.speakerProfile {
           LabeledContent("登録日", value: profile.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))
@@ -46,22 +52,22 @@ struct VoiceProfileView: View {
           NavigationLink { SpeakerIdentificationSettingsView() } label: { Label("音声モデルを準備", icon: .arrowDownDoc) }
         } footer: { Text("声の特徴量を生成する前に、音声モデルをダウンロードしてください。") }
       }
-      Section("保存への同意") {
+      Section {
         Toggle("話者識別のため、声の特徴量をこの端末に保存することに同意する", isOn: $consentsToEmbedding)
         Toggle("最後の登録用音声を残す", isOn: $keepsSample)
         Text("音声は初期設定で、特徴量の保存後にすべて削除します。残す場合も最後の1件のみ保存します。特徴量・登録用音声はバックアップやチーム共有の対象外です。複数サンプルはすべて自分だけの声で録音してください。")
           .font(.footnote).foregroundStyle(.secondary)
-      }
+      } header: { SettingsSectionTitle("保存への同意") }
       .disabled(isGeneratingEmbedding)
 
-      Section("読み上げ例") {
+      Section {
         Text("これは私の声のサンプルです。今日は、これから取り組みたいことについて話します。会議では、相手の話を聞きながら、自分の考えも伝えていきたいです。日々の会話を振り返り、次の行動につなげたいと思います。")
           .lineSpacing(5)
           .textSelection(.enabled)
-      }
+      } header: { SettingsSectionTitle("読み上げ例") }
 
       if !enrollment.pendingSamples.isEmpty {
-        Section("登録するサンプル") {
+        Section {
           ForEach(Array(enrollment.pendingSamples.enumerated()), id: \.element.id) { index, sample in
             VStack(alignment: .leading, spacing: 8) {
               LabeledContent("サンプル\(index + 1)", value: "\(Int(sample.duration))秒")
@@ -73,7 +79,7 @@ struct VoiceProfileView: View {
             }
             .buttonStyle(.borderless)
           }
-        }
+        } header: { SettingsSectionTitle("登録するサンプル") }
         .disabled(isGeneratingEmbedding || enrollment.isRecording || enrollment.isPreparing)
       }
 
@@ -131,13 +137,13 @@ struct VoiceProfileView: View {
             .font(.footnote).foregroundStyle(.secondary)
         }
       } header: {
-        Text("声の登録")
+        SettingsSectionTitle("声の登録")
       } footer: {
         Text("録音は40秒で止まります。最大3件を登録できます。無音、音割れ、他の人の声が入ったときは録り直してください。")
       }
 
       if let profile = model.voiceProfile {
-        Section("登録した声") {
+        Section {
           if let url = VoiceProfileFiles.resolve(profile.fileName), FileManager.default.fileExists(atPath: url.path) {
             Button(player.isPlaying ? "再生を停止" : "登録した声を再生", icon: player.isPlaying ? .stopFill : .playFill) {
               play(url)
@@ -147,7 +153,7 @@ struct VoiceProfileView: View {
             Text("音声ファイルが見つかりません。もう一度録音して登録してください。")
               .foregroundStyle(.secondary)
           }
-        }
+        } header: { SettingsSectionTitle("登録した声") }
       }
       if model.speakerProfileReference != nil || model.speakerProfile != nil || model.voiceProfile != nil || SpeakerProfileStore.hasStoredProfile {
         Section {

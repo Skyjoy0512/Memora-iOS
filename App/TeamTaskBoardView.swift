@@ -35,18 +35,18 @@ struct TeamTaskBoardView: View {
               let items = TaskHierarchy.ordered(tasks.filter(column.contains))
               ScrollView {
               LazyVStack(alignment: .leading, spacing: 12) {
-                Text(column.title).font(.headline)
+                Text(column.title).font(MemoraTypography.rowTitle)
                 ForEach(items) { task in
                   VStack(alignment: .leading, spacing: 8) {
                     Text(task.title).font(.body)
-                    if let owner = task.assignee { Text(owner).font(.caption).foregroundStyle(.secondary) }
+                    if let owner = task.assignee { Text(owner).font(MemoraTypography.metadata).foregroundStyle(.secondary) }
                     Menu("状態を変更") {
                       ForEach(TaskBoardColumn.allCases) { destination in
                         Button(destination.title) { Task { await move(task, to: destination, snapshot: snapshot) } }
                           .disabled(destination.contains(task))
                       }
                     }
-                    .font(.caption)
+                    .font(MemoraTypography.metadata)
                     .disabled(isLoading)
                   }
                   .padding(MemoraSpacing.lg)

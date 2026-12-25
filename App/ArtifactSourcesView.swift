@@ -16,17 +16,17 @@ struct ArtifactSourcesView: View {
       || (provenance?.workspaceID ?? legacyWorkspaceID) != model.currentTeamID || !(provenance?.isValid ?? true)
     if !rows.isEmpty {
       VStack(alignment: .leading, spacing: 12) {
-        if showsTitle { Text("参照した情報").font(.headline) }
+        if showsTitle { Text("参照した情報").font(MemoraTypography.rowTitle) }
         ForEach(rows) { row in
           ArtifactSourceLink(row: row) { selectedSource = row }
         }
         if let date = provenance?.capturedAt {
-          Text("参照日時: " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(.caption).foregroundStyle(.secondary)
+          Text("参照日時: " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
         Text(provenance?.isComplete == true
           ? "参照した情報です。本文の各記述との一致は未検証です。"
           : "出典は一部のみ記録されています。本文の各記述との一致は未検証です。")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .sheet(item: $selectedSource) { row in

@@ -6,7 +6,7 @@ struct AIInterfaceMetricView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(item.title ?? "").font(.subheadline).foregroundStyle(.secondary)
-      Text((item.value ?? 0).formatted()).font(.largeTitle.weight(.semibold)).monospacedDigit()
+      Text((item.value ?? 0).formatted()).font(MemoraTypography.display).monospacedDigit()
       if let detail = item.detail, !detail.isEmpty {
         Text(detail).font(.footnote).foregroundStyle(.secondary)
       }

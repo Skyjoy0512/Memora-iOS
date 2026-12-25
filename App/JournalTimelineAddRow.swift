@@ -54,7 +54,7 @@ struct JournalTimelineAddRow: View {
     HStack(spacing: 6) {
       Image(icon: .plus, size: 12)
       Text(displayLabel)
-        .font(.caption.weight(.medium))
+        .font(MemoraTypography.metadata.weight(.medium))
         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: false, vertical: true)
     }

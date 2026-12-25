@@ -11,12 +11,12 @@ struct StorageUsageView: View {
     let audio = AudioUsage(meetings: model.meetings)
 
     MemoraForm {
-      Section("使用量") {
+      Section {
         usageRow("音声", breakdown.audio)
         usageRow("写真", breakdown.photos)
         usageRow("その他", breakdown.other)
         usageRow("合計", breakdown.total)
-      }
+      } header: { SettingsSectionTitle("使用量") }
 
       if !audio.largestFirst.isEmpty {
         Section {
@@ -27,7 +27,7 @@ struct StorageUsageView: View {
                 Text(meeting.displayTitle)
                   .lineLimit(1)
                 Text(StorageUsage.text(item.bytes))
-                  .font(.caption)
+                  .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
               }
               Spacer(minLength: 8)
@@ -39,7 +39,7 @@ struct StorageUsageView: View {
             }
           }
         } header: {
-          Text("記録ごとの音声")
+          SettingsSectionTitle("記録ごとの音声")
         } footer: {
           Text("音声だけを削除します。文字起こし・要約・ノート・タスクは残ります。")
         }

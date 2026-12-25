@@ -10,7 +10,7 @@ struct ArtifactSourceLink: View {
         Image(icon: row.target.icon).frame(width: 20).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(row.title).frame(maxWidth: .infinity, alignment: .leading)
-          Text(row.target.label + " · " + row.status).font(.caption).foregroundStyle(.secondary)
+          Text(row.target.label + " · " + row.status).font(MemoraTypography.metadata).foregroundStyle(.secondary)
         }
         if row.canOpen { Image(icon: .chevronRight, size: 12).accessibilityHidden(true) }
       }

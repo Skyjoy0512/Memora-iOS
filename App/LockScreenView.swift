@@ -12,24 +12,13 @@ struct LockScreenView: View {
       MemoraPalette.background.ignoresSafeArea()
 
       VStack(spacing: 20) {
-        Image(icon: .lockShieldFill, size: 44)
-          .foregroundStyle(.primary)
-          .frame(width: 84, height: 84)
-          .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-          .accessibilityHidden(true)
-
-        VStack(spacing: 6) {
-          Text("Memoraはロックされています")
-            .font(.headline)
-          Text("Face IDまたはパスコードで解除します。")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
+        MemoraSetupHeader(illustration: .lock, title: "Memoraはロックされています",
+                          message: "Face IDまたはパスコードで解除します。")
 
         if let authenticationMessage {
           Text(authenticationMessage)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
         }

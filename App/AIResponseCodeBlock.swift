@@ -17,7 +17,7 @@ struct AIResponseCodeBlock: View {
         Text(language.flatMap { $0.isEmpty ? nil : $0 } ?? "コード")
           .font(.subheadline).foregroundStyle(.secondary)
         Spacer(minLength: 12)
-        Button(didCopy ? "コピーしました" : "コードをコピー", icon: didCopy ? .checkmark : .docOnDoc) {
+        Button {
           UIPasteboard.general.string = code
           InteractionFeedback.shared.send(.success)
           didCopy = true
@@ -27,7 +27,10 @@ struct AIResponseCodeBlock: View {
             guard !Task.isCancelled else { return }
             didCopy = false
           }
+        } label: {
+          MemoraDoneIcon(icon: .docOnDoc, isDone: didCopy, size: MemoraIconMetrics.glyph)
         }
+        .accessibilityLabel(didCopy ? "コピーしました" : "コードをコピー")
         .labelStyle(.iconOnly).buttonStyle(.plain)
         .frame(width: 44, height: 44)
         .contentTransition(reduceMotion ? .identity : .opacity)

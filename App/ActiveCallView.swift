@@ -12,7 +12,7 @@ struct ActiveCallView: View {
     VStack(spacing: 12) {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         Text(session.title)
-          .font(.title2.bold())
+          .font(MemoraTypography.editorialTitle.bold())
         TextField("メモを自由にどうぞ…", text: $session.notes, axis: .vertical)
           .focused($isNotesFocused)
           .frame(maxHeight: .infinity, alignment: .topLeading)
@@ -21,7 +21,7 @@ struct ActiveCallView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
       Label("通話の録音には、相手への告知と同意が必要な場合があります。録音は一時停止できます。", icon: .bellFill)
-        .font(.caption)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(.secondary)
         .padding(MemoraSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,7 +46,7 @@ struct ActiveCallView: View {
           Text(session.contactName ?? PhoneNumberFormat.display(session.number))
             .font(.subheadline.weight(.semibold))
           CallElapsedText(startedAt: session.startedAt)
-            .font(.caption.monospacedDigit())
+            .font(MemoraTypography.metadata.monospacedDigit())
             .opacity(0.7)
         }
         Spacer()
@@ -74,7 +74,7 @@ struct ActiveCallView: View {
 
         Spacer()
         Label(session.isRecording ? "録音中" : "一時停止中", icon: .waveform)
-          .font(.caption.weight(.semibold))
+          .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(session.isRecording ? .green : .white.opacity(0.6))
         Spacer()
 

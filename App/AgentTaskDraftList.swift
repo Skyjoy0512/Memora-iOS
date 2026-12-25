@@ -22,7 +22,7 @@ struct AgentTaskDraftList: View {
                 let metadata = [draft.assignee.isEmpty ? nil : draft.assignee,
                   draft.dueDate?.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP")))].compactMap { $0 }
                 if !metadata.isEmpty {
-                  Text(metadata.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                  Text(metadata.joined(separator: " · ")).font(MemoraTypography.metadata).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }
               }

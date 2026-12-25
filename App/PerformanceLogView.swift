@@ -26,7 +26,7 @@ struct PerformanceLogView: View {
                 Text(result.name)
                 if let detail = result.detail {
                   Text(detail)
-                    .font(.caption)
+                    .font(MemoraTypography.metadata)
                     .foregroundStyle(.secondary)
                 }
               }

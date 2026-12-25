@@ -47,7 +47,7 @@ private struct LocalSourceAudioControls: View {
 
   var body: some View {
     VStack(spacing: 24) {
-      Text(title).font(.title2).multilineTextAlignment(.center)
+      Text(title).font(MemoraTypography.editorialTitle).multilineTextAlignment(.center)
       if let failure = player.errorMessage { Text(failure).foregroundStyle(.secondary) }
       Text(MemoraFormat.duration(player.currentTime) + " / " + MemoraFormat.duration(player.duration))
         .font(.body.monospacedDigit())

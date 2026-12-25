@@ -208,7 +208,7 @@ struct JournalSummaryView: View {
     VStack(alignment: .leading, spacing: 12) {
       Label(item.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))), icon: item.icon)
         .font(.subheadline.weight(.medium))
-      Text(item.title).font(.headline).lineLimit(3)
+      Text(item.title).font(MemoraTypography.rowTitle).lineLimit(3)
       Text(item.summary.isEmpty ? item.category : item.summary)
         .font(MemoraTypography.secondary)
         .lineSpacing(4)

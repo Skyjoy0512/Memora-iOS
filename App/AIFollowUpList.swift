@@ -11,7 +11,7 @@ struct AIFollowUpList: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
-        .font(.caption.weight(.medium))
+        .font(MemoraTypography.metadata.weight(.medium))
         .foregroundStyle(.secondary)
         .padding(.bottom, MemoraSpacing.xxs)
       ForEach(Array(prompts.enumerated()), id: \.element) { index, prompt in
