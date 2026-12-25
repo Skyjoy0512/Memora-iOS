@@ -1180,7 +1180,11 @@ test("local pairing QR codes rotate and HTTP never issues them", async () => {
   }
 });
 
-test("autostart commands work with temporary HOME and preserve PATH without secrets", async () => {
+test("autostart commands work with temporary HOME and preserve PATH without secrets", async (t) => {
+  if (process.platform !== "darwin") {
+    t.skip("macOS LaunchAgents/launchctl are available only on darwin");
+    return;
+  }
   const { spawnSync } = await import("node:child_process");
   const fs = await import("node:fs");
   const os = await import("node:os");
@@ -1282,7 +1286,183 @@ printf 'provider/alpha\\nprovider/beta\\n'`);
   }
 });
 
-test("claude-key set prompts hidden on a TTY and never passes the key in argv", async () => {
+test("OpenCode v2 API fixture supplies measured limits only for listed models", async () => {
+  const { OpenCodeAgent, parseOpenCodeApiModels, parseOpenCodeModels } = await import("../src/agents/opencode.js");
+  const fixturePath = new URL("./fixtures/opencode-models-v2.6.5.json", import.meta.url);
+  const fixture = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  const parsed = parseOpenCodeApiModels(JSON.stringify(fixture));
+  assert.equal(parsed.valid, true);
+  assert.equal(Object.keys(parsed.limits).length, fixture.data.length);
+  assert.deepEqual(parsed.limits["opencode-go/deepseek-v4.1-flash"], { contextTokens: 1000000, maxOutputTokens: 384000 });
+  assert.deepEqual(parsed.limits["opencode/big-pickle"], { contextTokens: 160000, maxOutputTokens: 32000 });
+  assert.deepEqual(parsed.limits["opencode/flint-v1.1-free"], { contextTokens: 262144, maxOutputTokens: 262144 });
+
+  const shaped = parseOpenCodeApiModels(JSON.stringify({ data: [
+    { id: "small", providerID: "p", enabled: true, limit: { context: 200000, input: 150000, output: 32000 } },
+    { id: "zero", providerID: "p", enabled: true, limit: { context: 0, output: 0 } },
+    { id: "missing", providerID: "p", enabled: true, limit: { context: 100000 } },
+    { id: "disabled", providerID: "p", enabled: false, limit: { context: 100000, output: 10000 } },
+    { id: "bad", providerID: "p", enabled: true, limit: { context: -5, output: "NaN" } }
+  ] }));
+  assert.deepEqual(shaped.limits, {
+    "p/small": { contextTokens: 150000, maxOutputTokens: 32000 },
+    "p/missing": { contextTokens: 100000 }
+  });
+
+  // V1 prints an ID line followed by a pretty-printed JSON object per model.
+  const v1 = parseOpenCodeModels([
+    "provider/alpha",
+    "{",
+    '  "id": "provider/alpha",',
+    '  "providerID": "provider",',
+    '  "limit": {',
+    '    "context": 200000,',
+    '    "input": 150000,',
+    '    "output": 32000',
+    "  }",
+    "}",
+    "provider/beta",
+    "{",
+    '  "limit": {',
+    '    "context": 0,',
+    '    "output": 8192',
+    "  }",
+    "}"
+  ].join("\n"));
+  assert.deepEqual(v1.models, ["provider/alpha", "provider/beta"]);
+  assert.deepEqual(v1.limits["provider/alpha"], { contextTokens: 150000, maxOutputTokens: 32000 });
+  assert.deepEqual(v1.limits["provider/beta"], { maxOutputTokens: 8192 });
+
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const listed = fixture.data.map(entry => `${entry.providerID}/${entry.id}`)
+    .filter(id => id !== "opencode-go/subq-savant-1.5");
+  listed.push("opencode-go/listed-without-api");
+  const script = `#!/bin/sh
+if [ "$1" = "service" ] && [ "$2" = "status" ]; then
+  echo "http://127.0.0.1:9"
+  exit 0
+fi
+if [ "$1" = "api" ]; then
+  cat <<'JSON'
+${JSON.stringify(fixture)}
+JSON
+  exit 0
+fi
+if [ "$1" = "models" ] && [ "$2" = "--verbose" ]; then exit 1; fi
+if [ "$1" = "models" ]; then
+  cat <<'MODELS'
+${listed.join("\n")}
+MODELS
+  exit 0
+fi
+exit 1
+`;
+  const file = path.join(bin, "opencode");
+  fs.writeFileSync(file, script, { mode: 0o755 });
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${oldPath || ""}`;
+  try {
+    const agent = new OpenCodeAgent();
+    const health = await agent.healthCheck();
+    assert.equal(health.available, true);
+    assert.deepEqual(health.models, listed);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").maxOutputTokens, 384000);
+    assert.equal(agent.modelLimit("opencode/big-pickle").contextTokens, 160000);
+    assert.equal(agent.modelLimit("opencode-go/subq-savant-1.5").contextTokens, null);
+    assert.equal(agent.modelLimit("opencode-go/listed-without-api").maxOutputTokens, null);
+    assert.equal(agent.modelLimits["opencode-go/subq-savant-1.5"], undefined);
+  } finally {
+    process.env.PATH = oldPath;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("OpenCode temporary loopback server supplies V2 limits when no service runs and is stopped", async () => {
+  const { OpenCodeAgent } = await import("../src/agents/opencode.js");
+  const fixturePath = new URL("./fixtures/opencode-models-v2.6.5.json", import.meta.url);
+  const fixture = JSON.parse(fs.readFileSync(fixturePath, "utf8"));
+  const models = fixture.data.map(entry => `${entry.providerID}/${entry.id}`);
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  fs.mkdirSync(bin);
+  const pidFile = path.join(root, "server.pid");
+  const argsFile = path.join(root, "server.args");
+  const script = `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const fixture = ${JSON.stringify(fixture)};
+const args = process.argv.slice(2);
+const command = args[0];
+if (command === "models") {
+  if (args[1] === "--verbose") process.exit(1);
+  process.stdout.write(${JSON.stringify(models.join("\n") + "\n")});
+  process.exit(0);
+}
+if (command === "service" && args[1] === "status") {
+  process.stdout.write("stopped\\n");
+  process.exit(0);
+}
+if (command === "serve") {
+  fs.writeFileSync(${JSON.stringify(argsFile)}, args.join(" "));
+  const hostIndex = args.indexOf("--hostname");
+  const portIndex = args.indexOf("--port");
+  if (hostIndex < 0 || args[hostIndex + 1] !== "127.0.0.1" || portIndex < 0) process.exit(9);
+  const port = Number(args[portIndex + 1]);
+  const server = http.createServer((req, res) => {
+    if (req.url === "/api/model") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(fixture));
+    } else {
+      res.writeHead(404); res.end();
+    }
+  });
+  server.listen(port, "127.0.0.1", () => {
+    fs.writeFileSync(${JSON.stringify(pidFile)}, String(process.pid));
+  });
+  process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  return;
+}
+if (command === "api") {
+  const serverIndex = args.indexOf("--server");
+  if (serverIndex < 0 || !args[serverIndex + 1].startsWith("http://127.0.0.1:")) process.exit(8);
+  process.stdout.write(JSON.stringify(fixture));
+  process.exit(0);
+}
+process.exit(1);
+`;
+  const file = path.join(bin, "opencode");
+  fs.writeFileSync(file, script, { mode: 0o755 });
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${oldPath || ""}`;
+  let pid = null;
+  try {
+    const agent = new OpenCodeAgent();
+    const health = await agent.healthCheck();
+    assert.equal(health.available, true);
+    assert.equal(health.models.length, fixture.data.length);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+    assert.match(fs.readFileSync(argsFile, "utf8"), /--hostname 127\.0\.0\.1 --port \d+/);
+    pid = Number(fs.readFileSync(pidFile, "utf8"));
+    assert.ok(Number.isInteger(pid) && pid > 0);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    let alive = true;
+    try { process.kill(pid, 0); } catch { alive = false; }
+    assert.equal(alive, false, "temporary OpenCode server must be stopped");
+  } finally {
+    process.env.PATH = oldPath;
+    if (pid) { try { process.kill(pid, "SIGKILL"); } catch {} }
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("claude-key set prompts hidden on a TTY and never passes the key in argv", async (t) => {
+  if (process.platform !== "darwin") {
+    t.skip("Claude key storage through macOS Keychain/security(1) requires darwin");
+    return;
+  }
   const { EventEmitter } = await import("node:events");
   const { spawn } = await import("node:child_process");
   const { promptHiddenKey, readClaudeKeyForSave, saveClaudeKey } = await import("../src/claudeKey.js");

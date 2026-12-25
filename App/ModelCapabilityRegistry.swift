@@ -35,14 +35,18 @@ enum ModelCapabilityRegistry {
     ModelCapabilities.resolve(llm: llm, overrides: overrides, reported: reportedLimit(for: llm))
   }
 
+  /// A summary needs a bounded output envelope, not the full reported model
+  /// limit. Reserving 128k for a large-output model only shrinks the source
+  /// budget (and can add parts) without a matching summary need.
+  private static let summaryOutputReservationLimit = 16_384
+
   static func outputReservation(for llm: LLMSelection) -> Int {
     if llm.provider == .anthropic { return 16_000 }
     let capability = capabilities(for: llm)
     if llm.provider == .deepSeek, capability.reasoningControlSupport == .supported { return 65_536 }
-    if capability.source == .bridgeReported {
-      return max(1_024, min(capability.maximumOutputTokens, 128_000))
+    if capability.source == .bridgeReported || capability.isVerified {
+      return max(1_024, min(capability.maximumOutputTokens, summaryOutputReservationLimit))
     }
-    if capability.isVerified { return capability.maximumOutputTokens }
     return 16_384
   }
 }

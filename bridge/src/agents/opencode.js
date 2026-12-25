@@ -1,9 +1,13 @@
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import net from "node:net";
 import { BaseAgent } from "./base.js";
 import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace } from "../security/process.js";
 
 export const MAX_PROMPT_BYTES = 96_000;
 const FALLBACK_MODELS = ["opencode-go/deepseek-v4.1-flash"];
+const API_MODEL_PATH = "/api/model";
 
 export class OpenCodeAgent extends BaseAgent {
   constructor() {
@@ -16,34 +20,39 @@ export class OpenCodeAgent extends BaseAgent {
     const cwd = temporaryWorkspace();
     this.modelLimits = {};
     try {
-      // Newer OpenCode releases may expose per-model context/output through
-      // `models --verbose`. The installed version is checked first; if the
-      // flag or metadata is absent we fall back to the plain list and keep
-      // limits null (never guessed).
-      const verbose = await runProcess({
-        command: "opencode", args: ["models", "--verbose"], cwd, env: childEnvironment(), timeoutMs: 20_000
-      });
-      if (processSucceeded(verbose)) {
-        const parsed = parseOpenCodeModels(verbose.stdout);
+      const plain = await runQuiet(["models"], cwd, { timeoutMs: 20_000 });
+      let models = plain && processSucceeded(plain) ? parseOpenCodeModelList(plain.stdout) : [];
+      let verbose = null;
+      const loadVerbose = async () => {
+        if (verbose) return verbose;
+        const result = await runQuiet(["models", "--verbose"], cwd, { timeoutMs: 20_000 });
+        verbose = result && processSucceeded(result)
+          ? parseOpenCodeModels(result.stdout)
+          : { models: [], limits: {} };
+        return verbose;
+      };
+
+      // Newer OpenCode releases expose limits through `api GET /api/model`.
+      // Older V1 output is an ID line followed by pretty-printed JSON, which
+      // `parseOpenCodeModels` also reads. Unknown shapes keep limits null.
+      if (!models.length) {
+        const parsed = await loadVerbose();
         if (parsed.models.length) {
-          this.modelLimits = parsed.limits;
+          this.modelLimits = filterOpenCodeLimits(parsed.limits, parsed.models);
           return { available: true, reason: null, models: parsed.models };
         }
+        return plain && processSucceeded(plain)
+          ? { available: false, reason: "no-opencode-models", models: [] }
+          : { available: false, reason: "opencode-unavailable", models: [] };
       }
-      const result = await runProcess({
-        command: "opencode", args: ["models"], cwd, env: childEnvironment(), timeoutMs: 20_000
-      });
-      if (!processSucceeded(result)) {
-        return { available: false, reason: "opencode-unavailable", models: [] };
+
+      const api = await readApiLimits(cwd, models);
+      let limits = api.ok ? filterOpenCodeLimits(api.limits, models) : {};
+      if (!Object.keys(limits).length) {
+        const parsed = await loadVerbose();
+        limits = filterOpenCodeLimits(parsed.limits, models);
       }
-      // Keep every model the CLI reports; the iPhone provides search and
-      // frequent-model ordering instead of silently dropping after 40 rows.
-      const models = [...new Set(result.stdout.split("\n")
-        .map(line => line.trim())
-        .filter(line => line && !/\s/.test(line) && line.includes("/")))];
-      if (!models.length) {
-        return { available: false, reason: "no-opencode-models", models: [] };
-      }
+      this.modelLimits = limits;
       return { available: true, reason: null, models };
     } finally {
       try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
@@ -121,9 +130,239 @@ export class OpenCodeAgent extends BaseAgent {
   }
 }
 
-/// Parses either a plain `opencode models` list or verbose JSON/JSONL records
-/// carrying a `limit: { context, output }` object. Unknown shapes fall back to
-/// the plain list with no limits instead of inventing values.
+async function runQuiet(args, cwd, { env = childEnvironment(), timeoutMs = 10_000 } = {}) {
+  try {
+    return await runProcess({ command: "opencode", args, cwd, env, timeoutMs });
+  } catch {
+    return null;
+  }
+}
+
+async function openCodeServiceState(cwd) {
+  const result = await runQuiet(["service", "status"], cwd, { timeoutMs: 3_000 });
+  if (!result || !processSucceeded(result)) return "unknown";
+  const output = String(result.stdout || "").trim();
+  if (/https?:\/\//.test(output)) return "running";
+  if (/stopped|停止|未設定/i.test(output)) return "stopped";
+  return "unknown";
+}
+
+async function runOpenCodeApi(cwd, extraArgs = [], { env = childEnvironment(), timeoutMs = 10_000 } = {}) {
+  const result = await runQuiet(["api", ...extraArgs, "GET", API_MODEL_PATH], cwd, { env, timeoutMs });
+  if (!result || !processSucceeded(result)) return { ok: false, limits: {} };
+  const parsed = parseOpenCodeApiModels(result.stdout);
+  // `ok` means the API answered with a data array; empty limits stay
+  // unconfirmed instead of being guessed from a model name.
+  if (parsed.valid) return { ok: true, limits: parsed.limits, models: parsed.models };
+  return { ok: false, limits: {}, models: [] };
+}
+
+async function readApiLimits(cwd, models) {
+  const state = await openCodeServiceState(cwd);
+  let direct = null;
+  if (state !== "stopped") {
+    direct = await runOpenCodeApi(cwd, [], { timeoutMs: 4_000 });
+    if (direct.ok && Object.keys(direct.limits).length) return direct;
+  }
+  const temporary = await temporaryOpenCodeApiLimits(cwd, models);
+  if (temporary.ok && Object.keys(temporary.limits).length) return temporary;
+  if (direct?.ok) return direct;
+  return temporary;
+}
+
+async function temporaryOpenCodeApiLimits(cwd, allowedModels) {
+  const port = await reserveLoopbackPort();
+  if (!port) return { ok: false, limits: {} };
+  const password = crypto.randomBytes(32).toString("hex");
+  const env = childEnvironment({ OPENCODE_SERVER_PASSWORD: password });
+  let child;
+  try {
+    child = spawn("opencode", ["serve", "--hostname", "127.0.0.1", "--port", String(port)], {
+      cwd, env, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32"
+    });
+  } catch {
+    return { ok: false, limits: {} };
+  }
+  let exited = false;
+  child.once("exit", () => { exited = true; });
+  child.once("error", () => { exited = true; });
+  child.stdout?.resume?.();
+  child.stderr?.resume?.();
+  try {
+    if (!await waitForLoopbackPort(port, 8_000, () => exited)) return { ok: false, limits: {} };
+    // A fresh `serve` process starts answering before its model registry has
+    // finished loading, so an immediate response can contain only some models.
+    const allowed = new Set(allowedModels || []);
+    const required = allowed.size;
+    const deadline = Date.now() + 8_000;
+    let last = { ok: false, limits: {}, models: [] };
+    let lastPresent = -1;
+    let stable = 0;
+    while (Date.now() < deadline && !exited) {
+      last = await runOpenCodeApi(cwd,
+        ["--server", `http://127.0.0.1:${port}`], { env, timeoutMs: 10_000 });
+      if (last.ok) {
+        const present = last.models.filter(id => allowed.has(id)).length;
+        if (present >= required) return last;
+        if (Object.keys(last.limits).length && present === lastPresent) {
+          stable++;
+          if (stable >= 3) return last;
+        } else {
+          stable = 0;
+        }
+        lastPresent = present;
+      }
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+    return last;
+  } finally {
+    await stopChildProcess(child);
+  }
+}
+
+function reserveLoopbackPort() {
+  return new Promise(resolve => {
+    const server = net.createServer();
+    server.once("error", () => resolve(null));
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      const port = address && typeof address === "object" ? address.port : null;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+function waitForLoopbackPort(port, timeoutMs, exited) {
+  return new Promise(resolve => {
+    const deadline = Date.now() + timeoutMs;
+    const attempt = () => {
+      if (exited() || Date.now() >= deadline) {
+        resolve(false);
+        return;
+      }
+      const socket = net.connect({ host: "127.0.0.1", port });
+      let handled = false;
+      const retry = () => {
+        if (handled) return;
+        handled = true;
+        socket.destroy();
+        setTimeout(attempt, 100);
+      };
+      socket.setTimeout(300);
+      socket.once("connect", () => {
+        if (handled) return;
+        handled = true;
+        socket.end();
+        resolve(true);
+      });
+      socket.once("error", retry);
+      socket.once("timeout", retry);
+    };
+    attempt();
+  });
+}
+
+function stopChildProcess(child) {
+  return new Promise(resolve => {
+    if (!child || child.exitCode !== null || child.signalCode !== null) {
+      resolve();
+      return;
+    }
+    let settled = false;
+    let killTimer = null;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      if (killTimer) clearTimeout(killTimer);
+      resolve();
+    };
+    child.once("exit", finish);
+    child.once("close", finish);
+    child.once("error", finish);
+    const send = signal => {
+      try {
+        if (process.platform !== "win32" && child.pid) process.kill(-child.pid, signal);
+        else child.kill(signal);
+      } catch {}
+    };
+    send("SIGTERM");
+    killTimer = setTimeout(() => {
+      send("SIGKILL");
+      setTimeout(finish, 250).unref?.();
+    }, 2_000);
+    killTimer.unref?.();
+    if (child.exitCode !== null || child.signalCode !== null) finish();
+  });
+}
+
+function positiveInteger(value) {
+  const number = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(number) && number > 0 ? Math.trunc(number) : null;
+}
+
+function normalizeLimit(limit) {
+  if (!limit || typeof limit !== "object") return null;
+  let context = positiveInteger(limit.context ?? limit.contextTokens);
+  const input = positiveInteger(limit.input);
+  const output = positiveInteger(limit.output ?? limit.maxOutputTokens);
+  if (context !== null && input !== null) context = Math.min(context, input);
+  const result = {};
+  if (context !== null) result.contextTokens = context;
+  if (output !== null) result.maxOutputTokens = output;
+  return Object.keys(result).length ? result : null;
+}
+
+function mergeLimit(limits, model, limit) {
+  const normalized = normalizeLimit(limit);
+  if (!normalized) return;
+  limits[model] = { ...(limits[model] || {}), ...normalized };
+}
+
+function filterOpenCodeLimits(limits, models) {
+  const allowed = new Set(models);
+  const result = {};
+  for (const [model, limit] of Object.entries(limits || {})) {
+    if (!allowed.has(model)) continue;
+    const normalized = normalizeLimit(limit);
+    if (normalized) result[model] = normalized;
+  }
+  return result;
+}
+
+export function parseOpenCodeModelList(stdout) {
+  // Keep every model the CLI reports; the iPhone provides search and
+  // frequent-model ordering instead of silently dropping after 40 rows.
+  return [...new Set(String(stdout || "").split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !/\s/.test(line) && line.includes("/")))];
+}
+
+/// Parses the V2 `opencode api GET /api/model` payload. Only real positive
+/// numbers become limits; `limit.input` narrows the usable context when present.
+export function parseOpenCodeApiModels(stdout) {
+  const value = tryJSON(String(stdout || "").trim());
+  if (!value || typeof value !== "object" || !Array.isArray(value.data)) {
+    return { valid: false, limits: {} };
+  }
+  const limits = {};
+  const models = [];
+  const seen = new Set();
+  for (const entry of value.data) {
+    if (!entry || typeof entry !== "object" || entry.enabled === false) continue;
+    const provider = typeof entry.providerID === "string" ? entry.providerID.trim() : "";
+    const rawID = typeof entry.id === "string" ? entry.id.trim()
+      : (typeof entry.modelID === "string" ? entry.modelID.trim() : "");
+    if (!provider || !rawID || /\s/.test(provider) || /\s/.test(rawID)) continue;
+    const model = rawID.includes("/") ? rawID : `${provider}/${rawID}`;
+    if (!seen.has(model)) { seen.add(model); models.push(model); }
+    mergeLimit(limits, model, entry.limit);
+  }
+  return { valid: true, limits, models };
+}
+
+/// Parses either a plain `opencode models` list or verbose JSON/JSONL records,
+/// including V1's `provider/model` line followed by pretty-printed JSON. Unknown
+/// shapes fall back to the plain list with no limits instead of inventing values.
 export function parseOpenCodeModels(stdout) {
   const raw = String(stdout || "");
   const models = [];
@@ -132,37 +371,68 @@ export function parseOpenCodeModels(stdout) {
   function addModel(id, limit) {
     if (typeof id !== "string" || !id.includes("/") || /\s/.test(id)) return;
     if (!seen.has(id)) { seen.add(id); models.push(id); }
-    if (limit && typeof limit === "object") {
-      const context = Number(limit.context ?? limit.contextTokens);
-      const output = Number(limit.output ?? limit.maxOutputTokens);
-      if (Number.isFinite(context) && context > 0) {
-        limits[id] = { ...(limits[id] || {}), contextTokens: Math.trunc(context) };
-      }
-      if (Number.isFinite(output) && output > 0) {
-        limits[id] = { ...(limits[id] || {}), maxOutputTokens: Math.trunc(output) };
-      }
+    mergeLimit(limits, id, limit);
+  }
+  function recordID(value) {
+    if (typeof value.providerID === "string" && typeof value.id === "string"
+        && value.providerID.trim() && value.id.trim()) {
+      return value.id.includes("/") ? value.id : `${value.providerID}/${value.id}`;
     }
+    const id = value.id ?? value.model ?? value.name;
+    return typeof id === "string" ? id : null;
   }
   function visit(value, depth = 0) {
     if (depth > 8 || value == null) return;
     if (Array.isArray(value)) { for (const item of value) visit(item, depth + 1); return; }
     if (typeof value !== "object") return;
-    const id = value.id ?? value.model ?? value.name;
-    if (typeof id === "string") addModel(id, value.limit ?? value.limits);
+    const id = recordID(value);
+    if (id) addModel(id, value.limit ?? value.limits);
     if (Array.isArray(value.models)) visit(value.models, depth + 1);
     for (const [key, child] of Object.entries(value)) {
       if (key === "models" && Array.isArray(child)) continue;
       if (child && typeof child === "object") visit(child, depth + 1);
     }
   }
+  function processJSON(parsed, associatedID = null) {
+    visit(parsed);
+    if (associatedID && parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      const limit = parsed.limit ?? parsed.limits;
+      if (limit && typeof limit === "object") addModel(associatedID, limit);
+    }
+  }
   const whole = tryJSON(raw);
-  if (whole) visit(whole);
-  for (const line of raw.split("\n")) {
+  if (whole) processJSON(whole);
+  let pendingModel = null;
+  let buffer = null;
+  for (const line of raw.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    const parsed = tryJSON(trimmed);
-    if (parsed) { visit(parsed); continue; }
-    if (!whole && !/\s/.test(trimmed) && trimmed.includes("/")) addModel(trimmed, null);
+    if (buffer !== null) {
+      buffer += "\n" + trimmed;
+      const parsed = tryJSON(buffer);
+      if (parsed) {
+        processJSON(parsed, pendingModel);
+        buffer = null;
+        pendingModel = null;
+      } else if (buffer.length > 2_000_000) {
+        buffer = null;
+      }
+      continue;
+    }
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      const parsed = tryJSON(trimmed);
+      if (parsed) {
+        processJSON(parsed, pendingModel);
+        pendingModel = null;
+      } else {
+        buffer = trimmed;
+      }
+      continue;
+    }
+    if (!/\s/.test(trimmed) && trimmed.includes("/") && !/[{}\[\],"]/.test(trimmed)) {
+      addModel(trimmed, null);
+      pendingModel = trimmed;
+    }
   }
   return { models, limits };
 }

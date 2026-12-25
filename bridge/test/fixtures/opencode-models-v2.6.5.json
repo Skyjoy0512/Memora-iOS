@@ -1,0 +1,364 @@
+{
+  "source": "opencode v2.6.5 api GET /api/model (model IDs and limits only)",
+  "data": [
+    {
+      "id": "big-pickle",
+      "providerID": "opencode",
+      "enabled": true,
+      "limit": {
+        "context": 200000,
+        "input": 160000,
+        "output": 32000
+      }
+    },
+    {
+      "id": "flint-v1.1-free",
+      "providerID": "opencode",
+      "enabled": true,
+      "limit": {
+        "context": 262144,
+        "output": 262144
+      }
+    },
+    {
+      "id": "hy4-flash-free",
+      "providerID": "opencode",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "input": 983040,
+        "output": 65536
+      }
+    },
+    {
+      "id": "iceman-free",
+      "providerID": "opencode",
+      "enabled": true,
+      "limit": {
+        "context": 262144,
+        "output": 131072
+      }
+    },
+    {
+      "id": "muse-ember-1.1-free",
+      "providerID": "opencode",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 270000
+      }
+    },
+    {
+      "id": "beam-contributor",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      }
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 128000
+      }
+    },
+    {
+      "id": "deepseek-v4-pro",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      }
+    },
+    {
+      "id": "deepseek-v4.1-flash-fast",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 384000
+      }
+    },
+    {
+      "id": "gemini-4-argon",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 65536
+      }
+    },
+    {
+      "id": "glm-5.3",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "glm-5.3-fast",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "glm-5.3-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "glm-5.4",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "gpt-5.6-luna",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      }
+    },
+    {
+      "id": "gpt-6-luna",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1050000,
+        "input": 922000,
+        "output": 128000
+      }
+    },
+    {
+      "id": "grok-4.7",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 500000,
+        "output": 500000
+      }
+    },
+    {
+      "id": "hy4",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "input": 983040,
+        "output": 65536
+      }
+    },
+    {
+      "id": "hy4-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "input": 983040,
+        "output": 65536
+      }
+    },
+    {
+      "id": "iceman-contributor-free",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "input": 917504,
+        "output": 131072
+      }
+    },
+    {
+      "id": "kimi-k3",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      }
+    },
+    {
+      "id": "kimi-k3.1-pro",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      }
+    },
+    {
+      "id": "kimi-k3.1-pro-fast",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      }
+    },
+    {
+      "id": "kimi-k3.2-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 1048576
+      }
+    },
+    {
+      "id": "longcat-2.5",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 262144
+      }
+    },
+    {
+      "id": "mimo-v2.6-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      }
+    },
+    {
+      "id": "mimo-v2.6-pro",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 131072
+      }
+    },
+    {
+      "id": "minimax-m3",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "minimax-m3.1-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 524288
+      }
+    },
+    {
+      "id": "minimax-m4",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 262144
+      }
+    },
+    {
+      "id": "muse-ember-1.1",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1048576,
+        "output": 270000
+      }
+    },
+    {
+      "id": "qwen3.7-plus",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 65536
+      }
+    },
+    {
+      "id": "qwen3.8-flash",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "qwen3.8-max",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 131072
+      }
+    },
+    {
+      "id": "qwen4-max",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "output": 262144
+      }
+    },
+    {
+      "id": "step-5",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 1000000,
+        "input": 1000000,
+        "output": 65536
+      }
+    },
+    {
+      "id": "subq-savant-1.4",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 4194304,
+        "output": 4194304
+      }
+    },
+    {
+      "id": "subq-savant-1.5",
+      "providerID": "opencode-go",
+      "enabled": true,
+      "limit": {
+        "context": 4194304,
+        "output": 4194304
+      }
+    }
+  ]
+}
