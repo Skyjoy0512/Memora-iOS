@@ -2,43 +2,48 @@ import { spawn } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import net from "node:net";
+import path from "node:path";
 import { BaseAgent } from "./base.js";
-import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace } from "../security/process.js";
+import { childEnvironment, executablePath, processSucceeded, runProcess, temporaryWorkspace, removeDirectory } from "../security/process.js";
 
 export const MAX_PROMPT_BYTES = 96_000;
 const FALLBACK_MODELS = ["opencode-go/deepseek-v4.1-flash"];
 const API_MODEL_PATH = "/api/model";
+const MODEL_LIMIT_TTL_MS = 24 * 60 * 60_000;
+const MODEL_LIMIT_RETRY_MS = 30 * 60_000;
+const MODEL_LIMIT_CACHE_FILE = "opencode-model-limits.json";
 
 export class OpenCodeAgent extends BaseAgent {
-  constructor() {
+  constructor({ cacheDir = null, now = () => Date.now() } = {}) {
     super({ id: "opencode", name: "OpenCode", command: "opencode" });
+    const configuredDir = cacheDir || process.env.MEMORA_BRIDGE_DIR?.trim() || null;
+    this.limitCacheDir = configuredDir ? path.resolve(configuredDir) : null;
+    this.now = now;
     this.modelLimits = {};
+    this.models = [];
+    this.limitsRefreshPromise = null;
+    this.limitCache = this.loadLimitCache();
+    this.modelLimits = filterOpenCodeLimits(this.limitCache.limits, this.limitCache.models);
   }
 
   async check() {
     if (!executablePath("opencode")) return { available: false, reason: "not-installed", models: [] };
     const cwd = temporaryWorkspace();
-    this.modelLimits = {};
     try {
       const plain = await runQuiet(["models"], cwd, { timeoutMs: 20_000 });
       let models = plain && processSucceeded(plain) ? parseOpenCodeModelList(plain.stdout) : [];
-      let verbose = null;
-      const loadVerbose = async () => {
-        if (verbose) return verbose;
-        const result = await runQuiet(["models", "--verbose"], cwd, { timeoutMs: 20_000 });
-        verbose = result && processSucceeded(result)
-          ? parseOpenCodeModels(result.stdout)
-          : { models: [], limits: {} };
-        return verbose;
-      };
 
       // Newer OpenCode releases expose limits through `api GET /api/model`.
       // Older V1 output is an ID line followed by pretty-printed JSON, which
-      // `parseOpenCodeModels` also reads. Unknown shapes keep limits null.
+      // `parseOpenCodeModels` reads only when the plain list cannot name models.
       if (!models.length) {
-        const parsed = await loadVerbose();
+        const verbose = await runQuiet(["models", "--verbose"], cwd, { timeoutMs: 20_000 });
+        const parsed = verbose && processSucceeded(verbose)
+          ? parseOpenCodeModels(verbose.stdout)
+          : { models: [], limits: {} };
         if (parsed.models.length) {
-          this.modelLimits = filterOpenCodeLimits(parsed.limits, parsed.models);
+          this.models = parsed.models;
+          this.scheduleModelLimitRefresh(parsed.models);
           return { available: true, reason: null, models: parsed.models };
         }
         return plain && processSucceeded(plain)
@@ -46,16 +51,129 @@ export class OpenCodeAgent extends BaseAgent {
           : { available: false, reason: "opencode-unavailable", models: [] };
       }
 
+      this.models = models;
+      // Limit retrieval can start a loopback server or query the running
+      // OpenCode service. Never wait for that here: AI requests check health.
+      this.scheduleModelLimitRefresh(models);
+      return { available: true, reason: null, models };
+    } finally {
+      removeDirectory(cwd);
+    }
+  }
+
+  scheduleModelLimitRefresh(models) {
+    void this.refreshModelLimits({ force: false, models });
+  }
+
+  /// Fetches and persists model limits without blocking health checks or an
+  /// in-flight AI request. Previous limits remain active until a refresh
+  /// succeeds; only one refresh can run at a time.
+  async refreshModelLimits({ force = true, models = null } = {}) {
+    if (this.limitsRefreshPromise) return this.limitsRefreshPromise;
+    const requested = models && models.length
+      ? models
+      : (this.models.length ? this.models : this.limitCache.models);
+    const targetModels = normalizeModelIDs(requested);
+    if (!targetModels.length) return false;
+    if (!force && this.limitFailureActive()) return false;
+    const task = this.performModelLimitRefresh(targetModels, force);
+    this.limitsRefreshPromise = task;
+    try {
+      return await task;
+    } finally {
+      if (this.limitsRefreshPromise === task) this.limitsRefreshPromise = null;
+    }
+  }
+
+  async performModelLimitRefresh(models, force) {
+    const cwd = temporaryWorkspace();
+    try {
+      const version = await readOpenCodeVersion(cwd);
+      if (!force && !this.shouldRefreshModelLimits(models, version)) return false;
       const api = await readApiLimits(cwd, models);
       let limits = api.ok ? filterOpenCodeLimits(api.limits, models) : {};
       if (!Object.keys(limits).length) {
-        const parsed = await loadVerbose();
-        limits = filterOpenCodeLimits(parsed.limits, models);
+        const verbose = await runQuiet(["models", "--verbose"], cwd, { timeoutMs: 20_000 });
+        if (verbose && processSucceeded(verbose)) {
+          const parsed = parseOpenCodeModels(verbose.stdout);
+          limits = filterOpenCodeLimits(parsed.limits, models);
+        }
       }
+      if (!Object.keys(limits).length) return this.recordLimitFailure();
+      this.limitCache = {
+        opencodeVersion: version,
+        models: normalizeModelIDs(models),
+        limits,
+        fetchedAt: this.now(),
+        failedAt: 0
+      };
       this.modelLimits = limits;
-      return { available: true, reason: null, models };
+      this.saveLimitCache();
+      return true;
+    } catch {
+      return this.recordLimitFailure();
     } finally {
-      try { fs.rmSync(cwd, { recursive: true, force: true }); } catch {}
+      removeDirectory(cwd);
+    }
+  }
+
+  shouldRefreshModelLimits(models, version) {
+    const cache = this.limitCache;
+    if (!cache.fetchedAt || !Object.keys(cache.limits).length) return true;
+    if (this.now() - cache.fetchedAt >= MODEL_LIMIT_TTL_MS) return true;
+    if (!sameModelList(cache.models, models)) return true;
+    if (version !== null && cache.opencodeVersion !== version) return true;
+    return false;
+  }
+
+  limitFailureActive() {
+    return this.limitCache.failedAt > 0
+      && this.now() - this.limitCache.failedAt < MODEL_LIMIT_RETRY_MS;
+  }
+
+  recordLimitFailure() {
+    this.limitCache.failedAt = this.now();
+    this.saveLimitCache();
+    return false;
+  }
+
+  limitCachePath() {
+    return this.limitCacheDir ? path.join(this.limitCacheDir, MODEL_LIMIT_CACHE_FILE) : null;
+  }
+
+  loadLimitCache() {
+    const empty = { opencodeVersion: null, models: [], limits: {}, fetchedAt: 0, failedAt: 0 };
+    const file = this.limitCachePath();
+    if (!file) return empty;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (!parsed || typeof parsed !== "object") return empty;
+      const models = normalizeModelIDs(Array.isArray(parsed.models) ? parsed.models : []);
+      const limits = filterOpenCodeLimits(parsed.limits, models);
+      const fetchedAt = Number.isFinite(parsed.fetchedAt) && parsed.fetchedAt > 0 ? parsed.fetchedAt : 0;
+      const failedAt = Number.isFinite(parsed.failedAt) && parsed.failedAt > 0 ? parsed.failedAt : 0;
+      return {
+        opencodeVersion: typeof parsed.opencodeVersion === "string" ? parsed.opencodeVersion : null,
+        models,
+        limits,
+        fetchedAt,
+        failedAt
+      };
+    } catch {
+      return empty;
+    }
+  }
+
+  saveLimitCache() {
+    const file = this.limitCachePath();
+    if (!file) return;
+    try {
+      fs.mkdirSync(this.limitCacheDir, { recursive: true, mode: 0o700 });
+      const temporary = `${file}.${process.pid}.tmp`;
+      fs.writeFileSync(temporary, JSON.stringify(this.limitCache), { mode: 0o600 });
+      fs.renameSync(temporary, file);
+    } catch {
+      try { fs.rmSync(`${file}.${process.pid}.tmp`, { force: true }); } catch {}
     }
   }
 
@@ -155,6 +273,25 @@ async function runOpenCodeApi(cwd, extraArgs = [], { env = childEnvironment(), t
   // unconfirmed instead of being guessed from a model name.
   if (parsed.valid) return { ok: true, limits: parsed.limits, models: parsed.models };
   return { ok: false, limits: {}, models: [] };
+}
+
+function normalizeModelIDs(models) {
+  return [...new Set((Array.isArray(models) ? models : [])
+    .filter(id => typeof id === "string")
+    .map(id => id.trim())
+    .filter(id => id && !/\s/.test(id)))].sort();
+}
+
+function sameModelList(left, right) {
+  if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
+  return left.every((id, index) => id === right[index]);
+}
+
+async function readOpenCodeVersion(cwd) {
+  const result = await runQuiet(["--version"], cwd, { timeoutMs: 3_000 });
+  if (!result || !processSucceeded(result)) return null;
+  const line = String(result.stdout || result.stderr || "").trim().split(/\r?\n/)[0]?.trim() || "";
+  return line ? line.slice(0, 200) : null;
 }
 
 async function readApiLimits(cwd, models) {

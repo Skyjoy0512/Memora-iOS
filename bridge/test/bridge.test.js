@@ -56,6 +56,90 @@ async function startTestBridge(options = {}) {
   return { dir, db, server, queue, base };
 }
 
+
+function openCodeLimitsFixture() {
+  const fixture = JSON.parse(fs.readFileSync(
+    new URL("./fixtures/opencode-models-v2.6.5.json", import.meta.url), "utf8"));
+  const root = tempDirectory();
+  const bin = path.join(root, "bin");
+  const cacheDir = path.join(root, "cache");
+  fs.mkdirSync(bin);
+  const statePath = path.join(root, "state.json");
+  const serveLog = path.join(root, "serve.log");
+  const state = {
+    version: "opencode v2.6.5",
+    fixture,
+    fail: false,
+    delayMs: 0
+  };
+  const writeState = patch => {
+    Object.assign(state, patch);
+    fs.writeFileSync(statePath, JSON.stringify(state));
+    return state;
+  };
+  writeState({});
+  const script = `#!/usr/bin/env node
+const fs = require("node:fs");
+const http = require("node:http");
+const statePath = ${JSON.stringify(statePath)};
+const serveLog = ${JSON.stringify(serveLog)};
+const args = process.argv.slice(2);
+const command = args[0];
+let state;
+try { state = JSON.parse(fs.readFileSync(statePath, "utf8")); } catch { process.exit(1); }
+if (command === "--version") {
+  process.stdout.write(String(state.version || "") + "\\n");
+  process.exit(0);
+}
+if (command === "models") {
+  if (args[1] === "--verbose") process.exit(1);
+  const ids = (state.fixture?.data || []).filter(entry => entry && entry.enabled !== false)
+    .map(entry => entry.providerID + "/" + entry.id);
+  process.stdout.write(ids.join("\\n") + "\\n");
+  process.exit(0);
+}
+if (command === "service" && args[1] === "status") {
+  process.stdout.write("stopped\\n");
+  process.exit(0);
+}
+if (command === "serve") {
+  fs.appendFileSync(serveLog, "serve\\n");
+  if (state.fail) process.exit(1);
+  const port = Number(args[args.indexOf("--port") + 1]);
+  const start = () => {
+    const server = http.createServer((req, res) => {
+      if (req.url === "/api/model") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(state.fixture));
+      } else {
+        res.writeHead(404);
+        res.end();
+      }
+    });
+    server.listen(port, "127.0.0.1");
+    process.on("SIGTERM", () => server.close(() => process.exit(0)));
+  };
+  if (state.delayMs > 0) setTimeout(start, state.delayMs);
+  else start();
+  return;
+}
+if (command === "api") {
+  if (state.fail) process.exit(1);
+  process.stdout.write(JSON.stringify(state.fixture));
+  process.exit(0);
+}
+process.exit(1);
+`;
+  fs.writeFileSync(path.join(bin, "opencode"), script, { mode: 0o755 });
+  const serveStarts = () => fs.existsSync(serveLog)
+    ? fs.readFileSync(serveLog, "utf8").split("\n").filter(Boolean).length
+    : 0;
+  return {
+    fixture, root, bin, cacheDir, writeState, serveStarts,
+    cleanup: () => fs.rmSync(root, { recursive: true, force: true })
+  };
+}
+
 async function pair(base, db, options = {}) {
   const started = startPairing(db, { deviceName: "Test iPhone", workspaceId: "personal", ...options });
   let response = await fetch(`${base}/v1/pairing/complete`, {
@@ -1262,6 +1346,8 @@ fi`);
     const health = await agent.healthCheck();
     assert.equal(health.available, true);
     assert.deepEqual(health.models, ["provider/alpha"]);
+    // Limits are fetched separately from healthCheck.
+    await agent.refreshModelLimits({ force: false });
     const limit = agent.modelLimit("provider/alpha");
     assert.equal(limit.contextTokens, 128000);
     assert.equal(limit.maxOutputTokens, 8192);
@@ -1276,6 +1362,7 @@ printf 'provider/alpha\\nprovider/beta\\n'`);
     const fallbackHealth = await fallback.healthCheck();
     assert.equal(fallbackHealth.available, true);
     assert.deepEqual(fallbackHealth.models, ["provider/alpha", "provider/beta"]);
+    await fallback.refreshModelLimits({ force: false });
     const unknown = fallback.modelLimit("provider/alpha");
     assert.equal(unknown.contextTokens, null);
     assert.equal(unknown.maxOutputTokens, null);
@@ -1368,6 +1455,7 @@ exit 1
     const health = await agent.healthCheck();
     assert.equal(health.available, true);
     assert.deepEqual(health.models, listed);
+    await agent.refreshModelLimits({ force: false });
     assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
     assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").maxOutputTokens, 384000);
     assert.equal(agent.modelLimit("opencode/big-pickle").contextTokens, 160000);
@@ -1443,6 +1531,7 @@ process.exit(1);
     const health = await agent.healthCheck();
     assert.equal(health.available, true);
     assert.equal(health.models.length, fixture.data.length);
+    await agent.refreshModelLimits({ force: false });
     assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
     assert.match(fs.readFileSync(argsFile, "utf8"), /--hostname 127\.0\.0\.1 --port \d+/);
     pid = Number(fs.readFileSync(pidFile, "utf8"));
@@ -1455,6 +1544,149 @@ process.exit(1);
     process.env.PATH = oldPath;
     if (pid) { try { process.kill(pid, "SIGKILL"); } catch {} }
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+
+test("OpenCode limits cache avoids the temporary server on later requests and refreshes only when required", async () => {
+  const { OpenCodeAgent } = await import("../src/agents/opencode.js");
+  const fake = openCodeLimitsFixture();
+  let clock = 1_700_000_000_000;
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${fake.bin}${path.delimiter}${oldPath || ""}`;
+  try {
+    fake.writeState({ version: "opencode v2.6.5", fixture: fake.fixture, fail: false, delayMs: 0 });
+    const agent = new OpenCodeAgent({ cacheDir: fake.cacheDir, now: () => clock });
+    const health = await agent.healthCheck();
+    assert.equal(health.available, true);
+    assert.equal(health.models.length, fake.fixture.data.length);
+    await agent.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 1);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+    assert.ok(fs.existsSync(path.join(fake.cacheDir, "opencode-model-limits.json")));
+
+    // A second request in the same process must use the cached limits.
+    agent.cachedHealth = null;
+    await agent.healthCheck();
+    await agent.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 1);
+
+    // A restarted agent loads the 24-hour cache and old limits immediately.
+    clock += 60_000;
+    const restarted = new OpenCodeAgent({ cacheDir: fake.cacheDir, now: () => clock });
+    assert.equal(restarted.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+    await restarted.healthCheck();
+    await restarted.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 1);
+
+    // A changed model list refreshes even inside 24 hours.
+    const modelChanged = structuredClone(fake.fixture);
+    modelChanged.data.push({
+      id: "new-model", providerID: "opencode", enabled: true,
+      limit: { context: 32000, output: 4096 }
+    });
+    fake.writeState({ version: "opencode v2.6.5", fixture: modelChanged });
+    restarted.cachedHealth = null;
+    const modelHealth = await restarted.healthCheck();
+    assert.equal(modelHealth.models.length, fake.fixture.data.length + 1);
+    await restarted.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 2);
+    assert.equal(restarted.modelLimit("opencode/new-model").contextTokens, 32000);
+
+    // A changed OpenCode version refreshes inside 24 hours without dropping
+    // previously cached limits for other models.
+    const versionChanged = structuredClone(modelChanged);
+    versionChanged.data.find(entry => entry.id === "deepseek-v4.1-flash").limit.context = 900000;
+    fake.writeState({ version: "opencode v2.6.6", fixture: versionChanged });
+    restarted.cachedHealth = null;
+    await restarted.healthCheck();
+    await restarted.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 3);
+    assert.equal(restarted.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 900000);
+
+    // Still fresh after 23 hours, expired after 24 hours.
+    clock += 23 * 60 * 60_000;
+    restarted.cachedHealth = null;
+    await restarted.healthCheck();
+    await restarted.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 3);
+    clock += 2 * 60 * 60_000;
+    restarted.cachedHealth = null;
+    await restarted.healthCheck();
+    await restarted.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 4);
+
+    // Manual refresh fetches immediately even inside the cache window.
+    const manuallyUpdated = structuredClone(versionChanged);
+    manuallyUpdated.data.find(entry => entry.id === "deepseek-v4.1-flash").limit.context = 800000;
+    fake.writeState({ version: "opencode v2.6.6", fixture: manuallyUpdated });
+    assert.equal(await restarted.refreshModelLimits({ force: true }), true);
+    assert.equal(fake.serveStarts(), 5);
+    assert.equal(restarted.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 800000);
+  } finally {
+    process.env.PATH = oldPath;
+    fake.cleanup();
+  }
+});
+
+test("OpenCode limit refresh keeps prior limits, runs one at a time, and spaces failures by 30 minutes", async () => {
+  const { OpenCodeAgent } = await import("../src/agents/opencode.js");
+  const fake = openCodeLimitsFixture();
+  let clock = 1_700_000_000_000;
+  const oldPath = process.env.PATH;
+  process.env.PATH = `${fake.bin}${path.delimiter}${oldPath || ""}`;
+  try {
+    fake.writeState({ version: "opencode v2.6.5", fixture: fake.fixture, fail: false, delayMs: 0 });
+    const agent = new OpenCodeAgent({ cacheDir: fake.cacheDir, now: () => clock });
+    await agent.healthCheck();
+    await agent.refreshModelLimits({ force: false });
+    assert.equal(fake.serveStarts(), 1);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+
+    // A failed refresh keeps the old limits and waits 30 minutes before retry.
+    fake.writeState({ version: "opencode v2.6.6", fail: true, delayMs: 0 });
+    agent.cachedHealth = null;
+    await agent.healthCheck();
+    assert.equal(await agent.refreshModelLimits({ force: false }), false);
+    assert.equal(fake.serveStarts(), 2);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 1000000);
+
+    clock += 29 * 60_000;
+    agent.cachedHealth = null;
+    await agent.healthCheck();
+    assert.equal(await agent.refreshModelLimits({ force: false }), false);
+    assert.equal(fake.serveStarts(), 2, "failure cooldown must prevent another temporary server");
+
+    clock += 2 * 60_000;
+    const retried = structuredClone(fake.fixture);
+    retried.data.find(entry => entry.id === "deepseek-v4.1-flash").limit.context = 900000;
+    fake.writeState({ version: "opencode v2.6.6", fixture: retried, fail: false, delayMs: 0 });
+    agent.cachedHealth = null;
+    await agent.healthCheck();
+    assert.equal(await agent.refreshModelLimits({ force: false }), true);
+    assert.equal(fake.serveStarts(), 3);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 900000);
+
+    // During a slow refresh old limits stay available and concurrent callers
+    // share one refresh and one temporary server.
+    const slow = structuredClone(retried);
+    slow.data.find(entry => entry.id === "deepseek-v4.1-flash").limit.context = 800000;
+    fake.writeState({ version: "opencode v2.6.7", fixture: slow, fail: false, delayMs: 600 });
+    agent.cachedHealth = null;
+    await agent.healthCheck();
+    const pending = agent.refreshModelLimits({ force: false });
+    const concurrent = agent.refreshModelLimits({ force: true });
+    let settled = false;
+    void pending.then(() => { settled = true; });
+    assert.equal(settled, false, "healthCheck must return before limit retrieval finishes");
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 900000);
+    assert.equal(await pending, true);
+    assert.equal(await concurrent, true);
+    assert.equal(fake.serveStarts(), 4);
+    assert.equal(agent.modelLimit("opencode-go/deepseek-v4.1-flash").contextTokens, 800000);
+  } finally {
+    process.env.PATH = oldPath;
+    fake.cleanup();
   }
 });
 

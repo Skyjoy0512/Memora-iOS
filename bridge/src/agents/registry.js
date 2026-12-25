@@ -6,7 +6,7 @@ export class AgentRegistry {
   constructor(config = {}) {
     this.config = config;
     this.agents = new Map();
-    for (const agent of [new CodexAgent(config), new ClaudeCodeAgent(), new OpenCodeAgent()]) {
+    for (const agent of [new CodexAgent(config), new ClaudeCodeAgent(), new OpenCodeAgent({ cacheDir: config.dir || null })]) {
       this.agents.set(agent.id, agent);
     }
   }

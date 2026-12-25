@@ -136,7 +136,7 @@ if (command === "serve" || command === "setup") {
     process.exit(1);
   });
 } else if (command === "capabilities") {
-  const registry = new AgentRegistry();
+  const registry = new AgentRegistry(config);
   registry.capabilities().then(capabilities => {
     console.log(JSON.stringify({ version: BRIDGE_VERSION, agents: capabilities }, null, 2));
   }).catch(error => {
