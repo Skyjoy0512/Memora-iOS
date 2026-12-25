@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, realpathSync } from 'node:fs';
-import { join, sep } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
 
 export type FixtureDocumentKey = 'memoraLifeLogEntries' | 'memoraProjectSources.v2' | 'memoraDocuments' | 'memoraMeetings' | 'memoraSpaces' | 'memoraTasks';
 
@@ -37,6 +37,41 @@ export function isolatedDatabase(marker: string, bundleID: string, key: FixtureD
   }
   if (matches.length !== 1) throw new Error('Cannot uniquely identify the isolated fixture database');
   return matches[0];
+}
+
+/** Current recording checkpoint file inside one isolated app container. */
+export function recordingDraftFileIn(container: string) {
+  return join(container, 'Library', 'Application Support', 'MemoraRecordingDraft', 'draft.json');
+}
+
+/** Resolves the isolated test app's data container from its installed bundle. */
+export function appDataContainer(bundleID: string) {
+  const target = process.env.MEMORA_E2E_SIMULATOR;
+  const listing = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '--json'], { encoding: 'utf8' }));
+  const containers: string[] = [];
+  for (const devices of Object.values(listing.devices) as any[][]) {
+    for (const simulator of devices) {
+      if (simulator.state !== 'Booted') continue;
+      if (target && target !== simulator.udid && target !== simulator.name) continue;
+      try {
+        containers.push(realpathSync(execFileSync('xcrun',
+          ['simctl', 'get_app_container', simulator.udid, bundleID, 'data'],
+          { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'pipe'] }).trim()));
+      } catch { /* The app is not installed on this booted simulator. */ }
+    }
+  }
+  if (containers.length !== 1) throw new Error('Cannot uniquely identify the isolated fixture container');
+  return containers[0];
+}
+
+/** Current recording checkpoint file inside the isolated app container. */
+export function recordingDraftFile(database: string) {
+  return recordingDraftFileIn(dirname(dirname(dirname(dirname(database)))));
+}
+
+export function readRecordingDraft(database: string) {
+  const path = recordingDraftFile(database);
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
 }
 
 const meetingRowPrefix = 'memora.meeting.';

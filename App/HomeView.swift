@@ -216,6 +216,7 @@ struct HomeView: View {
     }
     .font(.subheadline)
     .frame(maxWidth: .infinity)
+    .buttonStyle(.plain)
   }
 
   private var backupReminderRow: some View {

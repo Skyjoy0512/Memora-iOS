@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
-import { isolatedDatabase, readMeetings, sql, writeMeetings } from './sqlite-fixture-helpers';
+import { launchMemora, primeNotificationPermission, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, readMeetings, readRecordingDraft, sql, writeMeetings } from './sqlite-fixture-helpers';
 
 // A short regression by default; an explicit duration runs real wall-clock
 // recording, not the accelerated synthetic transcript benchmark.
@@ -16,7 +16,8 @@ if (!Number.isInteger(backgroundSeconds) || backgroundSeconds < 5 || backgroundS
 }
 
 async function startIsolatedRecording(app: any, device: any, screen: any) {
-  await launchMemora(app, device, screen);
+  await launchMemora(app, device, screen, { microphone: 'grant' });
+  await primeNotificationPermission(app, device, screen);
   const marker = 'recording-lifecycle-' + randomUUID();
   let capturePlusFrame: any = null;
   if (process.env.MEMORA_RECORDING_BASELINE === '1') {
@@ -42,7 +43,6 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
   const database = isolatedDatabase(marker, bundleId!, 'memoraProjectSources.v2');
   const simulator = database.match(/\/Devices\/([A-F0-9-]{36})\/data\//i)?.[1];
   if (!simulator) throw new Error('Cannot identify the isolated recording simulator');
-  await device.setPermission('microphone', 'grant');
   await app.restart();
   await requireRootMenu(app, screen);
   // After relaunch the e2e accessibility bridge can report the layered floating
@@ -72,8 +72,8 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
     return value ? JSON.parse(value) : null;
   };
   await tapControl(screen.getByRole('button', { name: '重要マークを追加', exact: true }));
-  await expect.poll(() => document('memoraRecordingDraft')?.markers?.length ?? 0).toBe(1);
-  const draft = document('memoraRecordingDraft');
+  await expect.poll(() => readRecordingDraft(database)?.markers?.length ?? 0).toBe(1);
+  const draft = readRecordingDraft(database);
   expect(draft?.fileName).toMatch(/\.m4a$/);
   const root = dirname(dirname(dirname(dirname(database))));
   const audio = join(root, 'Documents', 'Recordings', draft.fileName.split('/').pop());
@@ -90,7 +90,8 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
       hostCpuSeconds: minutes * 60 + seconds, hostRssKiB: Number(rss) };
   };
   const started = performance.now();
-  return { bundleId: bundleId!, database, draft, audio, document, pid, sample };
+  return { bundleId: bundleId!, database, draft, document, audio, pid, sample,
+    readDraft: () => readRecordingDraft(database) };
 }
 
 function validateAAC(audio: string) {
@@ -125,14 +126,14 @@ test('background low-power recording keeps the same draft and a complete decodab
     await expect.poll(() => {
       const sample = capture.sample();
       samples.push(sample);
-      expect(capture.document('memoraRecordingDraft')?.fileName).toBe(capture.draft.fileName);
+      expect(capture.readDraft()?.fileName).toBe(capture.draft.fileName);
       return performance.now() - backgroundStarted >= backgroundSeconds * 1_000
         && sample.audioBytes > samples[0].audioBytes;
     }, { timeout: backgroundSeconds * 1_000 + 30_000, interval: 5_000 }).toBe(true);
     const actualBackgroundSeconds = (performance.now() - backgroundStarted) / 1_000;
     await device.openApp(capture.bundleId);
     await expect(screen.getByRole('button', { name: '録音画面を閉じる', exact: true })).toBeVisible();
-    expect(capture.document('memoraRecordingDraft')?.fileName).toBe(capture.draft.fileName);
+    expect(capture.readDraft()?.fileName).toBe(capture.draft.fileName);
     await app.screenshot('recording-after-background');
     // Stop from the compact card's 完了 action after the recording was kept
     // through backgrounding; the large detent is for notes/options.
@@ -141,7 +142,7 @@ test('background low-power recording keeps the same draft and a complete decodab
     }
     await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-    await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
+    await expect.poll(() => capture.readDraft()).toBeNull();
     const record = capture.document('memoraMeetings').find((item: any) => item.id === capture.draft.id);
     expect(record).toBeDefined();
     expect(record.audioURL).toBe(capture.draft.fileName);
@@ -167,7 +168,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
       catch { return true; }
     }).toBe(true);
     const original = createHash('sha256').update(readFileSync(capture.audio)).digest('hex');
-    expect(capture.document('memoraRecordingDraft')?.id).toBe(capture.draft.id);
+    expect(capture.readDraft()?.id).toBe(capture.draft.id);
     // Durability and container readability are distinct. This probe records
     // the existing unfinalized-AAC limitation without claiming playable audio.
     let readable = true;
@@ -175,7 +176,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
     catch { readable = false; }
     await app.restart();
     await expect(screen.getByLabel('メニュー').first()).toBeVisible();
-    await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
+    await expect.poll(() => capture.readDraft()).toBeNull();
     const recovered = () => capture.document('memoraMeetings').filter((record: any) => record.id === capture.draft.id);
     expect(recovered()).toHaveLength(1);
     expect(recovered()[0].audioURL).toBe(capture.draft.fileName);
@@ -223,7 +224,7 @@ test('a finalized AAC staged as a recovery draft still offers manual transcripti
     }
     await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-    await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
+    await expect.poll(() => capture.readDraft()).toBeNull();
     const audio = validateAAC(capture.audio);
     const original = createHash('sha256').update(readFileSync(capture.audio)).digest('hex');
     await device.closeApp();
@@ -240,6 +241,7 @@ test('a finalized AAC staged as a recovery draft still offers manual transcripti
     }).join(' ') + ' COMMIT;');
     await app.restart();
     await expect.poll(() => capture.document('memoraRecordingDraft')).toBeNull();
+    await expect.poll(() => capture.readDraft()).toBeNull();
     const recovered = () => capture.document('memoraMeetings').filter((record: any) => record.id === draft.id);
     expect(recovered()).toHaveLength(1);
     expect(recovered()[0].status).toEqual({ waitingForTranscription: {} });

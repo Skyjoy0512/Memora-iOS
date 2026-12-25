@@ -5,11 +5,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
-import { isolatedDatabase, readMeetings, sql } from './sqlite-fixture-helpers';
+import { launchMemora, primeNotificationPermission, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, readMeetings, readRecordingDraft, sql } from './sqlite-fixture-helpers';
 
 test('power mode changes and pause preserve the AAC recording and SQLite draft', { timeout: 240_000 }, async ({ app, device, screen }) => {
-  await launchMemora(app, device, screen);
+  await launchMemora(app, device, screen, { microphone: 'grant' });
+  await primeNotificationPermission(app, device, screen);
   const marker = 'recording-power-' + randomUUID();
   const plus = screen.getByRole('button', { name: '追加メニュー', exact: true }).first();
   const plusFrame = await plus.boundingBox();
@@ -29,7 +30,6 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await expect(screen.getByText('ライフログを追加', { exact: true })).not.toBeVisible();
   const identity = await device.foregroundApp();
   const database = isolatedDatabase(marker, identity.bundleId!, 'memoraProjectSources.v2');
-  await device.setPermission('microphone', 'grant');
   await app.restart();
   await requireRootMenu(app, screen);
   // After relaunch the e2e accessibility bridge can report the layered floating
@@ -39,10 +39,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
-  const draft = () => {
-    const value = sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraRecordingDraft';");
-    return value ? JSON.parse(value) : null;
-  };
+  const draft = () => readRecordingDraft(database);
   const firstDraft = draft();
   expect(firstDraft?.fileName).toMatch(/\.m4a$/);
   const root = dirname(dirname(dirname(dirname(database))));

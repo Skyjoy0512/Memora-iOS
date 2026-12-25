@@ -1,4 +1,6 @@
 import { expect } from 'e2e';
+import { existsSync } from 'node:fs';
+import { appDataContainer, recordingDraftFileIn } from './sqlite-fixture-helpers';
 
 // Native actions wait for the destination to finish moving before touching it.
 export async function tapControl(screenOrLocator: any, locator: any = screenOrLocator) {
@@ -187,10 +189,14 @@ export async function focusComposer(screen: any) {
   return input;
 }
 
-export async function launchMemora(app: any, device: any, screen: any) {
+export async function launchMemora(app: any, device: any, screen: any,
+  permissions: Record<string, 'grant' | 'deny' | 'reset'> = {}) {
   // This dedicated test simulator is not Bitrig's preview. Each scenario owns
   // fresh app data; first launch goes straight to Home with no onboarding.
   await device.installApp(undefined, { reinstall: true });
+  for (const [permission, state] of Object.entries(permissions)) {
+    await device.setPermission(permission, state);
+  }
   await app.restart();
   const menu = screen.getByLabel('メニュー').first();
   const ready = async () => {
@@ -203,6 +209,36 @@ export async function launchMemora(app: any, device: any, screen: any) {
     await expect.poll(ready, { timeout: 15_000 }).toBe(true);
   }
   await requireRootMenu(app, screen);
+}
+
+// simctl cannot pre-grant notification permission on this simulator runtime.
+// Exercise the real first-recording prompt, discard that probe recording, and
+// relaunch: the prompt leaves this simulator's accessibility bridge stale until
+// a new process attaches, while the granted permission survives the relaunch.
+export async function primeNotificationPermission(app: any, device: any, screen: any) {
+  const { bundleId } = await device.foregroundApp();
+  if (!bundleId) throw new Error('Missing bundle id before notification permission setup');
+  const draftFile = recordingDraftFileIn(appDataContainer(bundleId));
+  await tapControl(screen.getByRole('button', { name: '録音する', exact: true }).first());
+  const allow = screen.getByRole('button', { name: '許可', exact: true });
+  const pause = screen.getByRole('button', { name: '一時停止', exact: true });
+  try {
+    await expect(allow).toBeVisible({ timeout: 4_000 });
+    await tapControl(screen, allow);
+  } catch {
+    await expect(pause).toBeVisible();
+  }
+  await expect(pause).toBeVisible();
+  await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
+  await expect(screen.getByTestId('recording.options')).toBeVisible();
+  await tapControl(screen.getByTestId('recording.options'));
+  await tapControl(screen.getByText('録音を破棄', { exact: true }));
+  await expect(screen.getByTestId('recording.discard.confirm')).toBeVisible();
+  await tapControl(screen.getByTestId('recording.discard.confirm'));
+  await expect.poll(() => existsSync(draftFile), { timeout: 10_000 }).toBe(false);
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await expect(screen.getByRole('button', { name: /録音を続けています/ })).not.toBeVisible();
 }
 
 export async function requireRootMenu(app: any, screen: any) {
