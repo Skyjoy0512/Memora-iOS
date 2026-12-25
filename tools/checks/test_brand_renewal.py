@@ -124,17 +124,24 @@ def missing():
                 out.append(f"動き {name} のデータが壊れている")
         except (OSError, ValueError, KeyError):
             out.append(f"動き {name} が読めない")
-    if not (ROOT / "Shared/Fonts/KiwiMaru-Medium.ttf").exists():
-        out.append("Shared/Fonts/KiwiMaru-Medium.ttf がない")
     project = json.loads((ROOT / "Project.json").read_text())
     for target in ("Memora", "Memora Widget Extension"):
-        fonts = project["targets"][target].get("info", {}).get("properties", {}).get("UIAppFonts", [])
-        if "KiwiMaru-Medium.ttf" not in fonts:
-            out.append(f"Project.json の {target} に UIAppFonts がない")
+        if "UIAppFonts" in project["targets"][target].get("info", {}).get("properties", {}):
+            out.append(f"Project.json の {target} に UIAppFonts が残っている（書体は iPhone標準だけ）")
+    for target, spec in project["targets"].items():
+        for source in spec.get("sources", []):
+            path = source["path"] if isinstance(source, dict) else source
+            if not (ROOT / path).exists():
+                out.append(f"Project.json の {target} が無い場所を参照している: {path}")
     if "LucideSwift" in project.get("packages", {}):
         out.append("Project.json に LucideSwift が残っている")
-    if "KiwiMaru-Medium" not in (ROOT / "App/MemoraTypography.swift").read_text():
-        out.append("MemoraTypography の見出しが Kiwi Maru になっていない")
+    for path in files():
+        source = path.read_text(encoding="utf-8")
+        if re.search(r"\.custom\(\s*\"|KiwiMaru|ZenKaku", source):
+            out.append(f"iPhone標準でない書体: {path.relative_to(ROOT)}")
+    for path in ROOT.rglob("*.[to]tf"):
+        if ".git" not in path.parts and "node_modules" not in path.parts and path.is_relative_to(ROOT / "Shared"):
+            out.append(f"書体ファイルが残っている: {path.relative_to(ROOT)}")
     for rel, digest in OLD.items():
         path = ROOT / rel
         if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest()[:16] == digest:

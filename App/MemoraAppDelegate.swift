@@ -17,7 +17,6 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
-    MemoraNavigationAppearance.configure()
     UNUserNotificationCenter.current().delegate = self
     // Permission is requested only after the first recording sample is already
     // running, so the system prompt never delays or blocks capture.

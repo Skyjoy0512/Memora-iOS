@@ -25,7 +25,7 @@ struct CallExplanationView: View {
           }
           .padding(MemoraSpacing.lg)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+          .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
 
           VStack(alignment: .leading, spacing: 12) {
             Label("通話の録音には、相手への告知と同意が必要な場合があります。", icon: .bellFill)
@@ -52,7 +52,7 @@ struct CallExplanationView: View {
     HStack(spacing: 14) {
       Image(icon: icon, size: 17)
         .frame(width: 40, height: 40)
-        .background(Color(uiColor: .systemBackground), in: Circle())
+        .background(MemoraPalette.background, in: Circle())
         .accessibilityHidden(true)
       Text(text)
         .font(.body)

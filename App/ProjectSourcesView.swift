@@ -51,7 +51,7 @@ struct ProjectSourcesView: View {
           MemoraLoadingLabel(label: "検索しています")
         } else {
           MemoraEmptyState(
-            illustration: .sources,
+            illustration: query.isEmpty ? .sources : .search,
             title: query.isEmpty ? "参考資料はまだありません" : "見つかりません"
           )
         }

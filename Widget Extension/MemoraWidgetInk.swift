@@ -29,7 +29,7 @@ struct MemoraWidgetVoiceLine: View {
 }
 
 enum MemoraWidgetInk {
-  static let heading = Font.custom("KiwiMaru-Medium", size: 17, relativeTo: .headline)
+  static let heading = Font.headline
   static let recording = Color(uiColor: UIColor { traits in
     traits.userInterfaceStyle == .dark
       ? UIColor(red: 0xF0 / 255, green: 0xA1 / 255, blue: 0x8E / 255, alpha: 1)

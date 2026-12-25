@@ -62,13 +62,13 @@ enum BrandLabCatalog {
   static let monochromePalette = Palette(
     title: "Monochrome（本番採用）",
     detail: "ブランドは無彩色。状態色だけが機能上の意味を保ちます。",
-    light: Swatches(background: "F8F8F8", surface: "FFFFFF", elevated: "FFFFFF",
-      ink: "141414", secondary: "666666", border: "DDDDDD", action: "000000",
-      onAction: "FFFFFF", success: "466B48", warning: "805900", danger: "A04335",
+    light: Swatches(background: "F9F5F0", surface: "FFFDFA", elevated: "FFFDFA",
+      ink: "1C1A17", secondary: "69625A", border: "E2DBD1", action: "1C1A17",
+      onAction: "FFFDFA", success: "466B48", warning: "805900", danger: "A04335",
       controlBorder: "808080"),
-    dark: Swatches(background: "212121", surface: "2C2C2C", elevated: "333333",
-      ink: "FFFFFF", secondary: "B3B3B3", border: "404040", action: "FFFFFF",
-      onAction: "000000", success: "9BC79A", warning: "EBC670", danger: "F0A18E",
+    dark: Swatches(background: "2D2B29", surface: "383532", elevated: "413D3A",
+      ink: "F7F4F0", secondary: "BFB8B0", border: "4F4B47", action: "F7F4F0",
+      onAction: "1C1A17", success: "9BC79A", warning: "EBC670", danger: "F0A18E",
       controlBorder: "808080"),
     isCandidate: false)
 
@@ -160,7 +160,7 @@ enum BrandLabCatalog {
     Decision(id: "B04", target: "アプリアイコン", category: "比較候補", reference: "Figma 2026-12-20",
       policy: "白背景・黒コンパクト／黒背景・白コンパクトの幅60%を推奨アイコンにする。", boundary: "参照32%と70/76/82%は比較記録。iOSマスクは実機未検証。"),
     Decision(id: "F01", target: "アプリ背景色", category: "維持基準", reference: "Monochrome",
-      policy: "#F8F8F8（ライト）／#212121（ダーク）を基準にする。", boundary: "Paperの暖色を本番の画面へ戻さない。"),
+      policy: "#F9F5F0（ライト）／#2D2B29（ダーク）を基準にする。", boundary: "真っ白・真っ黒の背景に戻さない。"),
     Decision(id: "F02", target: "Neutral semantic palette", category: "維持基準", reference: "Monochrome",
       policy: "背景・面・文字・操作を無彩色にし、Semantic Colorの役割を保つ。", boundary: "状態色・外部ロゴ・ユーザー画像は除外する。"),
     Decision(id: "F03", target: "書体", category: "比較候補", reference: "v2.0 / v2.1",

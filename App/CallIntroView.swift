@@ -86,7 +86,7 @@ private struct CallIllustration: View {
       .background(Color(white: 0.14), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
       .padding(MemoraSpacing.sm)
     }
-    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
     .padding(MemoraSpacing.sm)
     .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 42, style: .continuous))
     .accessibilityHidden(true)

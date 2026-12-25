@@ -142,8 +142,8 @@ class BrandLabAssetChecks(unittest.TestCase):
 
     def test_production_tokens_follow_the_hand_drawn_identity(self):
         palette = read("App/MemoraPalette.swift")
-        for value in ("background = adaptive(light: 0xF8F8F8, dark: 0x212121)",
-                      "textPrimary = adaptive(light: 0x141414, dark: 0xFFFFFF)",
+        for value in ("background = adaptive(light: 0xF9F5F0, dark: 0x2D2B29)",
+                      "textPrimary = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)",
                       "danger = adaptive(light: 0xA04335, dark: 0xF0A18E)",
                       "warning = adaptive(light: 0x805900, dark: 0xEBC670)",
                       "success = adaptive(light: 0x466B48, dark: 0x9BC79A)"):
@@ -164,22 +164,18 @@ class BrandLabAssetChecks(unittest.TestCase):
         properties = project["targets"]["Memora"]["info"]["properties"]
         self.assertEqual(properties["UILaunchScreen"]["UIImageName"], "MemoraSymbol")
         self.assertEqual(properties["UILaunchScreen"]["UIColorName"], "MemoraLaunchBackground")
-        self.assertIn("KiwiMaru-Medium.ttf", properties["UIAppFonts"])
+        self.assertNotIn("UIAppFonts", properties)
         widget = project["targets"]["Memora Widget Extension"]["info"]["properties"]
-        self.assertIn("KiwiMaru-Medium.ttf", widget["UIAppFonts"])
+        self.assertNotIn("UIAppFonts", widget)
         self.assertNotIn("LucideSwift", project["packages"])
-        self.assertTrue((ROOT / "Shared/Fonts/KiwiMaru-Medium.ttf").exists())
-        self.assertTrue((ROOT / "Shared/Fonts/KiwiMaru-OFL.txt").exists())
+        self.assertFalse((ROOT / "Shared/Fonts").exists())
 
         notice = read("App/OpenSourceNotice.swift")
-        self.assertIn('name: "Kiwi Maru"', notice)
-        self.assertIn('license: "SIL OFL 1.1"', notice)
-        self.assertIn('files: ["KiwiMaru-OFL.txt"]', notice)
+        self.assertNotIn("Kiwi Maru", notice)
         self.assertIn('name: "LucideSwift"', notice)
         self.assertIn('license: "ISC"', notice)
         third_party = read("docs/THIRD_PARTY.md")
-        self.assertIn("Kiwi Maru Medium", third_party)
-        self.assertIn("SIL OFL 1.1", third_party)
+        self.assertNotIn("Kiwi Maru", third_party)
         self.assertIn("LucideSwift 0.9.11", third_party)
 
     def test_register_counts_and_holds_are_visible(self):

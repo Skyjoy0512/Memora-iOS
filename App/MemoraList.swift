@@ -14,5 +14,6 @@ struct MemoraList<Content: View>: View {
         .listSectionSeparator(.hidden)
     }
     .memoraPlainList()
+    .memoraAppear()
   }
 }

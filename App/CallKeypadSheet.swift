@@ -21,7 +21,7 @@ struct CallKeypadSheet: View {
             Text(digit)
               .font(.title2.weight(.medium))
               .frame(width: 70, height: 70)
-              .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
+              .background(MemoraPalette.card, in: Circle())
           }
           .buttonStyle(.plain)
         }

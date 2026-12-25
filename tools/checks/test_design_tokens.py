@@ -43,11 +43,11 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("@ScaledMetric", typography)
         self.assertIn("func memoraFont", typography)
         for line in (
-            'static let display: Font = .custom("KiwiMaru-Medium", size: 34, relativeTo: .largeTitle)',
-            'static let screenTitle: Font = .custom("KiwiMaru-Medium", size: 28, relativeTo: .title)',
-            'static let sectionHeading: Font = .custom("KiwiMaru-Medium", size: 20, relativeTo: .title3)',
-            'static let rowTitle: Font = .custom("KiwiMaru-Medium", size: 17, relativeTo: .headline)',
-            'case 1: .custom("KiwiMaru-Medium", size: 22, relativeTo: .title2)',
+            'static let display: Font = .largeTitle.weight(.semibold).leading(.tight)',
+            'static let screenTitle: Font = .title.weight(.semibold).leading(.tight)',
+            'static let sectionHeading: Font = .title3.weight(.semibold)',
+            'static let rowTitle: Font = .headline',
+            'case 1: .title2.weight(.semibold).leading(.tight)',
             'case 2: sectionHeading',
             'default: rowTitle',
             'static var editorialTitle: Font { heading(1) }',
@@ -59,11 +59,11 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("@ScaledMetric", (APP / "MarkdownBlockView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "InlineMarkdownEditor.swift").read_text())
 
-        # Kiwi Maru already carries the drawn weight; a synthetic .weight() makes fake bold.
+        # Heading roles already carry their weight; a screen never adds its own.
         for path in sorted(APP.rglob("*.swift")):
             source = path.read_text()
             with self.subTest(path=path.relative_to(ROOT)):
-                self.assertNotRegex(source, r"KiwiMaru[^\n]*\.weight\(")
+                self.assertNotIn("KiwiMaru", source)
                 self.assertNotRegex(
                     source,
                     r"MemoraTypography\.(?:display|screenTitle|sectionHeading|rowTitle|editorialTitle|heading\([^)]*\))\s*\.weight\(",
@@ -123,7 +123,7 @@ class DesignTokenChecks(unittest.TestCase):
 
         widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
         self.assertIn("MemoraWidgetSymbol", widget_brand)
-        self.assertIn("0xF8", widget_brand)
+        self.assertIn("0xF9", widget_brand)
         for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
                      "MemoraProjectWidget.swift"):
             widget = (ROOT / "Widget Extension" / name).read_text()

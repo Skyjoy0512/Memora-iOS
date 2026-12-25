@@ -51,7 +51,7 @@ struct TeamTaskBoardView: View {
                   }
                   .padding(MemoraSpacing.lg)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                  .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MemoraRadius.card))
+                  .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card))
                 }
                 if items.isEmpty { Text("課題なし").font(.subheadline).foregroundStyle(.secondary) }
               }

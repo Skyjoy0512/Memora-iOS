@@ -14,6 +14,7 @@ struct MemoraForm<Content: View>: View {
         .listSectionSeparator(.hidden)
     }
     .memoraPlainList()
+    .memoraAppear()
     .contentMargins(.horizontal, 0, for: .scrollContent)
   }
 }

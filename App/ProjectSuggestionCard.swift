@@ -102,7 +102,7 @@ struct ProjectSuggestionCard: View {
         } label: {
           Text("入れる")
             .font(.footnote.weight(.semibold))
-            .foregroundStyle(Color(uiColor: .systemBackground))
+            .foregroundStyle(MemoraPalette.actionLabel)
             .padding(.horizontal, MemoraSpacing.lg)
             .frame(minHeight: 34)
             .background(Color.primary, in: Capsule())

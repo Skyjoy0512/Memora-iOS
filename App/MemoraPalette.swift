@@ -1,29 +1,30 @@
 import SwiftUI
 import UIKit
 
-/// Neutral semantic palette. Brand colour is monochrome; red, warning and
-/// success remain functional state colours and are intentionally not gray.
+/// Paper and ink. Light is slightly warm paper; dark is a soft warm gray, never
+/// black. Every surface and text shares that warmth, so no cool gray remains.
+/// Red, warning and success remain functional state colours.
 enum MemoraPalette {
-  static let background = adaptive(light: 0xF8F8F8, dark: 0x212121)
-  static let secondaryBackground = adaptive(light: 0xEEEEEE, dark: 0x2C2C2C)
-  static let card = adaptive(light: 0xFFFFFF, dark: 0x2C2C2C)
-  static let elevated = adaptive(light: 0xFFFFFF, dark: 0x333333)
-  static let textPrimary = adaptive(light: 0x141414, dark: 0xFFFFFF)
-  static let textSecondary = adaptive(light: 0x666666, dark: 0xB3B3B3,
-    increasedLight: 0x404040, increasedDark: 0xDDDDDD)
+  static let background = adaptive(light: 0xF9F5F0, dark: 0x2D2B29)
+  static let secondaryBackground = adaptive(light: 0xF1ECE5, dark: 0x262422)
+  static let card = adaptive(light: 0xFFFDFA, dark: 0x383532)
+  static let elevated = adaptive(light: 0xFFFDFA, dark: 0x413D3A)
+  static let textPrimary = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)
+  static let textSecondary = adaptive(light: 0x69625A, dark: 0xBFB8B0,
+    increasedLight: 0x454139, increasedDark: 0xE2DED5)
   static let cardTextSecondary = textSecondary
-  static let border = adaptive(light: 0xDDDDDD, dark: 0x404040,
-    increasedLight: 0x808080, increasedDark: 0x808080)
+  static let border = adaptive(light: 0xE2DBD1, dark: 0x4F4B47,
+    increasedLight: 0x857F74, increasedDark: 0x918A82)
   /// Transient full-screen scrim used while an export is in progress.
   static let scrim = Color.black.opacity(0.08)
   static let action = textPrimary
-  static let actionLabel = adaptive(light: 0xFFFFFF, dark: 0x000000)
-  static let selection = adaptive(light: 0xE7E7E7, dark: 0x404040)
-  static let focus = adaptive(light: 0x404040, dark: 0xC7C7C7)
+  static let actionLabel = adaptive(light: 0xFFFDFA, dark: 0x1C1A17)
+  static let selection = adaptive(light: 0xECE5DC, dark: 0x4A4642)
+  static let focus = adaptive(light: 0x454139, dark: 0xD0CBC1)
   /// The compact calendar row: a white card with a warm hairline and a quieter
   /// date tile. Kept as tokens so dark mode is derived, not hardcoded.
-  static let calendarCardBorder = adaptive(light: 0xE3E1E1, dark: 0x454545)
-  static let calendarTile = adaptive(light: 0xF3F3F3, dark: 0x383838)
+  static let calendarCardBorder = adaptive(light: 0xE7DFD5, dark: 0x53504B)
+  static let calendarTile = adaptive(light: 0xF4EFE8, dark: 0x44403C)
   static let calendarMonth = adaptive(light: 0xE94235, dark: 0xF07A6E)
 
   static let danger = adaptive(light: 0xA04335, dark: 0xF0A18E)

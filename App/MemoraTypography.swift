@@ -1,13 +1,14 @@
 import SwiftUI
 
 /// Roles scale with the system; the point sizes documented in DESIGN are defaults.
-/// Headings carry the hand-drawn Kiwi Maru face; reading prose, controls and
-/// running numbers stay on the native system sans.
+/// Everything uses the native system face (SF + Hiragino Sans). The pen belongs
+/// to the mark, the icons and the drawings; letters stay quiet. Hierarchy comes
+/// from weight, colour and the space around a heading, not from more sizes.
 enum MemoraTypography {
-  static let display: Font = .custom("KiwiMaru-Medium", size: 34, relativeTo: .largeTitle)
-  static let screenTitle: Font = .custom("KiwiMaru-Medium", size: 28, relativeTo: .title)
-  static let sectionHeading: Font = .custom("KiwiMaru-Medium", size: 20, relativeTo: .title3)
-  static let rowTitle: Font = .custom("KiwiMaru-Medium", size: 17, relativeTo: .headline)
+  static let display: Font = .largeTitle.weight(.semibold).leading(.tight)
+  static let screenTitle: Font = .title.weight(.semibold).leading(.tight)
+  static let sectionHeading: Font = .title3.weight(.semibold)
+  static let rowTitle: Font = .headline
   static let body: Font = .body
   static let readingBody: Font = .body
   static var editorialTitle: Font { heading(1) }
@@ -18,6 +19,10 @@ enum MemoraTypography {
   static let metadata: Font = .footnote
   static let readingLineSpacing: CGFloat = 6
   static let paragraphSpacing = MemoraSpacing.lg
+  /// A heading sits close to the text it introduces and away from the text
+  /// before it, so the pair reads as one group.
+  static let headingSpaceAbove: CGFloat = 22
+  static let headingSpaceBelow: CGFloat = 6
   static let listIndent = MemoraSpacing.xl
 
   /// The text style whose scaling curve matches a size. A caption should not
@@ -35,7 +40,7 @@ enum MemoraTypography {
 
   static func heading(_ level: Int) -> Font {
     switch level {
-    case 1: .custom("KiwiMaru-Medium", size: 22, relativeTo: .title2)
+    case 1: .title2.weight(.semibold).leading(.tight)
     case 2: sectionHeading
     default: rowTitle
     }

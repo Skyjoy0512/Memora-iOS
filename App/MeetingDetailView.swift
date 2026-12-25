@@ -103,13 +103,16 @@ struct MeetingDetailView: View {
                 )
                 .padding(.vertical, MemoraSpacing.sm)
 
-                sectionContent(meeting)
-                // Ask AI suggestions need a real generated summary, not a
-                // processing notice or placeholder stored while waiting.
-                if selectedSection == .summary, meeting.status == .ready,
-                   !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                  MeetingQuestionSuggestionsView(meetingID: meeting.id)
+                VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+                  sectionContent(meeting)
+                  // Ask AI suggestions need a real generated summary, not a
+                  // processing notice or placeholder stored while waiting.
+                  if selectedSection == .summary, meeting.status == .ready,
+                     !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    MeetingQuestionSuggestionsView(meetingID: meeting.id)
+                  }
                 }
+                .memoraSwitchFade(on: selectedSection)
               }
             }
             .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)

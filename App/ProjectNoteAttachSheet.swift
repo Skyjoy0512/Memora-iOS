@@ -57,7 +57,7 @@ struct ProjectNoteAttachSheet: View {
           )
         } else if matches.isEmpty {
           MemoraEmptyState(
-            illustration: .sources,
+            illustration: allCandidates.isEmpty ? .sources : .search,
             title: allCandidates.isEmpty ? "添付できる資料がありません" : "見つかりません"
           )
         }

@@ -50,7 +50,7 @@ struct TasksView: View {
 
           if visibleTasks.isEmpty {
             ScrollView {
-              MemoraEmptyState(illustration: .tasks,
+              MemoraEmptyState(illustration: isFiltered ? .search : .tasks,
                 title: LocalizedStringKey(isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : "タスクはありません")),
                 message: LocalizedStringKey(isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : "タスクを追加するか、記録から自分の担当を確認してください。")),
                 actionTitle: isFiltered ? "絞り込みを解除" : (showsCompleted ? nil : "タスクを追加"),

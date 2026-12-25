@@ -19,7 +19,7 @@ struct JournalMapPreview: View {
       if failed { retry += 1 } else { isExpanded = true }
     } label: {
       ZStack {
-        Color(uiColor: .secondarySystemBackground)
+        MemoraPalette.secondaryBackground
         if let image {
           Image(uiImage: image).resizable().scaledToFit()
         } else if failed {

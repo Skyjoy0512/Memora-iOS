@@ -19,13 +19,11 @@ struct MemoraSymbol: View {
   var style: Style = .automatic
   var variant: Variant = .full
 
-  @Environment(\.colorScheme) private var colorScheme
-
   private var ink: Color {
     switch style {
     case .black: .black
     case .white: .white
-    case .automatic: colorScheme == .dark ? .white : .black
+    case .automatic: MemoraPalette.textPrimary
     }
   }
 

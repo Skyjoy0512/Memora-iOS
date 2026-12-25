@@ -27,7 +27,7 @@ struct PhoneNumberEntryView: View {
       .font(.title3)
       .padding(.horizontal, MemoraSpacing.xl)
       .frame(minHeight: 56)
-      .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+      .background(MemoraPalette.card, in: Capsule())
       .padding(.top, MemoraSpacing.md)
 
       Text("確認のため、この番号に電話がかかってきます。")

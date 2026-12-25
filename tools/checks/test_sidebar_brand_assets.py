@@ -41,7 +41,7 @@ class BrandAssetChecks(unittest.TestCase):
             ".fill(ink, style: FillStyle(eoFill: true))",
             "case .black: .black",
             "case .white: .white",
-            "colorScheme == .dark ? .white : .black",
+            "case .automatic: MemoraPalette.textPrimary",
         ):
             self.assertIn(contract, symbol)
         self.assertNotIn("Image(\"MemoraSymbol\")", symbol)
@@ -121,13 +121,13 @@ class BrandAssetChecks(unittest.TestCase):
 
         self.assertFalse((ASSETS / "MemoraMonoIcon76Light.imageset").exists())
 
-    def test_palette_accent_and_launch_background_are_neutral(self):
+    def test_palette_accent_and_launch_background_are_warm_paper(self):
         palette = read("App/MemoraPalette.swift")
         for value in (
-            "background = adaptive(light: 0xF8F8F8, dark: 0x212121)",
-            "card = adaptive(light: 0xFFFFFF, dark: 0x2C2C2C)",
-            "textPrimary = adaptive(light: 0x141414, dark: 0xFFFFFF)",
-            "actionLabel = adaptive(light: 0xFFFFFF, dark: 0x000000)",
+            "background = adaptive(light: 0xF9F5F0, dark: 0x2D2B29)",
+            "card = adaptive(light: 0xFFFDFA, dark: 0x383532)",
+            "textPrimary = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)",
+            "actionLabel = adaptive(light: 0xFFFDFA, dark: 0x1C1A17)",
             "danger = adaptive(light: 0xA04335, dark: 0xF0A18E)",
             "warning = adaptive(light: 0x805900, dark: 0xEBC670)",
             "success = adaptive(light: 0x466B48, dark: 0x9BC79A)",
@@ -144,9 +144,9 @@ class BrandAssetChecks(unittest.TestCase):
         light = launch["colors"][0]["color"]["components"]
         dark = launch["colors"][1]["color"]["components"]
         self.assertEqual((light["red"], light["green"], light["blue"]),
-                         ("0.9725490196", "0.9725490196", "0.9725490196"))
+                         ("0.9764705882", "0.9607843137", "0.9411764706"))
         self.assertEqual((dark["red"], dark["green"], dark["blue"]),
-                         ("0.1294117647", "0.1294117647", "0.1294117647"))
+                         ("0.1764705882", "0.1686274510", "0.1607843137"))
 
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
@@ -197,8 +197,7 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertEqual(properties["UILaunchScreen"]["UIImageName"], "MemoraSymbol")
         self.assertEqual(properties["UILaunchScreen"]["UIColorName"], "MemoraLaunchBackground")
         for target in ("Memora", "Memora Widget Extension"):
-            fonts = project["targets"][target]["info"]["properties"]["UIAppFonts"]
-            self.assertIn("KiwiMaru-Medium.ttf", fonts)
+            self.assertNotIn("UIAppFonts", project["targets"][target]["info"]["properties"])
         self.assertNotIn("LucideSwift", project["packages"])
 
     def test_widget_mark_is_a_monochrome_template(self):
@@ -217,10 +216,10 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertFalse(list(svg.iter(f"{SVG}rect")))
 
         brand = read("Widget Extension/MemoraWidgetBrand.swift")
-        self.assertIn("0x21 / 255", brand)
-        self.assertIn("0xF8 / 255", brand)
+        self.assertIn("0x2D / 255", brand)
+        self.assertIn("0xF9 / 255", brand)
         ink = read("Widget Extension/MemoraWidgetInk.swift")
-        self.assertIn('Font.custom("KiwiMaru-Medium"', ink)
+        self.assertIn("static let heading = Font.headline", ink)
 
     def test_old_four_color_brand_is_not_bundled_or_referenced(self):
         old_assets = [

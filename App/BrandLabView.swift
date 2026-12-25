@@ -60,7 +60,7 @@ private struct BrandLabIntroduction: View {
         .font(.title2.weight(.semibold))
 
       Text("""
-      2026年12月25日、一筆で描く手描きのMemoraマークと Kiwi Maru の見出しへ移行しました。\
+      2026年12月25日、一筆で描く手描きのMemoraマークと iPhone標準の書体へ移行しました。\
       ブランドカラーは #000000 / #FFFFFF に限定し、Paperの暖色を無彩色のSemantic Colorへ置き換えています。\
       以前のロゴ・アイコンの比較は削除し、旧素材は本番バンドルに含めません。\
       録音UI・Live Activityの機能と状態色は変更していません。

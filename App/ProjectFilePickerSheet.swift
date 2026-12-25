@@ -76,7 +76,7 @@ struct ProjectFilePickerSheet: View {
       .overlay {
         if meetings.isEmpty && sources.isEmpty && documents.isEmpty {
           MemoraEmptyState(
-            illustration: .search,
+            illustration: query.isEmpty ? .folder : .search,
             title: query.isEmpty ? "追加できる項目がありません" : "見つかりませんでした",
             message: query.isEmpty
               ? "このフォルダにまだ入っていないライブラリの項目がここに表示されます。"

@@ -15,6 +15,8 @@ enum MemoraMotion {
     static let completion = 0.22
     static let drawer = 0.30
     static let screen = 0.32
+    static let tab = 0.20
+    static let group = 0.05
   }
 
   /// Whole screens and sheets changing. Kept for the existing native
@@ -29,7 +31,7 @@ enum MemoraMotion {
   /// App/content entrance: ease-out fade with at most a 4 pt lift.
   static let entrance = Animation.easeOut(duration: Duration.entrance)
   /// Tab content crossfade: opacity only, no movement or scale.
-  static let tabFade = Animation.easeOut(duration: Duration.fast)
+  static let tabFade = Animation.easeOut(duration: Duration.tab)
   /// Reading surfaces entering for the first time: opacity only.
   static let reading = Animation.easeOut(duration: Duration.reading)
   static let emptyState = Animation.easeOut(duration: Duration.emptyState)
@@ -45,6 +47,19 @@ extension View {
   /// Fades and lifts a view into place once on first appearance (4 pt max).
   func memoraAppear(delay: Double = 0) -> some View {
     modifier(MemoraAppear(delay: delay))
+  }
+
+  /// Fades the large parts of one screen in from top to bottom, 50 ms apart.
+  /// Give it to at most four parts; never to the rows of a list.
+  func memoraAppear(order: Int) -> some View {
+    modifier(MemoraAppear(delay: Double(min(max(order, 0), 3)) * MemoraMotion.Duration.group))
+  }
+
+  /// Fades content whose place stays the same while its subject changes: a
+  /// segment, a filter, loading giving way to the result. The view keeps its
+  /// identity, so scroll position and state survive.
+  func memoraSwitchFade<Value: Equatable>(on value: Value) -> some View {
+    modifier(MemoraSwitchFade(value: value))
   }
 
   /// Fades the selected tab's content with opacity only. The tab bar, glass
@@ -75,15 +90,23 @@ extension View {
   }
 }
 
+extension EnvironmentValues {
+  /// True inside a container that already fades, so a screen fades only once.
+  @Entry var memoraIsInsideAppear = false
+}
+
 private struct MemoraAppear: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraIsInsideAppear) private var isInsideAppear
   var delay: Double
   @State private var hasAppeared = false
 
   func body(content: Content) -> some View {
+    let isVisible = hasAppeared || isInsideAppear
     content
-      .opacity(hasAppeared ? 1 : 0)
-      .offset(y: hasAppeared || reduceMotion ? 0 : 4)
+      .environment(\.memoraIsInsideAppear, true)
+      .opacity(isVisible ? 1 : 0)
+      .offset(y: isVisible || reduceMotion ? 0 : 4)
       .onAppear {
         guard !hasAppeared else { return }
         withAnimation(animation) {
@@ -102,6 +125,22 @@ private struct MemoraAppear: ViewModifier {
   }
 }
 
+/// Plays once per change and then does no work. Opacity is the only thing that
+/// moves, so the content is not laid out again.
+private struct MemoraSwitchFade<Value: Equatable>: ViewModifier {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var value: Value
+
+  func body(content: Content) -> some View {
+    content.keyframeAnimator(initialValue: 1.0, trigger: value) { view, opacity in
+      view.opacity(opacity)
+    } keyframes: { _ in
+      MoveKeyframe(reduceMotion ? 1 : 0)
+      CubicKeyframe(1, duration: MemoraMotion.Duration.tab)
+    }
+  }
+}
+
 private struct MemoraTabContentFade: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var isSelected: Bool
@@ -109,7 +148,7 @@ private struct MemoraTabContentFade: ViewModifier {
 
   init(isSelected: Bool) {
     self.isSelected = isSelected
-    _opacity = State(initialValue: isSelected ? 1 : 0.55)
+    _opacity = State(initialValue: isSelected ? 1 : 0)
   }
 
   func body(content: Content) -> some View {
@@ -120,12 +159,12 @@ private struct MemoraTabContentFade: ViewModifier {
         if selected {
           withAnimation(MemoraMotion.tabFade) { opacity = 1 }
         } else {
-          withTransaction(Transaction(animation: nil)) { opacity = 0.55 }
+          withTransaction(Transaction(animation: nil)) { opacity = 0 }
         }
       }
       .onChange(of: reduceMotion) { _, reduced in
         withTransaction(Transaction(animation: nil)) {
-          opacity = reduced ? 1 : (isSelected ? 1 : 0.55)
+          opacity = reduced ? 1 : (isSelected ? 1 : 0)
         }
       }
   }

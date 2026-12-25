@@ -6,7 +6,5 @@ enum MemoraBrandColor {
   static let black = Color.black
   static let white = Color.white
 
-  static let primary = Color(uiColor: UIColor { traits in
-    traits.userInterfaceStyle == .dark ? .white : .black
-  })
+  static let primary = MemoraPalette.textPrimary
 }

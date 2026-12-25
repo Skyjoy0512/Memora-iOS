@@ -9,7 +9,7 @@
 | 済 | AIHistoryImportSheet.swift | 14 | Ask AIの履歴はありません | `.chat` 吹き出し |
 | 済 | AIHistoryView.swift | 27 | まだ履歴がありません | `.chat` 吹き出し |
 | 済 | AIHistoryView.swift | 30 | 見つかりませんでした | `.search` 虫めがね |
-| 済 | AllMeetingsView.swift | 30 | （文言は動的） | `.minutes` 紙とペン |
+| 済 | AllMeetingsView.swift | 30 | （文言は動的） | `.minutes` 紙とペン、検索中は `.search` 虫めがね |
 | 済 | ArtifactSourceDetailView.swift | 36 | 元の情報を開けません | `.error` 絡まった糸 |
 | 済 | AttachmentCitationList.swift | 72 | 資料を開けません | `.error` 絡まった糸 |
 | 済 | AutoFilingSeriesPickerSheet.swift | 49 | 定例会が見つかりません | `.calendar` カレンダー |
@@ -18,7 +18,7 @@
 | 済 | CommunityCatalogView.swift | 28 | 投稿はまだありません | `.tools` ペン立て |
 | 済 | CommunitySubmissionPicker.swift | 10 | 公開する項目を作りましょう | `.tools` ペン立て |
 | 済 | ConversationAttachmentView.swift | 22 | 資料を開き直してください | `.error` 絡まった糸 |
-| 済 | DialerView.swift | 135 | 連絡先がつながっていません | `.mic` マイク |
+| 済 | DialerView.swift | 135 | 連絡先がつながっていません | `.people` 糸電話 |
 | 済 | DocumentDetailView.swift | 32 | 資料が見つかりません | `.search` 虫めがね |
 | 済 | DocumentsView.swift | 54 | 資料はまだありません | `.sources` 紙ひこうき |
 | 済 | ExcludedPlacesView.swift | 20 | 記録しない場所はありません | `.tasks` コーヒー |
@@ -31,7 +31,7 @@
 | 済 | JournalArchiveView.swift | 19 | 保管された記録はありません | `.minutes` 紙とペン |
 | 済 | KnowledgeItemDetailView.swift | 22 | この項目は見つかりません | `.search` 虫めがね |
 | 済 | KnowledgeLedgerView.swift | 21 | 意思決定の履歴はありません | `.minutes` 紙とペン |
-| 済 | KnowledgeOverviewView.swift | 33 | 決定事項を読み込めませんでした | `.error` 絡まった糸 |
+| 済 | KnowledgeOverviewView.swift | 33 | 決定事項を読み込めませんでした | 失敗だけ `.error` 絡まった糸、未整理は `.minutes` 紙とペン |
 | 済 | LibraryCollectionView.swift | 47 | \(entries.count)件 | `.folder` 開いたフォルダ |
 | 済 | LibraryView.swift | 253 | ライブラリは空です | `.folder` 開いたフォルダ |
 | 済 | LifeLogEntryDetailView.swift | 23 | 記録が見つかりません | `.search` 虫めがね |
@@ -49,13 +49,13 @@
 | 済 | PresentationQualityView.swift | 127 | 元の情報を開けません | `.error` 絡まった糸 |
 | 済 | ProjectChatView.swift | 99 | チャットが見つかりません | `.search` 虫めがね |
 | 済 | ProjectChatsView.swift | 27 | チャットはまだありません | `.chat` 吹き出し |
-| 済 | ProjectFilePickerSheet.swift | 78 | 追加できる項目がありません | `.search` 虫めがね |
+| 済 | ProjectFilePickerSheet.swift | 78 | 追加できる項目がありません | `.folder` 開いたフォルダ、検索中は `.search` 虫めがね |
 | 済 | ProjectNoteAttachSheet.swift | 53 | 添付は64件までです | `.sources` 紙ひこうき |
-| 済 | ProjectNoteAttachSheet.swift | 56 | 添付できる資料がありません | `.sources` 紙ひこうき |
+| 済 | ProjectNoteAttachSheet.swift | 56 | 添付できる資料がありません | `.sources` 紙ひこうき、検索中は `.search` 虫めがね |
 | 済 | ProjectPDFView.swift | 15 | PDFが見つかりません | `.search` 虫めがね |
 | 済 | ProjectPhotoViewer.swift | 26 | 写真を表示できません | `.error` 絡まった糸 |
 | 済 | ProjectSourceDetailView.swift | 207 | 資料が見つかりません | `.search` 虫めがね |
-| 済 | ProjectSourcesView.swift | 53 | 参考資料はまだありません | `.sources` 紙ひこうき |
+| 済 | ProjectSourcesView.swift | 53 | 参考資料はまだありません | `.sources` 紙ひこうき、検索中は `.search` 虫めがね |
 | 済 | ProjectTasksView.swift | 25 | 関連タスクはありません | `.tasks` コーヒー |
 | 済 | ProjectTasksView.swift | 43 | プロジェクトが見つかりません | `.search` 虫めがね |
 | 済 | RecentlyDeletedView.swift | 12 | 最近削除した項目はありません | `.trash` ゴミ箱 |
@@ -70,7 +70,7 @@
 | 済 | SummaryTemplateMarketplaceView.swift | 71 | （文言は動的） | `.tools` ペン立て |
 | 済 | TaskDocumentPicker.swift | 25 | 資料はありません | `.sources` 紙ひこうき |
 | 済 | TaskDocumentPicker.swift | 27 | 見つかりません | `.search` 虫めがね |
-| 済 | TasksView.swift | 53 | 条件に合うタスクはありません | `.tasks` コーヒー |
+| 済 | TasksView.swift | 53 | 条件に合うタスクはありません | 絞り込み中は `.search` 虫めがね、ほかは `.tasks` コーヒー |
 | 済 | TeamSharesView.swift | 21 | 共有されたものはありません | `.people` 糸電話 |
 | 済 | TeamTaskBoardView.swift | 71 | チーム課題は未接続です | `.offline` 抜けたコンセント |
 | 済 | TranscriptView.swift | 44 | 文字起こしが見つかりません | `.search` 虫めがね |

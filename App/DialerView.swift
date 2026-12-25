@@ -78,7 +78,7 @@ struct DialerView: View {
               }
             }
             .frame(width: 84, height: 84)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: Circle())
+            .background(MemoraPalette.card, in: Circle())
             .contentShape(Circle())
           }
           .buttonStyle(.plain)
@@ -133,7 +133,7 @@ struct DialerView: View {
 
     if !CallContactsLoader.isAuthorized {
       MemoraEmptyState(
-        illustration: .mic,
+        illustration: .people,
         title: "連絡先がつながっていません",
         message: "設定アプリのMemoraで連絡先へのアクセスを許可すると、ここから電話をかけられます。"
       )

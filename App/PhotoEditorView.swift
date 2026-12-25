@@ -71,7 +71,7 @@ struct PhotoEditorView: View {
       let size = viewportSize(availableWidth: proxy.size.width)
 
       ZStack {
-        Color(uiColor: .secondarySystemBackground)
+        MemoraPalette.secondaryBackground
 
         if let preview {
           Image(uiImage: preview)

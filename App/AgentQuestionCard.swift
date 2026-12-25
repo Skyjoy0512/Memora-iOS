@@ -108,14 +108,14 @@ struct AgentQuestionCard: View {
           .strokeBorder(isOn ? Color.clear : Color.secondary.opacity(0.5), lineWidth: 1.5)
           .background(isOn ? Color.primary : Color.clear, in: RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
         Image(icon: .checkmark, size: 11)
-          .foregroundStyle(Color(uiColor: .systemBackground))
+          .foregroundStyle(MemoraPalette.actionLabel)
           .opacity(isOn ? 1 : 0)
       } else {
         Circle()
           .strokeBorder(isOn ? Color.clear : Color.secondary.opacity(0.5), lineWidth: 1.5)
           .background(isOn ? Color.primary : Color.clear, in: Circle())
         Circle()
-          .fill(Color(uiColor: .systemBackground))
+          .fill(MemoraPalette.background)
           .frame(width: 6, height: 6)
           .scaleEffect(isOn ? 1 : 0)
       }
@@ -170,7 +170,7 @@ struct AgentQuestionCard: View {
         } label: {
           Text(isLast ? "送信" : "次へ")
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Color(uiColor: .systemBackground))
+            .foregroundStyle(MemoraPalette.actionLabel)
             .padding(.horizontal, MemoraSpacing.lg)
             .frame(minHeight: MemoraSpacing.touchTarget)
             .background(hasAnswer ? Color.primary : Color.secondary.opacity(0.4), in: Capsule())

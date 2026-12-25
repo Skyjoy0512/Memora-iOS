@@ -14,7 +14,7 @@ struct CallPrimaryButton: View {
         Text(title)
       }
       .font(.headline)
-      .foregroundStyle(Color(uiColor: .systemBackground))
+      .foregroundStyle(MemoraPalette.actionLabel)
       .frame(maxWidth: .infinity, minHeight: 54)
       .background(isEnabled ? Color.primary : Color.secondary.opacity(0.5), in: Capsule())
       .contentShape(Capsule())

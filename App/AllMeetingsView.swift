@@ -28,7 +28,7 @@ struct AllMeetingsView: View {
     .overlay {
       if meetings.isEmpty {
         MemoraEmptyState(
-          illustration: .minutes,
+          illustration: query.isEmpty ? .minutes : .search,
           title: query.isEmpty ? "会話はまだありません" : "見つかりませんでした",
           message: query.isEmpty ? "会議を録音すると、ここに議事録が並びます。" : "別の語句で検索してください。"
         )

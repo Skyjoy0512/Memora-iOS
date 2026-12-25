@@ -30,7 +30,7 @@ struct PhoneVerificationView: View {
             .font(.footnote)
             .foregroundStyle(.secondary)
             .padding(MemoraSpacing.lg)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+            .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
         }
 
         Text(PhoneNumberFormat.display(phoneNumber))
@@ -80,7 +80,7 @@ struct PhoneVerificationView: View {
         .font(.subheadline)
         .padding(.horizontal, MemoraSpacing.lg)
         .padding(.vertical, MemoraSpacing.sm)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+        .background(MemoraPalette.card, in: Capsule())
 
       VStack(spacing: 0) {
         stepRow(1, "次の番号からの電話に出ます", detail: PhoneNumberFormat.display(verification.callingFrom))
@@ -91,7 +91,7 @@ struct PhoneVerificationView: View {
         Divider()
         stepRow(4, "次の6桁を入力します", detail: verification.code, isCode: true)
       }
-      .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
 
       Spacer()
     }

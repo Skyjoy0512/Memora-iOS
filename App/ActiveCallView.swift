@@ -25,7 +25,7 @@ struct ActiveCallView: View {
         .foregroundStyle(.secondary)
         .padding(MemoraSpacing.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
         .padding(.horizontal, MemoraSpacing.md)
 
       controls

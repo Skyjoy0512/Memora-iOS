@@ -121,9 +121,6 @@
             "fetch",
             "processing"
           ],
-          "UIAppFonts" : [
-            "KiwiMaru-Medium.ttf"
-          ],
           "UILaunchScreen" : {
             "UIColorName" : "MemoraLaunchBackground",
             "UIImageName" : "MemoraSymbol"
@@ -164,9 +161,6 @@
         "properties" : {
           "CFBundleDisplayName" : "Memora Widget Extension",
           "MemoraWidgetAppGroup" : "group.app.bitrig.new.memora",
-          "UIAppFonts" : [
-            "KiwiMaru-Medium.ttf"
-          ],
           "NSExtension" : {
             "NSExtensionPointIdentifier" : "com.apple.widgetkit-extension"
           }
@@ -211,9 +205,6 @@
         },
         {
           "path" : "Shared/MemoraMarkPath.swift"
-        },
-        {
-          "path" : "Shared/Fonts"
         }
       ],
       "settings" : {
