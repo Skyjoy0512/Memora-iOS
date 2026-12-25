@@ -28,9 +28,13 @@ swiftc App/SummaryKnowledge.swift \
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift \
   App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift App/TaskOwnership.swift \
   App/ActionSpeakerMatch.swift App/ActionTaskOwner.swift \
+  App/SourceMediaFailure.swift App/SpeakerProcessingFailure.swift App/SpeakerEmbeddingMath.swift App/VoiceQualityMetadata.swift \
+  App/SpeakerProfile.swift App/SpeakerInterval.swift App/SpeakerAnalysisResult.swift App/SpeakerDiarizationService.swift \
+  App/SpeakerTranscriptAligner.swift App/SpeakerIdentificationService.swift App/SpeakerTaskOwnershipEvidence.swift \
+  App/SummaryEvidenceLink.swift App/SummaryEvidence.swift App/RecordingAudioPart.swift App/RecordingAudioManifest.swift \
   App/SummaryDiagnostics.swift App/LocalStore.swift App/ProcessingService.swift App/SummaryBackgroundScheduling.swift App/SummaryJobFingerprint.swift \
   App/BridgeCancelReason.swift App/BridgeCancellationRegistry.swift \
-  tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+BackgroundSummary.swift App/MemoraModel+SummaryGeneration.swift App/MemoraModel+SummaryTasks.swift \
+  tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+BackgroundSummary.swift App/MemoraModel+SummaryGeneration.swift App/MemoraModel+SummaryTasks.swift App/MemoraModel+Speakers.swift \
   App/SummaryModeClassifier.swift App/SummaryModeBreadcrumb.swift App/MemoraModel+SummaryMode.swift \
   tools/checks/BackgroundSummaryFixture.swift tools/checks/BackgroundSummaryExecutionChecks.swift -o "$check_dir/execution"
 "$check_dir/execution"

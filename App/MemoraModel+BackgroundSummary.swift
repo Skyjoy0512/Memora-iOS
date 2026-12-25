@@ -96,6 +96,78 @@ extension MemoraModel {
     pendingSummaryJobs.contains { $0.meetingID == meetingID }
   }
 
+  /// Returns updated jobs when an unstarted automatic reservation may follow a
+  /// record change made by an on-device step. The caller supplies `baseline`,
+  /// which differs from `meeting` only in the transcript; matching the job's
+  /// old fingerprint against it proves privacy, project, title, summary and
+  /// other fields did not change. Confirmed, started and retry-waiting jobs
+  /// are never refreshed, and a cloud job is only followed while external AI
+  /// permission still holds.
+  func automaticSummaryReservationRefresh(for meeting: Meeting,
+      baseline: Meeting) -> (jobs: [PendingSummaryJob], changed: Bool)? {
+    guard let index = pendingSummaryJobs.firstIndex(where: { $0.meetingID == meeting.id }) else { return nil }
+    let job = pendingSummaryJobs[index]
+    guard !job.cloudDisclosureConfirmed, job.requiresUserRetry != true,
+          job.attemptStartedAt == nil, let oldFingerprint = job.inputFingerprint,
+          baseline.id == meeting.id,
+          SummaryJobFingerprint.make(baseline) == oldFingerprint,
+          let newFingerprint = SummaryJobFingerprint.make(meeting) else { return nil }
+    // Only the transcript may differ from the reservation. A title, privacy,
+    // project or other metadata change must keep the existing mismatch pause.
+    var withoutTranscriptChange = meeting
+    withoutTranscriptChange.transcript = baseline.transcript
+    guard SummaryJobFingerprint.make(withoutTranscriptChange) == oldFingerprint else { return nil }
+    if job.usesCloud,
+       !RecordAccessPolicy.allows(meeting.effectivePrivacy, purpose: .cloudAI) {
+      return nil
+    }
+    var jobs = pendingSummaryJobs
+    guard newFingerprint != oldFingerprint else { return (jobs, false) }
+    jobs[index].inputFingerprint = newFingerprint
+    return (jobs, true)
+  }
+
+  /// Saves a record change and its automatic reservation fingerprint in one
+  /// transaction so an app termination cannot leave either side stale.
+  @discardableResult
+  func saveMeetingRefreshingAutomaticSummary(_ updated: Meeting, baseline: Meeting) -> Bool {
+    guard !Task.isCancelled, !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = meetings.firstIndex(where: { $0.id == updated.id }) else { return false }
+    var candidate = meetings
+    candidate[index] = updated
+    let refresh = automaticSummaryReservationRefresh(for: updated, baseline: baseline)
+    if let refresh, refresh.changed {
+      guard persistBatch(meetings: candidate, { [
+        (key: StorageKey.pendingSummaryJobs, data: try RecordStore.encoded(refresh.jobs))
+      ] }) else { return false }
+      meetingSearchTexts.removeValue(forKey: updated.id)
+      publishMeetingUpdate(candidate, at: index, previous: meetings[index])
+      pendingSummaryJobs = refresh.jobs
+      scheduleBackgroundSummary()
+      return true
+    }
+    guard persistBatch(meetings: candidate, { [] }) else { return false }
+    meetingSearchTexts.removeValue(forKey: updated.id)
+    publishMeetingUpdate(candidate, at: index, previous: meetings[index])
+    return true
+  }
+
+  /// If the person edited the transcript while speaker analysis ran, speaker
+  /// alignment is discarded but the unstarted automatic reservation follows
+  /// the latest text. Cloud permission is rechecked; any other change keeps
+  /// the job paused so the fingerprint still guards it.
+  func refreshAutomaticSummaryReservationAfterSpeakerAnalysis(for id: UUID,
+      originalTranscript: [TranscriptSegment]) {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let current = meeting(id: id) else { return }
+    var baseline = current
+    baseline.transcript = originalTranscript
+    guard let refresh = automaticSummaryReservationRefresh(for: current, baseline: baseline),
+          refresh.changed, persistPendingSummaryJobs(refresh.jobs) else { return }
+    pendingSummaryJobs = refresh.jobs
+    scheduleBackgroundSummary()
+  }
+
   /// Finishes a queued summary when the app comes back to the foreground, in
   /// case iOS did not run the processing window. The same job is used, so the
   /// result and its checks match a background run.

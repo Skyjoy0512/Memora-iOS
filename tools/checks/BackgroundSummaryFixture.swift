@@ -22,7 +22,13 @@ final class MemoraModel {
   var summaryConfigurationIdentity = [UUID()]
   var isRestoring = false
   var isStoreProtected = false
+  var speakerProfile: SpeakerProfile? = nil
+  var isEnrollingSpeaker = false
+  var speakerEnrollmentRevision = UUID()
+  var speakerAnalysisMessages: [UUID: String] = [:]
   var speakerAnalysisIDs: Set<UUID> = []
+  var profile = FixtureOwnerProfile()
+  var account: FixtureAccount? = nil
   var summaryPreferences = SummaryPreferences()
   var summaryModePreference = SummaryModePreference()
   let performance = FixturePerformance()
@@ -33,12 +39,13 @@ final class MemoraModel {
     static let tasks = "memoraTasks"
     static let pendingSummaryJobs = "memoraPendingSummaryJobs"
   }
+  static var speakerTaskMatchLimits: (similarity: Double, lead: Double, speech: Double) {
+    (similarity: 0.92, lead: 0.08, speech: 8.0)
+  }
   var settingsAIConfiguration = (engine: AIEngine.cloud,
     llm: LLMSelection(provider: .openAI, modelID: "fixture-never-sent", displayName: "Fixture"))
   init(url: URL) throws { store = LocalStore(fileURL: url); try store.prepare() }
   func meeting(id: UUID) -> Meeting? { meetings.first { $0.id == id } }
-  /// Voice analysis is a fixture here; ownership falls back to names.
-  func speakerActionOwnership(owner: String?, title: String, in record: Meeting) -> ActionTaskOwner.Ownership? { nil }
   func isStoreWritable() -> Bool { !isStoreProtected }
   func persistNow<T: Encodable>(_ value: T, forKey key: String) -> Bool {
     do { try store.write(key, data: JSONEncoder().encode(value)); return true }
@@ -133,11 +140,35 @@ enum SummaryStreamingPreview {
 enum TaskCompletionNotifier {
   @MainActor static func notify(kind: String, meetingID: UUID, meetingTitle: String, success: Bool) async {}
 }
-enum RecordStore { static func encoded<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) } }
+enum RecordStore {
+  enum LoadOutcome { case absent, failed, data(Data) }
+  static func encoded<T: Encodable>(_ value: T) throws -> Data { try JSONEncoder().encode(value) }
+  static func loadLatestData(_ key: String) -> LoadOutcome { .absent }
+}
+
+enum MediaFiles {
+  static func resolve(_ stored: String) -> URL? { URL(fileURLWithPath: stored) }
+}
+
+enum SpeakerDiarizationFixture {
+  nonisolated(unsafe) static var analyze: @Sendable (URL) async throws -> SpeakerAnalysisResult = { _ in
+    throw SpeakerProcessingFailure.noSpeech
+  }
+}
+
+actor FluidSpeakerDiarizationService: SpeakerDiarizationService {
+  static let shared = FluidSpeakerDiarizationService()
+  func analyze(_ url: URL) async throws -> SpeakerAnalysisResult {
+    try await SpeakerDiarizationFixture.analyze(url)
+  }
+}
+
+struct FixtureOwnerProfile { var name = "本人" }
+struct FixtureAccount { var displayName: String? = nil }
 enum MemoraFormat { static func duration(_ value: Double) -> String { String(Int(value)) } }
 struct FixturePerson { var name: String }
 struct FixturePerformance { func record(_ name: String, milliseconds: Double) {} }
-struct Meeting: Codable {
+struct Meeting: Codable, Equatable {
   var id = UUID()
   var title = "検証用・背景要約"
   var createdAt = Date(timeIntervalSince1970: 1_700_000_000)
@@ -153,10 +184,12 @@ struct Meeting: Codable {
   var privacy = RecordPrivacy()
   var derivedSensitivity: SummarySensitivity?
   var spaceID: UUID?
+  var audioURL: URL? = nil
+  var recordingAudioManifest: RecordingAudioManifest? = nil
   var participantIDs: [UUID]?
   var summaryUseCaseID: String?
   var summaryVersions: [TemplateSummary] = []
-  var activeSummaryVersionID: UUID?
+  var activeSummaryVersionID: UUID? = nil
   var displayTitle: String { title }
   var effectivePrivacy: RecordPrivacy {
     var effective = privacy
@@ -165,7 +198,7 @@ struct Meeting: Codable {
     return effective
   }
 }
-struct TemplateSummary: Codable {
+struct TemplateSummary: Codable, Equatable {
   var id = UUID()
   var markdown: String
   var keyPoints: [String] = []

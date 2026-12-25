@@ -1,6 +1,10 @@
 import Foundation
 import SQLite3
 
+private func makeSpeakerResult(intervals: [SpeakerInterval]) -> SpeakerAnalysisResult {
+  SpeakerAnalysisResult(intervals: intervals, embeddings: [:], modelID: "fixture", modelVersion: "v1")
+}
+
 @main
 enum BackgroundSummaryExecutionChecks {
   @MainActor static func main() async throws {
@@ -488,6 +492,219 @@ enum BackgroundSummaryExecutionChecks {
     precondition(MemoraModel.AutomaticSummaryEnqueueResult.saveFailed.completionAnnouncement.contains("予約を保存できませんでした"))
     precondition(MemoraModel.AutomaticSummaryEnqueueResult.alreadyPending.completionAnnouncement == "文字起こしができました。要約待ちです。")
     precondition(MemoraModel.AutomaticSummaryEnqueueResult.missingContent.completionAnnouncement == "文字起こしができました。")
+    UserDefaults.standard.set(true, forKey: defaultsKey)
+    // Review #2: a speaker-aligned transcript (and a body edit made while
+    // analysis runs) refreshes only an unstarted automatic reservation, saved
+    // atomically with the transcript; confirmed/started/retry jobs and metadata
+    // changes stay paused.
+    actor AnalysisGate {
+      private var entered = false
+      private var released = false
+      private var continuation: CheckedContinuation<Void, Never>?
+      func wait() async {
+        entered = true
+        guard !released else { return }
+        await withCheckedContinuation { continuation in
+          if released { continuation.resume() }
+          else { self.continuation = continuation }
+        }
+      }
+      func waitUntilEntered() async {
+        while !entered { await Task.yield() }
+      }
+      func release() {
+        released = true
+        continuation?.resume()
+        continuation = nil
+      }
+    }
+    func prepareSpeakerMeeting(_ value: MemoraModel, cloudAllowed: Bool = false) {
+      value.meetings[0].audioURL = URL(fileURLWithPath: "/fixture/audio.wav")
+      value.meetings[0].transcript = [TranscriptSegment(
+        id: UUID(), speaker: "検証話者", speakerIsCertain: false, timestamp: 0,
+        text: "会議の内容", endTime: 10)]
+      if cloudAllowed {
+        value.meetings[0].privacy.classification = .general
+        value.meetings[0].privacy.allowsCloudAI = true
+      }
+      precondition(value.persistNow(value.meetings, forKey: MemoraModel.StorageKey.meetings))
+    }
+
+    // 1. Successful alignment: the automatic summary starts once with the new
+    // speaker name and ID in the model input.
+    let speakerSuccess = try model()
+    speakerSuccess.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    prepareSpeakerMeeting(speakerSuccess)
+    let speakerSuccessID = speakerSuccess.meetings[0].id
+    let enqueued = speakerSuccess.enqueueAutomaticSummaryIfNeeded(for: speakerSuccessID)
+    precondition(enqueued == .queued, "enqueue failed: \(enqueued)")
+    SpeakerDiarizationFixture.analyze = { _ in
+      makeSpeakerResult(intervals: [SpeakerInterval(speakerID: "S1", start: 0, end: 10)])
+    }
+    await speakerSuccess.analyzeSpeakers(speakerSuccessID)
+    precondition(speakerSuccess.meetings[0].transcript[0].speaker == "話者S1",
+      "speaker=\(speakerSuccess.meetings[0].transcript[0].speaker) msg=\(speakerSuccess.speakerAnalysisMessages[speakerSuccessID] ?? "nil")")
+    precondition(speakerSuccess.meetings[0].transcript[0].speakerID == "S1")
+    precondition(speakerSuccess.pendingSummaryJobs[0].inputFingerprint
+      == SummaryJobFingerprint.make(speakerSuccess.meetings[0]))
+    let successRunTask = Task { await speakerSuccess.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    let alignedRequest = MeetingSummarizer.requests.removeFirst()
+    precondition(alignedRequest.input.transcript[0].speaker == "話者S1")
+    precondition(alignedRequest.input.transcript[0].speakerID == "S1")
+    alignedRequest.complete.resume(returning: .success(result))
+    let successDone = await successRunTask.value
+    precondition(successDone && speakerSuccess.pendingSummaryJobs.isEmpty)
+    precondition(MeetingSummarizer.requests.isEmpty)
+
+    // 2. Diarization failure and an empty speaker result both let the same
+    // reservation start exactly once.
+    let speakerFailed = try model()
+    speakerFailed.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    prepareSpeakerMeeting(speakerFailed)
+    let speakerFailedID = speakerFailed.meetings[0].id
+    precondition(speakerFailed.enqueueAutomaticSummaryIfNeeded(for: speakerFailedID) == .queued)
+    SpeakerDiarizationFixture.analyze = { _ in throw SpeakerProcessingFailure.noSpeech }
+    await speakerFailed.analyzeSpeakers(speakerFailedID)
+    precondition(speakerFailed.meetings[0].transcript[0].speaker == "検証話者")
+    let failedRunTask = Task { await speakerFailed.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    let failedSpeakerRequest = MeetingSummarizer.requests.removeFirst()
+    precondition(failedSpeakerRequest.input.transcript[0].speaker == "検証話者")
+    failedSpeakerRequest.complete.resume(returning: .success(result))
+    let failedDone = await failedRunTask.value
+    precondition(failedDone && speakerFailed.pendingSummaryJobs.isEmpty)
+    precondition(MeetingSummarizer.requests.isEmpty)
+
+    let noSpeakers = try model()
+    noSpeakers.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    prepareSpeakerMeeting(noSpeakers)
+    let noSpeakersID = noSpeakers.meetings[0].id
+    precondition(noSpeakers.enqueueAutomaticSummaryIfNeeded(for: noSpeakersID) == .queued)
+    SpeakerDiarizationFixture.analyze = { _ in makeSpeakerResult(intervals: []) }
+    await noSpeakers.analyzeSpeakers(noSpeakersID)
+    precondition(noSpeakers.meetings[0].transcript[0].speaker == "話者不明")
+    precondition(noSpeakers.pendingSummaryJobs[0].inputFingerprint
+      == SummaryJobFingerprint.make(noSpeakers.meetings[0]))
+    let noSpeakersRunTask = Task { await noSpeakers.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    let noSpeakersRequest = MeetingSummarizer.requests.removeFirst()
+    precondition(noSpeakersRequest.input.transcript[0].speaker == "話者不明")
+    noSpeakersRequest.complete.resume(returning: .success(result))
+    let noSpeakersDone = await noSpeakersRunTask.value
+    precondition(noSpeakersDone && noSpeakers.pendingSummaryJobs.isEmpty)
+    precondition(MeetingSummarizer.requests.isEmpty)
+
+    // 3. App termination while diarization is still running: the reservation
+    // persisted before analysis continues after reopening the SQLite store.
+    let terminated = try model()
+    let terminatedURL = root.appendingPathComponent("\(number).sqlite")
+    terminated.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+    prepareSpeakerMeeting(terminated)
+    let terminatedID = terminated.meetings[0].id
+    precondition(terminated.enqueueAutomaticSummaryIfNeeded(for: terminatedID) == .queued)
+    let relaunched = try MemoraModel(url: terminatedURL)
+    relaunched.meetings = try read(terminated, MemoraModel.StorageKey.meetings, as: [Meeting].self)
+    relaunched.pendingSummaryJobs = try read(terminated, MemoraModel.StorageKey.pendingSummaryJobs,
+      as: [PendingSummaryJob].self)
+    precondition(relaunched.pendingSummaryJobs.count == 1)
+    // The terminated fixture process has no live memory or delayed resume left.
+    terminated.pendingSummaryJobs = []
+    let relaunchedTask = Task { await relaunched.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    let relaunchedRequest = MeetingSummarizer.requests.removeFirst()
+    precondition(relaunchedRequest.input.transcript[0].text == "会議の内容")
+    relaunchedRequest.complete.resume(returning: .success(result))
+    let relaunchedDone = await relaunchedTask.value
+    precondition(relaunchedDone && relaunched.pendingSummaryJobs.isEmpty)
+    precondition(MeetingSummarizer.requests.isEmpty)
+
+    // 4. Revoking external AI during analysis stops the send; editing only the
+    // body during analysis follows the latest text with permission rechecked.
+    let revokedDuringAnalysis = try model()
+    revokedDuringAnalysis.settingsAIConfiguration = (.cloud, localConfiguration.llm)
+    prepareSpeakerMeeting(revokedDuringAnalysis, cloudAllowed: true)
+    let revokedID = revokedDuringAnalysis.meetings[0].id
+    precondition(revokedDuringAnalysis.enqueueAutomaticSummaryIfNeeded(for: revokedID) == .queued)
+    precondition(revokedDuringAnalysis.pendingSummaryJobs[0].usesCloud)
+    let revokedGate = AnalysisGate()
+    SpeakerDiarizationFixture.analyze = { _ in
+      await revokedGate.wait()
+      return makeSpeakerResult(intervals: [SpeakerInterval(speakerID: "S1", start: 0, end: 10)])
+    }
+    let revokedAnalysis = Task { await revokedDuringAnalysis.analyzeSpeakers(revokedID) }
+    await revokedGate.waitUntilEntered()
+    revokedDuringAnalysis.meetings[0].privacy.allowsCloudAI = false
+    revokedDuringAnalysis.meetings[0].privacy.updatedAt = Date.now
+    precondition(revokedDuringAnalysis.persistNow(revokedDuringAnalysis.meetings,
+      forKey: MemoraModel.StorageKey.meetings))
+    await revokedGate.release()
+    await revokedAnalysis.value
+    precondition(revokedDuringAnalysis.meetings[0].transcript[0].speaker == "検証話者")
+    let revokedRun = await revokedDuringAnalysis.runPendingBackgroundSummaries()
+    precondition(!revokedRun && MeetingSummarizer.requests.isEmpty)
+    precondition(revokedDuringAnalysis.pendingSummaryJobs.count == 1
+      && revokedDuringAnalysis.pendingSummaryJobs[0].requiresUserRetry == true)
+
+    let editedDuringAnalysis = try model()
+    editedDuringAnalysis.settingsAIConfiguration = (.cloud, localConfiguration.llm)
+    prepareSpeakerMeeting(editedDuringAnalysis, cloudAllowed: true)
+    let editedID = editedDuringAnalysis.meetings[0].id
+    precondition(editedDuringAnalysis.enqueueAutomaticSummaryIfNeeded(for: editedID) == .queued)
+    let editedGate = AnalysisGate()
+    SpeakerDiarizationFixture.analyze = { _ in
+      await editedGate.wait()
+      return makeSpeakerResult(intervals: [SpeakerInterval(speakerID: "S1", start: 0, end: 10)])
+    }
+    let editedAnalysis = Task { await editedDuringAnalysis.analyzeSpeakers(editedID) }
+    await editedGate.waitUntilEntered()
+    editedDuringAnalysis.meetings[0].transcript[0].text = "解析中に直した本文"
+    editedDuringAnalysis.meetings[0].updatedAt = .now
+    precondition(editedDuringAnalysis.persistNow(editedDuringAnalysis.meetings,
+      forKey: MemoraModel.StorageKey.meetings))
+    await editedGate.release()
+    await editedAnalysis.value
+    precondition(editedDuringAnalysis.meetings[0].transcript[0].text == "解析中に直した本文")
+    precondition(editedDuringAnalysis.meetings[0].transcript[0].speaker == "検証話者")
+    precondition(editedDuringAnalysis.pendingSummaryJobs[0].inputFingerprint
+      == SummaryJobFingerprint.make(editedDuringAnalysis.meetings[0]))
+    let editedRunTask = Task { await editedDuringAnalysis.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    let editedRequest = MeetingSummarizer.requests.removeFirst()
+    precondition(editedRequest.input.transcript[0].text == "解析中に直した本文")
+    editedRequest.complete.resume(returning: .success(result))
+    let editedDone = await editedRunTask.value
+    precondition(editedDone && editedDuringAnalysis.pendingSummaryJobs.isEmpty)
+    precondition(MeetingSummarizer.requests.isEmpty)
+
+    // Only the unstarted automatic reservation is refreshed. Confirmed,
+    // started and retry-waiting jobs, and any non-transcript change, keep the
+    // original fingerprint and stay paused.
+    for kind in 0..<3 {
+      let guarded = try model()
+      guarded.settingsAIConfiguration = (.foundation, localConfiguration.llm)
+      prepareSpeakerMeeting(guarded)
+      let guardedID = guarded.meetings[0].id
+      let oldMeeting = guarded.meetings[0]
+      var job = PendingSummaryJob(meetingID: guardedID, choice: .standard,
+        engineRawValue: AIEngine.foundation.rawValue, llm: localConfiguration.llm,
+        automaticallySelect: false, preferences: SummaryPreferences(),
+        cloudDisclosureConfirmed: kind == 0, usesCloud: false,
+        inputFingerprint: SummaryJobFingerprint.make(oldMeeting))
+      if kind == 1 { job.attemptStartedAt = .now }
+      if kind == 2 { job.requiresUserRetry = true }
+      precondition(guarded.enqueueBackgroundSummary(job))
+      var changed = oldMeeting
+      changed.transcript[0].text = "変更後の本文"
+      precondition(guarded.automaticSummaryReservationRefresh(for: changed, baseline: oldMeeting) == nil)
+      var movedProject = oldMeeting
+      movedProject.spaceID = UUID()
+      movedProject.transcript[0].text = "変更後の本文"
+      precondition(guarded.automaticSummaryReservationRefresh(for: movedProject, baseline: oldMeeting) == nil)
+      precondition(guarded.pendingSummaryJobs[0].inputFingerprint == SummaryJobFingerprint.make(oldMeeting))
+    }
+    SpeakerDiarizationFixture.analyze = { _ in throw SpeakerProcessingFailure.noSpeech }
+
     _ = localConfiguration
 
     print("BackgroundSummaryExecutionChecks: passed (production queue/generation/cancellation, automatic-summary eligibility announcements, durable rename/delete races, real SQLite atomic save and reopen; OS/model are fixtures)")

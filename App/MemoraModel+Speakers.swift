@@ -26,12 +26,16 @@ extension MemoraModel {
       return
     }
     let audioURL = record.audioURL
+    let originalTranscript = record.transcript
     let revision = ProcessingService.inputRevision(record.transcript)
     let generation = aiWorkspaceGeneration
     let enrollmentRevision = speakerEnrollmentRevision
     speakerAnalysisIDs.insert(id)
     speakerAnalysisMessages[id] = "端末内で話者を解析しています…"
-    defer { speakerAnalysisIDs.remove(id) }
+    defer {
+      speakerAnalysisIDs.remove(id)
+      refreshAutomaticSummaryReservationAfterSpeakerAnalysis(for: id, originalTranscript: originalTranscript)
+    }
     do {
       let service: any SpeakerDiarizationService = FluidSpeakerDiarizationService.shared
       let result: SpeakerAnalysisResult
@@ -49,10 +53,12 @@ extension MemoraModel {
         return
       }
       let aligned = SpeakerTranscriptAligner.align(current.transcript, intervals: result.intervals, minimumDuration: 1)
-      guard updateMeeting(id, change: {
-        $0.transcript = aligned
-        $0.updatedAt = .now
-      }) else {
+      var updated = current
+      updated.transcript = aligned
+      updated.updatedAt = .now
+      var baseline = current
+      baseline.transcript = originalTranscript
+      guard saveMeetingRefreshingAutomaticSummary(updated, baseline: baseline) else {
         speakerAnalysisMessages[id] = "解析しましたが、話者情報の保存を完了できませんでした。原音声・原文は保持しています。保存状態を確認して再試行してください。"
         return
       }
