@@ -387,6 +387,7 @@ enum RecordingDraftStore {
   #endif
 
   static var directoryURL: URL {
+    #if MEMORA_HOST_CHECKS
     let environment = ProcessInfo.processInfo.environment
     if let override = environment["MEMORA_RECORDING_DRAFT_DIRECTORY"], !override.isEmpty {
       return URL(fileURLWithPath: override, isDirectory: true)
@@ -398,6 +399,7 @@ enum RecordingDraftStore {
         .deletingLastPathComponent()
         .appendingPathComponent("RecordingDraft", isDirectory: true)
     }
+    #endif
     return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
       .appendingPathComponent("MemoraRecordingDraft", isDirectory: true)
   }
