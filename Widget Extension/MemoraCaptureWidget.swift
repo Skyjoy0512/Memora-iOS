@@ -6,7 +6,7 @@ struct MemoraCaptureWidget: Widget {
     StaticConfiguration(kind: MemoraAppIdentity.captureWidgetKind, provider: MemoraTimelineProvider()) { entry in
       MemoraWidgetView(entry: entry)
         .containerBackground(for: .widget) {
-          Color.black
+          MemoraWidgetInk.inverseSurface
         }
     }
     .configurationDisplayName("クイック記録")
@@ -22,24 +22,24 @@ private struct MemoraWidgetView: View {
   var body: some View {
     Link(destination: URL(string: "memora://capture")!) {
       VStack(alignment: .leading, spacing: 10) {
-        Image(icon: .waveform, size: 22)
-          .foregroundStyle(.white)
+        Image(icon: .mic, size: 22)
+          .foregroundStyle(MemoraWidgetInk.inverseInk)
 
         Spacer(minLength: 0)
 
         Text("会話を記録")
-          .font(.headline)
-          .foregroundStyle(.white)
+          .font(MemoraWidgetInk.heading)
+          .foregroundStyle(MemoraWidgetInk.inverseInk)
 
         if family == .systemMedium {
           Text("録音から要点と次の行動まで、自動で整理")
             .font(.caption)
-            .foregroundStyle(.white.opacity(0.78))
+            .foregroundStyle(MemoraWidgetInk.inverseInk.opacity(0.78))
             .lineLimit(2)
         } else {
           Text("タップして開始")
             .font(.caption)
-            .foregroundStyle(.white.opacity(0.78))
+            .foregroundStyle(MemoraWidgetInk.inverseInk.opacity(0.78))
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

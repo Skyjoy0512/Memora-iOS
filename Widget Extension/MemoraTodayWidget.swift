@@ -16,32 +16,59 @@ struct MemoraTodayWidget: Widget {
 private struct TodayWidgetContent: View {
   @Environment(\.widgetFamily) private var family
   var entry: TodayWidgetEntry
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
+    let dateText = entry.date
+      .formatted(Date.FormatStyle().month().day().weekday().locale(Locale(identifier: "ja_JP")))
+      .replacingOccurrences(of: "(", with: " ")
+      .replacingOccurrences(of: ")", with: "")
+    VStack(alignment: .leading, spacing: 0) {
       HStack(alignment: .top, spacing: 6) {
-        Text(entry.date, format: .dateTime.month().day().weekday())
+        Text(dateText)
           .font(.caption)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(MemoraWidgetInk.secondaryText)
         Spacer(minLength: 0)
-        MemoraWidgetMark(width: 22)
+        MemoraWidgetMark(width: 24)
       }
       if let snapshot = entry.snapshot {
-        Text("未完了タスク").font(.subheadline)
-        Text(snapshot.openTaskCount, format: .number).font(.largeTitle.weight(.semibold)).privacySensitive()
+        Spacer(minLength: 0)
         if family == .systemMedium {
-          HStack {
-            Text("今日の記録 \(snapshot.recordCount)件")
-            Spacer()
-            if let next = snapshot.nextEventAt, next > entry.date { Text(next, format: .dateTime.hour().minute()) }
-          }.font(.caption).privacySensitive()
+          HStack(alignment: .bottom, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+              Text("未完了タスク")
+                .font(MemoraWidgetInk.heading)
+              Text(snapshot.openTaskCount, format: .number)
+                .font(.largeTitle.weight(.semibold))
+                .privacySensitive()
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: 2) {
+              Text("今日の記録 \(snapshot.recordCount)件")
+              if let next = snapshot.nextEventAt, next > entry.date {
+                Text("次の予定 \(next.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
+              }
+            }
+            .font(.caption)
+            .foregroundStyle(MemoraWidgetInk.secondaryText)
+            .privacySensitive()
+          }
+        } else {
+          Text("未完了タスク")
+            .font(MemoraWidgetInk.heading)
+          Text(snapshot.openTaskCount, format: .number)
+            .font(.largeTitle.weight(.semibold))
+            .privacySensitive()
         }
       } else {
-        Text("今日のMemora").font(.headline)
+        Spacer(minLength: 0)
+        Text("今日のMemora")
+          .font(MemoraWidgetInk.heading)
         Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "アプリで最新の状態を確認")
-          .font(.caption).foregroundStyle(.secondary)
+          .font(.caption)
+          .foregroundStyle(MemoraWidgetInk.secondaryText)
       }
-      Spacer(minLength: 0)
-    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
   }
 }
 

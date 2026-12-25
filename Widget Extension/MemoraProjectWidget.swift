@@ -5,31 +5,43 @@ import WidgetKit
 struct MemoraProjectWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: MemoraAppIdentity.projectWidgetKind, intent: MemoraProjectWidgetConfiguration.self, provider: ProjectWidgetProvider()) { entry in
-      VStack(alignment: .leading, spacing: 8) {
+      VStack(alignment: .leading, spacing: 0) {
         HStack(alignment: .top, spacing: 6) {
-          if let project = entry.project {
-            Text(project.name).font(.headline).lineLimit(2).privacySensitive()
-          } else {
-            Label("プロジェクト", icon: .folder).font(.headline)
-          }
+          Image(icon: .folder, size: 20)
+            .foregroundStyle(MemoraWidgetBrand.ink)
           Spacer(minLength: 0)
-          MemoraWidgetMark(width: 22)
-        }
-        if let project = entry.project {
-          Text("未完了タスク \(project.openTaskCount)件").font(.subheadline).privacySensitive()
-          if let date = project.lastRecordAt { Text("最近の記録 \(date.formatted(date: .abbreviated, time: .omitted))").font(.caption).foregroundStyle(.secondary).privacySensitive() }
-        } else {
-          Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "ウィジェットを編集してプロジェクトを選択")
-            .font(.caption).foregroundStyle(.secondary)
+          MemoraWidgetMark(width: 24)
         }
         Spacer(minLength: 0)
+        if let project = entry.project {
+          Text(project.name)
+            .font(MemoraWidgetInk.heading)
+            .lineLimit(2)
+            .privacySensitive()
+          Text("未完了タスク \(project.openTaskCount)件")
+            .font(.subheadline)
+            .foregroundStyle(MemoraWidgetInk.secondaryText)
+            .privacySensitive()
+          if let date = project.lastRecordAt {
+            Text("最近の記録 \(date.formatted(Date.FormatStyle().month().day().locale(Locale(identifier: "ja_JP"))))")
+              .font(.caption)
+              .foregroundStyle(MemoraWidgetInk.secondaryText)
+              .privacySensitive()
+          }
+        } else {
+          Text("フォルダ")
+            .font(MemoraWidgetInk.heading)
+          Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "ウィジェットを編集してフォルダを選択")
+            .font(.caption)
+            .foregroundStyle(MemoraWidgetInk.secondaryText)
+        }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(for: .widget) { MemoraWidgetBrand.background }
       .widgetURL(entry.project.map { MemoraAppLink.project($0.id).url } ?? MemoraAppLink.projects.url)
     }
-    .configurationDisplayName("プロジェクト")
-    .description("共有を許可したプロジェクトのタスクと最近の記録を確認します。")
+    .configurationDisplayName("フォルダ")
+    .description("共有を許可したフォルダのタスクと最近の記録を確認します。")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }

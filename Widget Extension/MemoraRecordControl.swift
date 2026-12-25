@@ -9,7 +9,7 @@ struct MemoraRecordControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: Self.kind) {
       ControlWidgetButton(action: OpenMemoraIntent()) {
-        Label("Memoraを開く", icon: .waveform)
+        Label("Memoraを開く", icon: .mic)
       }
     }
     .displayName("Memoraを開く")

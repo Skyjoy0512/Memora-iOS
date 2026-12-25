@@ -30,9 +30,20 @@ struct MemoraWidgetVoiceLine: View {
 
 enum MemoraWidgetInk {
   static let heading = Font.headline
-  static let recording = Color(uiColor: UIColor { traits in
-    traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0xF0 / 255, green: 0xA1 / 255, blue: 0x8E / 255, alpha: 1)
-      : UIColor(red: 0xA0 / 255, green: 0x43 / 255, blue: 0x35 / 255, alpha: 1)
-  })
+  static let ink = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)
+  static let card = adaptive(light: 0xFFFDFA, dark: 0x383532)
+  static let secondaryText = adaptive(light: 0x69625A, dark: 0xBFB8B0)
+  /// The capture card reverses the paper: dark in light mode, light in dark.
+  static let inverseSurface = adaptive(light: 0x1C1A17, dark: 0xFFFDFA)
+  static let inverseInk = adaptive(light: 0xFFFDFA, dark: 0x1C1A17)
+  static let recording = adaptive(light: 0xA04335, dark: 0xF0A18E)
+
+  private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+    Color(uiColor: UIColor { traits in
+      let hex = traits.userInterfaceStyle == .dark ? dark : light
+      return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                     green: CGFloat((hex >> 8) & 0xFF) / 255,
+                     blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    })
+  }
 }

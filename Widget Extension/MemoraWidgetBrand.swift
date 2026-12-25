@@ -15,18 +15,22 @@ enum MemoraWidgetBrand {
       ? UIColor(red: 0xF7 / 255, green: 0xF4 / 255, blue: 0xF0 / 255, alpha: 1)
       : UIColor(red: 0x1C / 255, green: 0x1A / 255, blue: 0x17 / 255, alpha: 1)
   })
+
+  /// Height per point of width for the current 246.95 × 110.48 mark.
+  static let symbolAspectRatio: CGFloat = 110.48 / 246.95
 }
 
 struct MemoraWidgetMark: View {
   var width: CGFloat = 24
+  var tint: Color? = nil
 
   var body: some View {
     Image("MemoraWidgetSymbol")
       .renderingMode(.template)
       .resizable()
       .aspectRatio(contentMode: .fit)
-      .frame(width: width, height: width * 120 / 264)
-      .foregroundStyle(MemoraWidgetBrand.ink)
+      .frame(width: width, height: width * MemoraWidgetBrand.symbolAspectRatio)
+      .foregroundStyle(tint ?? MemoraWidgetBrand.ink)
       .accessibilityLabel("Memora")
   }
 }

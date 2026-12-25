@@ -6,40 +6,59 @@ struct MemoraRecordingLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: MemoraRecordingAttributes.self) { context in
       MemoraLiveActivityView(context: context)
-        .activityBackgroundTint(Color.primary.opacity(0.12))
-        .activitySystemActionForegroundColor(.primary)
+        .activityBackgroundTint(MemoraWidgetInk.card)
+        .activitySystemActionForegroundColor(MemoraWidgetInk.ink)
         .widgetURL(URL(string: "memora://recording"))
     } dynamicIsland: { context in
-      DynamicIsland {
+      let paused = context.state.isPaused
+      let title = liveActivityTitle(context)
+      return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Image(icon: .waveform)
-            .foregroundStyle(.red)
-        }
-        DynamicIslandExpandedRegion(.center) {
-          Text(context.attributes.title)
-            .font(.headline)
-            .lineLimit(1)
+          HStack(spacing: 5) {
+            if paused {
+              Image(icon: .pauseFill, size: 14)
+                .foregroundStyle(.secondary)
+            } else {
+              MemoraWidgetRecordingDot(size: 9)
+            }
+            Text(title)
+              .font(MemoraWidgetInk.heading)
+              .lineLimit(1)
+          }
         }
         DynamicIslandExpandedRegion(.trailing) {
           elapsedText(context.state)
-            .font(.caption.monospacedDigit())
-            .foregroundStyle(.secondary)
+            .font(.title3.monospacedDigit().weight(.semibold))
+            .foregroundStyle(paused ? Color.secondary : Color.primary)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          Text(context.state.isPaused ? "一時停止中" : "このiPhoneに安全に保存しています")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+          VStack(alignment: .leading, spacing: 4) {
+            MemoraWidgetVoiceLine(isPaused: paused)
+              .frame(maxWidth: .infinity)
+            Text(paused ? "一時停止中" : "このiPhoneに安全に保存しています")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          }
         }
       } compactLeading: {
-        Image(icon: .waveform)
-          .foregroundStyle(.red)
+        if paused {
+          Image(icon: .pauseFill, size: 16)
+            .foregroundStyle(.white)
+        } else {
+          MemoraWidgetMark(width: 24, tint: .white)
+        }
       } compactTrailing: {
         elapsedText(context.state)
           .font(.caption2.monospacedDigit())
+          .foregroundStyle(paused ? Color.secondary : Color.white)
           .frame(width: 42)
       } minimal: {
-        Image(icon: .waveform)
-          .foregroundStyle(.red)
+        if paused {
+          Image(icon: .pauseFill, size: 14)
+            .foregroundStyle(.secondary)
+        } else {
+          MemoraWidgetRecordingDot(size: 10)
+        }
       }
       .keylineTint(.primary)
       .widgetURL(URL(string: "memora://recording"))
@@ -52,37 +71,77 @@ private struct MemoraLiveActivityView: View {
   @Environment(\.activityFamily) private var activityFamily
   var context: ActivityViewContext<MemoraRecordingAttributes>
 
+  private var paused: Bool { context.state.isPaused }
+
   var body: some View {
     if activityFamily == .small {
-      HStack {
-        Image(icon: context.state.isPaused ? .pauseFill : .waveform)
-          .foregroundStyle(.red)
-        elapsedText(context.state)
-          .font(.headline.monospacedDigit())
-      }
-      .padding()
+      watchContent
+        .environment(\.colorScheme, .dark)
     } else {
-      HStack(spacing: 14) {
-        Image(icon: context.state.isPaused ? .pauseFill : .waveform, size: 22)
-          .foregroundStyle(.red)
-
-        VStack(alignment: .leading, spacing: 2) {
-          Text(context.attributes.title)
-            .font(.headline)
-            .lineLimit(1)
-          Text(context.state.isPaused ? "一時停止中 · 端末に保存" : "録音中 · 端末に保存")
-            .font(.caption)
-            .foregroundStyle(.secondary)
-        }
-
-        Spacer()
-
-        elapsedText(context.state)
-          .font(.title3.monospacedDigit().weight(.medium))
-      }
-      .padding()
+      lockScreenContent
     }
   }
+
+  /// Watch Smart Stack (`.small`): the same recording state in a compact card.
+  private var watchContent: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 4) {
+        if paused {
+          Image(icon: .pauseFill, size: 11)
+            .foregroundStyle(.secondary)
+        } else {
+          MemoraWidgetRecordingDot(size: 7)
+        }
+        Text(paused ? "一時停止中" : "録音中")
+          .font(.caption2.weight(.medium))
+          .foregroundStyle(.secondary)
+      }
+      MemoraWidgetVoiceLine(isPaused: paused)
+        .frame(maxWidth: .infinity)
+      elapsedText(context.state)
+        .font(.title3.monospacedDigit().weight(.semibold))
+        .foregroundStyle(paused ? Color.secondary : Color.white)
+    }
+    .padding(10)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .background(Color.black, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+  }
+
+  private var lockScreenContent: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(alignment: .center, spacing: 6) {
+        if paused {
+          Image(icon: .pauseFill, size: 14)
+            .foregroundStyle(MemoraWidgetInk.secondaryText)
+        } else {
+          MemoraWidgetRecordingDot(size: 9)
+        }
+        Text(liveActivityTitle(context))
+          .font(MemoraWidgetInk.heading)
+          .foregroundStyle(MemoraWidgetInk.ink)
+          .lineLimit(1)
+        Spacer(minLength: 8)
+        elapsedText(context.state)
+          .font(.title3.monospacedDigit().weight(.semibold))
+          .foregroundStyle(paused ? MemoraWidgetInk.secondaryText : MemoraWidgetInk.ink)
+      }
+      Text(paused ? "一時停止中 · 端末に保存" : "録音中 · 端末に保存")
+        .font(.caption)
+        .foregroundStyle(MemoraWidgetInk.secondaryText)
+      MemoraWidgetVoiceLine(isPaused: paused)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 2)
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
+  }
+}
+
+private func liveActivityTitle(_ context: ActivityViewContext<MemoraRecordingAttributes>) -> String {
+  let stateTitle = context.state.title.trimmingCharacters(in: .whitespacesAndNewlines)
+  if !stateTitle.isEmpty { return stateTitle }
+  let attributeTitle = context.attributes.title.trimmingCharacters(in: .whitespacesAndNewlines)
+  return attributeTitle.isEmpty ? "新規のレコーディング" : attributeTitle
 }
 
 /// A live timer while recording; the frozen elapsed time while paused, so the

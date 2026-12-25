@@ -24,6 +24,7 @@ struct CaptureSessionDetails: View {
               .font(MemoraTypography.sectionHeading)
               .lineLimit(1...2)
               .submitLabel(.done)
+              .onSubmit { model.refreshLiveActivityTitle() }
               .accessibilityIdentifier("recording.title")
 
             if let event = model.captureEvent {

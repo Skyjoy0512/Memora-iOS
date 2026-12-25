@@ -21,11 +21,16 @@ private struct AskAIWidgetContent: View {
     } else if family == .accessoryInline {
       Label("Ask AI", icon: .chatBubble)
     } else {
-      VStack(alignment: .leading, spacing: 8) {
-        MemoraWidgetMark(width: family == .accessoryRectangular ? 18 : 28)
-        if family == .systemSmall || family == .systemMedium { Spacer(minLength: 0) }
-        Text("Ask AI").font(.headline)
-        if family != .accessoryRectangular { Text("Memoraに話しかける").font(.caption).foregroundStyle(.secondary) }
+      VStack(alignment: .leading, spacing: 0) {
+        MemoraWidgetMark(width: family == .accessoryRectangular ? 18 : 48)
+        Spacer(minLength: 0)
+        Text("Ask AI")
+          .font(MemoraWidgetInk.heading)
+        if family != .accessoryRectangular {
+          Text("Memoraに話しかける")
+            .font(.caption)
+            .foregroundStyle(MemoraWidgetInk.secondaryText)
+        }
       }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
   }

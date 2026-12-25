@@ -479,11 +479,17 @@ extension MemoraModel {
     }
   }
 
+  private var liveActivityTitle: String {
+    let trimmed = recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? "新規のレコーディング" : trimmed
+  }
+
   private func startLiveActivity() {
     guard ActivityAuthorizationInfo().areActivitiesEnabled,
           let startedAt = recordingStartedAt else { return }
-    let attributes = MemoraRecordingAttributes(title: "Memoraで録音中")
-    let state = MemoraRecordingAttributes.ContentState(startedAt: startedAt, isPaused: false)
+    let title = liveActivityTitle
+    let attributes = MemoraRecordingAttributes(title: title)
+    let state = MemoraRecordingAttributes.ContentState(startedAt: startedAt, isPaused: false, title: title)
     let content = ActivityContent(state: state, staleDate: nil)
     recordingActivity = try? Activity.request(attributes: attributes, content: content)
   }
@@ -496,7 +502,8 @@ extension MemoraModel {
     let state = MemoraRecordingAttributes.ContentState(
       startedAt: Date.now.addingTimeInterval(-elapsed),
       isPaused: isRecordingPaused,
-      pausedElapsed: elapsed
+      pausedElapsed: elapsed,
+      title: liveActivityTitle
     )
     let content = ActivityContent(state: state, staleDate: nil)
     Task {
@@ -504,12 +511,19 @@ extension MemoraModel {
     }
   }
 
+  /// Reflect a title edit at the next natural activity update point.
+  func refreshLiveActivityTitle() {
+    guard isRecording else { return }
+    updateLiveActivity()
+  }
+
   func endLiveActivity() async {
     guard let recordingActivity else { return }
     let state = MemoraRecordingAttributes.ContentState(
       startedAt: recordingStartedAt ?? .now,
       isPaused: false,
-      pausedElapsed: recordingElapsed
+      pausedElapsed: recordingElapsed,
+      title: liveActivityTitle
     )
     let content = ActivityContent(state: state, staleDate: nil)
     await recordingActivity.end(content, dismissalPolicy: .immediate)
