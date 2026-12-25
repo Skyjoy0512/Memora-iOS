@@ -75,7 +75,7 @@ struct SummaryExtractionView: View {
             Section { Button("抽出情報を追加", icon: .plus) { addsFact = true } }
           }
           Section { SummarySectionIndex(meeting: meeting, onSelect: { dismiss() }) }
-        } else { ContentUnavailableView("記録が見つかりません", icon: .docQuestionmark) }
+        } else { ContentUnavailableView { Label { Text("記録が見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) } } }
       }
       .navigationTitle("抽出情報を確認")
       .navigationBarTitleDisplayMode(.inline)

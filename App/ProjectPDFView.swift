@@ -12,7 +12,9 @@ struct ProjectPDFView: View {
       .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
       .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: model.bottomContentClearance) }
     } else {
-      ContentUnavailableView("PDFが見つかりません", icon: .docQuestionmark)
+      ContentUnavailableView {
+        Label { Text("PDFが見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) }
+      }
     }
   }
 }

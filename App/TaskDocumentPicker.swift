@@ -22,10 +22,17 @@ struct TaskDocumentPicker: View {
       }
       .overlay {
         if model.documents.isEmpty {
-          ContentUnavailableView("資料はありません", icon: .docText, description: Text("資料を作成・保存すると、課題に添付できます。"))
+          ContentUnavailableView {
+            Label { Text("資料はありません") } icon: { Image(icon: .docText, size: 48) }
+          } description: {
+            Text("資料を作成・保存すると、課題に添付できます。")
+          }
         } else if matches.isEmpty {
-          ContentUnavailableView("見つかりません", icon: .magnifyingglass,
-            description: Text("資料名や本文の一部で検索してください。"))
+          ContentUnavailableView {
+            Label { Text("見つかりません") } icon: { Image(icon: .magnifyingglass, size: 48) }
+          } description: {
+            Text("資料名や本文の一部で検索してください。")
+          }
         }
       }
       .searchable(text: $query, prompt: "資料を検索")

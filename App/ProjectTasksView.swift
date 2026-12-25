@@ -22,7 +22,9 @@ struct ProjectTasksView: View {
       .background(MemoraPalette.background)
       .overlay {
         if tasks.isEmpty {
-          ContentUnavailableView(includeCompleted ? "関連タスクはありません" : "未完了の関連タスクはありません", icon: .checkmarkSquare)
+          ContentUnavailableView {
+            Label { Text(includeCompleted ? "関連タスクはありません" : "未完了の関連タスクはありません") } icon: { Image(icon: .checkmarkSquare, size: 48) }
+          }
         }
       }
       .navigationTitle("関連タスク").navigationBarTitleDisplayMode(.inline)
@@ -40,7 +42,9 @@ struct ProjectTasksView: View {
       .tracksRootTabScroll()
       .tint(MemoraPalette.textPrimary)
     } else {
-      ContentUnavailableView("プロジェクトが見つかりません", icon: .folderBadgeQuestionmark)
+      ContentUnavailableView {
+        Label { Text("プロジェクトが見つかりません") } icon: { Image(icon: .folderBadgeQuestionmark, size: 48) }
+      }
     }
   }
 }

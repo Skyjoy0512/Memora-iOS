@@ -68,7 +68,11 @@ struct TeamTaskBoardView: View {
         ProgressView("チームの課題を同期しています")
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        ContentUnavailableView("チーム課題は未接続です", icon: .person2, description: Text(errorMessage ?? "サイドメニューでチームを選択してください。チームのクラウドが接続されるまで課題は同期できません。個人のタスクは共有しません。"))
+        ContentUnavailableView {
+          Label { Text("チーム課題は未接続です") } icon: { Image(icon: .person2, size: 48) }
+        } description: {
+          Text(errorMessage ?? "サイドメニューでチームを選択してください。チームのクラウドが接続されるまで課題は同期できません。個人のタスクは共有しません。")
+        }
       }
       if snapshot != nil, let errorMessage {
         Text(errorMessage).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, MemoraSpacing.lg)

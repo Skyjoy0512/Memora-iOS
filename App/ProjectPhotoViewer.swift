@@ -23,7 +23,9 @@ struct ProjectPhotoViewer: View {
             .scaledToFit()
             .accessibilityLabel("\(photo.recordTitle)の写真")
         case .unavailable:
-          ContentUnavailableView("写真を表示できません", icon: .photo)
+          ContentUnavailableView {
+            Label { Text("写真を表示できません") } icon: { Image(icon: .photo, size: 48) }
+          }
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -20,8 +20,11 @@ struct MeetingSummaryPosterSheet: View {
     NavigationStack {
       Group {
         if !isCurrent {
-          ContentUnavailableView("要約またはアクセス状態が変わりました", icon: .docText,
-                                 description: Text("閉じてから、現在の要約で作り直してください。"))
+          ContentUnavailableView {
+            Label { Text("要約またはアクセス状態が変わりました") } icon: { Image(icon: .docText, size: 48) }
+          } description: {
+            Text("閉じてから、現在の要約で作り直してください。")
+          }
         } else {
           VStack(spacing: 12) {
             Picker("表示", selection: $showsText) {
@@ -53,7 +56,11 @@ struct MeetingSummaryPosterSheet: View {
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .padding(.horizontal)
             } else if let failure {
-              ContentUnavailableView("画像を作成できませんでした", icon: .photo, description: Text(failure))
+              ContentUnavailableView {
+                Label { Text("画像を作成できませんでした") } icon: { Image(icon: .photo, size: 48) }
+              } description: {
+                Text(failure)
+              }
               Button("再試行", action: render).frame(minHeight: 44)
             } else {
               ProgressView("画像を作成しています").frame(maxHeight: .infinity)

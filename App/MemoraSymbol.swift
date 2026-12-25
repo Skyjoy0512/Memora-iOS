@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The monochrome Memora marks: the full six-bar mark and the compact
-/// two-bar mark, both paired with one circle. The 552×120 and 264×120
-/// geometries are the single source of truth; screens never redraw or recolor
-/// individual pieces.
+/// The Memora mark: one pen line whose three loops settle into a straight
+/// stroke. `.full` is for launch, sign-in and large places; `.compact` is the
+/// heavier drawing for 64 points and below. Screens never redraw it.
 struct MemoraSymbol: View {
   enum Style {
     case automatic
@@ -30,13 +29,10 @@ struct MemoraSymbol: View {
     }
   }
 
-  private var sourceSize: CGSize {
+  private var sourceWidth: CGFloat {
     switch variant {
-    case .full:
-      CGSize(width: MemoraBrandTokens.symbolWidth, height: MemoraBrandTokens.symbolHeight)
-    case .compact:
-      CGSize(width: MemoraBrandTokens.compactSymbolWidth,
-        height: MemoraBrandTokens.compactSymbolHeight)
+    case .full: MemoraBrandTokens.symbolWidth
+    case .compact: MemoraBrandTokens.compactSymbolWidth
     }
   }
 
@@ -48,36 +44,11 @@ struct MemoraSymbol: View {
   }
 
   var body: some View {
-    Canvas { context, size in
-      let source = sourceSize
-      let scale = min(size.width / source.width, size.height / source.height)
-      let origin = CGPoint(
-        x: (size.width - source.width * scale) / 2,
-        y: (size.height - source.height * scale) / 2)
-      func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect {
-        CGRect(x: origin.x + x * scale, y: origin.y + y * scale,
-          width: w * scale, height: h * scale)
-      }
-
-      var path = Path()
-      switch variant {
-      case .full:
-        path.addRect(rect(0, 0, 50, 120))
-        path.addRect(rect(70, 0, 50, 120))
-        path.addRect(rect(144, 0, 120, 50))
-        path.addRect(rect(144, 70, 120, 50))
-        path.addRect(rect(288, 0, 50, 120))
-        path.addRect(rect(358, 0, 50, 120))
-        path.addEllipse(in: rect(432, 0, 120, 120))
-      case .compact:
-        path.addRect(rect(0, 0, 50, 120))
-        path.addRect(rect(70, 0, 50, 120))
-        path.addEllipse(in: rect(144, 0, 120, 120))
-      }
-      context.fill(path, with: .color(ink))
-    }
-    .frame(width: width, height: height)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Memora")
+    let text = variant == .full ? MemoraMarkPath.full : MemoraMarkPath.compact
+    Path(MemoraHandPath.cgPath(text, scale: width / sourceWidth))
+      .fill(ink, style: FillStyle(eoFill: true))
+      .frame(width: width, height: height)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Memora")
   }
 }

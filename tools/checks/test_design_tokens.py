@@ -36,16 +36,38 @@ class DesignTokenChecks(unittest.TestCase):
 
     def test_typography_scales_with_native_roles(self):
         typography = (APP / "MemoraTypography.swift").read_text()
-        for role in ("display", "screenTitle", "sectionHeading", "body", "readingBody", "secondary", "caption", "metadata"):
-            self.assertRegex(typography, rf"static let {role}: Font = \.")
+        for role in ("display", "screenTitle", "sectionHeading", "rowTitle",
+                     "body", "readingBody", "secondary", "caption", "metadata"):
+            self.assertRegex(typography, rf"static (?:let|var) {role}: Font")
         self.assertNotRegex(typography, r"\.system\(size:\s*[0-9]")
         self.assertIn("@ScaledMetric", typography)
         self.assertIn("func memoraFont", typography)
-        self.assertIn("editorialTitle: Font = .system(.title2, design: .serif)", typography)
-        self.assertIn("editorialBody: Font = .system(.body, design: .serif)", typography)
+        for line in (
+            'static let display: Font = .custom("KiwiMaru-Medium", size: 34, relativeTo: .largeTitle)',
+            'static let screenTitle: Font = .custom("KiwiMaru-Medium", size: 28, relativeTo: .title)',
+            'static let sectionHeading: Font = .custom("KiwiMaru-Medium", size: 20, relativeTo: .title3)',
+            'static let rowTitle: Font = .custom("KiwiMaru-Medium", size: 17, relativeTo: .headline)',
+            'case 1: .custom("KiwiMaru-Medium", size: 22, relativeTo: .title2)',
+            'case 2: sectionHeading',
+            'default: rowTitle',
+            'static var editorialTitle: Font { heading(1) }',
+            'static var editorialBody: Font { readingBody }',
+        ):
+            self.assertIn(line, typography)
+        self.assertNotIn(".serif", typography)
         self.assertIn("MemoraTypography.editorialBody", (APP / "JournalSummaryView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "MarkdownBlockView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "InlineMarkdownEditor.swift").read_text())
+
+        # Kiwi Maru already carries the drawn weight; a synthetic .weight() makes fake bold.
+        for path in sorted(APP.rglob("*.swift")):
+            source = path.read_text()
+            with self.subTest(path=path.relative_to(ROOT)):
+                self.assertNotRegex(source, r"KiwiMaru[^\n]*\.weight\(")
+                self.assertNotRegex(
+                    source,
+                    r"MemoraTypography\.(?:display|screenTitle|sectionHeading|rowTitle|editorialTitle|heading\([^)]*\))\s*\.weight\(",
+                )
 
     def test_shared_reading_renderer(self):
         response = (APP / "AIResponseMarkdownBlock.swift").read_text()
@@ -59,7 +81,8 @@ class DesignTokenChecks(unittest.TestCase):
         for retired in ("GlassSegmentedPicker.swift", "GlassSegmentedControl.swift", "SettingsIconStyle.swift"):
             self.assertFalse((APP / retired).exists(), retired)
         config = json.loads((ROOT / "Project.json").read_text())
-        self.assertEqual(config["packages"]["LucideSwift"]["exactVersion"], "0.9.11")
+        self.assertNotIn("LucideSwift", config["packages"])
+        self.assertFalse((ROOT / "Shared/MemoraIcon+Lucide.swift").exists())
         self.assertIn('Image(icon:', (APP / "MemoraInterfaceIcon.swift").read_text())
 
     def test_root_navigation_and_native_capture_contracts(self):
@@ -68,8 +91,12 @@ class DesignTokenChecks(unittest.TestCase):
             self.assertIn(contract, root)
         tab_bar = (APP / "RootTabBar.swift").read_text()
         glass = (APP / "RootTabGlassOverlay.swift").read_text()
-        self.assertIn('shape.closedPath(in:', glass)
-        self.assertIn('shape.path(in:', glass)
+        self.assertIn('MemoraHandGlyphs.table[key]', glass)
+        self.assertIn('FillStyle(eoFill: true)', glass)
+        self.assertNotIn('lucideName', glass)
+        tabs = (APP / "RootTab.swift").read_text()
+        for key in ('"house"', '"folder"', '"message-circle"'):
+            self.assertIn(key, tabs)
         self.assertIn('.accessibilityLabel(Text(interactive ? tab.title : ""))', tab_bar)
         self.assertIn('GlassEffectContainer(', glass)
         self.assertIn('.glassEffect(', glass)
@@ -108,10 +135,10 @@ class DesignTokenChecks(unittest.TestCase):
         widget_symbol = (
             ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg"
         ).read_text()
-        self.assertIn('viewBox="0 0 264 120"', widget_symbol)
-        self.assertIn('<circle cx="204" cy="60" r="60"/>', widget_symbol)
-        self.assertIn('<rect x="0" y="0" width="50" height="120"/>', widget_symbol)
-        self.assertIn('<rect x="70" y="0" width="50" height="120"/>', widget_symbol)
+        self.assertIn('viewBox="0 0 246.95 110.48"', widget_symbol)
+        self.assertIn('fill-rule="evenodd"', widget_symbol)
+        self.assertIn('fill="#000000"', widget_symbol)
+        self.assertNotIn('<circle cx="204"', widget_symbol)
 
         frost = (APP / "RootTabFrost.swift").read_text()
         for contract in ("UIVisualEffectView", "UIBlurEffect", "accessibilityReduceTransparency",

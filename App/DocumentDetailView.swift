@@ -29,7 +29,11 @@ struct DocumentDetailView: View {
       if let document = model.document(id: documentID) {
         content(document)
       } else {
-        ContentUnavailableView("資料が見つかりません", icon: .docQuestionmark, description: Text("削除された可能性があります。"))
+        ContentUnavailableView {
+          Label { Text("資料が見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) }
+        } description: {
+          Text("削除された可能性があります。")
+        }
       }
     }
     .disabled(pdfExport.isRunning)

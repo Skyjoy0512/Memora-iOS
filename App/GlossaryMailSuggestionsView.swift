@@ -14,11 +14,11 @@ struct GlossaryMailSuggestionsView: View {
       Group {
         if let candidates {
           if candidates.isEmpty {
-            ContentUnavailableView(
-              "新しい候補はありません",
-              icon: .characterBookClosed,
-              description: Text("よく出てくる名前や用語は、すでに登録されています。")
-            )
+            ContentUnavailableView {
+              Label { Text("新しい候補はありません") } icon: { Image(icon: .characterBookClosed, size: 48) }
+            } description: {
+              Text("よく出てくる名前や用語は、すでに登録されています。")
+            }
           } else {
             list(candidates)
           }

@@ -1,122 +1,114 @@
-# Lucideアイコン対応表
+# アイコン対応表（保存ID → 手描きグリフ）
 
-アプリ内の操作・ナビゲーション・状態表示は[Lucide](https://github.com/lucide-icons/lucide)に統一する。
-アプリとウィジェットは既存のLucideSwift 0.9.11を使用し、238種類の`MemoraIcon`を
-`Shared/MemoraIcon+Lucide.swift`の省略のないswitchで解決する。SF Symbolsへのフォールバックはない。
-保存済みプロジェクト・設定との互換性のため、既存のraw valueは変更しない。
-`.fill`付きの旧IDも同じアウトラインへ解決する。選択状態は既存の色・ラベル・選択トレイトで伝える。
+操作・ナビゲーション・状態のアイコンは、[Lucide](https://github.com/lucide-icons/lucide)の図柄を下敷きにした手描きの線へ統一した。
+パッケージとしてのLucideSwiftは使わず、`Shared/MemoraHandPath.swift`・`Shared/MemoraHandGlyphs.swift`・`Shared/MemoraIcon+Glyph.swift` で239個の保存IDを175種類の手描きグリフへ解決する。
+保存済みプロジェクト・設定との互換性のため、既存のraw valueは変更しない。`.fill`付きの旧IDも同じ手描きグリフへ解決する。
 
 ## 描画とサイズ
 
-- SwiftUI、UIKit本文編集ツールバー、ウィジェットは`MemoraIconRendering`を共有する。
-- Lucideの24ptグリッドに対する2pt線幅、丸い線端と角を維持し、指定サイズの3倍解像度でテンプレート画像にする。
-- `Image(icon:size:)`の標準サイズは20pt。`.font`は画像をリサイズしないため、必要なサイズを直接渡す。
+- SwiftUI・UIKit本文編集ツールバー・ウィジェットは `MemoraIconRendering` を共有し、全種類を12／20／48ptで描画する。
+- 各グリフは24ptグリッドの塗り線として描画し、標準サイズは20pt。`.font`は画像をリサイズしないため、必要なサイズを直接渡す。
 - 設定・サイドメニューは20ptの図形を28pt枠へ配置する。補助矢印は12pt、操作領域は44pt以上。
-- 再生の「15秒戻す／送る」は`rotateCcw`／`rotateCw`へ実際の秒数を重ねる。
-- 本文編集の見出し、箇条書き、番号付きリストはそれぞれ`heading`、`list`、`listOrdered`で区別する。
-- SF専用の`symbolEffect`は使わず、既存のReduce Motion設定に従うopacity遷移を使用する。
-- 装飾画像は空の画像ラベルにし、ボタンやLabelが操作名を読み上げる。「Lucide Icon」という汎用ラベルは読み上げない。
-
-mail／notebook／calendar／hardDrive／code／plugは一般操作の図形として使用する。
-Lucideにブランドロゴは含まれない。外部サービス、Memora、AI提供元のロゴと利用者の写真は識別用の画像として扱う。
-メニュー行の右矢印は `MemoraDisclosureArrow`（12pt、`textSecondary`）に統一し、ネイティブの `NavigationLink` 矢印は `.navigationLinkIndicatorVisibility(.hidden)` で隠す。記録行には右矢印を付けない。システムシート内の記号はシステムに任せる。
-ブランド画像の出典は[CONNECTOR_LOGOS.md](CONNECTOR_LOGOS.md)、ライセンスは[THIRD_PARTY.md](THIRD_PARTY.md)を参照。
+- 再生の「15秒戻す／送る」は `rotate-ccw`／`rotate-cw` へ実際の秒数を重ねる。
+- 本文編集の見出し・箇条書き・番号付きリストはそれぞれ `heading`・`list-bullet-rectangle`・`list-ordered` で区別する。
+- OSのアイコン（`Image(systemName:)` / `systemImage:`）とSF専用の`symbolEffect`は使わず、既存のReduce Motion設定に従う。
+- 装飾画像は空の画像ラベルにし、ボタンやLabelが操作名を読み上げる。
 
 ## 検証
 
-- `tools/checks/test_lucide_icons.py`：対応表の網羅性、旧ID、SF直接描画の混入、サイズ指定、本文編集のリスト識別を検査する。
-- Debug起動時の`SelfChecks`：全238種類を12／20／48ptで描画し、画像が存在し透明画像ではないことを確認する。
-- シミュレータでの確認範囲と結果は[ICON_REVIEW_2026_10.md](handoffs/ICON_REVIEW_2026_10.md)に記録する。
+- `tools/checks/test_lucide_icons.py`：全239個の保存IDがグリフへ解決すること、対応表の網羅性、12／20／48ptで描画が空でないこと、OSアイコンの混入がないことを検査する。
+- Debug起動時の `SelfChecks` でも全 `MemoraIcon` を12／20／48ptで描画し、透明でないことを確認する。
 
 ## 全対応表
 
-| 保存ID | Lucide名 |
+| 保存ID | 手描きグリフ |
 | --- | --- |
 | `antenna.radiowaves.left.and.right` | `radio` |
-| `antenna.radiowaves.left.and.right.slash` | `radioOff` |
+| `antenna.radiowaves.left.and.right.slash` | `radio-off` |
 | `apple.logo` | `cpu` |
-| `arrow.clockwise` | `rotateCw` |
-| `arrow.counterclockwise` | `rotateCcw` |
-| `arrow.down` | `arrowDown` |
-| `arrow.down.doc` | `fileDown` |
-| `arrow.left.arrow.right` | `arrowLeftRight` |
-| `arrow.right.circle` | `circleArrowRight` |
-| `arrow.triangle.2.circlepath` | `refreshCw` |
+| `arrow.clockwise` | `rotate-cw` |
+| `arrow.counterclockwise` | `rotate-ccw` |
+| `arrow.down` | `arrow-down` |
+| `arrow.down.doc` | `file-down` |
+| `arrow.left.arrow.right` | `arrow-left-right` |
+| `arrow.right.circle` | `circle-arrow-right` |
+| `arrow.triangle.2.circlepath` | `refresh-cw` |
 | `arrow.triangle.merge` | `merge` |
-| `arrow.turn.down.right` | `cornerDownRight` |
-| `arrow.up` | `arrowUp` |
-| `arrow.up.doc` | `fileUp` |
-| `arrow.up.left` | `arrowUpLeft` |
-| `arrow.up.right` | `arrowUpRight` |
-| `arrow.up.right.square` | `externalLink` |
-| `arrow.uturn.backward` | `undo2` |
+| `arrow.turn.down.right` | `corner-down-right` |
+| `arrow.up` | `arrow-up` |
+| `arrow.up.doc` | `file-up` |
+| `arrow.up.left` | `arrow-up-left` |
+| `arrow.up.right` | `arrow-up-right` |
+| `arrow.up.right.square` | `external-link` |
+| `arrow.uturn.backward` | `undo-2` |
+| `bag` | `shopping-bag` |
 | `bell` | `bell` |
 | `bell.fill` | `bell` |
 | `heading` | `heading` |
-| `list.ordered` | `listOrdered` |
+| `list.ordered` | `list-ordered` |
 | `bold` | `bold` |
 | `bolt.fill` | `zap` |
 | `brain` | `brain` |
 | `brain.fill` | `brain` |
 | `brain.head.profile` | `brain` |
 | `briefcase` | `briefcase` |
-| `bubble.left.and.bubble.right` | `messagesSquare` |
+| `bubble.left.and.bubble.right` | `messages-square` |
 | `building.2.fill` | `building` |
 | `house` | `house` |
 | `house.fill` | `house` |
 | `calendar` | `calendar` |
-| `calendar.badge.checkmark` | `calendarCheck` |
-| `calendar.badge.checkmark.fill` | `calendarCheck` |
-| `calendar.badge.plus` | `calendarPlus` |
+| `calendar.badge.checkmark` | `calendar-check` |
+| `calendar.badge.checkmark.fill` | `calendar-check` |
+| `calendar.badge.plus` | `calendar-plus` |
 | `calendar.fill` | `calendar` |
 | `camera` | `camera` |
-| `chart.bar` | `chartNoAxesColumn` |
-| `chart.bar.fill` | `chartNoAxesColumn` |
-| `chart.line.uptrend.xyaxis` | `chartLine` |
-| `chat.bubble` | `messageCircle` |
-| `chat.bubble.fill` | `messageCircle` |
-| `character.book.closed` | `bookA` |
-| `checklist` | `listChecks` |
-| `checklist.fill` | `listChecks` |
+| `chart.bar` | `chart-no-axes-column` |
+| `chart.bar.fill` | `chart-no-axes-column` |
+| `chart.line.uptrend.xyaxis` | `chart-line` |
+| `chat.bubble` | `message-circle` |
+| `chat.bubble.fill` | `message-circle` |
+| `character.book.closed` | `book-a` |
+| `checklist` | `list-checks` |
+| `checklist.fill` | `list-checks` |
 | `checkmark` | `check` |
-| `checkmark.circle` | `circleCheck` |
-| `checkmark.circle.fill` | `circleCheck` |
-| `checkmark.seal` | `badgeCheck` |
-| `checkmark.seal.fill` | `badgeCheck` |
-| `checkmark.square` | `squareCheck` |
-| `chevron.up` | `chevronUp` |
-| `circle.grid.3x3.fill` | `grid3X3` |
-| `creditcard` | `creditCard` |
+| `checkmark.circle` | `circle-check` |
+| `checkmark.circle.fill` | `circle-check` |
+| `checkmark.seal` | `badge-check` |
+| `checkmark.seal.fill` | `badge-check` |
+| `checkmark.square` | `square-check` |
+| `chevron.up` | `chevron-up` |
+| `circle.grid.3x3.fill` | `grid-3-x-3` |
+| `creditcard` | `credit-card` |
 | `delete.left` | `delete` |
 | `ear` | `ear` |
-| `exclamationmark.bubble` | `messageCircleWarning` |
+| `exclamationmark.bubble` | `message-circle-warning` |
 | `flag` | `flag` |
-| `graduationcap` | `graduationCap` |
+| `graduationcap` | `graduation-cap` |
 | `infinity` | `infinity` |
 | `leaf.fill` | `leaf` |
 | `lightbulb` | `lightbulb` |
-| `minus.circle` | `circleMinus` |
+| `minus.circle` | `circle-minus` |
 | `newspaper` | `newspaper` |
 | `paperplane` | `send` |
-| `person.crop.circle.badge.plus` | `userRoundPlus` |
-| `person.wave.2` | `contactRound` |
+| `person.crop.circle.badge.plus` | `user-round-plus` |
+| `person.wave.2` | `contact-round` |
 | `phone` | `phone` |
-| `phone.down.fill` | `phoneOff` |
+| `phone.down.fill` | `phone-off` |
 | `phone.fill` | `phone` |
-| `plus.circle` | `circlePlus` |
+| `plus.circle` | `circle-plus` |
 | `sparkles.rectangle.stack` | `sparkles` |
-| `speaker.wave.2.fill` | `volume2` |
+| `speaker.wave.2.fill` | `volume-2` |
 | `square` | `square` |
-| `chevron.down` | `chevronDown` |
-| `chevron.left` | `chevronLeft` |
+| `chevron.down` | `chevron-down` |
+| `chevron.left` | `chevron-left` |
 | `chevron.left.forwardslash.chevron.right` | `code` |
-| `chevron.right` | `chevronRight` |
-| `chevron.up.chevron.down` | `chevronsUpDown` |
+| `chevron.right` | `chevron-right` |
+| `chevron.up.chevron.down` | `chevrons-up-down` |
 | `circle` | `circle` |
-| `circle.dotted` | `circleDashed` |
+| `circle.dotted` | `circle-dashed` |
 | `circle.lefthalf.filled` | `contrast` |
 | `clock` | `clock` |
-| `clock.arrow.circlepath` | `clockArrowRight` |
+| `clock.arrow.circlepath` | `clock-arrow-right` |
 | `clock.fill` | `clock` |
 | `cloud` | `cloud` |
 | `cloud.fill` | `cloud` |
@@ -127,42 +119,42 @@ Lucideにブランドロゴは含まれない。外部サービス、Memora、AI
 | `crown.fill` | `crown` |
 | `desktopcomputer` | `monitor` |
 | `doc` | `file` |
-| `doc.questionmark` | `fileQuestionMark` |
+| `doc.questionmark` | `file-question-mark` |
 | `doc.on.doc` | `copy` |
-| `doc.richtext` | `fileText` |
-| `doc.text` | `fileText` |
-| `doc.text.fill` | `fileText` |
+| `doc.richtext` | `file-text` |
+| `doc.text` | `file-text` |
+| `doc.text.fill` | `file-text` |
 | `dot.radiowaves.left.and.right` | `radio` |
 | `dot.radiowaves.left.and.right.fill` | `radio` |
 | `ellipsis` | `ellipsis` |
 | `envelope` | `mail` |
-| `envelope.open` | `mailOpen` |
-| `exclamationmark.circle` | `circleAlert` |
-| `exclamationmark.triangle` | `triangleAlert` |
-| `exclamationmark.triangle.fill` | `triangleAlert` |
-| `externaldrive` | `hardDrive` |
-| `externaldrive.fill` | `hardDrive` |
-| `face.smiling` | `faceSlightlySmiling` |
-| `face.smiling.fill` | `faceSlightlySmiling` |
-| `faceid` | `scanFace` |
-| `faceid.fill` | `scanFace` |
+| `envelope.open` | `mail-open` |
+| `exclamationmark.circle` | `circle-alert` |
+| `exclamationmark.triangle` | `triangle-alert` |
+| `exclamationmark.triangle.fill` | `triangle-alert` |
+| `externaldrive` | `hard-drive` |
+| `externaldrive.fill` | `hard-drive` |
+| `face.smiling` | `face-slightly-smiling` |
+| `face.smiling.fill` | `face-slightly-smiling` |
+| `faceid` | `scan-face` |
+| `faceid.fill` | `scan-face` |
 | `folder` | `folder` |
-| `folder.badge.plus` | `folderPlus` |
-| `folder.badge.questionmark` | `folderSearch` |
+| `folder.badge.plus` | `folder-plus` |
+| `folder.badge.questionmark` | `folder-search` |
 | `folder.fill` | `folder` |
 | `g.circle` | `globe` |
 | `gearshape` | `settings` |
 | `gearshape.fill` | `settings` |
-| `gobackward.15` | `rotateCcw` |
-| `goforward.15` | `rotateCw` |
+| `gobackward.15` | `rotate-ccw-15` |
+| `goforward.15` | `rotate-cw-15` |
 | `hand.raised` | `hand` |
 | `hand.raised.fill` | `hand` |
-| `icloud.slash` | `cloudOff` |
+| `icloud.slash` | `cloud-off` |
 | `info` | `info` |
 | `info.circle` | `info` |
 | `info.circle.fill` | `info` |
-| `internaldrive` | `hardDrive` |
-| `internaldrive.fill` | `hardDrive` |
+| `internaldrive` | `hard-drive` |
+| `internaldrive.fill` | `hard-drive` |
 | `iphone` | `smartphone` |
 | `iphone.and.arrow.forward` | `smartphone` |
 | `iphone.fill` | `smartphone` |
@@ -170,24 +162,24 @@ Lucideにブランドロゴは含まれない。外部サービス、Memora、AI
 | `key` | `key` |
 | `key.fill` | `key` |
 | `line.3.horizontal` | `menu` |
-| `line.3.horizontal.decrease` | `listFilter` |
-| `line.3.horizontal.decrease.circle` | `listFilter` |
+| `line.3.horizontal.decrease` | `list-filter` |
+| `line.3.horizontal.decrease.circle` | `list-filter` |
 | `link` | `link` |
 | `list.bullet.rectangle` | `list` |
 | `location` | `navigation` |
 | `location.fill` | `navigation` |
 | `lock` | `lock` |
-| `lock.shield` | `shieldCheck` |
-| `lock.shield.fill` | `shieldCheck` |
+| `lock.shield` | `shield-check` |
+| `lock.shield.fill` | `shield-check` |
 | `magnifyingglass` | `search` |
-| `mappin.slash` | `mapPinOff` |
-| `mappin.slash.fill` | `mapPinOff` |
+| `mappin.slash` | `map-pin-off` |
+| `mappin.slash.fill` | `map-pin-off` |
 | `mic` | `mic` |
 | `mic.fill` | `mic` |
-| `mic.slash` | `micOff` |
+| `mic.slash` | `mic-off` |
 | `moon` | `moon` |
 | `moon.fill` | `moon` |
-| `note.text` | `notebookText` |
+| `note.text` | `notebook-text` |
 | `notion.logo` | `notebook` |
 | `paintpalette` | `palette` |
 | `paperclip` | `paperclip` |
@@ -196,50 +188,49 @@ Lucideにブランドロゴは含まれない。外部サービス、Memora、AI
 | `pencil` | `pencil` |
 | `person` | `user` |
 | `person.2` | `users` |
-| `person.3` | `usersRound` |
-| `person.3.fill` | `usersRound` |
-| `person.badge.key` | `userRoundKey` |
-| `person.badge.plus` | `userPlus` |
-| `person.crop.circle` | `circleUserRound` |
-| `person.crop.circle.badge.xmark` | `userRoundX` |
-| `person.crop.circle.fill` | `circleUserRound` |
+| `person.3` | `users-round` |
+| `person.3.fill` | `users-round` |
+| `person.badge.key` | `user-round-key` |
+| `person.badge.plus` | `user-plus` |
+| `person.crop.circle` | `circle-user-round` |
+| `person.crop.circle.badge.xmark` | `user-round-x` |
+| `person.crop.circle.fill` | `circle-user-round` |
 | `person.fill` | `user` |
 | `photo` | `image` |
-| `photo.badge.plus` | `imagePlus` |
+| `photo.badge.plus` | `image-plus` |
 | `photo.fill` | `image` |
 | `photo.on.rectangle` | `images` |
 | `pin` | `pin` |
 | `puzzlepiece` | `puzzle` |
-| `bag` | `shoppingBag` |
 | `wrench.and.screwdriver` | `wrench` |
 | `play` | `play` |
 | `play.fill` | `play` |
 | `plugs.connected` | `plug` |
 | `plugs.connected.fill` | `plug` |
 | `plus` | `plus` |
-| `questionmark` | `circleQuestionMark` |
-| `questionmark.bubble` | `messageCircleQuestionMark` |
-| `questionmark.circle` | `circleQuestionMark` |
-| `questionmark.circle.fill` | `circleQuestionMark` |
-| `quote.bubble` | `messageSquareQuote` |
-| `rectangle.grid.2x2` | `layoutGrid` |
-| `rectangle.grid.2x2.fill` | `layoutGrid` |
+| `questionmark` | `circle-question-mark` |
+| `questionmark.bubble` | `message-circle-question-mark` |
+| `questionmark.circle` | `circle-question-mark` |
+| `questionmark.circle.fill` | `circle-question-mark` |
+| `quote.bubble` | `message-square-quote` |
+| `rectangle.grid.2x2` | `layout-grid` |
+| `rectangle.grid.2x2.fill` | `layout-grid` |
 | `rectangle.on.rectangle.angled` | `layers` |
-| `rectangle.portrait.and.arrow.right` | `logOut` |
+| `rectangle.portrait.and.arrow.right` | `log-out` |
 | `rectangle.stack` | `layers` |
 | `rectangle.stack.badge.play` | `film` |
 | `rectangle.stack.fill` | `layers` |
-| `rotate.right` | `rotateCw` |
-| `slider.horizontal.3` | `slidersHorizontal` |
+| `rotate.right` | `rotate-cw` |
+| `slider.horizontal.3` | `sliders-horizontal` |
 | `sparkle` | `sparkle` |
 | `sparkles` | `sparkles` |
 | `sparkles.fill` | `sparkles` |
 | `square.and.arrow.down` | `download` |
 | `square.and.arrow.up` | `share` |
-| `square.and.pencil` | `squarePen` |
-| `square.grid.2x2` | `grid2X2` |
+| `square.and.pencil` | `square-pen` |
+| `square.grid.2x2` | `grid-2-x-2` |
 | `square.stack.3d.up` | `layers` |
-| `star.bubble` | `messageCircleHeart` |
+| `star.bubble` | `message-circle-heart` |
 | `star.fill` | `star` |
 | `stop.fill` | `square` |
 | `stopwatch` | `timer` |
@@ -247,34 +238,27 @@ Lucideにブランドロゴは含まれない。外部サービス、Memora、AI
 | `strikethrough` | `strikethrough` |
 | `sun.max` | `sun` |
 | `sunrise` | `sunrise` |
-| `text.alignleft` | `textAlignStart` |
+| `text.alignleft` | `text-align-start` |
 | `textformat` | `type` |
 | `tablecells` | `table` |
-| `text.badge.plus` | `listPlus` |
-| `text.bubble` | `messageSquareText` |
-| `text.document` | `fileText` |
+| `text.badge.plus` | `list-plus` |
+| `text.bubble` | `message-square-text` |
+| `text.document` | `file-text` |
 | `trash` | `trash` |
-| `tram.fill` | `tramFront` |
+| `tram.fill` | `tram-front` |
 | `trash.fill` | `trash` |
 | `trash.slash` | `shredder` |
 | `tray` | `inbox` |
 | `video` | `video` |
-| `wand.and.stars` | `wandSparkles` |
-| `waveform` | `audioLines` |
-| `waveform.badge.mic` | `audioWaveform` |
-| `waveform.badge.minus` | `audioWaveform` |
-| `waveform.badge.plus` | `audioWaveform` |
-| `waveform.fill` | `audioLines` |
+| `wand.and.stars` | `wand-sparkles` |
+| `waveform` | `audio-lines` |
+| `waveform.badge.mic` | `audio-waveform` |
+| `waveform.badge.minus` | `audio-waveform` |
+| `waveform.badge.plus` | `audio-waveform` |
+| `waveform.fill` | `audio-lines` |
 | `waveform.path.ecg` | `activity` |
-| `waveform.slash` | `audioLinesOff` |
-| `wifi.slash` | `wifiOff` |
+| `waveform.slash` | `audio-lines-off` |
+| `wifi.slash` | `wifi-off` |
 | `xmark` | `x` |
-| `xmark.circle` | `circleX` |
-| `xmark.circle.fill` | `circleX` |
-
-## 公式ブランド画像の例外（2026-10-31）
-
-操作・記録・スキルのアイコンは本表のLucideを維持する。Gmail/Drive/Notion/GitHub/MCPと
-アカウントの識別は利用者の指示により公式画像を使う。出典と使い分けは[ブランド画像](CONNECTOR_LOGOS.md)。
-Appleサインインに限りOSの`apple.logo`を使用し、一般の操作アイコンでは使用しない。
-保存済みMemoraIconの名前と対応表は変更しない。
+| `xmark.circle` | `circle-x` |
+| `xmark.circle.fill` | `circle-x` |

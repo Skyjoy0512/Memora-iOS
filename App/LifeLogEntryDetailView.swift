@@ -20,7 +20,9 @@ struct LifeLogEntryDetailView: View {
         if let entry = currentEntry {
           content(entry)
         } else {
-          ContentUnavailableView("記録が見つかりません", icon: .docQuestionmark)
+          ContentUnavailableView {
+            Label { Text("記録が見つかりません") } icon: { Image(icon: .docQuestionmark, size: 48) }
+          }
         }
       }
       .navigationTitle("記録")

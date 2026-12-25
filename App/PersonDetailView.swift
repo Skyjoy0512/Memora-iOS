@@ -16,7 +16,11 @@ struct PersonDetailView: View {
       if let memory = model.personMemory(of: personID) {
         content(memory)
       } else {
-        ContentUnavailableView("見つかりません", icon: .personCropCircleBadgeXmark, description: Text("削除された可能性があります。"))
+        ContentUnavailableView {
+          Label { Text("見つかりません") } icon: { Image(icon: .personCropCircleBadgeXmark, size: 48) }
+        } description: {
+          Text("削除された可能性があります。")
+        }
       }
     }
     .navigationBarTitleDisplayMode(.inline)

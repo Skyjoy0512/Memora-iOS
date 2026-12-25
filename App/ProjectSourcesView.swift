@@ -50,7 +50,9 @@ struct ProjectSourcesView: View {
         if CollectionSearch.hasQuery(query), completedQuery != query {
           ProgressView("検索しています")
         } else {
-          ContentUnavailableView(query.isEmpty ? "参考資料はまだありません" : "見つかりません", icon: .doc)
+          ContentUnavailableView {
+            Label { Text(query.isEmpty ? "参考資料はまだありません" : "見つかりません") } icon: { Image(icon: .doc, size: 48) }
+          }
         }
       }
     }

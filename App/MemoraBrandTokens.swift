@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// Measurements of the monochrome Memora marks. The 552×120 full mark and
-/// 264×120 compact mark are fixed source geometries; these values keep their
-/// ratios, clear space and optical sizes.
+/// Measurements of the hand-drawn Memora mark. The full mark is for 65 points
+/// and wider; the compact mark is heavier and serves everything smaller.
 enum MemoraBrandTokens {
-  static let symbolWidth: CGFloat = 552
-  static let symbolHeight: CGFloat = 120
+  static let symbolWidth: CGFloat = MemoraMarkPath.fullSize.width
+  static let symbolHeight: CGFloat = MemoraMarkPath.fullSize.height
   static let symbolAspectRatio: CGFloat = symbolWidth / symbolHeight
-  static let compactSymbolWidth: CGFloat = 264
-  static let compactSymbolHeight: CGFloat = 120
+  static let compactSymbolWidth: CGFloat = MemoraMarkPath.compactSize.width
+  static let compactSymbolHeight: CGFloat = MemoraMarkPath.compactSize.height
   static let compactSymbolAspectRatio: CGFloat = compactSymbolWidth / compactSymbolHeight
   /// Ask AI's empty state is a quiet full mark above the suggestions.
   static let askAIEmptyStateSymbolWidth: CGFloat = 176
@@ -18,8 +17,8 @@ enum MemoraBrandTokens {
   static let authSymbolWidth: CGFloat = 184
   static let calendarBadgeSymbolWidth: CGFloat = 40
   /// Compact mark width as a fraction of the 1024 app-icon board.
-  static let appIconSymbolOccupancy: CGFloat = 0.60
-  static let wordmarkAspectRatio: CGFloat = 25.197191879218284 / 160
+  static let appIconSymbolOccupancy: CGFloat = 0.68
+  static let wordmarkAspectRatio: CGFloat = 82.440 / 438.120
 
   static func height(forWidth width: CGFloat) -> CGFloat {
     width * symbolHeight / symbolWidth

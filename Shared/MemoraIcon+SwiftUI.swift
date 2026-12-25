@@ -1,9 +1,8 @@
 import SwiftUI
-import LucideSwift
 import UIKit
 
 // Shared labels preserve native menu, toolbar and VoiceOver behavior.
-// Stored identifiers resolve through the same Lucide map on every surface.
+// Stored identifiers resolve through the same hand-drawn glyph map on every surface.
 
 extension Image {
   init(icon: MemoraIcon, size: CGFloat = 20) {
@@ -76,20 +75,6 @@ extension Menu where Label == SwiftUI.Label<Text, Image> {
   ) {
     self.init(content: content) {
       SwiftUI.Label(titleKey, icon: icon)
-    }
-  }
-}
-
-extension ContentUnavailableView where Label == SwiftUI.Label<Text, Image>, Description == Text?, Actions == EmptyView {
-  init(_ title: LocalizedStringKey, icon: MemoraIcon, description: Text? = nil) {
-    self.init {
-      SwiftUI.Label {
-        Text(title)
-      } icon: {
-        Image(icon: icon, size: 48)
-      }
-    } description: {
-      description
     }
   }
 }

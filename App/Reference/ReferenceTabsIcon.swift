@@ -1,5 +1,4 @@
 #if DEBUG
-import LucideSwift
 import SwiftUI
 import UIKit
 
@@ -14,24 +13,15 @@ enum ReferenceTabsIcon {
   static func image(for tab: RootTab, filled: Bool) -> UIImage {
     let key = "\(tab.rawValue)-\(filled ? "filled" : "outline")"
     if let cached = cache[key] { return cached }
-    let shape = tab.symbol.lucideName.shape
     let bounds = CGRect(x: 0, y: 0, width: size, height: size)
+    let glyphKey = filled ? tab.filledHandGlyphKey : tab.handGlyphKey
+    let path = MemoraHandPath.cgPath(MemoraHandGlyphs.table[glyphKey] ?? "",
+      scale: size / MemoraHandPath.grid)
     let rendered = UIGraphicsImageRenderer(size: bounds.size).image { context in
       let cg = context.cgContext
       cg.setFillColor(UIColor.black.cgColor)
-      cg.setStrokeColor(UIColor.black.cgColor)
-      cg.setLineWidth(2)
-      cg.setLineCap(.round)
-      cg.setLineJoin(.round)
-      if filled {
-        cg.addPath(shape.closedPath(in: bounds).cgPath)
-        cg.fillPath(using: .evenOdd)
-        cg.addPath(shape.openPath(in: bounds).cgPath)
-        cg.strokePath()
-      } else {
-        cg.addPath(shape.path(in: bounds).cgPath)
-        cg.strokePath()
-      }
+      cg.addPath(path)
+      cg.fillPath(using: .evenOdd)
     }
     let image = rendered.withRenderingMode(.alwaysTemplate)
     cache[key] = image

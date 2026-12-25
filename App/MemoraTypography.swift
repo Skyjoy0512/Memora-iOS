@@ -1,16 +1,17 @@
 import SwiftUI
 
 /// Roles scale with the system; the point sizes documented in DESIGN are defaults.
+/// Headings carry the hand-drawn Kiwi Maru face; reading prose, controls and
+/// running numbers stay on the native system sans.
 enum MemoraTypography {
-  static let display: Font = .largeTitle.weight(.semibold)
-  static let screenTitle: Font = .title.weight(.semibold)
-  static let sectionHeading: Font = .title3.weight(.semibold)
+  static let display: Font = .custom("KiwiMaru-Medium", size: 34, relativeTo: .largeTitle)
+  static let screenTitle: Font = .custom("KiwiMaru-Medium", size: 28, relativeTo: .title)
+  static let sectionHeading: Font = .custom("KiwiMaru-Medium", size: 20, relativeTo: .title3)
+  static let rowTitle: Font = .custom("KiwiMaru-Medium", size: 17, relativeTo: .headline)
   static let body: Font = .body
   static let readingBody: Font = .body
-  /// Editorial reading only: journal headings and prose. Functional surfaces
-  /// (Ask AI, minutes, controls) stay on the system sans above.
-  static let editorialTitle: Font = .system(.title2, design: .serif)
-  static let editorialBody: Font = .system(.body, design: .serif)
+  static var editorialTitle: Font { heading(1) }
+  static var editorialBody: Font { readingBody }
   static let editorialLineSpacing: CGFloat = 8
   static let secondary: Font = .subheadline
   static let caption: Font = .caption
@@ -34,9 +35,9 @@ enum MemoraTypography {
 
   static func heading(_ level: Int) -> Font {
     switch level {
-    case 1: .title2.weight(.semibold)
+    case 1: .custom("KiwiMaru-Medium", size: 22, relativeTo: .title2)
     case 2: sectionHeading
-    default: .headline
+    default: rowTitle
     }
   }
 }

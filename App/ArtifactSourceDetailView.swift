@@ -33,8 +33,11 @@ struct ArtifactSourceDetailView: View {
         }
       }
     } else {
-      ContentUnavailableView("元の情報を開けません", icon: .docQuestionmark,
-        description: Text("削除・移動またはワークスペースの変更を確認してください。"))
+      ContentUnavailableView {
+        Label { Text("元の情報を開けません") } icon: { Image(icon: .docQuestionmark, size: 48) }
+      } description: {
+        Text("削除・移動またはワークスペースの変更を確認してください。")
+      }
     }
   }
 

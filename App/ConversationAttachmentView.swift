@@ -19,8 +19,11 @@ struct ConversationAttachmentView: View {
     NavigationStack {
       Group {
         if let workspaceGeneration, workspaceGeneration != model.aiWorkspaceGeneration {
-          ContentUnavailableView("資料を開き直してください", icon: .docQuestionmark,
-            description: Text("保存先が変わりました。この会話からもう一度開いてください。"))
+          ContentUnavailableView {
+            Label { Text("資料を開き直してください") } icon: { Image(icon: .docQuestionmark, size: 48) }
+          } description: {
+            Text("保存先が変わりました。この会話からもう一度開いてください。")
+          }
         } else {
           attachmentContent
         }

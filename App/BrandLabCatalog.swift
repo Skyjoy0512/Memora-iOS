@@ -11,27 +11,9 @@ enum BrandLabCatalog {
   static let inlineSymbolSizes: [CGFloat] = [28, 32]
 
   static let symbolNote = """
-  3組の矩形と正円による552:120のフルマークと、2本の矩形と正円による264:120のコンパクトマークです。\
-  回答横と待機表示は28ptのコンパクト、空状態は176ptのフル、起動と認証は184ptのフルを基準にします。\
-  余白はマークの外側に確保します。
-  """
-
-  struct IconCandidate: Identifiable {
-    var id: Int { occupancy }
-    var occupancy: Int
-    var assetName: String
-    var isPreferredComparison: Bool
-  }
-
-  static let iconCandidates = [
-    IconCandidate(occupancy: 70, assetName: "MemoraMonoIcon70", isPreferredComparison: false),
-    IconCandidate(occupancy: 76, assetName: "MemoraMonoIcon76", isPreferredComparison: true),
-    IconCandidate(occupancy: 82, assetName: "MemoraMonoIcon82", isPreferredComparison: false),
-  ]
-
-  static let iconNote = """
-  推奨アイコンは、白背景・黒コンパクトと黒背景・白コンパクトをアートボード幅の60%で中央に置きます。\
-  70/76/82%は同じコンパクトマークの比較記録です。iOSのマスクはシミュレータで確認し、実機は未検証です。
+  一筆の線が三つの輪からまっすぐな線へほどける手描きのフルマークと、\
+  64pt以下で使う太いコンパクトマークです。回答横と待機表示は28ptのコンパクト、\
+  空状態は176ptのフル、起動と認証は184ptのフルを基準にします。
   """
 
   struct Swatches {
@@ -127,14 +109,6 @@ enum BrandLabCatalog {
     var note: String
   }
 
-  static let brandMotion = [
-    MotionCandidate(id: "origin", name: "Origin", milliseconds: 780, note: "円から始まる"),
-    MotionCandidate(id: "accumulation", name: "Accumulation", milliseconds: 620, note: "保存で積み上がる"),
-    MotionCandidate(id: "retrieval", name: "Retrieval", milliseconds: 1400, note: "検索中だけ静かに応答"),
-    MotionCandidate(id: "synthesis", name: "Synthesis", milliseconds: 960, note: "根拠から揃う"),
-    MotionCandidate(id: "completion", name: "Completion", milliseconds: 0, note: "静止シンボルへ戻る"),
-  ]
-
   static let functionalMotion = [
     MotionCandidate(id: "persistedRow", name: "保存後の行追加", milliseconds: 220, note: "保存確定後"),
     MotionCandidate(id: "tabSelection", name: "タブ選択", milliseconds: 280, note: "候補"),
@@ -144,12 +118,6 @@ enum BrandLabCatalog {
     MotionCandidate(id: "firstToken", name: "本文の到着", milliseconds: 0, note: "遅延しない"),
     MotionCandidate(id: "interruption", name: "中断", milliseconds: 0, note: "即時"),
   ]
-
-  static let motionNote = """
-  本番の初期評価では正規の静止シンボルを優先します。Origin / Accumulation / Retrieval / Synthesisは\
-  Design Labの比較候補で、保存・検索・生成の実状態にだけ結びつけます。\
-  Reduce Motionでは視覚演出だけを抑え、処理・保存・本文到着は止めません。
-  """
 
   struct ReviewGate: Identifiable {
     var id: String

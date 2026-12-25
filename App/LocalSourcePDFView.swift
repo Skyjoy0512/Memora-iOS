@@ -14,8 +14,11 @@ struct LocalSourcePDFView: View {
            let index = ProjectCitationLocation.pageIndex(page, count: document.pageCount) {
           NativeLocalPDF(document: document, pageIndex: index)
         } else {
-          ContentUnavailableView("PDFを開けません", icon: .docQuestionmark,
-            description: Text("ファイルの状態とページ番号を確認してください。暗号化されたPDFは対応していません。"))
+          ContentUnavailableView {
+            Label { Text("PDFを開けません") } icon: { Image(icon: .docQuestionmark, size: 48) }
+          } description: {
+            Text("ファイルの状態とページ番号を確認してください。暗号化されたPDFは対応していません。")
+          }
         }
       } else {
         ProgressView("PDFを読み込んでいます…")

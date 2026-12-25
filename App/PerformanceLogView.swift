@@ -44,11 +44,11 @@ struct PerformanceLogView: View {
       }
 
       if log.entries.isEmpty {
-        ContentUnavailableView(
-          "まだ計測がありません",
-          icon: .stopwatch,
-          description: Text("起動・検索・保存・画像表示・処理を通ると記録されます。")
-        )
+        ContentUnavailableView {
+          Label { Text("まだ計測がありません") } icon: { Image(icon: .stopwatch, size: 48) }
+        } description: {
+          Text("起動・検索・保存・画像表示・処理を通ると記録されます。")
+        }
       }
 
       ForEach(log.names, id: \.self) { name in

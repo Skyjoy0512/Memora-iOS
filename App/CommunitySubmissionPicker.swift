@@ -7,8 +7,11 @@ struct CommunitySubmissionPicker: View {
   var body: some View {
     List {
       if model.customSkills.isEmpty && model.customTemplates.isEmpty {
-        ContentUnavailableView("公開する項目を作りましょう", icon: .squareAndPencil,
-          description: Text("作成したスキルや要約テンプレートを選んで投稿できます。"))
+        ContentUnavailableView {
+          Label { Text("公開する項目を作りましょう") } icon: { Image(icon: .squareAndPencil, size: 48) }
+        } description: {
+          Text("作成したスキルや要約テンプレートを選んで投稿できます。")
+        }
       }
       Section("マイスキル") {
         ForEach(model.customSkills) { skill in Button(skill.name) { selectedSkill = skill } }

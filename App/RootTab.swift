@@ -43,4 +43,16 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
     case .askAI: .chatBubbleFill
     }
   }
+
+  /// The hand-drawn tab glyphs: the outline row uses these keys outside the
+  /// selection lens, and the filled row uses the `-fill` drawings inside it.
+  var handGlyphKey: String {
+    switch self {
+    case .home: "house"
+    case .library: "folder"
+    case .askAI: "message-circle"
+    }
+  }
+
+  var filledHandGlyphKey: String { "\(handGlyphKey)-fill" }
 }

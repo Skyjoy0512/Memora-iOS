@@ -15,7 +15,7 @@ struct CommunityCatalogView: View {
         }
       }
       if !community.isConfigured {
-        Section { ContentUnavailableView("コミュニティは準備中", icon: .person2, description: Text("公開サービスの接続後に利用できます。")) }
+        Section { ContentUnavailableView { Label { Text("コミュニティは準備中") } icon: { Image(icon: .person2, size: 48) } } description: { Text("公開サービスの接続後に利用できます。") } }
       } else {
         if let failure = community.failure {
           Section { Text(failure).font(.subheadline); Button("再読み込み") { Task { await community.refresh(mine: mine) } } }
@@ -25,7 +25,9 @@ struct CommunityCatalogView: View {
             .buttonStyle(.plain)
         }
         if community.posts.isEmpty && !community.isLoading && community.failure == nil {
-          ContentUnavailableView(mine ? "投稿はまだありません" : "投稿をお待ちしています", icon: .person2)
+          ContentUnavailableView {
+            Label { Text(mine ? "投稿はまだありません" : "投稿をお待ちしています") } icon: { Image(icon: .person2, size: 48) }
+          }
         }
         if community.isLoading { ProgressView().frame(maxWidth: .infinity) }
         if community.nextCursor != nil && !community.isLoading {

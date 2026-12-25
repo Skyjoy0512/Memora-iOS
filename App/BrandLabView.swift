@@ -13,8 +13,6 @@ struct BrandLabView: View {
         BrandLabIconSection()
         BrandLabPaletteSection()
         BrandLabTypeSection()
-        BrandLabMotionSection()
-        BrandLabArtworkSection()
         BrandLabReviewSection()
         NavigationLink {
           BrandLabDecisionRegisterView()
@@ -53,18 +51,18 @@ private struct BrandLabIntroduction: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       HStack(spacing: MemoraSpacing.sm) {
-        BrandLabStatusPill(text: "Monochrome", emphasis: .neutral)
+        BrandLabStatusPill(text: "手描きブランド", emphasis: .neutral)
         BrandLabStatusPill(text: "本番反映", emphasis: .neutral)
         BrandLabStatusPill(text: "比較候補あり", emphasis: .candidate)
       }
 
-      Text("適用済みの識別と候補を見る画面です")
+      Text("適用済みの識別と読み物の基準を見る画面です")
         .font(.title2.weight(.semibold))
 
       Text("""
-      2026年12月20日、6バー＋円のフルマークと2バー＋円のコンパクトマークへ移行しました。\
+      2026年12月25日、一筆で描く手描きのMemoraマークと Kiwi Maru の見出しへ移行しました。\
       ブランドカラーは #000000 / #FFFFFF に限定し、Paperの暖色を無彩色のSemantic Colorへ置き換えています。\
-      旧シンボル、Paperパレット、旧モーションはGit履歴に残し、本番バンドルには含めません。\
+      以前のロゴ・アイコンの比較は削除し、旧素材は本番バンドルに含めません。\
       録音UI・Live Activityの機能と状態色は変更していません。
       """)
       .font(MemoraTypography.metadata)

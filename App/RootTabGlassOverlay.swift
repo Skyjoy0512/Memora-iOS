@@ -1,4 +1,3 @@
-import LucideSwift
 import SwiftUI
 
 struct RootTabGlassOverlay: View {
@@ -125,23 +124,25 @@ private struct RootTabGlyph: View {
   var color: Color
 
   private static let size: CGFloat = 21
-  private static let stroke = StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)
 
-  // Cache Lucide paths so dragging the lens only updates positions and masks.
+  // Cache hand-drawn paths so dragging the lens only updates positions and masks.
   private static let glyphs = Dictionary(uniqueKeysWithValues: RootTab.allCases.map { tab in
-    let shape = tab.symbol.lucideName.shape
-    let bounds = CGRect(x: 0, y: 0, width: size, height: size)
-    return (tab, GlyphPaths(outline: shape.path(in: bounds), fill: shape.closedPath(in: bounds), detail: shape.openPath(in: bounds)))
+    (tab, GlyphPaths(outline: glyphPath(tab.handGlyphKey),
+                     fill: glyphPath(tab.filledHandGlyphKey)))
   })
+
+  private static func glyphPath(_ key: String) -> Path {
+    guard let text = MemoraHandGlyphs.table[key] else { return Path() }
+    return Path(MemoraHandPath.cgPath(text, scale: size / MemoraHandPath.grid))
+  }
 
   var body: some View {
     let glyph = Self.glyphs[tab, default: GlyphPaths()]
     ZStack {
       if filled {
         glyph.fill.fill(color, style: FillStyle(eoFill: true))
-        glyph.detail.stroke(color, style: Self.stroke)
       } else {
-        glyph.outline.stroke(color, style: Self.stroke)
+        glyph.outline.fill(color, style: FillStyle(eoFill: true))
       }
     }
     .frame(width: Self.size, height: Self.size)
@@ -151,7 +152,6 @@ private struct RootTabGlyph: View {
   private struct GlyphPaths {
     var outline = Path()
     var fill = Path()
-    var detail = Path()
   }
 }
 

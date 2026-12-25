@@ -91,6 +91,6 @@ struct WebResearchDetailView: View {
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .alert("資料を保存できませんでした", isPresented: Binding(get: { artifactError != nil }, set: { if !$0 { artifactError = nil } })) { Button("閉じる", role: .cancel) {} } message: { Text(artifactError ?? "") }
       .sheet(isPresented: $isSaving) { WebResearchSaveSheet(reportID: reportID) }
-    } else { ContentUnavailableView("調査が見つかりません", icon: .magnifyingglass) }
+    } else { ContentUnavailableView { Label { Text("調査が見つかりません") } icon: { Image(icon: .magnifyingglass, size: 48) } } }
   }
 }

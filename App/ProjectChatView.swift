@@ -96,7 +96,7 @@ struct ProjectChatView: View {
         Button("削除", role: .destructive) { if model.deleteProjectChat(threadID) { dismiss() } }
       } message: { Text("会話だけを削除します。ファイルやフォルダは削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    } else { ContentUnavailableView("チャットが見つかりません", icon: .chatBubble) }
+    } else { ContentUnavailableView { Label { Text("チャットが見つかりません") } icon: { Image(icon: .chatBubble, size: 48) } } }
   }
 
   private func citationLabel(_ citation: ProjectCitation) -> String {

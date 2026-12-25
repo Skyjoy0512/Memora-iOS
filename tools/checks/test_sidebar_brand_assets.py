@@ -1,4 +1,4 @@
-"""Guard the monochrome brand, launch assets and AppIcon inputs.
+"""Guard the hand-drawn brand, launch assets and AppIcon inputs.
 
 Run: python3 -B tools/checks/test_sidebar_brand_assets.py
 """
@@ -32,41 +32,45 @@ def png_header(path):
 
 
 class BrandAssetChecks(unittest.TestCase):
-    def test_native_symbol_uses_the_exact_monochrome_geometry(self):
+    def test_native_symbol_uses_the_hand_drawn_mark(self):
         symbol = read("App/MemoraSymbol.swift")
         for contract in (
             "struct MemoraSymbol: View",
-            "Canvas { context, size in",
-            "path.addRect(rect(0, 0, 50, 120))",
-            "path.addRect(rect(70, 0, 50, 120))",
-            "path.addRect(rect(144, 0, 120, 50))",
-            "path.addRect(rect(144, 70, 120, 50))",
-            "path.addRect(rect(288, 0, 50, 120))",
-            "path.addRect(rect(358, 0, 50, 120))",
-            "path.addEllipse(in: rect(432, 0, 120, 120))",
-            "path.addEllipse(in: rect(144, 0, 120, 120))",
+            "let text = variant == .full ? MemoraMarkPath.full : MemoraMarkPath.compact",
+            "Path(MemoraHandPath.cgPath(text, scale: width / sourceWidth))",
+            ".fill(ink, style: FillStyle(eoFill: true))",
             "case .black: .black",
             "case .white: .white",
             "colorScheme == .dark ? .white : .black",
         ):
             self.assertIn(contract, symbol)
-        self.assertNotIn('Image("MemoraSymbol")', symbol)
+        self.assertNotIn("Image(\"MemoraSymbol\")", symbol)
+        self.assertNotIn("rect(0, 0, 50, 120)", symbol)
 
         tokens = read("App/MemoraBrandTokens.swift")
         for value in (
-            "symbolWidth: CGFloat = 552",
-            "symbolHeight: CGFloat = 120",
-            "compactSymbolWidth: CGFloat = 264",
-            "compactSymbolHeight: CGFloat = 120",
-            "askAIEmptyStateSymbolWidth: CGFloat = 176",
-            "inlineSymbolWidth: CGFloat = 28",
-            "authSymbolWidth: CGFloat = 184",
-            "calendarBadgeSymbolWidth: CGFloat = 40",
-            "appIconSymbolOccupancy: CGFloat = 0.60",
-            "height(forWidth width: CGFloat)",
-            "compactHeight(forWidth width: CGFloat)",
+            "static let symbolWidth: CGFloat = MemoraMarkPath.fullSize.width",
+            "static let symbolHeight: CGFloat = MemoraMarkPath.fullSize.height",
+            "static let compactSymbolWidth: CGFloat = MemoraMarkPath.compactSize.width",
+            "static let compactSymbolHeight: CGFloat = MemoraMarkPath.compactSize.height",
+            "static let askAIEmptyStateSymbolWidth: CGFloat = 176",
+            "static let inlineSymbolWidth: CGFloat = 28",
+            "static let authSymbolWidth: CGFloat = 184",
+            "static let calendarBadgeSymbolWidth: CGFloat = 40",
+            "static let appIconSymbolOccupancy: CGFloat = 0.68",
+            "static let wordmarkAspectRatio: CGFloat = 82.440 / 438.120",
+            "static func height(forWidth width: CGFloat) -> CGFloat",
+            "static func compactHeight(forWidth width: CGFloat) -> CGFloat",
         ):
             self.assertIn(value, tokens)
+
+        mark = read("Shared/MemoraMarkPath.swift")
+        self.assertIn("enum MemoraMarkPath", mark)
+        self.assertIn("static let fullSize = CGSize(width: 247.85, height: 120.29)", mark)
+        self.assertIn("static let compactSize = CGSize(width: 246.95, height: 110.48)", mark)
+        self.assertIn("static let line =", mark)
+        self.assertIn("static let ring =", mark)
+        self.assertIn("static let dot =", mark)
 
     def test_launch_symbol_assets_are_light_and_dark_rasters(self):
         folder = ASSETS / "MemoraSymbol.imageset"
@@ -76,7 +80,7 @@ class BrandAssetChecks(unittest.TestCase):
         for image in contents["images"]:
             scale = int(image["scale"].rstrip("x"))
             data, width, height, depth, color = png_header(folder / image["filename"])
-            self.assertEqual((width, height), (184 * scale, 40 * scale))
+            self.assertEqual((width, height), (184 * scale, 89 * scale))
             self.assertEqual((depth, color), (8, 6), "launch mark keeps alpha")
             variant = image.get("appearances", [{"value": "light"}])[0]["value"]
             variants.add(variant)
@@ -89,13 +93,14 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertEqual(contents["properties"]["template-rendering-intent"], "template")
         self.assertEqual(len(contents["images"]), 1)
         svg = ET.parse(folder / contents["images"][0]["filename"]).getroot()
-        self.assertEqual(svg.attrib["width"], "160")
-        self.assertAlmostEqual(float(svg.attrib["height"]), 25.197191879218284, places=9)
+        self.assertEqual(svg.attrib["width"], "438.120")
+        self.assertAlmostEqual(float(svg.attrib["height"]), 82.440, places=3)
 
         wordmark = read("App/MemoraWordmark.swift")
         self.assertIn('Image("MemoraWordmark")', wordmark)
         self.assertIn(".renderingMode(.template)", wordmark)
         self.assertIn("MemoraBrandColor.primary", wordmark)
+        self.assertIn("width * MemoraBrandTokens.wordmarkAspectRatio", wordmark)
 
     def test_app_icon_inputs_are_full_size_opaque_and_monochrome(self):
         folder = ASSETS / "AppIcon.appiconset"
@@ -114,15 +119,7 @@ class BrandAssetChecks(unittest.TestCase):
         for name in live:
             self.assertEqual((current / name).read_bytes(), (folder / name).read_bytes())
 
-        inverted = ASSETS / "MemoraMonoIcon76Light.imageset"
-        inverted_contents = json.loads((inverted / "Contents.json").read_text())
-        name = inverted_contents["images"][0]["filename"]
-        data, width, height, depth, color = png_header(inverted / name)
-        self.assertEqual((width, height, depth), (1024, 1024, 8))
-        self.assertEqual(color, 2)
-        self.assertNotIn(b"tRNS", data)
-        self.assertNotEqual((folder / "memora-appicon-light.png").read_bytes(),
-                            (inverted / name).read_bytes())
+        self.assertFalse((ASSETS / "MemoraMonoIcon76Light.imageset").exists())
 
     def test_palette_accent_and_launch_background_are_neutral(self):
         palette = read("App/MemoraPalette.swift")
@@ -169,6 +166,15 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
 
+        spinner = read("App/MemoraSpinner.swift")
+        self.assertIn("MemoraMarkPath.ring", spinner)
+        self.assertIn("accessibilityReduceMotion", spinner)
+        skeleton = read("App/MemoraSkeleton.swift")
+        self.assertIn("MemoraHandwriting.rows", skeleton)
+        self.assertIn("accessibilityReduceMotion", skeleton)
+        empty = read("App/MemoraEmptyState.swift")
+        self.assertIn("case illustration(MemoraIllustration)", empty)
+
         content = read("App/ContentView.swift")
         self.assertNotIn("MemoraLaunchView", content)
         self.assertNotIn("MemoraSplashView", content)
@@ -180,35 +186,38 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertFalse((ROOT / "App/MemoraBrandMotionData.swift").exists())
         self.assertFalse((ROOT / "App/MemoraBrandMotionPlayer.swift").exists())
         self.assertFalse((ROOT / "App/MemoraLegacyBrandTokens.swift").exists())
+        self.assertFalse((ROOT / "Shared/MemoraIcon+Lucide.swift").exists())
 
     def test_launch_screen_uses_the_symbol_and_matching_canvas(self):
         project = json.loads((ROOT / "Project.json").read_text())
         properties = project["targets"]["Memora"]["info"]["properties"]
         self.assertEqual(properties["UILaunchScreen"]["UIImageName"], "MemoraSymbol")
         self.assertEqual(properties["UILaunchScreen"]["UIColorName"], "MemoraLaunchBackground")
+        for target in ("Memora", "Memora Widget Extension"):
+            fonts = project["targets"][target]["info"]["properties"]["UIAppFonts"]
+            self.assertIn("KiwiMaru-Medium.ttf", fonts)
+        self.assertNotIn("LucideSwift", project["packages"])
 
     def test_widget_mark_is_a_monochrome_template(self):
         folder = ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset"
         contents = json.loads((folder / "Contents.json").read_text())
         self.assertEqual(contents["properties"]["template-rendering-intent"], "template")
         svg = ET.parse(folder / "memora-widget-symbol.svg").getroot()
-        self.assertEqual(svg.attrib["viewBox"], "0 0 264 120")
-        circles = list(svg.iter(f"{SVG}circle"))
-        rects = list(svg.iter(f"{SVG}rect"))
-        self.assertEqual(len(circles), 1)
-        self.assertEqual(len(rects), 2)
-        self.assertEqual(circles[0].attrib["cx"], "204")
-        self.assertEqual(circles[0].attrib["cy"], "60")
-        self.assertEqual(circles[0].attrib["r"], "60")
-        self.assertEqual(sorted(r.attrib["x"] for r in rects), ["0", "70"])
-        self.assertTrue(all(r.attrib["width"] == "50" and r.attrib["height"] == "120" for r in rects))
-        groups = list(svg.iter(f"{SVG}g"))
-        self.assertEqual(groups[0].attrib["fill"], "#000000")
+        self.assertEqual(svg.attrib["width"], "246.95")
+        self.assertEqual(svg.attrib["height"], "110.48")
+        self.assertEqual(svg.attrib["viewBox"], "0 0 246.95 110.48")
+        paths = list(svg.iter(f"{SVG}path"))
+        self.assertEqual(len(paths), 1)
+        self.assertEqual(paths[0].attrib["fill"], "#000000")
+        self.assertEqual(paths[0].attrib["fill-rule"], "evenodd")
+        self.assertFalse(list(svg.iter(f"{SVG}circle")))
+        self.assertFalse(list(svg.iter(f"{SVG}rect")))
 
         brand = read("Widget Extension/MemoraWidgetBrand.swift")
         self.assertIn("0x21 / 255", brand)
         self.assertIn("0xF8 / 255", brand)
-        self.assertIn("width * 120 / 264", brand)
+        ink = read("Widget Extension/MemoraWidgetInk.swift")
+        self.assertIn('Font.custom("KiwiMaru-Medium"', ink)
 
     def test_old_four_color_brand_is_not_bundled_or_referenced(self):
         old_assets = [

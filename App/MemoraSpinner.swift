@@ -1,0 +1,27 @@
+import SwiftUI
+
+/// The only spinner in the app: one pen ring. Use it for waits without a known
+/// length, inside buttons and beside a short label.
+struct MemoraSpinner: View {
+  var size: CGFloat = 20
+  var color: Color = MemoraPalette.textPrimary
+  var label: LocalizedStringKey = "読み込み中"
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+
+  private static let turn: Double = 1.1
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1 / 60, paused: reduceMotion || scenePhase != .active)) { context in
+      let turns = context.date.timeIntervalSinceReferenceDate / Self.turn
+      Path(MemoraHandPath.cgPath(MemoraMarkPath.ring, scale: size / MemoraHandPath.grid))
+        .fill(color, style: FillStyle(eoFill: true))
+        .rotationEffect(.degrees(reduceMotion ? 0 : turns.truncatingRemainder(dividingBy: 1) * 360))
+    }
+    .frame(width: size, height: size)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(label)
+    .accessibilityAddTraits(.updatesFrequently)
+  }
+}

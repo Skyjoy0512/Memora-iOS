@@ -23,10 +23,6 @@
     "FluidAudio" : {
       "exactVersion" : "0.17.7",
       "url" : "https:\/\/github.com\/FluidInference\/FluidAudio.git"
-    },
-    "LucideSwift" : {
-      "exactVersion" : "0.9.11",
-      "url" : "https:\/\/github.com\/ajaxjiang96\/lucide-swift.git"
     }
   },
   "settings" : {
@@ -46,10 +42,6 @@
         {
           "package" : "FluidAudio",
           "product" : "FluidAudio"
-        },
-        {
-          "package" : "LucideSwift",
-          "product" : "LucideSwift"
         },
         {
           "embed" : true,
@@ -129,6 +121,9 @@
             "fetch",
             "processing"
           ],
+          "UIAppFonts" : [
+            "KiwiMaru-Medium.ttf"
+          ],
           "UILaunchScreen" : {
             "UIColorName" : "MemoraLaunchBackground",
             "UIImageName" : "MemoraSymbol"
@@ -156,12 +151,6 @@
       "type" : "application"
     },
     "Memora Widget Extension" : {
-      "dependencies" : [
-        {
-          "package" : "LucideSwift",
-          "product" : "LucideSwift"
-        }
-      ],
       "entitlements" : {
         "path" : "Widget Extension\/MemoraWidgetExtension.entitlements",
         "properties" : {
@@ -175,6 +164,9 @@
         "properties" : {
           "CFBundleDisplayName" : "Memora Widget Extension",
           "MemoraWidgetAppGroup" : "group.app.bitrig.new.memora",
+          "UIAppFonts" : [
+            "KiwiMaru-Medium.ttf"
+          ],
           "NSExtension" : {
             "NSExtensionPointIdentifier" : "com.apple.widgetkit-extension"
           }

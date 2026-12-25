@@ -57,11 +57,17 @@ struct WorkspaceLibrarySourcePicker: View {
     .navigationBarTitleDisplayMode(.inline)
     .overlay {
       if failure == nil, model.space(id: projectID) == nil {
-        ContentUnavailableView("プロジェクトが見つかりません", icon: .folder,
-          description: Text("このプロジェクトは削除されたか、開けなくなりました。"))
+        ContentUnavailableView {
+          Label { Text("プロジェクトが見つかりません") } icon: { Image(icon: .folder, size: 48) }
+        } description: {
+          Text("このプロジェクトは削除されたか、開けなくなりました。")
+        }
       } else if failure == nil, sources.isEmpty {
-        ContentUnavailableView("追加できる資料がありません", icon: .rectangleStack,
-          description: Text("ライブラリに追加できる資料がないか、すべてこのプロジェクトから参照済みです。"))
+        ContentUnavailableView {
+          Label { Text("追加できる資料がありません") } icon: { Image(icon: .rectangleStack, size: 48) }
+        } description: {
+          Text("ライブラリに追加できる資料がないか、すべてこのプロジェクトから参照済みです。")
+        }
       } else if failure == nil, matching.isEmpty {
         ContentUnavailableView.search(text: query)
       }
