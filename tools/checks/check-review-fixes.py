@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the review-fix wiring that unit fixtures cannot observe on a host."""
 from pathlib import Path
+import json
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -29,6 +30,61 @@ assert block.index("enqueueAutomaticSummaryIfNeeded") < block.index("await self.
 assert "resumePendingSummariesIfNeeded()" in block[block.index("await self.analyzeSpeakers(id)"):]
 background = read("App/MemoraModel+BackgroundSummary.swift")
 assert "speakerAnalysisIDs.contains(job.meetingID)" in background
+
+# Review #2 item 1: speaker alignment/body edits refresh only an unstarted
+# automatic reservation, atomically with the transcript.
+speakers = read("App/MemoraModel+Speakers.swift")
+assert "refreshAutomaticSummaryReservationAfterSpeakerAnalysis" in speakers
+assert "saveMeetingRefreshingAutomaticSummary" in speakers
+assert "originalTranscript" in speakers
+assert "isStoreWritable()" in speakers
+for token in [
+    "automaticSummaryReservationRefresh",
+    "cloudDisclosureConfirmed",
+    "requiresUserRetry",
+    "attemptStartedAt",
+    "StorageKey.pendingSummaryJobs",
+    "RecordAccessPolicy.allows(meeting.effectivePrivacy, purpose: .cloudAI)",
+    "SummaryJobFingerprint.make(withoutTranscriptChange) == oldFingerprint",
+]:
+    assert token in background, token
+
+# Review #2 item 2: OpenCode V2 API limits, V1 multiline parsing and
+# summary-bounded output reservation.
+opencode = read("bridge/src/agents/opencode.js")
+for token in [
+    'API_MODEL_PATH = "/api/model"',
+    '"api"',
+    '"--server"',
+    "OPENCODE_SERVER_PASSWORD",
+    "limit.input",
+    "parseOpenCodeApiModels",
+    "filterOpenCodeLimits",
+    "stopChildProcess",
+    "parseOpenCodeModels",
+]:
+    assert token in opencode, token
+_fixture = json.loads(read("bridge/test/fixtures/opencode-models-v2.6.5.json"))
+assert "source" in _fixture and len(_fixture["data"]) == 39
+assert all(set(item) <= {"id", "providerID", "enabled", "limit"} for item in _fixture["data"])
+assert any("input" in item["limit"] for item in _fixture["data"])
+registry = read("App/ModelCapabilityRegistry.swift")
+assert "summaryOutputReservationLimit = 16_384" in registry
+assert "128_000" not in registry
+assert "min(capability.maximumOutputTokens, summaryOutputReservationLimit)" in registry
+
+# Review #2 item 3: streaming rechecks authorization and the deadline, then
+# cancels the remote job with the explicit reason.
+runner = read("App/BridgeJobRunner.swift")
+_stream = runner[runner.index("private static func streamJobEvents"):runner.index("private static func handleCancellation")]
+for token in ["authorize", "deadline", "session.invalidateAndCancel()", "cancelRemote(reason: .contextRevoked", "cancelRemote(reason: .timeout"]:
+    assert token in _stream, token
+assert "defaultDeadline: TimeInterval = 17 * 60" in runner
+
+# Review #2 item 4: macOS-only Bridge tests skip with a reason elsewhere.
+bridge_tests = read("bridge/test/bridge.test.js")
+assert bridge_tests.count('process.platform !== "darwin"') >= 2
+assert bridge_tests.count("t.skip(") >= 2
 
 # C-4: one confirmation (the existing approval card); no preflight sheet remains.
 assert not (ROOT / "App/PresentationPreflight.swift").exists()

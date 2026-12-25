@@ -20,6 +20,7 @@ SUITES = (
     ("next-generation", "bash", "run-next-generation-checks.sh"),
     ("design-refresh", "bash", "run-design-refresh-checks.sh"),
     ("background-summary", "bash", "run-background-summary-job-checks.sh"),
+    ("bridge-job-runner", "bash", "run-bridge-job-runner-checks.sh"),
     ("summary-reliability", "bash", "run-summary-reliability-checks.sh"),
     ("adaptive-summary", "bash", "run-adaptive-summary-checks.sh"),
     ("adaptive-summary-quality", "bash", "run-adaptive-summary-quality.sh"),

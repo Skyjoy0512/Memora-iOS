@@ -5,6 +5,40 @@ import Foundation
 /// working while the app is suspended; this side persists only the job id and
 /// reconnects, polls or re-fetches the result after foreground return/restart.
 enum BridgeJobRunner {
+  /// Host checks inject isolated persistence and cancellation stores instead of
+  /// touching the app's shared store. Production always uses the shared ones.
+  nonisolated(unsafe) static var jobStoreOverride: BridgeJobStore?
+  nonisolated(unsafe) static var cancellationRegistryOverride: BridgeCancellationRegistry?
+  nonisolated(unsafe) static var jobDeadlineOverride: TimeInterval?
+  private static var jobStore: BridgeJobStore { jobStoreOverride ?? .shared }
+  private static var cancellationRegistry: BridgeCancellationRegistry { cancellationRegistryOverride ?? .shared }
+  static let defaultDeadline: TimeInterval = 17 * 60
+
+  private enum StreamOutcome {
+    case result(AIAnswerResult, publishedText: String?)
+    case revoked
+    case timedOut
+    case fallback
+  }
+
+  private final class StreamAbort: @unchecked Sendable {
+    enum Reason { case revoked, timedOut }
+    private let lock = NSLock()
+    private var stored: Reason?
+    func request(_ reason: Reason) -> Bool {
+      lock.lock()
+      defer { lock.unlock() }
+      guard stored == nil else { return false }
+      stored = reason
+      return true
+    }
+    var value: Reason? {
+      lock.lock()
+      defer { lock.unlock() }
+      return stored
+    }
+  }
+
   // Kept identical to bridge/src/server.js SECURITY_PREAMBLE. The Job API
   // receives the same wrapped prompt as the OpenAI-compatible route.
   static let securityPreamble = [
@@ -96,15 +130,15 @@ enum BridgeJobRunner {
     await cleanupLegacy(client: client, key: key, baseURL: baseURL.absoluteString)
     await cleanupCancellationWork(client: client, key: key, baseURL: baseURL.absoluteString)
 
-    var record = BridgeJobStore.shared.record(for: memoryKey)
+    var record = Self.jobStore.record(for: memoryKey)
     if let existing = record, existing.baseURL != baseURL.absoluteString || existing.modelID != llm.modelID || BridgeJobLifecycle.isLegacy(existing) {
-      BridgeJobStore.shared.remove(requestKey: memoryKey)
+      Self.jobStore.remove(requestKey: memoryKey)
       record = nil
     } else if let existing = record, existing.state == .expired {
       return .failure(.timedOut)
     }
 
-    let deadline = Date.now.addingTimeInterval(17 * 60)
+    let deadline = Date.now.addingTimeInterval(Self.jobDeadlineOverride ?? Self.defaultDeadline)
     var backoff = 0.5
     var eventStreamAttempted = false
     var publishedAnswer: String?
@@ -114,7 +148,7 @@ enum BridgeJobRunner {
           client: client, key: key, memoryKey: memoryKey)
       }
       if Date.now >= deadline {
-        if let latest = record ?? BridgeJobStore.shared.record(for: memoryKey) {
+        if let latest = record ?? Self.jobStore.record(for: memoryKey) {
           await cancelRemote(reason: .timeout, record: latest, client: client, key: key, memoryKey: memoryKey)
         }
         return .failure(.timedOut)
@@ -136,7 +170,7 @@ enum BridgeJobRunner {
             state: BridgeJobState(rawValue: enqueuedJob.status) ?? .queued, updatedAt: .now)
           saved.schemaVersion = 2
           saved.operationID = normalizedOperationID(operationID)
-          BridgeJobStore.shared.save(saved)
+          Self.jobStore.save(saved)
           record = saved
           justEnqueued = true
           terminal = terminalResult(enqueuedJob, memoryKey: memoryKey)
@@ -145,35 +179,55 @@ enum BridgeJobRunner {
         // Prefer the event stream once per job. A disconnect, an old Bridge
         // without SSE, or a CLI with no partial text falls back to the same
         // persisted job's polling loop; no second job is enqueued.
-        if terminal == nil, !eventStreamAttempted, let active = record {
+        if terminal == nil, !eventStreamAttempted, var active = record {
           eventStreamAttempted = true
-          if let streamed = await streamJobEvents(client: client, key: key,
-            jobID: active.jobID, onText: onText, onProgress: onProgress,
-            onActivity: onActivity) {
-            if Task.isCancelled {
-              return await handleCancellation(operationID: operationID, record: record,
+          let streamed = await streamJobEvents(client: client, key: key,
+            jobID: active.jobID, record: record, memoryKey: memoryKey, deadline: deadline,
+            authorize: authorize, onText: onText, onProgress: onProgress,
+            onActivity: onActivity)
+          if Task.isCancelled {
+            return await handleCancellation(operationID: operationID, record: record,
+              client: client, key: key, memoryKey: memoryKey)
+          }
+          switch streamed {
+          case .revoked:
+            return .failure(.contextChanged)
+          case .timedOut:
+            return .failure(.timedOut)
+          case .result(let result, _):
+            if Date.now >= deadline {
+              await cancelRemote(reason: .timeout, record: record,
                 client: client, key: key, memoryKey: memoryKey)
+              return .failure(.timedOut)
             }
             if let authorize, await !authorize() {
               await cancelRemote(reason: .contextRevoked, record: record,
                 client: client, key: key, memoryKey: memoryKey)
               return .failure(.contextChanged)
             }
-            if case .answer(let text) = streamed.result {
+            active = record ?? active
+            if case .answer(let text) = result {
               publishedAnswer = text
               if var completed = record {
                 completed.transition(to: .completed)
-                BridgeJobStore.shared.save(completed)
+                Self.jobStore.save(completed)
                 record = completed
               }
             } else if let activeRecord = record {
               try? await deleteRemote(client: client, key: key, jobID: activeRecord.jobID)
             }
-            return streamed.result
-          }
-          if Task.isCancelled {
-            return await handleCancellation(operationID: operationID, record: record,
-              client: client, key: key, memoryKey: memoryKey)
+            return result
+          case .fallback:
+            if Date.now >= deadline {
+              await cancelRemote(reason: .timeout, record: record,
+                client: client, key: key, memoryKey: memoryKey)
+              return .failure(.timedOut)
+            }
+            if let authorize, await !authorize() {
+              await cancelRemote(reason: .contextRevoked, record: record,
+                client: client, key: key, memoryKey: memoryKey)
+              return .failure(.contextChanged)
+            }
           }
         }
         if terminal == nil, !justEnqueued, var existing = record {
@@ -183,7 +237,7 @@ enum BridgeJobRunner {
             terminalJob = job
           } else if let next = BridgeJobState(rawValue: job.status) {
             if !existing.transition(to: next) { existing.updatedAt = .now }
-            BridgeJobStore.shared.save(existing)
+            Self.jobStore.save(existing)
             record = existing
           }
         }
@@ -201,7 +255,7 @@ enum BridgeJobRunner {
           }
           if terminalJob.status == "completed", var completed = record {
             completed.transition(to: .completed)
-            BridgeJobStore.shared.save(completed)
+            Self.jobStore.save(completed)
             record = completed
           }
           if case .answer(let text) = terminal, publishedAnswer != text {
@@ -237,7 +291,7 @@ enum BridgeJobRunner {
         }
         if let code = serverCode(error) {
           if code == "not_found", record != nil {
-            BridgeJobStore.shared.remove(requestKey: memoryKey)
+            Self.jobStore.remove(requestKey: memoryKey)
             record = nil
             continue
           }
@@ -277,20 +331,72 @@ enum BridgeJobRunner {
 
   /// Reads the Bridge SSE event stream. Partial text events carry the full
   /// accumulated text; status-only streams (Codex) still end with a result.
-  /// Returns nil on any transport/shape failure so polling can continue.
+  /// Permission and the deadline are rechecked on every event and at least
+  /// every two seconds while idle. Revocation or timeout stops the receive and
+  /// lets the caller cancel the remote job; transport/shape failures fall back
+  /// to polling the same job.
   private static func streamJobEvents(
     client: BridgeHTTPClient, key: String, jobID: String,
+    record: BridgeJobRecord?, memoryKey: String, deadline: Date,
+    authorize: (@MainActor () -> Bool)?,
     onText: (@MainActor (String) -> Void)?,
     onProgress: (@MainActor (Int) -> Void)?,
     onActivity: (@MainActor () -> Void)?
-  ) async -> (result: AIAnswerResult, publishedText: String?)? {
+  ) async -> StreamOutcome {
     var state = BridgeJobEventState()
+    let session: URLSession
+    let bytes: URLSession.AsyncBytes
     do {
-      let (session, bytes, _) = try await client.openEventStream(
+      let opened = try await client.openEventStream(
         path: "jobs/\(jobID)/events", token: key)
-      defer { session.finishTasksAndInvalidate() }
+      session = opened.session
+      bytes = opened.bytes
+    } catch {
+      return .fallback
+    }
+    defer { session.finishTasksAndInvalidate() }
+    let abort = StreamAbort()
+    let watchdog = Task {
+      while !Task.isCancelled {
+        let remaining = deadline.timeIntervalSinceNow
+        if remaining <= 0 {
+          if abort.request(.timedOut) { session.invalidateAndCancel() }
+          return
+        }
+        do {
+          try await Task.sleep(for: .seconds(min(2, remaining)))
+        } catch {
+          return
+        }
+        if Task.isCancelled { return }
+        if Date.now >= deadline {
+          if abort.request(.timedOut) { session.invalidateAndCancel() }
+          return
+        }
+        if let authorize {
+          let allowed = await authorize()
+          if Task.isCancelled { return }
+          if !allowed {
+            if abort.request(.revoked) { session.invalidateAndCancel() }
+            return
+          }
+        }
+      }
+    }
+    defer { watchdog.cancel() }
+    var streamFailed = false
+    do {
       for try await line in bytes.lines {
         try Task.checkCancellation()
+        if abort.value != nil { break }
+        if Date.now >= deadline {
+          if abort.request(.timedOut) { session.invalidateAndCancel() }
+          break
+        }
+        if let authorize, await !authorize() {
+          if abort.request(.revoked) { session.invalidateAndCancel() }
+          break
+        }
         switch state.consume(line: line) {
         case .none:
           continue
@@ -303,26 +409,50 @@ enum BridgeJobRunner {
         case .done:
           break
         }
+        if state.doneStatus != nil { break }
+        if Date.now >= deadline {
+          if abort.request(.timedOut) { session.invalidateAndCancel() }
+          break
+        }
+        if let authorize, await !authorize() {
+          if abort.request(.revoked) { session.invalidateAndCancel() }
+          break
+        }
       }
+    } catch is CancellationError {
+      streamFailed = true
     } catch {
-      return nil
+      streamFailed = true
     }
-    guard let doneStatus = state.doneStatus else { return nil }
+    watchdog.cancel()
+    await watchdog.value
+    if let reason = abort.value {
+      if reason == .revoked {
+        await cancelRemote(reason: .contextRevoked, record: record, client: client,
+          key: key, memoryKey: memoryKey)
+        return .revoked
+      }
+      await cancelRemote(reason: .timeout, record: record, client: client,
+        key: key, memoryKey: memoryKey)
+      return .timedOut
+    }
+    if streamFailed { return .fallback }
+    guard let doneStatus = state.doneStatus else { return .fallback }
     switch doneStatus {
     case "completed":
       let text = (state.resultText ?? state.latestText).trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !text.isEmpty else { return nil }
+      guard !text.isEmpty else { return .fallback }
       if state.publishedText != text {
         await onText?(text)
         await onProgress?(text.count)
       }
-      return (.answer(text), state.publishedText)
+      return .result(.answer(text), publishedText: state.publishedText)
     case "failed":
-      return (.failure(mapJobError(state.errorMessage)), state.publishedText)
+      return .result(.failure(mapJobError(state.errorMessage)), publishedText: state.publishedText)
     case "cancelled":
-      return (.failure(.cancelled), state.publishedText)
+      return .result(.failure(.cancelled), publishedText: state.publishedText)
     default:
-      return nil
+      return .fallback
     }
   }
 
@@ -331,13 +461,13 @@ enum BridgeJobRunner {
   private static func handleCancellation(operationID: String?, record: BridgeJobRecord?,
                                          client: BridgeHTTPClient, key: String,
                                          memoryKey: String) async -> AIAnswerResult {
-    let reason = BridgeCancellationRegistry.shared.reason(for: operationID) ?? .userCancelled
+    let reason = Self.cancellationRegistry.reason(for: operationID) ?? .userCancelled
     if reason.deletesRemoteJob {
       await cancelRemote(reason: reason, record: record, client: client, key: key, memoryKey: memoryKey)
     } else if var pending = record, pending.transition(to: .suspended, reason: reason) {
       // Background suspension and app interruption keep the remote job id so
       // the next foreground attempt can fetch its result.
-      BridgeJobStore.shared.save(pending)
+      Self.jobStore.save(pending)
     }
     return .failure(reason == .timeout ? .timedOut : .cancelled)
   }
@@ -383,14 +513,14 @@ enum BridgeJobRunner {
     guard let record else { return }
     do {
       try await deleteRemote(client: client, key: key, jobID: record.jobID)
-      BridgeJobStore.shared.remove(requestKey: memoryKey)
+      Self.jobStore.remove(requestKey: memoryKey)
     } catch let error as BridgeError where serverCode(error) == "not_found" {
-      BridgeJobStore.shared.remove(requestKey: memoryKey)
+      Self.jobStore.remove(requestKey: memoryKey)
     } catch {
       let next: BridgeJobState = reason == .timeout ? .expired : .cancelRequested
       var pending = record
       if pending.transition(to: next, reason: reason) {
-        BridgeJobStore.shared.save(pending)
+        Self.jobStore.save(pending)
       }
     }
   }
@@ -399,18 +529,18 @@ enum BridgeJobRunner {
   /// rediscovered by a new request key, so their remote work is cancelled
   /// once before a new job is created instead of leaving an orphan behind.
   private static func cleanupLegacy(client: BridgeHTTPClient, key: String, baseURL: String) async {
-    for record in BridgeJobStore.shared.records()
+    for record in Self.jobStore.records()
       where BridgeJobLifecycle.isLegacy(record) && record.baseURL == baseURL {
       if record.state.isTerminal {
-        BridgeJobStore.shared.remove(requestKey: record.requestKey)
+        Self.jobStore.remove(requestKey: record.requestKey)
         continue
       }
       do {
         try await deleteRemote(client: client, key: key, jobID: record.jobID)
-        BridgeJobStore.shared.remove(requestKey: record.requestKey)
+        Self.jobStore.remove(requestKey: record.requestKey)
       } catch let error as BridgeError {
         if serverCode(error) == "not_found" {
-          BridgeJobStore.shared.remove(requestKey: record.requestKey)
+          Self.jobStore.remove(requestKey: record.requestKey)
         }
       } catch {
         continue
@@ -419,16 +549,16 @@ enum BridgeJobRunner {
   }
 
   private static func cleanupCancellationWork(client: BridgeHTTPClient, key: String, baseURL: String) async {
-    for record in BridgeJobStore.shared.records()
+    for record in Self.jobStore.records()
       where BridgeJobLifecycle.needsCleanup(record, baseURL: baseURL) {
       do {
         try await deleteRemote(client: client, key: key, jobID: record.jobID)
-        BridgeJobStore.shared.remove(requestKey: record.requestKey)
+        Self.jobStore.remove(requestKey: record.requestKey)
       } catch let error as BridgeError {
         // A different device token or a Bridge that already forgot the job can
         // never delete it; keep retrying only for transport/server failures.
         if serverCode(error) == "not_found" || record.state == .expired {
-          BridgeJobStore.shared.remove(requestKey: record.requestKey)
+          Self.jobStore.remove(requestKey: record.requestKey)
         }
       } catch {
         continue
@@ -443,10 +573,10 @@ enum BridgeJobRunner {
       guard !text.isEmpty else { return .failure(.empty) }
       return .answer(text)
     case "failed":
-      BridgeJobStore.shared.remove(requestKey: memoryKey)
+      Self.jobStore.remove(requestKey: memoryKey)
       return .failure(mapJobError(job.error))
     case "cancelled":
-      BridgeJobStore.shared.remove(requestKey: memoryKey)
+      Self.jobStore.remove(requestKey: memoryKey)
       return .failure(.cancelled)
     default:
       return nil
