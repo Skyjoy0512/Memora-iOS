@@ -3,29 +3,39 @@
 最終更新: 2026-12-25。`Memora_list_consistency_prompt.md` の 2-1〜2-11 に対する、利用者が開ける画面とシートの一覧。
 `navigationTitle`、`.sheet`、`.fullScreenCover` をソースから抽出し、DEBUG / 検証用の Example・Lab・Gallery は対象外とした。
 「ずれ」は未確認の画面では空欄、確認・修正した画面だけ記録する。画像確認も未実施は空欄。
+Step 1〜3（共通部品・毎日見る画面）まで記録済み。Step 4〜8 は未着手で、長い一覧の全画面はこれから記録する。
 
-## 毎日見る画面（Step 1〜2 対象）
+## 毎日見る画面（Step 1〜3 対象）
 
 | 画面・シート | 開き方 | 2-1〜2-11のどこがずれているか | 直したコミット | 画像で確認したか |
 |---|---|---|---|---|
-| ホーム | ルートタブ（NavigationStack） | 2-1, 2-2, 2-5, 2-7（題名位置・補足色・区切り線・記録行） | 未修正 | 未確認 |
-| ライブラリ | ルートタブ（NavigationStack） | 2-1, 2-2, 2-3, 2-5, 2-7（補足色・独自寸法・一覧行） | 未修正 | 未確認 |
-| 未分類 / すべてのファイル | NavigationStack push | 2-1, 2-2, 2-7（記録行・見出し） | 未修正 | 未確認 |
-| フォルダ（概要・ファイル・チャット・成果物） | NavigationStack push | 2-1, 2-2, 2-3, 2-5, 2-6, 2-7（タブ・行・独自寸法） | 未修正 | 未確認 |
-| フォルダ見出し | フォルダ画面内ヘッダー | 2-1, 2-2, 2-3 | 未修正 | 未確認 |
-| フォルダ概要 | フォルダ画面内 | 2-1, 2-2, 2-7（見出し・行・矢印） | 未修正 | 未確認 |
-| 記録 | NavigationStack push | 2-1, 2-2, 2-5, 2-6 | 未修正 | 未確認 |
-| Ask AI / 検索 | ルートタブ / シート | 2-1, 2-2, 2-3, 2-5, 2-7 | 未修正 | 未確認 |
-| Ask AI ヘッダー | Ask AI 画面上部 | 2-1, 2-2, 2-3, 2-5 | 未修正 | 未確認 |
-| モデル選択 | NavigationStack push | 2-1, 2-2, 2-3, 2-7 | 未修正 | 未確認 |
-| 提供元選択 | NavigationStack push | 2-1, 2-2, 2-7 | 未修正 | 未確認 |
-| モデルを選択 | シート | 2-1, 2-2, 2-8 | 未修正 | 未確認 |
-| 設定 | シート（NavigationStack） | 2-1, 2-2, 2-3, 2-5, 2-7, 2-8 | 未修正 | 未確認 |
-| 設定カテゴリ | 設定内 NavigationStack push | 2-1, 2-2, 2-7 | 未修正 | 未確認 |
-| サイドバー | ルート全画面ドロワー | 2-1, 2-2, 2-3, 2-7 | 未修正 | 未確認 |
-| 設定フッター | サイドバー下部 | 2-1, 2-2, 2-3 | 未修正 | 未確認 |
-| ＋メニュー | シート | 2-1, 2-2, 2-3, 2-8 | 未修正 | 未確認 |
-| 録音画面 | シート | 2-1, 2-2, 2-3, 2-8 | 未修正 | 未確認 |
+| ホーム | ルートタブ（NavigationStack） | 2-1, 2-2, 2-5, 2-7（題名位置・補足色・区切り線・記録行） | d8fb8d9d, 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| ライブラリ | ルートタブ（NavigationStack） | 2-1, 2-2, 2-3, 2-5, 2-7（補足色・独自寸法・一覧行） | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| 未分類 / すべてのファイル | NavigationStack push | 2-1, 2-2, 2-7（記録行・見出し） | 6f4363df |  |
+| フォルダ（概要・ファイル・チャット・成果物） | NavigationStack push | 2-1, 2-2, 2-3, 2-5, 2-6, 2-7（タブ・行・独自寸法） | 6f4363df | 440pt Light/Dark・393/375pt（概要・ファイル）確認済み |
+| フォルダ見出し | フォルダ画面内ヘッダー | 2-1, 2-2, 2-3 | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| フォルダ概要 | フォルダ画面内 | 2-1, 2-2, 2-7（見出し・行・矢印） | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| 記録 | NavigationStack push | 2-1, 2-2, 2-5, 2-6 | 6f4363df | 440pt Light/Dark 確認済み（要約・文字起こし・ノート） |
+| Ask AI / 検索 | ルートタブ / シート | 2-1, 2-2, 2-3, 2-5, 2-7 | 6f4363df | 440pt Light/Dark（空・ヘッダー・検索結果）・393/375pt（空）確認済み |
+| Ask AI ヘッダー | Ask AI 画面上部 | 2-1, 2-2, 2-3, 2-5 | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| モデル選択 | NavigationStack push | 2-1, 2-2, 2-3, 2-7 | 6f4363df |  |
+| 提供元選択 | NavigationStack push | 2-1, 2-2, 2-7 | 6f4363df |  |
+| モデルを選択 | シート | 2-1, 2-2, 2-8 | 6f4363df | 393/375pt 確認済み（440pt は E2E で表示確認） |
+| 設定 | シート（NavigationStack） | 2-1, 2-2, 2-3, 2-5, 2-7, 2-8 | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| 設定カテゴリ | 設定内 NavigationStack push | 2-1, 2-2, 2-7 | 6f4363df | 375pt 確認済み（表示と触覚） |
+| サイドバー | ルート全画面ドロワー | 2-1, 2-2, 2-3, 2-7 | 6f4363df | 440pt Light/Dark 確認済み |
+| 設定フッター | サイドバー下部 | 2-1, 2-2, 2-3 | 6f4363df | 440pt Light/Dark 確認済み |
+| ＋メニュー | シート | 2-1, 2-2, 2-3, 2-8 | 6f4363df | 440pt Light/Dark・393/375pt 確認済み |
+| 録音画面 | シート | 2-1, 2-2, 2-3, 2-8 | 6f4363df | 440pt 確認済み（recording-lifecycle の expanded 表示） |
+
+
+## Step 1〜3 の共通部品・例外・検査
+
+- 共通部品: `MemoraMenuLink` / `MemoraMenuValueLink` / `MemoraMenuRowContent`（メニュー行と12pt矢印、ネイティブ矢印は非表示）、`MemoraDisclosureArrow`、`MemoraRowDivider`、`MemoraRowSeparatorGuides`（Listの区切り線を文字左端〜右余白へ）、`MemoraSectionPicker`（`MemoraTextTabBar`を統合）、`MemoraNavigationStyle`（ルート画面の左寄せ題名）、`ToolbarMenuActionItem` / `ToolbarMenuGlyph`（独立した丸のツールバーメニュー）、`MemoraSheetConfiguration`（背景・つまみ・OS角丸）、`MemoraEmptyState`、`MemoraSpacing.rowMinHeight / rowDetailedHeight`、`MemoraIconMetrics.emptyState`、`MemoraFormat.dateTime`
+- 承認済み・例外: Homeのカレンダー日付タイル（英語月・赤・42pt・8/18pt固定文字）、回答操作の20ptアイコン用フォント、パレット実装のスクリムとIncrease Contrast色、共有画像・要約ポスター・スライド・AI図解の書き出し絵柄、写真上の削除記号と暗幕、人物写真背景。理由は `tools/checks/test_design_consistency.py` の `EXCEPTIONS` に記録。
+- 再発防止: `tools/checks/test_design_consistency.py` が `tools/checks/design_consistency_baseline.json` のファイル別上限を検査し、`.foregroundStyle(.secondary)` などの色、`.system(size:)` / `memoraFont(`、数値の余白・角丸、`.bordered`、`.insetGrouped`、`ContentUnavailableView`、シート角丸、共通部品外の `chevronRight`、2-11の禁止語を増やさない。Step 1〜3の毎日画面は承認済み例外とStep 7で変更する文言を除き、この検査の違反0。
+- 検証（Step 3時点）: `run-design-refresh-checks.sh` 合格（`test_design_consistency.py` 7件を含む）、`run-native-polish-checks.sh` は blocker 0、Debug/Release の iOS Simulator ビルド成功。440pt の視覚キャプチャ52枚（Light/Dark）、393/375pt の主要画面、393/440pt の AX XXXL、対象E2E 38件が合格。フルE2Eの再実行と156枚の視覚回帰基準画像の比較・更新は未実施（既存基準は変更前のまま）。VoiceOver の音声読み上げと実機確認は未実施。
+- 未実行・後続: Step 4〜8（一覧と検索、設定詳細と全シート、独自UI画面、文言、旧部品削除）、`DESIGN.md` 2章の反映、全E2E、視覚回帰の基準画像更新は未実施。実機確認は `Device Pending`。
 
 ## 全画面（ナビゲーション画面）
 
