@@ -1232,3 +1232,23 @@ Ask AIのコンポーザー左のpaperclipが持っていた `MemoraPalette.card
 - **残る境界**: 実機の Liquid Glass・FPS・触覚・VoiceOver実読み上げ・実IME・録音/Bluetooth・
   Face ID・発熱/電池は `Device Pending`。実LLM/有料API・実アカウント/OAuth・課金・
   Office実描画・カレンダー許可済み「次の会議」実 UI は `Not Run`。
+
+### 2026-12-25 OpenCode 上限キャッシュ分離・Full QA 最終記録
+
+OpenCode のモデル上限取得を `healthCheck` から分離し、AI 依頼やヘルスチェックを待たせないようにした（コード `0ec2b03d`）。`OpenCodeAgent.check()` はモデル一覧の取得だけを行い、上限はバックグラウンドで単一実行の `refreshModelLimits({ force: true })` が取得する。以前の上限は更新成功まで保持し、取得中も古い値を返す。上限は Bridge ディレクトリの `opencode-model-limits.json` に24時間保存し、OpenCode の版（`opencode --version`）またはモデル一覧が変わったとき、24時間経過時、または手動更新時だけ取得し直す。失敗時は前回失敗から30分間再試行せず、前の上限を保持する。同一プロセスで再取得を同時に2つ動かさない。
+
+- **ブリッジ検査**: macOS で `cd bridge && npm test` を実行し **42/42合格**。既存テストを上限分離後の非同期取得に合わせ、24時間キャッシュ・2回目以降の依頼で一時サーバーが起動しないこと・版/モデル一覧/手動更新での再取得・失敗時の30分バックオフ・更新中の旧値保持・単一実行を追加検証した。
+- **Mac 計測（修正前後、実測）**:
+  - 実際にインストールされた OpenCode v2.6.5（39モデル、`opencode service status` が稼働中）で `healthCheck()` を計測。修正前は初回 2062.4ms、15秒キャッシュを消した再取得 681.1ms。修正後は初回 `healthCheck()` 601.8ms（上限取得のバックグラウンド完了までさらに126.6ms）、24時間キャッシュを読み込む別プロセスでは 556.6ms で再取得なし。
+  - サービス停止・一時ループバックサーバーを使用する v2.6.5 フィクスチャ経路（同じ Mac、同一スクリプト）では、修正前は `healthCheck()` 初回 854.3ms／2回目 275.1ms、一時サーバー起動2回。修正後は初回 294.3ms（バックグラウンド上限取得の待機244.6msを分離）／2回目 46.6ms、一時サーバー起動は1回のみ。2回目以降の依頼で一時サーバーが起動しないことをログで確認した。
+- **Full QA（`0ec2b03d`、外部出力
+  `/private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/memora-qa-full-0ec2b03d-20261225-123856`）**:
+  初回の `plan.json` 集計は **Verified 10 / Failed 1 / Blocked 0 / Device Pending 1 / Not Run 0**（Failed は `full-e2e` のみ）。同一ビルドで失敗7ファイルを再実行し、`full-e2e` は `Verified` になった（`plan.json` の初回集計は保持し、`fullE2EResume` に再実行結果を記録）。
+  - `run-native-polish-checks.sh`: **Verified**（blocker 0、UI warnings 25、copy blockers 0 / warnings 0、layout blockers 0 / warnings 9、generation failures 0）。
+  - `run-quality-checks.sh --output-dir .../host-quality`: **30/30スイート合格**。
+  - `run-leak-scan.sh`: **Verified**（作業ツリー68.55MB・履歴1562コミット、リークなし）。
+  - Debug ビルド `1798170985538-A2272489`、Release ビルド `1798171252007-A39F729C` とも成功（既知の AppIntents metadata warning 1件のみ）。
+  - Quick smoke `agent-entry`: **1/1合格**。
+  - **Full E2E**: 79ファイル・185テスト。初回は **72ファイル合格、7ファイル失敗（185テスト中176合格・9失敗、skipped/interrupted 0）**。失敗7ファイルは `chat-surface`（1）、`root-tab-navigation`（1）、`polish-accessibility`（1）、`project-source-interruption`（1）、`workflow-polish`（1）、`ui-polish`（1）、`design-refresh`（3）。6ファイルはシミュレーターのソフトウェアキーボード非表示（`getByRole("keyboard")` 不在）、`project-source-interruption` は再起動直後の accessibility tree 取得失敗だった。専用3台のシミュレーターをソフトウェアキーボード有効へ切り替え、同一ビルド・同一作業ツリーのまま `--resume-full-e2e` で失敗7ファイルを再実行し、**全7ファイル合格**。最終 `full-e2e-progress.json` は **79ファイル・185/185テスト合格**（selected/executed/passed 185、failed 0、skipped 0、interrupted 0、flaky 0、初回失敗ログと試行回数は保持）。初回失敗は実装不具合ではなく環境要因であり、テストの削除・無効化・弱体化はしていない。
+  - **3幅視覚回帰**: 440/393/375pt × Light/Dark、**156/156合格**（failed 0、skipped 0、既存基準の変更なし）。
+  - **未実行・境界**: Full QA の計画上 `Not Run 0`。Physical device checks は `Device Pending`（実機の音声・マイク・発熱・電池・Liquid Glass・VoiceOver実読み上げ・実IME・カメラ/Bluetooth等）。有料API・実LLM・実アカウント/OAuth・課金・Office実描画は `Not Run`。今回の Full E2E は同一ビルドで失敗7ファイルの再試行を含む結果である。
