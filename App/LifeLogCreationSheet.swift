@@ -28,7 +28,8 @@ struct LifeLogCreationSheet: View {
     NavigationStack {
       MemoraForm {
         Section {
-          MemoraTextTabBar(items: LifeLogKind.allCases, selection: $kind, title: \.label)
+          MemoraSectionPicker(items: LifeLogKind.allCases, selection: $kind, title: \.label,
+                               horizontalPadding: MemoraSpacing.screen)
             .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
             .listRowBackground(Color.clear)
         }

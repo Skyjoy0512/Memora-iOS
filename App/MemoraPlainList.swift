@@ -14,7 +14,7 @@ private struct MemoraPlainList: ViewModifier {
       .background(MemoraPalette.background)
       .contentMargins(.top, MemoraSpacing.sm, for: .scrollContent)
       .listSectionSpacing(MemoraSpacing.xxl)
-      .environment(\.defaultMinListRowHeight, 52)
+      .environment(\.defaultMinListRowHeight, MemoraSpacing.rowMinHeight)
       .headerProminence(.increased)
       .textCase(nil)
       .tint(MemoraPalette.textPrimary)

@@ -285,10 +285,7 @@ struct HomeView: View {
         onContentHeight: { calendarSheetHeight = $0 }
       )
       .memoraSheet(MemoraSheetConfiguration(
-        detents: typeSize.isAccessibilitySize ? [.large] : [.height(calendarSheetHeight)],
-        cornerRadius: 30,
-        showsDragIndicator: false,
-        background: MemoraPalette.card))
+        detents: typeSize.isAccessibilitySize ? [.large] : [.height(calendarSheetHeight)]))
     }
   }
 

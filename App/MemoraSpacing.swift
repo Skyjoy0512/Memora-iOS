@@ -16,6 +16,9 @@ enum MemoraSpacing {
   static let card = lg
   static let row = md
   static let touchTarget: CGFloat = 44
+  /// Shared list-row contract: one-line rows and rows with supporting text.
+  static let rowMinHeight: CGFloat = 52
+  static let rowDetailedHeight: CGFloat = 64
   static let readingWidth: CGFloat = 680
   static let messageWidth: CGFloat = 420
 }

@@ -11,7 +11,7 @@ struct MemoraEmptyState: View {
 
   var body: some View {
     VStack(spacing: MemoraSpacing.lg) {
-      Image(icon: icon, size: 28)
+      Image(icon: icon, size: MemoraIconMetrics.emptyState)
         .foregroundStyle(MemoraPalette.textSecondary)
         .frame(height: MemoraSpacing.touchTarget)
         .accessibilityHidden(true)

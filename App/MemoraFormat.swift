@@ -46,6 +46,16 @@ enum MemoraFormat {
     meetingTimeFormatter.string(from: date)
   }
 
+  /// Display date and time: `11月20日(金) 9:45`, with the year only when the
+  /// date is not in the current year.
+  static func dateTime(_ date: Date) -> String {
+    let calendar = Calendar(identifier: .gregorian)
+    let currentYear = calendar.component(.year, from: .now)
+    let year = calendar.component(.year, from: date)
+    let value = meetingDateFormatter.string(from: date)
+    return year == currentYear ? value : "\(year)年\(value)"
+  }
+
   /// The Journal's month heading, in the same Japanese the interface speaks.
   static func monthTitle(_ date: Date) -> String {
     monthTitleFormatter.string(from: date)

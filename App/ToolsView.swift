@@ -31,7 +31,9 @@ struct ToolsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarBackground(MemoraPalette.background, for: .navigationBar)
     .safeAreaInset(edge: .top, spacing: 0) {
-      MemoraTextTabBar(items: MarketplaceScope.allCases, selection: $scope) { $0.shortTitle }
+      MemoraSectionPicker(items: MarketplaceScope.allCases, selection: $scope,
+                           title: { $0.shortTitle })
+        .padding(.horizontal, MemoraSpacing.screen)
         .padding(.vertical, MemoraSpacing.sm)
         .background(MemoraPalette.background)
         .accessibilityIdentifier("marketplace.scope")

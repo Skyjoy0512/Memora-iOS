@@ -1,0 +1,14 @@
+import SwiftUI
+
+/// The single list-row hairline. Callers decide whether a row is last; native
+/// row separators stay hidden so this is the only separator implementation.
+struct MemoraRowDivider: View {
+  var leadingInset: CGFloat = 0
+
+  var body: some View {
+    Divider()
+      .overlay(MemoraPalette.border)
+      .padding(.leading, leadingInset)
+      .accessibilityHidden(true)
+  }
+}

@@ -25,10 +25,7 @@ struct CaptureSessionView: View {
       }
     }
     .memoraSheet(MemoraSheetConfiguration(
-      detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
-      cornerRadius: 33,
-      showsDragIndicator: false,
-      background: MemoraPalette.background))
+      detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large]))
     .presentationDetents(
       dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(400), .large],
       selection: $selectedDetent

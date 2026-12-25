@@ -14,6 +14,8 @@ enum MemoraPalette {
   static let cardTextSecondary = textSecondary
   static let border = adaptive(light: 0xDDDDDD, dark: 0x404040,
     increasedLight: 0x808080, increasedDark: 0x808080)
+  /// Transient full-screen scrim used while an export is in progress.
+  static let scrim = Color.black.opacity(0.08)
   static let action = textPrimary
   static let actionLabel = adaptive(light: 0xFFFFFF, dark: 0x000000)
   static let selection = adaptive(light: 0xE7E7E7, dark: 0x404040)
