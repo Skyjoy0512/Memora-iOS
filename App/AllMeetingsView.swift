@@ -12,6 +12,7 @@ struct AllMeetingsView: View {
       ForEach(meetings) { meeting in
         NavigationLink(value: LibraryRoute.meeting(meeting.id)) {
           MeetingRow(meeting: meeting, showsDisclosure: false)
+            .memoraEnter()
         }
         .swipeActions(edge: .trailing) {
           Button("削除", icon: .trash, role: .destructive) {
@@ -23,6 +24,7 @@ struct AllMeetingsView: View {
     .listStyle(.plain)
     .tracksRootTabScroll()
     .animation(reduceMotion ? nil : .smooth, value: meetings.map(\.id))
+    .memoraScreenEntrance()
     .navigationTitle("すべての会話")
     .searchable(text: $query, prompt: "タイトル、発言、決定、タスク")
     .overlay {

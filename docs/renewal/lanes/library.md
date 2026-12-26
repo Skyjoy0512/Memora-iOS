@@ -115,7 +115,7 @@
   - y598 x20: アイコン `.circle` 22×22 ｜ 「を案内に入れる」 17/26 `body` 文字 ｜ 「公開日」 17/26 `body` 文字
   - y625 x54: 「1/8(金)」 13/20 `metadata` 薄い文字
 
-### `SFiles` ファイルの一覧
+### `SFiles` ファイルの一覧 済
 - ファイル: `LibraryCollectionView` `LibraryRecordRow` `LibraryFileRow` `AllMeetingsView`
 - 気をつけること: しぼり込みは `MemoraSectionPicker`
 - 見本:
@@ -148,7 +148,7 @@
   - y726 x20: アイコン `.photo` 22×22 ｜ アイコン `.ellipsis` 20×20
   - y742 x54: 「写真 3枚 · 12/21 · 調査」 13/20 `metadata` 薄い文字
 
-### `SFChat` フォルダのチャット
+### `SFChat` フォルダのチャット 済
 - ファイル: `ProjectChatsView` `FolderChatSuggestionsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ アイコン `.magnifyingglass`（検索） ／ アイコン `.ellipsis`（その他）
@@ -172,7 +172,7 @@
   - 下（ガラス）: 「このフォルダに質問」 ／ アイコン `.paperclip`（このフォルダに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SDeci` 決まったことの一覧
+### `SDeci` 決まったことの一覧 済
 - ファイル: `KnowledgeLedgerView` `KnowledgeItemDetailView` `KnowledgeOverviewView`
 - 気をつけること: 「前の決定」は取り消し線。根拠の件数は本当の数だけ
 - 見本:
@@ -197,7 +197,7 @@
   - y564 x20: 「12/18に変わりました」 13/20 `metadata` 薄い文字
   - y617 ボタン（350×52、x20、角26、白）: アイコン `.docRichtext` 20×20 ｜ 「引き継ぎの文書を作る」 17 太 `rowTitle` 文字 中央
 
-### `SFSet` フォルダの設定
+### `SFSet` フォルダの設定 済
 - ファイル: `FolderRulesView` `AutoFilingSeriesPickerSheet` `FolderIconPickerSheet` `FolderSettingsSheet`（新しい）
 - 気をつけること: 今は「その他」のメニューに分かれている操作を、1枚のシートにまとめる。メニューの項目も残す
 - 見本:

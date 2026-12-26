@@ -72,7 +72,7 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
-      .navigationBarTitleDisplayMode(.inline)
+      .memoraLeadingInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
@@ -680,7 +680,7 @@ struct LibraryView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityElement(children: .combine)
+    .accessibilityLabel(count > 0 ? "\(title)、\(count)件" : title)
     .memoraEnter()
   }
 
@@ -1030,10 +1030,12 @@ enum LibraryKindFilter: String, CaseIterable, Identifiable {
     switch self {
     case .all: "すべて"
     case .minutes: "議事録"
-    case .documents: "成果物・ノート"
+    case .documents: "成果物"
     case .sources: "資料"
     }
   }
+
+  static let displayOrder: [LibraryKindFilter] = [.all, .minutes, .sources, .documents]
 
   func includes(_ entry: LibraryEntry) -> Bool {
     switch entry {
