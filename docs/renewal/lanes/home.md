@@ -315,7 +315,7 @@
   - y777 x27: アイコン `.squareAndPencil` 26×26
   - y793 x78: 「ノート、リンク、ファイル、写真」 13/20 `metadata` 薄い文字
 
-### `RCompact` 録音中
+### `RCompact` 録音中 済
 - ファイル: `CaptureSessionView`
 - 気をつけること: 声の線は `MemoraVoiceLine`（見本の画像では動きの途中）。録音の開始を待たせない
 - 見本:
@@ -347,7 +347,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `RPaused` 一時停止中
+### `RPaused` 一時停止中 済
 - ファイル: `CaptureSessionView`
 - 気をつけること: 声の線は平らになって止まる
 - 見本:
@@ -379,7 +379,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `RLarge` 録音中 大きい表示
+### `RLarge` 録音中 大きい表示 済
 - ファイル: `CaptureSessionView` `CaptureSessionDetails`
 - 気をつけること: 重要マークの数は右上の旗の横
 - 見本:
@@ -393,7 +393,7 @@
     - y724 x122: アイコン `.noteText` 18×18 ｜ 「メモ・文字起こし」 15 `secondary` 薄い文字 中央
     - y778 x70: 「一時停止」 17 太 `rowTitle` 文字 ｜ 「終了して保存」 17 太 `rowTitle` 白
 
-### `RNotes` 録音中 文字起こし
+### `RNotes` 録音中 文字起こし 済
 - ファイル: `CaptureSessionView` `CaptureSessionDetails`
 - 気をつけること: ノート・文字起こし・重要マークの切り替えは `MemoraSectionPicker(showsTrack: true)`
 - 見本:
@@ -515,7 +515,7 @@
 - [x] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
 - [x] `FileSidebarView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行、履歴。引き出しが開き切る前に始めてよい
 - [x] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
-- [ ] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
+- [x] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
 - [x] `RecordingMethodSheet`・`CalendarEventSheet` — 題名（1文字ずつ）: 予定の題名 — `.memoraEnter()` を付けるもの: 保存先、前回の内容、ボタン
 - [x] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
 - [x] 声と紙と吹き出しの帯 — 場所: `MemoraFirstRunGuide` — 変えること: 3つの絵と文に、左から順に `.memoraDrawIn(delay: 0 / 0.25 / 0.5)`

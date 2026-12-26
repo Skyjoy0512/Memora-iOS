@@ -5,12 +5,10 @@ struct CaptureSessionView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.scenePhase) private var scenePhase
-  @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
   @State private var section = CaptureSessionDetails.Section.notes
   @State private var isShowingDetails = false
   @State private var isDiscardConfirmationPresented = false
   @State private var selectedDetent = PresentationDetent.height(430)
-  @State private var markerFeedback = 0
   /// One local history shared by the compact, overview and detail leaves.
   @State private var waveformHistory = Array(repeating: 0.0, count: 56)
 
@@ -19,6 +17,10 @@ struct CaptureSessionView: View {
 
   private var isCompact: Bool {
     selectedDetent == .height(Self.compactHeight) && !dynamicTypeSize.isAccessibilitySize
+  }
+
+  private var isQuiet: Bool {
+    model.isRecordingQuiet && model.isRecording && !model.isRecordingPaused && !model.isSavingCapture
   }
 
   var body: some View {
@@ -36,6 +38,7 @@ struct CaptureSessionView: View {
       dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(Self.compactHeight), .large],
       selection: $selectedDetent
     )
+    .memoraScreenEntrance()
     .onChange(of: selectedDetent) { _, detent in
       if detent == .height(Self.compactHeight) {
         isShowingDetails = false
@@ -82,10 +85,11 @@ struct CaptureSessionView: View {
           .lineLimit(1)
           .truncationMode(.tail)
           .padding(.horizontal, MemoraSpacing.page)
+          .memoraEnter()
 
         HStack {
           Button { model.isCapturePresented = false } label: {
-            Image(icon: .xmark, size: MemoraIconMetrics.glyph)
+            Image(icon: .xmark, size: 21)
               .foregroundStyle(MemoraPalette.textPrimary)
               .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .memoraGlass(in: Circle(), interactive: true)
@@ -96,43 +100,50 @@ struct CaptureSessionView: View {
           .accessibilityHint("録音は続きます")
           Spacer()
         }
+        .memoraEnter()
       }
-      .padding(.top, MemoraSpacing.group)
+      .padding(.top, MemoraSpacing.lg)
 
       RecordingElapsedLabel(history: $waveformHistory, style: .compactCard)
         .padding(.top, Self.compactStatusGap)
+        .memoraEnter()
 
-      RecordingWaveform(history: $waveformHistory)
-        .frame(height: 56)
+      compactVoiceLine
         .padding(.top, MemoraSpacing.group)
+        .memoraEnter()
+
+      if isQuiet {
+        CaptureQuietNotice()
+          .padding(.top, MemoraSpacing.sm)
+          .transition(.offset(y: 6).combined(with: .opacity))
+      }
 
       Spacer(minLength: MemoraSpacing.md)
 
-      HStack(spacing: MemoraSpacing.md) {
-        Button {
-          model.toggleCapturePause()
-          InteractionFeedback.shared.send(.selection)
-        } label: {
-          Text(model.isRecordingPaused ? "再開" : "一時停止")
-        }
-        .buttonStyle(RecordingActionButtonStyle(emphasis: .secondary))
-        .disabled(model.isSavingCapture || !model.isRecording)
-
-        Button {
-          Task {
-            guard model.isRecording, !model.isSavingCapture else { return }
-            await model.stopCapture()
-            InteractionFeedback.shared.send(model.hasUnsavedRecording ? .error : .success)
-          }
-        } label: {
-          Text(model.isSavingCapture ? "保存中…" : "完了")
-        }
-        .buttonStyle(RecordingActionButtonStyle())
-        .disabled(model.isSavingCapture || !model.isRecording)
-      }
+      controls
+        .memoraEnter()
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
+  }
+
+  private var compactVoiceLine: some View {
+    Group {
+      if model.isSavingCapture {
+        MemoraGatheringLine()
+          .frame(maxWidth: 300)
+          .frame(height: 75)
+      } else {
+        RecordingWaveform(history: $waveformHistory)
+          .frame(maxWidth: 300)
+          .frame(height: 75)
+          .memoraLineIn()
+          .opacity(isQuiet ? 0.4 : 1)
+          .scaleEffect(x: 1, y: isQuiet ? 0.03 : 1, anchor: .center)
+          .animation(reduceMotion ? nil : .easeOut(duration: 0.40), value: isQuiet)
+      }
+    }
   }
 
   // MARK: - Expanded editor
@@ -143,6 +154,7 @@ struct CaptureSessionView: View {
       if isShowingDetails {
         RecordingElapsedLabel(history: $waveformHistory, style: .details)
           .padding(.top, MemoraSpacing.xs)
+          .memoraEnter()
         CaptureSessionDetails(section: $section)
           .frame(maxHeight: .infinity)
         detailsButton
@@ -167,15 +179,15 @@ struct CaptureSessionView: View {
   private var toolbar: some View {
     HStack(spacing: MemoraSpacing.sm) {
       Button {
-        InteractionFeedback.shared.send(.tap)
         model.isCapturePresented = false
       } label: {
-        Label("録音画面を閉じる", icon: .xmark)
-          .labelStyle(.iconOnly)
+        Image(icon: .xmark, size: 21)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .accessibilityLabel("録音画面を閉じる")
       .accessibilityHint("録音は続きます")
 
       Spacer()
@@ -191,12 +203,13 @@ struct CaptureSessionView: View {
         }
         .disabled(model.isSavingCapture || !model.isRecording || model.hasUnsavedRecording)
       } label: {
-        Label("録音のオプション", icon: .ellipsis)
-          .labelStyle(.iconOnly)
+        Image(icon: .ellipsis, size: 21)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .accessibilityLabel("録音のオプション")
       .accessibilityIdentifier("recording.options")
     }
     .foregroundStyle(MemoraPalette.textPrimary)
@@ -205,15 +218,15 @@ struct CaptureSessionView: View {
   private var markerButton: some View {
     Button {
       if model.addRecordingMarker() {
-        markerFeedback += 1
         AccessibilityNotification.Announcement("重要マークを追加しました。\(model.recordingMarkers.count)件").post()
       }
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
-        MemoraFlagMark(count: model.recordingMarkers.count, size: MemoraIconMetrics.glyph)
+        MemoraFlagMark(count: model.recordingMarkers.count, size: 21)
         if !model.recordingMarkers.isEmpty {
           Text("\(model.recordingMarkers.count)")
             .font(MemoraTypography.metadata.monospacedDigit())
+            .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
       .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
@@ -224,7 +237,6 @@ struct CaptureSessionView: View {
     .accessibilityLabel("重要マークを追加")
     .accessibilityValue("\(model.recordingMarkers.count)件")
     .accessibilityHint(model.isRecordingPaused ? "録音を再開してから追加できます" : "今の録音位置を保存します")
-    .sensoryFeedback(.success, trigger: markerFeedback) { _, _ in hapticsEnabled }
   }
 
   private var overview: some View {
@@ -233,15 +245,22 @@ struct CaptureSessionView: View {
         VStack(spacing: 0) {
           Spacer(minLength: MemoraSpacing.lg)
           Text(displayTitle)
-            .font(MemoraTypography.editorialTitle)
+            .memoraDrawingTitle()
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, MemoraSpacing.xxl)
+            .memoraEnter()
           RecordingElapsedLabel(history: $waveformHistory, style: .overview)
-          RecordingWaveform(history: $waveformHistory)
-            .frame(height: 68)
+            .memoraEnter()
+          overviewVoiceLine
             .padding(.top, MemoraSpacing.xl)
+            .memoraEnter()
+          if isQuiet {
+            CaptureQuietNotice()
+              .padding(.top, MemoraSpacing.sm)
+              .transition(.offset(y: 6).combined(with: .opacity))
+          }
           if model.recordingConservesResources {
             Text("省電力動作中")
               .font(MemoraTypography.metadata)
@@ -250,15 +269,20 @@ struct CaptureSessionView: View {
               .padding(.top, MemoraSpacing.md)
           }
           if let spaceID = model.recordingSpaceID, let space = model.space(id: spaceID) {
-            Label("保存先：\(space.name)", icon: .folder)
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .padding(.top, MemoraSpacing.xxl)
+            HStack(spacing: MemoraSpacing.xs) {
+              Image(icon: .folder, size: 16)
+                .accessibilityHidden(true)
+              Text("保存先：\(space.name)")
+            }
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .padding(.top, MemoraSpacing.xxl)
           }
-          if let message = model.recordingStatusMessage {
+          if let message = model.recordingInterruptionMessage {
             Label(message, icon: .exclamationmarkTriangle)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
               .padding(.top, MemoraSpacing.sm)
           }
           Spacer(minLength: MemoraSpacing.lg)
@@ -266,8 +290,27 @@ struct CaptureSessionView: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
       }
       .scrollBounceBehavior(.basedOnSize)
+    }
+  }
+
+  private var overviewVoiceLine: some View {
+    Group {
+      if model.isSavingCapture {
+        MemoraGatheringLine()
+          .frame(maxWidth: 340)
+          .frame(height: 85)
+      } else {
+        RecordingWaveform(history: $waveformHistory)
+          .frame(maxWidth: 340)
+          .frame(height: 85)
+          .memoraLineIn()
+          .opacity(isQuiet ? 0.4 : 1)
+          .scaleEffect(x: 1, y: isQuiet ? 0.03 : 1, anchor: .center)
+          .animation(reduceMotion ? nil : .easeOut(duration: 0.40), value: isQuiet)
+      }
     }
   }
 
@@ -295,7 +338,6 @@ struct CaptureSessionView: View {
     return layout {
       Button {
         model.toggleCapturePause()
-        InteractionFeedback.shared.send(.selection)
       } label: {
         Text(model.isRecordingPaused ? "再開" : "一時停止")
       }
@@ -313,6 +355,41 @@ struct CaptureSessionView: View {
       }
       .buttonStyle(RecordingActionButtonStyle())
       .disabled(model.isSavingCapture || !model.isRecording)
+    }
+  }
+}
+
+/// The small plate when the microphones hear no speech for a while. The mic
+/// tilts once (−14° → 12° → −8° → 5° → 0°), never the recording itself.
+private struct CaptureQuietNotice: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var tilt = 0.0
+  @State private var hasAnimated = false
+
+  var body: some View {
+    HStack(spacing: MemoraSpacing.xs) {
+      Image(icon: .mic, size: 16)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .rotationEffect(.degrees(tilt))
+      Text("声が入っていません")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+    }
+    .padding(.horizontal, MemoraSpacing.md)
+    .frame(minHeight: MemoraIconMetrics.slot)
+    .background(MemoraPalette.selection, in: Capsule())
+    .accessibilityElement(children: .combine)
+    .onAppear {
+      guard !hasAnimated, !reduceMotion else { return }
+      hasAnimated = true
+      Task { @MainActor in
+        let angles: [Double] = [-14, 12, -8, 5, 0]
+        let step = 0.49 / Double(angles.count - 1)
+        for angle in angles {
+          withAnimation(reduceMotion ? nil : .easeInOut(duration: step)) { tilt = angle }
+          try? await Task.sleep(for: .seconds(step))
+        }
+      }
     }
   }
 }

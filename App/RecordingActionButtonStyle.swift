@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Recording actions: one solid primary and one quiet outlined stop/pause.
+/// Recording actions: one solid primary and one quiet outlined pause/stop.
 /// Keeps the 44 pt target while matching the mock's 52 pt pill height.
 struct RecordingActionButtonStyle: ButtonStyle {
   enum Emphasis {
@@ -14,7 +14,7 @@ struct RecordingActionButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(MemoraTypography.body.weight(.medium))
+      .font(MemoraTypography.rowTitle)
       .multilineTextAlignment(.center)
       .padding(.horizontal, MemoraSpacing.xl)
       .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight)
