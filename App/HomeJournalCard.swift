@@ -31,7 +31,8 @@ struct HomeJournalCard: View {
         MemoraDayLine(
           segments: segments.isEmpty ? [.init(kind: .quiet, length: 300)] : segments,
           axis: .horizontal,
-          lineWidth: 2.2
+          lineWidth: 2.2,
+          isWritten: false
         )
         .frame(maxWidth: 300, alignment: .leading)
         .frame(height: 34)

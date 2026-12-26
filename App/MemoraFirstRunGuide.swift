@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Home before the first record: what Memora does, in one line of the pen.
-/// Say it, it becomes a page, ask about it.
+/// Say it, it becomes a page, ask about it. One drawing, then its three steps.
 struct MemoraFirstRunGuide: View {
   var onRecord: () -> Void
 
@@ -19,52 +19,16 @@ struct MemoraFirstRunGuide: View {
     Step(id: 2, title: "聞ける", detail: "あとで質問"),
   ]
 
-  private let stripWidth: CGFloat = 350
-  private let stripHeight: CGFloat = 131
-
   var body: some View {
     VStack(spacing: MemoraSpacing.xl) {
-      if typeSize.isAccessibilitySize {
-        VStack(spacing: MemoraSpacing.lg) {
-          ForEach(steps) { step in
-            VStack(spacing: MemoraSpacing.xxs) {
-              Text(step.title)
-                .font(MemoraTypography.rowTitle)
-                .foregroundStyle(MemoraPalette.textPrimary)
-              Text(step.detail)
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
-          }
-        }
-      } else {
-        HStack(alignment: .top, spacing: 0) {
-          ForEach(steps) { step in
-            VStack(spacing: MemoraSpacing.md) {
-              MemoraLoopingDrawing(name: "first-run")
-                .frame(width: stripWidth, height: stripHeight)
-                .offset(x: -CGFloat(step.id) * stripWidth / 3)
-                .frame(width: stripWidth / 3, height: stripHeight, alignment: .leading)
-                .clipped()
-                .accessibilityHidden(true)
-              VStack(spacing: MemoraSpacing.xxs) {
-                Text(step.title)
-                  .font(MemoraTypography.rowTitle)
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                Text(step.detail)
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-              }
-              .multilineTextAlignment(.center)
-              .frame(maxWidth: .infinity)
-            }
-            .memoraDrawIn(delay: Double(step.id) * 0.25)
-            .accessibilityElement(children: .combine)
-          }
-        }
-        .frame(width: stripWidth)
+      if !typeSize.isAccessibilitySize {
+        MemoraLoopingDrawing(name: "first-run")
+          .frame(maxWidth: 350)
+          .memoraDrawIn()
+          .accessibilityHidden(true)
       }
+
+      stepLabels
 
       Text("最初の会議を録ってみましょう")
         .font(MemoraTypography.sectionHeading)
@@ -80,5 +44,26 @@ struct MemoraFirstRunGuide: View {
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity)
+  }
+
+  private var stepLabels: some View {
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: MemoraSpacing.md))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+    return layout {
+      ForEach(steps) { step in
+        VStack(spacing: MemoraSpacing.xxs) {
+          Text(step.title)
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(step.detail)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .memoraDrawIn(delay: Double(step.id) * 0.25)
+        .accessibilityElement(children: .combine)
+      }
+    }
   }
 }

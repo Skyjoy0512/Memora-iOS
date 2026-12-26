@@ -213,8 +213,19 @@ struct CalendarConnectionSheet: View {
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.rowMinHeight))
+      .disabled(selectedIDs.isEmpty)
+      .accessibilityHint(selectedIDs.isEmpty ? "1つ以上選んでください" : "")
       .padding(.horizontal, MemoraSpacing.screen)
       .memoraEnter()
+
+      if selectedIDs.isEmpty {
+        Text("1つ以上選んでください")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+          .memoraEnter()
+      }
     }
     .padding(.top, MemoraSpacing.xl)
   }
@@ -364,6 +375,7 @@ struct CalendarConnectionSheet: View {
   }
 
   private func finishConnected() {
+    guard !selectedIDs.isEmpty else { return }
     InteractionFeedback.shared.send(.tap)
     selectedIDsValue = selectedIDs.sorted().joined(separator: "\n")
     onFinish()

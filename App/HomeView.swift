@@ -32,6 +32,9 @@ struct HomeView: View {
   @AppStorage("memora.home.calendarConnectDismissed") private var calendarConnectDismissed = false
   @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
   @AppStorage(JournalPreferences.hiddenIDsKey) private var journalHiddenIDsValue = ""
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var journalIncludeRecordings = true
+  @AppStorage(JournalPreferences.includeCalendarKey) private var journalIncludeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var journalIncludePhotos = true
   @State private var showsCalendarDismissedNotice = false
   @State private var calendarDismissNoticeTask: Task<Void, Never>?
   @State private var pullProgress: CGFloat = 0
@@ -412,27 +415,41 @@ struct HomeView: View {
     let parts = calendar.dateComponents([.hour, .minute], from: now)
     let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     guard minutes >= recapTimeMinutes else { return nil }
+    let hiddenIDs = JournalPreferences.ids(from: journalHiddenIDsValue)
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: [],
+      includeRecordings: journalIncludeRecordings,
+      includeCalendar: journalIncludeCalendar,
+      includePhotos: journalIncludePhotos,
+      hiddenIDs: hiddenIDs
+    )
     let recap = JournalDailyRecap.build(
       date: now,
-      meetings: model.meetings,
-      tasks: model.ownTasks,
-      entries: model.lifeLogEntries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
+      entries: visible.entries,
       now: now,
       calendar: calendar,
       spaces: model.spaces,
-      people: model.people
+      people: model.people,
+      events: visible.events
     )
     guard recap.hasActivity else { return nil }
     let digest = JournalDigest.build(
       day: now,
-      events: [],
-      entries: model.lifeLogEntries,
-      meetings: model.meetings,
-      tasks: model.ownTasks,
+      events: visible.events,
+      entries: visible.entries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
       now: now,
       calendar: calendar,
-      includeCalendar: false,
-      hiddenIDs: JournalPreferences.ids(from: journalHiddenIDsValue)
+      includeRecordings: journalIncludeRecordings,
+      includeCalendar: journalIncludeCalendar,
+      includePhotos: journalIncludePhotos,
+      hiddenIDs: hiddenIDs
     )
     let talks = JournalDigest.timedTalks(from: digest.items, model: model, day: now, now: now, calendar: calendar)
     let plan = JournalDayLinePlan.timed(
@@ -466,6 +483,7 @@ struct HomeView: View {
       homePullPulse = true
     }
     Task { @MainActor in
+      await model.refresh()
       await upcoming.refresh()
       withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) {
         homePullPulse = false
