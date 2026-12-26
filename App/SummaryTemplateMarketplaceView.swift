@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The template marketplace: templates for everyday business conversations,
-/// grouped by kind, plus the person's own. Added templates join the choices
-/// when a summary is generated, and one can be the default.
+/// Templates for everyday business conversations: recommendations for the
+/// person's work, their own templates, and the full catalog.
 struct SummaryTemplateMarketplaceView: View {
   @Environment(MemoraModel.self) private var model
   @State private var query = ""
@@ -10,69 +9,91 @@ struct SummaryTemplateMarketplaceView: View {
 
   var body: some View {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    let matching = SummaryTemplateCatalog.market.filter { Self.matches($0, trimmed) }
-    let custom = model.customTemplates.filter { Self.matches($0, trimmed) }
-    let recommendations = model.recommendedSummaryChoices.compactMap { choice -> SummaryMarketTemplate? in
-      if case .market(let template) = choice, Self.matches(template, trimmed) { return template }
-      return nil
-    }
+    let recommendations = model.recommendedSummaryChoices.filter { Self.matches($0.title, $0.detail, trimmed) }
+    let custom = model.customTemplates.filter { Self.matches($0.title, $0.detail, trimmed) }
+    let allTemplates = SummaryTemplateCatalog.market.filter { Self.matches($0.title, $0.detail, trimmed) }
+    let hasResults = !recommendations.isEmpty || !custom.isEmpty || !allTemplates.isEmpty
 
     MemoraForm {
-      if !recommendations.isEmpty {
-        Section("仕事・活動からのおすすめ") {
-          ForEach(recommendations) { row($0) }
-        }
-      }
-      if trimmed.isEmpty {
-        Section {
-          LabeledContent("基本のテンプレート", value: model.defaultSummaryChoice.title)
-          NavigationLink("仕事・活動を変更") { OccupationSelectionView() }
-        } footer: {
-          Text("仕事・活動に合う形式を自動で選びます。手動で既定を指定した場合は、その形式を優先します。すべてのテンプレートを選べます。")
-        }
-      }
-
       Section {
-        ForEach(custom) { template in
-          row(template)
-        }
-        if trimmed.isEmpty {
-          Button("テンプレートを作成", icon: .plus) {
-            editing = SummaryMarketTemplate(
-              id: "custom.\(UUID().uuidString)",
-              title: "",
-              detail: "",
-              symbol: .docText,
-              lead: "",
-              isCustom: true
-            )
+        HStack(spacing: MemoraSpacing.sm) {
+          Image(icon: .magnifyingglass, size: 19)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .accessibilityHidden(true)
+          TextField("テンプレートを検索", text: $query)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .submitLabel(.search)
+          if !query.isEmpty {
+            Button {
+              query = ""
+            } label: {
+              Image(icon: .xmark, size: 16)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("検索を消す")
           }
         }
-      } header: {
-        Text("マイテンプレート")
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .memoraEnter()
       }
 
-      ForEach(SummaryTemplateCategory.allCases) { category in
-        let templates = matching.filter { $0.category == category }
-        if !templates.isEmpty {
-          Section(category.title) {
-            ForEach(templates) { template in
-              row(template)
+      if !trimmed.isEmpty, !hasResults {
+        Section {
+          MemoraEmptyState(
+            illustration: .tools,
+            title: "見つかりませんでした",
+            message: "別の語句で検索してください。"
+          )
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+        }
+      } else {
+        if !recommendations.isEmpty {
+          Section {
+            ForEach(Array(recommendations.enumerated()), id: \.element.id) { _, choice in
+              templateRow(choice: choice)
             }
+          } header: {
+            Text("仕事に合うもの")
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+          }
+        }
+
+        if !custom.isEmpty {
+          Section {
+            ForEach(Array(custom.enumerated()), id: \.element.id) { _, template in
+              templateRow(choice: .market(template))
+            }
+          } header: {
+            sectionHeader("自分で作ったもの", count: custom.count)
+          }
+        }
+
+        if !allTemplates.isEmpty {
+          Section {
+            ForEach(Array(allTemplates.enumerated()), id: \.element.id) { _, template in
+              templateRow(choice: .market(template))
+            }
+          } header: {
+            sectionHeader("すべて", count: allTemplates.count)
           }
         }
       }
     }
-    .navigationTitle("要約テンプレート")
+    .navigationTitle("テンプレート")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
-    .searchable(text: $query, prompt: "テンプレートを検索")
-    .overlay {
-      if !trimmed.isEmpty, matching.isEmpty, custom.isEmpty {
-        MemoraEmptyState(
-          illustration: .tools,
-          title: "見つかりませんでした",
-          message: "別の語句で検索してください。"
-        )
+    .memoraScreenEntrance()
+    .toolbar {
+      ToolbarActionItem(usesSystemBackground: false, placement: .primaryAction) {
+        ToolbarIconButton("テンプレートを作る", icon: .plus) {
+          createTemplate()
+        }
       }
     }
     .sheet(item: $editing) { template in
@@ -80,52 +101,73 @@ struct SummaryTemplateMarketplaceView: View {
     }
   }
 
-  private static func matches(_ template: SummaryMarketTemplate, _ query: String) -> Bool {
-    guard !query.isEmpty else { return true }
-    return [template.title, template.detail, template.category.title]
-      .contains { $0.localizedCaseInsensitiveContains(query) }
+  private func sectionHeader(_ title: String, count: Int) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+      Text(title)
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: MemoraSpacing.sm)
+      Text("\(count)件")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+    }
   }
 
-  private func row(_ template: SummaryMarketTemplate) -> some View {
-    let isAdded = model.isTemplateAvailable(template.id)
-    let isDefault = model.defaultSummaryChoice.id == template.id
-
-    return NavigationLink {
-      SummaryTemplateDetailView(templateID: template.id)
+  private func templateRow(choice: SummaryTemplateChoice) -> some View {
+    let isCurrent = model.defaultSummaryChoice.id == choice.id
+    let isAdded = model.isTemplateAvailable(choice.id)
+    return MemoraMenuLink {
+      SummaryTemplateDetailView(templateID: choice.id)
     } label: {
-      HStack(spacing: MemoraSpacing.lg) {
-        MemoraInterfaceIcon(icon: template.symbol)
-
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          HStack(spacing: MemoraSpacing.sm) {
-            Text(template.title)
-              .font(.body.weight(.medium))
-              .foregroundStyle(.primary)
-            if isDefault {
-              Text("既定")
-                .font(MemoraTypography.metadata.weight(.semibold))
-                .padding(.horizontal, MemoraSpacing.sm)
-                .padding(.vertical, MemoraSpacing.xxs)
-                .background(MemoraPalette.selection, in: Capsule())
-                .foregroundStyle(MemoraPalette.textPrimary)
-            }
-          }
-          Text(template.detail.isEmpty ? template.sections.joined(separator: "・") : template.detail)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .lineSpacing(3)
+      HStack(spacing: MemoraSpacing.md) {
+        MemoraDrawnTemplateThumb(choice: choice, width: 36)
+          .frame(width: 56, height: 56)
+          .background(MemoraPalette.selection,
+                      in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          Text(choice.title)
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(choice.detail.isEmpty ? choice.processingLabel : choice.detail)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
         }
-
-        Spacer(minLength: 8)
-
-        if isAdded {
-          Image(icon: .checkmarkCircleFill, size: 17)
-            .foregroundStyle(.tint)
-            .accessibilityLabel("追加済み")
+        Spacer(minLength: MemoraSpacing.sm)
+        if isCurrent {
+          Text("使用中")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: true, vertical: false)
+        } else if !isAdded, choice.id != SummaryTemplateChoice.adaptive.id {
+          Text("追加")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: true, vertical: false)
         }
       }
       .padding(.vertical, MemoraSpacing.xxs)
     }
+    .accessibilityValue(isCurrent ? "使用中" : isAdded ? "追加済み" : "未追加")
+    .memoraEnter()
+  }
+
+  private func createTemplate() {
+    editing = SummaryMarketTemplate(
+      id: "custom.\(UUID().uuidString)",
+      title: "",
+      detail: "",
+      symbol: .docText,
+      lead: "",
+      isCustom: true
+    )
+  }
+
+  private static func matches(_ title: String, _ detail: String, _ query: String) -> Bool {
+    guard !query.isEmpty else { return true }
+    return title.localizedCaseInsensitiveContains(query) || detail.localizedCaseInsensitiveContains(query)
   }
 }

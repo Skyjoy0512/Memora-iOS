@@ -5,6 +5,9 @@ struct NotionSettingsView: View {
   @State private var token = ""
   @State private var hasToken = false
   @State private var failure = false
+  @State private var showsConnectMoment = false
+
+  private var isConnectedNow: Bool { NotionService.isConfigured }
 
   var body: some View {
     MemoraForm {
@@ -56,10 +59,16 @@ struct NotionSettingsView: View {
       }
     }
     .navigationTitle("Notion")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
+    .serviceConnectMoment(isPresented: $showsConnectMoment, serviceID: "notion", serviceName: "Notion")
     .alert("保存できませんでした", isPresented: $failure) { Button("閉じる", role: .cancel) {} }
     .onAppear {
       hasToken = KeychainStore.has("integration.notion")
+    }
+    .onChange(of: isConnectedNow) { wasConnected, connected in
+      if connected, !wasConnected { showsConnectMoment = true }
     }
   }
 }

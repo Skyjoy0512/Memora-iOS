@@ -11,6 +11,8 @@ struct WebhookSettingsView: View {
       Section {
         if model.webhookEndpoints.isEmpty {
           MemoraEmptyState(illustration: .link, title: "まだ送り先がありません")
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
         ForEach(model.webhookEndpoints) { endpoint in
           Button {
@@ -34,6 +36,8 @@ struct WebhookSettingsView: View {
     }
     .navigationTitle("Webhook")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
     .sheet(item: $editing) { endpoint in
       WebhookEditor(endpoint: endpoint)
     }

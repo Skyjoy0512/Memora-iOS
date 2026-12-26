@@ -129,6 +129,7 @@ enum SummaryPrompt {
     \(input.template.id == SummaryTemplateChoice.adaptive.id && { if case .market(let value) = input.template { return !value.includesActions }; return false }() ? "actionsは必ず空配列。資料からタスクを作らない。" : "")
     \(input.preferences.length.instruction)
     \(input.template == .builtIn(.detailedMinutes) ? "話題は時間順に並べる。" : input.preferences.orderingInstruction)
+    \(input.preferences.sectionOrderInstruction)
     """
   }
 

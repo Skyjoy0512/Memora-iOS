@@ -3,6 +3,7 @@ import SwiftUI
 struct SummaryGenerationSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var template: SummaryTemplateChoice?
   @State private var engineChoice: SummaryEngineChoice?
   @State private var length = SummaryLength.standard
@@ -10,62 +11,37 @@ struct SummaryGenerationSheet: View {
   @State private var useCaseID = ""
   @State private var startFailure: String?
   @State private var showsPrivacy = false
+  @State private var showsOtherTemplates = false
+  @State private var showsEnginePicker = false
+  @State private var showsAdvanced = false
   @State private var didPrepare = false
   var meetingID: UUID
 
   var body: some View {
     NavigationStack {
-      MemoraForm {
-        Section {
-          Picker("AI", selection: Binding {
-            selectedEngine
-          } set: { engineChoice = $0 }) {
-            Text("設定に従う（\(model.aiEngine.shortLabel)）").tag(SummaryEngineChoice.settings)
-            Text("端末内AI").tag(SummaryEngineChoice.onDevice)
-            ForEach(model.registeredLLMs.models) { registered in
-              Text(registered.name).tag(SummaryEngineChoice.registered(registered.id))
-            }
-          }
-          .accessibilityIdentifier("summary.engineChoice")
-
-          Picker("まとめ方", selection: $template) {
-            Text("おまかせ").tag(SummaryTemplateChoice?.none)
-            ForEach(choices) { choice in
-              Text(choice.title).tag(Optional(choice))
-            }
-          }
-          .pickerStyle(.navigationLink)
-          .accessibilityIdentifier("summary.templateChoice")
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          templateSection
+            .memoraEnter()
+          otherTemplatesRow
+            .padding(.top, MemoraSpacing.lg)
+            .memoraEnter()
+          lengthSection
+            .padding(.top, MemoraSpacing.xl)
+            .memoraEnter()
+          aiAndAdvancedCard
+            .padding(.top, MemoraSpacing.lg)
+            .memoraEnter()
         }
-
-        Section("詳しさ") {
-          Picker("詳しさ", selection: $length) {
-            ForEach(SummaryLength.allCases) { Text($0.title).tag($0) }
-          }
-          .pickerStyle(.segmented)
-          .labelsHidden()
-          .accessibilityIdentifier("summary.length")
-        }
-
-        Section {
-          DisclosureGroup("詳細設定") {
-            Picker("用途", selection: $useCaseID) {
-              Text("指定しない").tag("")
-              ForEach(OccupationCatalog.useCases) { Text($0.title).tag($0.id) }
-            }
-            if usesCloud {
-              SummaryProcessingPicker(mode: $processingMode, supportsControl:
-                SummaryGenerationPolicy.supportsThinkingControl(model.summaryConfiguration(for: selectedEngine).llm))
-            }
-          }
-          .accessibilityIdentifier("summary.advanced")
-        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.bottom, MemoraSpacing.section)
       }
+      .background(MemoraPalette.background)
       .safeAreaInset(edge: .bottom, spacing: 0) { generateAction }
       .navigationTitle("要約する")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
@@ -77,9 +53,166 @@ struct SummaryGenerationSheet: View {
         useCaseID = model.meeting(id: meetingID)?.summaryUseCaseID ?? ""
       }
       .sheet(isPresented: $showsPrivacy) { RecordPrivacySettingsView(meetingID: meetingID) }
+      .sheet(isPresented: $showsOtherTemplates) {
+        SummaryTemplateChoicesView(selection: templateSelection, choices: choices)
+      }
+      .sheet(isPresented: $showsEnginePicker) {
+        SummaryEnginePickerView(engineChoice: $engineChoice)
+      }
     }
-    .presentationDetents([.large])
-    .presentationDragIndicator(.visible)
+    .memoraScreenEntrance()
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
+  }
+
+  private var templateSection: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      sectionHeading("まとめ方")
+      MemoraTemplatePicker(selection: templateSelection)
+        .padding(.horizontal, MemoraSpacing.xxs)
+      Text(templateDescription)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.top, MemoraSpacing.xs)
+  }
+
+  private var otherTemplatesRow: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      showsOtherTemplates = true
+    } label: {
+      HStack(spacing: MemoraSpacing.sm) {
+        Text("ほかのテンプレート")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        Text("\(choices.count)件")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: 52)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .accessibilityHint("すべてのテンプレートから選びます")
+  }
+
+  private var lengthSection: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      sectionHeading("詳しさ")
+      MemoraSectionPicker(
+        items: SummaryLength.allCases,
+        selection: $length,
+        title: \.title,
+        compact: true,
+        showsTrack: true
+      )
+      .accessibilityIdentifier("summary.length")
+    }
+  }
+
+  private var aiAndAdvancedCard: some View {
+    VStack(spacing: 0) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        showsEnginePicker = true
+      } label: {
+        HStack(spacing: MemoraSpacing.sm) {
+          Text("AI")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          Text(engineLabel)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
+          MemoraDisclosureArrow()
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityIdentifier("summary.engineChoice")
+      .accessibilityLabel("AI、\(engineLabel)")
+
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+          showsAdvanced.toggle()
+        }
+      } label: {
+        HStack(spacing: MemoraSpacing.sm) {
+          Text("詳細設定")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          MemoraOpenArrow(isOpen: showsAdvanced)
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityIdentifier("summary.advanced")
+      .accessibilityValue(showsAdvanced ? "展開" : "折りたたみ")
+
+      if showsAdvanced {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          Picker("用途", selection: $useCaseID) {
+            Text("指定しない").tag("")
+            ForEach(OccupationCatalog.useCases) { Text($0.title).tag($0.id) }
+          }
+          .pickerStyle(.menu)
+          .tint(MemoraPalette.textPrimary)
+          if usesCloud {
+            SummaryProcessingPicker(mode: $processingMode, supportsControl:
+              SummaryGenerationPolicy.supportsThinkingControl(model.summaryConfiguration(for: selectedEngine).llm))
+          }
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.vertical, MemoraSpacing.lg)
+      }
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+  }
+
+  private func sectionHeading(_ title: String) -> some View {
+    Text(title)
+      .font(MemoraTypography.secondary.weight(.semibold))
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .padding(.horizontal, MemoraSpacing.xs)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  private var templateSelection: Binding<SummaryTemplateChoice?> {
+    Binding(
+      get: { template },
+      set: { choice in
+        template = choice
+      }
+    )
+  }
+
+  private var templateDescription: String {
+    if let template { return template.detail }
+    return "今回は\(resolvedChoice.title)になりそうです"
+  }
+
+  private var engineLabel: String {
+    switch selectedEngine {
+    case .settings: "設定に従う（\(model.aiEngine.shortLabel)）"
+    case .onDevice: "端末内AI"
+    case .registered(let id):
+      model.registeredLLMs.models.first { $0.id == id }?.name ?? "登録したAI"
+    }
   }
 
   private var generateAction: some View {
@@ -89,17 +222,17 @@ struct SummaryGenerationSheet: View {
     return VStack(spacing: MemoraSpacing.md) {
       if usesCloud {
         Text("\(configuration.llm.summaryDestination)へ記録を送信")
-          .font(.footnote).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("summary.destination")
       }
       if let message = unavailableReason ?? startFailure {
-        Text(message).font(.footnote).foregroundStyle(.secondary)
+        Text(message).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("summary.startFailure")
         if let meeting = model.meeting(id: meetingID), usesCloud,
            !RecordAccessPolicy.allowsSummarySubmission(meeting.effectivePrivacy) {
-          Button("送信の許可を確認") { showsPrivacy = true }.frame(minHeight: 44)
+          Button("送信の許可を確認") { showsPrivacy = true }.frame(minHeight: MemoraSpacing.touchTarget)
         }
       }
       Button {
@@ -125,12 +258,14 @@ struct SummaryGenerationSheet: View {
       } label: {
         Text(usesCloud ? "送信して要約" : "要約する").frame(maxWidth: .infinity)
       }
-      .buttonStyle(MemoraButtonStyle())
+      .buttonStyle(MemoraButtonStyle(height: 52))
       .accessibilityIdentifier("summary.generate")
       .disabled(unavailableReason != nil)
     }
-    .padding(MemoraSpacing.screen)
-    .background(.bar)
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.top, MemoraSpacing.md)
+    .padding(.bottom, MemoraSpacing.lg)
+    .background(MemoraPalette.background)
   }
 
   /// Remembers what the person chose, when it differs from the choice the app

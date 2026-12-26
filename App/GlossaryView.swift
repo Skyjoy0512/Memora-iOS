@@ -13,71 +13,148 @@ struct GlossaryView: View {
     let automatic = model.transcriptionVocabulary.filter { term in
       !model.glossaryTerms.contains { $0.caseInsensitiveCompare(term) == .orderedSame }
     }
+    let trimmed = newTerm.trimmingCharacters(in: .whitespacesAndNewlines)
 
     MemoraForm {
       Section {
-        HStack {
-          TextField("例: 株式会社メモラ、Memora Plus", text: $newTerm)
+        Text("会社や製品の名前を入れておくと、文字起こしと要約で正しく書かれやすくなります。")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+          .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: MemoraSpacing.screen,
+                                    bottom: MemoraSpacing.sm, trailing: MemoraSpacing.screen))
+          .memoraEnter()
+      }
+
+      Section {
+        HStack(spacing: MemoraSpacing.md) {
+          TextField("例: 株式会社メモラ", text: $newTerm)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
             .focused($isFieldFocused)
             .submitLabel(.done)
             .onSubmit(add)
           Button("追加", action: add)
-            .disabled(newTerm.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(trimmed.isEmpty ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
+            .disabled(trimmed.isEmpty)
         }
-
-        ForEach(model.glossaryTerms, id: \.self) { term in
-          Text(term)
-            // A named action, so it reads 削除 rather than the system's
-            // untranslated label.
-            .swipeActions {
-              Button("削除", icon: .trash, role: .destructive) {
-                model.removeGlossaryTerm(term)
-              }
-            }
-        }
-      } header: {
-        Text("用語")
-      } footer: {
-        Text("社名・製品名・サービス名・専門用語など。文字起こしで聞き取りやすくなり、要約の表記もこれに合わせます。")
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .memoraEnter()
       }
 
       Section {
-        if gmail.isConnected {
-          Button("メールから候補を集める", icon: .envelopeOpen) {
-            isMailSuggestionsPresented = true
-          }
+        if model.glossaryTerms.isEmpty {
+          MemoraEmptyNote("用語はまだありません")
         } else {
-          NavigationLink {
-            GmailSettingsView()
-          } label: {
-            Label("Gmailを連携して候補を集める", icon: .envelopeOpen)
+          ForEach(model.glossaryTerms, id: \.self) { term in
+            Text(term)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              // A named action, so it reads 削除 rather than the system's
+              // untranslated label.
+              .swipeActions {
+                Button("削除", icon: .trash, role: .destructive) {
+                  model.removeGlossaryTerm(term)
+                }
+              }
           }
         }
+      } header: {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          SettingsSectionTitle("用語")
+          Spacer(minLength: MemoraSpacing.sm)
+          Text("\(model.glossaryTerms.count)語")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .accessibilityLabel("\(model.glossaryTerms.count)語")
+        }
+      }
+
+      Section {
+        mailRow
       } footer: {
-        Text("やりとりしている相手の名前、会社名、よく出てくる製品・サービス名を、最近のメールから見つけます。")
+        Text("「人物」と「フォルダ」の名前も、いっしょに使います。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
 
       if !automatic.isEmpty {
         Section {
           Text(automatic.joined(separator: "、"))
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         } header: {
-          Text("自動で使う名前")
+          SettingsSectionTitle("自動で使う名前")
         } footer: {
           Text("「人物」と「フォルダ」に登録した名前も一緒に使います。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
     }
     .navigationTitle("用語集")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
+    .toolbar {
+      ToolbarActionItem(usesSystemBackground: false, placement: .primaryAction) {
+        ToolbarIconButton("用語を追加", icon: .plus) {
+          isFieldFocused = true
+        }
+      }
+    }
     .sheet(isPresented: $isMailSuggestionsPresented) {
       GlossaryMailSuggestionsView()
     }
   }
 
+  @ViewBuilder
+  private var mailRow: some View {
+    let content = HStack(spacing: MemoraSpacing.md) {
+      Image(icon: .envelope, size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraIconMetrics.slot)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text("メールから候補を集める")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Text("よく出てくる名前を、iPhoneの中で探します")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: MemoraSpacing.sm)
+    }
+    .memoraEnter()
+
+    if gmail.isConnected {
+      Button {
+        isMailSuggestionsPresented = true
+      } label: {
+        MemoraMenuRowContent {
+          content
+        }
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+    } else {
+      MemoraMenuLink {
+        GmailSettingsView()
+      } label: {
+        content
+      }
+    }
+  }
+
   private func add() {
-    if model.addGlossaryTerm(newTerm) {
+    let trimmed = newTerm.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    if model.addGlossaryTerm(trimmed) {
       newTerm = ""
     }
     isFieldFocused = true

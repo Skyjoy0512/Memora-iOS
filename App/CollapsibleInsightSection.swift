@@ -37,16 +37,14 @@ struct CollapsibleInsightSection<Content: View>: View {
         HStack(spacing: 8) {
           Text(section.title)
             .font(MemoraTypography.sectionHeading.bold())
-            .foregroundStyle(.primary)
+            .foregroundStyle(MemoraPalette.textPrimary)
           Spacer(minLength: 8)
-          Image(icon: .chevronDown, size: 15)
-            .foregroundStyle(.secondary)
-            .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+          MemoraOpenArrow(isOpen: !isCollapsed)
         }
         .frame(minHeight: MemoraSpacing.touchTarget)
         .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(MemoraRowButtonStyle())
       .accessibilityValue(isCollapsed ? "折りたたみ" : "展開")
       .accessibilityHint(isCollapsed ? "タップして表示" : "タップして非表示")
       .accessibilityAddTraits(.isHeader)

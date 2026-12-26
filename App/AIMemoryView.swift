@@ -1,102 +1,246 @@
 import SwiftUI
 
-/// What Ask AI remembers about the person: every entry can be read, edited
-/// and deleted, and the whole memory can be turned off.
+/// What Ask AI remembers and the skills and scheduled requests it may use.
 struct AIMemoryView: View {
   @Environment(MemoraModel.self) private var model
-  @State private var isAdding = false
-  @State private var newText = ""
   @State private var editing: AIMemory?
-  @State private var query = ""
-  @State private var isConfirmingDeleteAll = false
-  @State private var operationWorkspaceID: String?
-  @State private var failed = false
+  @State private var showsAllMemories = false
 
   var body: some View {
     @Bindable var model = model
-    let memories = model.visibleAIMemories.filter { query.isEmpty || $0.text.localizedStandardContains(query) }
+    let memories = model.visibleAIMemories
+    let topMemories = Array(memories.prefix(2))
+    let skills = Array(model.skillCatalog.prefix(2))
+    let agents = Array(model.residentAgents.prefix(2))
 
     MemoraForm {
       Section {
-        Toggle("記憶を使う", isOn: $model.isAIMemoryEnabled)
-      } footer: {
-        Text("オンのとき、Ask AIは下の内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
+        Toggle(isOn: $model.isAIMemoryEnabled) {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text("記憶を使う")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Text("覚えたことを、回答に生かします")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+        }
+        .tint(MemoraPalette.action)
+        .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
+        .memoraEnter()
       }
 
       Section {
         if memories.isEmpty {
-          if query.isEmpty {
-            MemoraEmptyState(illustration: .notebook, title: "まだ何も覚えていません")
-          } else {
-            MemoraEmptyNote("一致する記憶はありません")
-          }
+          MemoraEmptyState(illustration: .notebook, title: "まだ何も覚えていません")
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         } else {
-          ForEach(memories) { memory in
-            Button {
-              editing = memory
-            } label: {
-              VStack(alignment: .leading, spacing: 4) {
-                Text(memory.text)
-                  .foregroundStyle(.primary)
-                Text("\(memory.status.label) · \(memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))")
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(.secondary)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("タップして編集")
+          ForEach(topMemories) { memory in
+            memoryRow(memory)
           }
-          .onDelete { offsets in
-            if !model.deleteAIMemories(Set(offsets.map { memories[$0].id })) { failed = true }
-          }
-        }
-
-        Button("追加", icon: .plus) {
-          newText = ""
-          operationWorkspaceID = model.currentTeamID
-          isAdding = true
         }
       } header: {
-        Text("覚えていること")
-      } footer: {
-        Text("このiPhoneに保存されます。「現在有効」で確認済みの通常の記憶だけを、質問に応じて選んだAIへ送ります。過去・未確認・矛盾・機微情報は自動利用しません。")
-      }
-
-      if !memories.isEmpty {
-        Section {
-          Button("すべて削除", role: .destructive) {
-            operationWorkspaceID = model.currentTeamID
-            isConfirmingDeleteAll = true
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          SettingsSectionTitle("覚えていること")
+          Spacer(minLength: MemoraSpacing.sm)
+          Text("\(memories.count)件")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+          if !memories.isEmpty {
+            Button("すべて") {
+              showsAllMemories = true
+            }
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(minHeight: MemoraSpacing.touchTarget)
           }
         }
       }
-    }
-    .navigationTitle("記憶")
-    .navigationBarTitleDisplayMode(.inline)
-    .alert("覚えてほしいこと", isPresented: $isAdding) {
-      TextField("例: 営業部のマネージャー", text: $newText)
-      Button("追加") {
-        if operationWorkspaceID != model.currentTeamID || !model.addAIMemory(newText, origin: .told) { failed = true }
+
+      Section {
+        ForEach(skills) { skill in
+          skillRow(skill)
+        }
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          SkillsView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .plus, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text("スキルを追加")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+          }
+        }
+        .accessibilityIdentifier("settings.memory.addSkill")
+        .memoraEnter()
+      } header: {
+        SettingsSectionTitle("スキル")
       }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("役割、好み、よく出てくる人のことなどを短く書きます。")
+
+      Section {
+        ForEach(agents) { agent in
+          agentRow(agent)
+        }
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          ResidentAgentsView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .plus, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text("依頼を追加")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+          }
+        }
+        .accessibilityIdentifier("settings.memory.addResident")
+        .memoraEnter()
+      } header: {
+        SettingsSectionTitle("決まった時間の依頼")
+      } footer: {
+        Text("質問に合うものだけを、選んだAIに送ります。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
     }
-    .sheet(item: $editing) { memory in AIMemoryEditor(memory: memory) }
-    .alert("変更できませんでした", isPresented: $failed) { Button("閉じる", role: .cancel) {} } message: {
-      Text("今回の変更は保存していません。空・重複・件数の上限のどれかに当たっていないか確認して、もう一度お試しください。")
+    .navigationTitle("Ask AIの記憶とスキル")
+    .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
+    .sheet(item: $editing) { memory in
+      AIMemoryEditor(memory: memory)
     }
-    .searchable(text: $query, prompt: "記憶を検索")
-    .confirmationDialog("覚えていることをすべて削除しますか？", isPresented: $isConfirmingDeleteAll, titleVisibility: .visible) {
-      Button("すべて削除", role: .destructive) { if !model.deleteAllAIMemories(in: operationWorkspaceID) { failed = true } }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("元に戻せません。過去の会話の履歴は残ります。")
+    .sheet(isPresented: $showsAllMemories) {
+      NavigationStack {
+        AIMemoryListView()
+      }
     }
     .onChange(of: model.currentTeamID) {
-      editing = nil; isAdding = false; isConfirmingDeleteAll = false; query = ""
+      editing = nil
+      showsAllMemories = false
     }
+  }
+
+  private func memoryRow(_ memory: AIMemory) -> some View {
+    Button {
+      editing = memory
+    } label: {
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(memory.text)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(kindLabel(memory))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        if let badge = reviewBadge(memory) {
+          Text(badge)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .padding(.horizontal, MemoraSpacing.sm)
+            .padding(.vertical, MemoraSpacing.xxs)
+            .background(MemoraPalette.selection, in: Capsule())
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        MemoraDisclosureArrow()
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityHint("タップして編集")
+    .memoraEnter()
+  }
+
+  private func kindLabel(_ memory: AIMemory) -> String {
+    switch memory.semantic?.type ?? .fact {
+    case .fact: "事実"
+    case .style: "文章の好み"
+    case .role: "役割"
+    case .constraint: "作業上の制約"
+    case .project: "続いている仕事"
+    }
+  }
+
+  private func reviewBadge(_ memory: AIMemory) -> String? {
+    switch memory.status {
+    case .current: nil
+    case .updateCandidate, .unconfirmed: "見直し"
+    case .conflicted: "矛盾あり"
+    case .historical: "過去"
+    case .disabled: "無効"
+    }
+  }
+
+  private func skillRow(_ skill: MemoraSkill) -> some View {
+    let isEnabled = !model.disabledSkillIDs.contains(skill.id)
+    return HStack(spacing: MemoraSpacing.md) {
+      Image(icon: skillIcon(skill), size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraIconMetrics.slot)
+        .accessibilityHidden(true)
+      Text(skill.name)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .fixedSize(horizontal: false, vertical: true)
+      Spacer(minLength: MemoraSpacing.sm)
+      Toggle("", isOn: Binding {
+        isEnabled
+      } set: { enabled in
+        model.setSkillEnabled(skill.id, enabled: enabled)
+      })
+      .labelsHidden()
+      .tint(MemoraPalette.action)
+      .accessibilityLabel(skill.name)
+    }
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .memoraEnter()
+  }
+
+  private func skillIcon(_ skill: MemoraSkill) -> MemoraIcon {
+    guard let raw = skill.iconIdentifier, let icon = MemoraIcon(rawValue: raw) else {
+      return .wandAndStars
+    }
+    return icon
+  }
+
+  private func agentRow(_ agent: ResidentAgent) -> some View {
+    HStack(spacing: MemoraSpacing.md) {
+      Image(icon: .clock, size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraIconMetrics.slot)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(agent.name.isEmpty ? "名前なし" : agent.name)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+        Text(agent.trigger.label)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      Spacer(minLength: MemoraSpacing.sm)
+      Toggle("", isOn: Binding {
+        agent.isEnabled
+      } set: { enabled in
+        var updated = agent
+        updated.isEnabled = enabled
+        model.updateResident(updated)
+      })
+      .labelsHidden()
+      .tint(MemoraPalette.action)
+      .accessibilityLabel("\(agent.name.isEmpty ? "名前なし" : agent.name)を使う")
+    }
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .memoraEnter()
   }
 }

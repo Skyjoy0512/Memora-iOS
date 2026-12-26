@@ -216,7 +216,8 @@ extension MemoraModel {
           var meeting = candidateMeetings[index]
           if !meeting.summary.isEmpty, !meeting.summaryVersions.contains(where: { $0.markdown == meeting.summary }) {
             meeting.summaryVersions.append(.snapshot(record: meeting, templateID: nil,
-              preferences: input.preferences, modelInfo: "手動編集・旧形式"))
+              preferences: input.preferences, modelInfo: "手動編集・旧形式",
+              knowledge: orderKnowledge(for: meeting)))
           }
           let previous = meeting.summaryVersions.first { $0.id == meeting.activeSummaryVersionID }
           let editedPoints = previous.map { $0.keyPoints != meeting.keyPoints } ?? !meeting.keyPoints.isEmpty
@@ -229,6 +230,12 @@ extension MemoraModel {
             let authoredIDs = Set(authoredFacts.map(\.id))
             merged.facts = authoredFacts + Array(merged.facts.filter { !authoredIDs.contains($0.id) }.prefix(max(0, 256 - authoredFacts.count)))
             knowledge = merged
+          }
+          if var existing = knowledge {
+            existing.sectionOrder = input.preferences.sectionOrder
+            knowledge = existing
+          } else if input.preferences.sectionOrder != SummaryPreferences.defaultSectionOrder {
+            knowledge = SummaryKnowledge(sectionOrder: input.preferences.sectionOrder)
           }
           meeting.summary = summary.markdown
           if !editedPoints { meeting.keyPoints = summary.keyPoints }
@@ -331,4 +338,13 @@ extension MemoraModel {
     activeSummaryRuns[job.id] = processing.runID(for: id)
     return true
   }
+
+  /// Carries only the visible order for an older summary saved as history,
+  /// leaving its facts to the version it came from.
+  func orderKnowledge(for meeting: Meeting) -> SummaryKnowledge? {
+    let order = meeting.summarySectionOrder
+    guard order != SummaryPreferences.defaultSectionOrder else { return nil }
+    return SummaryKnowledge(sectionOrder: order)
+  }
+
 }

@@ -13,6 +13,7 @@ struct OmiPairingView: View {
   @State private var hasStartedScan = false
   @State private var showsHelp = false
   @State private var showsOtherDeviceNotice = false
+  @State private var hasCelebrated = false
 
   var body: some View {
     NavigationStack {
@@ -21,22 +22,19 @@ struct OmiPairingView: View {
           troubleshooting
         } else {
           mainScreen
-            .navigationTitle(screenTitle)
         }
       }
+      .navigationTitle(navigationTitleText)
       .navigationBarTitleDisplayMode(.inline)
       .navigationBarBackButtonHidden(true)
       .toolbar {
-        ToolbarItem(placement: .principal) {
-          Text(navigationTitleText)
-            .memoraFont(18, weight: .medium)
-        }
-        ToolbarItem(placement: .topBarLeading) {
-          ToolbarIconButton(backTitle, icon: .chevronLeft) { goBack() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+          ToolbarIconButton(backTitle, icon: showsCloseIcon ? .xmark : .chevronLeft) { goBack() }
         }
       }
       .background(MemoraPalette.background)
     }
+    .memoraScreenEntrance()
     .presentationDetents([.large])
     .presentationDragIndicator(.hidden)
     .onAppear {
@@ -48,6 +46,7 @@ struct OmiPairingView: View {
           hasStartedScan = true
         }
       }
+      celebrateIfConnected()
     }
     .onDisappear {
       if case .connected = manager.state { return }
@@ -58,6 +57,7 @@ struct OmiPairingView: View {
       case .connected:
         hasStartedScan = true
         showsHelp = false
+        celebrateIfConnected()
       case .scanning, .preparing, .connecting, .scanFinished:
         hasStartedScan = true
       default:
@@ -67,7 +67,7 @@ struct OmiPairingView: View {
     .alert("その他のデバイス", isPresented: $showsOtherDeviceNotice) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("Bluetoothレコーダーの直接接続はまだ対応していません。書き出した音声は、設定 › 録音と文字起こし › 外部レコーダーから取り込めます。")
+      Text("Bluetoothレコーダーの直接接続はまだ対応していません。書き出した音声は、設定 › 録音 › 録音デバイスから取り込めます。")
     }
   }
 
@@ -80,7 +80,11 @@ struct OmiPairingView: View {
   }
 
   private var backTitle: LocalizedStringKey {
-    hasStartedScan && !isConnected ? "戻る" : "閉じる"
+    showsCloseIcon ? "閉じる" : "戻る"
+  }
+
+  private var showsCloseIcon: Bool {
+    isConnected || !hasStartedScan
   }
 
   @ViewBuilder
@@ -94,9 +98,15 @@ struct OmiPairingView: View {
     }
   }
 
+  private func celebrateIfConnected() {
+    guard isConnected, !hasCelebrated else { return }
+    hasCelebrated = true
+    InteractionFeedback.shared.send(.success)
+  }
+
   private var select: some View {
     ScrollView {
-      VStack(spacing: 12) {
+      VStack(spacing: MemoraSpacing.md) {
         Button {
           InteractionFeedback.shared.send(.tap)
           hasStartedScan = true
@@ -104,18 +114,17 @@ struct OmiPairingView: View {
         } label: {
           deviceCard(
             title: "Omi",
-            detail: "Omiデバイスと接続",
-            titleSize: 22
+            detail: "Omiデバイスと接続"
           ) {
             Image("DeviceOmiPendant")
               .resizable()
               .scaledToFit()
               .frame(width: 114, height: 100)
-              .background(.white, in: RoundedRectangle(cornerRadius: 14))
-              .clipShape(RoundedRectangle(cornerRadius: 14))
+              .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+              .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MemoraRowButtonStyle())
         .accessibilityIdentifier("device.select.omi")
 
         Button {
@@ -123,8 +132,7 @@ struct OmiPairingView: View {
         } label: {
           deviceCard(
             title: "その他のデバイス",
-            detail: "Bluetoothで検索",
-            titleSize: 18
+            detail: "Bluetoothで検索"
           ) {
             Image("DeviceBluetoothGlyph")
               .renderingMode(.template)
@@ -134,11 +142,11 @@ struct OmiPairingView: View {
               .foregroundStyle(MemoraPalette.textPrimary)
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MemoraRowButtonStyle())
         .accessibilityIdentifier("device.select.other")
       }
-      .padding(.horizontal, 24)
-      .padding(.top, 12)
+      .padding(.horizontal, MemoraSpacing.xxl)
+      .padding(.top, MemoraSpacing.md)
     }
     .background(MemoraPalette.background)
   }
@@ -146,19 +154,18 @@ struct OmiPairingView: View {
   private func deviceCard<Visual: View>(
     title: String,
     detail: String,
-    titleSize: CGFloat,
     @ViewBuilder visual: () -> Visual
   ) -> some View {
-    HStack(spacing: 16) {
-      VStack(alignment: .leading, spacing: 5) {
+    HStack(spacing: MemoraSpacing.lg) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(title)
-          .memoraFont(titleSize, weight: .medium)
+          .font(MemoraTypography.sectionHeading)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
           .minimumScaleFactor(0.8)
           .fixedSize(horizontal: false, vertical: true)
         Text(detail)
-          .memoraFont(13)
+          .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
@@ -168,145 +175,140 @@ struct OmiPairingView: View {
       visual()
         .frame(width: 114, height: 100)
     }
-    .padding(.leading, 20)
-    .padding(.trailing, 16)
-    .padding(.vertical, 16)
+    .padding(.leading, MemoraSpacing.xl)
+    .padding(.trailing, MemoraSpacing.lg)
+    .padding(.vertical, MemoraSpacing.lg)
     .frame(maxWidth: .infinity)
     .frame(minHeight: 132)
-    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 22))
-    .overlay {
-      RoundedRectangle(cornerRadius: 22)
-        .strokeBorder(MemoraPalette.border.opacity(0.8), lineWidth: 1)
-    }
-    .contentShape(RoundedRectangle(cornerRadius: 22))
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
   private var searching: some View {
-    ScrollView {
-      VStack(spacing: 0) {
-        rings
-          .frame(height: 300)
-          .padding(.top, 54)
+    GeometryReader { proxy in
+      ScrollView {
+        VStack(spacing: 0) {
+          Spacer(minLength: MemoraSpacing.section)
 
-        Text(searchTitle)
-          .memoraFont(20, weight: .semibold)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .multilineTextAlignment(.center)
-          .padding(.top, 45)
+          MemoraLivingIllustration(illustration: .device)
+            .frame(maxWidth: 232)
+            .memoraEnter()
 
-        Text(searchMessage)
-          .memoraFont(14)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .multilineTextAlignment(.center)
-          .lineSpacing(3)
-          .padding(.top, 4)
-          .padding(.horizontal, 24)
+          Text(searchTitle)
+            .memoraDrawingTitle()
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .memoraTitleReveal()
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, MemoraSpacing.xl)
 
-        if !manager.devices.isEmpty {
-          VStack(spacing: 8) {
-            ForEach(manager.devices) { device in
-              Button {
-                InteractionFeedback.shared.send(.selection)
-                manager.connect(to: device)
-              } label: {
-                HStack(spacing: 12) {
-                  Image("DeviceBluetoothGlyph")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 22, height: 20)
-                  Text(device.name)
-                    .memoraFont(16, weight: .medium)
-                    .foregroundStyle(MemoraPalette.textPrimary)
-                  Spacer(minLength: 8)
-                  Text(signalLabel(for: device.signalStrength))
-                    .memoraFont(12)
-                    .foregroundStyle(MemoraPalette.textSecondary)
+          Text(searchMessage)
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineSpacing(MemoraSpacing.xs)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, MemoraSpacing.xs)
+            .memoraEnter()
+
+          if !manager.devices.isEmpty {
+            VStack(spacing: MemoraSpacing.sm) {
+              ForEach(manager.devices) { device in
+                Button {
+                  InteractionFeedback.shared.send(.selection)
+                  manager.connect(to: device)
+                } label: {
+                  HStack(spacing: MemoraSpacing.md) {
+                    Image("DeviceBluetoothGlyph")
+                      .resizable()
+                      .scaledToFit()
+                      .frame(width: 22, height: 20)
+                      .foregroundStyle(MemoraPalette.textPrimary)
+                    Text(device.name)
+                      .font(MemoraTypography.body.weight(.medium))
+                      .foregroundStyle(MemoraPalette.textPrimary)
+                    Spacer(minLength: MemoraSpacing.sm)
+                    Text(signalLabel(for: device.signalStrength))
+                      .font(MemoraTypography.metadata)
+                      .foregroundStyle(MemoraPalette.textSecondary)
+                  }
+                  .padding(.horizontal, MemoraSpacing.lg)
+                  .frame(height: 52)
+                  .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+                  .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
                 }
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: 14))
-                .overlay {
-                  RoundedRectangle(cornerRadius: 14)
-                    .strokeBorder(MemoraPalette.border, lineWidth: 1)
-                }
-                .contentShape(RoundedRectangle(cornerRadius: 14))
+                .buttonStyle(MemoraRowButtonStyle())
               }
-              .buttonStyle(.plain)
             }
+            .padding(.top, MemoraSpacing.xl)
           }
-          .padding(.horizontal, 24)
-          .padding(.top, 22)
+
+          Spacer(minLength: MemoraSpacing.section)
+
+          VStack(spacing: MemoraSpacing.sm) {
+            Button {
+              manager.cancelPairing()
+              hasStartedScan = false
+            } label: {
+              Text("やめる")
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SettingsWhiteButtonStyle(height: 48))
+
+            Button("デバイスが見つからない場合") {
+              showsHelp = true
+            }
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(minHeight: MemoraSpacing.touchTarget)
+          }
+          .memoraEnter()
         }
+        .frame(minHeight: proxy.size.height, alignment: .top)
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.bottom, MemoraSpacing.sm)
       }
-      .padding(.bottom, 24)
+      .scrollBounceBehavior(.basedOnSize)
     }
     .background(MemoraPalette.background)
-    .safeAreaInset(edge: .bottom) {
-      VStack(spacing: 6) {
-        Button {
-          manager.cancelPairing()
-          hasStartedScan = false
-        } label: {
-          Text("やめる")
-            .memoraFont(16, weight: .medium)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .background(MemoraPalette.selection, in: Capsule())
-        }
-        .buttonStyle(.plain)
-
-        Button("デバイスが見つからない場合") {
-          showsHelp = true
-        }
-        .memoraFont(13)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(minHeight: 32)
-      }
-      .padding(.horizontal, 24)
-      .padding(.bottom, 10)
-      .background(MemoraPalette.background)
-    }
-  }
-
-  private var rings: some View {
-    DeviceSearchArtwork(illustration: .device)
-      .frame(maxWidth: .infinity)
   }
 
   private var connected: some View {
     VStack(spacing: 0) {
-      Spacer().frame(height: 166)
+      Spacer(minLength: MemoraSpacing.section)
 
       MemoraDoneFlower(width: 232)
+        .memoraEnter()
 
       Text("接続できました")
-        .memoraFont(20, weight: .semibold)
+        .memoraDrawingTitle()
         .foregroundStyle(MemoraPalette.textPrimary)
-        .padding(.top, 45)
-
-      Text("\(connectedName) が Memora に接続されました。")
-        .memoraFont(14)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .padding(.top, 8)
         .multilineTextAlignment(.center)
+        .memoraTitleReveal()
+        .accessibilityAddTraits(.isHeader)
+        .padding(.top, MemoraSpacing.xl)
 
-      Spacer()
+      Text("\(connectedName) が Memora に接続されました")
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, MemoraSpacing.sm)
+        .memoraEnter()
+
+      Spacer(minLength: MemoraSpacing.section)
 
       Button {
         dismiss()
       } label: {
         Text("完了")
-          .memoraFont(16, weight: .medium)
-          .foregroundStyle(MemoraPalette.actionLabel)
           .frame(maxWidth: .infinity)
-          .frame(height: 48)
-          .background(MemoraPalette.action, in: Capsule())
       }
-      .buttonStyle(.plain)
-      .padding(.horizontal, 24)
-      .padding(.bottom, 29)
+      .buttonStyle(MemoraButtonStyle(height: 48))
+      .memoraEnter()
     }
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .padding(.bottom, MemoraSpacing.xxl)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(MemoraPalette.background)
   }
@@ -350,7 +352,7 @@ struct OmiPairingView: View {
     case .unauthorized:
       "設定からMemoraのBluetoothアクセスを許可してください。"
     case .unsupported:
-      "Bluetooth接続はiPhone実機で利用できます。書き出した音声は、設定 › 録音と文字起こし › 外部レコーダーから取り込めます。"
+      "Bluetooth接続はiPhone実機で利用できます。書き出した音声は、設定 › 録音 › 録音デバイスから取り込めます。"
     case .failed(let message):
       message
     default:
@@ -401,7 +403,7 @@ struct OmiPairingView: View {
   private var searchMessage: String {
     switch manager.state {
     case .connecting: "しばらくお待ちください。"
-    default: "接続するデバイスの電源を入れ、\niPhoneの近くに置いてください。"
+    default: "Omiの電源を入れて、\niPhoneの近くに置いてください"
     }
   }
 
@@ -422,9 +424,4 @@ struct OmiPairingView: View {
       dismiss()
     }
   }
-}
-
-private struct DeviceSearchArtwork: View {
-  var illustration: MemoraIllustration
-  var body: some View { MemoraLivingIllustration(illustration: illustration) }
 }

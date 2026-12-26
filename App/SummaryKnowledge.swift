@@ -9,6 +9,9 @@ struct SummaryKnowledge: Codable, Hashable, Sendable {
   var topics: [Topic] = []
   var facts: [Fact] = []
   var coverage: [Coverage] = []
+  /// The section order used when this summary was generated. Nil on versions
+  /// saved before the order became a setting; those keep the original order.
+  var sectionOrder: [SummaryPreferences.SectionKey]? = nil
 
   enum ContentType: String, Codable, Sendable {
     case meeting, sales, brainstorming, oneOnOne, learning, dailyLife, news, technical, document, video, mixed, unknown
@@ -92,15 +95,19 @@ struct SummaryKnowledge: Codable, Hashable, Sendable {
   }
 
   init(selectedProfileIDs: [String] = [], contentType: ContentType = .mixed,
-       topics: [Topic] = [], facts: [Fact] = [], coverage: [Coverage] = []) {
+       topics: [Topic] = [], facts: [Fact] = [], coverage: [Coverage] = [],
+       sectionOrder: [SummaryPreferences.SectionKey]? = nil) {
     self.selectedProfileIDs = selectedProfileIDs
     self.contentType = contentType
     self.topics = topics
     self.facts = facts
     self.coverage = coverage
+    self.sectionOrder = sectionOrder
   }
 
-  private enum CodingKeys: String, CodingKey { case schemaVersion, selectedProfileIDs, contentType, topics, facts, coverage }
+  private enum CodingKeys: String, CodingKey {
+    case schemaVersion, selectedProfileIDs, contentType, topics, facts, coverage, sectionOrder
+  }
 
   init(from decoder: Decoder) throws {
     self.init()
@@ -111,6 +118,11 @@ struct SummaryKnowledge: Codable, Hashable, Sendable {
     topics = Array(((try? values.decode([Recoverable<Topic>].self, forKey: .topics)) ?? []).compactMap(\.value).prefix(64))
     facts = Array(((try? values.decode([Recoverable<Fact>].self, forKey: .facts)) ?? []).compactMap(\.value).prefix(256))
     coverage = Array(((try? values.decode([Recoverable<Coverage>].self, forKey: .coverage)) ?? []).compactMap(\.value).prefix(64))
+    if let saved = try? values.decodeIfPresent([SummaryPreferences.SectionKey].self, forKey: .sectionOrder) {
+      sectionOrder = SummaryPreferences.normalizedSectionOrder(saved)
+    } else {
+      sectionOrder = nil
+    }
   }
 
   private struct Recoverable<Value: Decodable>: Decodable {

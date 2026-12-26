@@ -10,19 +10,56 @@ struct SummaryTemplateDetailView: View {
   @State private var publishes = false
 
   var body: some View {
-    if let template = model.customTemplates.first(where: { $0.id == templateID })
-      ?? SummaryTemplateCatalog.template(id: templateID) {
-      let isAdded = model.isTemplateAvailable(template.id)
-      let isDefault = !model.followsOccupationSummaryTemplates && model.defaultSummaryChoice.id == template.id
+    if let template = resolvedTemplate {
+      let isBuiltIn = isBuiltInTemplate(template.id)
+      let isAdded = isBuiltIn || model.isTemplateAvailable(template.id)
+      let isDefault = model.defaultSummaryChoice.id == template.id
+      let canUnsetDefault = isDefault && !isBuiltIn && model.defaultTemplateID == template.id
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.section) {
-          MarketplaceDetailHero(item: .template(template), subtitle: "提供: \(template.isCustom ? "マイテンプレート" : "Memora")") { EmptyView() }
-          if !template.detail.isEmpty { MarketplaceDescription(text: template.detail) }
-          MarketplaceDetailFacts(fields: [
-            ("カテゴリー", template.category.title), ("利用状況", isDefault ? "自動生成の既定" : isAdded ? "追加済み" : "未追加"),
-            ("提供", template.isCustom ? "マイテンプレート" : "Memora"), ("タスク抽出", template.includesActions ? "あり" : "なし")
-          ])
-          TemplateArticleContent(template: template)
+          header(template)
+
+          if !template.detail.isEmpty {
+            Text(template.detail)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .lineSpacing(MemoraTypography.readingLineSpacing)
+              .fixedSize(horizontal: false, vertical: true)
+              .memoraEnter()
+          }
+
+          itemsSection(template)
+          infoCard(template, isDefault: isDefault, isAdded: isAdded)
+
+          if !template.focus.isEmpty {
+            VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+              Text("注目すること")
+                .font(MemoraTypography.sectionHeading)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+              Text(template.focus)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineSpacing(MemoraTypography.readingLineSpacing)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            }
+            .memoraEnter()
+          }
+
+          if template.includesActions {
+            VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+              Text("アクションアイテム")
+                .font(MemoraTypography.sectionHeading)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+              Text("会議で示された担当と期限を整理し、タスクに追加します。")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .memoraEnter()
+          }
         }
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
         .padding(.horizontal, MemoraSpacing.screen)
@@ -33,14 +70,17 @@ struct SummaryTemplateDetailView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         MarketplaceDetailFooter {
           Button {
-            if isDefault { model.useOccupationSummaryTemplates() }
-            else {
+            if canUnsetDefault {
+              model.useOccupationSummaryTemplates()
+            } else {
               if !isAdded { model.installTemplate(template.id) }
               model.setDefaultSummaryTemplate(template.id)
             }
           } label: {
-            MarketplaceDetailActionLabel(title: isDefault ? "自動生成の既定を解除" : "自動生成に使用")
+            Text(canUnsetDefault ? "自動生成の既定を解除" : "自動生成に使用")
+              .frame(maxWidth: .infinity)
           }
+          .buttonStyle(MemoraButtonStyle(height: 52))
           .accessibilityIdentifier("marketplace.detail.useTemplate")
         }
       }
@@ -49,6 +89,7 @@ struct SummaryTemplateDetailView: View {
       .navigationBarTitleDisplayMode(.inline)
       .tint(MemoraPalette.textPrimary)
       .navigationBarBackButtonHidden(isMarketplaceSheet)
+      .memoraScreenEntrance()
       .toolbar {
         if isMarketplaceSheet {
           ToolbarActionItem(placement: .topBarLeading) {
@@ -60,7 +101,7 @@ struct SummaryTemplateDetailView: View {
             ToolbarActionLabel("テンプレートを共有", icon: .squareAndArrowUp)
           }
         }
-        ToolbarActionItem { templateActions(template: template, isAdded: isAdded) }
+        ToolbarActionItem { templateActions(template: template, isAdded: isAdded, isBuiltIn: isBuiltIn) }
       }
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(template: template)) }
       .sheet(item: $editing) { SummaryTemplateEditor(template: $0) }
@@ -79,7 +120,131 @@ struct SummaryTemplateDetailView: View {
     }
   }
 
-  private func templateActions(template: SummaryMarketTemplate, isAdded: Bool) -> some View {
+  private func header(_ template: SummaryMarketTemplate) -> some View {
+    HStack(alignment: .center, spacing: MemoraSpacing.xl) {
+      MemoraDrawnTemplateThumb(choice: .market(template), width: 82)
+        .frame(width: 116, height: 140)
+        .background(MemoraPalette.selection,
+                    in: RoundedRectangle(cornerRadius: MemoraSpacing.xl, style: .continuous))
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(template.title)
+          .memoraDrawingTitle()
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .memoraTitleReveal()
+          .accessibilityAddTraits(.isHeader)
+        Text("提供: \(template.isCustom ? "マイテンプレート" : "Memora")")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .memoraEnter()
+  }
+
+  @ViewBuilder
+  private func itemsSection(_ template: SummaryMarketTemplate) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      Text(template.usesPrompt ? "プロンプト" : "まとめる項目")
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+
+      if template.usesPrompt {
+        Text(template.prompt)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineSpacing(MemoraTypography.readingLineSpacing)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(MemoraSpacing.lg)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .memoraCard()
+      } else if template.sections.isEmpty {
+        MemoraEmptyNote("まとめる項目はありません")
+      } else {
+        VStack(spacing: 0) {
+          ForEach(Array(template.sections.enumerated()), id: \.offset) { index, section in
+            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+              Text("\(index + 1)")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .frame(minWidth: MemoraSpacing.lg, alignment: .leading)
+              Text(section)
+                .font(MemoraTypography.rowTitle)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+              Spacer(minLength: 0)
+            }
+            .padding(.vertical, MemoraSpacing.md)
+            if index < template.sections.count - 1 {
+              MemoraRowDivider()
+            }
+          }
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .memoraCard()
+      }
+    }
+    .memoraEnter()
+  }
+
+  private func infoCard(_ template: SummaryMarketTemplate, isDefault: Bool, isAdded: Bool) -> some View {
+    VStack(spacing: 0) {
+      infoRow("カテゴリー", value: template.category.title)
+      MemoraRowDivider()
+      infoRow("タスク抽出", value: template.includesActions ? "あり" : "なし")
+      MemoraRowDivider()
+      infoRow("利用状況", value: isDefault ? "自動生成の既定" : isAdded ? "追加済み" : "未追加")
+      MemoraRowDivider()
+      infoRow("提供", value: template.isCustom ? "マイテンプレート" : "Memora")
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .memoraCard()
+    .memoraEnter()
+  }
+
+  private func infoRow(_ title: String, value: String) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+      Text(title)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Spacer(minLength: MemoraSpacing.sm)
+      Text(value)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .multilineTextAlignment(.trailing)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .accessibilityElement(children: .combine)
+  }
+
+  private func isBuiltInTemplate(_ id: String) -> Bool {
+    SummaryTemplateChoice.builtInChoices.contains { $0.id == id } || id == SummaryTemplateChoice.adaptive.id
+  }
+
+  private var resolvedTemplate: SummaryMarketTemplate? {
+    if let custom = model.customTemplates.first(where: { $0.id == templateID }) { return custom }
+    if let market = SummaryTemplateCatalog.template(id: templateID) { return market }
+    guard let choice = model.summaryChoice(templateID) else { return nil }
+    if case .market(let template) = choice { return template }
+    let profile = choice.extractionProfile
+    return SummaryMarketTemplate(
+      id: choice.id,
+      title: choice.title,
+      detail: choice.detail,
+      symbol: choice.symbol,
+      lead: choice.title,
+      category: .meetings,
+      sections: profile.extractionFocus,
+      focus: profile.presentationPreferences,
+      includesActions: !profile.actionExtractionPolicy.contains("空配列"),
+      isCustom: false
+    )
+  }
+
+  private func templateActions(template: SummaryMarketTemplate, isAdded: Bool, isBuiltIn: Bool) -> some View {
     Menu {
       Button("コミュニティに投稿", icon: .squareAndArrowUp) { publishes = true }
       if template.isCustom {
@@ -93,52 +258,20 @@ struct SummaryTemplateDetailView: View {
           copy.isCustom = true
           editing = copy
         }
-        if isAdded {
-          Button("要約の選択肢から外す", icon: .minusCircle, role: .destructive) {
-            model.uninstallTemplate(template.id)
+        if !isBuiltIn {
+          if isAdded {
+            Button("要約の選択肢から外す", icon: .minusCircle, role: .destructive) {
+              model.uninstallTemplate(template.id)
+            }
+          } else {
+            Button("要約の選択肢に追加", icon: .plus) { model.installTemplate(template.id) }
+              .accessibilityIdentifier("marketplace.detail.addTemplate")
           }
-        } else {
-          Button("要約の選択肢に追加", icon: .plus) { model.installTemplate(template.id) }
-            .accessibilityIdentifier("marketplace.detail.addTemplate")
         }
       }
     } label: {
       ToolbarActionLabel("テンプレートの操作", icon: .ellipsis)
     }
     .accessibilityLabel("テンプレートの操作")
-  }
-}
-
-private struct TemplateArticleContent: View {
-  var template: SummaryMarketTemplate
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.section) {
-      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        Text(template.usesPrompt ? "プロンプト" : "まとめる項目").font(MemoraTypography.sectionHeading).accessibilityAddTraits(.isHeader)
-        if template.usesPrompt {
-          Text(template.prompt).memoraReadingText()
-        } else {
-          Text("概要").font(MemoraTypography.rowTitle)
-          ForEach(template.sections, id: \.self) { section in
-            Text(section).font(MemoraTypography.rowTitle)
-          }
-        }
-        if template.includesActions {
-          Text("アクションアイテム").font(MemoraTypography.rowTitle)
-          Text("会議で示された担当と期限を整理し、タスクに追加します。")
-            .memoraReadingText()
-            .foregroundStyle(.secondary)
-        }
-      }
-      if !template.focus.isEmpty {
-        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Text("注目すること").font(MemoraTypography.sectionHeading)
-          Text(template.focus).memoraReadingText()
-        }
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .textSelection(.enabled)
   }
 }

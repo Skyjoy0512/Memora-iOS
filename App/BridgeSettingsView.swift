@@ -17,31 +17,25 @@ struct BridgeSettingsView: View {
   @State private var fingerprint = ""
   @State private var deviceName = UIDevice.current.name
   @State private var isScannerPresented = false
+  @State private var showsManualEntry = false
   @State private var isDisconnectPresented = false
   @State private var isTesting = false
   @State private var qrConnection: BridgeQRConnectionState = .idle
   @State private var message: String?
+  @State private var hasCelebrated = false
 
   var body: some View {
-    MemoraForm {
-      if store.connection == nil {
-        Section {
-          MemoraSetupHeader(illustration: .mac, title: "Macとつなぐ",
-                            message: "MacでMemora Bridgeを起動し、QRコードを読み取って接続します。")
-            .listRowBackground(Color.clear)
-        }
-      }
+    Group {
       if let connection = store.connection {
-        connected(connection)
+        connectedScreen(connection)
       } else {
-        pairing
-      }
-      if let message {
-        Section { Text(message).font(.footnote).foregroundStyle(.secondary) }
+        unconnected
       }
     }
     .navigationTitle("Memora Bridge")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
     .onAppear {
       if let connection = store.connection {
         baseURL = connection.baseURL
@@ -63,6 +57,11 @@ struct BridgeSettingsView: View {
     .onChange(of: store.lastError) { _, value in
       if let value { message = value }
     }
+    .onChange(of: store.connection?.baseURL) { _, value in
+      guard value != nil, !hasCelebrated else { return }
+      hasCelebrated = true
+      InteractionFeedback.shared.send(.success)
+    }
     .sheet(isPresented: $isScannerPresented) {
       NavigationStack {
         BridgeQRScannerView { scanned in
@@ -82,11 +81,15 @@ struct BridgeSettingsView: View {
         }
       }
     }
+    .sheet(isPresented: $showsManualEntry) {
+      manualEntrySheet
+    }
     .confirmationDialog("Bridgeとの接続を解除しますか？", isPresented: $isDisconnectPresented, titleVisibility: .visible) {
       Button("接続を解除", role: .destructive) {
         store.disconnect()
         model.registeredLLMs.removeBridgeModels()
         qrConnection = .idle
+        hasCelebrated = false
         message = "Bridgeとの接続を解除しました。登録済みのBridgeモデルも削除しました。"
       }
       Button("やめる", role: .cancel) {}
@@ -95,33 +98,117 @@ struct BridgeSettingsView: View {
     }
   }
 
-  private var pairing: some View {
-    Group {
-      Section {
-        Button {
-          qrConnection = .idle
-          isScannerPresented = true
-        } label: {
-          Label(qrButtonTitle, icon: .camera)
-            .frame(maxWidth: .infinity)
+  private var unconnected: some View {
+    GeometryReader { proxy in
+      ScrollView {
+        VStack(spacing: 0) {
+          Spacer(minLength: MemoraSpacing.section)
+
+          MemoraLivingIllustration(illustration: .mac)
+            .frame(maxWidth: 232)
+            .memoraEnter()
+
+          Text("Macとつなぐ")
+            .memoraDrawingTitle()
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .memoraTitleReveal()
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, MemoraSpacing.xl)
+
+          Text("MacのBridge画面に出るQRコードを\n読み取ると、すぐに使えます")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineSpacing(MemoraSpacing.xs)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, MemoraSpacing.xs)
+            .memoraEnter()
+
+          unconnectedStatus
+            .padding(.top, MemoraSpacing.lg)
+
+          if let message {
+            Text(message)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+              .padding(.top, MemoraSpacing.md)
+              .accessibilityIdentifier("bridge.message")
+          }
+
+          Spacer(minLength: MemoraSpacing.section)
+
+          Button {
+            qrConnection = .idle
+            isScannerPresented = true
+          } label: {
+            Text(qrButtonTitle)
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(MemoraButtonStyle(height: 48))
+          .disabled(store.isWorking)
+          .accessibilityIdentifier("bridge.qr.scan")
+          .memoraEnter()
+
+          Button("手で入力する") {
+            message = nil
+            showsManualEntry = true
+          }
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(minHeight: MemoraSpacing.touchTarget)
+          .padding(.top, MemoraSpacing.xs)
+          .memoraEnter()
         }
-        .buttonStyle(MemoraButtonStyle())
-        .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: MemoraSpacing.screen,
-                                  bottom: MemoraSpacing.sm, trailing: MemoraSpacing.screen))
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-        .disabled(store.isWorking)
-        .accessibilityIdentifier("bridge.qr.scan")
-
-        qrStatusRow
-      } header: {
-        Text("Bridgeに接続")
-      } footer: {
-        Text("MacのMemora Bridgeに表示されるQRコードを使います。コードは短時間だけ有効です。読むとそのまま接続します。接続後は証明書を固定し、HTTPでは接続しません。")
+        .frame(minHeight: proxy.size.height, alignment: .top)
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.bottom, MemoraSpacing.md)
       }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(MemoraPalette.background)
+  }
 
-      Section {
-        DisclosureGroup("手動で接続") {
+  @ViewBuilder
+  private var unconnectedStatus: some View {
+    switch qrConnection {
+    case .idle:
+      EmptyView()
+    case .connecting:
+      HStack(spacing: MemoraSpacing.sm) {
+        MemoraSpinner(size: 16, color: MemoraPalette.textSecondary)
+        Text("接続しています…")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .accessibilityIdentifier("bridge.qr.connecting")
+    case .connected:
+      Label("接続しました", icon: .checkmark)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+    case .failed(let reason):
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text("接続できませんでした")
+          .font(MemoraTypography.metadata.weight(.medium))
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Text(reason)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        Text("QRコードを読み直してください。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityIdentifier("bridge.qr.failed")
+    }
+  }
+
+  private var manualEntrySheet: some View {
+    NavigationStack {
+      MemoraForm {
+        Section {
           LabeledContent("URL") {
             TextField("https://192.168.1.10:8765", text: $baseURL)
               .keyboardType(.URL)
@@ -144,16 +231,71 @@ struct BridgeSettingsView: View {
             TextField("Memora", text: $deviceName)
               .multilineTextAlignment(.trailing)
           }
+        } footer: {
+          Text("MacのMemora Bridgeの画面に出る値を使います。コードは短時間だけ有効です。接続後は証明書を固定し、HTTPでは接続しません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+
+        Section {
           Button {
-            Task { await connect() }
+            Task {
+              await connect()
+              if store.connection != nil { showsManualEntry = false }
+            }
           } label: {
-            HStack {
+            HStack(spacing: MemoraSpacing.sm) {
               if store.isWorking { MemoraSpinner() }
               Text(store.isWorking ? "接続しています…" : "接続")
             }
             .frame(maxWidth: .infinity)
           }
+          .buttonStyle(MemoraButtonStyle(height: 48))
           .disabled(store.isWorking || baseURL.isEmpty || code.isEmpty)
+
+          if let message {
+            Text(message)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("bridge.manual.message")
+          }
+        }
+      }
+      .navigationTitle("手で入力する")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+          ToolbarIconButton("閉じる", icon: .xmark) { showsManualEntry = false }
+        }
+      }
+    }
+    .memoraScreenEntrance()
+  }
+
+  private func connectedScreen(_ connection: BridgeConnection) -> some View {
+    MemoraForm {
+      if qrConnection == .connected {
+        Section {
+          VStack(spacing: MemoraSpacing.md) {
+            MemoraDoneFlower(width: 160)
+            Text("接続できました")
+              .memoraDrawingTitle()
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .memoraTitleReveal()
+          }
+          .frame(maxWidth: .infinity)
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+          .memoraEnter()
+        }
+      }
+      connected(connection)
+      if let message {
+        Section {
+          Text(message)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
     }
@@ -162,10 +304,6 @@ struct BridgeSettingsView: View {
   private func connected(_ connection: BridgeConnection) -> some View {
     Group {
       Section {
-        if qrConnection == .connected {
-          Label("接続しました", icon: .checkmark)
-            .foregroundStyle(.secondary)
-        }
         LabeledContent("接続先", value: connection.name)
         LabeledContent("状態", value: connectionStateLabel)
         LabeledContent("最終接続", value: connection.lastConnectedAt.formatted(date: .abbreviated, time: .shortened))
@@ -186,8 +324,8 @@ struct BridgeSettingsView: View {
       if store.capabilities == nil, let error = store.lastError {
         Section {
           Text(error)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         } footer: {
           Text("記録はこのiPhoneに残っています。")
         }
@@ -196,7 +334,7 @@ struct BridgeSettingsView: View {
       Section {
         NavigationLink { BridgeAgentListView() } label: {
           LabeledContent {
-            Text(modelSummary).foregroundStyle(.secondary)
+            Text(modelSummary).foregroundStyle(MemoraPalette.textSecondary)
           } label: {
             SettingsLabel("使うAIを選ぶ", icon: .cpu)
           }
@@ -205,7 +343,7 @@ struct BridgeSettingsView: View {
         NavigationLink { BridgeSharingView() } label: {
           LabeledContent {
             Text(share.settings.isEnabled ? "オン" : "オフ")
-              .foregroundStyle(.secondary)
+              .foregroundStyle(MemoraPalette.textSecondary)
           } label: {
             SettingsLabel("共有するデータ", icon: .externaldrive)
           }
@@ -278,6 +416,7 @@ struct BridgeSettingsView: View {
         model.registeredLLMs.removeBridgeModels(exceptEndpoint: endpoint)
       }
       code = ""
+      qrConnection = .connected
       message = "Bridgeに接続しました。"
     } catch {
       message = BridgeStore.message(for: error)
@@ -313,37 +452,6 @@ struct BridgeSettingsView: View {
   private var qrButtonTitle: String {
     if case .failed = qrConnection { return "もう一度QRコードを読み取る" }
     return "QRコードを読み取る"
-  }
-
-  @ViewBuilder
-  private var qrStatusRow: some View {
-    switch qrConnection {
-    case .idle:
-      EmptyView()
-    case .connecting:
-      HStack(spacing: 8) {
-        MemoraSpinner(size: 16, color: MemoraPalette.textSecondary)
-        Text("接続しています…").font(.footnote).foregroundStyle(.secondary)
-      }
-      .listRowSeparator(.hidden)
-      .listRowBackground(Color.clear)
-      .accessibilityIdentifier("bridge.qr.connecting")
-    case .connected:
-      Label("接続しました", icon: .checkmark)
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-    case .failed(let reason):
-      VStack(alignment: .leading, spacing: 2) {
-        Text("接続できませんでした").font(.footnote.weight(.medium))
-        Text(reason).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-        Text("QRコードを読み直してください。").font(MemoraTypography.metadata).foregroundStyle(.secondary)
-      }
-      .listRowSeparator(.hidden)
-      .listRowBackground(Color.clear)
-      .accessibilityIdentifier("bridge.qr.failed")
-    }
   }
 }
 

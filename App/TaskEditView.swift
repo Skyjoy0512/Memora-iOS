@@ -6,11 +6,12 @@ import UIKit
 struct TaskEditView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @State private var cancelsEditing = false
-  @State private var editorCompleted = false
   @Environment(\.openURL) private var openURL
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var task: MemoraTask
 
+  @State private var cancelsEditing = false
+  @State private var editorCompleted = false
   @State private var title: String
   @State private var detail: String
   @State private var hasWorkDate: Bool
@@ -36,6 +37,10 @@ struct TaskEditView: View {
   @State private var saveError = false
   @State private var hasLoadedOwnership = false
   @State private var isPrivacyPresented = false
+  @State private var showsAssigneeEditor = false
+  @State private var showsDuePicker = false
+  @State private var showsReminderPicker = false
+  @State private var showsWorkPicker = false
 
   init(task: MemoraTask) {
     self.task = task
@@ -60,146 +65,29 @@ struct TaskEditView: View {
     let parents = TaskHierarchy.eligibleParents(for: task.id, in: model.tasks)
     let children = model.tasks.filter { $0.relationships.parentID == task.id }
     NavigationStack {
-      MemoraForm {
-        Section("内容") {
-          TextField("タイトル", text: $title, axis: .vertical)
-            .accessibilityLabel("タイトル")
-          TextField("メモ・完了条件", text: $detail, axis: .vertical)
-            .lineLimit(3...8)
-            .accessibilityLabel("メモ・完了条件")
-          TaskAssigneeFields(people: model.people, name: $assignee, personID: $assigneePersonID, ownedByMe: $ownedByMe)
-          if currentTask.isCompleted {
-            LabeledContent("状態", value: currentTask.statusLabel)
-          } else {
-            Picker("進み具合", selection: $progress) {
-              ForEach(TaskProgress.allCases) { state in
-                Text(state.label).tag(state)
-              }
-            }
-          }
+      ScrollView {
+        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+          titleMemoCard
+          statusAssigneeCard(currentTask: currentTask)
+          dueCard(currentTask: currentTask)
+          linksCard(parents: parents, children: children)
+          deleteCard
         }
-
-        Section {
-          Toggle("取り組む日を設定", isOn: $hasWorkDate)
-          if hasWorkDate {
-            DatePicker("取り組む日", selection: $workDate, displayedComponents: .date)
-          }
-        } header: {
-          Text("取り組む日")
-        } footer: {
-          Text("自分の作業予定です。約束した期限は変更しません。")
-        }
-
-        Section {
-          if let phrase = currentTask.dueDatePhrase, !phrase.isEmpty {
-            Text("期限の発言: \(phrase)")
-              .font(.footnote)
-              .foregroundStyle(.secondary)
-          }
-          if !hasDueDate, let suggested = currentTask.suggestedDueDate {
-            Button("候補の期限を使う: \(MemoraFormat.dueDate(suggested))", icon: .calendar) {
-              dueDate = suggested
-              hasDueDate = true
-            }
-            .accessibilityIdentifier("task.applySuggestedDueDate")
-          }
-          Toggle("期限を設定", isOn: $hasDueDate)
-          if hasDueDate {
-            DatePicker("期限", selection: $dueDate, displayedComponents: .date)
-            Toggle("期限に通知", isOn: reminderBinding)
-            if remindsAtDue {
-              DatePicker("通知の時刻", selection: $reminderTime, displayedComponents: .hourAndMinute)
-              if isReminderTimePassed {
-                Text("この時刻は過ぎているため通知されません。")
-                  .font(.footnote)
-                  .foregroundStyle(.secondary)
-              }
-            }
-            if reminderDenied {
-              Text("通知が許可されていません。設定から通知を許可してください。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-              Button("設定を開く") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                  openURL(url)
-                }
-              }
-            }
-          }
-        } header: {
-          Text("期限")
-        } footer: {
-          Text(hasDueDate ? "期限を過ぎた未完了のタスクは期限切れとして表示します。通知は期限日の選んだ時刻に届きます。" : "期限なしのタスクとして扱います。")
-        }
-
-        Section("課題の階層") {
-          Picker("親課題", selection: $parentID) {
-            Text("なし").tag(UUID?.none)
-            ForEach(parents) { parent in
-              Text(parent.title).tag(UUID?.some(parent.id))
-            }
-          }
-          ForEach(children) { child in
-            Button(child.title) { editingChild = child }
-          }
-          Button("子課題を追加", icon: .plus) { isAddingChild = true }
-        }
-
-        Section("成果物") {
-          ForEach(documentIDs, id: \.self) { identifier in
-            let document = model.document(id: identifier)
-            Button(document?.displayTitle ?? "削除された成果物") { openedDocument = document }
-              .disabled(document == nil)
-              .swipeActions {
-                Button("添付を外す", role: .destructive) { documentIDs.removeAll { $0 == identifier } }
-              }
-          }
-          Button("成果物を添付", icon: .paperclip) { isPickingDocuments = true }
-        }
-
-        Section {
-          Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
-        }
-
-        Section("元の会議") {
-          Button { isPickingMeeting = true } label: {
-            LabeledContent("元の会議", value: meetingID.map { model.meeting(id: $0)?.displayTitle ?? "削除された会議" } ?? "なし")
-              .foregroundStyle(.primary)
-          }
-        }
-
-        Section {
-          Button("削除", icon: .trash, role: .destructive) {
-            isDeleting = true
-          }
-        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.top, MemoraSpacing.sm)
+        .padding(.bottom, MemoraSpacing.section)
       }
-      .navigationTitle("タスクを編集")
+      .background(MemoraPalette.background)
+      .scrollBounceBehavior(.basedOnSize)
+      .navigationTitle("タスクを直す")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
-            let saved = model.updateTask(
-              task.id,
-              title: title,
-              assignee: assignee,
-              dueDate: hasDueDate ? dueDate : nil,
-              meetingID: meetingID,
-              detail: detail,
-              workDate: hasWorkDate ? Calendar.current.startOfDay(for: workDate) : nil,
-              progress: progress,
-              remindsAtDue: hasDueDate && remindsAtDue,
-              reminderTime: hasDueDate && remindsAtDue ? reminderTime : nil,
-              ownedByMe: ownedByMe,
-              relationships: TaskRelationships(parentID: parentID, documentIDs: documentIDs, assigneePersonID: ownedByMe ? nil : assigneePersonID)
-            )
-            if saved { editorCompleted = true; dismiss() }
-            else { saveError = true }
-          }
-          .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") { save() }
+            .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
       }
       .confirmationDialog("このタスクを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
@@ -209,7 +97,14 @@ struct TaskEditView: View {
         Button("やめる", role: .cancel) {}
       }
       .onChange(of: hasDueDate) { _, isOn in
-        if !isOn { remindsAtDue = false }
+        if !isOn {
+          remindsAtDue = false
+          showsDuePicker = false
+          showsReminderPicker = false
+        }
+      }
+      .onChange(of: hasWorkDate) { _, isOn in
+        if !isOn { showsWorkPicker = false }
       }
       .onAppear {
         guard !hasLoadedOwnership else { return }
@@ -221,6 +116,9 @@ struct TaskEditView: View {
       .sheet(item: $editingChild) { child in TaskEditView(task: child) }
       .sheet(isPresented: $isPickingDocuments) { TaskDocumentPicker(selection: $documentIDs) }
       .sheet(isPresented: $isPickingMeeting) { TaskMeetingPicker(selection: $meetingID) }
+      .sheet(isPresented: $showsAssigneeEditor) {
+        TaskAssigneeEditorView(people: model.people, name: $assignee, personID: $assigneePersonID, ownedByMe: $ownedByMe)
+      }
       .sheet(item: $openedDocument) { document in
         NavigationStack { DocumentDetailView(documentID: document.id, showsCloseButton: true) }
       }
@@ -230,6 +128,8 @@ struct TaskEditView: View {
         Text("人物や親課題、保存先の状態を確認してください。入力内容は画面に残っています。")
       }
     }
+    .memoraScreenEntrance()
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
     .protectsEditorDraft(key: "editor.\(model.currentTeamID ?? "personal").task.\(task.id)",
       fields: [
         EditorDraftField("title", $title),
@@ -248,7 +148,482 @@ struct TaskEditView: View {
         EditorDraftField("parent", $parentID),
         EditorDraftField("documents", $documentIDs)
       ], ready: hasLoadedOwnership, cancels: $cancelsEditing, completed: editorCompleted)
-    .presentationDetents([.large])
+  }
+
+  // MARK: - Cards
+
+  private var titleMemoCard: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      TextField("タイトル", text: $title, axis: .vertical)
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityLabel("タイトル")
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.vertical, MemoraSpacing.md)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      TextField("メモ・完了条件", text: $detail, axis: .vertical)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(3...8)
+        .accessibilityLabel("メモ・完了条件")
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.vertical, MemoraSpacing.md)
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraEnter()
+  }
+
+  private func statusAssigneeCard(currentTask: MemoraTask) -> some View {
+    VStack(spacing: 0) {
+      HStack(spacing: MemoraSpacing.md) {
+        Text("状態")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        if currentTask.isCompleted {
+          Text(currentTask.statusLabel)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        } else {
+          Menu {
+            ForEach(TaskProgress.allCases) { state in
+              Button {
+                guard state != progress else { return }
+                InteractionFeedback.shared.send(.selection)
+                progress = state
+              } label: {
+                if state == progress {
+                  Label(state.label, icon: .checkmark)
+                } else {
+                  Text(state.label)
+                }
+              }
+            }
+          } label: {
+            HStack(spacing: MemoraSpacing.xs) {
+              Text(progress.label)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+              Image(icon: .chevronUpChevronDown, size: 16)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .accessibilityHidden(true)
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("進み具合")
+          .accessibilityValue(progress.label)
+        }
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: MinutesLayout.cardRowMinHeight)
+
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        showsAssigneeEditor = true
+      } label: {
+        HStack(spacing: MemoraSpacing.md) {
+          Text("担当")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          if let assigneeDisplay {
+            PersonAvatar(name: assigneeDisplay.name, size: 28, photoData: assigneeDisplay.photoData)
+            Text(assigneeDisplay.name)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .lineLimit(1)
+          } else {
+            Text("指定しない")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          MemoraDisclosureArrow()
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .frame(minHeight: MinutesLayout.cardRowMinHeight)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityLabel("担当、\(assigneeDisplay?.name ?? "指定しない")")
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraEnter()
+  }
+
+  private var assigneeDisplay: (name: String, photoData: Data?)? {
+    if ownedByMe { return ("自分", nil) }
+    if let person = model.people.first(where: { $0.id == assigneePersonID }) {
+      return (person.name, person.photoData)
+    }
+    let trimmed = assignee.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return nil }
+    if let person = model.person(named: trimmed) {
+      return (trimmed, person.photoData)
+    }
+    return (trimmed, nil)
+  }
+
+  private func dueCard(currentTask: MemoraTask) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      dueFields(currentTask: currentTask)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text("自分の作業予定です。約束した期限は変更しません。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        Text(hasDueDate ? "期限を過ぎた未完了のタスクは期限切れとして表示します。通知は期限日の選んだ時刻に届きます。" : "期限なしのタスクとして扱います。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .padding(.horizontal, MemoraSpacing.xs)
+      .memoraEnter()
+    }
+  }
+
+  private func dueFields(currentTask: MemoraTask) -> some View {
+    VStack(spacing: 0) {
+      HStack(spacing: MemoraSpacing.md) {
+        Text("期限")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        if hasDueDate {
+          Button {
+            withAnimation(reduceMotion ? nil : MemoraMotion.control) { showsDuePicker.toggle() }
+          } label: {
+            Text(MemoraFormat.dueDate(dueDate))
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("期限の日付")
+          .accessibilityValue(MemoraFormat.dueDate(dueDate))
+        }
+        Toggle("期限を設定", isOn: $hasDueDate)
+          .labelsHidden()
+          .tint(MemoraPalette.action)
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: MinutesLayout.cardRowMinHeight)
+
+      if hasDueDate, showsDuePicker {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        DatePicker("期限", selection: $dueDate, displayedComponents: .date)
+          .datePickerStyle(.graphical)
+          .tint(MemoraPalette.action)
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.bottom, MemoraSpacing.md)
+      }
+
+      if let phrase = currentTask.dueDatePhrase, !phrase.isEmpty {
+        Text("期限の発言: \(phrase)")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.bottom, MemoraSpacing.sm)
+      }
+      if !hasDueDate, let suggested = currentTask.suggestedDueDate {
+        Button("候補の期限を使う: \(MemoraFormat.dueDate(suggested))", icon: .calendar) {
+          dueDate = suggested
+          hasDueDate = true
+        }
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .padding(.horizontal, MemoraSpacing.lg)
+        .accessibilityIdentifier("task.applySuggestedDueDate")
+        .frame(maxWidth: .infinity, alignment: .leading)
+      }
+
+      if hasDueDate {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        HStack(spacing: MemoraSpacing.md) {
+          Text("期限に通知")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          if remindsAtDue {
+            Button {
+              withAnimation(reduceMotion ? nil : MemoraMotion.control) { showsReminderPicker.toggle() }
+            } label: {
+              Text(MinutesDateFormat.time(reminderTime))
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .frame(minHeight: MemoraSpacing.touchTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("通知の時刻")
+            .accessibilityValue(MinutesDateFormat.time(reminderTime))
+          }
+          Toggle("期限に通知", isOn: reminderBinding)
+            .labelsHidden()
+            .tint(MemoraPalette.action)
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .frame(minHeight: MinutesLayout.cardRowMinHeight)
+      }
+
+      if hasDueDate, remindsAtDue, showsReminderPicker {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        DatePicker("通知の時刻", selection: $reminderTime, displayedComponents: .hourAndMinute)
+          .datePickerStyle(.wheel)
+          .frame(maxWidth: .infinity)
+          .padding(.horizontal, MemoraSpacing.lg)
+      }
+
+      if hasDueDate, remindsAtDue, isReminderTimePassed {
+        Text("この時刻は過ぎているため通知されません。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.bottom, MemoraSpacing.sm)
+      }
+      if hasDueDate, remindsAtDue, reminderDenied {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("通知が許可されていません。設定から通知を許可してください。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          Button("設定を開く") {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+              openURL(url)
+            }
+          }
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(minHeight: MemoraSpacing.touchTarget)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.bottom, MemoraSpacing.sm)
+      }
+
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      HStack(spacing: MemoraSpacing.md) {
+        Text("取り組む日")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        if hasWorkDate {
+          Button {
+            withAnimation(reduceMotion ? nil : MemoraMotion.control) { showsWorkPicker.toggle() }
+          } label: {
+            Text(MemoraFormat.dueDate(workDate))
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("取り組む日")
+          .accessibilityValue(MemoraFormat.dueDate(workDate))
+        }
+        Toggle("取り組む日を設定", isOn: $hasWorkDate)
+          .labelsHidden()
+          .tint(MemoraPalette.action)
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: MinutesLayout.cardRowMinHeight)
+
+      if hasWorkDate, showsWorkPicker {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        DatePicker("取り組む日", selection: $workDate, displayedComponents: .date)
+          .datePickerStyle(.graphical)
+          .tint(MemoraPalette.action)
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.bottom, MemoraSpacing.md)
+      }
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraEnter()
+  }
+
+  private func linksCard(parents: [MemoraTask], children: [MemoraTask]) -> some View {
+    VStack(spacing: 0) {
+      linkRow(icon: .waveform, title: "元の会議", value: meetingID.map { model.meeting(id: $0)?.displayTitle ?? "削除された会議" } ?? "なし") {
+        isPickingMeeting = true
+      }
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      linkRow(icon: .paperclip, title: "資料をつける", value: nil) {
+        isPickingDocuments = true
+      }
+      ForEach(documentIDs, id: \.self) { identifier in
+        let document = model.document(id: identifier)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        HStack(spacing: MemoraSpacing.md) {
+          Button {
+            openedDocument = document
+          } label: {
+            HStack(spacing: MemoraSpacing.md) {
+              Image(icon: .docText, size: MinutesLayout.cardIcon)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .frame(width: 28, alignment: .leading)
+                .accessibilityHidden(true)
+              Text(document?.displayTitle ?? "削除された成果物")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineLimit(1)
+              Spacer(minLength: MemoraSpacing.sm)
+            }
+            .frame(minHeight: MinutesLayout.cardRowMinHeight)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .disabled(document == nil)
+          Button {
+            documentIDs.removeAll { $0 == identifier }
+          } label: {
+            Image(icon: .xmark, size: MemoraIconMetrics.accessory)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("添付を外す")
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+      }
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      linkRow(icon: .arrowTurnDownRight, title: "子のタスクを追加", value: nil) {
+        isAddingChild = true
+      }
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      linkRow(
+        icon: .lockShield,
+        title: "AIに送ってよいか",
+        value: MinutesPrivacyLabel.title(
+          model.privacy(for: .task(task.id))?.classification ?? .unknown
+        )
+      ) {
+        isPrivacyPresented = true
+      }
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      parentRow(parents: parents)
+      ForEach(children) { child in
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        Button {
+          editingChild = child
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .arrowTurnDownRight, size: MinutesLayout.cardIcon)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: 28, alignment: .leading)
+              .accessibilityHidden(true)
+            Text(child.title)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .lineLimit(2)
+              .multilineTextAlignment(.leading)
+            Spacer(minLength: MemoraSpacing.sm)
+            MemoraDisclosureArrow()
+          }
+          .padding(.horizontal, MemoraSpacing.lg)
+          .frame(minHeight: MinutesLayout.cardRowMinHeight)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+      }
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraEnter()
+  }
+
+  private func linkRow(
+    icon: MemoraIcon,
+    title: String,
+    value: String?,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      HStack(spacing: MemoraSpacing.md) {
+        Image(icon: icon, size: MinutesLayout.cardIcon)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: 28, alignment: .leading)
+          .accessibilityHidden(true)
+        Text(title)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        if let value {
+          Text(value)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
+        }
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: MinutesLayout.cardRowMinHeight)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityLabel(value.map { "\(title)、\($0)" } ?? title)
+  }
+
+  private func parentRow(parents: [MemoraTask]) -> some View {
+    HStack(spacing: MemoraSpacing.md) {
+      Text("親のタスク")
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Spacer(minLength: MemoraSpacing.sm)
+      Menu {
+        Button("なし") {
+          InteractionFeedback.shared.send(.selection)
+          parentID = nil
+        }
+        ForEach(parents) { parent in
+          Button(parent.title) {
+            InteractionFeedback.shared.send(.selection)
+            parentID = parent.id
+          }
+        }
+      } label: {
+        HStack(spacing: MemoraSpacing.xs) {
+          Text(parentID.flatMap { id in parents.first { $0.id == id }?.title } ?? "なし")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
+          Image(icon: .chevronUpChevronDown, size: 16)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .accessibilityHidden(true)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("親課題")
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .frame(minHeight: MinutesLayout.cardRowMinHeight)
+  }
+
+  private var deleteCard: some View {
+    Button {
+      isDeleting = true
+    } label: {
+      Text("タスクを削除")
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.danger)
+        .frame(maxWidth: .infinity, minHeight: MinutesLayout.cardRowMinHeight, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.lg)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
   private var isReminderTimePassed: Bool {
@@ -275,6 +650,29 @@ struct TaskEditView: View {
           reminderDenied = true
         }
       }
+    }
+  }
+
+  private func save() {
+    let saved = model.updateTask(
+      task.id,
+      title: title,
+      assignee: assignee,
+      dueDate: hasDueDate ? dueDate : nil,
+      meetingID: meetingID,
+      detail: detail,
+      workDate: hasWorkDate ? Calendar.current.startOfDay(for: workDate) : nil,
+      progress: progress,
+      remindsAtDue: hasDueDate && remindsAtDue,
+      reminderTime: hasDueDate && remindsAtDue ? reminderTime : nil,
+      ownedByMe: ownedByMe,
+      relationships: TaskRelationships(parentID: parentID, documentIDs: documentIDs, assigneePersonID: ownedByMe ? nil : assigneePersonID)
+    )
+    if saved {
+      editorCompleted = true
+      dismiss()
+    } else {
+      saveError = true
     }
   }
 }

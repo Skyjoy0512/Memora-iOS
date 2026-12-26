@@ -25,21 +25,15 @@ struct ProfileEditorView: View {
 
     MemoraForm {
       Section {
-        VStack(spacing: 12) {
+        VStack(spacing: 0) {
           Button {
             isStickerInputActive = true
           } label: {
-            ProfileAvatar(profile: profile, size: 132)
-              .overlay(alignment: .bottomTrailing) {
-                Image(icon: .faceSmilingFill, size: 20)
-                  .foregroundStyle(MemoraPalette.actionLabel)
-                  .frame(width: 38, height: 38)
-                  .background(MemoraPalette.action, in: Circle())
-                  .overlay { Circle().stroke(MemoraPalette.background, lineWidth: 3) }
-              }
+            avatar
           }
           .buttonStyle(.plain)
           .accessibilityLabel("ミー文字・絵文字を選ぶ")
+          .accessibilityHint("絵文字キーボードのステッカーから選べます")
 
           // Kept in the layout (not hidden) so it can own the keyboard.
           StickerInputField(isActive: $isStickerInputActive) { image in
@@ -50,27 +44,42 @@ struct ProfileEditorView: View {
           .opacity(0.01)
         }
         .frame(maxWidth: .infinity)
+        .padding(.top, MemoraSpacing.sm)
+        .memoraEnter()
         .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
       }
 
       Section {
-        TextField("表示する名前", text: $profile.name)
-          .textContentType(.name)
-          .submitLabel(.done)
-      } header: { SettingsSectionTitle("名前") }
+        HStack(spacing: MemoraSpacing.md) {
+          Text("名前")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          TextField("表示する名前", text: $profile.name)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .textContentType(.name)
+            .submitLabel(.done)
+            .multilineTextAlignment(.trailing)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .memoraEnter()
+      }
 
       Section {
-        Button("ミー文字・絵文字を選ぶ", icon: .faceSmiling) {
+        Button("ミー文字・絵文字を選ぶ", icon: .faceSmiling, size: 22) {
           isStickerInputActive = true
         }
+        .memoraEnter()
 
-        Button("写真を選ぶ", icon: .photoOnRectangle) {
+        Button("写真を選ぶ", icon: .photo, size: 22) {
           isPhotoPickerPresented = true
         }
         .disabled(isPhotoLoading)
+        .memoraEnter()
 
         if profile.avatarKind == .photo {
-          Button("写真を編集", icon: .crop) {
+          Button("写真を編集", icon: .crop, size: 22) {
             if let data = profile.sourcePhoto() ?? profile.avatar?.pngData() {
               editingPhoto = PhotoEditRequest(data: data)
             }
@@ -78,27 +87,33 @@ struct ProfileEditorView: View {
         }
 
         if profile.avatarKind != .none {
-          Button("写真を削除", icon: .trash, role: .destructive) {
+          Button("写真を削除", icon: .trash, size: 22, role: .destructive) {
             profile.removeAvatar()
           }
         }
-      } header: {
-        SettingsSectionTitle("写真")
       } footer: {
-        Text("ミー文字は、絵文字キーボードの左端にあるステッカーから選べます。出てこないときは、iPhoneの「設定」>「一般」>「キーボード」で「ミー文字ステッカー」をオンにしてください。")
+        if profile.avatarKind == .sticker {
+          Text("ミー文字は、絵文字キーボードの左端にあるステッカーから選べます。出てこないときは、iPhoneの「設定」>「一般」>「キーボード」で「ミー文字ステッカー」をオンにしてください。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
       }
 
       if profile.avatarKind == .sticker {
         Section {
           backgroundPicker(selection: $profile.background)
-        } header: { SettingsSectionTitle("背景") }
+        } header: {
+          SettingsSectionTitle("背景")
+        }
       }
 
-      accountSections
-      planSections
+      accountSection
+      planSection
     }
     .navigationTitle("プロフィール")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
     .photosPicker(isPresented: $isPhotoPickerPresented, selection: $photoItem, matching: .images)
     .loadsSelectedPhoto($photoItem, isLoading: $isPhotoLoading) { data in
       editingPhoto = PhotoEditRequest(data: data)
@@ -143,102 +158,165 @@ struct ProfileEditorView: View {
     .interactionFeedback(.selection, trigger: profile.avatar)
   }
 
-  private var accountSections: some View {
-    Group {
-      Section {
-        if let account = model.account {
-          LabeledContent {
-            Text(account.provider.label)
-              .foregroundStyle(.secondary)
-          } label: {
-            Label {
-              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-                Text(account.displayName)
-                  .font(.body.weight(.medium))
-                Text(account.email)
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(.secondary)
-              }
-            } icon: {
-              SettingsIcon(icon: .personCropCircleFill)
-            }
-          }
-
-          Button {
-            isSignOutConfirmationPresented = true
-          } label: {
-            SettingsLabel("サインアウト", icon: .rectanglePortraitAndArrowRight)
-          }
-        } else if model.isChatGPTSignedIn {
-          Button("ChatGPTの連携を解除", icon: .rectanglePortraitAndArrowRight) {
-            isSignOutConfirmationPresented = true
-          }
-        } else {
-          Button {
-            isAuthPresented = true
-          } label: {
-            SettingsValue(title: "サインイン / 新規登録", value: "このiPhoneのみ", icon: .personBadgeKey)
-          }
-        }
-      } header: {
-        SettingsSectionTitle("アカウント")
-      } footer: {
-        Text(model.chatGPTSignInFailureMessage ?? "サインイン情報はこのiPhoneに保存されます。クラウド同期は未接続です。クラウドAIのAPIキーは「使うAI」で設定できます。")
+  @ViewBuilder
+  private var avatar: some View {
+    ZStack(alignment: .bottomTrailing) {
+      if profile.avatar != nil {
+        ProfileAvatar(profile: profile, size: 120)
+      } else {
+        MemoraFaceView(face: MemoraFaceBook.shared.face(for: faceName), size: 120, isIdle: true)
+          .memoraNod()
       }
+      Image(icon: .pencil, size: 20)
+        .foregroundStyle(MemoraPalette.actionLabel)
+        .frame(width: 38, height: 38)
+        .background(MemoraPalette.action, in: Circle())
+        .overlay {
+          Circle().stroke(MemoraPalette.background, lineWidth: 3)
+        }
+        .offset(x: MemoraSpacing.xxs, y: MemoraSpacing.xxs)
+        .accessibilityHidden(true)
+    }
+    .frame(width: 120, height: 120)
+    .contentShape(Circle())
+  }
 
-      if model.isSignedIn {
-        Section {
-          Button("アカウントを削除", icon: .personCropCircleBadgeXmark, role: .destructive) {
+  private var faceName: String {
+    let trimmed = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? "あなた" : trimmed
+  }
+
+  private var accountSection: some View {
+    Section {
+      if let account = model.account {
+        HStack(spacing: MemoraSpacing.md) {
+          Image(icon: .personBadgeKey, size: 22)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: MemoraIconMetrics.slot)
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            Text("サインイン")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Text("\(account.displayName) · \(account.email)")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          Spacer(minLength: MemoraSpacing.sm)
+          Text(account.provider.label)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .memoraEnter()
+
+        Button("サインアウト", icon: .rectanglePortraitAndArrowRight, size: 22) {
+          isSignOutConfirmationPresented = true
+        }
+
+        if model.isSignedIn {
+          Button("アカウントを削除", icon: .personCropCircleBadgeXmark, size: 22, role: .destructive) {
             isAccountDeletionPresented = true
           }
-        } footer: {
-          Text("アカウントと同期データを削除します。このiPhoneに保存した録音は残ります。")
         }
+      } else if model.isChatGPTSignedIn {
+        Button("ChatGPTの連携を解除", icon: .rectanglePortraitAndArrowRight, size: 22) {
+          isSignOutConfirmationPresented = true
+        }
+        .memoraEnter()
+      } else {
+        Button {
+          isAuthPresented = true
+        } label: {
+          MemoraMenuRowContent {
+            HStack(spacing: MemoraSpacing.md) {
+              Image(icon: .personBadgeKey, size: 22)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .frame(width: MemoraIconMetrics.slot)
+                .accessibilityHidden(true)
+              Text("サインイン")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text("このiPhoneのみ")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+          }
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .accessibilityHint("サインイン情報はこのiPhoneに保存されます。クラウド同期は未接続です。クラウドAIのAPIキーは「使うAI」で設定できます。")
+        .memoraEnter()
+      }
+    } header: {
+      SettingsSectionTitle("アカウント")
+    } footer: {
+      if let failure = model.chatGPTSignInFailureMessage {
+        Text(failure)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.danger)
       }
     }
   }
 
-  private var planSections: some View {
+  private var planSection: some View {
     Section {
       Button {
         isPlanPresented = true
       } label: {
-        SettingsValue(title: "プラン", value: model.planName, icon: .crownFill)
+        MemoraMenuRowContent {
+          SettingsValue(title: "プラン", value: model.planName, icon: .crown, valueRole: .body)
+        }
       }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityLabel("プラン、\(model.planName)")
+      .memoraEnter()
 
-      NavigationLink {
+      MemoraMenuLink {
         AICreditsView()
       } label: {
-        SettingsValue(title: "AIクレジット", value: model.memoraCreditStatus, icon: .sparklesRectangleStack)
+        SettingsValue(title: "AIクレジット", value: model.memoraCreditStatus,
+                      icon: .rectangleOnRectangleAngled, valueRole: .body)
       }
+      .memoraEnter()
 
-      NavigationLink {
+      MemoraMenuLink {
         LicenseActivationView()
       } label: {
-        SettingsValue(title: "法人ライセンス", value: model.activeLicense?.company ?? "未登録", icon: .building2Fill)
+        SettingsValue(title: "法人ライセンス", value: model.activeLicense?.company ?? "未登録",
+                      icon: .building2Fill, valueRole: .body)
       }
+      .memoraEnter()
 
       if model.hasTeamPlan {
-        NavigationLink {
+        MemoraMenuLink {
           TeamSharesView()
         } label: {
           SettingsValue(
             title: "チーム共有",
             value: model.cloudSharing.receivedItems.isEmpty ? "なし" : "\(model.cloudSharing.receivedItems.count)件",
-            icon: .person3Fill
+            icon: .person3,
+            valueRole: .body
           )
         }
       } else {
         Button {
           isPlanPresented = true
         } label: {
-          SettingsValue(title: "チーム共有", value: "プラン条件あり・共有にはiCloud設定が必要", icon: .person3Fill)
+          MemoraMenuRowContent {
+            SettingsValue(title: "チーム共有", value: "プラン条件あり",
+                          icon: .person3, valueRole: .body)
+          }
         }
+        .buttonStyle(MemoraRowButtonStyle())
       }
     } header: {
       SettingsSectionTitle("プランと利用状況")
     } footer: {
       Text("購入は未接続です。プランの変更は端末の設定のみで、課金されません。")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
     }
   }
 

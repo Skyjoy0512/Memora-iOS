@@ -34,23 +34,25 @@ struct PhotoEditorView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(spacing: 16) {
+        VStack(spacing: 0) {
           cropArea
+            .padding(.top, MemoraSpacing.md)
           controls
+            .padding(.top, MemoraSpacing.xl)
         }
         .frame(maxWidth: .infinity)
       }
-      .padding(.horizontal, 20)
-      .padding(.top, 12)
+      .padding(.horizontal, MemoraSpacing.xl)
       .background(MemoraPalette.background)
-      .navigationTitle("写真を編集")
+      .scrollBounceBehavior(.basedOnSize)
+      .navigationTitle("写真を直す")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { finish() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("完了") { finish() }
             .disabled(preview == nil || isExporting)
         }
       }
@@ -64,14 +66,16 @@ struct PhotoEditorView: View {
       .onChange(of: contrast) { _, _ in schedulePreview() }
       .onChange(of: aspect) { _, _ in clamp() }
     }
+    .memoraScreenEntrance()
+    .presentationDragIndicator(.hidden)
   }
 
   private var cropArea: some View {
     GeometryReader { proxy in
-      let size = viewportSize(availableWidth: proxy.size.width)
+      let size = viewportSize(availableWidth: min(proxy.size.width, 300))
 
       ZStack {
-        MemoraPalette.secondaryBackground
+        MemoraPalette.selection
 
         if let preview {
           Image(uiImage: preview)
@@ -86,13 +90,18 @@ struct PhotoEditorView: View {
       .overlay {
         if lockedAspect != nil {
           Circle()
-            .strokeBorder(.white.opacity(0.9), lineWidth: 1.5)
-            .shadow(color: .black.opacity(0.3), radius: 2)
+            .strokeBorder(MemoraPalette.card, lineWidth: 1.5)
+            .shadow(color: MemoraPalette.scrim, radius: 2)
             .allowsHitTesting(false)
         }
       }
-      .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-      .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .overlay {
+        PhotoCropCorners()
+          .stroke(MemoraPalette.textPrimary, style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+      .contentShape(Rectangle())
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("トリミング範囲")
       .accessibilityValue("拡大率\(Int(scale * 100))パーセント")
@@ -121,72 +130,125 @@ struct PhotoEditorView: View {
         clamp()
       }
     }
-    .frame(height: 320)
+    .frame(height: 372)
   }
 
   private var controls: some View {
-    VStack(spacing: 14) {
-      if lockedAspect == nil {
-        Picker("写真の形", selection: $aspect) {
-          ForEach(PhotoAspect.allCases) { aspect in Text(aspect.label).tag(aspect) }
-        }
-        .pickerStyle(.menu)
-        .buttonStyle(.bordered)
-        .frame(maxWidth: .infinity, alignment: .leading)
+    VStack(spacing: MemoraSpacing.lg) {
+      aspectRow
+      VStack(spacing: MemoraSpacing.md) {
+        sliderRow(title: "明るさ", symbol: .sunMax, value: $brightness, range: -0.4...0.4)
+        sliderRow(title: "くっきり", symbol: .circleLefthalfFilled, value: $contrast, range: 0.6...1.6)
       }
-
-      let buttonLayout = typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-        : AnyLayout(HStackLayout(spacing: 12))
-      buttonLayout {
-        Button("回転", icon: .rotateRight) {
-          quarterTurns += 1
-          scale = 1
-          offset = .zero
-          updatePreview()
-          clamp()
-        }
-        .buttonStyle(.bordered)
-
-        Button("リセット", icon: .arrowCounterclockwise) {
-          brightness = 0
-          contrast = 1
-          quarterTurns = 0
-          scale = 1
-          offset = .zero
-          updatePreview()
-          clamp()
-        }
-        .buttonStyle(.bordered)
-        .disabled(quarterTurns == 0 && brightness == 0 && contrast == 1 && scale == 1 && offset == .zero)
-      }
-
-      slider(title: "明るさ", symbol: .sunMax, value: $brightness, range: -0.4...0.4)
-      slider(title: "コントラスト", symbol: .circleLefthalfFilled, value: $contrast, range: 0.6...1.6)
+      resetButton
+        .padding(.top, MemoraSpacing.section)
     }
   }
 
-  private func slider(
+  private var aspectRow: some View {
+    HStack(spacing: MemoraSpacing.xs) {
+      if lockedAspect == nil {
+        ForEach(PhotoAspect.allCases) { option in
+          let isSelected = aspect == option
+          Button {
+            guard !isSelected else { return }
+            InteractionFeedback.shared.send(.selection)
+            aspect = option
+          } label: {
+            Text(option.label)
+              .font(MemoraTypography.secondary.weight(isSelected ? .semibold : .regular))
+              .foregroundStyle(isSelected ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+              .padding(.horizontal, MemoraSpacing.md)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              .background(isSelected ? MemoraPalette.selection : .clear, in: Capsule())
+              .contentShape(Capsule())
+          }
+          .buttonStyle(MemoraQuietButtonStyle())
+          .accessibilityAddTraits(isSelected ? .isSelected : [])
+        }
+      }
+      Spacer(minLength: MemoraSpacing.xs)
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        quarterTurns += 1
+        scale = 1
+        offset = .zero
+        updatePreview()
+        clamp()
+      } label: {
+        Image(icon: .arrowClockwise, size: 21)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(MemoraQuietButtonStyle())
+      .accessibilityLabel("回転")
+    }
+  }
+
+  private var resetButton: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      brightness = 0
+      contrast = 1
+      quarterTurns = 0
+      scale = 1
+      offset = .zero
+      updatePreview()
+      clamp()
+    } label: {
+      Text("元に戻す")
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraQuietButtonStyle())
+    .disabled(quarterTurns == 0 && brightness == 0 && contrast == 1 && scale == 1 && offset == .zero)
+    .accessibilityLabel("元に戻す")
+  }
+
+  private func sliderRow(
     title: String,
     symbol: MemoraIcon,
     value: Binding<Double>,
     range: ClosedRange<Double>
   ) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Label(title, icon: symbol)
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-
-      Slider(value: value, in: range)
-        .accessibilityLabel(title)
+    let label = HStack(spacing: MemoraSpacing.sm) {
+      Image(icon: symbol, size: 20)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .accessibilityHidden(true)
+      Text(title)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(1)
     }
+    return Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          label
+          Slider(value: value, in: range)
+            .tint(MemoraPalette.action)
+            .accessibilityLabel(title)
+        }
+      } else {
+        HStack(spacing: MemoraSpacing.md) {
+          label
+            .frame(width: 125, alignment: .leading)
+          Slider(value: value, in: range)
+            .tint(MemoraPalette.action)
+            .accessibilityLabel(title)
+        }
+      }
+    }
+    .frame(minHeight: MemoraSpacing.touchTarget)
   }
 
   // MARK: - Geometry
 
   private func viewportSize(availableWidth: CGFloat) -> CGSize {
     let ratio = aspect.ratio(for: preview?.size)
-    let maxHeight: CGFloat = 320
+    let maxHeight: CGFloat = 372
     var width = max(1, availableWidth)
     var height = width / ratio
     if height > maxHeight {

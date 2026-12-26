@@ -69,6 +69,23 @@ final class RegisteredLLMStore {
     save(RegisteredLLM(provider: provider, modelID: modelID, name: name))
   }
 
+  /// Registers a model if needed and makes it the chosen model, so picking a
+  /// service or model immediately decides what actually runs.
+  @discardableResult
+  func registerAndSelect(provider: LLMProvider, modelID: String, name: String) -> RegisteredLLM? {
+    let id = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !id.isEmpty else { return nil }
+    if let existing = models.first(where: { $0.provider == provider && $0.modelID == id }) {
+      select(existing.id)
+      return models.first { $0.id == existing.id }
+    }
+    let label = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let model = RegisteredLLM(provider: provider, modelID: id, name: label.isEmpty ? id : label)
+    guard save(model) else { return nil }
+    select(model.id)
+    return models.first { $0.id == model.id }
+  }
+
   func remove(_ id: UUID) {
     revision = UUID()
     models.removeAll { $0.id == id }

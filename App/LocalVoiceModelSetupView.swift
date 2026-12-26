@@ -6,12 +6,13 @@ struct LocalVoiceModelSetupView: View {
   var onStart: (() -> Void)?
 
   var body: some View {
-    Form {
-      if !store.isInstalled {
+    MemoraForm {
+      if !store.isInstalled && !store.isDownloading {
         Section {
           MemoraSetupHeader(illustration: .download, title: "端末内モデルを取得",
                             message: "会話はこのiPhone内で処理します。初回のモデル取得にはインターネット接続が必要です。")
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
       }
       Section {
@@ -32,7 +33,7 @@ struct LocalVoiceModelSetupView: View {
                 Spacer(minLength: MemoraSpacing.sm)
                 Text(store.progress, format: .percent.precision(.fractionLength(0)))
               }
-              MemoraProgressLine(value: store.progress, label: "ダウンロード")
+              MemoraJarProgress(value: store.progress, label: "ダウンロード")
             }
           }
           Button("ダウンロードをやめる", role: .cancel) { store.cancel() }
@@ -55,6 +56,9 @@ struct LocalVoiceModelSetupView: View {
     }
     .navigationTitle("ローカル音声会話")
     .navigationBarTitleDisplayMode(.inline)
+    .onChange(of: store.isInstalled) { _, installed in
+      if installed { InteractionFeedback.shared.send(.success) }
+    }
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }

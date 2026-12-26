@@ -1,8 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Exports the records and their media as a versioned package, and restores one
-/// when this device has nothing to lose.
+/// Capacity, old audio removal, backups and recently deleted records.
 struct SettingsBackupView: View {
   @Environment(MemoraModel.self) private var model
   @State private var activeWork: BackupWork?
@@ -16,11 +15,14 @@ struct SettingsBackupView: View {
   @State private var isWeeklyFolderExplanationPresented = false
   @State private var isWeeklyFolderPickerPresented = false
   @State private var isWeeklyExporting = false
+  @State private var isBulkDeletePresented = false
+  @State private var breakdown = StorageUsage.Breakdown(audio: 0, photos: 0, other: 0)
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
   @AppStorage(BackupPreferences.weeklyEnabledKey) private var weeklyEnabled = false
   @AppStorage(BackupPreferences.weeklyFolderNameKey) private var weeklyFolderName = ""
   @AppStorage(BackupPreferences.lastAutoExportErrorKey) private var lastAutoExportError = ""
   @AccessibilityFocusState private var isProgressFocused: Bool
+  @State private var oldAudio: (count: Int, bytes: Int64)?
 
   private enum BackupWork {
     case exporting
@@ -39,24 +41,56 @@ struct SettingsBackupView: View {
   }
 
   var body: some View {
+    let old = oldAudio
     MemoraForm {
-      if lastExportedAt == 0 {
+      if model.isEmpty, lastExportedAt == 0, !model.isStoreProtected {
         Section {
           MemoraSetupHeader(illustration: .jar, title: "バックアップ",
                             message: "記録と音声をこのiPhoneの外にも書き出せます。")
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .memoraEnter()
         }
-      }
-      Section {
-        Text("最後のバックアップ: \(BackupPreferences.ageText(since: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil))")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-      } header: {
-        SettingsSectionTitle("バックアップの状態")
       }
 
       Section {
-        Toggle("毎週自動で書き出す", isOn: Binding(
+        usageCard
+      }
+
+      Section {
+        Button {
+          isBulkDeletePresented = true
+        } label: {
+          MemoraMenuRowContent {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("90日より前の音声を消す")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text(oldAudioDescription)
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+          }
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .disabled(old == nil || old?.count == 0)
+        .memoraEnter()
+      }
+
+      Section {
+        LabeledContent {
+          Text(BackupPreferences.ageText(since: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil))
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        } label: {
+          Text("最後のバックアップ")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+
+        Toggle(isOn: Binding(
           get: { weeklyEnabled && !weeklyFolderName.isEmpty },
           set: { enabled in
             if enabled {
@@ -66,38 +100,121 @@ struct SettingsBackupView: View {
               WeeklyBackupService.disable()
             }
           }
-        ))
-        Button(weeklyFolderName.isEmpty ? "書き出し先のフォルダを選ぶ" : "書き出し先: \(weeklyFolderName)") {
+        )) {
+          Text("毎週、自動で書き出す")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        .tint(MemoraPalette.action)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+
+        Button {
           isWeeklyFolderExplanationPresented = true
+        } label: {
+          HStack(spacing: MemoraSpacing.sm) {
+            Text("書き出す先")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+            Text(isWeeklyExporting ? "書き出しています…" : (weeklyFolderName.isEmpty ? "未設定" : weeklyFolderName))
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .lineLimit(1)
+            MemoraDisclosureArrow()
+          }
+          .frame(minHeight: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
         }
+        .buttonStyle(MemoraRowButtonStyle())
         .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
-        if isWeeklyExporting {
-          MemoraLoadingLabel(label: "書き出しています…")
-        }
+      } header: {
+        SettingsSectionTitle("バックアップ")
+      } footer: {
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
-      } header: {
-        SettingsSectionTitle("毎週の自動バックアップ")
-      } footer: {
-        Text("書き出し先にiCloud Driveなど端末の外のフォルダを選んだ場合、バックアップはこのiPhoneの外へ書き出されます。自動バックアップは最新3件だけを残し、それ以前の自動バックアップは選んだフォルダから削除します。")
       }
 
-      if model.isStoreProtected {
-        if model.currentTeamID == nil {
-          Section {
-            Button("読み取れた記録を書き出す", icon: .squareAndArrowUp) {
-              export(recoveringArchive: true)
+      Section {
+        Button {
+          export()
+        } label: {
+          Label("今すぐ書き出す", icon: .squareAndArrowDown, size: 20)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SettingsWhiteButtonStyle(height: 52))
+        .disabled(isWorking || model.isStoreProtected)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .memoraEnter()
+      }
+
+      Section {
+        Button {
+          isImporterPresented = true
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .arrowCounterclockwise, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("バックアップから戻す")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text("記録が空の時だけできます")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
             }
-            .disabled(isWorking)
-            .accessibilityIdentifier("backup.archive.recover")
-          } header: {
-            SettingsSectionTitle("保護された保存データ")
-          } footer: {
-            Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
+            Spacer(minLength: MemoraSpacing.sm)
+            MemoraDisclosureArrow()
           }
+          .frame(minHeight: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .disabled(isWorking || model.isStoreProtected || !model.isEmpty)
+        .accessibilityHint(model.isStoreProtected
+                           ? "保存データを保護している間は、通常のバックアップと復元は行えません。"
+                           : (model.isEmpty ? "" : "このiPhoneに記録があるため復元できません。既存の記録を上書きしないためです。"))
+        .memoraEnter()
+
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          RecentlyDeletedView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .trash, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text("最近削除した項目")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+            Text("\((model.trashedRecords.count + model.trashedLifeLogEntries.count))件")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+        }
+        .memoraEnter()
+      }
+
+      if model.isStoreProtected, model.currentTeamID == nil {
+        Section {
+          Button("読み取れた記録を書き出す", icon: .squareAndArrowUp) {
+            export(recoveringArchive: true)
+          }
+          .disabled(isWorking)
+          .accessibilityIdentifier("backup.archive.recover")
+        } header: {
+          SettingsSectionTitle("保護された保存データ")
+        } footer: {
+          Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       } else {
         Section {
@@ -114,31 +231,61 @@ struct SettingsBackupView: View {
           SettingsSectionTitle("含まれるもの")
         } footer: {
           Text("フォルダの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
 
       Section {
-        Button("バックアップを書き出す", icon: .squareAndArrowUp) {
-          export()
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          StorageUsageView()
+        } label: {
+          Text("記録ごとの音声を削除")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
         }
-        .disabled(isWorking || model.isStoreProtected)
-
-        Button("バックアップから復元", icon: .squareAndArrowDown) {
-          isImporterPresented = true
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          ComposerDraftRecoveryView()
+        } label: {
+          Text("Ask AIの下書き")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
         }
-        .disabled(isWorking || model.isStoreProtected || !model.isEmpty)
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          ShareInboxView()
+        } label: {
+          Text("共有からの取り込み")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        if !model.lifeLogEntries.isEmpty {
+          MemoraMenuLink(dividerLeadingInset: 0) {
+            JournalArchiveView()
+          } label: {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("保管された記録")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text("\(model.lifeLogEntries.count)件")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+          }
+          .accessibilityIdentifier("settings.journalArchive")
+        }
       } header: {
-        SettingsSectionTitle("バックアップ")
-      } footer: {
-        Text(model.isStoreProtected
-             ? "保存データを保護している間は、通常のバックアップと復元は行えません。"
-             : (model.isEmpty
-                ? "復元できるのは、このiPhoneの記録が空のときだけです。"
-                : "このiPhoneに記録があるため復元できません。既存の記録を上書きしないためです。"))
+        SettingsSectionTitle("その他")
       }
     }
-    .navigationTitle("バックアップ")
+    .navigationTitle("容量とバックアップ")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
+    .onAppear {
+      refreshUsage()
+      refreshOldAudio()
+    }
     .task(id: weeklyEnabled) {
       guard weeklyEnabled else { return }
       isWeeklyExporting = true
@@ -155,6 +302,16 @@ struct SettingsBackupView: View {
     }
     .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in
       restore(result)
+    }
+    .confirmationDialog("90日より前の音声を削除しますか？", isPresented: $isBulkDeletePresented, titleVisibility: .visible) {
+      Button("削除", role: .destructive) {
+        model.removeAudio(olderThanDays: 90)
+        refreshUsage()
+        refreshOldAudio()
+      }
+      Button("やめる", role: .cancel) {}
+    } message: {
+      Text(oldAudioRemovalMessage)
     }
     .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
       Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }
@@ -183,12 +340,104 @@ struct SettingsBackupView: View {
     }
   }
 
+  private var oldAudioDescription: String {
+    guard let oldAudio else { return "計算しています" }
+    return oldAudio.count == 0
+      ? "90日より前の音声はありません"
+      : "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))。文字起こしと要約は残ります"
+  }
+
+  private var oldAudioRemovalMessage: String {
+    guard let oldAudio else { return "90日より前の音声を削除します。文字起こしと要約は残ります。取り消せます。" }
+    return "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。"
+  }
+
+  private func refreshUsage() {
+    breakdown = StorageUsage.current()
+  }
+
+  /// Counts old audio off the main actor once when the screen opens, instead
+  /// of walking the media files every time the screen is drawn.
+  private func refreshOldAudio() {
+    oldAudio = nil
+    let cutoff = Date.now.addingTimeInterval(-90 * 24 * 60 * 60)
+    let audioSets = model.meetings
+      .filter { $0.hasAudioFiles && $0.createdAt < cutoff }
+      .map(\.managedAudioURLs)
+    Task { @MainActor in
+      let result = await Task.detached(priority: .utility) { () -> (count: Int, bytes: Int64) in
+        var count = 0
+        var bytes: Int64 = 0
+        for urls in audioSets {
+          count += 1
+          for url in urls { bytes += StorageUsage.size(of: url) }
+        }
+        return (count, bytes)
+      }.value
+      oldAudio = result
+    }
+  }
+
+  private var usageCard: some View {
+    let total = max(breakdown.total, 1)
+    return VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        Text("使っている容量")
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        Text(StorageUsage.text(breakdown.total))
+          .font(MemoraTypography.sectionHeading)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .monospacedDigit()
+      }
+      GeometryReader { proxy in
+        HStack(spacing: MemoraSpacing.xxs) {
+          let audioWidth = proxy.size.width * CGFloat(breakdown.audio) / CGFloat(total)
+          let photoWidth = proxy.size.width * CGFloat(breakdown.photos) / CGFloat(total)
+          Capsule().fill(MemoraPalette.textPrimary).frame(width: max(0, audioWidth))
+          Capsule().fill(MemoraPalette.textSecondary.opacity(0.55)).frame(width: max(0, photoWidth))
+          Capsule().fill(MemoraPalette.border)
+        }
+      }
+      .frame(height: MemoraSpacing.sm)
+      .accessibilityHidden(true)
+
+      VStack(spacing: MemoraSpacing.sm) {
+        usageRow("音声", bytes: breakdown.audio, dot: MemoraPalette.textPrimary)
+        usageRow("写真と資料", bytes: breakdown.photos, dot: MemoraPalette.textSecondary.opacity(0.55))
+        usageRow("そのほか", bytes: breakdown.other, dot: MemoraPalette.border)
+      }
+    }
+    .padding(.vertical, MemoraSpacing.xs)
+    .accessibilityElement(children: .contain)
+    .memoraEnter()
+  }
+
+  private func usageRow(_ title: String, bytes: Int64, dot: Color) -> some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      Circle()
+        .fill(dot)
+        .frame(width: 7, height: 7)
+        .accessibilityHidden(true)
+      Text(title)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+      Spacer(minLength: MemoraSpacing.sm)
+      Text(StorageUsage.text(bytes))
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .monospacedDigit()
+    }
+    .accessibilityElement(children: .combine)
+  }
+
   private func workingOverlay(_ label: String) -> some View {
-    VStack(spacing: 12) {
+    VStack(spacing: MemoraSpacing.md) {
       MemoraSpinner()
       Text(label)
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
     }
     .padding(MemoraSpacing.card)
     .memoraCard()
@@ -211,11 +460,8 @@ struct SettingsBackupView: View {
       do {
         let url: URL
         if recoveringArchive {
-          // Only verified rows are read; the protected store itself is untouched.
           url = try await model.makeArchiveRecoveryPackage()
         } else {
-          // The package is written, media and manifest together, before anything
-          // says it succeeded. The temp folder is cleaned up after sharing.
           url = try await model.makeBackupPackage()
         }
         shareRecordsBackup = !recoveringArchive
@@ -230,7 +476,6 @@ struct SettingsBackupView: View {
 
   private func restore(_ result: Result<URL, any Error>) {
     guard case .success(let url) = result else {
-      // Choosing nothing is not a failure worth an alert.
       if case .failure(let error) = result, isCancellation(error) { return }
       errorMessage = "フォルダを選択できませんでした。"
       return
@@ -244,10 +489,11 @@ struct SettingsBackupView: View {
       defer {
         if accessed { url.stopAccessingSecurityScopedResource() }
         activeWork = nil
+        refreshUsage()
+        refreshOldAudio()
       }
       do {
         try await model.restoreBackup(from: url)
-        // Only after the media is in place and the records are stored.
         statusMessage = "バックアップから復元しました。"
       } catch {
         errorMessage = message(for: error)
@@ -285,8 +531,6 @@ struct SettingsBackupView: View {
     }
   }
 
-  /// A backup counts only after the share sheet reports a completed share;
-  /// cancelling the sheet must not update the age or hide Home's reminder.
   private func recordCompletedShare(_ completed: Bool) {
     defer { shareRecordsBackup = false }
     guard BackupShareResult.shouldRecord(completed: completed, isBackup: shareRecordsBackup) else { return }
@@ -295,8 +539,6 @@ struct SettingsBackupView: View {
     lastExportedAt = now.timeIntervalSince1970
   }
 
-  /// Removes the temporary package once the share sheet is done with it, never
-  /// while it is still being shared.
   private func cleanUpTemporaryBackup() {
     guard let url = temporaryBackupURL else { return }
     temporaryBackupURL = nil
@@ -304,8 +546,6 @@ struct SettingsBackupView: View {
     try? FileManager.default.removeItem(at: url)
   }
 
-  /// The real reason a backup failed, including a full disk, rather than one
-  /// message for every cause.
   private func message(for error: any Error) -> String {
     if let recovery = error as? MemoraModel.ArchiveRecoveryError {
       return recovery.message

@@ -5,6 +5,12 @@ extension Meeting {
     summaryVersions.first { $0.id == activeSummaryVersionID && $0.sourceRecordID == id }
   }
 
+  /// The visible order of the three summary sections for the active version.
+  /// Versions saved before the order setting keep the original order.
+  var summarySectionOrder: [SummaryPreferences.SectionKey] {
+    SummaryPreferences.normalizedSectionOrder(activeSummaryVersion?.knowledge?.sectionOrder ?? SummaryPreferences.defaultSectionOrder)
+  }
+
   var currentSummaryKnowledge: SummaryKnowledge? {
     guard let version = activeSummaryVersion, version.knowledge != nil, version.matches(record: self) else { return nil }
     return version.knowledge

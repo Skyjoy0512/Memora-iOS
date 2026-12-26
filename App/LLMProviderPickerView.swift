@@ -5,13 +5,15 @@ struct LLMProviderPickerView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @State private var savedKeys: Set<LLMProvider> = []
+  var selectedProvider: LLMProvider? = nil
+  var onSelect: (LLMProvider) -> Void = { _ in }
 
   var body: some View {
     MemoraForm {
       Section {
         ForEach(LLMProvider.allCases) { provider in
           Button {
-            model.aiProvider = provider
+            onSelect(provider)
             dismiss()
           } label: {
             HStack(spacing: MemoraSpacing.md) {
@@ -25,7 +27,7 @@ struct LLMProviderPickerView: View {
                   .foregroundStyle(MemoraPalette.textSecondary)
               }
               Spacer(minLength: MemoraSpacing.sm)
-              if provider == model.aiProvider {
+              if provider == (selectedProvider ?? model.aiProvider) {
                 Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
                   .foregroundStyle(MemoraPalette.textPrimary)
               }
@@ -33,7 +35,7 @@ struct LLMProviderPickerView: View {
             .frame(minHeight: MemoraSpacing.rowDetailedHeight)
             .contentShape(Rectangle())
           }
-          .accessibilityAddTraits(provider == model.aiProvider ? .isSelected : [])
+          .accessibilityAddTraits(provider == (selectedProvider ?? model.aiProvider) ? .isSelected : [])
         }
       } footer: {
         Text("キーは各社の管理画面で作成します。料金は各社からキーの持ち主へ請求されます。")

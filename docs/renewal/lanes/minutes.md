@@ -22,7 +22,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `PTrans` 文字起こし中
+### `PTrans` 文字起こし中 済
 - ファイル: `MeetingDetailView` `RecordProcessingStateView`
 - 気をつけること: 絵は `MemoraFramePlayer(drawing: .transcribing, …)`（今あるもの。見本の画像では空いている所）
 - 見本:
@@ -34,7 +34,7 @@
   - y579 x113: 「画面を閉じても続きます」 15/23 `secondary` 薄い文字 中央
   - y760 ボタン（350×48、x20、角24、白）: 「ホームに戻る」 17 太 `rowTitle` 文字 中央
 
-### `PSummary` 要約中
+### `PSummary` 要約中 済
 - ファイル: `MeetingDetailView` `SummaryStreamingView`
 - 気をつけること: 絵は `MemoraFramePlayer(drawing: .summarizing, …)`
 - 見本:
@@ -46,7 +46,7 @@
   - y579 x113: 「画面を閉じても続きます」 15/23 `secondary` 薄い文字 中央
   - y760 ボタン（350×48、x20、角24、白）: 「ホームに戻る」 17 太 `rowTitle` 文字 中央
 
-### `EError` うまくいかない時
+### `EError` うまくいかない時 済
 - ファイル: `FailureOverview` `MeetingDetailView`
 - 気をつけること: 言葉の決まり（何が起きたか→残っているもの→次にすること）
 - 見本:
@@ -56,7 +56,7 @@
   - y515 x113: 「録音は残っています。 もう一度お試しください」 15/23 `secondary` 薄い文字 中央
   - y578 ボタン（154×48、x118、角24、文字）: 「もう一度試す」 17 太 `rowTitle` 白 中央
 
-### `QSum` 議事録 要約
+### `QSum` 議事録 要約 済
 - ファイル: `MeetingDetailView` `Meeting+SummaryContent` `MeetingInsightSection` `MeetingTasksSection` `MeetingQuestionSuggestionsView`
 - 気をつけること: 順番は 決まったこと・次にすること・まだ決まっていないこと。ほかの節（引用、図解など）は消さず、この下に今のまま
 - 見本:
@@ -79,7 +79,7 @@
   - y632 x29: 「·」 17/28 `body` 薄い文字 ｜ 「料金ページの見出し」 17/28 `body` 文字
   - 下（ガラス）: 「この記録に質問」 ／ アイコン `.paperclip`（この記録に質問）
 
-### `KTalk` 議事録 文字起こし
+### `KTalk` 議事録 文字起こし 済
 - ファイル: `MeetingTranscriptContent` `TranscriptSegmentText` `MeetingPlaybackBar`
 - 気をつけること: 上の帯は `MemoraTalkMap`。顔は `MemoraFaceView`（34）。再生中の1人だけ口が動く
 - 見本:
@@ -103,7 +103,7 @@
   - y710 カード（358×42、x16、角18、白）: アイコン `.play` 20×20 ｜ 「16:20 / 48:12」 13 `metadata` 薄い文字
   - 下（ガラス）: 「この記録に質問」 ／ アイコン `.paperclip`（この記録に質問）
 
-### `LNote` 議事録 ノート
+### `LNote` 議事録 ノート 済
 - ファイル: `MeetingNotesContent`
 - 気をつけること: 写真は150・角18。「写真を追加」も同じ大きさ
 - 見本:
@@ -123,7 +123,7 @@
     - y473 x219: 「写真を追加」 15/23 太 `secondary 太め` 文字
   - 下（ガラス）: 「この記録に質問」 ／ アイコン `.paperclip`（この記録に質問）
 
-### `LSum` 要約する
+### `LSum` 要約する 済
 - ファイル: `SummaryGenerationSheet`
 - 気をつけること: まとめ方は `MemoraTemplatePicker(selection:)`。送信先の文・送れない理由・「送信の許可を確認」は今の場所に残す
 - 見本:
@@ -142,7 +142,7 @@
     - y589 x32: 「詳細設定」 17/26 `body` 文字 ｜ アイコン `.chevronDown` 16×16
   - y758 ボタン（350×52、x20、角26、文字）: 「要約する」 17 太 `rowTitle` 白 中央
 
-### `LMove` フォルダへ移動
+### `LMove` フォルダへ移動 済
 - ファイル: `MoveFolderSheet` `FolderPickerSheet`
 - 気をつけること: この2つは議事録担当が直す（持ち主の表で決めてある）。1階層ごとに28下げる
 - 見本:
@@ -159,7 +159,7 @@
     - y559 x40: フォルダの図柄 `folder.handshake` 24×24 ｜ 「商談」 17/26 `body` 文字
     - y619 x40: アイコン `.graduationcap` 24×24 ｜ 「勉強会」 17/26 `body` 文字
 
-### `SSpk` 話者の編集
+### `SSpk` 話者の編集 済
 - ファイル: `SpeakerEditSheet`
 - 気をつけること: 「この人の発言をすべて変える」を押すと、件数を下の文に出す
 - 見本:
@@ -179,7 +179,7 @@
   - y547 カード（358×53、x16、角24、白）: 「この人の発言をすべて変える」 17/26 `body` 文字
   - y624 x20: 「同じ声の12か所が「田中さん」に変わります。」 13/20 `metadata` 薄い文字
 
-### `SPhoto` 写真の編集
+### `SPhoto` 写真の編集 済
 - ファイル: `PhotoEditorView` `PhotoAspect`
 - 気をつけること: トリミング・明るさ・くっきりの今の動きは変えない
 - 見本:
@@ -191,7 +191,7 @@
   - y636 x20: アイコン `.circleLefthalfFilled` 20×20 ｜ 「くっきり」 15/23 `secondary` 文字
   - y785 x165: 「元に戻す」 15/23 `secondary` 薄い文字 中央
 
-### `STaskE` タスクの編集
+### `STaskE` タスクの編集 済
 - ファイル: `TaskEditView`
 - 気をつけること: 見本の項目のほかに今ある項目は、最後のまとまりに残す
 - 見本:
@@ -215,7 +215,7 @@
     - y726 x32: アイコン `.lockShield` 22×22 ｜ 「AIに送ってよいか」 17/26 `body` 文字 ｜ 「まだ」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
   - y779 カード（358×52、x16、角24、白）: 「タスクを削除」 17/26 `body` 赤(danger)
 
-### `SExt` 要約のもと
+### `SExt` 要約のもと 済
 - ファイル: `SummaryExtractionView`
 - 気をつけること: 根拠の時刻を押すと、その発言へ
 - 見本:
@@ -238,7 +238,7 @@
   - y643 x20: 「料金ページの見出し」 17/26 `body` 文字 ｜ アイコン `.pencil` 18×18
   - y671 x20: 「40:12」 13/20 `metadata` 薄い文字 ｜ アイコン `.waveform` 13×13
 
-### `SPart` 参加者
+### `SPart` 参加者 済
 - ファイル: `AddPeopleSheet` `PeopleManagerSheet`
 - 気をつけること: 選んだ人は上に顔で並ぶ。写真のある人は写真
 - 見本:
@@ -258,7 +258,7 @@
     - y562 x32: 顔 30×30 ｜ 「伊藤さん」 17/26 `body` 文字
   - y625 カード（358×52、x16、角24、白）: アイコン `.personWave2` 22×22 ｜ 「連絡先から選ぶ」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SHis` 要約の履歴
+### `SHis` 要約の履歴 済
 - ファイル: `SummaryHistoryView` `SummaryHistoryDetailView`
 - 気をつけること: 半分の高さのシート
 - 見本:
@@ -279,7 +279,7 @@
   - y640 x20: 「12/18(金) 19:49 · 端末内AI」 13/20 `metadata` 薄い文字
   - y687 x20: 「前の要約に戻しても、録音と文字起こし、タスクは変わりません。今の要約も残ります。」 13/20 `metadata` 薄い文字
 
-### `SPriv` 外部送信の許可
+### `SPriv` 外部送信の許可 済
 - ファイル: `RecordPrivacySettingsView`
 - 気をつけること: 送信の許可の意味は変えない。初めは「まだ」
 - 見本:
@@ -301,7 +301,7 @@
     - y508 x32: 「終わった時に、つないだ先へ」 13/20 `metadata` 薄い文字
   - y561 x20: 「お客さま、医療、介護、未成年の人の話が入っている時は、送る前にもう一度見てください。声の特徴と場所の情報は、どの設定でも送りません。」 13/20 `metadata` 薄い文字
 
-### `SPdf` PDFで書き出す
+### `SPdf` PDFで書き出す 済
 - ファイル: `DocumentPDFExportProgressView`
 - 気をつけること: 絵は `MemoraPageStack(completed:total:)`（見本の封筒の場所）。「やめる」は今の取り消し
 - 見本:
@@ -315,19 +315,19 @@
 
 | 済 | 名前 | 場所 | いつ | 動き | 震え |
 |---|---|---|---|---|---|
-| | 再生・一時停止 | `MeetingPlaybackBar`・`MeetingDetailToolbarActions` | 押した時 | `MemoraPlayPauseIcon(isPlaying:)` | .tap |
-| | 聞く所を動かす | `MeetingPlaybackBar`・`MemoraTalkMap` | 指で動かしている間 | 話し始めの位置の8pt以内に来たら、そこへ0.18秒のばねで吸いつく。指の上に黒い札（56×26、角13、時刻15太め） | .selection（吸いついた時だけ） |
+| 済 | 再生・一時停止 | `MeetingPlaybackBar`・`MeetingDetailToolbarActions` | 押した時 | `MemoraPlayPauseIcon(isPlaying:)` | .tap |
+| 済 | 聞く所を動かす | `MeetingPlaybackBar`・`MemoraTalkMap` | 指で動かしている間 | 話し始めの位置の8pt以内に来たら、そこへ0.18秒のばねで吸いつく。指の上に黒い札（56×26、角13、時刻15太め） | .selection（吸いついた時だけ） |
 | | 発言を押して聞く | `TranscriptSegmentText` | 押して再生が始まった時 | 本文の後ろの `selection` の面が、再生の進みに合わせて行ごとに左から右へ伸びる。時間で進めず、再生の位置で出す | .tap |
-| | 聞く速さを変える | `MeetingPlaybackBar` | 押すたび | 数字が下14ptから0.2秒で入れ替わる（`.contentTransition(.numericText())`） | .selection |
-| | 話者を分ける | `MeetingTranscriptContent` | `speakerAnalysisIDs` に入っている間 | `MemoraVoicesApart()`。今の文は残す | なし |
-| | 話者の名前を直す | `MeetingTranscriptContent` | 「保存」のあと | 同じ人の名前が上から0.12秒ずつおくれて、縦にくるっと回って入れ替わる（0.12秒で90°、0.3秒のばねで戻る）。画面に見えている行だけ | .tap（1回） |
-| | 引用から開く | `TranscriptSegmentText` | `focusedSegmentID` と同じ行になった時 | 本文に `.memoraMarked(true)` | .tap |
-| | ノートに写真を貼る | `MeetingNotesContent` | 写真が入った時 | 右上（70, −90）・16°・1.35倍から0.35秒で落ち、−5°→0°に0.3秒のばね。上にテープ（48×18）が0.2秒で伸びて残る | .tap |
-| | フォルダに入れる | `MoveFolderSheet` | 移せた時 | シートの中央に96ptのフォルダ。紙が左上から0.72秒で飛び込み、前の面が開いて（傾き−11°）ばねで閉まる。「「製品」に入れました」。出し切る前に閉じてもよい | .tap（閉まる時） |
-| | 保存した直後の題名 | `MeetingDetailView` | 録音の保存から開いた時に1回 | 題名に `.memoraSavedLine(…)`。一時的なIDは `MeetingDetailView` の中で持つ | なし |
-| | 処理が終わった | `MeetingDetailView` | 見ている間に文字起こし・要約が終わった時 | `MemoraFinishingSpinner` のあと、中身を `.memoraEnter()` | .success |
-| | PDF書き出し | `DocumentPDFExportProgressView` | `.writing` の間 | `MemoraPageStack(completed:total:)` | できた時に .success |
-| | 参加者を選ぶ | `AddPeopleSheet` | 選んだ時 | 上の列に顔が0.3秒のばねで増える | .selection |
+| 済 | 聞く速さを変える | `MeetingPlaybackBar` | 押すたび | 数字が下14ptから0.2秒で入れ替わる（`.contentTransition(.numericText())`） | .selection |
+| 済 | 話者を分ける | `MeetingTranscriptContent` | `speakerAnalysisIDs` に入っている間 | `MemoraVoicesApart()`。今の文は残す | なし |
+| 済 | 話者の名前を直す | `MeetingTranscriptContent` | 「保存」のあと | 同じ人の名前が上から0.12秒ずつおくれて、縦にくるっと回って入れ替わる（0.12秒で90°、0.3秒のばねで戻る）。画面に見えている行だけ | .tap（1回） |
+| 済 | 引用から開く | `TranscriptSegmentText` | `focusedSegmentID` と同じ行になった時 | 本文に `.memoraMarked(true)` | .tap |
+| 済 | ノートに写真を貼る | `MeetingNotesContent` | 写真が入った時 | 右上（70, −90）・16°・1.35倍から0.35秒で落ち、−5°→0°に0.3秒のばね。上にテープ（48×18）が0.2秒で伸びて残る | .tap |
+| 済 | フォルダに入れる | `MoveFolderSheet` | 移せた時 | シートの中央に96ptのフォルダ。紙が左上から0.72秒で飛び込み、前の面が開いて（傾き−11°）ばねで閉まる。「「製品」に入れました」。出し切る前に閉じてもよい | .tap（閉まる時） |
+| 済 | 保存した直後の題名 | `MeetingDetailView` | 録音の保存から開いた時に1回 | 題名に `.memoraSavedLine(…)`。一時的なIDは `MeetingDetailView` の中で持つ | なし |
+| 済 | 処理が終わった | `MeetingDetailView` | 見ている間に文字起こし・要約が終わった時 | `MemoraFinishingSpinner` のあと、中身を `.memoraEnter()` | .success |
+| 済 | PDF書き出し | `DocumentPDFExportProgressView` | `.writing` の間 | `MemoraPageStack(completed:total:)` | できた時に .success |
+| 済 | 参加者を選ぶ | `AddPeopleSheet` | 選んだ時 | 上の列に顔が0.3秒のばねで増える | .selection |
 
 どの画面でも同じもの:
 
@@ -349,20 +349,20 @@
 
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
-- [ ] `TranscriptSegmentText` の話者 — 変えたあと: 名前の左に顔（34pt）。`among:` にその記録の話者全員を渡し、同じ記録で顔が重ならないようにする。写真のある人物と結び付いている話者は、その写真
-- [ ] 文字起こしタブの一番上（`MeetingTranscriptContent`） — 変えたあと: `MemoraTalkMap`。だれが、いつ話したかの帯。話者の名前が2人以上あり、時刻がある記録だけ。下の「帯の決まり」のとおり
-- [ ] 引用から開いた発言（`TranscriptSegmentText`） — いつ: `focusedSegmentID` と同じ行になった時に1回 — 使う部品: 灰色の四角の代わりに、本文に `.memoraMarked(true)`。`TranscriptSegmentText` に `isQuoted` を足して渡す。四角（`isActive`）は再生中の行だけにし、引用の行では出さない。再生中の「口が動く」はそのまま
-- [ ] `DocumentPDFExportProgressView` — いつ: `.writing` の間 — 使う部品: 線の上に `MemoraPageStack(completed:total:)`。`MemoraProgressLine` は消し、「3 / 5ページを作成」の文と「やめる」は残す
-- [ ] `SummaryGenerationSheet` — 変えること: 順番を「まとめ方 → 詳しさ → AI → 詳細設定」にする。まとめ方は `MemoraTemplatePicker(selection: $template)`、下に選んだ形の説明を1行。今の選択一覧は「ほかのテンプレート」の行から開く（右に件数）。詳しさは `MemoraSectionPicker`。送信先の文・送れない理由・「送信の許可を確認」は今の場所に残す
+- [x] `TranscriptSegmentText` の話者 — 変えたあと: 名前の左に顔（34pt）。`among:` にその記録の話者全員を渡し、同じ記録で顔が重ならないようにする。写真のある人物と結び付いている話者は、その写真
+- [x] 文字起こしタブの一番上（`MeetingTranscriptContent`） — 変えたあと: `MemoraTalkMap`。だれが、いつ話したかの帯。話者の名前が2人以上あり、時刻がある記録だけ。下の「帯の決まり」のとおり
+- [x] 引用から開いた発言（`TranscriptSegmentText`） — いつ: `focusedSegmentID` と同じ行になった時に1回 — 使う部品: 灰色の四角の代わりに、本文に `.memoraMarked(true)`。`TranscriptSegmentText` に `isQuoted` を足して渡す。四角（`isActive`）は再生中の行だけにし、引用の行では出さない。再生中の「口が動く」はそのまま
+- [x] `DocumentPDFExportProgressView` — いつ: `.writing` の間 — 使う部品: 線の上に `MemoraPageStack(completed:total:)`。`MemoraProgressLine` は消し、「3 / 5ページを作成」の文と「やめる」は残す
+- [x] `SummaryGenerationSheet` — 変えること: 順番を「まとめ方 → 詳しさ → AI → 詳細設定」にする。まとめ方は `MemoraTemplatePicker(selection: $template)`、下に選んだ形の説明を1行。今の選択一覧は「ほかのテンプレート」の行から開く（右に件数）。詳しさは `MemoraSectionPicker`。送信先の文・送れない理由・「送信の許可を確認」は今の場所に残す
 - [ ] `AddTaskView`・`TaskEditView` — 変えること: 3つのまとまりにする：題名とメモ／担当／期限と通知。題名は太め。担当の行は右に顔と名前
-- [ ] `FolderPickerSheet`・`MoveFolderSheet` — 変えること: 図柄を40の面に乗せる。行は60、1階層ごとに28下げる。「保存先」は右に「今の保存先」とチェック
-- [ ] `MeetingNotesContent` — 変えること: 写真は150・角丸18。「写真を追加」は同じ大きさで `selection` の面。文字とまとまりの間は18
-- [ ] `MeetingDetailView`（要約） — 題名（1文字ずつ）: 記録の題名 — `.memoraEnter()` を付けるもの: 日時、フォルダと参加者、切り替え、見出し、1項目ずつ
-- [ ] `MeetingTranscriptContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: だれがいつ話したかの帯、最初に見える発言
-- [ ] `MeetingNotesContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 文、写真
+- [x] `FolderPickerSheet`・`MoveFolderSheet` — 変えること: 図柄を40の面に乗せる。行は60、1階層ごとに28下げる。「保存先」は右に「今の保存先」とチェック
+- [x] `MeetingNotesContent` — 変えること: 写真は150・角丸18。「写真を追加」は同じ大きさで `selection` の面。文字とまとまりの間は18
+- [x] `MeetingDetailView`（要約） — 題名（1文字ずつ）: 記録の題名 — `.memoraEnter()` を付けるもの: 日時、フォルダと参加者、切り替え、見出し、1項目ずつ
+- [x] `MeetingTranscriptContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: だれがいつ話したかの帯、最初に見える発言
+- [x] `MeetingNotesContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 文、写真
 - [ ] `AddTaskView`・`TaskEditView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: まとまり3つ
-- [ ] `SummaryGenerationSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: まとまり。まとめ方の紙は下の2
-- [ ] `FolderPickerSheet`・`MoveFolderSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 切り替え、説明、行
+- [x] `SummaryGenerationSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: まとまり。まとめ方の紙は下の2
+- [x] `FolderPickerSheet`・`MoveFolderSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 切り替え、説明、行
 - [ ] `PeopleManagerSheet`・`PeopleView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行
 - [ ] 開く・閉じる — 使うもの: `MemoraOpenArrow(isOpen:)` — 場所: `CollapsibleInsightSection`、`AIReplyActionsRow`、人物の開閉の行。標準の `DisclosureGroup` はそのまま
 - [ ] 再生・一時停止 — 使うもの: `MemoraPlayPauseIcon(isPlaying:)`。読み上げの名前と識別子は今のまま — 場所: `MeetingDetailToolbarActions`、再生の棒、声のサンプル

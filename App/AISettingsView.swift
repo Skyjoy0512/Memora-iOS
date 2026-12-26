@@ -2,40 +2,26 @@ import SwiftUI
 
 struct AISettingsView: View {
   @Environment(MemoraModel.self) private var model
-  @State private var isAPIKeySheetPresented = false
+  @State private var featureStore = FeatureAIModelStore.shared
   @State private var availability = EngineAvailability.Status()
-  @State private var hasKey = false
+  @State private var hasWebKey = false
+  @State private var showsServices = false
+  @State private var showsFeatureSettings = false
+  @State private var featureRefresh = UUID()
 
   var body: some View {
+    let _ = featureRefresh
     MemoraForm {
       Section {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(effectiveLabel).font(MemoraTypography.body.weight(.medium))
-          Text(usesEffectiveCloud ? model.askAIConfiguration.llm.summaryDestination : "このiPhoneで処理")
-            .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("settings.ai.effective")
-        LabeledContent("状態", value: availability.summary)
-        if let message = availability.message { Text(message).font(.footnote).foregroundStyle(.secondary) }
-      } header: { SettingsSectionTitle("使用中のAI") }
-      Section {
-        Picker("標準のAI", selection: Binding(get: { model.aiEngine }, set: { model.aiEngine = $0 })) {
-          ForEach(AIEngine.allCases) { option in
-            Text(option.isSelectable ? option.label : "\(option.label)（準備中）")
-              .tag(option).disabled(!option.isSelectable)
-          }
-        }
-        .pickerStyle(.navigationLink)
-        .accessibilityIdentifier("settings.ai.engine")
-      } footer: {
-        Text(model.registeredLLMs.selectedModel == nil
-          ? "下で登録済みモデルを指定すると、そのモデルを使います。"
-          : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
+        engineOption("自動", subtitle: "内容に合わせて選びます", engine: .automatic)
+          .accessibilityIdentifier("settings.ai.engine")
+        engineOption("端末内AI", subtitle: "無料。iPhoneの外に送りません", engine: .foundation)
+        serviceRow
+        chatGPTRow
       }
 
       Section {
-        Picker(selection: Binding(
+        Picker("登録したモデルを指定", selection: Binding(
           get: { model.registeredLLMs.selectedID },
           set: { model.registeredLLMs.select($0) }
         )) {
@@ -46,107 +32,295 @@ struct AISettingsView: View {
               .tag(Optional(registered.id))
               .disabled(!EngineAvailability.hasKey(registered.keychainAccount))
           }
-        } label: {
-          SettingsLabel("登録済みモデルを指定", icon: .sparkles)
         }
         .pickerStyle(.menu)
-
-        NavigationLink {
-          RegisteredLLMsView()
-        } label: {
-          SettingsLabel("モデルを追加・管理", icon: .cpu)
-        }
-
-        NavigationLink {
-          FeatureAIModelSettingsView()
-        } label: {
-          SettingsLabel("機能別に使うAI", icon: .sliderHorizontal3)
-        }
-      }
-
-      if model.aiEngine.usesCloud && model.registeredLLMs.selectedModel == nil {
-        Section {
-          NavigationLink {
-            LLMProviderPickerView()
-          } label: {
-            HStack(spacing: 12) {
-              SettingsIcon(icon: .sparkles)
-              LabeledContent("サービス", value: model.aiProvider.label)
-            }
-          }
-
-          NavigationLink {
-            LLMModelPickerView()
-          } label: {
-            HStack(spacing: 12) {
-              SettingsIcon(icon: .cpu)
-              LabeledContent("モデル", value: modelName)
-            }
-          }
-
-          Button {
-            isAPIKeySheetPresented = true
-          } label: {
-            HStack(spacing: 12) {
-              SettingsIcon(icon: .keyFill)
-              LabeledContent("APIキー", value: hasKey ? "保存済み" : "未設定")
-                .foregroundStyle(.primary)
-            }
-          }
-        } header: {
-          SettingsSectionTitle("クラウドAI")
-        }
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityIdentifier("settings.ai.registeredModel")
+      } footer: {
+        Text(model.registeredLLMs.selectedModel == nil
+          ? "登録したモデルを指定すると、標準のAIより優先して使います。"
+          : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
 
       Section {
-        NavigationLink { BridgeSettingsView() } label: {
-          HStack(spacing: 12) {
-            SettingsIcon(icon: .link)
-            LabeledContent("Memora Bridge", value: BridgeStore.shared.isConnected ? "接続済み" : "未接続")
-              .foregroundStyle(.primary)
+        featureRow("要約", function: .meetingSummary)
+        featureRow("Ask AIの回答", function: .askAI)
+        featureRow("Web・PDF・動画の要約", function: .sourceSummary)
+      } header: {
+        SettingsSectionTitle("することごとに選ぶ")
+      }
+
+      Section {
+        MemoraMenuLink {
+          BridgeSettingsView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .desktopcomputer, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: 44, height: 44)
+              .background(MemoraPalette.selection,
+                          in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("Macとつなぐ")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text("MacのAIを、要約と質問に使います")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: MemoraSpacing.sm)
           }
+        }
+        .accessibilityValue(BridgeStore.shared.isConnected ? "接続済み" : "未接続")
+        .memoraEnter()
+      } header: {
+        SettingsSectionTitle("Macにつなぐ")
+      }
+
+      Section {
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          WebResearchSettingsView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .gCircle, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text("Web検索")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+            Text(hasWebKey ? "入" : "未設定")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+        }
+        .accessibilityIdentifier("settings.ai.webSearch")
+        .memoraEnter()
+
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          ModelCapabilitiesView()
+        } label: {
+          HStack(spacing: MemoraSpacing.md) {
+            Image(icon: .sliderHorizontal3, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text("モデルの上限")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+          }
+        }
+        .memoraEnter()
+      }
+
+      Section {
+        LabeledContent {
+          Text(effectiveLabel)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.trailing)
+        } label: {
+          Text("いま使うAI")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        .accessibilityIdentifier("settings.ai.effective")
+
+        LabeledContent {
+          Text(availability.summary)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.trailing)
+        } label: {
+          Text("状態")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+
+        if let message = availability.message {
+          Text(message)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
       } header: {
-        SettingsSectionTitle("外部AIエージェント")
-      } footer: {
-        Text("Macなどで動作するMemora Bridge経由で、Codex・Claude Code・OpenCodeを要約やAsk AIに使います。")
+        SettingsSectionTitle("使用中のAI")
       }
-
-      Section {
-        DisclosureGroup("詳細設定") {
-          NavigationLink("モデルの上限") { ModelCapabilitiesView() }
-          NavigationLink("Web検索・調査") { WebResearchSettingsView() }
-
-        }
-      }
-
     }
     .navigationTitle("使うAI")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
-    .sheet(isPresented: $isAPIKeySheetPresented) {
-      APIKeySheet(llmProvider: model.aiProvider) { refresh() }
+    .memoraScreenEntrance()
+    .navigationDestination(isPresented: $showsServices) {
+      AIServiceModelSettingsView()
+    }
+    .navigationDestination(isPresented: $showsFeatureSettings) {
+      FeatureAIModelSettingsView()
     }
     .onAppear(perform: refresh)
     .onChange(of: model.aiEngine) { _, _ in refresh() }
     .onChange(of: model.aiProvider) { _, _ in refresh() }
     .onChange(of: model.registeredLLMs.revision) { _, _ in refresh() }
+    .onReceive(NotificationCenter.default.publisher(for: .featureAIModelsChanged)) { _ in
+      featureRefresh = UUID()
+    }
   }
 
-  private var modelName: String {
-    model.aiProvider.suggestedModels.first { $0.id == model.aiModelID }?.name ?? model.aiModelID
+  private func engineOption(_ title: String, subtitle: String, engine: AIEngine) -> some View {
+    let selected = isEngineSelected(engine)
+    return Button {
+      guard !selected else { return }
+      if engine == .automatic || engine == .foundation {
+        model.registeredLLMs.select(nil)
+      }
+      model.aiEngine = engine
+      InteractionFeedback.shared.send(.selection)
+    } label: {
+      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(title)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(subtitle)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        if selected {
+          Image(icon: .checkmark, size: 20)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .memoraEnter()
+  }
+
+  private var serviceRow: some View {
+    let selected = usesCloudService
+    return Button {
+      InteractionFeedback.shared.send(.tap)
+      showsServices = true
+    } label: {
+      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("自分のAIサービス")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text("キーを入れて使います")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        if selected {
+          Image(icon: .checkmark, size: 20)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        MemoraDisclosureArrow()
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier("settings.ai.services")
+    .memoraEnter()
+  }
+
+  @ViewBuilder
+  private var chatGPTRow: some View {
+    if FeatureFlags.isChatGPTSignInEnabled {
+      Button {
+        Task { await model.signInWithChatGPT() }
+      } label: {
+        HStack(spacing: MemoraSpacing.sm) {
+          Text("ChatGPTでサインイン")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          MemoraDisclosureArrow()
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+    } else {
+      HStack(spacing: MemoraSpacing.sm) {
+        Text("ChatGPTでサインイン")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        Text("準備中")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .padding(.horizontal, MemoraSpacing.sm)
+          .padding(.vertical, MemoraSpacing.xxs)
+          .background(MemoraPalette.selection, in: Capsule())
+      }
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("ChatGPTでサインイン、準備中")
+    }
+  }
+
+  private func featureRow(_ title: String, function: AIFunction) -> some View {
+    let value = featureStore.model(for: function, in: model.registeredLLMs.models)?.name ?? "自動"
+    return Button {
+      showsFeatureSettings = true
+    } label: {
+      MemoraMenuRowContent {
+        HStack(spacing: MemoraSpacing.sm) {
+          Text(title)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          Text(value)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityIdentifier("settings.ai.feature.\(function.rawValue)")
+    .memoraEnter()
   }
 
   private func refresh() {
-    hasKey = EngineAvailability.hasKey(model.aiProvider.keychainAccount)
+    hasWebKey = KeychainStore.has(WebResearchClient.keyName)
     let configuration = model.askAIConfiguration
     availability = EngineAvailability.ai(
       configuration.llm.isMemoraIntelligence ? .memora : configuration.engine,
       provider: configuration.llm.provider,
-      credentialAccount: configuration.llm.keychainAccount)
+      credentialAccount: configuration.llm.keychainAccount
+    )
   }
 
-  private var usesEffectiveCloud: Bool {
-    AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud
+  private var currentAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
+    model.askAIConfiguration
+  }
+
+  private func isEngineSelected(_ engine: AIEngine) -> Bool {
+    let configuration = currentAIConfiguration
+    switch engine {
+    case .automatic: return configuration.engine == .automatic
+    case .foundation: return configuration.engine == .foundation
+    default: return false
+    }
+  }
+
+  private var usesCloudService: Bool {
+    let configuration = currentAIConfiguration
+    return (configuration.engine == .cloud || configuration.engine == .memora)
+      && !configuration.llm.isMemoraIntelligence
   }
 
   private var effectiveLabel: String {

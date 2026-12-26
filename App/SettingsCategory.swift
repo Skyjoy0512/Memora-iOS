@@ -48,7 +48,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case .privacy: "ロックと外部送信"
     case .data: "容量とバックアップ"
     case .recentlyDeleted: "最近削除した項目"
-    case .about: "ヘルプ・規約・ライセンス"
+    case .about: "ヘルプと規約"
     #if DEBUG
     case .diagnostics: "診断とプレビュー"
     #endif
@@ -58,13 +58,13 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
   var icon: MemoraIcon {
     switch self {
     case .transcription: .waveform
-    case .voice: .personWave2
-    case .recorderDevice: .dotRadiowavesLeftAndRightFill
+    case .voice: .person2
+    case .recorderDevice: .antennaRadiowavesLeftAndRight
     case .aiModel: .cpu
-    case .summaryStyle: .docText
+    case .summaryStyle: .docRichtext
     case .askAIMemory: .noteText
     case .integrations: .plugsConnected
-    case .workspace: .person2
+    case .workspace: .person3
     case .appearance: .sliderHorizontal3
     case .privacy: .lockShield
     case .data: .internaldrive

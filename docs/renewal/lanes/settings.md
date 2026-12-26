@@ -25,14 +25,14 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `DLaunch` 起動
+### `DLaunch` 起動 済
 - ファイル: なし
 - 気をつけること: 起動の画面。今のまま。変更なし
 - 見本:
   - y351 x103: ロゴ MemoraSymbol(.full) 184×89
   - y469 x131: 「Memora」の文字 MemoraWordmark 128×24
 
-### `VSign` サインイン
+### `VSign` サインイン 済
 - ファイル: `AuthView`
 - 気をつけること: 写真は今のまま。Apple・Google のロゴは今の本物を使う。「準備中」の出し方も今の旗（`FeatureFlags`）のまま
 - 見本:
@@ -45,7 +45,7 @@
   - y770 x123: 「利用規約」 13/20 `metadata` 白 ｜ 「プライバシーポリシー」 13/20 `metadata` 白
   - y770 x59: 「続けると、 と に 同意したことになります」 13/20 `metadata` 白 中央
 
-### `XLock` ロック中
+### `XLock` ロック中 済
 - ファイル: `LockScreenView`
 - 見本:
   - y269 x79: 絵 `lock` 232×174
@@ -53,7 +53,7 @@
   - y506 x65: 「Face IDまたはパスコードで解除します」 15/23 `secondary` 薄い文字 中央
   - y736 ボタン（326×48、x32、角24、文字）: アイコン `.faceid` 20×20 ｜ 「ロックを解除」 17 太 `rowTitle` 白 中央
 
-### `SNew` 新しくなりました
+### `SNew` 新しくなりました 済
 - ファイル: `WhatsNewSheet`（新しい）
 - 気をつけること: 更新のあと最初に1回だけ。`gift` の絵。設定 › ヘルプと規約 › 新しくなったこと からも開く。開く所は `ContentView`（共通）なので、部品だけ作って要望に書く
 - 見本:
@@ -68,7 +68,7 @@
   - y574 x71: 「言葉を入れて「Memoraに聞く」」 15/23 `secondary` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「はじめる」 17 太 `rowTitle` 白 中央
 
-### `QSet` 設定
+### `QSet` 設定 済
 - ファイル: `SettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.xmark`（閉じる） ／ 「設定」
@@ -95,7 +95,7 @@
     - y790 x32: アイコン `.sliderHorizontal3` 21×21 ｜ 「表示と触覚」 17 `body` 文字 ｜ 「自動」 15 `secondary` 薄い文字 ｜ アイコン `.chevronRight` 15×15
     - y841 x32: アイコン `.lockShield` 21×21 ｜ 「ロックと外部送信」 17 `body` 文字 ｜ 「オン」 15 `secondary` 薄い文字
 
-### `LProf` プロフィール
+### `LProf` プロフィール 済
 - ファイル: `ProfileEditorView` `ProfileAvatar`
 - 気をつけること: 絵は120。写真もステッカーもない時は、名前から決まる顔（`MemoraFaceView(…, isIdle: true)`）
 - 見本:
@@ -113,7 +113,7 @@
     - y607 x32: アイコン `.crown` 22×22 ｜ 「プラン」 17/26 `body` 文字 ｜ 「無料」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
     - y659 x32: アイコン `.rectangleOnRectangleAngled` 22×22 ｜ 「AIクレジット」 17/26 `body` 文字 ｜ 「未使用」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SPlan` プラン
+### `SPlan` プラン 済
 - ファイル: `PaywallView`
 - 気をつけること: 金額とクレジットは `docs/PRICING.md` と今のコードの値を正とする。「Web検索 月30回」の文は無料分ができるまで出さない
 - 見本:
@@ -137,7 +137,7 @@
     - y600 x34: 「チームで同じ議事録を見る」 13/20 `metadata` 薄い文字
   - y646 カード（358×52、x16、角24、白）: アイコン `.key` 22×22 ｜ 「会社のライセンスを入れる」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SStt` 文字起こし
+### `SStt` 文字起こし 済
 - ファイル: `SpeechRecognitionSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「文字起こし」
@@ -162,7 +162,7 @@
     - y715 x32: 「日本語のモデル」 17/26 `body` 文字 ｜ 「準備できています」 17/26 `body` 薄い文字
     - y767 x32: 「クラウドのキー」 17/26 `body` 文字 ｜ 「まだありません」 17/26 `body` 薄い文字
 
-### `SGlo` 用語集
+### `SGlo` 用語集 済
 - ファイル: `GlossaryView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「用語集」 ／ アイコン `.plus`（用語を追加）
@@ -181,7 +181,7 @@
     - y594 x66: 「よく出てくる名前を、iPhoneの中で探します」 13/20 `metadata` 薄い文字 中央
   - y643 x20: 「「人物」と「フォルダ」の名前も、いっしょに使います。」 13/20 `metadata` 薄い文字
 
-### `SVox` 話者と声
+### `SVox` 話者と声 済
 - ファイル: `SpeakerIdentificationSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「話者と声」
@@ -199,7 +199,7 @@
   - y555 x20: 「初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。」 13/20 `metadata` 薄い文字
   - y615 x20: 「声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。」 13/20 `metadata` 薄い文字
 
-### `XVoice` 声の登録
+### `XVoice` 声の登録 済
 - ファイル: `VoiceProfileView` `VoiceEnrollmentProgress`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「声の登録」
@@ -211,7 +211,7 @@
     - y441 x38: 「これは私の声のサンプルです。今日は、これから取り組みたいことについて話します。」 17/28 `body` 文字
   - y760 ボタン（342×48、x24、角24、文字）: アイコン `.mic` 20×20 ｜ 「録音を開始」 17 太 `rowTitle` 白 中央
 
-### `SDev` 録音デバイス
+### `SDev` 録音デバイス 済
 - ファイル: `ExternalRecorderSettingsView` `OmiDeviceDetailView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「録音デバイス」
@@ -233,7 +233,7 @@
     - y511 x32: 「オフラインの録音をまとめて受け取る」 17/26 `body` 文字 ｜ 「準備中」 13/20 `metadata` 薄い文字
     - y588 x32: 「デバイスの更新」 17/26 `body` 文字 ｜ 「準備中」 13/20 `metadata` 薄い文字
 
-### `XFind` デバイスを探す
+### `XFind` デバイスを探す 済
 - ファイル: `OmiPairingView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「デバイスを接続」
@@ -243,7 +243,7 @@
   - y710 ボタン（342×48、x24、角24、白）: 「やめる」 17 太 `rowTitle` 文字 中央
   - y776 x98: 「デバイスが見つからない場合」 15 `secondary` 薄い文字 中央
 
-### `XConn` 接続できました
+### `XConn` 接続できました 済
 - ファイル: `OmiPairingView`
 - 気をつけること: `MemoraDoneFlower` と `.success` 1回
 - 見本:
@@ -253,7 +253,7 @@
   - y540 x79: 「Omi が Memora に接続されました」 15/23 `secondary` 薄い文字 中央
   - y760 ボタン（342×48、x24、角24、文字）: 「完了」 17 太 `rowTitle` 白 中央
 
-### `SAI` 使うAI
+### `SAI` 使うAI 済
 - ファイル: `AISettingsView` `FeatureAIModelSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「使うAI」
@@ -281,7 +281,7 @@
     - y732 x32: アイコン `.gCircle` 22×22 ｜ 「Web検索」 17/26 `body` 文字 ｜ 「入」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
     - y784 x32: アイコン `.sliderHorizontal3` 22×22 ｜ 「モデルの上限」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SWeb` Web検索
+### `SWeb` Web検索 済
 - ファイル: `WebResearchSettingsView`
 - 気をつけること: 「今月の無料分」と「プランに入る」は、無料分ができるまで出さない。`WebResearchSettingsView` は設定担当の持ち物
 - 見本:
@@ -309,7 +309,7 @@
     - y690 x32: 「質問の前に毎回聞く」 17/26 `body` 文字
     - y743 x32: 「見ないサイト」 17/26 `body` 文字 ｜ 「なし」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SModel` AIサービスとモデル
+### `SModel` AIサービスとモデル 済
 - ファイル: `LLMModelPickerView` `RegisteredLLMsView`
 - 気をつけること: キーは今の安全な場所のまま。画面には最後の4文字だけ
 - 見本:
@@ -342,7 +342,7 @@
     - y753 x342: アイコン `.chevronRight` 16×16
     - y766 x32: 「新しく出たモデルなど」 13/20 `metadata` 薄い文字
 
-### `XMac` Macとつなぐ
+### `XMac` Macとつなぐ 済
 - ファイル: `BridgeSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「Memora Bridge」
@@ -352,7 +352,7 @@
   - y710 ボタン（342×48、x24、角24、文字）: 「QRコードを読み取る」 17 太 `rowTitle` 白 中央
   - y776 x150: 「手で入力する」 15 `secondary` 薄い文字 中央
 
-### `SSum` 要約のしかた
+### `SSum` 要約のしかた 済
 - ファイル: `SummaryStyleSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「要約のしかた」
@@ -374,7 +374,7 @@
     - y749 x32: 「まだ決まっていないこと」 17/26 `body` 文字 ｜ アイコン `.line3Horizontal` 18×18
   - y805 x20: 「変えても、前の要約はそのままです。」 13/20 `metadata` 薄い文字
 
-### `STmpl` テンプレートの一覧
+### `STmpl` テンプレートの一覧 済
 - ファイル: `SummaryTemplateMarketplaceView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「テンプレート」 ／ アイコン `.plus`（テンプレートを作る）
@@ -401,7 +401,7 @@
   - y791 x88: 「ブレスト」 17/26 太 `rowTitle` 文字
   - y816 x88: 「出たアイデアと、次に試すこと」 13/20 `metadata` 薄い文字
 
-### `LTemp` テンプレートの詳細
+### `LTemp` テンプレートの詳細 済
 - ファイル: `SummaryTemplateDetailView`
 - 気をつけること: 紙は `MemoraDrawnTemplateThumb(choice:width: 82)`、面は116×140
 - 見本:
@@ -420,7 +420,7 @@
     - y603 x36: 「タスク抽出」 17/26 `body` 文字 ｜ 「あり」 17/26 `body` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「自動生成に使用」 17 太 `rowTitle` 白 中央
 
-### `KWork` 仕事・活動
+### `KWork` 仕事・活動 済
 - ファイル: `OccupationSelectionView`
 - 気をつけること: 見出しの絵は `MemoraOccupationIcon`（24）
 - 見本:
@@ -444,7 +444,7 @@
   - y799 x24: 仕事の絵 MemoraOccupationIcon（construction） 24×24 ｜ 「建設・職人」 15/23 太 `secondary 太め` 文字
   - y831 カード（350×52、x20、角24、白） 中身は画面の下に続く
 
-### `SMem` Ask AIの記憶とスキル
+### `SMem` Ask AIの記憶とスキル 済
 - ファイル: `AIMemoryView` `SkillsView`
 - 気をつけること: `SkillsView` も設定担当の持ち物
 - 見本:
@@ -473,7 +473,7 @@
     - y696 x32: アイコン `.plus` 22×22 ｜ 「依頼を追加」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
   - y749 x20: 「質問に合うものだけを、選んだAIに送ります。」 13/20 `metadata` 薄い文字
 
-### `SConn` 連携サービス
+### `SConn` 連携サービス 済
 - ファイル: `IntegrationsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「連携サービス」 ／ アイコン `.plus`（連携を追加）
@@ -508,7 +508,7 @@
     - y754 x32: アイコン `.iphone` 22×22 ｜ 「ショートカットとウィジェット」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
     - y806 x32: アイコン `.arrowUpRight` 22×22 ｜ 「ほかのサービスへ自動で送る」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
 
-### `SConD` 連携の詳細
+### `SConD` 連携の詳細 済
 - ファイル: `IntegrationDetailView` `GmailSettingsView` `NotionSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ アイコン `.ellipsis`（その他）
@@ -525,7 +525,7 @@
   - y541 x24: 「読んだメールの内容は、「使うAI」で選んだAIに渡ります。つなぐのをやめると、すぐに読めなくなります。」 13/20 `metadata` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「Gmailにつなぐ」 17 太 `rowTitle` 白 中央
 
-### `SWork` ワークスペースと共有
+### `SWork` ワークスペースと共有 済
 - ファイル: `WorkspaceSettingsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「ワークスペースと共有」
@@ -546,7 +546,7 @@
     - y689 x32: 「届いた共有」 17/26 `body` 文字 ｜ 「なし」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
     - y741 x32: 「自分が共有したもの」 17/26 `body` 文字 ｜ 「なし」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
 
-### `STeam` チームを作る
+### `STeam` チームを作る 済
 - ファイル: `TeamCreateSheet` `TeamJoinSheet`
 - 気をつけること: 今はまだ作れない。ボタンは押せない
 - 見本:
@@ -562,7 +562,7 @@
   - y613 x93: 「今はまだ作れません」 15/23 `secondary` 薄い文字 中央 ｜ 「準備中」 13/20 `metadata` 薄い文字
   - y758 ボタン（350×52、x20、角26、selection）: 「チームを作る」 17 太 `rowTitle` 薄い文字 中央
 
-### `SView` 表示と触覚
+### `SView` 表示と触覚 済
 - ファイル: `SettingsCategoryView` `AppearancePreference`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「表示と触覚」
@@ -579,7 +579,7 @@
   - y657 x20: 「ロック中のお知らせには、記録の名前を出しません。」 13/20 `metadata` 薄い文字
   - y699 x20: 「文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。」 13/20 `metadata` 薄い文字
 
-### `SLock` ロックと外部送信
+### `SLock` ロックと外部送信 済
 - ファイル: `SettingsCategoryView` `PrivacyStorageView`
 - 気をつけること: 送信の決まりは変えない
 - 見本:
@@ -612,7 +612,7 @@
   - y704 カード（358×52、x16、角24、白）: 「声の特徴、場所の情報」 17/26 `body` 文字 ｜ アイコン `.lockShield` 22×22
   - y778 x20: 「記録ごとに送ってよいかを変える時は、議事録の右上の「…」から。」 13/20 `metadata` 薄い文字
 
-### `SBak` 容量とバックアップ
+### `SBak` 容量とバックアップ 済
 - ファイル: `SettingsBackupView` `StorageUsageView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「容量とバックアップ」
@@ -637,7 +637,7 @@
     - y701 x66: 「記録が空の時だけできます」 13/20 `metadata` 薄い文字
   - y746 カード（358×52、x16、角24、白）: アイコン `.trash` 22×22 ｜ 「最近削除した項目」 17/26 `body` 文字 ｜ 「4件」 17/26 `body` 薄い文字 ｜ アイコン `.chevronRight` 16×16
 
-### `LTrash` 最近削除した項目
+### `LTrash` 最近削除した項目 済
 - ファイル: `RecentlyDeletedView`
 - 気をつけること: `MemoraDaysRing(remaining:total:)`。残り3日からは文字も輪も `danger`
 - 見本:
@@ -655,7 +655,7 @@
   - y353 x284: 「残り2日」 13/20 `metadata` 赤(danger) ｜ 残り日数の輪 MemoraDaysRing 28×28
   - y370 x20: 「11/28(土) 20:15 に削除」 13/20 `metadata` 薄い文字
 
-### `SHelp` ヘルプと規約
+### `SHelp` ヘルプと規約 済
 - ファイル: `SettingsCategoryView` `LegalDocumentView` `OpenSourceLicensesView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「ヘルプと規約」
@@ -678,15 +678,15 @@
 | 済 | 名前 | 場所 | いつ | 動き | 震え |
 |---|---|---|---|---|---|
 | | サービスにつなぐ | `IntegrationDetailView`・`GmailSettingsView`・`NotionSettingsView` | つながった時に1回 | プラグの絵が右へ74pt（0.32秒、easeIn）で差し込まれ、相手の絵が7ptはねる。火花3本が0.38秒。0.3秒後に「つながりました」 | .success |
-| | 接続できました | `OmiPairingView`・`BridgeSettingsView` | つながった時 | `MemoraDoneFlower` | .success |
+| 済 | 接続できました | `OmiPairingView`・`BridgeSettingsView` | つながった時 | `MemoraDoneFlower` | .success |
 | | Face IDで開く | `LockScreenView` | 認証できた時 | 枠の絵が0.8倍に0.15秒で消え、笑った顔（`MemoraFaceView(face: .loops)`）が0.3秒のばねで出て、0.45秒で画面が明るくなる。全部で0.9秒まで。待たせない | なし（iPhoneが震えるため） |
 | | 明るさを変える | `SettingsCategoryView` | 自動・ライト・ダークを選んだ時 | 変える前の画面の写しを上に置き、押した所から0.65秒で丸く開く。写しは残さない | .selection |
-| | 並べ替える | `SummaryStyleSettingsView` の出す順番 | 持って動かした時 | 標準の `.onMove` | 標準 |
-| | モデルの取得 | `SpeakerIdentificationSettingsView`・`LocalVoiceModelSetupView` | 進んだ分だけ | `MemoraJarProgress(value:)` | できた時に .success |
+| 済 | 並べ替える | `SummaryStyleSettingsView` の出す順番 | 持って動かした時 | 標準の `.onMove` | 標準 |
+| 済 | モデルの取得 | `SpeakerIdentificationSettingsView`・`LocalVoiceModelSetupView` | 進んだ分だけ | `MemoraJarProgress(value:)` | できた時に .success |
 | | 紙を選ぶ | `MemoraTemplatePicker` がある所 | 開いた時・選んだ時 | `MemoraDrawnTemplateThumb(choice:delay: 順番 * 0.12)` | .selection |
-| | 仕事・活動の絵 | `OccupationSelectionView` | 開いた時 | `MemoraOccupationIcon(…).memoraDrawIn()` | スイッチは標準 |
-| | 顔が動く | `ProfileEditorView` | いつも（大きい顔1つだけ） | `isIdle: true` | なし |
-| | 新しくなりました | `WhatsNewSheet` | 更新のあと1回 | `MemoraLivingIllustration(illustration: .gift, width: 200)`。3行は `.memoraEnter()` | なし |
+| 済 | 仕事・活動の絵 | `OccupationSelectionView` | 開いた時 | `MemoraOccupationIcon(…).memoraDrawIn()` | スイッチは標準 |
+| 済 | 顔が動く | `ProfileEditorView` | いつも（大きい顔1つだけ） | `isIdle: true` | なし |
+| 済 | 新しくなりました | `WhatsNewSheet` | 更新のあと1回 | `MemoraLivingIllustration(illustration: .gift, width: 200)`。3行は `.memoraEnter()` | なし |
 
 どの画面でも同じもの:
 
@@ -708,22 +708,22 @@
 
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
-- [ ] `OccupationSelectionView` の見出し16個 — 変えたあと: `Label` の絵を `MemoraOccupationIcon(categoryID: category.id, fallback: category.icon)`（24pt）にする
-- [ ] `SpeakerIdentificationSettingsView`・`LocalVoiceModelSetupView` のダウンロード中 — いつ: 進んだ分だけ — 使う部品: `MemoraProgressLine` を `MemoraJarProgress(value:)` に替える。件数や%の文は残す。同じ画面の上の `MemoraSetupHeader(.download)` は、ダウンロード中は消す
-- [ ] `SummaryTemplateDetailView` — 変えること: 上に `MemoraTemplateThumb`（幅82、116×140の面）と題名。まとめる項目は番号つきのカード。「注目すること」「アクションアイテム」の文と、「利用状況」「提供」は残す
-- [ ] `RecentlyDeletedView` — 変えること: 右に「残り○日」と `MemoraDaysRing`。残り3日からは両方 `danger`。`total:` は `Int(TrashedRecord.lifetime / 86400)`。左右のスワイプと長押しは残す
-- [ ] `ProfileEditorView` — 変えること: 絵は120。右下の丸は38・`action`。まとまりの順番と文は今のまま
+- [x] `OccupationSelectionView` の見出し16個 — 変えたあと: `Label` の絵を `MemoraOccupationIcon(categoryID: category.id, fallback: category.icon)`（24pt）にする
+- [x] `SpeakerIdentificationSettingsView`・`LocalVoiceModelSetupView` のダウンロード中 — いつ: 進んだ分だけ — 使う部品: `MemoraProgressLine` を `MemoraJarProgress(value:)` に替える。件数や%の文は残す。同じ画面の上の `MemoraSetupHeader(.download)` は、ダウンロード中は消す
+- [x] `SummaryTemplateDetailView` — 変えること: 上に `MemoraTemplateThumb`（幅82、116×140の面）と題名。まとめる項目は番号つきのカード。「注目すること」「アクションアイテム」の文と、「利用状況」「提供」は残す
+- [x] `RecentlyDeletedView` — 変えること: 右に「残り○日」と `MemoraDaysRing`。残り3日からは両方 `danger`。`total:` は `Int(TrashedRecord.lifetime / 86400)`。左右のスワイプと長押しは残す
+- [x] `ProfileEditorView` — 変えること: 絵は120。右下の丸は38・`action`。まとまりの順番と文は今のまま
 - [ ] `DocumentsView`・`AllMeetingsView`・`ToolsView`・`FavoriteFoldersView`・`GlossaryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
-- [ ] `SummaryTemplateDetailView` — 題名（1文字ずつ）: テンプレートの名前 — `.memoraEnter()` を付けるもの: 説明、項目のカード、設定
-- [ ] `RecentlyDeletedView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行
-- [ ] `SettingsView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: プロフィール、見出し、行
-- [ ] `ProfileEditorView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 絵、まとまり
-- [ ] `OccupationSelectionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、カード
-- [ ] `AuthView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: ロゴ、ボタン、規約の文。写真は動かさない
-- [ ] `OmiPairingView`・`BridgeSettingsView`・`VoiceProfileView`・`LockScreenView` — 題名（1文字ずつ）: 絵の下の題名 — `.memoraEnter()` を付けるもの: 説明、カード、ボタン
-- [ ] まとめ方の紙 — 場所: `SummaryTemplateDetailView` — 変えること: `MemoraDrawnTemplateThumb(choice:width:)`
-- [ ] 仕事・活動の絵16個 — 場所: `OccupationSelectionView` — 変えること: `MemoraOccupationIcon(…).memoraDrawIn()`
-- [ ] サインインのロゴ — 場所: `AuthView` — 変えること: 今あるロゴを `.memoraDrawIn()`。形と大きさは変えない
+- [x] `SummaryTemplateDetailView` — 題名（1文字ずつ）: テンプレートの名前 — `.memoraEnter()` を付けるもの: 説明、項目のカード、設定
+- [x] `RecentlyDeletedView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行
+- [x] `SettingsView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: プロフィール、見出し、行
+- [x] `ProfileEditorView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 絵、まとまり
+- [x] `OccupationSelectionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、カード
+- [x] `AuthView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: ロゴ、ボタン、規約の文。写真は動かさない
+- [x] `OmiPairingView`・`BridgeSettingsView`・`VoiceProfileView`・`LockScreenView` — 題名（1文字ずつ）: 絵の下の題名 — `.memoraEnter()` を付けるもの: 説明、カード、ボタン
+- [x] まとめ方の紙 — 場所: `SummaryTemplateDetailView` — 変えること: `MemoraDrawnTemplateThumb(choice:width:)`
+- [x] 仕事・活動の絵16個 — 場所: `OccupationSelectionView` — 変えること: `MemoraOccupationIcon(…).memoraDrawIn()`
+- [x] サインインのロゴ — 場所: `AuthView` — 変えること: 今あるロゴを `.memoraDrawIn()`。形と大きさは変えない
 
 ## 進め方
 画面が多いので、2回に分けて手元に記録（commit）します。前半: サインイン〜AI（`VSign`〜`XMac`）。後半: 要約のしかた〜ヘルプ（`SSum`〜`SHelp`）。

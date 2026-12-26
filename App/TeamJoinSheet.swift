@@ -16,6 +16,7 @@ struct TeamJoinSheet: View {
           MemoraSetupHeader(illustration: .letter, title: "チームに参加",
                             message: "チームのメンバーから届いた招待コードを入力します。")
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
         Section {
           TextField("招待コード", text: $code)
@@ -52,6 +53,8 @@ struct TeamJoinSheet: View {
       }
       .onAppear { isCodeFocused = true }
     }
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
+    .memoraScreenEntrance()
   }
 
   private func join() {
