@@ -1,13 +1,248 @@
 import SwiftUI
 
-/// What the journal keeps. The journal lane fills this in.
+/// What the journal keeps. Location and Omi recording are honestly marked as
+/// not ready yet; the rest are local preferences and never change records.
 struct JournalSettingsView: View {
+  @Environment(MemoraModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
+  @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
+  @AppStorage(JournalPreferences.announceRecordingKey) private var announceRecording = true
+  @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  @State private var excludedCount = 0
+  @State private var showsRecapTime = false
+
   var body: some View {
     MemoraForm {
       Section {
-        NavigationLink(value: LibraryRoute.journalArchive) { Text("これまでの記録") }
+        Toggle(isOn: $includeRecordings) {
+          settingRow(icon: .waveform, title: "議事録と録音", detail: "今あるものをそのまま並べます")
+        }
+        Toggle(isOn: $includeCalendar) {
+          settingRow(icon: .calendar, title: "予定", detail: "つないだカレンダーから")
+        }
+        Toggle(isOn: $includePhotos) {
+          settingRow(icon: .photo, title: "写真", detail: "撮った時刻と場所を見ます")
+        }
+        comingSoonToggle(icon: .mappin, title: "場所", detail: "着いた所と、移動した時間")
+        comingSoonToggle(
+          icon: .antennaRadiowavesLeftAndRight,
+          title: "Omiの録音",
+          detail: "話している時だけ録ります"
+        )
+      }
+
+      Section {
+        Toggle(isOn: .constant(true)) {
+          plainSettingRow(title: "仕事の共有とワークに使わない", detail: "家や休みの日のことは、混ざりません")
+        }
+        .accessibilityHint("生活の記録は仕事の共有とワークに使いません")
+        Toggle(isOn: $announceRecording) {
+          plainSettingRow(
+            title: "録る前に知らせる",
+            detail: "家族や友だちに、録っていることが伝わる音"
+          )
+        }
+        NavigationLink {
+          ExcludedPlacesView()
+        } label: {
+          if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("残さない場所と時間")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+              HStack(spacing: MemoraSpacing.sm) {
+                Spacer(minLength: 0)
+                Text("\(excludedCount)件")
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                MemoraDisclosureArrow()
+              }
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          } else {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("残さない場所と時間")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text("\(excludedCount)件")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+              MemoraDisclosureArrow()
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          }
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .navigationLinkIndicatorVisibility(.hidden)
+        .accessibilityLabel("残さない場所と時間、\(excludedCount)件")
+      } header: {
+        SettingsSectionTitle("生活の記録")
+      }
+
+      Section {
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          showsRecapTime = true
+        } label: {
+          if typeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("ふりかえりを出す時刻")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+              HStack(spacing: MemoraSpacing.sm) {
+                Spacer(minLength: 0)
+                Text(JournalPreferences.timeText(minutes: recapTimeMinutes))
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                MemoraDisclosureArrow()
+              }
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          } else {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("ふりかえりを出す時刻")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text(JournalPreferences.timeText(minutes: recapTimeMinutes))
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+              MemoraDisclosureArrow()
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          }
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .accessibilityLabel("ふりかえりを出す時刻、\(JournalPreferences.timeText(minutes: recapTimeMinutes))")
+        .accessibilityHint("時刻を変えます")
+      } footer: {
+        Text("場所と写真の情報は、このiPhoneに置きます。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
+    .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     .navigationTitle("ジャーナルに残すもの")
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationBarBackButtonHidden(true)
+    .toolbar {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+        ToolbarIconButton("戻る", icon: .chevronLeft) { dismiss() }
+      }
+    }
+    .sheet(isPresented: $showsRecapTime) {
+      JournalRecapTimeSheet(minutes: $recapTimeMinutes)
+    }
+    .onAppear {
+      excludedCount = AutoLocationLogger.excludedPlaces.count
+    }
+  }
+
+  private func settingRow(icon: MemoraIcon, title: String, detail: String) -> some View {
+    HStack(spacing: MemoraSpacing.md) {
+      Image(icon: icon, size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(title)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Text(detail)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private func comingSoonToggle(icon: MemoraIcon, title: String, detail: String) -> some View {
+    Toggle(isOn: .constant(false)) {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          settingRow(icon: icon, title: title, detail: detail)
+          Text("準備中")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      } else {
+        HStack(spacing: MemoraSpacing.sm) {
+          settingRow(icon: icon, title: title, detail: detail)
+          Spacer(minLength: MemoraSpacing.xs)
+          Text("準備中")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+    }
+    .accessibilityValue("準備中")
+    .accessibilityHint("まだ使えません")
+  }
+
+  private func plainSettingRow(title: String, detail: String) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+      Text(title)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Text(detail)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+}
+
+private struct JournalRecapTimeSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  @Binding var minutes: Int
+  @State private var draft: Date
+
+  init(minutes: Binding<Int>) {
+    _minutes = minutes
+    _draft = State(initialValue: JournalPreferences.timeDate(minutes: minutes.wrappedValue))
+  }
+
+  var body: some View {
+    NavigationStack {
+      VStack(spacing: MemoraSpacing.lg) {
+        DatePicker(
+          "ふりかえりを出す時刻",
+          selection: $draft,
+          displayedComponents: .hourAndMinute
+        )
+        .datePickerStyle(.wheel)
+        .labelsHidden()
+        .environment(\.locale, Locale(identifier: "ja_JP"))
+        Spacer(minLength: 0)
+      }
+      .padding(.horizontal, MemoraSpacing.xl)
+      .padding(.top, MemoraSpacing.lg)
+      .background(MemoraPalette.background)
+      .navigationTitle("ふりかえりを出す時刻")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          ToolbarIconButton("保存", icon: .checkmark) {
+            minutes = JournalPreferences.minutes(from: draft)
+            dismiss()
+          }
+        }
+      }
+    }
+    .memoraSheet(MemoraSheetConfiguration(detents: [.height(320)], showsDragIndicator: true))
   }
 }

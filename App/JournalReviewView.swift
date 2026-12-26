@@ -70,9 +70,9 @@ struct JournalReviewView: View {
           VStack(alignment: .leading, spacing: 12) {
             Text("自分に問いかける").font(MemoraTypography.rowTitle)
             VStack(alignment: .leading, spacing: 7) {
-              Text("よかったことは？")
-              Text("気になったことは？")
-              Text("次に続けたいことは？")
+              ForEach(JournalReflectionQuestion.all, id: \.self) { question in
+                Text(question)
+              }
             }
             Button("\(weekly ? "週" : "日")の振り返りを資料に保存", icon: .docText) {
               save(statistics)

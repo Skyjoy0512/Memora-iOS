@@ -76,6 +76,103 @@ enum JournalRecapWriter {
     }.joined(separator: " ")
   }
 
+  /// One honest paragraph for the week page, built only from the records it
+  /// already has: decisions, completed tasks, and who was spoken with.
+  static func weekSummary(
+    period: ReviewPeriod,
+    meetings: [Meeting],
+    tasks: [MemoraTask],
+    entries: [LifeLogEntry],
+    spaces: [MemoraSpace],
+    people: [Person],
+    now: Date = .now,
+    calendar: Calendar = .current
+  ) -> String {
+    let visibleMeetings = meetings.filter {
+      period.contains($0.createdAt) && $0.createdAt <= now && !SampleContent.isSample(meetingID: $0.id)
+    }
+    let visibleEntries = entries.filter {
+      period.contains($0.occurredAt) && $0.occurredAt <= now && !SampleContent.isSample(lifeLogEntry: $0)
+    }
+    let completed = tasks.filter {
+      !SampleContent.isSample(task: $0) && $0.isCompleted
+        && $0.completedAt.map { period.contains($0) && $0 <= now } == true
+    }
+    let statistics = ReviewStatistics.build(
+      period: period, meetings: visibleMeetings, tasks: tasks, entries: visibleEntries
+    )
+    let context = JournalRecapContext.build(
+      period: period, meetings: visibleMeetings, completed: completed,
+      entries: visibleEntries, tasks: tasks, spaces: spaces, people: people,
+      events: [], health: nil, now: now, calendar: calendar
+    )
+    var sentences: [String] = []
+    if let decision = context.decisions.first {
+      sentences.append("「\(excerpt(decision, limit: 40))」が決まりました。")
+    } else if statistics.meetingCount > 0 {
+      sentences.append("会議・録音が\(statistics.meetingCount)件ありました。")
+    }
+    if statistics.completedTaskCount > 0 {
+      sentences.append("タスクを\(statistics.completedTaskCount)件完了しました。")
+    }
+    let peopleByID = Dictionary(uniqueKeysWithValues: people.map { ($0.id, $0) })
+    var spokenCounts: [UUID: Int] = [:]
+    for meeting in visibleMeetings {
+      for id in Set(meeting.participantIDs ?? []) where peopleByID[id] != nil {
+        spokenCounts[id, default: 0] += 1
+      }
+    }
+    if let top = spokenCounts.max(by: { lhs, rhs in
+      lhs.value == rhs.value ? lhs.key.uuidString < rhs.key.uuidString : lhs.value < rhs.value
+    }), let person = peopleByID[top.key], top.value > 0 {
+      sentences.append("\(person.name)とは\(top.value)回話しました。")
+    }
+    if sentences.isEmpty {
+      let journalCount = statistics.memoCount + statistics.photoCount
+      if journalCount > 0 {
+        sentences.append("言葉や写真で残した記録が\(journalCount)件あります。")
+      } else {
+        sentences.append("この週の記録はまだありません。")
+      }
+    }
+    return sentences.joined()
+  }
+
+  /// The short paragraph at the top of the day's recap: what was decided,
+  /// whose voice was heard, and a note the person left. Built only from the
+  /// recap's own grounded items.
+  static func recapParagraph(for recap: JournalDailyRecap) -> String {
+    if recap.isFuture { return recap.narrative }
+    var sentences: [String] = []
+    let decisions = recap.context.decisions.prefix(2).map {
+      "「\(excerpt($0, limit: 22))」"
+    }
+    if !decisions.isEmpty {
+      sentences.append(decisions.joined(separator: "と") + "が決まりました。")
+    } else if let first = recap.items.first {
+      sentences.append(sentence(for: first))
+    }
+    let people = recap.context.people.prefix(2)
+    if !people.isEmpty {
+      if people.count == 1 {
+        sentences.append("\(people[0])の話も聞けました。")
+      } else {
+        sentences.append("\(people[0])たちの話も聞けました。")
+      }
+    }
+    if sentences.count < 2 {
+      let notes = recap.items.filter { $0.kind == .memo || $0.kind == .photo }.prefix(2)
+      if !notes.isEmpty {
+        let titles = notes.map { "「\(excerpt($0.title, limit: 18))」" }.joined(separator: "と")
+        sentences.append("\(titles)も残しました。")
+      }
+    }
+    if sentences.isEmpty, !recap.items.isEmpty {
+      return cardPreview(items: recap.items, calendar: .current)
+    }
+    return sentences.joined()
+  }
+
   static func excerpt(_ source: String, limit: Int = 300) -> String {
     let overview = MarkdownBlockParser.overview(of: source)
     let plain = overview.isEmpty ? MarkdownBlockParser.plainText(source) : overview
