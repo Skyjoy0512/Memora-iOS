@@ -6,42 +6,69 @@ import SwiftUI
 struct MoveFolderSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var folder: MemoraSpace
   @State private var failure: String?
+  @State private var successName: String?
+  @State private var successSymbol: String?
 
   var body: some View {
     NavigationStack {
-      MemoraList {
-        if let failure {
-          Section {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          Text("このフォルダの保存先を、選んだフォルダに変えます。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MemoraSpacing.xs)
+            .memoraEnter()
+
+          if let failure {
             Label(failure, icon: .exclamationmarkTriangle)
-              .font(MemoraTypography.secondary)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.danger)
+              .fixedSize(horizontal: false, vertical: true)
+              .padding(.horizontal, MemoraSpacing.xs)
+              .padding(.top, MemoraSpacing.md)
           }
-        }
-        Section {
-          destinationRow(title: "トップレベル", parentID: nil, icon: .tray)
-          ForEach(destinations, id: \.id) { destination in
-            destinationRow(
-              title: destination.name,
-              parentID: destination.id,
-              icon: destination.icon,
-              depth: model.folderDepth(destination.id) - 1
-            )
-          }
-        } footer: {
+
+          destinationCard
+            .padding(.top, MemoraSpacing.lg)
+            .memoraEnter()
+
           Text("フォルダを移動しても、中の議事録・資料・チャット・成果物は変わりません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MemoraSpacing.xs)
+            .padding(.top, MemoraSpacing.lg)
+            .memoraEnter()
         }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.top, MemoraSpacing.md)
+        .padding(.bottom, MemoraSpacing.section)
       }
-      .navigationTitle("「\(folder.name)」を移動")
+      .background(MemoraPalette.background)
+      .scrollBounceBehavior(.basedOnSize)
+      .navigationTitle("フォルダへ移動")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .memoraScreenEntrance()
+    .overlay {
+      if let successName {
+        FolderDropSuccessView(folderName: successName, symbol: successSymbol) {
+          dismiss()
+        }
+        .transition(.opacity)
+      }
+    }
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: successName)
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
   }
 
   private var destinations: [MemoraSpace] {
@@ -57,39 +84,78 @@ struct MoveFolderSheet: View {
     return result
   }
 
+  private var destinationCard: some View {
+    VStack(spacing: 0) {
+      destinationRow(
+        title: "トップレベル",
+        parentID: nil,
+        symbol: nil,
+        icon: .tray,
+        depth: 0
+      )
+      ForEach(destinations, id: \.id) { destination in
+        destinationRow(
+          title: destination.name,
+          parentID: destination.id,
+          symbol: destination.folderIcon.assetName,
+          depth: model.folderDepth(destination.id) - 1
+        )
+      }
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+  }
+
   private func destinationRow(
     title: String,
     parentID: UUID?,
-    icon: MemoraIcon,
+    symbol: String?,
+    icon: MemoraIcon = .tray,
     depth: Int = 0
   ) -> some View {
-    Button {
-      move(to: parentID)
+    let isCurrent = parentID == folder.parentFolderID
+    return Button {
+      move(to: parentID, destinationName: title, destinationSymbol: symbol)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon)
-          .frame(width: 24)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        MinutesFolderTile(symbol: symbol, icon: icon)
         Text(title)
+          .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
-        Spacer(minLength: 0)
-        if parentID == folder.parentFolderID, title != "トップレベル" {
-          Text("現在")
+          .lineLimit(1)
+        Spacer(minLength: MemoraSpacing.sm)
+        if isCurrent {
+          Text("今の場所")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
+          Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityHidden(true)
         }
       }
-      .padding(.leading, CGFloat(depth) * MemoraSpacing.lg)
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .padding(.leading, MemoraSpacing.lg + CGFloat(depth) * MinutesLayout.depthIndent)
+      .padding(.trailing, MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: MinutesLayout.rowHeight, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityAddTraits(isCurrent ? .isSelected : [])
   }
 
-  private func move(to parentID: UUID?) {
+  private func move(to parentID: UUID?, destinationName: String, destinationSymbol: String?) {
     if model.moveFolder(folder.id, to: parentID) {
-      InteractionFeedback.shared.send(.success)
-      dismiss()
+      if parentID == folder.parentFolderID {
+        dismiss()
+        return
+      }
+      if reduceMotion {
+        InteractionFeedback.shared.send(.tap)
+        dismiss()
+      } else {
+        successName = destinationName
+        successSymbol = destinationSymbol
+      }
     } else {
       failure = "この場所には移動できません。フォルダの階層と循環を確認してください。"
       InteractionFeedback.shared.send(.error)

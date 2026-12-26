@@ -24,6 +24,7 @@ struct MeetingDetailView: View {
   @State private var isDeleting = false
   @State private var isRemovingAudio = false
   @State private var isSummaryGenerationPresented = false
+  @State private var isSummaryHistoryPresented = false
   @State private var isPrivacyPresented = false
   @State private var isAddingPeople = false
   @State private var isChoosingSpace = false
@@ -42,10 +43,18 @@ struct MeetingDetailView: View {
   @State private var localPlaybackStarted = false
   /// The initial time is applied once; a later `onAppear` must not seek again.
   @State private var didApplyInitialPlayback = false
+  @State private var pendingScrollSegmentID: UUID?
 
   @State private var isSavingToNotion = false
   @State private var pdfExport = DocumentPDFExportSession()
   @Environment(\.openURL) private var openURL
+
+  /// Held here so the saved underline plays once for a just-recorded meeting.
+  @State private var justSavedMeetingID: UUID?
+  @State private var savedLineTask: Task<Void, Never>?
+  /// Briefly shown after a working record becomes ready while on screen.
+  @State private var showsFinishedFlash = false
+  @State private var finishFlashTask: Task<Void, Never>?
 
   private struct StatusAlert: Identifiable {
     let id = UUID()
@@ -68,259 +77,191 @@ struct MeetingDetailView: View {
   }
 
   var body: some View {
+    let currentMeeting = model.meeting(id: meetingID)
+    let failureMessage: String? = {
+      if case .failed(let message) = currentMeeting?.status { return message }
+      return nil
+    }()
+    let showsFailure = currentMeeting.map { meeting in
+      if case .failed = meeting.status { return meeting.transcript.isEmpty }
+      return false
+    } ?? false
     let reservesFooter = typeSize.isAccessibilitySize && !showsLocalPlaybackBar
     Group {
-      if let meeting = model.meeting(id: meetingID) {
-        ScrollViewReader { proxy in
-          ScrollView {
-            LazyVStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-              meetingHeader(meeting)
-                .id(ScrollTarget.top)
-
-              if !meeting.recordingMarkers.isEmpty {
-                RecordingMarkersView(markers: meeting.recordingMarkers,
-                  onSeek: !meeting.hasPlaybackAudio && meeting.transcript.isEmpty ? nil : { time in
-                    InteractionFeedback.shared.send(.tap)
-                    model.detailPlaybackRequest = DetailPlaybackRequest(meetingID: meeting.id, time: time)
-                  },
-                  onDelete: { model.removeMeetingRecordingMarker(meetingID: meeting.id, markerID: $0) })
-              }
-
-              // The section tabs belong to the record content and scroll away
-              // with it instead of sticking to the top while reading.
-              VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-                MemoraSectionPicker(
-                  items: MeetingDetailSection.allCases,
-                  selection: Binding(get: { selectedSection }, set: { section in
-                    guard section != selectedSection else { return }
-                    // A shorter section has no content at the old offset.
-                    withTransaction(Transaction(animation: nil)) {
-                      proxy.scrollTo(ScrollTarget.top, anchor: .top)
-                      selectedSection = section
-                    }
-                  }),
-                  title: \.label
-                )
-                .padding(.vertical, MemoraSpacing.sm)
-
-                VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-                  sectionContent(meeting)
-                  // Ask AI suggestions need a real generated summary, not a
-                  // processing notice or placeholder stored while waiting.
-                  if selectedSection == .summary, meeting.status == .ready,
-                     !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    MeetingQuestionSuggestionsView(meetingID: meeting.id)
-                  }
-                }
-                .memoraSwitchFade(on: selectedSection)
-              }
-            }
-            .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-            .padding(.horizontal, MemoraSpacing.screen)
-            .frame(maxWidth: .infinity)
-            // Room to scroll the last section clear of the floating AI composer.
-            .padding(.bottom, reservesFooter ? MemoraSpacing.lg : model.bottomContentClearance)
-          }
-          .memoraReadingAppear()
-          #if DEBUG
-          .task(id: DebugUIPreview.requested) {
-            await runDebugScrollPreview(meeting: meeting, proxy: proxy)
-          }
-          #endif
-          // At larger text sizes the reading viewport ends above the
-          // measured composer, so controls remain reachable while scrolling.
-          .padding(.bottom, reservesFooter ? model.bottomControlsHeight : 0)
-          .scrollFocusedEditorAboveKeyboard(in: proxy)
-          .background(MemoraPalette.background)
-          .onAppear {
-            detailTab = model.selectedTab
-            model.pushActiveDetail(meeting.id)
-            // Ask AI stays on screen however far the record is scrolled.
-            player.load(input: meeting.audioPlaybackInput, title: meeting.displayTitle)
-            if !didApplyInitialPlayback, let start = initialPlaybackStart {
-              didApplyInitialPlayback = true
-              applyPlaybackRequest(start, meeting: meeting, proxy: proxy)
-            }
-
-          }
-          .onChange(of: meeting.audioPlaybackInput) { _, input in
-            player.load(input: input, title: meeting.displayTitle)
-          }
-          .onChange(of: player.errorMessage, initial: true) { _, message in
-            if let message { statusAlert = StatusAlert(title: "音声を再生できません", message: message) }
-          }
-          .onChange(of: model.isRecording) { _, recording in
-            // A recording owns the audio session, so playback steps aside.
-            if recording { player.pause() }
-          }
-          .onDisappear {
-            player.stop()
-            // Only the detail that owns the transport gives it up, so a stacked
-            // screen cannot silence the one below it.
-            if model.activePlayback === player {
-              model.activePlayback = nil
-            }
-          }
-          .onChange(of: model.detailPlaybackRequest) { _, request in
-            guard let request, request.meetingID == meeting.id else { return }
-            applyPlaybackRequest(request.time, meeting: meeting, proxy: proxy, segmentID: request.segmentID)
-            model.detailPlaybackRequest = nil
-          }
-          .onChange(of: model.recordAIEditDestination) { _, destination in
-            guard let destination, destination.id == meeting.id, model.isActiveDetail(meeting.id) else { return }
-            selectedSection = destination.field == .summary ? .summary : .notes
-            proxy.scrollTo(ScrollTarget.top, anchor: .top)
-            model.recordAIEditDestination = nil
-          }
-          .onDisappear {
-            model.popActiveDetail(meeting.id, tab: detailTab)
-          }
+      if let meeting = currentMeeting {
+        if isWorking(meeting.status) {
+          waitingPage(meeting)
+        } else if showsFailure, let failureMessage {
+          failurePage(meeting, message: failureMessage)
+        } else {
+          detailPage(meeting, reservesFooter: reservesFooter)
         }
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationTitle("記録")
-        .toolbar {
+      } else {
+        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
+      }
+    }
+    .memoraScreenEntrance()
+    .navigationBarTitleDisplayMode(.inline)
+    .navigationTitle("記録")
+    .navigationBarBackButtonHidden(showsFailure)
+    .toolbar {
+      ToolbarItem(placement: .principal) {
+        Color.clear
+          .frame(width: 1, height: 1)
+          .accessibilityHidden(true)
+      }
+      if let meeting = currentMeeting {
+        if showsFailure {
+          ToolbarItem(placement: .topBarLeading) {
+            ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+          }
+        } else {
           if isSavingToNotion {
             ToolbarItem(placement: .topBarTrailing) {
               MemoraSpinner(label: "Notionへ保存中")
             }
           }
           playbackAndShareActions(meeting)
-          ToolbarMenuActionItem {
-            Menu {
-              if let field = aiEditField(meeting) {
-                Button("AIに編集を指示", icon: .pencil) {
-                  model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
-                }
-                .accessibilityIdentifier("record.aiEdit.open")
-                .accessibilityHint("選んだ欄の文章をAIに書き直させます")
-              }
-              Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
-              Button("チームで共有", icon: .personBadgePlus) {
-                Task { await model.shareMeetingWithTeam(meeting.id) }
-              }
-              Button("PDFで共有", icon: .docRichtext) {
-                sharePDF(meeting)
-              }
-              Button("リンクをコピー", icon: .link) {
-                copyLink(meeting)
-              }
-              Button(isSavingToNotion ? "Notionへ保存中…" : "Notionへ保存", icon: .arrowUpDoc) {
-                saveToNotion(meeting)
-              }
-              .disabled(!NotionService.isConfigured || isSavingToNotion)
-              Button(meeting.summary.isEmpty ? "要約する" : "要約し直す", icon: .docText) {
-                isSummaryGenerationPresented = true
-              }
-              .disabled(meeting.transcript.isEmpty)
-              .accessibilityIdentifier("meeting.summary.regenerate")
-              if !meeting.summaryVersions.isEmpty {
-                NavigationLink { SummaryHistoryView(meetingID: meeting.id) } label: {
-                  Label("要約の履歴", icon: .clockArrowCirclepath)
-                }
-              }
-              Button("要約をコピー", icon: .docOnDoc) { UIPasteboard.general.string = meeting.summary }
-                .disabled(meeting.summary.isEmpty)
-              Button("抽出情報を確認", icon: .listBulletRectangle) { isReviewingExtraction = true }
-                .accessibilityIdentifier("meeting.summary.extraction")
-              Button("タスクを追加", icon: .textBadgePlus) { isAddingTask = true }
-              Button("要点・決定事項を編集", icon: .pencil) { isEditingHighlights = true }
-              Button("参加者を編集", icon: .personBadgePlus) { isAddingPeople = true }
-              if meeting.hasAudioFiles {
-                Button("音声を削除（文字起こしと要約は残す）", icon: .waveformBadgeMinus) {
-                  isRemovingAudio = true
-                }
-              }
-              Button("フォルダ", icon: .folder) {
-                isChoosingSpace = true
-              }
-              Button("名前を変更", icon: .pencil) {
-                isRenaming = true
-              }
-              Button("削除", icon: .trash, role: .destructive) {
-                isDeleting = true
-              }
-            } label: {
-              ToolbarMenuGlyph("その他", icon: .ellipsis)
-            }
-          }
         }
-        .sheet(isPresented: $isRenaming) {
-          RenameMeetingSheet(meeting: meeting)
+        ToolbarMenuActionItem {
+          overflowMenu(meeting, includesShareAndPlayback: showsFailure)
         }
-        .sheet(isPresented: $isSummaryGenerationPresented) {
-          SummaryGenerationSheet(meetingID: meeting.id)
-        }
-        .sheet(isPresented: $isPrivacyPresented) {
-          RecordPrivacySettingsView(meetingID: meeting.id)
-        }
-        .sheet(isPresented: $isAddingTask) { AddTaskView(meetingID: meeting.id) }
-        .sheet(isPresented: $isReviewingExtraction) { SummaryExtractionView(meetingID: meeting.id) }
-        .sheet(isPresented: $isEditingHighlights) { MeetingHighlightsEditor(meetingID: meeting.id) }
-        .sheet(isPresented: $isAddingPeople) {
-          AddPeopleSheet(meetingID: meeting.id)
-        }
-        .sheet(isPresented: $isChoosingSpace) {
-          FolderPickerSheet(target: .meeting(meeting.id), initialMode: .move)
-        }
-        .sheet(item: $sharePayload, onDismiss: cleanUpSharedFiles) { payload in
-          ActivityView(items: payload.items)
-        }
-        .alert(item: $statusAlert) { alert in
-          if let url = alert.linkURL {
-            return Alert(
-              title: Text(alert.title),
-              message: Text(alert.message),
-              primaryButton: .default(Text("開いて確認")) { openURL(url) },
-              secondaryButton: .cancel(Text("OK"))
-            )
-          }
-          return Alert(
-            title: Text(alert.title),
-            message: Text(alert.message),
-            dismissButton: .default(Text("OK"))
-          )
-        }
-        .confirmationDialog("音声を削除しますか？", isPresented: $isRemovingAudio, titleVisibility: .visible) {
-          Button("音声を削除", role: .destructive) {
-            model.removeMeetingAudio(meeting.id)
-          }
-          Button("やめる", role: .cancel) {}
-        } message: {
-          Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
-        }
-        .confirmationDialog("この会議を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-          Button("削除", role: .destructive) {
-            model.deleteMeeting(meeting.id)
-            dismiss()
-          }
-          Button("やめる", role: .cancel) {}
-        } message: {
-          Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
-        }
-        .onChange(of: player.isPlaying) { _, playing in
-          // The transport is handed to the floating controls once playback has
-          // begun, and stays for the rest of the visit. Inside a sheet those
-          // controls are hidden behind it, so the bar is drawn here instead.
-          guard playing else { return }
-          if showsLocalPlaybackBar {
-            localPlaybackStarted = true
-          } else {
-            model.activePlayback = player
-          }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          if showsLocalPlaybackBar, meeting.hasPlaybackAudio, localPlaybackStarted, !model.isInlineEditing {
-            MeetingPlaybackBar(player: player)
-              .padding(.horizontal, MemoraSpacing.md)
-              .padding(.bottom, MemoraSpacing.sm)
-              .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-          }
-        }
-        .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
-      } else {
-        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
       }
     }
+    .sheet(isPresented: $isRenaming) {
+      if let meeting = model.meeting(id: meetingID) {
+        RenameMeetingSheet(meeting: meeting)
+      }
+    }
+    .sheet(isPresented: $isSummaryGenerationPresented) {
+      SummaryGenerationSheet(meetingID: meetingID)
+    }
+    .sheet(isPresented: $isSummaryHistoryPresented) {
+      SummaryHistoryView(meetingID: meetingID)
+    }
+    .sheet(isPresented: $isPrivacyPresented) {
+      RecordPrivacySettingsView(meetingID: meetingID)
+    }
+    .sheet(isPresented: $isAddingTask) { AddTaskView(meetingID: meetingID) }
+    .fullScreenCover(isPresented: $isReviewingExtraction) { SummaryExtractionView(meetingID: meetingID) }
+    .sheet(isPresented: $isEditingHighlights) { MeetingHighlightsEditor(meetingID: meetingID) }
+    .sheet(isPresented: $isAddingPeople) {
+      AddPeopleSheet(meetingID: meetingID)
+    }
+    .sheet(isPresented: $isChoosingSpace) {
+      FolderPickerSheet(target: .meeting(meetingID), initialMode: .move)
+    }
+    .sheet(item: $sharePayload, onDismiss: cleanUpSharedFiles) { payload in
+      ActivityView(items: payload.items)
+    }
+    .alert(item: $statusAlert) { alert in
+      if let url = alert.linkURL {
+        return Alert(
+          title: Text(alert.title),
+          message: Text(alert.message),
+          primaryButton: .default(Text("開いて確認")) { openURL(url) },
+          secondaryButton: .cancel(Text("OK"))
+        )
+      }
+      return Alert(
+        title: Text(alert.title),
+        message: Text(alert.message),
+        dismissButton: .default(Text("OK"))
+      )
+    }
+    .confirmationDialog("音声を削除しますか？", isPresented: $isRemovingAudio, titleVisibility: .visible) {
+      Button("音声を削除", role: .destructive) {
+        model.removeMeetingAudio(meetingID)
+      }
+      Button("やめる", role: .cancel) {}
+    } message: {
+      Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
+    }
+    .confirmationDialog("この会議を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
+      Button("削除", role: .destructive) {
+        model.deleteMeeting(meetingID)
+        dismiss()
+      }
+      Button("やめる", role: .cancel) {}
+    } message: {
+      Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
+    }
+    .onAppear {
+      detailTab = model.selectedTab
+      model.pushActiveDetail(meetingID)
+      if let meeting = model.meeting(id: meetingID) {
+        player.load(input: meeting.audioPlaybackInput, title: meeting.displayTitle)
+        if !didApplyInitialPlayback, let start = initialPlaybackStart {
+          didApplyInitialPlayback = true
+          focusedSegmentID = meeting.transcript.last { $0.timestamp <= start }?.id
+        }
+        noteIfOpenedFromSave(meeting)
+      }
+    }
+    .onChange(of: currentMeeting?.audioPlaybackInput) { _, input in
+      player.load(input: input, title: currentMeeting?.displayTitle ?? "")
+    }
+    .onChange(of: currentMeeting?.status) { old, new in
+      guard let old, let new else { return }
+      if isWorking(old), !isWorking(new) {
+        if new == .ready {
+          showFinishedMoment()
+        } else if case .failed = new {
+          player.pause()
+        }
+      }
+    }
+    .onChange(of: player.isPlaying) { _, playing in
+      // The transport is handed to the floating controls once playback has
+      // begun, and stays for the rest of the visit. Inside a sheet those
+      // controls are hidden behind it, so the bar is drawn here instead.
+      guard playing else { return }
+      if showsLocalPlaybackBar {
+        localPlaybackStarted = true
+      } else {
+        model.activePlayback = player
+      }
+    }
+    .onChange(of: player.errorMessage, initial: true) { _, message in
+      if let message { statusAlert = StatusAlert(title: "音声を再生できません", message: message) }
+    }
+    .onChange(of: model.isRecording) { _, recording in
+      // A recording owns the audio session, so playback steps aside.
+      if recording { player.pause() }
+    }
+    .onChange(of: model.detailPlaybackRequest) { _, request in
+      guard let request, request.meetingID == meetingID,
+            let meeting = model.meeting(id: meetingID) else { return }
+      applyPlaybackRequest(request.time, meeting: meeting, segmentID: request.segmentID)
+      model.detailPlaybackRequest = nil
+    }
+    .onChange(of: model.recordAIEditDestination) { _, destination in
+      guard let destination, destination.id == meetingID, model.isActiveDetail(meetingID) else { return }
+      selectedSection = destination.field == .summary ? .summary : .notes
+      model.recordAIEditDestination = nil
+    }
+    .onDisappear {
+      player.stop()
+      savedLineTask?.cancel()
+      savedLineTask = nil
+      finishFlashTask?.cancel()
+      finishFlashTask = nil
+      if model.activePlayback === player {
+        model.activePlayback = nil
+      }
+      model.popActiveDetail(meetingID, tab: detailTab)
+      pdfExport.cancel()
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if let meeting = model.meeting(id: meetingID),
+         showsLocalPlaybackBar, meeting.hasPlaybackAudio, localPlaybackStarted, !model.isInlineEditing {
+        MeetingPlaybackBar(player: player)
+          .padding(.horizontal, MemoraSpacing.xl)
+          .padding(.bottom, MemoraSpacing.sm)
+          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+    .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
     .disabled(pdfExport.isRunning)
     .accessibilityHidden(pdfExport.isRunning)
     .overlay {
@@ -331,11 +272,337 @@ struct MeetingDetailView: View {
         }
       }
     }
-    .onDisappear { pdfExport.cancel() }
+  }
+
+  // MARK: - Waiting and failure
+
+  private func isWorking(_ status: MeetingStatus) -> Bool {
+    switch status {
+    case .importing, .transcribing, .organizing: true
+    default: false
+    }
+  }
+
+  private func waitingPage(_ meeting: Meeting) -> some View {
+    GeometryReader { geometry in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          waitingHeader(meeting)
+          Spacer(minLength: MemoraSpacing.section)
+          waitingBody(meeting)
+          Spacer(minLength: MemoraSpacing.section)
+          Button("ホームに戻る") { returnHome() }
+            .buttonStyle(MinutesWhiteButtonStyle())
+        }
+        .padding(.bottom, model.bottomContentClearance)
+        .frame(minHeight: geometry.size.height, alignment: .top)
+        .padding(.horizontal, MemoraSpacing.screen)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(MemoraPalette.background)
+  }
+
+  private func waitingHeader(_ meeting: Meeting) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text(meeting.displayTitle)
+        .font(MemoraTypography.screenTitle)
+        .memoraTitleReveal()
+        .memoraSavedLine(justSavedMeetingID == meeting.id) {
+          if justSavedMeetingID == meeting.id { justSavedMeetingID = nil }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityAddTraits(.isHeader)
+      Text([MinutesDateFormat.relativeOrShortDateTime(meeting.createdAt), durationText(meeting)].joined(separator: " · "))
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .padding(.top, MemoraSpacing.xs)
+  }
+
+  @ViewBuilder
+  private func waitingBody(_ meeting: Meeting) -> some View {
+    if case .importing(let progress) = meeting.status {
+      VStack(spacing: MemoraSpacing.xxl) {
+        MemoraPlaneProgress(value: progress)
+          .frame(maxWidth: 320)
+          .accessibilityHidden(true)
+        VStack(spacing: MemoraSpacing.xs) {
+          Text("音声を取り込んでいます")
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text("画面を閉じても続きます")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("ai.waitingStatus")
+        .task(id: "import") { AccessibilityNotification.Announcement("音声を取り込んでいます").post() }
+      }
+      .frame(maxWidth: .infinity)
+    } else if let preview = model.liveSummaryPreviews[meeting.id], !preview.isEmpty,
+              waitsForSummary(meeting.status) {
+      SummaryStreamingView(text: preview)
+    } else {
+      RecordProcessingStateView(
+        title: waitingLabel(meeting.status),
+        message: "画面を閉じても続きます",
+        actionTitle: "ホームに戻る",
+        action: { returnHome() },
+        drawing: waitingDrawing(meeting.status)
+      )
+    }
+  }
+
+  private func waitingLabel(_ status: MeetingStatus) -> String {
+    switch status {
+    case .transcribing: "文字に起こしています"
+    case .organizing: "一冊にまとめています"
+    default: "準備しています"
+    }
+  }
+
+  private func waitingDrawing(_ status: MeetingStatus) -> MemoraFramePlayer.Drawing {
+    if case .organizing = status { return .summarizing }
+    return .transcribing
+  }
+
+  private func waitsForSummary(_ status: MeetingStatus) -> Bool {
+    if case .organizing = status { return true }
+    return false
+  }
+
+  private func failurePage(_ meeting: Meeting, message: String) -> some View {
+    GeometryReader { geometry in
+      ScrollView {
+        VStack(spacing: 0) {
+          Spacer(minLength: MemoraSpacing.section)
+          FailureOverview(message: message, retry: {
+            retryFailedStep(meeting)
+          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty)
+          Spacer(minLength: MemoraSpacing.section)
+        }
+        .padding(.bottom, model.bottomContentClearance)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: geometry.size.height)
+        .padding(.horizontal, MemoraSpacing.screen)
+      }
+      .scrollBounceBehavior(.basedOnSize)
+    }
+    .background(MemoraPalette.background)
+  }
+
+  private func returnHome() {
+    let origin = detailTab ?? model.selectedTab
+    switch origin {
+    case .home: model.homePath = []
+    case .library: model.libraryPath = []
+    case .journal: model.journalPath = []
+    case .askAI: model.libraryPath = []
+    }
+    model.selectedTab = .home
+  }
+
+  private func noteIfOpenedFromSave(_ meeting: Meeting) {
+    guard justSavedMeetingID == nil, initialPlaybackStart == nil,
+          meeting.recordingAudioManifest != nil,
+          Date().timeIntervalSince(meeting.createdAt) < 15 else { return }
+    justSavedMeetingID = meeting.id
+    savedLineTask?.cancel()
+    savedLineTask = Task { @MainActor in
+      try? await Task.sleep(for: .seconds(3))
+      guard !Task.isCancelled, justSavedMeetingID == meeting.id else { return }
+      justSavedMeetingID = nil
+    }
+  }
+
+  private func showFinishedMoment() {
+    InteractionFeedback.shared.send(.success)
+    showsFinishedFlash = true
+    finishFlashTask?.cancel()
+    finishFlashTask = Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(1_400))
+      guard !Task.isCancelled else { return }
+      showsFinishedFlash = false
+    }
+  }
+
+  // MARK: - Toolbar
+
+  @ViewBuilder
+  private func overflowMenu(_ meeting: Meeting, includesShareAndPlayback: Bool) -> some View {
+    Menu {
+      if meeting.hasPlaybackAudio {
+        Button(player.isPlaying ? "一時停止" : "再生", icon: player.isPlaying ? .pauseFill : .playFill) {
+          player.toggle()
+        }
+        .disabled(model.isRecording)
+      }
+      if includesShareAndPlayback {
+        Button("共有", icon: .squareAndArrowUp) {
+          sharePayload = SharePayload(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)])
+        }
+      }
+      if let field = aiEditField(meeting) {
+        Button("AIに編集を指示", icon: .pencil) {
+          model.recordAIEditRequest = RecordAIEdit.Destination(id: meeting.id, field: field)
+        }
+        .accessibilityIdentifier("record.aiEdit.open")
+        .accessibilityHint("選んだ欄の文章をAIに書き直させます")
+      }
+      Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
+      Button("チームで共有", icon: .personBadgePlus) {
+        Task { await model.shareMeetingWithTeam(meeting.id) }
+      }
+      Button("PDFで共有", icon: .docRichtext) {
+        sharePDF(meeting)
+      }
+      Button("リンクをコピー", icon: .link) {
+        copyLink(meeting)
+      }
+      Button(isSavingToNotion ? "Notionへ保存中…" : "Notionへ保存", icon: .arrowUpDoc) {
+        saveToNotion(meeting)
+      }
+      .disabled(!NotionService.isConfigured || isSavingToNotion)
+      Button(meeting.summary.isEmpty ? "要約する" : "要約し直す", icon: .docText) {
+        isSummaryGenerationPresented = true
+      }
+      .disabled(meeting.transcript.isEmpty)
+      .accessibilityIdentifier("meeting.summary.regenerate")
+      if !meeting.summaryVersions.isEmpty {
+        Button("要約の履歴", icon: .clockArrowCirclepath) {
+          isSummaryHistoryPresented = true
+        }
+      }
+      Button("要約をコピー", icon: .docOnDoc) { UIPasteboard.general.string = meeting.summary }
+        .disabled(meeting.summary.isEmpty)
+      Button("抽出情報を確認", icon: .listBulletRectangle) { isReviewingExtraction = true }
+        .accessibilityIdentifier("meeting.summary.extraction")
+      Button("タスクを追加", icon: .textBadgePlus) { isAddingTask = true }
+      Button("要点・決定事項を編集", icon: .pencil) { isEditingHighlights = true }
+      Button("参加者を編集", icon: .personBadgePlus) { isAddingPeople = true }
+      if !meeting.transcript.isEmpty, meeting.audioURL != nil {
+        Button("話者を端末内で解析", icon: .personWave2) {
+          Task { await model.analyzeSpeakers(meeting.id) }
+        }
+        .disabled(model.speakerAnalysisIDs.contains(meeting.id) || model.processing.isActive(meeting.id))
+      }
+      if meeting.hasAudioFiles {
+        Button("音声を削除（文字起こしと要約は残す）", icon: .waveformBadgeMinus) {
+          isRemovingAudio = true
+        }
+      }
+      Button("フォルダ", icon: .folder) {
+        isChoosingSpace = true
+      }
+      Button("名前を変更", icon: .pencil) {
+        isRenaming = true
+      }
+      Button("削除", icon: .trash, role: .destructive) {
+        isDeleting = true
+      }
+    } label: {
+      ToolbarMenuGlyph("その他", icon: .ellipsis)
+    }
+  }
+
+  // MARK: - Detail
+
+  @ViewBuilder
+  private func detailPage(_ meeting: Meeting, reservesFooter: Bool) -> some View {
+    ScrollViewReader { proxy in
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+          meetingHeader(meeting)
+            .id(ScrollTarget.top)
+
+          if !meeting.recordingMarkers.isEmpty {
+            RecordingMarkersView(markers: meeting.recordingMarkers,
+              onSeek: !meeting.hasPlaybackAudio && meeting.transcript.isEmpty ? nil : { time in
+                InteractionFeedback.shared.send(.tap)
+                model.detailPlaybackRequest = DetailPlaybackRequest(meetingID: meeting.id, time: time)
+              },
+              onDelete: { model.removeMeetingRecordingMarker(meetingID: meeting.id, markerID: $0) })
+          }
+
+          // The section tabs belong to the record content and scroll away
+          // with it instead of sticking to the top while reading.
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+            MemoraSectionPicker(
+              items: MeetingDetailSection.allCases,
+              selection: Binding(get: { selectedSection }, set: { section in
+                guard section != selectedSection else { return }
+                // A shorter section has no content at the old offset.
+                withTransaction(Transaction(animation: nil)) {
+                  proxy.scrollTo(ScrollTarget.top, anchor: .top)
+                  selectedSection = section
+                }
+              }),
+              title: \.label
+            )
+            .padding(.vertical, MemoraSpacing.sm)
+            .memoraEnter()
+
+            VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+              sectionContent(meeting, proxy: proxy)
+              // Ask AI suggestions need a real generated summary, not a
+              // processing notice or placeholder stored while waiting.
+              if selectedSection == .summary, meeting.status == .ready,
+                 !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                MeetingQuestionSuggestionsView(meetingID: meeting.id)
+              }
+            }
+            .memoraSwitchFade(on: selectedSection)
+          }
+        }
+        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.screen)
+        .frame(maxWidth: .infinity)
+        // Room to scroll the last section clear of the floating AI composer.
+        .padding(.bottom, reservesFooter ? MemoraSpacing.lg : model.bottomContentClearance)
+      }
+      .memoraReadingAppear()
+      .onAppear {
+        if let meeting = model.meeting(id: meetingID), !didApplyInitialPlayback, let start = initialPlaybackStart {
+          didApplyInitialPlayback = true
+          applyPlaybackRequest(start, meeting: meeting)
+        }
+      }
+      .onChange(of: pendingScrollSegmentID) { _, id in
+        guard let id else { return }
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(150))
+          guard !Task.isCancelled else { return }
+          withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
+            proxy.scrollTo(id, anchor: .center)
+          }
+          if pendingScrollSegmentID == id { pendingScrollSegmentID = nil }
+        }
+      }
+      #if DEBUG
+      .task(id: DebugUIPreview.requested) {
+        if let meeting = model.meeting(id: meetingID) {
+          await runDebugScrollPreview(meeting: meeting, proxy: proxy)
+        }
+      }
+      #endif
+      // At larger text sizes the reading viewport ends above the
+      // measured composer, so controls remain reachable while scrolling.
+      .padding(.bottom, reservesFooter ? model.bottomControlsHeight : 0)
+      .scrollFocusedEditorAboveKeyboard(in: proxy)
+      .background(MemoraPalette.background)
+    }
   }
 
   private enum ScrollTarget: Hashable {
     case top
+  }
+
+  private func durationText(_ meeting: Meeting) -> String {
+    meeting.duration == 0 ? String(localized: "時間不明", comment: "Audio duration could not be read")
+      : MemoraFormat.durationLabel(meeting.duration)
   }
 
   /// The folder and participants share one compact metadata line under the date.
@@ -359,7 +626,7 @@ struct MeetingDetailView: View {
       : names
     return Button { isAddingPeople = true } label: {
       HStack(spacing: MemoraSpacing.xs) {
-        Image(icon: .person2, size: 14)
+        Image(icon: .person2, size: 16)
           .accessibilityHidden(true)
         Text(visible)
           .font(MemoraTypography.metadata)
@@ -393,6 +660,7 @@ struct MeetingDetailView: View {
     }, operation: { progress in
       try await MeetingPDF.write(meeting: meeting, tasks: tasks, onProgress: progress)
     }, completed: { url in
+      InteractionFeedback.shared.send(.success)
       sharedPDFURL = url
       sharePayload = SharePayload(items: [url])
     }, failed: { message in
@@ -475,7 +743,7 @@ struct MeetingDetailView: View {
   /// Brings the detail to its transcript at a time: plays from there when the
   /// record has audio, and otherwise just highlights the line so the source is
   /// still identifiable.
-  private func applyPlaybackRequest(_ time: TimeInterval?, meeting: Meeting, proxy: ScrollViewProxy, segmentID: UUID? = nil) {
+  private func applyPlaybackRequest(_ time: TimeInterval?, meeting: Meeting, segmentID: UUID? = nil) {
     selectedSection = meeting.transcript.isEmpty ? .summary : .transcript
     // An untimed reference can still focus its exact transcript segment.
     if let time, meeting.hasPlaybackAudio && !model.isRecording {
@@ -485,17 +753,11 @@ struct MeetingDetailView: View {
     guard let segment = segmentID.flatMap({ id in meeting.transcript.first { $0.id == id } })
       ?? time.flatMap({ time in meeting.transcript.last { $0.timestamp <= time } }) else { return }
     focusedSegmentID = segment.id
-    Task { @MainActor in
-      // Let the transcript render before scrolling to the line.
-      try? await Task.sleep(for: .milliseconds(150))
-      withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
-        proxy.scrollTo(segment.id, anchor: .center)
-      }
-    }
+    pendingScrollSegmentID = segment.id
   }
 
   @ViewBuilder
-  private func sectionContent(_ meeting: Meeting) -> some View {
+  private func sectionContent(_ meeting: Meeting, proxy: ScrollViewProxy) -> some View {
     switch selectedSection {
     case .summary:
       switch meeting.status {
@@ -526,14 +788,14 @@ struct MeetingDetailView: View {
         PartialFailureBanner(message: message) {
           retryFailedStep(meeting)
         }
-        insightContent(meeting)
+        insightContent(meeting, proxy: proxy)
       case .ready:
-        insightContent(meeting)
+        insightContent(meeting, proxy: proxy)
       }
     case .transcript:
       MeetingTranscriptContent(
         meeting: meeting,
-        player: player,
+        player: meeting.hasPlaybackAudio ? player : nil,
         focusedSegmentID: focusedSegmentID
       )
     case .notes:
@@ -564,24 +826,33 @@ struct MeetingDetailView: View {
 
   private func meetingHeader(_ meeting: Meeting) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-      Text(meeting.displayTitle)
-        .font(MemoraTypography.screenTitle)
-        .memoraTextReveal()
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityAddTraits(.isHeader)
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        Text(meeting.displayTitle)
+          .font(MemoraTypography.screenTitle)
+          .memoraTitleReveal()
+          .memoraSavedLine(justSavedMeetingID == meeting.id) {
+            if justSavedMeetingID == meeting.id { justSavedMeetingID = nil }
+          }
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        if showsFinishedFlash {
+          MemoraFinishingSpinner(isFinished: true, size: 16)
+            .accessibilityHidden(true)
+        }
+      }
 
-      Text([MemoraFormat.meetingDate(meeting.createdAt), meeting.duration == 0
-        ? String(localized: "時間不明", comment: "Audio duration could not be read")
-        : MemoraFormat.durationLabel(meeting.duration), meeting.source.label].joined(separator: " · "))
-        .font(MemoraTypography.secondary)
+      Text([MinutesDateFormat.shortDateTime(meeting.createdAt), durationText(meeting)].joined(separator: " · "))
+        .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .memoraEnter()
 
       if SampleContent.isSample(meetingID: meeting.id) {
         if !meeting.displayTitle.contains("（サンプル）") { SampleTag() }
       }
 
       identityRow(meeting)
+        .memoraEnter()
 
       if !meeting.hasAudioFiles, !SampleContent.isSample(meetingID: meeting.id) {
         Label("音声なし", icon: .waveformSlash)
@@ -602,7 +873,7 @@ struct MeetingDetailView: View {
     } label: {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         HStack(spacing: MemoraSpacing.xs) {
-          Image(icon: .folder, size: 14)
+          Image(icon: .folder, size: 16)
             .accessibilityHidden(true)
           Text(title)
             .font(MemoraTypography.metadata)
@@ -627,11 +898,14 @@ struct MeetingDetailView: View {
   }
 
   @ViewBuilder
-  private func insightContent(_ meeting: Meeting) -> some View {
+  private func insightContent(_ meeting: Meeting, proxy: ScrollViewProxy) -> some View {
     // Offered only when the records give a reason; otherwise nothing shows.
     let suggestions = model.projectSuggestions(for: meeting)
-    let hasTasks = !model.tasks(forMeeting: meeting.id).isEmpty
     let diff = model.meetingKnowledgeDiff(for: meeting)
+
+    structuredSummary(meeting)
+      .memoraEnter()
+
     if !diff.isEmpty {
       MeetingKnowledgeDiffSection(diff: diff) { sourceID, time in
         model.push(.meetingCitation(sourceID, time ?? 0))
@@ -647,30 +921,99 @@ struct MeetingDetailView: View {
       MeetingSummaryPosterEntry(meetingID: meeting.id)
     }
 
-    VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      // A generated document reads and edits at body size; a short summary
-      // keeps its large single-text look.
-      let isDocument = MarkdownBlockParser.hasBlockStructure(meeting.summary)
-      InlineMarkdownEditor(
-        text: model.liveSummaryPreviews[meeting.id] ?? meeting.summary,
-        placeholder: "要約を追加",
-        font: MemoraTypography.readingBody,
-        minHeight: isDocument ? 320 : 120,
-        rendersBlocks: true,
-        draftKey: "meeting.\(meeting.id).summary",
-        animatesReading: true,
-        hidesDocumentTitle: true,
-        onCommit: { await model.updateMeetingSummary(meeting.id, summary: $0) }
-      )
-    }
-    .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
-
-    if hasTasks {
-      CollapsibleInsightSection(.tasks) {
-        MeetingTasksSection(meetingID: meeting.id)
+    let hasStructuredSummary = !meeting.decisions.isEmpty || !meeting.openQuestions.isEmpty
+    if !hasStructuredSummary {
+      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+        // A generated document reads and edits at body size; a short summary
+        // keeps its large single-text look.
+        let isDocument = MarkdownBlockParser.hasBlockStructure(meeting.summary)
+        InlineMarkdownEditor(
+          text: model.liveSummaryPreviews[meeting.id] ?? meeting.summary,
+          placeholder: "要約を追加",
+          font: MemoraTypography.readingBody,
+          minHeight: isDocument ? 320 : 120,
+          rendersBlocks: true,
+          draftKey: "meeting.\(meeting.id).summary",
+          animatesReading: true,
+          hidesDocumentTitle: true,
+          onCommit: { await model.updateMeetingSummary(meeting.id, summary: $0) }
+        )
       }
+      .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
     }
-
   }
 
+  @ViewBuilder
+  private func structuredSummary(_ meeting: Meeting) -> some View {
+    let tasks = model.tasks(forMeeting: meeting.id)
+    if !meeting.decisions.isEmpty || !tasks.isEmpty || !meeting.openQuestions.isEmpty {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+        if !meeting.decisions.isEmpty {
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text(MeetingInsightSection.decisions.title)
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+              .memoraEnter()
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              ForEach(Array(meeting.decisions.enumerated()), id: \.offset) { index, item in
+                HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+                  Text("\(index + 1)")
+                    .font(MemoraTypography.readingBody)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+                    .accessibilityHidden(true)
+                  Text(InlineMarkdownEditor.attributed(item))
+                    .font(MemoraTypography.readingBody)
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .memoraEnter()
+              }
+            }
+          }
+        }
+
+        if !tasks.isEmpty {
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text(MeetingInsightSection.tasks.title)
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+              .memoraEnter()
+            MeetingTasksSection(meetingID: meeting.id, showsAddAction: false)
+              .memoraEnter()
+          }
+        }
+
+        if !meeting.openQuestions.isEmpty {
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text(MeetingInsightSection.openQuestions.title)
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+              .memoraEnter()
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              ForEach(meeting.openQuestions, id: \.self) { question in
+                HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+                  Text("·")
+                    .font(MemoraTypography.readingBody)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .accessibilityHidden(true)
+                  Text(InlineMarkdownEditor.attributed(question))
+                    .font(MemoraTypography.readingBody)
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .memoraEnter()
+              }
+            }
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
 }

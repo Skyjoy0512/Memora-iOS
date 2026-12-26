@@ -9,15 +9,16 @@ struct SummaryHistoryDetailView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: 20) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
         MarkdownDocumentView(markdown: version.markdown)
         Button("この要約を復元", icon: .arrowCounterclockwise) { confirmsRestoration = true }
-          .buttonStyle(.bordered)
+          .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44))
           .disabled(model.processing.isActive(meetingID))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(MemoraSpacing.xl)
     }
+    .background(MemoraPalette.background)
     .navigationTitle("保存した要約")
     .navigationBarTitleDisplayMode(.inline)
     // Presentation belongs to the visible destination, not the hidden list.

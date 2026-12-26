@@ -1,23 +1,35 @@
 import SwiftUI
 
 /// The recording's transport, shown under the meeting once playback has been
-/// started from the toolbar. It gathers position, seeking, skipping and speed in
-/// one place so the transcript's highlight can follow along.
+/// started from the toolbar. The resting row keeps play, position and time in
+/// one compact card; tapping the time opens the skip and speed controls so
+/// they stay available without crowding the reading surface.
 struct MeetingPlaybackBar: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var player: AudioPlayerService
 
-  /// Held while the finger is on the slider, so the label follows the drag
-  /// instead of the ticker pulling it back.
-  @State private var scrubValue: TimeInterval = 0
-  @State private var isScrubbing = false
-
-  private static let rates: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+  @State private var showsControls = false
+  @State private var speechStarts: [TimeInterval] = []
 
   var body: some View {
     VStack(spacing: MemoraSpacing.sm) {
-      positionSlider
-      transportRow
+      HStack(spacing: MemoraSpacing.xs) {
+        playButton
+        MeetingPlaybackScrubber(
+          player: player,
+          duration: playbackDuration,
+          speechStarts: speechStarts,
+          isDisabled: model.isRecording,
+          togglesControls: { toggleControls() }
+        )
+      }
+      .frame(minHeight: MinutesLayout.playbackHeight)
+
+      if showsControls {
+        transportRow
+          .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+      }
 
       if model.isRecording {
         Text("録音中は再生できません")
@@ -25,95 +37,103 @@ struct MeetingPlaybackBar: View {
           .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
-    .padding(.horizontal, MemoraSpacing.lg)
-    .padding(.vertical, MemoraSpacing.md)
-    .memoraGlass(in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .padding(.leading, MemoraSpacing.xs)
+    .padding(.trailing, MemoraSpacing.md)
+    .padding(.vertical, showsControls ? MemoraSpacing.md : 0)
+    .padding(.horizontal, -MemoraSpacing.xs)
+    .memoraGlass(in: RoundedRectangle(cornerRadius: MinutesLayout.playbackRadius, style: .continuous))
     .accessibilityElement(children: .contain)
+    .task(id: activeTranscript) {
+      guard let record = activeMeeting else {
+        speechStarts = []
+        return
+      }
+      let lanes = MemoraTalkLane.lanes(for: activeTranscript ?? [], duration: record.duration)
+      var starts: [TimeInterval] = []
+      for lane in lanes {
+        for span in lane.spans where !starts.contains(where: { abs($0 - span.start) < 0.05 }) {
+          starts.append(span.start)
+        }
+      }
+      speechStarts = starts.sorted()
+    }
   }
 
-  private var positionSlider: some View {
-    VStack(spacing: MemoraSpacing.xxs) {
-      Slider(
-        value: sliderValue,
-        in: 0...max(player.duration, 0.01),
-        onEditingChanged: { editing in
-          if editing {
-            scrubValue = player.currentTime
-            isScrubbing = true
-          } else {
-            isScrubbing = false
-            player.seek(to: scrubValue)
-          }
-        }
-      )
-      .disabled(model.isRecording || player.duration <= 0)
-      .accessibilityLabel("再生位置")
-      .accessibilityValue(MemoraFormat.duration(player.currentTime))
+  private var activeMeeting: Meeting? {
+    model.activeDetailMeetingID.flatMap { model.meeting(id: $0) }
+  }
 
-      HStack {
-        Text(MemoraFormat.duration(displayedTime))
-        Spacer()
-        Text("-" + MemoraFormat.duration(max(0, player.duration - displayedTime)))
-      }
-      .font(MemoraTypography.metadata.monospacedDigit())
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .accessibilityHidden(true)
+  private var activeTranscript: [TranscriptSegment]? {
+    activeMeeting?.transcript
+  }
+
+  private var playbackDuration: TimeInterval {
+    player.duration > 0 ? player.duration : (activeMeeting?.duration ?? 0)
+  }
+
+  private var playButton: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      player.toggle()
+    } label: {
+      MemoraPlayPauseIcon(isPlaying: player.isPlaying)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
+    .disabled(model.isRecording)
+    .accessibilityLabel(player.isPlaying ? "一時停止" : "再生")
+    .accessibilityIdentifier(player.isPlaying ? MemoraIcon.pauseFill.rawValue : MemoraIcon.playFill.rawValue)
   }
 
   private var transportRow: some View {
     HStack(spacing: MemoraSpacing.md) {
-      Button { player.skip(by: -15) } label: {
+      Button { skip(-15) } label: {
         Label("15秒戻す", icon: .gobackward15, size: MemoraIconMetrics.glyph).labelStyle(.iconOnly)
           .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
       }
-      Button { player.toggle() } label: {
-        Label(player.isPlaying ? "一時停止" : "再生", icon: player.isPlaying ? .pauseFill : .playFill, size: MemoraIconMetrics.glyph)
-          .labelStyle(.iconOnly).frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
-      }
-      Button { player.skip(by: 15) } label: {
+      Button { skip(15) } label: {
         Label("15秒送る", icon: .goforward15, size: MemoraIconMetrics.glyph).labelStyle(.iconOnly)
           .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
       }
 
       Spacer(minLength: 0)
 
-      Picker("再生速度", selection: rateBinding) {
-        ForEach(Self.rates, id: \.self) { rate in
-          Text(rateLabel(rate)).tag(rate)
-        }
+      Button {
+        InteractionFeedback.shared.send(.selection)
+        player.rate = nextRate
+      } label: {
+        Text(rateLabel(player.rate))
+          .font(MemoraTypography.secondary.weight(.semibold))
+          .monospacedDigit()
+          .contentTransition(reduceMotion ? .identity : .numericText())
+          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
       }
-      .pickerStyle(.menu)
+      .buttonStyle(.plain)
+      .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: player.rate)
       .accessibilityLabel("再生速度")
+      .accessibilityValue(rateLabel(player.rate))
     }
     .buttonStyle(.plain)
     .disabled(model.isRecording)
     .foregroundStyle(model.isRecording ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
   }
 
-  private var displayedTime: TimeInterval {
-    isScrubbing ? scrubValue : player.currentTime
+  private func skip(_ delta: TimeInterval) {
+    InteractionFeedback.shared.send(.tap)
+    player.skip(by: delta)
   }
 
-  private var sliderValue: Binding<Double> {
-    Binding(
-      get: { isScrubbing ? scrubValue : player.currentTime },
-      set: { value in
-        scrubValue = value
-        // VoiceOver's increment and decrement change the value without starting
-        // an editing session, so they must seek here to take effect.
-        if !isScrubbing {
-          player.seek(to: value)
-        }
-      }
-    )
+  private func toggleControls() {
+    showsControls.toggle()
   }
 
-  private var rateBinding: Binding<Float> {
-    Binding(
-      get: { player.rate },
-      set: { player.rate = $0 }
-    )
+  private var nextRate: Float {
+    let rates = MinutesLayout.playbackRates
+    guard let index = rates.firstIndex(where: { abs($0 - player.rate) < 0.001 }) else { return 1 }
+    return rates[(index + 1) % rates.count]
   }
 
   private func rateLabel(_ rate: Float) -> String {

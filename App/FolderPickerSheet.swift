@@ -14,19 +14,22 @@ struct FolderPickerSheet: View {
     var detail: String {
       switch self {
       case .add: "元のフォルダに残したまま、このフォルダからも開けるようにします。"
-      case .move: "このファイルの保存先を選んだフォルダへ変更します。追加した参照は解除されます。"
+      case .move: "このファイルの保存先を、選んだフォルダに変えます。"
       }
     }
   }
 
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var target: FolderTarget
   var initialMode: Mode = .move
 
   @State private var mode: Mode
   @State private var query = ""
   @State private var failure: String?
+  @State private var successName: String?
+  @State private var successSymbol: String?
 
   init(target: FolderTarget, initialMode: Mode = .move) {
     self.target = target
@@ -36,56 +39,101 @@ struct FolderPickerSheet: View {
 
   var body: some View {
     NavigationStack {
-      MemoraList {
-        Section {
-          Picker("操作", selection: $mode) {
-            ForEach(Mode.allCases) { Text($0.title).tag($0) }
-          }
-          .pickerStyle(.segmented)
-        } footer: {
+      ScrollView {
+        VStack(alignment: .leading, spacing: 0) {
+          MemoraSectionPicker(
+            items: Mode.allCases,
+            selection: $mode,
+            title: \.title,
+            compact: true,
+            showsTrack: true
+          )
+          .memoraEnter()
+
           Text(mode.detail)
-        }
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MemoraSpacing.xs)
+            .padding(.top, MemoraSpacing.md)
+            .memoraEnter()
 
-        if let failure {
-          Section {
+          if let failure {
             Label(failure, icon: .exclamationmarkTriangle)
-              .font(MemoraTypography.secondary)
+              .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.danger)
+              .fixedSize(horizontal: false, vertical: true)
+              .padding(.horizontal, MemoraSpacing.xs)
+              .padding(.top, MemoraSpacing.md)
           }
-        }
 
-        Section {
-          if mode == .move {
-            destinationRow(title: "未分類", folderID: nil, icon: .tray)
-          }
-          ForEach(folders, id: \.id) { folder in
-            destinationRow(
-              title: folder.name,
-              folderID: folder.id,
-              icon: folder.icon,
-              depth: model.folderDepth(folder.id) - 1,
-              isCurrent: target.isInFolder(folder.id, in: model),
-              isPrimary: target.primaryFolderID(in: model) == folder.id
-            )
-          }
-        } header: {
-          Text(mode == .add ? "追加するフォルダ" : "移動先")
-        } footer: {
-          if folders.isEmpty {
-            Text("フォルダがまだありません。ライブラリで作成できます。")
-          }
+          destinationCard
+            .padding(.top, MemoraSpacing.lg)
+            .memoraEnter()
         }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.bottom, MemoraSpacing.section)
       }
+      .background(MemoraPalette.background)
+      .scrollBounceBehavior(.basedOnSize)
       .navigationTitle(mode.title)
       .navigationBarTitleDisplayMode(.inline)
       .searchable(text: $query, prompt: "フォルダを検索")
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .memoraScreenEntrance()
+    .overlay {
+      if let successName {
+        FolderDropSuccessView(folderName: successName, symbol: successSymbol) {
+          dismiss()
+        }
+        .transition(.opacity)
+      }
+    }
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: successName)
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
+  }
+
+  private var destinationCard: some View {
+    VStack(spacing: 0) {
+      let primary = target.primaryFolderID(in: model)
+      if mode == .move {
+        destinationRow(
+          title: "未分類",
+          folderID: nil,
+          symbol: nil,
+          icon: .tray,
+          depth: 0,
+          isCurrent: primary == nil,
+          isPrimary: primary == nil
+        )
+      }
+      ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
+        let isPrimary = primary == folder.id
+        let isCurrent = target.isInFolder(folder.id, in: model)
+        destinationRow(
+          title: folder.name,
+          folderID: folder.id,
+          symbol: folder.folderIcon.assetName,
+          depth: model.folderDepth(folder.id) - 1,
+          isCurrent: isCurrent,
+          isPrimary: isPrimary
+        )
+        .id(folder.id)
+      }
+      if mode == .add, folders.isEmpty {
+        Text("フォルダがまだありません。ライブラリで作成できます。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .padding(MemoraSpacing.lg)
+      }
+    }
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
   /// Flat list in tree order: a folder is followed by its children, so the
@@ -107,43 +155,46 @@ struct FolderPickerSheet: View {
   private func destinationRow(
     title: String,
     folderID: UUID?,
-    icon: MemoraIcon,
+    symbol: String?,
+    icon: MemoraIcon = .tray,
     depth: Int = 0,
     isCurrent: Bool = false,
     isPrimary: Bool = false
   ) -> some View {
-    Button {
-      apply(to: folderID, title: title)
+    let showsCheck = mode == .move ? isPrimary : isCurrent || isPrimary
+    return Button {
+      apply(to: folderID, title: title, symbol: symbol)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon)
-          .frame(width: 24)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        MinutesFolderTile(symbol: symbol, icon: icon)
         Text(title)
+          .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(1)
+        Spacer(minLength: MemoraSpacing.sm)
         if isPrimary {
-          Text("保存先")
+          Text("今の保存先")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(1)
         }
-        Spacer(minLength: 0)
-        if isCurrent, mode == .add {
-          Image(icon: .checkmark)
-            .foregroundStyle(.tint)
+        if showsCheck {
+          Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityHidden(true)
         }
       }
-      .padding(.leading, CGFloat(depth) * MemoraSpacing.lg)
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .padding(.leading, MemoraSpacing.lg + CGFloat(depth) * MinutesLayout.depthIndent)
+      .padding(.trailing, MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: MinutesLayout.rowHeight, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .disabled(isCurrent && mode == .add)
-    .accessibilityAddTraits(isCurrent && mode == .add ? .isSelected : [])
+    .buttonStyle(MemoraRowButtonStyle())
+    .disabled(mode == .add && isCurrent)
+    .accessibilityAddTraits(showsCheck ? .isSelected : [])
   }
 
-  private func apply(to folderID: UUID?, title: String) {
+  private func apply(to folderID: UUID?, title: String, symbol: String?) {
     let succeeded: Bool
     switch mode {
     case .add:
@@ -153,8 +204,13 @@ struct FolderPickerSheet: View {
       succeeded = target.move(to: folderID, in: model)
     }
     if succeeded {
-      InteractionFeedback.shared.send(.success)
-      dismiss()
+      if reduceMotion {
+        InteractionFeedback.shared.send(.tap)
+        dismiss()
+      } else {
+        successName = title
+        successSymbol = symbol
+      }
     } else {
       failure = "保存できませんでした。フォルダと保存先を確認して、もう一度お試しください。"
       InteractionFeedback.shared.send(.error)

@@ -12,30 +12,67 @@ struct MeetingTranscriptContent: View {
   /// the list redraws when playback moves to another line, not on every tick.
   @State private var activeSegmentID: UUID?
   @State private var activeIndexCache = TranscriptActiveSegmentIndexCache()
+  /// Computed only when the transcript changes, never on every redraw.
+  @State private var talkLanes: [MemoraTalkLane] = []
+  @State private var visibleSegmentIDs: Set<UUID> = []
+  @State private var renamePulse: SpeakerRenamePulse?
+  @State private var pendingRename: PendingSpeakerRename?
+
+  private struct PendingSpeakerRename {
+    var oldName: String
+    var newName: String
+    var speakerID: String?
+  }
 
   var body: some View {
     // Each of these scans the transcript. Read once here rather than per line,
     // which made a long transcript quadratic on every playback tick.
     let showsSpeaker = !meeting.transcript.isEmpty
+    let playbackPlayer = meeting.hasPlaybackAudio ? player : nil
     let hasTimeline = self.hasTimeline
-    let seekAction = hasTimeline ? self.seekAction : nil
-    let focusedWhileStopped = (player?.isPlaying ?? false) ? nil : focusedSegmentID
+    let seekAction = playbackPlayer == nil ? nil : (hasTimeline ? self.seekAction : nil)
+    let isPlaying = playbackPlayer?.isPlaying ?? false
     let activeIndex = activeIndexCache.index(
       for: meeting.transcript,
-      isEnabled: hasTimeline && player != nil
+      isEnabled: hasTimeline && playbackPlayer != nil
     )
+    let speakerNames = orderedSpeakerNames
+    let isAnalyzing = model.speakerAnalysisIDs.contains(meeting.id)
 
     VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        if !meeting.transcript.isEmpty, meeting.audioURL != nil {
-          Button("話者を端末内で解析", icon: .personWave2) {
-            Task { await model.analyzeSpeakers(meeting.id) }
-          }
-          .disabled(model.speakerAnalysisIDs.contains(meeting.id) || model.processing.isActive(meeting.id))
+      if isAnalyzing {
+        VStack(spacing: MemoraSpacing.sm) {
+          MemoraVoicesApart()
           if let message = model.speakerAnalysisMessages[meeting.id] {
             Text(message).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           }
         }
+        .frame(maxWidth: .infinity)
+        .memoraEnter()
+      } else if let message = model.speakerAnalysisMessages[meeting.id] {
+        Text(message).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
+      }
+
+      if !talkLanes.isEmpty {
+        MemoraTalkMap(
+          lanes: talkLanes,
+          duration: meeting.duration,
+          player: playbackPlayer,
+          onSeek: seekAction
+        ) { speaker in
+          let person = MeetingSpeakerLookup.person(
+            for: speaker,
+            speakerID: meeting.transcript.first { $0.speaker == speaker }?.speakerID,
+            in: model.people
+          )
+          MeetingSpeakerFace(
+            name: speaker,
+            among: speakerNames,
+            size: MinutesLayout.mapFace,
+            photoData: person?.photoData
+          )
+        }
+        .memoraEnter()
       }
 
       if meeting.transcript.isEmpty {
@@ -51,41 +88,86 @@ struct MeetingTranscriptContent: View {
           MemoraEmptyState(illustration: .minutes, title: "文字起こしはありません")
         }
       } else {
-        LazyVStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+        LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           ForEach(meeting.transcript) { segment in
             TranscriptSegmentText(
               meetingID: meeting.id,
               segment: segment,
               showsSpeaker: showsSpeaker,
               showsTime: meeting.audioURL != nil || meeting.duration > 0,
-              isActive: segment.id == activeSegmentID || segment.id == focusedWhileStopped,
+              isActive: isPlaying && segment.id == activeSegmentID,
+              isQuoted: segment.id == focusedSegmentID,
+              speakerNames: speakerNames,
               onSeek: seekAction,
               onEditSpeaker: showsSpeaker
                 ? { editingSpeakerSegment = segment }
-                : nil
+                : nil,
+              renamePulse: renamePulse,
+              onVisible: { visibleSegmentIDs.insert(segment.id) },
+              onHidden: { visibleSegmentIDs.remove(segment.id) }
             )
             .id(segment.id)
           }
         }
+        .memoraEnter()
       }
     }
     .background {
-      if hasTimeline, let player {
+      if hasTimeline, let playbackPlayer {
         ActiveSegmentTracker(
-          player: player,
+          player: playbackPlayer,
           index: activeIndex,
           activeSegmentID: $activeSegmentID
         )
       }
     }
-    .sheet(item: $editingSpeakerSegment) { segment in
-      SpeakerEditSheet(meetingID: meeting.id, segment: segment)
+    .task(id: meeting.transcript) {
+      talkLanes = MemoraTalkLane.lanes(for: meeting.transcript, duration: meeting.duration)
     }
+    .sheet(item: $editingSpeakerSegment, onDismiss: applyPendingRename) { segment in
+      SpeakerEditSheet(meetingID: meeting.id, segment: segment) { oldName, newName in
+        pendingRename = PendingSpeakerRename(oldName: oldName, newName: newName, speakerID: segment.speakerID)
+      }
+    }
+  }
+
+  private var orderedSpeakerNames: [String] {
+    var seen = Set<String>()
+    var names: [String] = []
+    for segment in meeting.transcript {
+      let name = segment.speaker.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !name.isEmpty, seen.insert(name).inserted else { continue }
+      names.append(name)
+    }
+    return names
+  }
+
+  private func applyPendingRename() {
+    guard let rename = pendingRename else { return }
+    pendingRename = nil
+    let visibleOrder = meeting.transcript.filter { visibleSegmentIDs.contains($0.id) }
+    var delays: [UUID: Double] = [:]
+    var position = 0
+    for segment in visibleOrder {
+      let matches: Bool = {
+        if let id = rename.speakerID, let newID = segment.speakerID { return id == newID }
+        return segment.speaker == rename.newName
+      }()
+      guard matches else { continue }
+      delays[segment.id] = Double(position) * 0.12
+      position += 1
+    }
+    renamePulse = SpeakerRenamePulse(
+      oldName: rename.oldName,
+      newName: rename.newName,
+      speakerID: rename.speakerID,
+      delays: delays
+    )
   }
 
   /// Seeking is only offered when the transcript actually carries times.
   private var seekAction: ((TimeInterval) -> Void)? {
-    guard hasTimeline, let player else { return nil }
+    guard hasTimeline, let player, meeting.hasPlaybackAudio else { return nil }
     return { time in
       player.seek(to: time)
       player.play()
