@@ -5,9 +5,7 @@ import SwiftUI
 struct MemoraFirstRunGuide: View {
   var onRecord: () -> Void
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var progress: Double = 0
 
   private struct Step: Identifiable {
     var id: Int
@@ -21,16 +19,52 @@ struct MemoraFirstRunGuide: View {
     Step(id: 2, title: "聞ける", detail: "あとで質問"),
   ]
 
+  private let stripWidth: CGFloat = 350
+  private let stripHeight: CGFloat = 131
+
   var body: some View {
-    let shown = reduceMotion ? 1 : progress
     VStack(spacing: MemoraSpacing.xl) {
-      VStack(spacing: MemoraSpacing.md) {
-        if !typeSize.isAccessibilitySize {
-          MemoraLoopingDrawing(name: "first-run")
+      if typeSize.isAccessibilitySize {
+        VStack(spacing: MemoraSpacing.lg) {
+          ForEach(steps) { step in
+            VStack(spacing: MemoraSpacing.xxs) {
+              Text(step.title)
+                .font(MemoraTypography.rowTitle)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text(step.detail)
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+            .accessibilityElement(children: .combine)
+          }
         }
-        stepLabels(shown: shown)
+      } else {
+        HStack(alignment: .top, spacing: 0) {
+          ForEach(steps) { step in
+            VStack(spacing: MemoraSpacing.md) {
+              MemoraLoopingDrawing(name: "first-run")
+                .frame(width: stripWidth, height: stripHeight)
+                .offset(x: -CGFloat(step.id) * stripWidth / 3)
+                .frame(width: stripWidth / 3, height: stripHeight, alignment: .leading)
+                .clipped()
+                .accessibilityHidden(true)
+              VStack(spacing: MemoraSpacing.xxs) {
+                Text(step.title)
+                  .font(MemoraTypography.rowTitle)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                Text(step.detail)
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+              }
+              .multilineTextAlignment(.center)
+              .frame(maxWidth: .infinity)
+            }
+            .memoraDrawIn(delay: Double(step.id) * 0.25)
+            .accessibilityElement(children: .combine)
+          }
+        }
+        .frame(width: stripWidth)
       }
-      .frame(maxWidth: 350)
 
       Text("最初の会議を録ってみましょう")
         .font(MemoraTypography.sectionHeading)
@@ -39,37 +73,12 @@ struct MemoraFirstRunGuide: View {
         .accessibilityAddTraits(.isHeader)
 
       Button(action: onRecord) {
-        Label { Text("録音する") } icon: { Image(icon: .mic) }
+        Text("録音する")
+          .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)
       }
-      .buttonStyle(MemoraButtonStyle())
+      .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.page))
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity)
-    .onAppear {
-      guard !reduceMotion, progress == 0 else { return }
-      withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.5)) { progress = 1 }
-    }
-  }
-
-  private func stepLabels(shown: Double) -> some View {
-    let layout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: MemoraSpacing.md))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
-    return layout {
-      ForEach(steps) { step in
-        VStack(spacing: MemoraSpacing.xxs) {
-          Text(step.title)
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
-          Text(step.detail)
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .opacity(reduceMotion || shown > 0 ? 1 : 0)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2).delay(0.35 + Double(step.id) * 0.45), value: shown > 0)
-        .accessibilityElement(children: .combine)
-      }
-    }
   }
 }

@@ -25,7 +25,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `JFirst` はじめてのホーム
+### `JFirst` はじめてのホーム 済
 - ファイル: `HomeView` `MemoraFirstRunGuide` `UpcomingEventCard`
 - 気をつけること: まだ一度も記録がない時だけ。記録を消して0件になった時は `EHome`。「録音する」の動作は今のまま
 - 見本:
@@ -44,7 +44,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `QHome` ホーム
+### `QHome` ホーム 済
 - ファイル: `HomeView` `HomeMeetingNoteRow` `HomeCalendarCards` `MeetingRow`
 - 気をつけること: 記録の行は線だけ（カードにしない）。予定は一番近い1つ
 - 見本:
@@ -71,7 +71,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `PHomeLoad` ホーム 読み込み中
+### `PHomeLoad` ホーム 読み込み中 済
 - ファイル: `HomeView`
 - 気をつけること: 読み込みは `MemoraSkeleton` 1つだけ
 - 見本:
@@ -82,7 +82,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `EHome` ホーム 記録がない時
+### `EHome` ホーム 記録がない時 済
 - ファイル: `HomeView`
 - 気をつけること: 記録を消して0件になった時
 - 見本:
@@ -507,7 +507,7 @@
 
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
-- [ ] ホームの `homeEmptyState` — 変えたあと: **まだ一度も記録がない時だけ** `MemoraFirstRunGuide`。録音のボタンの動作は今のまま。下の `emptyHomeOptions` も残す。記録を消して0件になった時は、今の `MemoraEmptyState(illustration: .minutes)`
+- [x] ホームの `homeEmptyState` — 変えたあと: **まだ一度も記録がない時だけ** `MemoraFirstRunGuide`。録音のボタンの動作は今のまま。下の `emptyHomeOptions` も残す。記録を消して0件になった時は、今の `MemoraEmptyState(illustration: .minutes)`
 - [ ] `ImportProgressOverlay` — いつ: 進み具合が分かる時 — 使う部品: `MemoraProgressLine` を `MemoraPlaneProgress(value:)` に替える。分からない時の `MemoraSpinner` は今のまま
 - [ ] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
 - [ ] `RecordingMethodSheet` — 変えること: 上に日付タイル（ホームと同じもの）と題名。録音方法が1つだけの時は、行ではなく下の大きいボタン「録音する」。2つある時は今の行のまま。「前回から」は見出し20、小見出し15、点は5pt
