@@ -20,6 +20,7 @@ struct VoiceProfileView: View {
         Section {
           MemoraSetupHeader(illustration: .voice, title: "自分の声を登録",
                             message: "声を登録すると、録音の中からあなたの発言を確認しやすくなります。")
+            .listRowBackground(Color.clear)
         }
       }
       Section {
@@ -41,7 +42,7 @@ struct VoiceProfileView: View {
         } else if model.voiceProfile != nil {
           Text("以前の登録は音声サンプルのみです。特徴量を生成するには再登録してください。")
         } else if model.speakerProfileReference != nil {
-          Text("声の特徴量を読み込めません。ロック解除後に開き直すか、この端末で再登録してください。")
+          Text("声の特徴量を読み込めません。ロック解除後に開き直すか、このiPhoneで再登録してください。")
         }
       } footer: {
         Text("声の登録：\(model.speakerProfile == nil ? "未登録" : "完了")。話者分離：\(SpeakerModelAssets.isInstalled ? "モデル準備済み" : "モデル未取得")。自分の声の自動識別：精度検証中。特徴量は端末内で暗号化して保存し、認証には使いません。")
@@ -53,7 +54,7 @@ struct VoiceProfileView: View {
         } footer: { Text("声の特徴量を生成する前に、音声モデルをダウンロードしてください。") }
       }
       Section {
-        Toggle("話者識別のため、声の特徴量をこの端末に保存することに同意する", isOn: $consentsToEmbedding)
+        Toggle("話者識別のため、声の特徴量をこのiPhoneに保存することに同意する", isOn: $consentsToEmbedding)
         Toggle("最後の登録用音声を残す", isOn: $keepsSample)
         Text("音声は初期設定で、特徴量の保存後にすべて削除します。残す場合も最後の1件のみ保存します。特徴量・登録用音声はバックアップやチーム共有の対象外です。複数サンプルはすべて自分だけの声で録音してください。")
           .font(.footnote).foregroundStyle(.secondary)
@@ -175,7 +176,7 @@ struct VoiceProfileView: View {
         player.stop()
         let embeddingDeleted = model.removeSpeakerEmbedding()
         let sampleDeleted = model.voiceProfile == nil || model.removeVoiceProfile()
-        if !embeddingDeleted || !sampleDeleted { saveError = "保存データの削除を完了できませんでした。保存状態を確認し、もう一度お試しください。" }
+        if !embeddingDeleted || !sampleDeleted { saveError = "保存データを削除できませんでした。もう一度お試しください。" }
       }
     } message: {
       Text("声の特徴量・暗号化キー・登録用の音声を削除します。過去の録音や手動の話者名は変更しません。")

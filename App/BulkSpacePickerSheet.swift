@@ -44,7 +44,7 @@ struct BulkSpacePickerSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
       .confirmationDialog("保存先のフォルダを変更しますか？", isPresented: $isChangeConfirmationPresented, titleVisibility: .visible) {
@@ -52,14 +52,14 @@ struct BulkSpacePickerSheet: View {
           if let destination = pendingDestination { performMove(to: destination) }
           pendingDestination = nil
         }
-        Button("キャンセル", role: .cancel) { pendingDestination = nil }
+        Button("やめる", role: .cancel) { pendingDestination = nil }
       } message: {
         Text("選んだ記録の保存先を新しいフォルダへ移します。記録とファイルは削除されません。")
       }
       .alert("新しいフォルダ", isPresented: $isCreatingProject) {
         TextField("フォルダ名", text: $newProjectName)
         Button("作成") { createProjectAndMove() }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("選んだ\(meetingIDs.count)件を移動するフォルダを、名前だけで作成します。")
       }

@@ -9,6 +9,7 @@ struct UndoToast: View {
 
   var body: some View {
     HStack(spacing: 12) {
+      MemoraUndoRing(duration: MemoraModel.undoDisplaySeconds)
       Text(action.message)
         .font(.subheadline.weight(.medium))
         .foregroundStyle(.primary)

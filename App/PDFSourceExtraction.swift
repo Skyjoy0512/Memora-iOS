@@ -110,12 +110,12 @@ enum PDFSourceExtraction {
     }
     if !result.ocrFailedPages.isEmpty {
       notices.append("画像の文字を読み取れなかったページ: " + pageList(result.ocrFailedPages) +
-        "。読み取れた本文と元のPDFは保持しています。再試行できます。")
+        "。読み取れた本文と元のPDFは残っています。もう一度試せます。")
     }
     if !result.omittedPages.isEmpty {
       let reason = stoppedForTime ? "まだ読み取っていないページ: " : "解析上限により未解析のページ: "
-      notices.append(reason + pageList(result.omittedPages) + "。元のPDFは保存されています。" +
-        (result.resumePage != nil ? "再試行すると続きから読み取ります。" : ""))
+      notices.append(reason + pageList(result.omittedPages) + "。元のPDFは残っています。" +
+        (result.resumePage != nil ? "もう一度試すと、続きから読み取ります。" : ""))
     }
     if !result.ocrPages.isEmpty { notices.append("画像ページは端末内OCRです。図や表の配置・画像の意味は解析していません。") }
     result.coverage = result.unreadablePages.isEmpty && result.omittedPages.isEmpty && result.ocrPages.isEmpty ? .complete : .partial

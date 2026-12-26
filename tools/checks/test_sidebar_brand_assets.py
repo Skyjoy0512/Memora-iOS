@@ -121,13 +121,13 @@ class BrandAssetChecks(unittest.TestCase):
 
         self.assertFalse((ASSETS / "MemoraMonoIcon76Light.imageset").exists())
 
-    def test_palette_accent_and_launch_background_are_warm_paper(self):
+    def test_palette_accent_and_launch_background_are_neutral_gray(self):
         palette = read("App/MemoraPalette.swift")
         for value in (
-            "background = adaptive(light: 0xF9F5F0, dark: 0x2D2B29)",
-            "card = adaptive(light: 0xFFFDFA, dark: 0x383532)",
-            "textPrimary = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)",
-            "actionLabel = adaptive(light: 0xFFFDFA, dark: 0x1C1A17)",
+            "background = adaptive(light: 0xF2F2F2, dark: 0x2B2B2B)",
+            "card = adaptive(light: 0xFFFFFF, dark: 0x353535)",
+            "textPrimary = adaptive(light: 0x1A1A1A, dark: 0xF5F5F5)",
+            "actionLabel = adaptive(light: 0xFFFFFF, dark: 0x1A1A1A)",
             "danger = adaptive(light: 0xA04335, dark: 0xF0A18E)",
             "warning = adaptive(light: 0x805900, dark: 0xEBC670)",
             "success = adaptive(light: 0x466B48, dark: 0x9BC79A)",
@@ -144,9 +144,9 @@ class BrandAssetChecks(unittest.TestCase):
         light = launch["colors"][0]["color"]["components"]
         dark = launch["colors"][1]["color"]["components"]
         self.assertEqual((light["red"], light["green"], light["blue"]),
-                         ("0.9764705882", "0.9607843137", "0.9411764706"))
+                         ("0.9490196078", "0.9490196078", "0.9490196078"))
         self.assertEqual((dark["red"], dark["green"], dark["blue"]),
-                         ("0.1764705882", "0.1686274510", "0.1607843137"))
+                         ("0.1686274510", "0.1686274510", "0.1686274510"))
 
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
@@ -171,7 +171,7 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertNotIn("MemoraIllustration.chat.image", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
         empty = read("App/MemoraEmptyState.swift")
-        self.assertIn("illustration.image", empty)
+        self.assertIn("MemoraLivingIllustration(illustration: illustration)", empty)
         self.assertNotIn("case legacyIcon", empty)
         loading = read("App/MemoraLoadingLabel.swift")
         self.assertIn("MemoraSpinner(size: size, color: color)", loading)
@@ -221,8 +221,8 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertFalse(list(svg.iter(f"{SVG}rect")))
 
         brand = read("Widget Extension/MemoraWidgetBrand.swift")
-        self.assertIn("0x2D / 255", brand)
-        self.assertIn("0xF9 / 255", brand)
+        self.assertIn("0x2B / 255", brand)
+        self.assertIn("0xF2 / 255", brand)
         ink = read("Widget Extension/MemoraWidgetInk.swift")
         self.assertIn("static let heading = Font.headline", ink)
 

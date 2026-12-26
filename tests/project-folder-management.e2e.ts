@@ -231,7 +231,7 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await expect(summary).toBeVisible();
   await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）、/ })).toBeVisible();
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
   const homeTab = screen.getByTestId('root.tab.home');
   const expandedTab = await homeTab.boundingBox();
   await app.screenshot('folder-workspace-header-top');
@@ -248,10 +248,10 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await expect(screen.getByRole('button', { name: /^05 要約中（サンプル）、/ })).toBeVisible();
   await app.screenshot('folder-workspace-header-scrolled');
 
-  // Scrolling back up restores the summary and the three root tabs.
+  // Scrolling back up restores the summary and the four root tabs.
   await screen.swipe({ from: { x: 215, y: 300 }, to: { x: 215, y: 740 }, duration: 620 });
   await expect(summary).toBeVisible();
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
   await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedTab?.y ?? 0))).toBeLessThan(4);
 
   // The pinned menu remains tappable while scrolled, and switching sections

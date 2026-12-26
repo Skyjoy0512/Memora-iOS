@@ -64,7 +64,7 @@ struct LifeLogEntryDetailView: View {
         Button("削除", role: .destructive) {
           deleteEntry()
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
       }
@@ -76,7 +76,7 @@ struct LifeLogEntryDetailView: View {
         Button("記録しない（記録は残す）") {
           excludeCurrentPlace()
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("この場所の周辺では自動の記録を行いません。")
       }

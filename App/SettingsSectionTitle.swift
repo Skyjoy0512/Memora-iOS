@@ -11,7 +11,7 @@ struct SettingsSectionTitle: View {
   var body: some View {
     Text(title)
       .font(MemoraTypography.secondary.weight(.semibold))
-      .foregroundStyle(MemoraPalette.textSecondary)
+      .foregroundStyle(MemoraPalette.textPrimary)
       .accessibilityAddTraits(.isHeader)
   }
 }

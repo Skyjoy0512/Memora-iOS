@@ -104,21 +104,21 @@ test('agent entry: recorder review states time out, retry and stop without claim
   await scrollToControl(screen, reviewEntry);
   await tapControl(reviewEntry);
   await tapControl(screen.getByRole('button', { name: '候補なしの検索', exact: true }));
-  await expect(screen.getByRole('button', { name: 'キャンセル', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'やめる', exact: true })).toBeVisible();
   await expect(screen.getByText('デバイスを探しています', { exact: true })).toBeVisible();
   await app.screenshot('omi-review-scanning');
   await expect(screen.getByRole('button', { name: 'もう一度検索する', exact: true })).toBeVisible({ timeout: 22_000 });
   await expect(screen.getByText('デバイスが見つからない場合', { exact: true })).toBeVisible();
   await app.screenshot('omi-review-empty');
   await tapControl(screen.getByRole('button', { name: 'もう一度検索する', exact: true }));
-  await expect(screen.getByRole('button', { name: 'キャンセル', exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await expect(screen.getByRole('button', { name: 'やめる', exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('device.select.omi')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 
   await tapControl(screen.getByRole('button', { name: '接続中', exact: true }));
   await expect(screen.getByText('接続しています…', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('device.select.omi')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 

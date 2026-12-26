@@ -25,7 +25,7 @@ struct TaskAssigneeFields: View {
         if personID == nil {
           TextField("担当名（任意・本人未確認）", text: $name)
         } else if selected == nil {
-          Text("以前の人物との関連を保持しています。必要なら人物を選び直すか、指定を解除してください。")
+          Text("以前の人物とのつながりは残っています。必要なら、人物を選び直すか、指定を外してください。")
             .font(.footnote).foregroundStyle(.secondary)
         }
       }

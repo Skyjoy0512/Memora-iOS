@@ -184,7 +184,7 @@ struct AIQuestionView: View {
   /// here is invented to look like a quote; a line plays from its own time.
   private var sourceList: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-      Text("AIに渡した参考資料")
+      Text("AIに渡した資料")
         .font(MemoraTypography.sectionHeading)
         .foregroundStyle(.secondary)
 
@@ -227,7 +227,7 @@ struct AIQuestionView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(AIAnswerSourceViews.spokenLabel(for: source))
-            .accessibilityHint("参考資料の文字起こしを開きます")
+            .accessibilityHint("資料の文字起こしを開きます")
           }
 
           ForEach(Array(source.excerpts.enumerated()), id: \.offset) { _, excerpt in
@@ -320,7 +320,7 @@ struct AIQuestionView: View {
     case .file(let id):
       return model.meeting(id: id)?.title ?? "この会議"
     case .space(let id):
-      return model.space(id: id)?.name ?? "このプロジェクト"
+      return model.space(id: id)?.name ?? "このフォルダ"
     case .global:
       return "すべての会話"
     }

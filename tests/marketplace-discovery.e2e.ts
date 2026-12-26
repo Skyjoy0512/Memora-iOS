@@ -8,7 +8,7 @@ test('purpose catalogs preserve search and stage a learning skill without sendin
   await expect(screen.getByText('マイツール', { exact: true })).toBeVisible();
   const query = screen.getByTestId('collection.search.input');
   await query.fill('復習クイズ');
-  await tapControl(screen.getByRole('button', { name: 'コネクタ', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '連携', exact: true }));
   await expect(query).toHaveValue('復習クイズ');
   await expect(screen.getByTestId('marketplace.catalog.skill:study-quiz').first()).not.toBeVisible();
   await expect(screen.getByText('検索範囲：コネクタ', { exact: true })).toBeVisible();

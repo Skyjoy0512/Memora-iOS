@@ -24,7 +24,7 @@ test('removing a person confirms what happens to related records and can be canc
   }
 
   await requestDeletion();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(person).toBeVisible();
   await requestDeletion();
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));

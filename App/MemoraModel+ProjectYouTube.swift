@@ -36,8 +36,8 @@ extension MemoraModel {
         var current = context.source
         current.processingStatus = .unavailable
         current.errorInformation = error is CancellationError
-          ? "動画情報の取得を停止しました。リンクは保存されています。"
-          : "動画情報を取得できませんでした。リンクは保存されています。"
+          ? "動画情報の取得を停止しました。リンクは残っています。"
+          : "動画情報を取得できませんでした。リンクは残っています。"
         _ = storeProjectSource(current)
         return
       }
@@ -63,7 +63,7 @@ extension MemoraModel {
       var current = context.source
       var values = current.metadata ?? [:]
       values["thumbnailError"] = (error as? ProjectSourceFiles.Failure)?.errorDescription ??
-        "サムネイルを取得できませんでした。動画リンクと情報は保存されています。"
+        "サムネイルを取得できませんでした。動画リンクと情報は残っています。"
       current.metadata = values
       _ = storeProjectSource(current)
     }

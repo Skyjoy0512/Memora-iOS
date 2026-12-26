@@ -24,12 +24,12 @@ struct SummaryHistoryDetailView: View {
     .confirmationDialog("現在の要約も保存して復元します", isPresented: $confirmsRestoration) {
       Button("復元") { restorationFailed = !model.restoreSummary(version.id, meetingID: meetingID) }
     } message: {
-      Text("原音声・文字起こし・タスクは変更しません。")
+      Text("音声・文字起こし・タスクは変更しません。")
     }
     .alert("要約を復元できませんでした", isPresented: $restorationFailed) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("現在の要約を保持しています。記録の状態や保存先を確認して、もう一度お試しください。")
+      Text("今の要約は残っています。記録の状態を確認して、もう一度お試しください。")
     }
   }
 }

@@ -24,7 +24,7 @@ enum ChatGPTIDTokenError: LocalizedError, Equatable {
     case .invalidToken:
       return "ChatGPTの本人確認を確認できませんでした。もう一度サインインしてください。"
     case .verificationUnavailable:
-      return "ChatGPTの署名鍵を確認できませんでした。接続は保持しています。少ししてからもう一度お試しください。"
+      return "ChatGPTのサインインを確認できませんでした。接続は残っています。少し待って、もう一度お試しください。"
     }
   }
 }

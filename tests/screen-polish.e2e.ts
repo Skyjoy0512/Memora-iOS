@@ -96,7 +96,7 @@ test('screen polish: account and plan retain honest states and usable controls',
   await app.screenshot('plans-comparison-dark');
   await scrollToControl(screen, save);
   await tapControl(save);
-  await expect(screen.getByText('この端末の設定を更新しました。', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('このiPhoneの設定を更新しました。', { exact: true }).first()).toBeVisible();
   await expect(save).toBeDisabled();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await expect(plan).toHaveText(/ライト/);

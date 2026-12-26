@@ -34,7 +34,7 @@ test('minimal polish: Tools menus, article actions and connectors stay usable', 
   await tapControl(screen, add);
   await tapControl(screen, screen.getByRole('button', { name: 'スキルを作成', exact: true }));
   await expect(screen.getByPlaceholder('スキル名')).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(add).toBeVisible();
   const search = screen.getByTestId('collection.search.input');
   await search.fill('プロジェクトの要点整理');
@@ -53,7 +53,7 @@ test('minimal polish: Tools menus, article actions and connectors stay usable', 
   await screen.tapAt({ x: 160, y: 200 });
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapControl(screen.getByTestId('collection.search.cancel'));
-  await tapControl(screen, screen.getByRole('button', { name: 'コネクタ', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '連携', exact: true }));
   await app.screenshot('minimal-connectors');
   await tapControl(screen, screen.getByRole('button', { name: 'Gmailを追加・接続', exact: true }));
   await tapControl(screen, screen.getByText('アクセスと利用設定', { exact: true }).first());

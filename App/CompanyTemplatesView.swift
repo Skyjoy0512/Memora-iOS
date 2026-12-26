@@ -22,7 +22,7 @@ struct CompanyTemplatesView: View {
         }
         Button("DOCX・PPTXを登録", icon: .plus) { importing = true }.disabled(busy)
         if busy { MemoraLoadingLabel(label: "端末内で解析しています") }
-      } footer: { Text("原本を上書きせず、この端末に別のテンプレートとして保存します。外部サービスへは送信しません。") }
+      } footer: { Text("元のファイルを上書きせず、このiPhoneに別のテンプレートとして保存します。外部サービスへは送信しません。") }
     }
     .tint(.primary)
     .navigationTitle("会社テンプレート").navigationBarTitleDisplayMode(.inline)

@@ -130,7 +130,7 @@ struct JournalSummaryView: View {
           } label: {
             Label("その他", icon: .ellipsis).labelStyle(.iconOnly)
           }
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
       .sheet(isPresented: $showsReview) { JournalReviewView(date: date) }

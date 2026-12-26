@@ -49,19 +49,19 @@ enum RecordingAudioValidation {
   }
 
   static var unreadableNotice: String {
-    String(localized: "録音ファイルは端末に保持していますが、音声の長さを確認できませんでした。中断により開けない可能性があります。元のファイルは変更していません。",
+    String(localized: "録音ファイルは残っていますが、長さを確認できませんでした。途中で止まり、開けない場合があります。元のファイルは変更していません。",
       comment: "Interrupted recording retained without confirming that its audio is readable")
   }
 
   static var missingNotice: String {
-    "録音した音声ファイルを確認できませんでした。文字起こしは開始していません。メモと重要マークは保持しています。保存先と元のファイルを確認してください。"
+    "録音の音声ファイルを確認できませんでした。文字起こしは始めていません。メモと重要マークは残っています。元のファイルを確認してください。"
   }
 
   static var manifestNotice: String {
-    "録音の復旧情報を確認できませんでした。保存情報と下書きは保持しています。新しい録音は開始していません。"
+    "録音の復旧情報を確認できませんでした。保存情報と下書きは残っています。新しい録音は開始していません。"
   }
 
   static var segmentedNotice: String {
-    "録音の保存情報とメモを保持しました。連続した音声としての準備を完了できなかったため、文字起こしは開始していません。元のファイルを確認してください。"
+    "録音の情報とメモは残っています。音声を1つにまとめられなかったため、文字起こしは始めていません。元のファイルを確認してください。"
   }
 }

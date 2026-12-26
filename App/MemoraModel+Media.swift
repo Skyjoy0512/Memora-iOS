@@ -12,7 +12,7 @@ extension MemoraModel {
   func addMeetingPhoto(_ id: UUID, data: Data) {
     guard !Task.isCancelled, !isRestoring, currentTeamID == nil, isStoreWritable(), meeting(id: id) != nil else { return }
     guard let name = MediaFiles.writePhoto(data, thumbnailMaxSide: 400) else {
-      persistenceFailureMessage = "写真を保存できませんでした。ストレージの空き容量を確認してください。"
+      persistenceFailureMessage = "写真を保存できませんでした。空き容量を確認してください。"
       return
     }
     guard updateMeeting(id, change: { meeting in

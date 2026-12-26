@@ -20,7 +20,7 @@ struct RenameMeetingSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) {
+          ToolbarIconButton("やめる", icon: .xmark) {
             dismiss()
           }
         }

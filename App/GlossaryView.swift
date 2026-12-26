@@ -65,7 +65,7 @@ struct GlossaryView: View {
         } header: {
           Text("自動で使う名前")
         } footer: {
-          Text("「人物」と「プロジェクト」に登録した名前も一緒に使います。")
+          Text("「人物」と「フォルダ」に登録した名前も一緒に使います。")
         }
       }
     }

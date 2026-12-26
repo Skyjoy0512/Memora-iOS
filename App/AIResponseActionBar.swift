@@ -12,7 +12,7 @@ struct AIResponseActionBar: View {
   var save: (() -> Void)? = nil
   var retry: () -> Void
   var saveSkill: (() -> Void)? = nil
-  var saveTitle = "回答を資料に保存"
+  var saveTitle = "回答を成果物に保存"
   var currentText: (() -> String)? = nil
   var configureAI: (() -> Void)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion

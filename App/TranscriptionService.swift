@@ -60,7 +60,7 @@ enum TranscriptionService {
         } catch is CancellationError {
           return .cancelled
         } catch {
-          return .failed("文字起こしに失敗しました。音声は保存されています。もう一度お試しください。")
+          return .failed("文字起こしができませんでした。音声は残っています。もう一度お試しください。")
         }
       }
       return .unavailable
@@ -141,15 +141,15 @@ enum TranscriptionService {
       } catch CloudTranscriptionService.Failure.missingKey {
         return .failed("クラウド文字起こしのAPIキーが設定されていません。設定から入力してください。")
       } catch CloudTranscriptionService.Failure.unsupported {
-        return .failed("このプロバイダーは文字起こしに対応していません。設定で別のプロバイダーを選んでください。")
+        return .failed("このAIサービスは文字起こしに対応していません。設定で別のAIサービスを選んでください。")
       } catch CloudTranscriptionService.Failure.empty {
-        return .failed("音声から発言を取得できませんでした。音声を確認して再試行してください。")
+        return .failed("話し声を聞き取れませんでした。音声を確認して、もう一度お試しください。")
       } catch CloudTranscriptionService.Failure.tooLarge(let limit) {
         return .failed("音声が大きすぎます（上限\(limit / (1024 * 1024))MB）。ファイルを分割してお試しください。")
       } catch is CancellationError {
         return .cancelled
       } catch {
-        return .failed("クラウド文字起こしに失敗しました。通信環境とAPIキーを確認して再試行してください。")
+        return .failed("クラウド文字起こしができませんでした。インターネット接続とAPIキーを確認して、もう一度お試しください。")
       }
 
     case .onDevice:

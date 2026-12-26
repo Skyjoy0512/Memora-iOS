@@ -33,22 +33,22 @@ struct PaywallView: View {
           Text("AIクレジットには月間上限があります。チームの上限は1人ごとです。")
         }
         Section {
-          LabeledContent("この端末の設定", value: model.plan?.label ?? "無料")
+          LabeledContent("このiPhoneの設定", value: model.plan?.label ?? "無料")
             .accessibilityIdentifier("plan.saved")
           if let license = model.activeLicense {
             LabeledContent("適用中の法人ライセンス", value: "\(license.plan.label)（\(license.company)）")
           }
-          Button("この端末の設定に保存") {
+          Button("このiPhoneの設定に保存") {
             guard let selectedPlan else { return }
             model.choosePlan(selectedPlan)
             savedLocalPlan = selectedPlan
-            model.announce("この端末の設定を更新しました。")
+            model.announce("このiPhoneの設定を更新しました。")
           }
           .disabled(selectedPlan == nil || model.plan == selectedPlan)
           .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
           .accessibilityIdentifier("plan.chooseLocal")
           if let savedLocalPlan, savedLocalPlan == selectedPlan, model.plan == selectedPlan {
-            Text("この端末の設定を更新しました。")
+            Text("このiPhoneの設定を更新しました。")
               .font(.footnote)
               .foregroundStyle(MemoraPalette.textSecondary)
           }

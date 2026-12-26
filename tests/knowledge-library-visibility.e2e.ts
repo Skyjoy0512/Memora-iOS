@@ -15,7 +15,7 @@ async function createFolder(screen: any, name: string) {
 async function addTextMemo(screen: any, title: string, bodyText: string) {
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -73,7 +73,7 @@ test('a Library page stays in the Library after it is added to a project', { tim
 
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
-  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
+  await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
   await screen.getByPlaceholder('タイトル').fill(page);
   const pageBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
   await pageBody.fill('ライブラリに残るページ本文');

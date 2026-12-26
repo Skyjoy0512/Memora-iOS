@@ -52,7 +52,7 @@ METRICS = {
         r"\.buttonStyle\(\.bordered(?:Prominent)?\)", set()
     ),
     "inset_grouped": (
-        r"\.insetGrouped", set()
+        r"\.insetGrouped", {"App/MemoraGroupedList.swift"}
     ),
     "content_unavailable": (
         r"\bContentUnavailableView\b", set()
@@ -207,7 +207,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn("MemoraPalette.background", config)
         self.assertIn(".presentationDragIndicator", config)
         for name in (
-            "HomeView.swift", "CaptureSessionView.swift", "SearchView.swift",
+            "HomeView.swift", "CaptureSessionView.swift", "RecordSearchSheet.swift",
             "AIHistoryView.swift", "AIChatModelSheet.swift", "SettingsView.swift",
         ):
             self.assertIn("memoraSheet(MemoraSheetConfiguration", (APP / name).read_text(), name)

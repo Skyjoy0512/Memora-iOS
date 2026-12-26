@@ -49,7 +49,7 @@ test('screen review samples persist without replacing existing content or duplic
     ['01 文字起こし前', '文字起こしする'], ['02 要約前', '要約する'],
     ['03 取り込み中', '準備しています'], ['04 文字起こし中', '準備しています'],
     ['05 要約中', '準備しています'], ['06 要約済み', ''],
-    ['07 文字起こし失敗', 'もう一度試す'], ['08 要約失敗', '要約を再試行'],
+    ['07 文字起こし失敗', 'もう一度試す'], ['08 要約失敗', 'もう一度要約する'],
   ];
   for (const [title, action] of states) {
     const row = screen.getByRole('button', { name: new RegExp(`^${title}（サンプル）、`) });

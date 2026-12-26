@@ -116,7 +116,7 @@ extension MemoraModel {
       context.source.summaryStatus = .failed
       context.source.summaryOperationID = nil
       context.source.summaryOperationConfiguration = nil
-      context.source.summaryError = "要約できませんでした。原文は保存されています。再試行できます。"
+      context.source.summaryError = "要約できませんでした。元の文は残っています。もう一度お試しください。"
       _ = storeProjectSource(context.source)
     }
   }

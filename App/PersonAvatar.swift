@@ -1,11 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// A round avatar for a person: their photo when set, otherwise their initial.
+/// A round avatar for a person: their photo when set, otherwise the
+/// hand-drawn face that always goes with their name. A face is not clipped to the
+/// circle, because the hair is allowed to stick out of it.
 struct PersonAvatar: View {
   var name: String
   var size: CGFloat = 40
   var photoData: Data? = nil
+  /// Only for the one large face at the top of a person's screen.
+  var isIdle = false
 
   var body: some View {
     Group {
@@ -13,18 +17,16 @@ struct PersonAvatar: View {
         Image(uiImage: image)
           .resizable()
           .scaledToFill()
+          .frame(width: size, height: size)
+          .clipShape(Circle())
+      } else if name.isEmpty {
+        Image(icon: .person, size: size * 0.5)
+          .foregroundStyle(MemoraPalette.textSecondary)
       } else {
-        ZStack {
-          Circle()
-            .fill(Color.primary.opacity(0.08))
-          Text(String(name.prefix(1)))
-            .font(.system(size: size * 0.42, weight: .semibold))
-            .foregroundStyle(.primary)
-        }
+        MemoraFaceView(face: MemoraFaceBook.shared.face(for: name), size: size, isIdle: isIdle)
       }
     }
     .frame(width: size, height: size)
-    .clipShape(Circle())
     .accessibilityHidden(true)
   }
 }

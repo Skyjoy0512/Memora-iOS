@@ -10,9 +10,9 @@ enum ExternalToolFailure: LocalizedError {
     switch self {
     case .authenticationExpired: "認証が期限切れか無効です。連携設定から再認証してください。"
     case .permissionDenied: "必要な権限がありません。連携設定とサービス側のアクセス権を確認してください。"
-    case .rateLimited: "サービスのAPI利用上限に達しました。時間をおいて利用枠を確認してから再度依頼してください。自動再実行はしていません。"
+    case .rateLimited: "サービスのAPI利用上限に達しました。自動ではやり直していません。利用枠を確認して、もう一度頼んでください。"
     case .unavailable: "このツールまたは対象は現在利用できません。接続設定を確認してください。"
-    case .failed: "外部サービスの操作に失敗しました。接続状態を確認してから再度依頼してください。自動再実行はしていません。"
+    case .failed: "外部サービスの操作ができませんでした。自動ではやり直していません。つながりを確認して、もう一度頼んでください。"
     }
   }
   static func message(for error: any Error) -> String {

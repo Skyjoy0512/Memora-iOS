@@ -43,7 +43,8 @@ struct SettingsBackupView: View {
       if lastExportedAt == 0 {
         Section {
           MemoraSetupHeader(illustration: .jar, title: "バックアップ",
-                            message: "記録と音声をこの端末の外にも書き出せます。")
+                            message: "記録と音声をこのiPhoneの外にも書き出せます。")
+            .listRowBackground(Color.clear)
         }
       }
       Section {
@@ -81,7 +82,7 @@ struct SettingsBackupView: View {
       } header: {
         SettingsSectionTitle("毎週の自動バックアップ")
       } footer: {
-        Text("書き出し先にiCloud Driveなど端末の外のフォルダを選んだ場合、バックアップはこの端末の外へ書き出されます。自動バックアップは最新3件だけを残し、それ以前の自動バックアップは選んだフォルダから削除します。")
+        Text("書き出し先にiCloud Driveなど端末の外のフォルダを選んだ場合、バックアップはこのiPhoneの外へ書き出されます。自動バックアップは最新3件だけを残し、それ以前の自動バックアップは選んだフォルダから削除します。")
       }
 
       if model.isStoreProtected {
@@ -101,18 +102,18 @@ struct SettingsBackupView: View {
       } else {
         Section {
           SettingsValue(title: "会議", value: "\(model.meetings.count)件", icon: .docText)
-          SettingsValue(title: "プロジェクト", value: "\(model.spaces.count)件", icon: .folder)
+          SettingsValue(title: "フォルダ", value: "\(model.spaces.count)件", icon: .folder)
           SettingsValue(title: "タスク", value: "\(model.tasks.count)件", icon: .checklist)
           SettingsValue(title: "ジャーナル", value: "\(model.lifeLogEntries.count)件", icon: .calendar)
           SettingsValue(title: "人", value: "\(model.people.count)件", icon: .person2)
-          SettingsValue(title: "AIメモリ", value: "\(model.aiMemories.count)件", icon: .brainHeadProfile)
+          SettingsValue(title: "AIの記憶", value: "\(model.aiMemories.count)件", icon: .brainHeadProfile)
           SettingsValue(title: "AI履歴", value: "\(model.aiHistory.count)件", icon: .chatBubble)
-          SettingsValue(title: "資料", value: "\(model.documents.count)件", icon: .docText)
+          SettingsValue(title: "成果物", value: "\(model.documents.count)件", icon: .docText)
           SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
         } header: {
           SettingsSectionTitle("含まれるもの")
         } footer: {
-          Text("プロジェクトの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
+          Text("フォルダの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
         }
       }
 
@@ -132,8 +133,8 @@ struct SettingsBackupView: View {
         Text(model.isStoreProtected
              ? "保存データを保護している間は、通常のバックアップと復元は行えません。"
              : (model.isEmpty
-                ? "復元できるのは、この端末の記録が空のときだけです。"
-                : "この端末に記録があるため復元できません。既存の記録を上書きしないためです。"))
+                ? "復元できるのは、このiPhoneの記録が空のときだけです。"
+                : "このiPhoneに記録があるため復元できません。既存の記録を上書きしないためです。"))
       }
     }
     .navigationTitle("バックアップ")
@@ -157,7 +158,7 @@ struct SettingsBackupView: View {
     }
     .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
       Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("選んだフォルダがiCloud Driveなど端末の外にある場合、バックアップは端末の外へ書き出されます。最新3件だけを残します。")
     }
@@ -315,7 +316,7 @@ struct SettingsBackupView: View {
     }
     let nsError = error as NSError
     if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
-      return "ストレージの空き容量が足りません。不要なデータを削除してお試しください。"
+      return "空き容量が足りません。不要なデータを削除してお試しください。"
     }
     return error.localizedDescription
   }

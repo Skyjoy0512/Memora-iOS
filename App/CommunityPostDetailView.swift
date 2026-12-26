@@ -98,7 +98,7 @@ struct CommunityPostDetailView: View {
   }
 
   private var installTitle: String {
-    pendingVersion != nil ? "集計を再試行" : model.hasCommunityItem(post) ? "追加済み" : "追加する"
+    pendingVersion != nil ? "もう一度送る" : model.hasCommunityItem(post) ? "追加済み" : "追加する"
   }
 
   private var cannotInstall: Bool {
@@ -142,6 +142,6 @@ struct CommunityPostDetailView: View {
     do {
       post.downloads = try await CommunityMarketplace.shared.acknowledge(post, version: value.version)
       pendingVersion = nil
-    } catch { message = "追加しました。集計の更新は再試行できます。" }
+    } catch { message = "追加しました。追加した回数の表示は、まだ変わっていません。" }
   }
 }

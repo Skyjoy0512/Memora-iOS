@@ -12,13 +12,13 @@ struct ComposerMentionStrip: View {
       var plugin = model.pluginInfo(for: mention)
       switch scope {
       case .global where mention.pluginID.hasPrefix("source:"):
-        plugin.state = .unavailable("このソースは所属プロジェクト内のAsk AIで指定してください。")
+        plugin.state = .unavailable("この資料は所属フォルダ内のAsk AIで指定してください。")
       case .space(let projectID):
         if model.projectMentionSelection([mention.pluginID], projectID: projectID) == nil {
-          plugin.state = .unavailable("現在のプロジェクトでは利用できない指定です。所属・送信許可・対応ツールを確認してください。")
+          plugin.state = .unavailable("現在のフォルダでは利用できない指定です。所属・送信許可・対応ツールを確認してください。")
         }
       case .file:
-        plugin.state = .unavailable("記録単体の会話では@指定は利用できません。全体のAsk AIかプロジェクト内で指定してください。")
+        plugin.state = .unavailable("記録単体の会話では@指定は利用できません。全体のAsk AIかフォルダ内で指定してください。")
       default: break
       }
       return plugin

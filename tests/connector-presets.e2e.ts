@@ -23,7 +23,7 @@ test('GitHub and Linear have read-only setup with no empty-token connection', { 
     await device.setAppearance('dark');
     await app.screenshot(id + '-read-only-token-setup-dark');
     await device.setAppearance('light');
-    await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+    await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
     await tapControl(screen.getByTestId('BackButton'));
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   }

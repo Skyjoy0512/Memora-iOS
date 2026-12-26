@@ -56,7 +56,7 @@ struct GmailSettingsView: View {
       Button("連携を解除", role: .destructive) {
         Task { await gmail.disconnect() }
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     }
   }
 

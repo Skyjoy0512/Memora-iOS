@@ -150,49 +150,12 @@ private struct MemoraFinishedCheck: View {
   }
 }
 
-/// 接続・確認ができた時の花丸。1画面に1つ、出た時に1回だけ書く。
+/// 接続・確認ができた時の花丸。1画面に1つ。1回書いて、消えずにゆらゆらする。
 struct MemoraDoneFlower: View {
   var width: CGFloat = 232
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var isDrawn = false
-
   var body: some View {
-    let style = StrokeStyle(lineWidth: width * 5 / 240, lineCap: .round, lineJoin: .round)
-    ZStack {
-      MemoraInkStroke(gesture: .spiral, progress: isDrawn ? 1 : 0)
-        .stroke(MemoraPalette.textPrimary, style: style)
-        .animation(reduceMotion ? nil : MemoraMoment.flower, value: isDrawn)
-      MemoraInkStroke(gesture: .petals, progress: isDrawn ? 1 : 0)
-        .stroke(MemoraPalette.textPrimary, style: style)
-        .animation(reduceMotion ? nil : MemoraMoment.petals, value: isDrawn)
-    }
-    .aspectRatio(4 / 3, contentMode: .fit)
-    .frame(maxWidth: width)
-    .onAppear { isDrawn = true }
-    .accessibilityHidden(true)
-  }
-}
-
-/// 「全部終わりました」のコーヒー。湯気だけを1回書く。
-struct MemoraCoffee: View {
-  var width: CGFloat = MemoraIllustration.width
-
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var isDrawn = false
-
-  var body: some View {
-    Image("Illustrations/tasks-cup")
-      .resizable()
-      .aspectRatio(4 / 3, contentMode: .fit)
-      .overlay {
-        MemoraInkStroke(gesture: .steam, progress: isDrawn ? 1 : 0)
-          .stroke(MemoraPalette.textPrimary,
-                  style: StrokeStyle(lineWidth: width * 4 / 240, lineCap: .round, lineJoin: .round))
-          .animation(reduceMotion ? nil : MemoraMoment.steam, value: isDrawn)
-      }
+    MemoraLoopingDrawing(name: "done")
       .frame(maxWidth: width)
-      .onAppear { isDrawn = true }
-      .accessibilityHidden(true)
   }
 }

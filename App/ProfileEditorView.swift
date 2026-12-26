@@ -123,7 +123,7 @@ struct ProfileEditorView: View {
           model.signOut()
         }
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("このiPhoneの録音と議事録はそのまま残ります。")
     }
@@ -131,14 +131,14 @@ struct ProfileEditorView: View {
       Button("削除", role: .destructive) {
         model.deleteAccount()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("アカウントと同期データを削除します。取り消せません。")
     }
     .alert("写真を保存できませんでした", isPresented: $saveFailed) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("iPhoneの空き容量を確認して、もう一度お試しください。")
+      Text("空き容量を確認して、もう一度お試しください。")
     }
     .interactionFeedback(.selection, trigger: profile.avatar)
   }

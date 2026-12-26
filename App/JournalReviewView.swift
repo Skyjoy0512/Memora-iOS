@@ -78,7 +78,7 @@ struct JournalReviewView: View {
               save(statistics)
             }
             .buttonStyle(.bordered)
-            Text("健康データと位置情報は資料に保存しません。メモは保存後の資料に追記できます。")
+            Text("健康データと位置情報は成果物に保存しません。メモは保存後の成果物に追記できます。")
               .font(.footnote).foregroundStyle(.secondary)
             if let saveError { Text(saveError).foregroundStyle(.secondary) }
           }

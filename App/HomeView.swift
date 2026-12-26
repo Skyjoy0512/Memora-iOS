@@ -372,7 +372,7 @@ struct HomeView: View {
     return Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text("会議ノート")
+          Text("議事録")
             .font(MemoraTypography.body.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -380,7 +380,7 @@ struct HomeView: View {
         }
       } else {
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          Text("会議ノート")
+          Text("議事録")
             .font(MemoraTypography.body.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)

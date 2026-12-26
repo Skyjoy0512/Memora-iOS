@@ -20,7 +20,7 @@ extension MemoraModel {
   func importAudio(from sourceURL: URL, spaceID: UUID? = nil, importContext: LocalImportContext? = nil) async -> UUID? {
     guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
-      importErrorMessage = "保存先のプロジェクトが見つかりません。開き直してください。"
+      importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
       return nil
     }
     guard let context = importContext ?? LocalImportContext(projectID: spaceID, in: self),
@@ -73,7 +73,7 @@ extension MemoraModel {
     case .imported(let destination, let duration):
       var meeting = Meeting(
         id: UUID(),
-        title: title.isEmpty ? "インポートした音声" : title,
+        title: title.isEmpty ? "取り込んだ音声" : title,
         createdAt: .now,
         duration: duration,
         source: .importFile,
@@ -91,14 +91,14 @@ extension MemoraModel {
       guard context.isCurrent(in: self, allowsRemovedProject: true),
             persistMeetings(candidate) else {
         if !MediaFiles.delete(destination) {
-          deletionFailureMessage = "保存できなかったインポート音声の削除に失敗しました。"
+          deletionFailureMessage = "保存できなかった音声を削除できませんでした。"
         }
         importErrorMessage = "音声を保存できませんでした。元のファイルは変更していません。空き容量を確認して、もう一度取り込んでください。"
         return nil
       }
       meetings = candidate
       if spaceID != nil, meeting.spaceID == nil {
-        projectFilingNotice = "取り込み中に保存先のプロジェクトが削除されたため、音声は未分類のファイルに保存しました。"
+        projectFilingNotice = "取り込み中に保存先のフォルダが削除されたため、音声は未分類のファイルに保存しました。"
       }
       // No sheet is closing here, so the offer can be shown right away.
       noteRealSaveForSampleCleanup()
@@ -313,7 +313,7 @@ extension MemoraModel {
         )
       } else {
         missingRecordNotice = MissingRecordNotice(
-          message: "この端末にこの記録はありません。リンクは記録のある端末でのみ開けます。バックアップから復元できる場合があります。",
+          message: "このiPhoneにこの記録はありません。リンクは記録のある端末でのみ開けます。バックアップから復元できる場合があります。",
           offersTrash: false
         )
       }

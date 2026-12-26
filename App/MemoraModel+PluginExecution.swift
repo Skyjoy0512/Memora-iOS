@@ -5,7 +5,7 @@ extension MemoraModel {
   func sendPluginChat(_ question: String, pluginIDs: [String], attachment: AIAttachment?, preparedAttachment: PreparedAIAttachment? = nil) -> Bool {
     guard !isAIChatResponding else { return false }
     guard MCPServerConfig.explicitServerIDs(pluginIDs: pluginIDs, servers: mcpServers).count <= 4 else {
-      aiRequestRefusalMessage = "1つの依頼で指定できるMCP接続先は4件までです。指定を減らしてください。入力と添付は保持しています。"
+      aiRequestRefusalMessage = "1つの依頼で指定できるMCP接続先は4件までです。指定を減らしてください。入力と添付は残っています。"
       return false
     }
     func refuse(_ reason: String) -> Bool {
@@ -21,7 +21,7 @@ extension MemoraModel {
       guard let preparedAttachment, AgentAttachmentContext.content(attachment: attachment, prepared: preparedAttachment,
         maximumCharacters: AgentAttachmentContext.characterBudget(capabilities: capabilities,
           task: DeepContextPolicy.task(for: question))) != nil else {
-        return refuse(preparedAttachment?.failure ?? "添付を解析してから送信してください。入力と添付は保持しています。")
+        return refuse(preparedAttachment?.failure ?? "添付を解析してから送信してください。入力と添付は残っています。")
       }
     }
     var plugins: [AIPlugin] = []
@@ -48,7 +48,7 @@ extension MemoraModel {
       return refuse("このモデルのツール呼び出しはオフです。設定の「使うAI」でツール対応モデルを選び、有効にしてください。")
     }
     let onDevice = AIEngineService.effectiveEngine(configuration.engine) != .cloud
-    if onDevice, attachment != nil { return refuse("添付とプラグインの併用にはツール対応のクラウドAI（BYOK）が必要です。入力と添付は保持しています。") }
+    if onDevice, attachment != nil { return refuse("添付とプラグインの併用にはツール対応のクラウドAI（BYOK）が必要です。入力と添付は残っています。") }
     if onDevice, plugins.contains(where: { $0.provider == .mcp || !($0.toolIDs.isSubset(of: Set(AgentTool.onDeviceTools.map { "memora:" + $0.rawValue }))) }) {
       return refuse("この指定にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で登録済みモデルを選んでください。外部サービスは実行していません。")
     }

@@ -16,7 +16,7 @@ actor ShareInboxQueue {
       switch self {
       case .invalid: "共有内容を読み込めませんでした。元のアプリからもう一度共有してください。"
       case .tooLarge: "PDFは1ファイル500MB、その他は1ファイル50MB・合計100MBまで。1回の共有は全体で500MB・10項目まで保存できます。"
-      case .full: "未取り込みの共有が多すぎます。Memoraを開いて取り込んでから再度共有してください。"
+      case .full: "未取り込みの共有が多すぎます。Memoraを開いて取り込んでから、もう一度共有してください。"
       }
     }
   }

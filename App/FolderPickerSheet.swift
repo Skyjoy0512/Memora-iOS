@@ -81,7 +81,7 @@ struct FolderPickerSheet: View {
       .searchable(text: $query, prompt: "フォルダを検索")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
     }

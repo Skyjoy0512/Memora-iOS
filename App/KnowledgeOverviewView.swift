@@ -76,7 +76,7 @@ struct KnowledgeOverviewView: View {
               ledgerRequest = LedgerRequest(kind: .openQuestion)
             }
             Divider()
-            Button("現在の状況を資料にする", icon: .docText) {
+            Button("現在の状況を成果物にする", icon: .docText) {
               if let document = model.saveLivingDocument(forFolder: folderID, mode: .overview) {
                 dismiss()
                 model.push(.document(document.id))
@@ -88,7 +88,7 @@ struct KnowledgeOverviewView: View {
                 model.push(.document(document.id))
               }
             }
-            Button("今週の変化を資料にする", icon: .calendar) {
+            Button("今週の変化を成果物にする", icon: .calendar) {
               if let document = model.saveLivingDocument(forFolder: folderID, mode: .weekly) {
                 dismiss()
                 model.push(.document(document.id))

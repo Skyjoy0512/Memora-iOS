@@ -70,7 +70,7 @@ struct RecorderAudioImportView: View {
 
   private func importAudio(_ url: URL) {
     guard let context = importContext, context.isCurrent(in: model), !isWorking, !model.isImporting else {
-      failure = "保存先を確認し、もう一度ファイルを選んでください。"
+      failure = "保存先を確認して、もう一度ファイルを選んでください。"
       showsFailure = true
       return
     }
@@ -83,7 +83,7 @@ struct RecorderAudioImportView: View {
         if let id = ids?.first {
           importedRecordID = id
         } else {
-          failure = model.persistenceFailureMessage ?? "保存先を確認し、もう一度ファイルを選んでください。"
+          failure = model.persistenceFailureMessage ?? "保存先を確認して、もう一度ファイルを選んでください。"
           showsFailure = true
         }
       } catch {

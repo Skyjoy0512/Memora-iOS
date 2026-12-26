@@ -78,7 +78,7 @@ struct RecentlyDeletedView: View {
       Button("完全に削除", role: .destructive) {
         model.permanentlyDeleteTrashedRecord(record.id)
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: { record in
       Text("「\(record.meeting.displayTitle)」を音声を含めて削除します。元に戻せません。")
     }
@@ -91,7 +91,7 @@ struct RecentlyDeletedView: View {
       Button("完全に削除", role: .destructive) {
         model.permanentlyDeleteTrashedLifeLogEntry(record.id)
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: { record in
       Text("「\(record.entry.title)」を写真を含めて削除します。元に戻せません。")
     }

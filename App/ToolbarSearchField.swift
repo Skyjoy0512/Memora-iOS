@@ -50,7 +50,7 @@ struct ToolbarSearchField: View {
       .background(MemoraPalette.selection, in: Capsule())
 
       Button(action: close) {
-        Text("キャンセル")
+        Text("やめる")
           .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
       }

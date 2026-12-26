@@ -12,7 +12,7 @@ struct MarketplaceInstalledView: View {
       .sorted { model.skillLastSelectedAt[$0.id, default: .distantPast] > model.skillLastSelectedAt[$1.id, default: .distantPast] }.map(MarketplaceItem.skill)
     MarketplaceCatalogColumn {
       if !services.isEmpty {
-        MarketplaceCardSection(title: "コネクタ", items: services, onConnectorDismiss: refreshConnections)
+        MarketplaceCardSection(title: "連携", items: services, onConnectorDismiss: refreshConnections)
       }
       if !templates.isEmpty { MarketplaceCardSection(title: "要約テンプレート", items: templates) }
       if !skills.isEmpty { MarketplaceCardSection(title: "スキル", items: skills) }

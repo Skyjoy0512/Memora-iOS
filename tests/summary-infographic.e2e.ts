@@ -46,7 +46,7 @@ test('separate infographic restores evidence and stages three record questions w
   await tapControl(prepare);
   await expect(screen.getByTestId('summary.infographic.generate')).toBeVisible();
   await expect(screen.getByText('内容を整理しています…', { exact: true })).not.toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   expect(readMeetings(database)![0].summaryInfographicJSON).toBe(savedFixture.summaryInfographicJSON);
   const first = screen.getByTestId('summary.question.0');
   await scrollToControl(screen, first, { minimumY: 100, maximumY: 750 });

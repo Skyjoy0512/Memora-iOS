@@ -103,7 +103,7 @@ final class SpeechInputService {
     }
     guard runID == run else { return }
     guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "ja-JP")), recognizer.isAvailable else {
-      errorMessage = "音声入力を利用できません。通信状態を確認してください。"
+      errorMessage = "音声入力を利用できません。インターネット接続を確認してください。"
       return
     }
     guard runID == run else { return }

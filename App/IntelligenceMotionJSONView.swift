@@ -57,7 +57,7 @@ struct IntelligenceMotionJSONView: View {
             .foregroundStyle(isError ? MemoraPalette.danger : MemoraPalette.textSecondary)
         }
       } header: {
-        Text("インポート")
+        Text("取り込み")
       } footer: {
         Text("エクスポートしたJSONを貼り付けて復元します。範囲外の値は読み込みません。")
       }

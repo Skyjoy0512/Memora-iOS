@@ -68,7 +68,7 @@ struct JournalPlacePicker: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("この場所にする", icon: .checkmark) {
@@ -98,7 +98,7 @@ struct JournalPlacePicker: View {
         } catch {
           guard !Task.isCancelled else { return }
           isSearching = false
-          message = "検索できませんでした。通信を確認して検索語を入力し直してください。"
+          message = "検索できませんでした。インターネット接続を確認して、もう一度お試しください。"
         }
       }
     }

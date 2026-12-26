@@ -26,7 +26,7 @@ extension MemoraModel {
     guard let text = result.text else { throw InfographicError.message(result.failure?.message ?? "図解を生成できませんでした。") }
     let content = try MeetingInfographicPrompt.parse(text, summary: snapshot.summary)
     let document = MeetingInfographic(meetingID: snapshot.meetingID, sourceSummary: snapshot.summary,
-      privacy: snapshot.privacy, modelLabel: engine == .cloud ? configuration.llm.modelLabel : "オンデバイスAI",
+      privacy: snapshot.privacy, modelLabel: engine == .cloud ? configuration.llm.modelLabel : "端末内AI",
       generatedAt: .now, content: content)
     let json = String(decoding: try JSONEncoder().encode(document), as: UTF8.self)
     guard snapshot.isCurrent(in: self), !Task.isCancelled else { throw CancellationError() }
@@ -34,7 +34,7 @@ extension MemoraModel {
       $0.summaryInfographicJSON = json
       $0.updatedAt = .now
     }) else {
-      throw InfographicError.message("図解を保存できませんでした。元の要約と既存の図解は保持されています。もう一度お試しください。")
+      throw InfographicError.message("図解を保存できませんでした。元の要約と既存の図解は残っています。もう一度お試しください。")
     }
   }
 }

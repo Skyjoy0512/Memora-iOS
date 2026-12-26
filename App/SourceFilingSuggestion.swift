@@ -85,7 +85,7 @@ enum SourceFilingSuggestionBuilder {
   /// treated as separators so a sentence becomes words rather than one run.
   private static let stopwords: Set<String> = [
     "会議", "資料", "記録", "確認", "共有", "今日", "今回", "次回", "内容",
-    "プロジェクト", "ファイル", "ページ", "メモ", "まとめ", "対応", "予定",
+    "フォルダ", "ファイル", "ページ", "メモ", "まとめ", "対応", "予定",
     "実施", "検討", "以上", "自分", "相手", "もの", "こと", "ため", "よう",
     "サマリ", "について", "および", "など", "する", "した", "して", "です",
     "ます", "この", "その", "あの", "から", "まで", "より", "ある", "いる",

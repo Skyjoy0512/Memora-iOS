@@ -59,7 +59,7 @@ NEEDED = [
     ("App/AIResponseActionBar.swift", r"MemoraDoneIcon", "コピーのチェック（回答）"),
     ("App/AIAnswerShareSheet.swift", r"MemoraDoneIcon", "コピーのチェック（共有カード）"),
     ("App/AIResponseCodeBlock.swift", r"MemoraDoneIcon", "コピーのチェック（コード）"),
-    ("App/MemoraEmptyState.swift", r"MemoraCoffee", "コーヒーの湯気"),
+    ("App/MemoraEmptyState.swift", r"MemoraLivingIllustration", "動く空の画面"),
     ("App/AIAnswerShareCard.swift", r"MemoraSignatureLine", "共有カードの線"),
     ("App/MeetingSummaryPosterCanvas.swift", r"MemoraSignatureLine", "ポスターの線"),
     ("App/DocumentPDFRenderer.swift", r"MemoraSignatureLine", "PDFの線"),

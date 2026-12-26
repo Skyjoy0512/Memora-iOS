@@ -153,7 +153,7 @@ struct BridgeSharingView: View {
       message = "共有設定をBridgeへ反映しました。"
     } catch {
       message = store.settings.isEnabled
-        ? "共有設定をBridgeへ反映できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+        ? "共有設定をBridgeへ反映できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
         : BridgeStore.message(for: error)
     }
   }
@@ -170,9 +170,9 @@ struct BridgeSharingView: View {
       }
     } catch {
       if store.settings.isEnabled {
-        message = "共有設定をBridgeへ反映できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+        message = "共有設定をBridgeへ反映できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
       } else if store.settings.pendingRemoval {
-        message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+        message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
       }
     }
   }
@@ -189,7 +189,7 @@ struct BridgeSharingView: View {
       try await bridge.enforceSharingPolicy(model: model)
       message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
     } catch {
-      message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。接続時に再試行します。\n\(BridgeStore.message(for: error))"
+      message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
     }
   }
 }

@@ -11,6 +11,7 @@ struct LocalVoiceModelSetupView: View {
         Section {
           MemoraSetupHeader(illustration: .download, title: "端末内モデルを取得",
                             message: "会話はこのiPhone内で処理します。初回のモデル取得にはインターネット接続が必要です。")
+            .listRowBackground(Color.clear)
         }
       }
       Section {
@@ -34,7 +35,7 @@ struct LocalVoiceModelSetupView: View {
               MemoraProgressLine(value: store.progress, label: "ダウンロード")
             }
           }
-          Button("ダウンロードをキャンセル", role: .cancel) { store.cancel() }
+          Button("ダウンロードをやめる", role: .cancel) { store.cancel() }
         } else if !store.isInstalled {
           Button("モデルをダウンロード（約1.33 GB）") { store.install() }
             .accessibilityIdentifier("live.model.download")

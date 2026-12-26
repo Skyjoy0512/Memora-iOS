@@ -191,7 +191,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
       await tapTab(screen, 'ライブラリ');
       await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
       await tapControl(screen.getByRole('button', { name: new RegExp('^' + recovered()[0].title) }).first());
-      await expect(screen.getByText('処理を完了できませんでした', { exact: true })).toBeVisible();
+      await expect(screen.getByText('処理ができませんでした', { exact: true })).toBeVisible();
       await expect(screen.getByText(/元のファイルは変更していません/)).toBeVisible();
       await expect(screen.getByText(/時間不明/).first()).toBeVisible();
       await expect(screen.getByRole('button', { name: '文字起こしを開始', exact: true })).not.toBeVisible();

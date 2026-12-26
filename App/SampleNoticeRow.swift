@@ -37,9 +37,9 @@ struct SampleNoticeRow: View {
       Button("削除", role: .destructive) {
         model.deleteSampleContent()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
-      Text("表示用のサンプルだけを削除します。録音した記録には触れません。サンプルの会議に追加したタスクと、画面確認用の資料・質問履歴も削除されます。")
+      Text("表示用のサンプルだけを削除します。録音した記録には触れません。サンプルの会議に追加したタスクと、画面確認用の資料・チャット履歴も削除されます。")
     }
   }
 }

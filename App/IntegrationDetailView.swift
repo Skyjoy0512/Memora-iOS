@@ -11,7 +11,7 @@ struct IntegrationDetailView: View {
     let state = model.pluginCatalog().first { $0.id == "service:" + service.id }?.state ?? model.integrationState(service)
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.section) {
-        MarketplaceDetailHero(item: .service(service), subtitle: "コネクタ") { EmptyView() }
+        MarketplaceDetailHero(item: .service(service), subtitle: "連携") { EmptyView() }
         MarketplaceDescription(text: service.summary)
         MarketplaceDetailFacts(fields: [
           ("接続", service.connectionLabel(isConnected: connected)),
@@ -21,7 +21,7 @@ struct IntegrationDetailView: View {
 
         if service.isImplemented {
           VStack(alignment: .leading, spacing: 16) {
-            Text("このコネクタでできること").font(MemoraTypography.rowTitle)
+            Text("この連携でできること").font(MemoraTypography.rowTitle)
             ForEach(service.capabilities, id: \.self) { capability in
               Label(capability, icon: .checkmark).font(.subheadline)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,12 +65,12 @@ struct IntegrationDetailView: View {
     }
     .background(MemoraPalette.background)
     .tint(MemoraPalette.textPrimary)
-    .navigationTitle("コネクタ")
+    .navigationTitle("連携")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarActionItem(usesSystemBackground: true) {
         ShareLink(item: "\(service.name)\n\(service.summary)") {
-          ToolbarActionLabel("コネクタを共有", icon: .squareAndArrowUp)
+          ToolbarActionLabel("連携を共有", icon: .squareAndArrowUp)
         }
       }
     }
@@ -98,7 +98,7 @@ struct IntegrationDetailView: View {
       NavigationLink { NotionSettingsView() } label: { actionLabel(ready ? "接続を管理" : "接続") }
         .buttonStyle(.plain)
     case "mcp":
-      NavigationLink { MCPServersView() } label: { actionLabel("コネクタを追加・管理") }
+      NavigationLink { MCPServersView() } label: { actionLabel("連携を追加・管理") }
         .buttonStyle(.plain)
     case "github", "linear":
       if let preset = MCPServerConfig.Preset(rawValue: service.id) {

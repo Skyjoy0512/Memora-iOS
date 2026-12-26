@@ -142,8 +142,8 @@ class BrandLabAssetChecks(unittest.TestCase):
 
     def test_production_tokens_follow_the_hand_drawn_identity(self):
         palette = read("App/MemoraPalette.swift")
-        for value in ("background = adaptive(light: 0xF9F5F0, dark: 0x2D2B29)",
-                      "textPrimary = adaptive(light: 0x1C1A17, dark: 0xF7F4F0)",
+        for value in ("background = adaptive(light: 0xF2F2F2, dark: 0x2B2B2B)",
+                      "textPrimary = adaptive(light: 0x1A1A1A, dark: 0xF5F5F5)",
                       "danger = adaptive(light: 0xA04335, dark: 0xF0A18E)",
                       "warning = adaptive(light: 0x805900, dark: 0xEBC670)",
                       "success = adaptive(light: 0x466B48, dark: 0x9BC79A)"):

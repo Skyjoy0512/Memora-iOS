@@ -6,7 +6,7 @@ struct CompanyPresentationPreviewContent: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: MemoraSpacing.section) {
-        Text("追加ページのみを表示しています。原本の\(preview.originalPageCount)ページは表示・PDFに含みません。")
+        Text("追加したページだけを表示しています。元のファイルの\(preview.originalPageCount)ページは、表示とPDFに含みません。")
           .font(.footnote).foregroundStyle(.secondary)
         ForEach(preview.pages.enumerated(), id: \.element.id) { index, page in
           VStack(alignment: .leading, spacing: MemoraSpacing.md) {

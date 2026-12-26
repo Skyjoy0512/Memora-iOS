@@ -33,7 +33,7 @@ test('settings polish: topic hierarchy, profile editing and shared sidebar icons
     await app.screenshot(`sidebar-top-${appearance}`);
     // The drawer keeps the app's destinations and its settings entry; projects
     // live in the Library, and the recorder lives under Settings › 録音.
-    for (const name of ['マーケットプレイス', 'タスク', '資料', '人物']) {
+    for (const name of ['マーケットプレイス', 'タスク', '成果物', '人物']) {
       await expect(screen.getByRole('button', { name, exact: true }).first()).toBeVisible();
     }
     await expect(screen.getByTestId('sidebar.settings')).toBeVisible();
@@ -85,7 +85,7 @@ test('settings polish: demo replacement needs explicit destructive confirmation'
   await scrollToControl(screen, replace);
   await tapControl(replace);
   await expect(screen.getByText('既存の内容をデモデータに置き換えますか？', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(replace).toBeVisible();
 });
 
@@ -169,7 +169,7 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
 
   await category(screen, 'askAIMemory');
   await expect(screen.getByText('スキル', { exact: true })).toBeVisible();
-  await expect(screen.getByText('メモリ', { exact: true })).toBeVisible();
+  await expect(screen.getByText('記憶', { exact: true })).toBeVisible();
   await expect(screen.getByText('常駐エージェント', { exact: true })).toBeVisible();
   await app.screenshot('ai-memory-skills');
   await back(screen);

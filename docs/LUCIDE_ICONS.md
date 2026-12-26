@@ -44,7 +44,10 @@
 | `bag` | `shopping-bag` |
 | `bell` | `bell` |
 | `bell.fill` | `bell` |
+| `cup.and.saucer` | `coffee` |
 | `heading` | `heading` |
+| `journal` | `notebook` |
+| `journal.fill` | `notebook` |
 | `list.ordered` | `list-ordered` |
 | `bold` | `bold` |
 | `bolt.fill` | `zap` |
@@ -87,6 +90,7 @@
 | `infinity` | `infinity` |
 | `leaf.fill` | `leaf` |
 | `lightbulb` | `lightbulb` |
+| `mappin` | `map-pin` |
 | `minus.circle` | `circle-minus` |
 | `newspaper` | `newspaper` |
 | `paperplane` | `send` |

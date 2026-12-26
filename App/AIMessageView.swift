@@ -82,7 +82,7 @@ struct AIMessageView: View {
           NavigationLink("出典 \(report.sources.count)件") { WebResearchDetailView(reportID: id) }
             .frame(minHeight: MemoraSpacing.touchTarget)
           if !message.isThinking, report.savedProjectID == nil {
-            Button("プロジェクトにまとめる") { savingWebReportID = id }.frame(minHeight: MemoraSpacing.touchTarget)
+            Button("フォルダにまとめる") { savingWebReportID = id }.frame(minHeight: MemoraSpacing.touchTarget)
           }
         }
       }

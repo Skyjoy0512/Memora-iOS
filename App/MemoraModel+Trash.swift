@@ -256,7 +256,7 @@ extension MemoraModel {
       PendingMediaDeletion(id: UUID(), audioReference: remainingAudio, photoNames: remainingPhotos)
     )
     persistPendingMediaDeletions()
-    deletionFailureMessage = "一部のメディアを削除できませんでした。次回の起動で再試行します。"
+    deletionFailureMessage = "一部の写真や音声を削除できませんでした。次に開いた時に、もう一度試します。"
   }
 
   /// Tries the removals that failed before, keeping any that fail again.
@@ -291,7 +291,7 @@ extension MemoraModel {
     guard persistNow(remaining, forKey: StorageKey.pendingMediaDeletions) else { return }
     pendingMediaDeletions = remaining
     if didFail {
-      deletionFailureMessage = "一部のメディアを削除できませんでした。次回の起動で再試行します。"
+      deletionFailureMessage = "一部の写真や音声を削除できませんでした。次に開いた時に、もう一度試します。"
     }
   }
 

@@ -57,7 +57,7 @@ struct OmiDeviceDetailView: View {
         manager.disconnect()
         dismiss()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("保存した録音は残ります。再び使うときは接続し直してください。")
     }

@@ -44,9 +44,9 @@ struct PhotoSelectionLoader: ViewModifier {
       }
       .onDisappear { isLoading = false }
       .alert("写真を読み込めませんでした", isPresented: $failure) {
-        Button("再試行") { attempt += 1 }
+        Button("もう一度試す") { attempt += 1 }
         Button("閉じる", role: .cancel) { selection = nil }
-      } message: { Text("写真はまだ追加されていません。通信状態を確認するか、別の写真を選んでください。入力内容はこの画面に残っています。") }
+      } message: { Text("写真はまだ追加されていません。インターネット接続を確認するか、別の写真を選んでください。入力内容はこの画面に残っています。") }
   }
 
   private struct Request: Hashable {

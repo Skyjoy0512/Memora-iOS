@@ -103,7 +103,7 @@ struct SkillEditorView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           // Let the editor decide whether cancellation needs confirmation.
-          Button("キャンセル") {
+          Button("やめる") {
             focusedField = nil
             if hasChanges { confirmsDiscard = true } else { dismiss() }
           }

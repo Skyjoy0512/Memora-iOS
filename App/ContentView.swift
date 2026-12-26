@@ -206,7 +206,7 @@ struct ContentView: View {
           }
         }
       case "recording", "recording-discard":
-        model.recordingTitle = "新規のレコーディング"
+        model.recordingTitle = "新しい録音"
         model.recordingElapsed = 1
         model.isRecording = true
         model.isCapturePresented = true
@@ -300,7 +300,7 @@ struct ContentView: View {
           openURL(url)
         }
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("録音は許可した時だけ始まります。設定でマイクを許可すると、会話をこのiPhoneに保存できます。")
     }
@@ -310,14 +310,14 @@ struct ContentView: View {
       Text(model.recordingErrorMessage ?? "もう一度お試しください。")
     }
     .alert("録音を保存できませんでした", isPresented: $model.isUnsavedRecordingAlertPresented) {
-      Button("再試行") {
+      Button("もう一度試す") {
         Task { await model.retrySavingRecording() }
       }
       Button("あとで", role: .cancel) {}
     } message: {
-      Text("録音と下書きは端末に残っています。保存できるまで、新しい録音は始められません。「再試行」で保存してください。")
+      Text("録音と下書きは残っています。保存できるまで、新しい録音は始められません。「もう一度試す」を押してください。")
     }
-    .alert("インポートできませんでした", isPresented: importErrorBinding) {
+    .alert("取り込めませんでした", isPresented: importErrorBinding) {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text(model.importErrorMessage ?? "別の音声ファイルをお試しください。")
@@ -378,7 +378,7 @@ struct ContentView: View {
     } message: {
       Text(model.cloudShareMessage ?? "")
     }
-    .alert("この端末の記録へのリンク", isPresented: missingRecordBinding) {
+    .alert("このiPhoneの記録へのリンク", isPresented: missingRecordBinding) {
       if model.missingRecordNotice?.offersTrash == true {
         Button("最近削除した項目を見る") {
           model.missingRecordNotice = nil
@@ -478,7 +478,7 @@ struct ContentView: View {
   /// Internal recording-sheet cycle for the motion check. It never writes a
   /// record; the levels are a display fixture, not microphone input.
   private func runRecordingCycle() async {
-    model.recordingTitle = "新規のレコーディング"
+    model.recordingTitle = "新しい録音"
     model.recordingElapsed = 1
     model.isRecording = true
     model.isCapturePresented = true

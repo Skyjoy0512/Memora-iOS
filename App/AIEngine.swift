@@ -45,7 +45,7 @@ enum AIEngine: String, CaseIterable, Identifiable, Codable {
   var detail: String {
     switch self {
     case .automatic:
-      "対応端末ではAppleの端末内モデルを使います。未対応時は別のエンジンを選んでください。"
+      "対応するiPhoneではAppleの端末内AIを使います。使えない時は、別のAIを選んでください。"
     case .memora:
       "キーなしで使えるMemoraのクラウドAI。プランのAIクレジットを使います（ライト以上）。"
     case .foundation:
@@ -53,7 +53,7 @@ enum AIEngine: String, CaseIterable, Identifiable, Codable {
     case .local:
       "通常のAsk AIでの利用は準備中です。Live専用モデルは、音声会話のモデル画面から導入できます。"
     case .cloud:
-      "APIキーを保存すると、選んだプロバイダーのAPIで回答します。"
+      "APIキーを保存すると、選んだAIサービスのAPIで回答します。"
     }
   }
 

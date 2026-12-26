@@ -19,7 +19,7 @@ struct RecordDiscardAlert: View {
         .ignoresSafeArea()
 
       VStack(alignment: .leading, spacing: 0) {
-        Text("録音をキャンセルしますか？")
+        Text("録音をやめますか？")
           .font(.system(size: min(titleSize, 30), weight: .semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
           .fixedSize(horizontal: false, vertical: true)
@@ -70,7 +70,7 @@ struct RecordDiscardAlert: View {
       .memoraGlass(in: RoundedRectangle(cornerRadius: 34), tint: colorScheme == .dark ? Color.black.opacity(0.55) : Color.white.opacity(0.85))
       .shadow(color: .black.opacity(0.25), radius: 24, y: 8)
       .accessibilityElement(children: .contain)
-      .accessibilityLabel("録音をキャンセルしますか？")
+      .accessibilityLabel("録音をやめますか？")
     }
     .ignoresSafeArea()
     .presentationBackground(.clear)

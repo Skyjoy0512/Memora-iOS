@@ -155,7 +155,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       if wasInterrupted {
         message.text = NativeAIInterface.response(text).markdown
           + (text.isEmpty ? "" : "\n\n")
-          + "前回の処理は中断されました。操作は自動再実行しません。変更先の状態を確認してから、新しい依頼を送ってください。"
+          + "前回の処理は中断されました。操作は自動ではやり直しません。変更先の状態を確認してから、新しい依頼を送ってください。"
         message.cloudProvenance = nil
         message.finishedAt = .now
       }

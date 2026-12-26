@@ -44,7 +44,7 @@ enum TaskReminderScheduler {
 
     let content = UNMutableNotificationContent()
     content.title = task.title
-    content.body = "今日が期限です。"
+    content.body = "今日が期限です"
     content.sound = .default
     content.userInfo = [taskIDKey: task.id.uuidString]
 

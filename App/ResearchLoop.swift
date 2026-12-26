@@ -45,7 +45,7 @@ enum ResearchLoop {
       if report.sources.isEmpty { report.status = .failed; report.error = "取得できる根拠がありません。" }
     } catch {
       report.status = Task.isCancelled || error is CancellationError ? .interrupted : .failed
-      report.error = report.status == .interrupted ? "時間・権限・保存・停止条件により調査を中断しました。取得済み根拠は保持しています。" : "検索に失敗しました。取得済み根拠は保持し、自動再送はしません。"
+      report.error = report.status == .interrupted ? "時間や許可などの条件で、調査を途中で止めました。集めた根拠は残っています。" : "検索できませんでした。集めた根拠は残っています。自動では送り直しません。"
     }
     return report
   }

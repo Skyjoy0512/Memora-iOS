@@ -19,7 +19,7 @@ in `docs/QUALITY_TESTING.md`.
   External permissions never resume from a package. Team share packages remain
   read-only snapshots on the receiver.
 - Preserve stored identifiers and migration aliases: `RootTab` raw values
-  (`files` = Library, `projects` = Library, `journal`/`tasks` = Home),
+  (`files` = Library, `projects` = Library, `journal` = Journal, `tasks` = Home),
   `ProjectWorkspaceTab` (`sources`, `images`), draft keys, SQLite keys and
   backup formats.
 - Deletion must be reversible or explicit; folder deletion returns
@@ -121,7 +121,7 @@ in `docs/QUALITY_TESTING.md`.
 
 ## Persisted feature boundaries and known gaps
 
-- The journal is not a main tab; stored `LifeLogEntry` records remain readable,
+- The journal is the third main tab; stored `LifeLogEntry` records remain readable,
   editable, backed up and restored in `JournalArchiveView` from the Library and
   `memora://journal` / App Intents. Do not delete or fold journal data without
   explicit consent.

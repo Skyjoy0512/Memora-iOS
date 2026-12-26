@@ -8,7 +8,8 @@ progress remains in Git history. The canonical standards are
 
 ## Workflow
 
-- Work directly on `main`; never branch, force-push or rewrite history.
+- Work directly on `main`, or in one worktree per lane under the parallel plan
+  in `AGENTS.md`; never force-push or rewrite history.
 - Read `AGENTS.md` for repository rules and `docs/CODEX_OPENCODE_WORKFLOW.md` for
   the bounded supervisor workflow (`/opt/homebrew/bin/python3.12 tools/supervisor/run.py`).
 - Before UI/design-token/copy/motion changes load the `memora-design-review`

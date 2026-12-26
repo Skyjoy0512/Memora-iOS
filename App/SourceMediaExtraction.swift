@@ -53,7 +53,7 @@ enum SourceMediaExtraction {
         return .init(blocks: [], notice: message)
       case .unavailable:
         diagnostic?.finish(.unavailable)
-        return .init(blocks: [], notice: "この端末では端末内の文字起こしを利用できません。原本は保存されています。対応端末で再試行してください。")
+        return .init(blocks: [], notice: "このiPhoneでは端末内の文字起こしを使えません。元のファイルは残っています。設定の「文字起こし」で別の方法を選んでください。")
       case .cancelled: throw CancellationError()
       }
       completed += 1
@@ -70,7 +70,7 @@ enum SourceMediaExtraction {
     diagnostic?.end(verification, outcome: .success)
     return .init(blocks: transcript.blocks,
       notice: transcript.blocks.isEmpty
-        ? "音声から発言を読み取れませんでした。原本を確認して再試行できます。"
+        ? "話し声を聞き取れませんでした。元のファイルを確認して、もう一度お試しください。"
         : (SourceIntake.kind(for: url) == .video ? "音声の文字起こしです。映像の内容は解析していません。" : nil),
       coverage: .partial)
   }
@@ -82,7 +82,7 @@ enum SourceMediaExtraction {
     // chunk exists, and recognition never outlives this scope.
     defer { try? FileManager.default.removeItem(at: stage.audioURL) }
     guard let export = SourceMediaAudioExport(asset: asset, temporaryDirectory: stage.directory, chunk: chunk) else {
-      return .failed("この音声を解析できません。再生可能なファイルを追加してください。原本は保存されています。")
+      return .failed("この音声を解析できません。再生可能なファイルを追加してください。元のファイルは残っています。")
     }
     try await export.write(to: stage.audioURL, stageDirectory: stage.directory)
     try AudioProcessingReadiness.check()

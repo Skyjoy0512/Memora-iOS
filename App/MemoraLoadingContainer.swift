@@ -24,7 +24,7 @@ struct MemoraLoadingContainer<Content: View>: View {
       if state == .failed, let failure {
         Label(failure, icon: .exclamationmarkTriangle)
           .font(MemoraTypography.secondary).foregroundStyle(MemoraPalette.danger)
-        if let retry { Button("再試行", action: retry).buttonStyle(MemoraButtonStyle(emphasis: .secondary)) }
+        if let retry { Button("もう一度試す", action: retry).buttonStyle(MemoraButtonStyle(emphasis: .secondary)) }
       }
       if state.isWorking, stage >= 3, let cancel {
         Button("読み込みを停止", action: cancel).frame(minHeight: 44)

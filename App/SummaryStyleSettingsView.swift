@@ -49,7 +49,7 @@ struct SummaryStyleSettingsView: View {
         Picker("表示順", selection: $model.summaryPreferences.displayOrder) {
           ForEach(SummaryPreferences.DisplayOrder.allCases, id: \.self) { Text($0.title).tag($0) }
         }
-      } footer: { Text("原音声と文字起こしは変更しません。次に生成する要約から適用します。") }
+      } footer: { Text("元の音声と文字起こしは変更しません。次に生成する要約から適用します。") }
       NavigationLink("すべてのテンプレート") { SummaryTemplateMarketplaceView() }
     }
     .navigationTitle("要約スタイル")

@@ -14,7 +14,7 @@ struct OfficeArchiveReader {
     case invalid, limit, unsupported
     var errorDescription: String? {
       switch self {
-      case .invalid: "Officeファイルの構造を読み取れませんでした。元ファイルは保存されています。"
+      case .invalid: "Officeファイルの構造を読み取れませんでした。元のファイルは残っています。"
       case .limit: "安全に解析できるOfficeファイルの上限を超えています。PDFやテキストに書き出して追加してください。"
       case .unsupported: "このOfficeファイルの暗号化・圧縮形式には対応していません。PDFやテキストに書き出して追加してください。"
       }

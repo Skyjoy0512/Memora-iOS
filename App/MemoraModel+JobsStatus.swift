@@ -11,7 +11,7 @@ extension MemoraModel {
       if job.requiresUserRetry == true {
         state = .stopped(reason: "前回の処理が途中で止まりました。もう一度要約してください。")
       } else if job.attemptStartedAt != nil {
-        state = .stopped(reason: "送信を始めた記録のため、自動では送り直しません。内容を確認してもう一度要約してください。")
+        state = .stopped(reason: "送信を始めた記録のため、自動では送り直しません。内容を確認して、もう一度要約してください。")
       } else if job.cloudDisclosureConfirmed {
         state = .stopped(reason: "前回のクラウド送信の確認は使い回しません。もう一度確認してください。")
       } else if isRunning {

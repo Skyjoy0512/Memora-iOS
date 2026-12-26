@@ -127,11 +127,11 @@ extension MemoraModel {
       guard let preparedAttachment, AgentAttachmentContext.content(attachment: attachment, prepared: preparedAttachment,
         maximumCharacters: AgentAttachmentContext.characterBudget(capabilities: attachmentCapabilities,
           task: DeepContextPolicy.task(for: trimmed))) != nil else {
-        aiRequestRefusalMessage = preparedAttachment?.failure ?? "添付を解析してから送信してください。入力と添付は保持しています。"
+        aiRequestRefusalMessage = preparedAttachment?.failure ?? "添付を解析してから送信してください。入力と添付は残っています。"
         return false
       }
     } else if attachment != nil, AgentAttachmentContext.requestsOperation(trimmed) {
-      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。入力と添付は保持しています。"
+      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。入力と添付は残っています。"
       return false
     }
 
@@ -421,7 +421,7 @@ extension MemoraModel {
           budget: limit / 6, includesHistory: false) : personal) : "",
         characterLimit: max(300, limit - sourcePack.text.count - photoContext.count), attachmentContent: attachmentContent)
       if !sourcePack.text.isEmpty {
-        built.context += "\n参考資料（原文から検索した抜粋）:\n" + sourcePack.text
+        built.context += "\n資料（原文から検索した抜粋）:\n" + sourcePack.text
       }
       built.context += photoContext
       let knowledge = appendKnowledgeContext(

@@ -1,20 +1,18 @@
 import SwiftUI
 
-/// Native fields and controls on the same flat canvas as the content screens.
 struct MemoraForm<Content: View>: View {
   @ViewBuilder var content: () -> Content
 
   var body: some View {
     Form {
       content()
-        .listRowBackground(MemoraPalette.background)
-        .listRowInsets(EdgeInsets(top: MemoraSpacing.md, leading: MemoraSpacing.screen,
-          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+        .listRowBackground(MemoraPalette.card)
+        .listRowInsets(EdgeInsets(top: MemoraSpacing.md, leading: MemoraSpacing.lg,
+          bottom: MemoraSpacing.md, trailing: MemoraSpacing.lg))
         .listRowSeparatorTint(MemoraPalette.border)
-        .listSectionSeparator(.hidden)
+        .listSectionMargins(.horizontal, MemoraSpacing.lg)
     }
-    .memoraPlainList()
+    .memoraGroupedList()
     .memoraAppear()
-    .contentMargins(.horizontal, 0, for: .scrollContent)
   }
 }

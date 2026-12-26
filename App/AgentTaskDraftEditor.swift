@@ -41,7 +41,7 @@ struct AgentTaskDraftEditor: View {
       .navigationTitle("タスク候補を編集").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("候補に反映", icon: .checkmark) { save(editedDraft); dismiss() }

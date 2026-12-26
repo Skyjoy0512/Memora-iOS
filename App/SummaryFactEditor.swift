@@ -36,13 +36,13 @@ struct SummaryFactEditor: View {
         } footer: {
           Text("本人の編集として履歴に残します。本文・文字起こし・タスクは変更しません。生成時の引用は、この編集の根拠として引き継ぎません。")
         }
-        if failure { Text("記録が更新されたか、保存できませんでした。書きかけを保持しているので、開き直して確認してください。") }
+        if failure { Text("記録が更新されたか、保存できませんでした。書きかけは残っています。開き直して確認してください。") }
       }
       .navigationTitle(original == nil ? "抽出情報を追加" : "抽出情報を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { cancelsEditing = true }
+          ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("保存", icon: .checkmark) {

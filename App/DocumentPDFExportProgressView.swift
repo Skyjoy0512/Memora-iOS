@@ -18,7 +18,7 @@ struct DocumentPDFExportProgressView: View {
           Text("\(completed) / \(total)ページを作成")
         }
       }
-      Button("キャンセル", role: .cancel, action: cancel)
+      Button("やめる", role: .cancel, action: cancel)
         .buttonStyle(.bordered)
         .controlSize(.large)
     }

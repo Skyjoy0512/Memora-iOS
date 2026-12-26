@@ -20,6 +20,7 @@ extension MemoraModel {
     persistPeople()
     persistAIHistory()
     homePath = []
+    journalPath = []
     libraryPath = []
     // Sample recordings remain directly reachable in the library.
     selectedTab = .library
@@ -78,6 +79,12 @@ extension MemoraModel {
       if case .document(let id) = route { return ScreenReviewSamples.documentIDs.contains(id) }
       return false
     }
+    journalPath.removeAll { route in
+      if case .meeting(let id) = route { return SampleContent.isSample(meetingID: id) }
+      if case .space(let id) = route { return !keptSpaces.contains(where: { $0.id == id }) }
+      if case .document(let id) = route { return ScreenReviewSamples.documentIDs.contains(id) }
+      return false
+    }
   }
 
   /// Queues the one-time offer to clear the samples after a real save. A
@@ -120,6 +127,7 @@ extension MemoraModel {
     persistMeetings()
     persistSpaces()
     homePath = []
+    journalPath = []
     libraryPath = []
   }
 

@@ -29,7 +29,7 @@ test('an approved HTTPS source is extracted, answered on-device and cited', {
   await selectFolderSection(screen, 'ファイル');
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);

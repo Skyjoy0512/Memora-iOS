@@ -101,7 +101,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByTestId('meeting.summary.regenerate'));
   await expect(screen.getByTestId('summary.engineChoice')).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   expect(read('memoraMeetings')[0].summary).toBe(summary);
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '要約の履歴', exact: true }));

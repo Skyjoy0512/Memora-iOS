@@ -36,7 +36,7 @@ extension MemoraModel {
       let spaceKey = Self.seriesKey(space.name)
       if spaceKey.count >= 3, key.contains(spaceKey) {
         score += 1
-        reasons.append("会議名にプロジェクト名が含まれています")
+        reasons.append("会議名にフォルダ名が含まれています")
       }
 
       guard score >= 2 else { return nil }

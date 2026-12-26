@@ -28,7 +28,7 @@ struct ToolsConnectorsList: View {
       }
       if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         NavigationLink { MCPServersView() } label: {
-          Label("カスタムコネクタを追加", icon: .plus)
+          Label("連携を追加", icon: .plus)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }
         NavigationLink { WebhookSettingsView() } label: {

@@ -10,7 +10,7 @@ test('calendar context: disabled AI use persists and re-enabling does not grant 
   await launchMemora(app, device, screen);
   async function openCalendar() {
     await tapTab(screen, 'ツール');
-    await tapControl(screen, screen.getByRole('button', { name: 'コネクタ', exact: true }));
+    await tapControl(screen, screen.getByRole('button', { name: '連携', exact: true }));
     await tapControl(screen, screen.getByRole('button', { name: 'この端末のカレンダーを追加・接続', exact: true }));
     await tapControl(screen, screen.getByText('アクセスと利用設定', { exact: true }).first());
     await expect(screen.getByText('Google Calendarへの直接OAuth接続ではありません。', { exact: false })).toBeVisible();

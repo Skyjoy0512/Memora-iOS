@@ -49,10 +49,10 @@ enum BridgeAgentReasonGuide {
       return "Claude CodeはAPIキーが必要です。Macで `node src/main.js claude-key set` を実行し、表示されない入力欄にキーを入力してください（環境変数 `ANTHROPIC_API_KEY` でも設定できます。サブスクリプションのログインは使いません）。"
     }
     if value.contains("opencode-unavailable") {
-      return "OpenCodeを起動できませんでした。Macで `opencode` の設定とプロバイダー認証を確認してください。"
+      return "OpenCodeを起動できませんでした。Macで `opencode` の設定とAIサービス認証を確認してください。"
     }
     if value.contains("no-opencode-models") {
-      return "OpenCodeのモデルがありません。Macで `opencode auth login` を実行し、プロバイダーを設定してください。"
+      return "OpenCodeのモデルがありません。Macで `opencode auth login` を実行し、AIサービスを設定してください。"
     }
     if value.isEmpty { return "このAIは現在利用できません。Macで設定を確認してください。" }
     return "このAIは現在利用できません（\(reason ?? "")）。Macで設定を確認してください。"
@@ -784,7 +784,7 @@ enum BridgeError: LocalizedError {
     if let urlError = error as? URLError {
       return networkMessage(urlError.code)
     }
-    return "Bridgeとの通信に失敗しました。もう一度お試しください。"
+    return "Bridgeと通信できませんでした。もう一度お試しください。"
   }
 
   private static func networkMessage(_ code: URLError.Code) -> String {
@@ -797,7 +797,7 @@ enum BridgeError: LocalizedError {
          .serverCertificateHasUnknownRoot:
       return "Bridgeの証明書を確認できませんでした。接続を解除して再ペアリングしてください。"
     default:
-      return "Bridgeとの通信に失敗しました。もう一度お試しください。"
+      return "Bridgeと通信できませんでした。もう一度お試しください。"
     }
   }
 

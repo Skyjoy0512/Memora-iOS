@@ -17,7 +17,7 @@ BitrigのCodexに「この変更をOpenCode Goワーカーへ委任して」と�
 ## Git運用
 
 - 元リポジトリは `main` をチェックアウトしているときだけ実行する。ワーカーは隔離されたdetached cloneでのみ編集し、ブランチを作成・切替・pushしない。`--apply` は合格パッチを `main` の作業ツリーへ適用するだけで、コミットは監督が `main` 上で行う。
-- 新規ブランチ、別worktree、force push、履歴書換え、destructive resetは使用しない。復元ポイントが必要なら既存コミットまたはタグを使う。
+- 新規ブランチと別worktreeは、`AGENTS.md` の「Parallel lanes」の時だけ使う（受け持ちごとに1つ。pushしない）。force push、履歴書換え、destructive resetは使用しない。復元ポイントが必要なら既存コミットまたはタグを使う。
 
 結果はWorkspaceSSDの`Development/Agents/MemoraSupervisor/run-*`に保存。`plan.json`は設計・分割、`review-N.json`はレビュー、`result.json`は最終判定、`candidate.patch`は新規ファイルも含む差分。ログは所有者だけが読める。認証情報を引数やプロンプトに書かない。
 

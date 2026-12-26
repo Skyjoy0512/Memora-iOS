@@ -104,7 +104,7 @@ struct VideoTranscriptImportSheet: View {
     Task { @MainActor in
       defer { isSaving = false }
       do {
-        guard let id = try await operation() else { errorMessage = "保存先の状態が変わりました。開き直して再試行してください。"; return }
+        guard let id = try await operation() else { errorMessage = "保存先の状態が変わりました。開き直して、もう一度お試しください。"; return }
         DraftStore.clear(draftKey)
         onSaved(id); dismiss()
       } catch { errorMessage = error.localizedDescription }

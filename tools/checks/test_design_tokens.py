@@ -112,7 +112,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertFalse((APP / "RootTabQuickMenu.swift").exists())
         self.assertFalse((APP / "RootTabQuickAction.swift").exists())
         sidebar = (APP / "FileSidebarView.swift").read_text()
-        for title in ("マーケットプレイス", "タスク", "資料", "人物"):
+        for title in ("マーケットプレイス", "タスク", "成果物", "人物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
         self.assertFalse((APP / "MemoraProjectCover.swift").exists())
         self.assertFalse((APP / "FolderCoverSheet.swift").exists())
@@ -129,7 +129,7 @@ class DesignTokenChecks(unittest.TestCase):
 
         widget_brand = (ROOT / "Widget Extension/MemoraWidgetBrand.swift").read_text()
         self.assertIn("MemoraWidgetSymbol", widget_brand)
-        self.assertIn("0xF9", widget_brand)
+        self.assertIn("0xF2", widget_brand)
         for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
                      "MemoraProjectWidget.swift"):
             widget = (ROOT / "Widget Extension" / name).read_text()

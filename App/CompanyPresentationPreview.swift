@@ -11,7 +11,7 @@ struct CompanyPresentationPreview: Sendable {
     var errorDescription: String? {
       switch self {
       case .unsupported: String(localized: "会社書式の追加ページを描画できません。画像・文字装飾・輪郭線・複雑な図形などには未対応です。省略したPDFは作成しません。会社PPTXを確認してください。")
-      case .stale: String(localized: "資料・会社書式・ワークスペースが変更されました。開き直して確認してください。")
+      case .stale: String(localized: "成果物・会社書式・ワークスペースが変更されました。開き直して確認してください。")
       }
     }
   }

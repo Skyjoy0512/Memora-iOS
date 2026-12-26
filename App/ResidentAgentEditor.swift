@@ -82,7 +82,7 @@ struct ResidentAgentEditor: View {
             }
           }
           Toggle("オン", isOn: $agent.isEnabled)
-          Toggle("メモリを参考にする", isOn: $agent.usesMemory)
+          Toggle("記憶を参考にする", isOn: $agent.usesMemory)
         }
 
         Section {
@@ -135,7 +135,7 @@ struct ResidentAgentEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("保存", action: save)

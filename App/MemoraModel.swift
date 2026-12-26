@@ -16,11 +16,12 @@ final class MemoraModel {
   @ObservationIgnored var aiWorkspaceGeneration = UUID() {
     didSet { invalidatePendingResidents(); SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected) }
   }
-  /// Home, Library and Ask AI keep their own stacks, so a meeting or folder
+  /// Home, Library, Journal and Ask AI keep their own stacks, so a meeting or folder
   /// left open on one screen never catches a capture or a push meant for
   /// another.
   var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
+  var journalPath: [LibraryRoute] = []
   var recentProjectIDs: [UUID] = (UserDefaults.standard.stringArray(forKey: "memora.projects.recentIDs") ?? []).compactMap(UUID.init(uuidString:))
   var isFileCreationPresented = false
   /// Teams the person belongs to, as the cloud reports them.

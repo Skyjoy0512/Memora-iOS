@@ -15,7 +15,7 @@ extension MemoraModel {
 
   /// Longer with an assistive technology, where five seconds is too short to
   /// reach the button.
-  private static var undoDisplaySeconds: TimeInterval {
+  static var undoDisplaySeconds: TimeInterval {
     UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 10 : 5
   }
 

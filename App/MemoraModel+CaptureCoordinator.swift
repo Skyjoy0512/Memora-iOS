@@ -77,7 +77,7 @@ extension MemoraModel {
       return .refused("同じ識別子の資料が既に保存されています。")
     }
     guard storeProjectSource(source, removing: removing) else {
-      return .refused("資料を保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("資料を保存できませんでした。空き容量を確認してください。")
     }
     guard context.isCurrent(in: self) else {
       return .refused("保存先が変更されたため取り込めませんでした。画面を開き直してください。")
@@ -105,7 +105,7 @@ extension MemoraModel {
 
   private func reuseCapture(_ id: UUID, removing: [String]) -> CaptureOutcome {
     guard removing.isEmpty || persistBatch({ [] }, removing: removing) else {
-      return .refused("保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("保存できませんでした。空き容量を確認してください。")
     }
     return .duplicate(id)
   }
@@ -127,7 +127,7 @@ extension MemoraModel {
       $0.projectID == context.projectID && $0.originalURL == link.url
     }) {
       if !removing.isEmpty, !persistBatch({ [] }, removing: removing) {
-        return .refused("保存できませんでした。ストレージの空き容量を確認してください。")
+        return .refused("保存できませんでした。空き容量を確認してください。")
       }
       return .duplicate(existing.id)
     }
@@ -147,7 +147,7 @@ extension MemoraModel {
       return .refused("保存先が変更されたため取り込めませんでした。画面を開き直してください。")
     }
     guard storeProjectSource(source, removing: removing) else {
-      return .refused("リンクを保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("リンクを保存できませんでした。空き容量を確認してください。")
     }
     guard context.isCurrent(in: self) else {
       return .refused("保存先が変更されたため取り込めませんでした。画面を開き直してください。")
@@ -181,13 +181,13 @@ extension MemoraModel {
     do {
       data = try JSONEncoder().encode([ProjectSourceText(text: text)])
     } catch {
-      return .refused("テキストを保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("テキストを保存できませんでした。空き容量を確認してください。")
     }
     let name: String
     do {
       name = try await ProjectSourceFiles.shared.write(data, extension: "json")
     } catch {
-      return .refused("テキストを保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("テキストを保存できませんでした。空き容量を確認してください。")
     }
     source.extractedTextReference = name
     source.processingStatus = .ready
@@ -223,7 +223,7 @@ extension MemoraModel {
       source.localFileReference = reference
       return await registerStagedCapture(source, reference: reference, context: context, removing: removing)
     } catch {
-      return .refused("写真を保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("写真を保存できませんでした。空き容量を確認してください。")
     }
   }
 
@@ -246,7 +246,7 @@ extension MemoraModel {
     do {
       receipt = try await ProjectSourceFiles.shared.copy(url)
     } catch {
-      return .refused("ファイルを保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("ファイルを保存できませんでした。空き容量を確認してください。")
     }
     guard context.isCurrent(in: self) else {
       await ProjectSourceFiles.shared.remove([receipt.reference])
@@ -257,7 +257,7 @@ extension MemoraModel {
     }) {
       await ProjectSourceFiles.shared.remove([receipt.reference])
       if !removing.isEmpty, !persistBatch({ [] }, removing: removing) {
-        return .refused("保存できませんでした。ストレージの空き容量を確認してください。")
+        return .refused("保存できませんでした。空き容量を確認してください。")
       }
       return .duplicate(existing.id)
     }
@@ -268,7 +268,7 @@ extension MemoraModel {
     if let sourceID { source.id = sourceID }
     guard storeProjectSource(source, removing: removing) else {
       await ProjectSourceFiles.shared.remove([receipt.reference])
-      return .refused("ファイルを保存できませんでした。ストレージの空き容量を確認してください。")
+      return .refused("ファイルを保存できませんでした。空き容量を確認してください。")
     }
     guard context.isCurrent(in: self) else {
       return .refused("保存先が変更されたため取り込めませんでした。画面を開き直してください。")

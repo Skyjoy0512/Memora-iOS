@@ -19,7 +19,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     case .overview: "概要"
     case .files: "ファイル"
     case .documents: "成果物"
-    case .sources: "ソース"
+    case .sources: "資料"
     case .chat: "チャット"
     case .images: "画像"
     }
@@ -29,7 +29,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     switch self {
     case .overview, .files: "ファイルはまだありません"
     case .documents: "成果物はまだありません"
-    case .sources: "ソースはまだありません"
+    case .sources: "資料はまだありません"
     case .chat: "チャットを始める"
     case .images: "写真はまだありません"
     }
@@ -38,7 +38,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   var emptyDescription: LocalizedStringKey {
     switch self {
     case .overview, .files: "録音や資料をこのフォルダにまとめると、ここから開けます。"
-    case .documents: "頼むと、このフォルダの記録から資料やスライドを作れます。"
+    case .documents: "頼むと、このフォルダの記録から文書やスライドを作れます。"
     case .sources: "リンク・ファイル・メモをまとめられます。"
     case .chat: "このフォルダの記録をAIに聞けます。"
     case .images: "記録のノートに写真を追加すると、ここにまとまります。"
@@ -58,8 +58,8 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
   var emptyActionTitle: LocalizedStringKey {
     switch self {
     case .overview, .files: "録音を追加"
-    case .documents: "AIに資料を作ってもらう"
-    case .sources: "ソースを追加"
+    case .documents: "AIに作ってもらう"
+    case .sources: "資料を追加"
     case .chat: "チャットを始める"
     case .images: "写真を追加"
     }

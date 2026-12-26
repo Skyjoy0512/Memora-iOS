@@ -10,7 +10,7 @@ enum CloudSharingError: LocalizedError, Equatable {
     case .saveFailed:
       "共有を作成できませんでした。iCloudの状態を確認してください。"
     case .cleanupFailed:
-      "共有の準備は中止しましたが、iCloud上の一時データを削除できませんでした。通信環境とiCloudの状態を確認してください。"
+      "共有の準備は中止しましたが、iCloud上の一時データを削除できませんでした。インターネット接続とiCloudの状態を確認してください。"
     }
   }
 }

@@ -78,7 +78,7 @@ enum BackupPackage {
     var errorDescription: String? {
       switch self {
       case .notEmpty:
-        "この端末にすでに記録があります。復元は、記録が空のときだけ行えます。"
+        "このiPhoneにすでに記録があります。復元は、記録が空のときだけ行えます。"
       case .unreadable:
         "バックアップを読み込めませんでした。フォルダとファイルを確認してください。"
       case .manifestTooLarge:
@@ -92,15 +92,15 @@ enum BackupPackage {
       case .unsafeReference(let name):
         "記録に安全でないファイル名が含まれています: \(name)"
       case .missingSource(let names):
-        "この端末に見つからないファイルがあるため、完全なバックアップを作成できません: \(names.prefix(3).joined(separator: ", "))"
+        "このiPhoneに見つからないファイルがあるため、完全なバックアップを作成できません: \(names.prefix(3).joined(separator: ", "))"
       case .copyFailed(let names):
         "バックアップにコピーできないファイルがあります: \(names.prefix(3).joined(separator: ", "))"
       case .missingMedia(let names):
         "バックアップに不足しているファイルがあります: \(names.prefix(3).joined(separator: ", "))"
       case .mediaInstallFailed(let names):
-        "バックアップの媒体を配置できませんでした。復元は行っていません: \(names.prefix(3).joined(separator: ", "))"
+        "写真や音声を戻せなかったため、復元していません: \(names.prefix(3).joined(separator: ", "))"
       case .mediaConflict(let name):
-        "この端末に同じ名前のファイルがあるため復元できません: \(name)"
+        "このiPhoneに同じ名前のファイルがあるため復元できません: \(name)"
       case .conflictingMedia(let name):
         "同じファイルが音声と写真の両方に含まれています: \(name)"
       case .inlineMediaUnsupported:
@@ -108,11 +108,11 @@ enum BackupPackage {
       case .storeProtected:
         "保存データを読み込めなかったため、復元できません。アプリを再起動してください。"
       case .storeWriteFailed:
-        "記録を保存できなかったため、復元を取り消しました。空き容量を確認して再試行してください。"
+        "記録を保存できなかったため、復元を取り消しました。空き容量を確認して、もう一度お試しください。"
       case .personalWorkspaceRequired:
         "端末内のバックアップは、個人ワークスペースに切り替えてから行ってください。"
       case .busy:
-        "録音・解析・声の登録・復元中、または未保存の下書きがあるため復元できません。処理を終了してから再試行してください。"
+        "録音・解析・声の登録・復元中、または未保存の下書きがあるため復元できません。処理を終了して、もう一度お試しください。"
       }
     }
   }

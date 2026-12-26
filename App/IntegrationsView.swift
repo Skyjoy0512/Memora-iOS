@@ -8,7 +8,7 @@ struct IntegrationsView: View {
     let services = IntegrationCatalog.services.filter {
       query.isEmpty || ([$0.name, $0.summary] + $0.aliases + $0.toolNames).contains { $0.localizedStandardContains(query) }
     }
-    List {
+    MemoraForm {
       Section {
         ForEach(services) { service in
           NavigationLink {
@@ -24,7 +24,6 @@ struct IntegrationsView: View {
             }
             .frame(minHeight: MemoraIconMetrics.touchTarget)
           }
-          .listRowBackground(MemoraPalette.background)
         }
       } header: {
         Text("サービス")

@@ -33,7 +33,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
         }
       }
       .padding(MemoraSpacing.xxs)
-      .background(Capsule().fill(MemoraPalette.secondaryBackground))
+      .background(Capsule().fill(MemoraPalette.selection))
       .padding(.horizontal, horizontalPadding)
     } else {
       ScrollViewReader { proxy in

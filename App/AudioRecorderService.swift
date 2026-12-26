@@ -331,7 +331,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     let reason = switch failure {
     case .noInput: "マイクの入力を確認できませんでした。ここまでの音声を保存します。"
     case .unsupportedFormat: "この入力形式には対応していません。ここまでの音声を保存します。"
-    case .conversion: "音声の変換に失敗しました。ここまでの音声を保存します。"
+    case .conversion: "音声を変換できませんでした。ここまでの音声を保存します。"
     case .inputGap: "音声の一部が途切れました。ここまでの音声を保存します。"
     case .inputDuplicate: "音声の入力が重複しました。ここまでの音声を保存します。"
     case .overrun: "音声の書き込みが追いつきませんでした。ここまでの音声を保存します。"
@@ -371,7 +371,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     guard !Task.isCancelled, isContinuous, run.phase == .recording else { return false }
     if !saved {
       diagnostic?.count(.draftCheckpointFailure)
-      lastFailureReason = "録音の復旧情報を保存できないため録音を停止します。残っている音声とメモを保存します。ストレージの空き容量を確認してください。"
+      lastFailureReason = "録音の復旧情報を保存できないため録音を停止します。残っている音声とメモを保存します。空き容量を確認してください。"
       if let id = run.runID { run.fail(id, reason: lastFailureReason ?? "") }
       onInterruption?(.failed(lastFailureReason ?? ""))
       return false
@@ -481,12 +481,12 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try session.setActive(true)
         guard session.isInputAvailable else {
-          lastFailureReason = "マイクの入力を確認できませんでした。「再開」で再試行するか、ここまでの録音を保存してください。"
+          lastFailureReason = "マイクの入力を確認できませんでした。「再開」を押すか、ここまでの録音を保存してください。"
           return false
         }
         try microphone.start(resetTimeline: false)
       } catch {
-        lastFailureReason = "録音を再開できませんでした。オーディオ機器を確認して「再開」で再試行するか、ここまでの録音を保存してください。"
+        lastFailureReason = "録音を再開できませんでした。オーディオ機器を確認して「再開」を押すか、ここまでの録音を保存してください。"
         return false
       }
       diagnostic?.count(.recordingResume)
@@ -518,7 +518,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     let identity = ObjectIdentifier(recorder)
     Task { @MainActor [weak self] in
       self?.handleUnexpectedStop(identity: identity,
-        reason: "音声の書き込みに失敗しました。残っている音声を保存します。ストレージの空き容量を確認してください。")
+        reason: "音声を書き込めませんでした。ここまでの音声を保存します。空き容量を確認してください。")
     }
   }
 
@@ -563,7 +563,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     if !saved {
       diagnostic?.count(.draftCheckpointFailure)
       handleUnexpectedStop(identity: identity,
-        reason: "録音の復旧情報を保存できないため録音を停止します。残っている音声とメモを保存します。ストレージの空き容量を確認してください。")
+        reason: "録音の復旧情報を保存できないため録音を停止します。残っている音声とメモを保存します。空き容量を確認してください。")
       return false
     }
     return true

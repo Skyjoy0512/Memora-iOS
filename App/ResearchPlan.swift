@@ -8,11 +8,11 @@ struct ResearchPlan {
   static let maximumModelCalls = 1
   static let maximumOutputTokens = 4_096
   static let maximumContextCharacters = 8_000
-  static let costNotice = "検索最大6回・取得ソース16件・比較AI1回・120秒。ローカルの回数上限で、請求額上限ではありません。料金は契約とモデルによって異なり、未確定です。"
+  static let costNotice = "検索最大6回・取得資料16件・比較AI1回・120秒。ローカルの回数上限で、請求額上限ではありません。料金は契約とモデルによって異なり、未確定です。"
 
   static func gaps(in sources: [WebResearchSource]) -> [String] {
     var gaps: [String] = []
-    if sources.count < 6 { gaps.append("取得ソースが少ない") }
+    if sources.count < 6 { gaps.append("取得資料が少ない") }
     if Set(sources.compactMap { $0.url.host }).count < 3 { gaps.append("発行元の種類が少ない") }
     if !sources.contains(where: { isPrimaryCandidate($0.url) }) { gaps.append("一次資料の候補が未確認") }
     if sources.contains(where: { $0.publishedAt == nil }) { gaps.append("公開・更新日時が未確認の資料がある") }

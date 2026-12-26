@@ -38,7 +38,7 @@ extension MemoraModel {
       guard context.isCurrent(in: self, allowsCancellation: true) else { return }
       var source = context.source
       source.processingStatus = source.extractedTextReference == nil ? .failed : originalStatus
-      source.errorInformation = error is CancellationError ? "取得が中断されました。再試行できます。" : error.localizedDescription
+      source.errorInformation = error is CancellationError ? "取得が途中で止まりました。もう一度お試しください。" : error.localizedDescription
       _ = storeProjectSource(source)
     }
   }

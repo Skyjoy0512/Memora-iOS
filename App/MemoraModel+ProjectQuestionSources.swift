@@ -17,7 +17,7 @@ extension MemoraModel {
       guard let saved = source(id: id), saved.projectID == projectID else { throw CancellationError() }
       guard saved.canProvideText else {
         throw ProjectQuestionSourceFailure.unavailable(saved.errorInformation ??
-          "リンクは保存しましたが、参照できる本文がありません。元の資料を確認して再試行してください。")
+          "リンクは保存しましたが、参照できる本文がありません。元の資料を確認して、もう一度お試しください。")
       }
       if cloud, !RecordAccessPolicy.allows(saved.privacy, purpose: .cloudAI) {
         throw ProjectQuestionSourceFailure.cloudRestricted(id)

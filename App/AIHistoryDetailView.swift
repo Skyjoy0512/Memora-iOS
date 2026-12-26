@@ -38,7 +38,7 @@ struct AIHistoryDetailView: View {
 
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           detailRow("対象", entry.scopeLabel)
-          detailRow("エンジン", engineLabel)
+          detailRow("使ったAI", engineLabel)
           detailRow("日時", MemoraFormat.dateTime(entry.createdAt))
         }
         .font(MemoraTypography.secondary)
@@ -57,7 +57,7 @@ struct AIHistoryDetailView: View {
         }
 
         if let id = entry.webResearchReportID, model.webResearch(id: id) != nil {
-          NavigationLink("出典・プロジェクトへの保存") { WebResearchDetailView(reportID: id, openProjectAction: openProjectAction) }
+          NavigationLink("出典・フォルダへの保存") { WebResearchDetailView(reportID: id, openProjectAction: openProjectAction) }
             .frame(minHeight: MemoraSpacing.touchTarget)
         }
         if let continueConversation {
@@ -87,7 +87,7 @@ struct AIHistoryDetailView: View {
       .frame(maxWidth: .infinity)
     }
     .background(MemoraPalette.background)
-    .navigationTitle("質問履歴")
+    .navigationTitle("チャット履歴")
     .navigationBarTitleDisplayMode(.inline)
   }
 

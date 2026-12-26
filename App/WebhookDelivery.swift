@@ -98,7 +98,7 @@ enum WebhookDelivery {
         : WebhookResult(date: .now, succeeded: false, message: "相手先が受け付けませんでした（\(status)）")
     } catch {
       if Task.isCancelled || !authorize() { return cancelledResult }
-      return WebhookResult(date: .now, succeeded: false, message: "送信できませんでした。通信環境とURLを確認してください。")
+      return WebhookResult(date: .now, succeeded: false, message: "送信できませんでした。インターネット接続とURLを確認してください。")
     }
   }
 

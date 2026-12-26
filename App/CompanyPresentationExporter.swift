@@ -5,7 +5,7 @@ import Foundation
 enum CompanyPresentationExporter {
   struct Failure: LocalizedError {
     var reason: String
-    var errorDescription: String? { "会社書式へ追加できません。" + reason + "原本は変更していません。" }
+    var errorDescription: String? { "会社書式へ追加できません。" + reason + "元のファイルは変更していません。" }
   }
   private static let p = "http://schemas.openxmlformats.org/presentationml/2006/main"
   private static let a = "http://schemas.openxmlformats.org/drawingml/2006/main"

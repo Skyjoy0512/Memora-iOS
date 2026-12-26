@@ -284,7 +284,7 @@ struct MeetingDetailView: View {
           Button("音声を削除", role: .destructive) {
             model.removeMeetingAudio(meeting.id)
           }
-          Button("キャンセル", role: .cancel) {}
+          Button("やめる", role: .cancel) {}
         } message: {
           Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
         }
@@ -293,7 +293,7 @@ struct MeetingDetailView: View {
             model.deleteMeeting(meeting.id)
             dismiss()
           }
-          Button("キャンセル", role: .cancel) {}
+          Button("やめる", role: .cancel) {}
         } message: {
           Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
         }
@@ -318,7 +318,7 @@ struct MeetingDetailView: View {
         }
         .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
       } else {
-        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、この端末の記録にありません。")
+        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
       }
     }
     .disabled(pdfExport.isRunning)
@@ -378,7 +378,7 @@ struct MeetingDetailView: View {
   private func copyLink(_ meeting: Meeting) {
     guard let url = MeetingLink.url(for: meeting.id) else { return }
     UIPasteboard.general.string = url.absoluteString
-    statusAlert = StatusAlert(title: "この端末の記録へのリンク", message: "コピーしました。このリンクは、この端末のMemoraでのみ開けます。")
+    statusAlert = StatusAlert(title: "このiPhoneの記録へのリンク", message: "コピーしました。このリンクは、このiPhoneのMemoraでのみ開けます。")
   }
 
   private func sharePDF(_ meeting: Meeting) {

@@ -26,7 +26,7 @@ struct MCPServiceSettingsView: View {
             .frame(minHeight: MemoraSpacing.touchTarget)
           }
           .contextMenu {
-            Button("この端末から接続を削除", icon: .trash, role: .destructive) { model.deleteMCPServer(server.id) }
+            Button("このiPhoneから接続を削除", icon: .trash, role: .destructive) { model.deleteMCPServer(server.id) }
           }
         }
         Button(servers.isEmpty ? "トークンを登録" : "別の接続を追加", icon: .plus) { editing = preset.server() }

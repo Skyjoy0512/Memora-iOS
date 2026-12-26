@@ -12,6 +12,11 @@ enum FeatureFlags {
 
   static let isOnlineMeetingCaptureEnabled = false
 
+  /// Memora paying for some Web検索 and くわしく調べる calls each month. Needs a
+  /// server that counts and pays for them; until then the allowance, its limit
+  /// screen and the plan row stay hidden and a person's own key is used.
+  static let isFreeResearchAllowanceEnabled = false
+
   /// Apple Sign-In is implemented, but OFF during development so device builds
   /// work with a Personal Team (which cannot provision Sign in with Apple).
   /// Before release: restore `com.apple.developer.applesignin` in Project.json

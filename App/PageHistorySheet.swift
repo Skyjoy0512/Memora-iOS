@@ -107,7 +107,7 @@ private struct PageRevisionPreview: View {
             restoreFailed = true
           }
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("現在の内容は変更履歴に残ります。")
       }

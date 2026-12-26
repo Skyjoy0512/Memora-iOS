@@ -145,16 +145,16 @@ struct TaskEditView: View {
           Button("子課題を追加", icon: .plus) { isAddingChild = true }
         }
 
-        Section("資料") {
+        Section("成果物") {
           ForEach(documentIDs, id: \.self) { identifier in
             let document = model.document(id: identifier)
-            Button(document?.displayTitle ?? "削除された資料") { openedDocument = document }
+            Button(document?.displayTitle ?? "削除された成果物") { openedDocument = document }
               .disabled(document == nil)
               .swipeActions {
                 Button("添付を外す", role: .destructive) { documentIDs.removeAll { $0 == identifier } }
               }
           }
-          Button("資料を添付", icon: .paperclip) { isPickingDocuments = true }
+          Button("成果物を添付", icon: .paperclip) { isPickingDocuments = true }
         }
 
         Section {
@@ -178,7 +178,7 @@ struct TaskEditView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { cancelsEditing = true }
+          ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("保存", icon: .checkmark) {
@@ -206,7 +206,7 @@ struct TaskEditView: View {
         Button("削除", role: .destructive) {
           if model.deleteTask(task.id) { editorCompleted = true; dismiss() }
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       }
       .onChange(of: hasDueDate) { _, isOn in
         if !isOn { remindsAtDue = false }

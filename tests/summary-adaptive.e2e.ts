@@ -49,7 +49,7 @@ test('content-led poster and meeting task creation preserve saved records', { ti
   await tapControl(task);
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(taskTitle);
   await expect(screen.getByRole('textbox', { name: 'メモ・完了条件', exact: true })).toHaveValue('個人情報を除く。自動実行しない。');
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   expect(read('memoraMeetings')[0].summary).toBe(summary);
   expect(read('memoraMeetings')[0].transcript[0].text).toBe('架空のUI検証用です。');
 });

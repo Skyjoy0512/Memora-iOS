@@ -68,7 +68,7 @@ struct DocumentEditSheet: View {
               .accessibilityLabel("ページの本文")
           } else {
             TextEditor(text: $bodyText)
-              .accessibilityLabel(document.kind == .slides ? "スライドのアウトライン" : "資料の本文")
+              .accessibilityLabel(document.kind == .slides ? "スライドのアウトライン" : "成果物の本文")
               .focused($focusedField, equals: .body)
               .font(.body.monospaced())
               .frame(minHeight: 360)
@@ -90,7 +90,7 @@ struct DocumentEditSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) {
+          ToolbarIconButton("やめる", icon: .xmark) {
             suppressesAutosave = true
             autosaveTask?.cancel()
             endEditing()
@@ -121,7 +121,7 @@ struct DocumentEditSheet: View {
       .alert("保存できませんでした", isPresented: $saveError) {
         Button("閉じる", role: .cancel) {}
       } message: {
-        Text("資料や保存先の状態を確認してください。入力内容はこの画面に残っています。")
+        Text("成果物や保存先の状態を確認してください。入力内容はこの画面に残っています。")
       }
     }
     .protectsEditorDraft(key: draftKey,

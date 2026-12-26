@@ -50,7 +50,7 @@ struct ComposerDraftRecoveryView: View {
       statusMessage = "元データを退避しました。入力を再開できます。"
       reload()
     } catch {
-      errorMessage = "下書きを復旧できませんでした。元データは変更していません。空き容量と保存先を確認して再試行してください。"
+      errorMessage = "下書きを復旧できませんでした。元データは変更していません。空き容量と保存先を確認して、もう一度お試しください。"
     }
   }
 
@@ -132,7 +132,7 @@ private struct ComposerDraftRecoveryArchivesSection: View {
         .disabled(!canExport)
       }
     } header: { Text("退避した元データ") } footer: {
-      Text("元の入力内容と添付の参照情報を、調査用のファイルとして書き出せます。添付ファイル本体は含みません。退避データはこの端末に保存し、Memoraのバックアップ書き出しには含めません。")
+      Text("元の入力内容と添付の参照情報を、調査用のファイルとして書き出せます。添付ファイル本体は含みません。退避データはこのiPhoneに保存し、Memoraのバックアップ書き出しには含めません。")
     }
   }
 }

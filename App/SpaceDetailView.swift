@@ -100,7 +100,7 @@ struct SpaceDetailView: View {
           if let folder = deleteFolderTarget { model.deleteFolder(folder.id) }
           deleteFolderTarget = nil
         }
-        Button("キャンセル", role: .cancel) { deleteFolderTarget = nil }
+        Button("やめる", role: .cancel) { deleteFolderTarget = nil }
       } message: {
         Text("中の議事録・資料・成果物は削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
@@ -146,14 +146,14 @@ struct SpaceDetailView: View {
           model.deleteMeetings(selectedMeetingIDs)
           endSelection()
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("\(selectedMeetingIDs.count)件を「最近削除した項目」へ移動します。30日間は復元できます。資料と成果物は削除しません。")
       }
       .confirmationDialog("このチャットを削除しますか？", isPresented: $isChatDeletionPresented,
                           titleVisibility: .visible) {
         Button("削除", role: .destructive) { deletePendingChat(in: spaceID) }
-        Button("キャンセル", role: .cancel) { chatPendingDeletion = nil }
+        Button("やめる", role: .cancel) { chatPendingDeletion = nil }
       } message: {
         Text("会話だけを削除します。ファイルやフォルダは削除しません。")
       }
@@ -161,7 +161,7 @@ struct SpaceDetailView: View {
         Button("削除", role: .destructive) {
           if model.deleteFolder(space.id) { dismiss() }
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
@@ -198,7 +198,7 @@ struct SpaceDetailView: View {
       .onDisappear { endWorkspaceSearchWhenLeaving() }
     } else {
       MemoraEmptyState(illustration: .search, title: "フォルダが見つかりません",
-        message: "削除されたか、この端末の保存先にありません。")
+        message: "削除されたか、このiPhoneの保存先にありません。")
     }
   }
 
@@ -245,7 +245,7 @@ struct SpaceDetailView: View {
             if let id = model.createProjectChat(projectID: spaceID) { model.openProjectChat(id) }
           }
           .disabled(!canEditFolder)
-          Button("AIに資料を作ってもらう", icon: .docText) {
+          Button("AIに作ってもらう", icon: .docText) {
             aiPrompt = ProjectAIPrompt(
               id: "documents",
               question: "このフォルダの記録から資料を作って")

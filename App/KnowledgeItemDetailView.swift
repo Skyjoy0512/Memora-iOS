@@ -20,7 +20,7 @@ struct KnowledgeItemDetailView: View {
           content(item)
         } else {
           MemoraEmptyState(illustration: .search, title: "この項目は見つかりません",
-                           message: "原本が削除されたか、別のワークスペースに移りました。")
+                           message: "元のファイルが削除されたか、別のワークスペースに移りました。")
         }
       }
       .background(MemoraPalette.background)

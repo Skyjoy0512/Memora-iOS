@@ -23,7 +23,7 @@ struct JournalMapPreview: View {
         if let image {
           Image(uiImage: image).resizable().scaledToFit()
         } else if failed {
-          Text("地図を読み込めませんでした。タップして再試行")
+          Text("地図を読み込めませんでした。タップすると、もう一度試せます")
             .font(MemoraTypography.metadata).padding()
         } else {
           MemoraSpinner(label: "地図を読み込み中")

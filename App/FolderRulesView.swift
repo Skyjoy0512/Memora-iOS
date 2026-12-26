@@ -72,7 +72,7 @@ struct FolderRulesView: View {
         if let rule = deleteTarget { model.removeAutoFilingRule(rule.id) }
         deleteTarget = nil
       }
-      Button("キャンセル", role: .cancel) { deleteTarget = nil }
+      Button("やめる", role: .cancel) { deleteTarget = nil }
     } message: {
       Text("これまでに保存された議事録はそのまま残ります。次回以降の自動追加だけを止めます。")
     }

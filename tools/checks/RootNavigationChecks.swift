@@ -1,7 +1,7 @@
 import Foundation
 
-/// Navigation contracts for the current information architecture: Home, Library
-/// and Ask AI. The old Projects tab is gone; its stored identifiers and folder
+/// Navigation contracts for the current information architecture: Home, Library,
+/// Journal and Ask AI. The old Projects tab is gone; its stored identifiers and folder
 /// routes now live in the Library.
 @main
 struct RootNavigationChecks {
@@ -15,14 +15,14 @@ struct RootNavigationChecks {
     let citationPath: [LibraryRoute] = [.space(project), .meetingCitation(meeting, 123)]
     precondition(RootNavigation.scope(tab: .library, path: citationPath, detailMeetingID: nil) == .file(meeting))
     precondition(RootNavigation.projectID(in: citationPath) == nil)
-    precondition(RootTab.allCases == [.home, .library, .askAI])
-    precondition(RootTab.allCases.map(\.title) == ["ホーム", "ライブラリ", "Ask AI"])
+    precondition(RootTab.allCases == [.home, .library, .journal, .askAI])
+    precondition(RootTab.allCases.map(\.title) == ["ホーム", "ライブラリ", "ジャーナル", "Ask AI"])
     precondition(RootTab.restored(from: "files") == .library)
     precondition(RootTab.restored(from: "library") == .library)
     precondition(RootTab.restored(from: "projects") == .library)
     precondition(RootTab.restored(from: "tasks") == .home)
     precondition(RootTab.restored(from: "home") == .home)
-    precondition(RootTab.restored(from: "journal") == .home)
+    precondition(RootTab.restored(from: "journal") == .journal)
     precondition(RootTab.restored(from: "unknown") == .home)
     precondition(RootTab.restored(from: "") == .home)
     precondition(RootNavigation.showsPrimaryTabs(in: []))
@@ -32,10 +32,11 @@ struct RootNavigationChecks {
     precondition(!RootNavigation.showsPrimaryTabs(in: [.projectChat(UUID())]))
 
     for tab in RootTab.allCases {
-      let path = RootNavigation.path(tab: tab, home: homePath, library: libraryPath)
-      let expected: [RootTab: [LibraryRoute]] = [.home: homePath, .library: libraryPath, .askAI: []]
+      let path = RootNavigation.path(tab: tab, home: homePath, library: libraryPath, journal: [.meeting(meeting)])
+      let expected: [RootTab: [LibraryRoute]] = [.home: homePath, .library: libraryPath,
+        .journal: [.meeting(meeting)], .askAI: []]
       precondition(path == expected[tab])
-      let expectedProject: [RootTab: UUID?] = [.home: nil, .library: project, .askAI: nil]
+      let expectedProject: [RootTab: UUID?] = [.home: nil, .library: project, .journal: nil, .askAI: nil]
       precondition(RootNavigation.projectID(in: path) == expectedProject[tab])
     }
     // Home and Library never share a stack, even when both have one.
@@ -94,6 +95,6 @@ struct RootNavigationChecks {
       }
     }
     precondition(!RootNavigation.offersCapture(tab: .askAI, path: []))
-    print("RootNavigationChecks: passed (Home/Library/Ask AI tabs, legacy IDs, isolated stacks, recording destination, AI scopes)")
+    print("RootNavigationChecks: passed (Home/Library/Journal/Ask AI tabs, legacy IDs, isolated stacks, recording destination, AI scopes)")
   }
 }

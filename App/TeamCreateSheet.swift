@@ -19,7 +19,7 @@ struct TeamCreateSheet: View {
             .submitLabel(.done)
             .onSubmit(create)
         } footer: {
-          Text("チームのファイルはクラウドに保存され、メンバー全員が同じものを見て編集できます。個人のファイルはこの端末に残り、チームには入りません。")
+          Text("チームのファイルはクラウドに保存され、メンバー全員が同じものを見て編集できます。個人のファイルはこのiPhoneに残り、チームには入りません。")
         }
 
         if let errorMessage {

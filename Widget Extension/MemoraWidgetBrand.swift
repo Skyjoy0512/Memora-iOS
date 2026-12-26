@@ -6,14 +6,14 @@ import UIKit
 enum MemoraWidgetBrand {
   static let background = Color(uiColor: UIColor { traits in
     traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0x2D / 255, green: 0x2B / 255, blue: 0x29 / 255, alpha: 1)
-      : UIColor(red: 0xF9 / 255, green: 0xF5 / 255, blue: 0xF0 / 255, alpha: 1)
+      ? UIColor(red: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1)
+      : UIColor(red: 0xF2 / 255, green: 0xF2 / 255, blue: 0xF2 / 255, alpha: 1)
   })
 
   static let ink = Color(uiColor: UIColor { traits in
     traits.userInterfaceStyle == .dark
-      ? UIColor(red: 0xF7 / 255, green: 0xF4 / 255, blue: 0xF0 / 255, alpha: 1)
-      : UIColor(red: 0x1C / 255, green: 0x1A / 255, blue: 0x17 / 255, alpha: 1)
+      ? UIColor(red: 0xF5 / 255, green: 0xF5 / 255, blue: 0xF5 / 255, alpha: 1)
+      : UIColor(red: 0x1A / 255, green: 0x1A / 255, blue: 0x1A / 255, alpha: 1)
   })
 
   /// Height per point of width for the current 246.95 × 110.48 mark.

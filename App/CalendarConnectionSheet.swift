@@ -210,7 +210,7 @@ struct CalendarConnectionSheet: View {
 private struct CalendarHeroArtwork: View {
   var illustration: MemoraIllustration
   var body: some View {
-    illustration.image
+    MemoraLivingIllustration(illustration: illustration)
       .frame(maxWidth: .infinity)
       .padding(.vertical, MemoraSpacing.sm)
   }

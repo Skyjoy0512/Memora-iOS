@@ -346,7 +346,7 @@ extension MemoraModel {
   }
 
   private func listProjectsTool(messageID: UUID) -> AgentToolOutcome {
-    let stepID = beginAgentStep(AgentStep(icon: AgentTool.listProjects.icon, title: "プロジェクトを確認"), on: messageID)
+    let stepID = beginAgentStep(AgentStep(icon: AgentTool.listProjects.icon, title: "フォルダを確認"), on: messageID)
     finishAgentStep(stepID, on: messageID, state: .done, detail: "\(spaces.count)件")
     guard !spaces.isEmpty else { return AgentToolOutcome(text: "プロジェクトはまだありません。") }
     return AgentToolOutcome(text: spaces.map { space in
@@ -557,7 +557,7 @@ extension MemoraModel {
     }
     guard let stepID = await approve(
       tool: .createProject,
-      title: "プロジェクトを作成",
+      title: "フォルダを作成",
       lines: [name],
       confirmTitle: "作成",
       messageID: messageID

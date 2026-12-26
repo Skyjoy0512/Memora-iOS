@@ -55,7 +55,7 @@ test('highlight decisions stay editable without transcript confirmation links', 
   await tapControl(screen.getByRole('button', { name: '要点・決定事項を編集', exact: true }));
   await expect(screen.getByRole('textbox', { name: '決定事項', exact: true })).toHaveValue([edited, unmatched].join('\n'));
   await app.screenshot('editable-decisions');
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   const transcript = screen.getByRole('button', { name: '文字起こし', exact: true });
   await scrollToControl(screen, transcript, { minimumY: 90, maximumY: 750 });
   await tapControl(transcript);

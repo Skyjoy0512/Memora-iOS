@@ -67,7 +67,7 @@ struct WebhookEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("保存", action: save)

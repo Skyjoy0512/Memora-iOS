@@ -27,7 +27,7 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
   const field = screen.getByRole('textbox', { name: '本文', exact: true });
   const finish = () => tapControl(screen.getByRole('button', { name: '完了', exact: true }));
   async function dismissFailure() {
-    await expect(screen.getByText('データを保存できませんでした。ストレージの空き容量を確認してください。', { exact: true })).toBeVisible();
+    await expect(screen.getByText('データを保存できませんでした。空き容量を確認してください。', { exact: true })).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   }
   try {
@@ -43,7 +43,7 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
     // The unsaved edit stays visible with its failure state; SQLite above
     // still contains the original. Both facts matter for recovery.
     await expect(screen.getByRole('button', { name: firstEdit, exact: true })).toBeVisible();
-    await expect(screen.getByRole('button', { name: 'もう一度保存', exact: true })).toBeVisible();
+    await expect(screen.getByRole('button', { name: 'もう一度保存する', exact: true })).toBeVisible();
     const storedDraft = Buffer.from(draft(), 'hex');
     expect(storedDraft[0]).toBe(1);
     expect(storedDraft.subarray(1).toString('utf8')).toBe(firstEdit);
@@ -71,7 +71,7 @@ test('failed transcript saves keep the stored record and durable or in-memory dr
     await replaceEditorWithPaste(screen, device, field, secondEdit);
     // The debounced draft write now fails too. Its alert resigns the editor,
     // so waiting for the keyboard's Done button would target a dismissed UI.
-    await expect(screen.getByText('下書きを保存できませんでした。入力内容はアプリ内に保持していますが、再起動すると失われる可能性があります。ストレージの空き容量を確認して、保存し直してください。', { exact: true })).toBeVisible();
+    await expect(screen.getByText('下書きを保存できませんでした。このままアプリを閉じると、書いた内容が消えることがあります。空き容量を確認して、もう一度保存してください。', { exact: true })).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
     expect(read()).toEqual(committed);
     expect(draft()).toBe('');

@@ -8,7 +8,7 @@ struct AIChatModelSheet: View {
     NavigationStack {
       List {
         Section {
-          modelRow("Auto", detail: "設定したAIエンジンに合わせて選択", id: nil)
+          modelRow("Auto", detail: "設定した「使うAI」に合わせて選択", id: nil)
           ForEach(model.registeredLLMs.models) { registered in
             let isReady = EngineAvailability.hasKey(registered.keychainAccount)
             let provider = registered.isBridge ? "Memora Bridge" : registered.provider.label

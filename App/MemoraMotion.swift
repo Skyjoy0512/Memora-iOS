@@ -26,6 +26,8 @@ enum MemoraMotion {
   /// Controls responding to a tap.
   static let control = Animation.snappy(duration: Duration.standard)
   static let press = Animation.smooth(duration: 0.14)
+  /// Letting go of a button: it comes back a little past its size.
+  static let release = Animation.spring(duration: 0.32, bounce: 0.42)
   /// Moments worth celebrating, such as finishing a recording.
   static let emphasis = Animation.smooth(duration: Duration.screen)
   /// App/content entrance: ease-out fade with at most a 4 pt lift.

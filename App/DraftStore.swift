@@ -65,7 +65,7 @@ enum DraftStore {
   static func save(_ text: String, key: String) {
     guard read(key) != .unreadable else { return }
     RecordStore.saveData(encode(text), key: prefix + key) {
-      LocalSaveFailure.report("下書きを保存できませんでした。入力内容はアプリ内に保持していますが、再起動すると失われる可能性があります。ストレージの空き容量を確認して、保存し直してください。")
+      LocalSaveFailure.report("下書きを保存できませんでした。このままアプリを閉じると、書いた内容が消えることがあります。空き容量を確認して、もう一度保存してください。")
     }
   }
 

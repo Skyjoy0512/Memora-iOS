@@ -12,10 +12,10 @@ struct MemoraSetupHeader: View {
   var body: some View {
     VStack(spacing: MemoraSpacing.md) {
       if !typeSize.isAccessibilitySize {
-        illustration.image
+        MemoraLivingIllustration(illustration: illustration)
       }
       Text(title)
-        .font(MemoraTypography.sectionHeading)
+        .memoraDrawingTitle()
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
       Text(message)

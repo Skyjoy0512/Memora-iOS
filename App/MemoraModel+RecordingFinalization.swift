@@ -123,7 +123,7 @@ extension MemoraModel {
         id: meeting.id,
         createdAt: meeting.createdAt,
         title: meeting.title,
-        summary: !inspection.canProcess ? "録音の保存情報を保持しました。音声ファイルを確認してください。" : "iPhoneで新しい音声を記録しました。",
+        summary: !inspection.canProcess ? "録音の情報は残っています。音声ファイルを確認してください。" : "iPhoneで新しい音声を記録しました。",
         source: .iphone,
         meetingID: meeting.id
       ),

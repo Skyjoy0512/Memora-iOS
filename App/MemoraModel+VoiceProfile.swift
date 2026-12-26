@@ -70,7 +70,7 @@ extension MemoraModel {
       announce(persistenceFailureMessage ?? "声の保存状態を確認してください。")
       return
     }
-    announce("声の特徴量をこの端末に登録しました。自動の本人確定は実機検証待ちです。")
+    announce("声の特徴量をこのiPhoneに登録しました。自動の本人確定は実機検証待ちです。")
   }
 
   func setSpeakerProfileEnabled(_ enabled: Bool) {
@@ -108,7 +108,7 @@ extension MemoraModel {
     do {
       try VoiceProfileFiles.removeUnused(keeping: voiceProfile?.fileName)
     } catch {
-      persistenceFailureMessage = "未登録の音声サンプルを削除できませんでした。次回の起動時にもう一度削除します。"
+      persistenceFailureMessage = "未登録の音声サンプルを削除できませんでした。次に開いた時に、もう一度削除します。"
     }
   }
 

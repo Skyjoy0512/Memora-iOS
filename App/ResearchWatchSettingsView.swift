@@ -119,7 +119,7 @@ struct ResearchWatchSettingsView: View {
         diffs[watch.id] = diff
         InteractionFeedback.shared.send(diff.isEmpty ? .selection : .success)
       } else {
-        errors[watch.id] = "確認できませんでした。APIキー・利用上限・通信状態を確認してください。"
+        errors[watch.id] = "確認できませんでした。APIキー・利用上限・インターネット接続を確認してください。"
       }
     }
   }

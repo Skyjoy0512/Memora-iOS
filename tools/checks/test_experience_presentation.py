@@ -67,7 +67,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
                          "selectedPlan = model.plan", "model.choosePlan(selectedPlan)",
                          "LicenseActivationView()", "if let license = model.activeLicense",
                          "購入・復元は準備中", "AIクレジットには月間上限があります",
-                         'Button("この端末の設定に保存")'):
+                         'Button("このiPhoneの設定に保存")'):
             self.assertIn(contract, plan)
         self.assertNotIn("年額は月額の10か月分", plan)
         self.assertNotIn("BenefitRow", plan)
@@ -93,11 +93,12 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn('case library = "files"', tab)
         self.assertIn("case askAI", tab)
         self.assertIn('case "projects", "library": .library', tab)
-        self.assertIn('case "journal", "tasks": .home', tab)
-        self.assertNotIn("case journal", tab)
+        self.assertIn("case journal", tab)
+        self.assertIn('case "tasks": .home', tab)
         root = (APP / "RootTabView.swift").read_text()
         self.assertIn("HomeView(", root)
         self.assertIn("LibraryView(", root)
+        self.assertIn("JournalRootView(", root)
         self.assertIn("SearchView(", root)
         self.assertNotIn("ProjectsRootView(", root)
 

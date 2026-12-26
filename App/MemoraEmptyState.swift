@@ -23,21 +23,19 @@ struct MemoraEmptyState: View {
 
   var body: some View {
     VStack(spacing: MemoraSpacing.lg) {
-      if illustration == .tasks {
-        MemoraCoffee()
-      } else {
-        illustration.image
-      }
+      MemoraLivingIllustration(illustration: illustration)
       VStack(spacing: MemoraSpacing.sm) {
         Text(title)
-          .font(MemoraTypography.sectionHeading)
+          .memoraDrawingTitle()
           .foregroundStyle(MemoraPalette.textPrimary)
           .accessibilityAddTraits(.isHeader)
+          .memoraTitleReveal()
         if let message {
           Text(message)
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineSpacing(MemoraSpacing.xs)
+            .memoraEnter()
         }
       }
       .multilineTextAlignment(.center)
@@ -47,6 +45,7 @@ struct MemoraEmptyState: View {
           Label { Text(actionTitle) } icon: { Image(icon: actionIcon) }
         }
         .buttonStyle(MemoraButtonStyle())
+        .memoraEnter()
       }
     }
     .frame(maxWidth: MemoraSpacing.messageWidth)

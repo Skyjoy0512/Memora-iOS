@@ -56,7 +56,7 @@ final class LocalVoiceModelStore {
         defer { session.invalidateAndCancel() }
         let (temporary, response) = try await session.download(from: LocalVoiceModel.downloadURL, delegate: delegate)
         guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
-          throw LiveVoiceError.unavailable("モデルをダウンロードできませんでした。通信状態を確認してください。")
+          throw LiveVoiceError.unavailable("モデルをダウンロードできませんでした。インターネット接続を確認してください。")
         }
         try Task.checkCancellation()
         try FileManager.default.moveItem(at: temporary, to: staging)
@@ -79,7 +79,7 @@ final class LocalVoiceModelStore {
         } onCancel: { verification.cancel() }
         try Task.checkCancellation()
         guard self.generation == run else { return }
-        guard verified else { throw LiveVoiceError.unavailable("モデルの検証に失敗しました。もう一度ダウンロードしてください。") }
+        guard verified else { throw LiveVoiceError.unavailable("モデルを確認できませんでした。もう一度ダウンロードしてください。") }
         if FileManager.default.fileExists(atPath: LocalVoiceModel.fileURL.path) { try FileManager.default.removeItem(at: LocalVoiceModel.fileURL) }
         try FileManager.default.moveItem(at: staging, to: LocalVoiceModel.fileURL)
         try LocalVoiceModel.sha256.write(to: LocalVoiceModel.receiptURL, atomically: true, encoding: .utf8)
@@ -93,7 +93,7 @@ final class LocalVoiceModelStore {
         self.isVerifying = false
         self.task = nil
         if !(error is CancellationError), (error as? URLError)?.code != .cancelled {
-          self.errorMessage = (error as? LiveVoiceError)?.localizedDescription ?? "モデルを導入できませんでした。通信状態と空き容量を確認してください。"
+          self.errorMessage = (error as? LiveVoiceError)?.localizedDescription ?? "モデルを導入できませんでした。インターネット接続と空き容量を確認してください。"
         }
       }
     }

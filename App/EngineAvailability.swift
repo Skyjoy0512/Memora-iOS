@@ -29,7 +29,7 @@ enum EngineAvailability {
       case .unsupportedLanguage(let language): "\(language)に未対応"
       case .missingKey: "APIキー未設定"
       case .notBundled: "モデル未同梱"
-      case .deviceNotSupported: "この端末では未対応"
+      case .deviceNotSupported: "このiPhoneでは未対応"
       case .serviceNotConnected: "未接続"
       }
     }
@@ -39,13 +39,13 @@ enum EngineAvailability {
       case .needsNewerOS:
         "この機能は新しいOSで利用できます。ソフトウェアアップデートを確認してください。"
       case .unsupportedLanguage(let language):
-        "選んだエンジンは\(language)に対応していません。設定の「文字起こし」で言語を変えるか、クラウドを選んでください。"
+        "選んだ文字起こしは\(language)に対応していません。設定の「文字起こし」で言語を変えるか、クラウドを選んでください。"
       case .missingKey(let feature):
         "\(feature)のAPIキーが設定されていません。設定から入力してください。"
       case .notBundled:
-        "このモデルはまだアプリに入っていません。設定で別のエンジンを選んでください。"
+        "このモデルはまだアプリに入っていません。設定で別のモデルを選んでください。"
       case .deviceNotSupported:
-        "この端末では利用できません。設定で別のエンジンを選んでください。"
+        "このiPhoneでは使えません。設定で別のモデルを選んでください。"
       case .serviceNotConnected:
         AIAnswerFailure.serviceNotConnected.message
       }

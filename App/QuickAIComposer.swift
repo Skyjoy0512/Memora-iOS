@@ -121,9 +121,9 @@ struct QuickAIComposer: View {
         if let request = pendingProjectQuestion { startProjectRequest(request, allowsPaidRequest: true) }
         pendingProjectQuestion = nil
       }
-      Button("キャンセル", role: .cancel) { pendingProjectQuestion = nil }
+      Button("やめる", role: .cancel) { pendingProjectQuestion = nil }
     } message: {
-      Text("質問、送信が許可された資料、最近の会話を送ります。必要に応じて最大6回のAI応答で資料を調べます。利用するプロバイダーの料金が発生する場合があります。")
+      Text("質問、送信が許可された資料、最近の会話を送ります。必要に応じて最大6回のAI応答で資料を調べます。利用するAIサービスの料金が発生する場合があります。")
     }
     .alert("送信できませんでした", isPresented: Binding(get: { projectError != nil }, set: { if !$0 { projectError = nil } })) {
       Button("閉じる", role: .cancel) { projectError = nil }
@@ -238,7 +238,7 @@ struct QuickAIComposer: View {
       let trimmed = model.composerDraft.trimmingCharacters(in: .whitespacesAndNewlines)
       let pluginIDs = model.composerMentions.filter { $0.isValid(in: model.composerDraft) }.map(\.pluginID)
       guard !pluginIDs.contains(where: { $0.hasPrefix("source:") }) else {
-        projectError = "このソースは所属プロジェクト内のAsk AIで指定してください。入力と指定は保持しています。"
+        projectError = "この資料は所属フォルダ内のAsk AIで指定してください。入力と指定は残っています。"
         return false
       }
       model.selectedTab = .askAI
@@ -265,15 +265,15 @@ struct QuickAIComposer: View {
     // The request is built from what is on screen now; the composer is only
     // cleared by the bar once this returns true.
     let trimmed = model.composerDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-    let request = AIQuestionRequest(question: trimmed.isEmpty ? "このソースを確認して" : trimmed, scope: scope, attachment: submitted,
+    let request = AIQuestionRequest(question: trimmed.isEmpty ? "この資料を確認して" : trimmed, scope: scope, attachment: submitted,
       pluginIDs: model.composerMentions.filter { $0.isValid(in: model.composerDraft) }.map(\.pluginID))
     if case .file = scope, !request.pluginIDs.isEmpty {
-      projectError = "この記録画面は@指定に対応していません。指定を外すか、全体またはプロジェクトのAsk AIで送信してください。"
+      projectError = "この記録画面は@指定に対応していません。指定を外すか、全体またはフォルダのAsk AIで送信してください。"
       return false
     }
     if case .space = scope {
       if case .space(let id) = scope, model.projectMentionSelection(request.pluginIDs, projectID: id) == nil {
-        projectError = "この範囲では実行できない指定があります。プロジェクト内の読み取りツール・スキル・許可されたソースを選び直してください。"
+        projectError = "この範囲では実行できない指定があります。フォルダ内の読み取りツール・スキル・許可された資料を選び直してください。"
         return false
       }
       if AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud {
@@ -316,7 +316,7 @@ struct QuickAIComposer: View {
       guard AgentAttachmentContext.content(attachment: attached, prepared: prepared,
         maximumCharacters: AgentAttachmentContext.characterBudget(capabilities: capabilities,
           task: DeepContextPolicy.task(for: question))) != nil else {
-        projectError = prepared.failure ?? "添付の本文を取得できませんでした。入力と添付は保持しています。"
+        projectError = prepared.failure ?? "添付の本文を取得できませんでした。入力と添付は残っています。"
         return
       }
       guard context.isCurrent(in: model, scope: scope), model.selectedTab == .askAI, scope == .global else {
@@ -329,7 +329,7 @@ struct QuickAIComposer: View {
         model.composerAttachment = nil
         preparedAttachment = nil
       } else {
-        projectError = model.aiRequestRefusalMessage ?? "送信できませんでした。入力と添付は保持しています。"
+        projectError = model.aiRequestRefusalMessage ?? "送信できませんでした。入力と添付は残っています。"
       }
     }
   }
@@ -339,7 +339,7 @@ struct QuickAIComposer: View {
           let context = AIComposerRequestContext(scope: scope, in: model) else { return }
     let trimmed = context.draft.trimmingCharacters(in: .whitespacesAndNewlines)
     guard context.attachment == request.attachment,
-          request.question == (trimmed.isEmpty ? "このソースを確認して" : trimmed),
+          request.question == (trimmed.isEmpty ? "この資料を確認して" : trimmed),
           request.pluginIDs == context.mentions.filter({ $0.isValid(in: context.draft) }).map(\.pluginID) else {
       projectError = "入力が変わったため送信していません。現在の入力で送信し直してください。"
       return
@@ -374,13 +374,13 @@ struct QuickAIComposer: View {
               await model.prepareProjectSource(id)
               guard context.isCurrent(in: model, scope: scope), importContext.isCurrent(in: model) else { return }
               guard let saved = model.source(id: id), saved.projectID == projectID, saved.canProvideText else {
-                projectError = "添付は保存しましたが、参照できる本文がまだありません。ソース詳細で解析状態を確認してください。"
+                projectError = "添付は保存しましたが、参照できる本文がまだありません。資料詳細で解析状態を確認してください。"
                 return
               }
               if AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud,
                  !RecordAccessPolicy.allows(saved.privacy, purpose: .cloudAI) {
                 model.push(.projectSource(id))
-                projectError = "添付は保存しました。外部AIへ送る場合は、ソース詳細のプライバシー設定で送信を許可してください。"
+                projectError = "添付は保存しました。外部AIへ送る場合は、資料詳細のプライバシー設定で送信を許可してください。"
                 return
               }
             } else {
@@ -417,7 +417,7 @@ struct QuickAIComposer: View {
         projectError = failure.localizedDescription
       } catch {
         guard context.isCurrent(in: model, scope: scope) else { return }
-        projectError = "添付を保存できませんでした。元ファイルと質問は残っています。"
+        projectError = "添付を保存できませんでした。元のファイルと質問は残っています。"
       }
     }
   }

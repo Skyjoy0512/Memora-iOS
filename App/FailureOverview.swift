@@ -7,7 +7,7 @@ struct FailureOverview: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      RecordProcessingStateView(title: "処理を完了できませんでした", message: message,
+      RecordProcessingStateView(title: "処理ができませんでした", message: message,
         actionTitle: "もう一度試す", action: retry)
       if showsSummaryDiagnostics {
         NavigationLink("原因を確認") { SummaryDiagnosticsView() }

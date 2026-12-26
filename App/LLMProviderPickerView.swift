@@ -39,7 +39,7 @@ struct LLMProviderPickerView: View {
         Text("キーは各社の管理画面で作成します。料金は各社からキーの持ち主へ請求されます。")
       }
     }
-    .navigationTitle("プロバイダー")
+    .navigationTitle("AIサービス")
     .memoraBackButton()
     .onAppear {
       savedKeys = Set(LLMProvider.allCases.filter { EngineAvailability.hasKey($0.keychainAccount) })

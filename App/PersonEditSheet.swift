@@ -69,7 +69,7 @@ struct PersonEditSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { cancelsEditing = true }
+          ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("保存", icon: .checkmark) {
@@ -81,7 +81,7 @@ struct PersonEditSheet: View {
       }
       .alert("統合しますか？", isPresented: $isMergeConfirmationPresented) {
         Button("統合", role: .destructive) { merge() }
-        Button("キャンセル", role: .cancel) { mergeTarget = nil }
+        Button("やめる", role: .cancel) { mergeTarget = nil }
       } message: {
         if let mergeTarget {
           let sourceLabel = allOptions.first { $0.id == personID }?.label ?? "この人"

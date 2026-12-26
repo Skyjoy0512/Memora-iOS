@@ -18,6 +18,7 @@ struct SpeakerIdentificationSettingsView: View {
         Section {
           MemoraSetupHeader(illustration: .download, title: "音声モデルを準備",
                             message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
+            .listRowBackground(Color.clear)
         }
       }
       Section {
@@ -54,7 +55,7 @@ struct SpeakerIdentificationSettingsView: View {
       } header: { SettingsSectionTitle("端末内の音声モデル") }
       Section {
         Toggle("文字起こし後に話者を解析", isOn: $model.automaticallyAnalyzesSpeakers)
-        Text("初期状態はオフです。オンにすると、保存済みのモデルで新しい文字起こしを端末内解析します。モデルは自動取得せず、解析できなくても原音声・原文は保持します。長い録音は処理時間・電池消費が増えます。")
+        Text("初期状態はオフです。オンにすると、保存済みのモデルで新しい文字起こしを端末内解析します。モデルは自動取得せず、解析できなくても音声と文字起こしは残ります。長い録音は処理時間・電池消費が増えます。")
           .font(.footnote).foregroundStyle(.secondary)
         NavigationLink { VoiceProfileView() } label: { Label("自分の声を登録", icon: .personWave2) }
         Text("記録の文字起こし画面で「話者を端末内で解析」を押してください。既存の文字起こしを再実行せずに解析します。")
@@ -62,7 +63,7 @@ struct SpeakerIdentificationSettingsView: View {
           .foregroundStyle(.secondary)
       } header: { SettingsSectionTitle("利用方法") }
       Section {
-        Text("声の特徴量の登録・照合計算は利用できます。『自分』の自動確定は実機での判定基準の検証待ちです。匿名の話者名を原音声で確認し、手動で変更してください。")
+        Text("声の特徴量の登録・照合計算は利用できます。『自分』の自動確定は実機での判定基準の検証待ちです。匿名の話者名を元の音声で確認し、手動で変更してください。")
         Text("類似度は本人である確率ではありません。認証用途には使いません。")
           .foregroundStyle(.secondary)
       } header: { SettingsSectionTitle("本人判定について") }

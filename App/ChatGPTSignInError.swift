@@ -30,7 +30,7 @@ enum ChatGPTSignInError: LocalizedError, Equatable {
     case .invalidResponse:
       return "認証サーバーの応答を利用できません。もう一度サインインしてください。"
     case .serviceUnavailable:
-      return "ChatGPTに接続できませんでした。しばらくしてからもう一度お試しください。"
+      return "ChatGPTに接続できませんでした。少し待って、もう一度お試しください。"
     case .accountMismatch:
       return "以前サインインしたChatGPTアカウントとは別のアカウントです。元のアカウントでサインインしてください。"
     }

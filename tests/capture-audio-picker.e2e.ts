@@ -28,7 +28,7 @@ test('top-right audio picker cancellation preserves Library capture and native m
       }
       if (!(await importAudio.isVisible())) await tapControl(screen.getByLabel('追加メニュー').first());
       await expect(screen.getByRole('button', { name: /^録音する(、|$)/ })).toBeVisible();
-      await expect(screen.getByText('インポートできませんでした', { exact: true })).not.toBeVisible();
+      await expect(screen.getByText('取り込めませんでした', { exact: true })).not.toBeVisible();
       await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
       await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
       await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));

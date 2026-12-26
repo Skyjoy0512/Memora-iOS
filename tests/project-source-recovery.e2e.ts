@@ -26,7 +26,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   async function openNoteEditor() {
     await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-    await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+    await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   }
 
@@ -126,7 +126,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await expect(editBody).toHaveValue('Edited body survives failed save');
     await app.screenshot('source-edit-failure-retains-draft');
     recover();
-    await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+    await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
     await reopenFolder(); await openNote('Retained source draft');
     await openNoteMenu();
     await tapControl(screen.getByRole('button', { name: 'メモを編集', exact: true }));

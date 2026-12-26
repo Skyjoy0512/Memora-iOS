@@ -59,7 +59,7 @@ extension MemoraModel {
       var baseline = current
       baseline.transcript = originalTranscript
       guard saveMeetingRefreshingAutomaticSummary(updated, baseline: baseline) else {
-        speakerAnalysisMessages[id] = "解析しましたが、話者情報の保存を完了できませんでした。原音声・原文は保持しています。保存状態を確認して再試行してください。"
+        speakerAnalysisMessages[id] = "話者の情報を保存できませんでした。音声と文字起こしは残っています。もう一度お試しください。"
         return
       }
       let matched = aligned.filter { $0.identificationStatus == .anonymous }.count
@@ -96,7 +96,7 @@ extension MemoraModel {
       if storedCandidate { message += " 登録した声と一致する話者の候補があります。" }
       speakerAnalysisMessages[id] = message
     } catch is CancellationError {
-      speakerAnalysisMessages[id] = "解析を中断しました。原音声・文字起こしは保持しています。"
+      speakerAnalysisMessages[id] = "解析を止めました。音声と文字起こしは残っています。"
     } catch {
       speakerAnalysisMessages[id] = "話者解析を完了できませんでした。\(error.localizedDescription)"
     }

@@ -48,7 +48,7 @@ struct ProjectNoteEditSheet: View {
       .navigationTitle("メモを編集").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }.disabled(isSaving)
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }.disabled(isSaving)
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("保存", icon: .checkmark) {

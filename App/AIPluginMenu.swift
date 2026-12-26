@@ -17,8 +17,8 @@ struct AIPluginMenu: View {
     VStack(spacing: 0) {
       HStack {
         ViewThatFits(in: .horizontal) {
-          Text("ツール・スキル・ソース").fixedSize(horizontal: true, vertical: true)
-          Text("候補").accessibilityLabel("ツール・スキル・ソース")
+          Text("ツール・スキル・資料").fixedSize(horizontal: true, vertical: true)
+          Text("候補").accessibilityLabel("ツール・スキル・資料")
         }
         .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         Spacer(minLength: 4)

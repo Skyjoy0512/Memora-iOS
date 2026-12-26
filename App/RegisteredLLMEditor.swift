@@ -19,7 +19,7 @@ struct RegisteredLLMEditor: View {
               Label(provider.label, image: provider.logoAssetName).tag(provider)
             }
           } label: {
-            SettingsLabel("プロバイダー", icon: .cloud)
+            SettingsLabel("AIサービス", icon: .cloud)
           }
           LabeledContent {
             TextField("例: 仕事用モデル", text: $draft.name)
@@ -54,14 +54,14 @@ struct RegisteredLLMEditor: View {
             SettingsLabel(hasKey ? "APIキーを変更" : "APIキーを設定", icon: .key)
           }
         } footer: {
-          Text("キーはプロバイダーごとにKeychainへ保存します。手動でこのモデルを選ぶと、質問と対象の記録をこのプロバイダーへ送ります。")
+          Text("キーはAIサービスごとにKeychainへ保存します。手動でこのモデルを選ぶと、質問と対象の記録をこのAIサービスへ送ります。")
         }
       }
       .navigationTitle("モデルを登録")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { cancelsEditing = true }
+          ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("保存", icon: .checkmark) {
@@ -78,7 +78,7 @@ struct RegisteredLLMEditor: View {
       .alert("保存できませんでした", isPresented: $saveError) {
         Button("閉じる", role: .cancel) {}
       } message: {
-        Text("同じプロバイダーとモデルIDはすでに登録されています。既存のモデルを編集してください。")
+        Text("同じAIサービスとモデルIDはすでに登録されています。既存のモデルを編集してください。")
       }
     }
     .protectsEditorDraft(key: "editor.\(model.currentTeamID ?? "personal").llm.\(model.registeredLLMs.models.contains { $0.id == draft.id } ? draft.id.uuidString : "new")",

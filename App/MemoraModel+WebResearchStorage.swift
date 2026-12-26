@@ -48,7 +48,7 @@ extension MemoraModel {
       }
       let links = report.sources.map { "- [\($0.title)](\($0.url.absoluteString))（\($0.kind.label)）" }.joined(separator: "\n")
       let state = report.status == .complete ? "" : "調査は未完了です。\(report.error ?? "")\n\n"
-      let body = "# \(report.query)\n\n" + state + (report.answer.isEmpty ? "AIの要約は未生成です。取得済みソースを確認してください。" : report.answer) + "\n\n## 取得ソース\n" + links
+      let body = "# \(report.query)\n\n" + state + (report.answer.isEmpty ? "AIの要約は未生成です。取得済み資料を確認してください。" : report.answer) + "\n\n## 取得資料\n" + links
       let name = try await ProjectSourceFiles.shared.write(JSONEncoder().encode([ProjectSourceText(text: body)]), extension: "json")
       created.append(name)
       var note = ProjectSource(projectID: projectID, kind: .note, title: "調査: \(report.query.prefix(100))",

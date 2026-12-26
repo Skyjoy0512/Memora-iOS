@@ -46,10 +46,12 @@ enum RootNavigation {
     return false
   }
 
-  static func path(tab: RootTab, home: [LibraryRoute], library: [LibraryRoute]) -> [LibraryRoute] {
+  static func path(tab: RootTab, home: [LibraryRoute], library: [LibraryRoute],
+                   journal: [LibraryRoute] = []) -> [LibraryRoute] {
     switch tab {
     case .home: home
     case .library: library
+    case .journal: journal
     case .askAI: []
     }
   }

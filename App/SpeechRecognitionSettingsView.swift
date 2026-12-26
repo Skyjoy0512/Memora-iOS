@@ -35,7 +35,7 @@ struct SpeechRecognitionSettingsView: View {
               Text(option.label).tag(option)
             }
           } label: {
-            SettingsLabel("プロバイダー", icon: .cloud)
+            SettingsLabel("AIサービス", icon: .cloud)
           }
           Button("APIキーを設定", icon: .key) {
             isKeySheetPresented = true
@@ -101,7 +101,7 @@ struct SpeechRecognitionSettingsView: View {
       } header: {
         SettingsSectionTitle("録音中")
       } footer: {
-        Text("通常モードでは端末内エンジンでライブ表示します。省電力モード・低電力モード・高温時はライブ認識と音量アニメーションを休止します。録音品質は変えず、正式な文字起こしは保存後に音声から作成します。")
+        Text("通常モードでは、話した内容を端末内で文字にして表示します。省電力モード・低電力モード・高温時は、その表示と音量のアニメーションを休みます。録音の品質は変わりません。正式な文字起こしは、保存後に音声から作ります。")
       }
 
       Section {

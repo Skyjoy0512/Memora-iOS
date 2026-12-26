@@ -12,15 +12,15 @@ struct WebResearchSaveSheet: View {
     NavigationStack {
       MemoraForm {
         Section("保存先") {
-          Picker("プロジェクト", selection: $selected) {
-            Text("新しいプロジェクト").tag(nil as UUID?)
+          Picker("フォルダ", selection: $selected) {
+            Text("新しいフォルダ").tag(nil as UUID?)
             ForEach(model.spaces) { space in Text(space.name).tag(space.id as UUID?) }
           }
-          if selected == nil { TextField("プロジェクト名", text: $newName) }
+          if selected == nil { TextField("フォルダ名", text: $newName) }
         }
         if let failure { Text(failure).foregroundStyle(.secondary) }
         Section {
-          Button(saving ? "保存中" : "レポートとソースを保存") {
+          Button(saving ? "保存中" : "レポートと資料を保存") {
             saving = true
             Task { @MainActor in
               defer { saving = false }
@@ -32,9 +32,9 @@ struct WebResearchSaveSheet: View {
               } catch { failure = "ファイルを保存できませんでした。調査結果は残っています。" }
             }
           }.disabled(saving || (selected == nil && newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-        } footer: { Text("同じURLの既存ソースは再利用します。保存するのは取得済みの抜粋・抽出本文です。外部AIへの再送許可は自動で付けません。") }
+        } footer: { Text("同じURLの既存資料は再利用します。保存するのは取得済みの抜粋・抽出本文です。外部AIへの再送許可は自動で付けません。") }
       }
-      .navigationTitle("プロジェクトにまとめる").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle("フォルダにまとめる").navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() }.disabled(saving) } }
       .interactiveDismissDisabled(saving)
     }

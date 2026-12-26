@@ -141,7 +141,7 @@ private func liveActivityTitle(_ context: ActivityViewContext<MemoraRecordingAtt
   let stateTitle = context.state.title.trimmingCharacters(in: .whitespacesAndNewlines)
   if !stateTitle.isEmpty { return stateTitle }
   let attributeTitle = context.attributes.title.trimmingCharacters(in: .whitespacesAndNewlines)
-  return attributeTitle.isEmpty ? "新規のレコーディング" : attributeTitle
+  return attributeTitle.isEmpty ? "新しい録音" : attributeTitle
 }
 
 /// A live timer while recording; the frozen elapsed time while paused, so the

@@ -6,7 +6,7 @@ enum AIAnswerSourceViews {
   /// Names the record before its stored lines, so a spoken source says what it
   /// is without the visual header being repeated.
   static func spokenLabel(for source: AIChatSource) -> String {
-    var parts = ["AIに渡した参考資料: \(source.title)"]
+    var parts = ["AIに渡した資料: \(source.title)"]
     parts.append(contentsOf: source.excerpts.map { MemoraFormat.duration($0.start) + "、" + $0.text })
     return parts.joined(separator: "、")
   }

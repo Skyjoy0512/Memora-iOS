@@ -17,7 +17,7 @@ enum RecordingMethod: CaseIterable, Identifiable {
 
   var detail: String {
     switch self {
-    case .inPerson: "この端末のマイクですぐに録音を始めます"
+    case .inPerson: "このiPhoneのマイクですぐに録音を始めます"
     case .online: "Zoom・Meet・Teamsなどの音声を録音する準備をします"
     }
   }

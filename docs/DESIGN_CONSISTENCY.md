@@ -110,6 +110,26 @@
 | コミュニティ（CommunityCatalogView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | コミュニティに投稿（CommunityPublishSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | コミュニティアカウント（CommunityAccountView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| 確認してから動かす（AgentApprovalSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| チャットからワークへ（AskAIHandoffCard.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ワーク（AskAIWorkRow.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ワーク（AskAIWorkView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| フォルダの設定（FolderSettingsSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 夜のホーム（HomeJournalCard.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナル 今日（JournalDayStrip.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナル 今日（JournalDayView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 会議を開いた時（JournalItemSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナル 月（JournalMonthView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 1日のふりかえり（JournalRecapView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナル（JournalRootView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナルに残すもの（JournalSettingsView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ジャーナル 週（JournalWeekView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| ひとこと残す（JournalWriteSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 顔を選ぶ（PersonFacePickerSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 今月の無料分を使った時（ResearchLimitSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| くわしく調べる 始める前（ResearchPlanSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| くわしく調べる 途中（ResearchProgressView.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 新しくなりました（WhatsNewSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
 | ジャーナル（保管）（JournalArchiveView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スキル（SkillDetailView.swift, SkillsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スライドを編集（PresentationEditorView.swift, PresentationSlideEditor.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |

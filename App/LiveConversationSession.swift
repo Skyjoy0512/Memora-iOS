@@ -272,7 +272,7 @@ final class LiveConversationSession {
     #if targetEnvironment(simulator)
     fail("このプレビューでは日本語の音声認識を開始できませんでした。実際のiPhoneでLiveをお試しください。")
     #else
-    fail("日本語の音声認識を準備できませんでした。インターネット接続と端末の空き容量を確認して、Liveを再開してください。")
+    fail("日本語の音声認識を準備できませんでした。インターネット接続と空き容量を確認して、Liveを再開してください。")
     #endif
   }
 

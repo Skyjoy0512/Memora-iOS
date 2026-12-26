@@ -25,7 +25,7 @@ test('interrupted source status recovers on launch without fetching content', { 
   await createFolder();
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
@@ -58,9 +58,9 @@ test('interrupted source status recovers on launch without fetching content', { 
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await selectFolderSection(screen, 'ファイル');
   await tapControl(screen.getByRole('button', { name: /^example\.com/ }).first());
-  const notice = '処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。';
+  const notice = '処理が途中で止まりました。資料は残っています。自動では再開しません。必要なら、もう一度お試しください。';
   await expect(screen.getByText(notice, { exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: '再試行', exact: true })).toBeEnabled();
+  await expect(screen.getByRole('button', { name: 'もう一度試す', exact: true })).toBeEnabled();
   const recovered = { ...read().find((source: any) => source.id === original.id) };
   expect(recovered.processingStatus).toBe('failed');
   expect(recovered.errorInformation).toBe(notice);

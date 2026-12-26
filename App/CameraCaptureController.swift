@@ -35,7 +35,7 @@ final class CameraCaptureController {
     let ready = await driver.start()
     guard !Task.isCancelled, generation == run else { return }
     isReady = ready
-    if !ready { failure = "カメラを利用できませんでした。接続と権限を確認して再試行してください。" }
+    if !ready { failure = "カメラを使えませんでした。設定でカメラの許可を確認して、もう一度お試しください。" }
   }
 
   func attachPreview(_ layer: AVCaptureVideoPreviewLayer) {
@@ -70,7 +70,7 @@ final class CameraCaptureController {
       self.isCapturing = false
       self.isReady = false
       self.driver.stop()
-      self.failure = "撮影を完了できませんでした。カメラを開き直して再試行してください。"
+      self.failure = "撮影を完了できませんでした。カメラを開き直して、もう一度お試しください。"
     }
     driver.capture(rotation: rotation?.videoRotationAngleForHorizonLevelCapture ?? 90) { [weak self] data in
       Task { @MainActor in

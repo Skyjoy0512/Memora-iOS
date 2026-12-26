@@ -38,7 +38,7 @@ struct SharedProjectView: View {
       }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .tracksRootTabScroll()
-      .navigationTitle("共有プロジェクト")
+      .navigationTitle("共有フォルダ")
       .navigationBarTitleDisplayMode(.inline)
     } else {
       MemoraEmptyState(

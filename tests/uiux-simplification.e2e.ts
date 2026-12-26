@@ -6,7 +6,7 @@ afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 test('secondary collections have native back navigation and only the AI composer', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  for (const name of ['資料', '人物', 'タスク']) {
+  for (const name of ['成果物', '人物', 'タスク']) {
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByRole('button', { name, exact: true }));
     await expect(screen.getByTestId('BackButton')).toBeVisible();

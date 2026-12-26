@@ -71,7 +71,7 @@ test('project chat cites dates and original photos and revalidates their availab
   await expect(retainedCitation).toBeVisible();
   await app.screenshot('project-chat-dated-citations');
   await tapControl(movedCitation);
-  await expect(screen.getByText('元のソースが見つかりません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('元の資料が見つかりません', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await tapControl(photoCitation);
   await expect(screen.getByLabel(retained.title + 'の写真', { exact: true })).toBeVisible();
@@ -79,7 +79,7 @@ test('project chat cites dates and original photos and revalidates their availab
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   unlinkSync(originalPhoto);
   await tapControl(photoCitation);
-  await expect(screen.getByText('元のソースが見つかりません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('元の資料が見つかりません', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await tapControl(retainedCitation);
   await expect(screen.getByText('文字起こし', { exact: true }).first()).toBeVisible();

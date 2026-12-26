@@ -247,7 +247,7 @@ struct OmiPairingView: View {
           manager.cancelPairing()
           hasStartedScan = false
         } label: {
-          Text("キャンセル")
+          Text("やめる")
             .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(maxWidth: .infinity)
@@ -280,7 +280,7 @@ struct OmiPairingView: View {
 
       MemoraDoneFlower(width: 232)
 
-      Text("接続が完了しました")
+      Text("接続できました")
         .memoraFont(20, weight: .semibold)
         .foregroundStyle(MemoraPalette.textPrimary)
         .padding(.top, 45)
@@ -354,7 +354,7 @@ struct OmiPairingView: View {
     case .failed(let message):
       message
     default:
-      "以下の項目を確認してから、もう一度デバイスを検索してください。"
+      "以下の項目を確認して、もう一度デバイスを検索してください。"
     }
   }
 
@@ -426,5 +426,5 @@ struct OmiPairingView: View {
 
 private struct DeviceSearchArtwork: View {
   var illustration: MemoraIllustration
-  var body: some View { illustration.image }
+  var body: some View { MemoraLivingIllustration(illustration: illustration) }
 }

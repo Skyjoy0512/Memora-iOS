@@ -36,7 +36,7 @@ test('paused background summary preserves text and offers explicit retry after r
   expect(storedJobs()[0].attemptStartedAt ?? null).toBe(null);
   expect(storedRecord().summary).toBe(summary);
   expect(storedRecord().transcript[0].text).toBe(raw);
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   expect(storedJobs()).toHaveLength(1);
   expect(storedJobs()[0].id.toLowerCase()).toBe(job.id.toLowerCase());
   expect(storedJobs()[0].requiresUserRetry).toBe(true);

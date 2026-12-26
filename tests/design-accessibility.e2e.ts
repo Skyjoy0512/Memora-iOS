@@ -98,7 +98,7 @@ test('design: toolbar search clears without dismissing input and cancels back to
   await expect(clear).not.toBeVisible();
   await expect(input).toBeFocused();
   await app.screenshot('search-clear');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapTab(screen, 'ライブラリ');
 });

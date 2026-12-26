@@ -219,7 +219,7 @@ async function capturePopulatedState(
   // Ask AI saved conversation detail
   await tapTab(screen, 'Ask AI');
   await tapControl(screen.getByRole('button', { name: '履歴', exact: true }));
-  await expect(screen.getByText('質問履歴', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('チャット履歴', { exact: true }).first()).toBeVisible();
   const historyRow = screen.getByRole('button', { name: /^画面確認用の会話（サンプル）/ }).last();
   await tapControl(historyRow);
   await expect(screen.getByText('回答', { exact: true }).last()).toBeVisible();
@@ -228,7 +228,7 @@ async function capturePopulatedState(
   await app.screenshot(`qa-ask-history-${appearance}`);
   await tapControl(screen.getByTestId('BackButton').first());
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-  await expect(screen.getByText('質問履歴', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('チャット履歴', { exact: true })).toHaveCount(0);
 
   // Capture menu (FAB expanded) and close through the note sheet
   await tapTab(screen, 'ライブラリ');

@@ -30,7 +30,7 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
   // production source format, then add the child as a second reference.
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(noteTitle);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });

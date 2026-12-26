@@ -7,8 +7,8 @@ enum AIComposerAttachmentAction: String, CaseIterable, Identifiable {
 
   var title: String {
     switch self {
-    case .mention: "プラグイン・スキル・ソース"
-    case .integrations: "コネクタ…"
+    case .mention: "プラグイン・スキル・資料"
+    case .integrations: "連携…"
     case .camera: "カメラ…"
     case .photo: "写真を選択…"
     case .audio: "音声を選択…"
@@ -30,7 +30,7 @@ enum AIComposerAttachmentAction: String, CaseIterable, Identifiable {
   var displayTitle: String {
     switch self {
     case .mention: "プラグイン"
-    case .integrations: "コネクタ"
+    case .integrations: "連携"
     case .camera: "カメラ"
     case .photo: "写真"
     case .audio: "音声"

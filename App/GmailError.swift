@@ -18,7 +18,7 @@ enum GmailError: LocalizedError {
     case .cancelled:
       "連携を取りやめました。"
     case .authorizationFailed:
-      "Googleの認証に失敗しました。もう一度お試しください。"
+      "Googleにサインインできませんでした。もう一度お試しください。"
     case .server(let message):
       "Gmailから読み込めませんでした。\(message)"
     }

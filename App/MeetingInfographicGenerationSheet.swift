@@ -17,7 +17,7 @@ struct MeetingInfographicGenerationSheet: View {
       Form {
         Section("内容に合わせて図解") {
           Text("要約から結論・比較・数値・判断の流れなどを整理し、別の1枚を作ります。本文は変更しません。")
-          Text(cloud ? configuration.llm.modelLabel : "オンデバイスAI").font(.footnote).foregroundStyle(.secondary)
+          Text(cloud ? configuration.llm.modelLabel : "端末内AI").font(.footnote).foregroundStyle(.secondary)
           if cloud {
             Text("要約本文を選択中のクラウドAIへ送信します。通常のAPI利用料またはクレジットが発生する場合があります。開くだけでは送信しません。")
               .font(.footnote)
@@ -42,7 +42,7 @@ struct MeetingInfographicGenerationSheet: View {
         }
       }
       .navigationTitle("AIで1枚に整理")
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button(isGenerating ? "中止" : "キャンセル") { generationTask?.cancel(); dismiss() } } }
+      .toolbar { ToolbarItem(placement: .cancellationAction) { Button(isGenerating ? "中止" : "やめる") { generationTask?.cancel(); dismiss() } } }
       .interactiveDismissDisabled(isGenerating)
       .onDisappear { generationTask?.cancel() }
       .onChange(of: snapshot.isCurrent(in: model)) { _, current in if !current { generationTask?.cancel() } }

@@ -42,7 +42,7 @@ struct AIWaitingExampleView: View {
 
   private enum State: String, CaseIterable, Identifiable {
     case waiting = "本文待ち", streaming = "本文受信中", approval = "承認待ち"
-    case completed = "完了", failed = "失敗", cancelled = "キャンセル"
+    case completed = "完了", failed = "失敗", cancelled = "やめる"
     var id: Self { self }
   }
 }

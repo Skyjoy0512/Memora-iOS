@@ -19,7 +19,7 @@ struct CompanyPresentationExportControls: View {
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
-        Button("キャンセル", role: .cancel, action: cancel)
+        Button("やめる", role: .cancel, action: cancel)
           .frame(minHeight: MemoraSpacing.touchTarget)
           .accessibilityIdentifier("presentation.companyExport.cancel")
       } else {

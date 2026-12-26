@@ -25,7 +25,7 @@ test('native header: recorder status opens the real hub and search lives in the 
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await expect(screen.getByLabel('追加メニュー', { exact: true })).not.toBeVisible();
   await app.screenshot('native-library-sidebar-search');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(status).toBeVisible();
 });
 

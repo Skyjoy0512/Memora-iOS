@@ -68,7 +68,7 @@ struct CaptureSessionView: View {
 
   private var displayTitle: String {
     let trimmed = model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? "新規のレコーディング" : trimmed
+    return trimmed.isEmpty ? "新しい録音" : trimmed
   }
 
   // MARK: - The compact card

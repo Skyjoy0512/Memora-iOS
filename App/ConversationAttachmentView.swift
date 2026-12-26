@@ -62,7 +62,7 @@ struct ConversationAttachmentView: View {
           }
             if content.blocks.isEmpty {
               MemoraEmptyNote("読み取れる本文がありません。元の資料を確認できます。")
-              Button("再試行", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
+              Button("もう一度試す", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
             } else {
               Text(kind == .audio || kind == .video || content.blocks.contains(where: { $0.time != nil }) ? "文字起こし・字幕" : "原文")
                 .font(MemoraTypography.rowTitle)
@@ -72,7 +72,7 @@ struct ConversationAttachmentView: View {
             }
           } else if let readingFailure {
             Text(readingFailure).font(.footnote).foregroundStyle(.secondary)
-            Button("再試行", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
+            Button("もう一度試す", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
           } else { MemoraLoadingLabel(label: "読み込んでいます…") }
 
         }
@@ -99,7 +99,7 @@ struct ConversationAttachmentView: View {
             defer { isSaving = false }
             do {
               savedID = try await model.saveConversationFile(file)
-              if savedID == nil { failure = "保存先が変わりました。開き直して再試行してください。" }
+              if savedID == nil { failure = "保存先が変わりました。開き直して、もう一度お試しください。" }
             } catch { failure = error.localizedDescription }
           }
         }

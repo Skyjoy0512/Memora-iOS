@@ -9,7 +9,7 @@ enum MemoraDocumentKind: String, Codable, CaseIterable, Identifiable, Sendable {
 
   var label: String {
     switch self {
-    case .document: "資料"
+    case .document: "文書"
     case .slides: "スライド"
     }
   }

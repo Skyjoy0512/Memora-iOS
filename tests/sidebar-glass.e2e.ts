@@ -73,7 +73,7 @@ test('sidebar glass: attachment glass keeps the composer mounted and preserves i
   expect(field!.y).toBeCloseTo(before!.y, 0);
   expect(field!.width).toBeCloseTo(before!.width, 0);
   await app.screenshot('attachment-composer-library');
-  await tap(screen, screen.getByRole('button', { name: 'コネクタ…', exact: true }));
+  await tap(screen, screen.getByRole('button', { name: '連携…', exact: true }));
   await expect(screen.getByText('Gmail', { exact: true }).first()).toBeVisible();
   await tap(screen, screen.getByLabel('閉じる', { exact: true }).first());
   await expect(screen.getByLabel('添付を追加')).toBeVisible();

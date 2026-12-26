@@ -62,7 +62,7 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
     request.requiresExternalPower = false
     submit(request) { [weak self] error in
       guard let self, self.deferredRevision == revision else { return }
-      if error != nil { onFailure("iOSのバックグラウンド実行枠を予約できませんでした。記録は保存済みです。アプリに戻ると再試行できます。") }
+      if error != nil { onFailure("アプリを閉じたままでは続けられませんでした。記録は残っています。アプリを開いて、もう一度お試しください。") }
     }
   }
 
@@ -97,7 +97,7 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
       if let error, run.task == nil {
         SummaryDiagnostics.recordBackground(jobID: jobID, stage: .backgroundRejected, code: (error as NSError).code)
         SummaryDiagnostics.recordBackground(jobID: jobID, stage: .backgroundFallback)
-        onFailure("iOSが継続実行を許可しませんでした。画面を開いた状態では処理を続け、時間切れの場合は再試行待ちとして保存します。")
+        onFailure("アプリを閉じると、処理が途中で止まることがあります。終わるまで、画面を開いたままにしてください。")
       } else if error == nil {
         SummaryDiagnostics.recordBackground(jobID: jobID, stage: .backgroundAccepted)
       }

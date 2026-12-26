@@ -135,7 +135,7 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
-  await expect(screen.getByText('資料を編集', { exact: true })).toBeVisible();
+  await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
   await screen.getByPlaceholder('タイトル').fill(title);
   await screen.getByRole('textbox', { name: 'ページの本文', exact: true }).fill(body);
   await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });

@@ -19,7 +19,7 @@ enum PasteboardResumeNotice {
 
     let content = UNMutableNotificationContent()
     content.title = "Memora"
-    content.body = "コピーした内容があります。Ask AIの添付から追加できます。"
+    content.body = "コピーした内容を、Ask AIに追加できます"
     content.sound = nil
     content.badge = nil
 

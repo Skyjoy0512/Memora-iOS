@@ -66,16 +66,16 @@ struct SettingsCategoryView: View {
         guard model.currentTeamID == nil, model.isStoreWritable() else { return }
         model.loadSampleContent()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
-      Text("この端末の記録\(model.meetings.count)件、プロジェクト\(model.spaces.count)件に加え、ジャーナル・タスク・人物・質問履歴を置き換えます。")
+      Text("このiPhoneの記録\(model.meetings.count)件、フォルダ\(model.spaces.count)件に加え、ジャーナル・タスク・人物・チャット履歴を置き換えます。")
     }
     .confirmationDialog("サンプルを空にしますか？", isPresented: $isDeleteConfirmationPresented, titleVisibility: .visible) {
       Button("空にする", role: .destructive) {
         model.deleteSampleContent()
         closeSettings()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("表示確認用のサンプルを削除します。作成した記録は残ります。")
     }
@@ -112,7 +112,7 @@ struct SettingsCategoryView: View {
       } header: {
         SettingsSectionTitle("録音後の解析")
       } footer: {
-        Text("声の特徴量はこの端末に保存し、録音後の話者分離に使います。")
+        Text("声の特徴量はこのiPhoneに保存し、録音後の話者分離に使います。")
       }
     }
   }
@@ -147,7 +147,7 @@ struct SettingsCategoryView: View {
     Section {
       MemoraMenuLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
       MemoraMenuLink { AIMemoryView() } label: {
-        SettingsValue(title: "メモリ", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .noteText)
+        SettingsValue(title: "記憶", value: model.isAIMemoryEnabled ? "\(model.aiMemories.count)件" : "オフ", icon: .noteText)
       }
       MemoraMenuLink { ResidentAgentsView() } label: {
         SettingsValue(
@@ -356,7 +356,7 @@ struct SettingsCategoryView: View {
         }
         .disabled(model.currentTeamID != nil || model.isRestoring)
         .accessibilityIdentifier("screenReview.samples.add")
-        Text("文字起こし前・要約前・処理中・失敗・完了の記録と、ジャーナル・タスク・資料・質問履歴を追加します。既存のデータは残り、繰り返し押しても重複しません。")
+        Text("文字起こし前・要約前・処理中・失敗・完了の記録と、ジャーナル・タスク・資料・チャット履歴を追加します。既存のデータは残り、繰り返し押しても重複しません。")
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         Button("フォルダ表示の検証データを追加", icon: .folderBadgePlus) {
           folderReviewFailure = nil
@@ -389,7 +389,7 @@ struct SettingsCategoryView: View {
           if model.handlingPersistenceFailureLocally({ model.openSummarizedAudioSample() }) {
             closeSettings()
           } else {
-            summarySampleFailure = "サンプルを保存できませんでした。既存の記録は変更していません。保存先を確認して再試行してください。"
+            summarySampleFailure = "サンプルを保存できませんでした。既存の記録は変更していません。保存先を確認して、もう一度お試しください。"
           }
         }
         .disabled(model.currentTeamID != nil || model.isRestoring)

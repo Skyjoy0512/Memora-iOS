@@ -32,7 +32,7 @@ test('the tabs switch between Home, Library and Ask AI', async ({ app, device, s
 test('the side menu lists the main destinations', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await screen.getByLabel('メニュー').tap();
-  for (const title of ['ホーム', 'ライブラリ', 'Ask AI', 'マーケットプレイス', 'タスク', '資料', '人物']) {
+  for (const title of ['ホーム', 'ライブラリ', 'Ask AI', 'マーケットプレイス', 'タスク', '成果物', '人物']) {
     await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   }
   await expect(screen.getByTestId('sidebar.settings')).toBeVisible();
@@ -63,7 +63,7 @@ test('the tools hub reaches skills, templates and connectors', async ({ app, dev
   await launchMemora(app, device, screen);
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: 'マーケットプレイス', exact: true }));
-  for (const label of ['スキル', '要約', 'コネクタ']) {
+  for (const label of ['スキル', '要約', '連携']) {
     await expect(screen.getByRole('button', { name: label, exact: true }).first()).toBeVisible();
   }
   await tapControl(screen, screen.getByRole('button', { name: 'スキル', exact: true }));

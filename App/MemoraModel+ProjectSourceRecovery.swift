@@ -11,14 +11,14 @@ extension MemoraModel {
     for index in candidate.indices where candidate[index].summaryStatus == .processing &&
       !projectSourceProcessingIDs.contains(candidate[index].id) {
       candidate[index].summaryStatus = .failed
-      candidate[index].summaryError = "要約が中断されました。原文は保存されています。再試行できます。"
+      candidate[index].summaryError = "要約が途中で止まりました。元の文は残っています。もう一度お試しください。"
       changed.append(.source(candidate[index].id))
     }
     for index in candidate.indices where (candidate[index].processingStatus == .processing ||
       (includingPending && candidate[index].processingStatus == .pending && sourcePreparationJobs[candidate[index].id] == nil)) &&
       !projectSourceProcessingIDs.contains(candidate[index].id) {
       candidate[index].processingStatus = candidate[index].kind == .youtube ? .unavailable : .failed
-      candidate[index].errorInformation = "処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。"
+      candidate[index].errorInformation = "処理が途中で止まりました。資料は残っています。自動では再開しません。必要なら、もう一度お試しください。"
       changed.append(.source(candidate[index].id))
     }
     guard !changed.isEmpty else { return true }

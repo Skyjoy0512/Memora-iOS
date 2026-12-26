@@ -77,7 +77,7 @@ struct AIHistoryView: View {
           }
         }
       }
-      .navigationTitle("質問履歴")
+      .navigationTitle("チャット履歴")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(isSearching ? .hidden : .visible, for: .navigationBar)
       .safeAreaInset(edge: .top, spacing: 0) {

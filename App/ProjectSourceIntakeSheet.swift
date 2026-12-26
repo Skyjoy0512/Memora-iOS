@@ -100,7 +100,7 @@ struct ProjectSourceIntakeSheet: View {
           }
         }
       }
-      .navigationTitle("ソースを追加")
+      .navigationTitle("資料を追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

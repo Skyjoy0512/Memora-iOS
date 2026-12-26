@@ -45,28 +45,28 @@ struct DocumentsView: View {
     .tracksRootTabScroll()
     .overlay(alignment: .top) {
       if isSearching && documents.isEmpty {
-        CollectionSearchState(title: isAwaitingQuery ? "資料を検索" : "見つかりません",
+        CollectionSearchState(title: isAwaitingQuery ? "成果物を検索" : "見つかりません",
           message: isAwaitingQuery ? "タイトル・本文・フォルダ名から探せます。" : "タイトルや本文の一部で検索してください。",
           clear: isAwaitingQuery ? nil : { query = "" })
           .accessibilityIdentifier("documents.search.state")
       } else if model.documents.isEmpty {
         ScrollView {
-          MemoraEmptyState(illustration: .sources, title: "資料はまだありません",
-            message: "AIに頼んで、記録から資料を作れます。",
-            actionTitle: "AIで資料を作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
+          MemoraEmptyState(illustration: .sources, title: "成果物はまだありません",
+            message: "AIに頼むと、記録から文書やスライドを作れます。",
+            actionTitle: "AIで作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
             .padding(.top, MemoraSpacing.section)
             .padding(.bottom, model.bottomContentClearance)
         }
         .tracksRootTabScroll()
       }
     }
-    .navigationTitle("資料")
+    .navigationTitle("成果物")
     .accessibilityAddTraits(.isHeader)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タイトル・本文を検索")
     .toolbar {
       ToolbarActionItem {
-        ToolbarIconButton("資料を検索", icon: .magnifyingglass) { isSearching = true }
+        ToolbarIconButton("成果物を検索", icon: .magnifyingglass) { isSearching = true }
       }
       ToolbarActionGap()
       ToolbarActionItem(usesSystemBackground: true) {
@@ -92,7 +92,7 @@ struct DocumentsView: View {
           }
           NavigationLink { MailDraftsView() } label: { Label("メール下書き", icon: .envelope) }
           NavigationLink { CompanyTemplatesView() } label: { Label("会社テンプレート", icon: .docOnDoc) }
-        } label: { ToolbarActionLabel("資料の操作", icon: .ellipsis) }
+        } label: { ToolbarActionLabel("成果物の操作", icon: .ellipsis) }
       }
     }
     .sheet(item: $createdPage) { page in
@@ -114,16 +114,16 @@ struct DocumentsView: View {
       Button("削除", role: .destructive) {
         if let document = pendingDeletion {
           if !model.deleteDocument(document.id) {
-            operationError = "「\(document.displayTitle)」を削除できませんでした。資料は残っています。もう一度お試しください。"
+            operationError = "「\(document.displayTitle)」を削除できませんでした。成果物は残っています。もう一度お試しください。"
           }
         }
         pendingDeletion = nil
       }
-      Button("キャンセル", role: .cancel) { pendingDeletion = nil }
+      Button("やめる", role: .cancel) { pendingDeletion = nil }
     } message: {
       Text(pendingDeletion?.artifactHistory?.isEmpty == false
-        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの原本は残ります。"
-        : "削除した資料は元に戻せません。")
+        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
+        : "削除した成果物は元に戻せません。")
     }
     .alert("操作を完了できませんでした", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
       Button("閉じる", role: .cancel) { operationError = nil }

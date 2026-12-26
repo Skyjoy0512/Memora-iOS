@@ -138,7 +138,7 @@ struct LLMModelPickerView: View {
     } catch let failure as AIAnswerFailure {
       loadError = failure == .unauthorized ? "キーが受け付けられませんでした。キーを確認してください。" : "一覧を読み込めませんでした。"
     } catch {
-      loadError = "一覧を読み込めませんでした。接続を確認してください。"
+      loadError = "一覧を読み込めませんでした。インターネット接続を確認してください。"
     }
   }
 }

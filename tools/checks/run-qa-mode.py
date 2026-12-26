@@ -80,7 +80,7 @@ SCOPE_E2E = {
         ("tests/chat-surface.e2e.ts", None),
     ],
     "chrome": [
-        ("tests/root-tab-navigation.e2e.ts", "bottom tabs keep three equally spaced destinations"),
+        ("tests/root-tab-navigation.e2e.ts", "bottom tabs keep four equally spaced destinations"),
         ("tests/design-accessibility.e2e.ts", None),
     ],
     "library": [

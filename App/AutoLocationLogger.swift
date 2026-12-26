@@ -54,7 +54,7 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
       case .failed:
         "現在地を確認できませんでした。"
       case .saveFailed:
-        "自動記録を保存できませんでした。既存の記録は保持しています。"
+        "自動記録を保存できませんでした。既存の記録は残っています。"
       case .cancelled:
         "設定や位置情報の許可が変わったため、記録を中止しました。"
       }
@@ -313,7 +313,7 @@ final class AutoLocationLogger: NSObject, CLLocationManagerDelegate {
       NotificationCenter.default.post(name: .autoLifeLogInboxDidChange, object: nil)
       return true
     } catch {
-      LocalSaveFailure.report("自動記録を保存できませんでした。既存の記録は保持しています。ストレージの空き容量を確認して、もう一度お試しください。")
+      LocalSaveFailure.report("自動記録を保存できませんでした。既存の記録は残っています。空き容量を確認して、もう一度お試しください。")
       return false
     }
   }

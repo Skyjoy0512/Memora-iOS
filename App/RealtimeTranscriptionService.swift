@@ -74,7 +74,7 @@ final class RealtimeTranscriptionService {
       return
     }
     guard SpeechTranscriber.isAvailable else {
-      unavailableReason = "この端末では録音中の文字起こしを使えません。"
+      unavailableReason = "このiPhoneでは録音中の文字起こしを使えません。"
       return
     }
 

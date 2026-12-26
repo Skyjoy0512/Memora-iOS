@@ -6,6 +6,7 @@ struct ToolbarIconButton: View {
   var icon: MemoraIcon
   var action: () -> Void
   @Environment(\.memoraToolbarControlSize) private var controlSize
+  @State private var taps = 0
 
   init(_ title: LocalizedStringKey, icon: MemoraIcon, action: @escaping () -> Void) {
     self.title = title
@@ -16,9 +17,12 @@ struct ToolbarIconButton: View {
   var body: some View {
     Button {
       InteractionFeedback.shared.send(.tap)
+      taps += 1
       action()
     } label: {
-      ToolbarIconGlyph(icon: icon)
+      MemoraTapDrawing(name: "top-\(icon.glyphKey)", size: MemoraIconMetrics.glyph, trigger: taps) {
+        ToolbarIconGlyph(icon: icon)
+      }
         .frame(width: controlSize, height: controlSize)
         .contentShape(Rectangle())
     }

@@ -4,21 +4,23 @@ import SwiftUI
 struct MemoraButtonStyle: ButtonStyle {
   enum Emphasis { case primary, secondary }
   var emphasis: Emphasis = .primary
+  /// 52 at the bottom of a screen, 48 under a drawing, 44 inside a card.
+  var height: CGFloat = 48
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(MemoraTypography.body.weight(.medium))
+      .font(MemoraTypography.rowTitle)
       .multilineTextAlignment(.center)
       .padding(.horizontal, MemoraSpacing.xl)
-      .padding(.vertical, MemoraSpacing.md)
-      .frame(minHeight: MemoraSpacing.touchTarget)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(minHeight: height)
       .foregroundStyle(emphasis == .primary ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
       .background(emphasis == .primary ? MemoraPalette.action : MemoraPalette.selection, in: Capsule())
       .contentShape(Capsule())
       .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.72 : 1)
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
-      .animation(MemoraMotion.press, value: configuration.isPressed)
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.955 : 1)
+      .animation(configuration.isPressed || reduceMotion ? MemoraMotion.press : MemoraMotion.release, value: configuration.isPressed)
   }
 }

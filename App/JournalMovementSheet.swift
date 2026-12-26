@@ -64,7 +64,7 @@ struct JournalMovementSheet: View {
           if deleted { dismiss() }
           else { deletionFailed = true }
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("\(movement.entries.count)件を「最近削除した項目」に移動します。取り消せます。")
       }

@@ -47,7 +47,7 @@ for (const mode of ['フォーム', '長文']) {
         await tapControl(finalAction);
         await expect(screen.getByText('コピー前の確認', { exact: true }).first()).toBeVisible();
         await app.screenshot('generated-answer-confirmation-dark');
-        await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+        await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
         await expect(screen.getByText('コピー前の確認', { exact: true })).not.toBeVisible();
         await device.setAppearance('light');
       }

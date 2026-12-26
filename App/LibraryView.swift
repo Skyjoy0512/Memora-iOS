@@ -128,14 +128,14 @@ struct LibraryView: View {
       .confirmationDialog("選択したフォルダを削除しますか？", isPresented: $isBulkDeletePresented,
                           titleVisibility: .visible) {
         Button("削除", role: .destructive) { deleteSelectedFolders() }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("選択した\(selectedFolderIDs.count)件のフォルダを削除します。中の議事録・資料・成果物・チャットは削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
       .alert("フォルダを削除できませんでした", isPresented: $folderSelectionFailure) {
         Button("閉じる", role: .cancel) {}
       } message: {
-        Text("保存できなかったため、フォルダとファイルの所属は変更していません。ストレージの空き容量と保存先を確認して、もう一度お試しください。")
+        Text("保存できなかったため、フォルダとファイルの所属は変更していません。空き容量と保存先を確認して、もう一度お試しください。")
       }
       .sheet(item: $renameTarget) { folder in
         RenameSpaceSheet(space: folder)
@@ -155,7 +155,7 @@ struct LibraryView: View {
           if let folder = deleteTarget { model.deleteFolder(folder.id) }
           deleteTarget = nil
         }
-        Button("キャンセル", role: .cancel) { deleteTarget = nil }
+        Button("やめる", role: .cancel) { deleteTarget = nil }
       } message: {
         Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }

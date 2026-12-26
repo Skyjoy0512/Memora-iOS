@@ -23,7 +23,7 @@ enum MarketplaceScope: String, CaseIterable, Identifiable {
     case .all: "すべて"
     case .skills: "スキル"
     case .templates: "要約"
-    case .connectors: "コネクタ"
+    case .connectors: "連携"
     }
   }
 }

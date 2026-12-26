@@ -56,7 +56,7 @@ test('summary processing mode is separate from detail and never regenerates on s
   await expect(screen.getByTestId('summary.destination')).toHaveText(/DeepSeek · api.deepseek.com/);
   await device.setAppearance('dark');
   await app.screenshot('summary-mode-standard-dark');
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   const pending = sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraPendingSummaryJobs';");
   expect(pending === '' || JSON.parse(pending).length === 0).toBe(true);
 });

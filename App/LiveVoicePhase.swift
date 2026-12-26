@@ -15,7 +15,7 @@ enum LiveVoicePhase: Equatable {
     case .speaking: "読み上げています。話しかけて割り込み"
     case .paused: "Liveを一時停止しました"
     case .waitingForInteraction: "確認を待っています。画面で承認・回答してください"
-    case .needsReview: "入力を保持しました。Liveを閉じて送信内容を確認してください"
+    case .needsReview: "入力は残っています。Liveを閉じて、送る内容を確認してください"
     case .failed(let reason): reason
     }
   }

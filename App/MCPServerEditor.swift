@@ -72,7 +72,7 @@ struct MCPServerEditor: View {
             Button("サインイン") { authorize() }
               .disabled(!isValid || isChecking)
             if model.hasMCPOAuthCredential(server) {
-              Button("この端末から接続を解除", role: .destructive) {
+              Button("このiPhoneから接続を解除", role: .destructive) {
                 do {
                   try model.disconnectMCPOAuth(server.id)
                   server.reviewedEndpoint = nil; server.approvedReadToolFingerprints = nil
@@ -136,7 +136,7 @@ struct MCPServerEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("保存") {

@@ -8,7 +8,7 @@ enum SpeakerProcessingFailure: LocalizedError {
     switch self {
     case .modelsMissing: "設定の「話者識別」で音声モデルをダウンロードしてください。通常の録音・文字起こしは引き続き利用できます。"
     case .assetsInvalid: "音声モデルを検証できませんでした。モデルを再ダウンロードしてください。"
-    case .busy: "別の音声解析が実行中です。完了してからもう一度お試しください。"
+    case .busy: "別の音声解析が実行中です。完了してから、もう一度お試しください。"
     case .noSpeech: "十分な発話を検出できませんでした。静かな場所で自然な声を録音してください。"
     case .multipleSpeakers: "複数の話者または発話の重なりを検出しました。自分だけで録音し直してください。"
     case .clippedAudio: "音割れの可能性がある最大音量を検出しました。端末から少し離れて録音し直してください。"

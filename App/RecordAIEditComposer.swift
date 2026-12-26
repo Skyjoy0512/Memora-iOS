@@ -33,7 +33,7 @@ struct RecordAIEditComposer: View {
       get: { pendingCloudRequest != nil }, set: { if !$0 { pendingCloudRequest = nil } }
     ), titleVisibility: .visible, presenting: pendingCloudRequest) { request in
       Button("送信して変更案を作成") { review = request }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: { request in
       Text("編集指示と現在の\(request.field.title)を\(request.modelLabel)に送ります。利用料金が発生する場合があります。")
     }

@@ -24,10 +24,8 @@ extension MemoraModel {
       selectedTab = .askAI
       composerFocusRequest = UUID()
     case .journal:
-      // The journal left the main tabs. Its records stay readable in the
-      // archive, and no new journal entry is created from here.
-      selectedTab = .library
-      libraryPath = [.journalArchive]
+      selectedTab = .journal
+      journalPath = []
     case .tasks:
       selectedTab = .library; libraryPath = [.tasks]; systemTaskFilterToday = false
     case .todayTasks:

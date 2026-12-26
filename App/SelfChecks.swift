@@ -518,9 +518,9 @@ enum SelfChecks {
       let folderID = UUID()
       let meetingID = UUID()
       let folderPath: [LibraryRoute] = [.space(folderID)]
-      if RootTab.allCases != [.home, .library, .askAI]
+      if RootTab.allCases != [.home, .library, .journal, .askAI]
         || RootTab.restored(from: "files") != .library || RootTab.restored(from: "projects") != .library
-        || RootTab.restored(from: "tasks") != .home || RootTab.restored(from: "journal") != .home
+        || RootTab.restored(from: "tasks") != .home || RootTab.restored(from: "journal") != .journal
         || RootTab.restored(from: "") != .home || RootTab.restored(from: "unknown") != .home {
         report("main tabs or legacy identifiers changed")
       }
@@ -578,7 +578,7 @@ enum SelfChecks {
       }
     }
     group("Destination icons") {
-      let expected: [RootTab: MemoraIcon] = [.home: .house, .library: .folder, .askAI: .chatBubble]
+      let expected: [RootTab: MemoraIcon] = [.home: .house, .library: .folder, .journal: .journal, .askAI: .chatBubble]
       for tab in RootTab.allCases {
         if tab.symbol != expected[tab] || UIImage(icon: tab.symbol) == nil || UIImage(icon: tab.filledSymbol) == nil {
           report("destination icon missing or replaced: \(tab.title)")

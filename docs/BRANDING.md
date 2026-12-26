@@ -104,7 +104,7 @@
 | 録音 | 波形は `MemoraVoiceLine`、録音中の印は `MemoraRecordingDot`。赤は録音の印だけ |
 | 空・失敗 | 画面全体は `MemoraEmptyState(illustration:)`（絵は 232pt）。画面の一部だけは `MemoraEmptyNote`。絵のない空画面を作らない |
 | 設定・接続 | 未設定の時だけ `MemoraSetupHeader(illustration:title:message:)`。設定後は消す |
-| 完了の一度きり | タスクの `MemoraCheckCircle` と `.memoraStruck`、旗の `MemoraFlagMark`、コピーの `MemoraDoneIcon`、処理終わりの `MemoraFinishingSpinner`、接続確認の `MemoraDoneFlower`、全部終わりの `MemoraCoffee` |
+| 完了の一度きり | タスクの `MemoraCheckCircle` と `.memoraStruck`、旗の `MemoraFlagMark`、コピーの `MemoraDoneIcon`、処理終わりの `MemoraFinishingSpinner`、接続確認の `MemoraDoneFlower` |
 | 検索 | `MemoraSearchHighlight` で該当語に `MemoraPalette.selection` の面を付ける |
 | 書き出し | `MemoraSignatureLine` は共有カード・要約ポスター・PDF だけ。カードは左から線、右に wordmark、下に日時。ポスターは題名下に線、PDF は1ページ目の日付下に線とロゴ付きフッター |
 

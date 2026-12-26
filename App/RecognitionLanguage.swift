@@ -23,7 +23,7 @@ enum RecognitionLanguage: String, CaseIterable, Identifiable {
     switch self {
     case .japanese: "日本語として文字起こしします。"
     case .english: "英語として文字起こしします。"
-    case .automatic: "この端末の言語（\(Locale.current.identifier)）で文字起こしします。話された言語の自動検出ではありません。"
+    case .automatic: "このiPhoneの言語（\(Locale.current.identifier)）で文字起こしします。話された言語の自動検出ではありません。"
     }
   }
 

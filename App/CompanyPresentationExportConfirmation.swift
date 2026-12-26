@@ -9,7 +9,7 @@ struct CompanyPresentationExportConfirmation: ViewModifier {
     content.confirmationDialog("会社PPTXを書き出しますか？", isPresented: $isPresented, titleVisibility: .visible, presenting: request) { request in
       Button("書き出す") { perform(request) }
         .accessibilityIdentifier("presentation.companyExport.confirm")
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: { request in Text(request.confirmationMessage) }
   }
 }

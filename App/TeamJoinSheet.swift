@@ -15,6 +15,7 @@ struct TeamJoinSheet: View {
         Section {
           MemoraSetupHeader(illustration: .letter, title: "チームに参加",
                             message: "チームのメンバーから届いた招待コードを入力します。")
+            .listRowBackground(Color.clear)
         }
         Section {
           TextField("招待コード", text: $code)
@@ -24,7 +25,7 @@ struct TeamJoinSheet: View {
             .submitLabel(.join)
             .onSubmit(join)
         } footer: {
-          Text("参加すると、チームのファイルをこの端末でも見て編集できます。")
+          Text("参加すると、チームのファイルをこのiPhoneでも見て編集できます。")
         }
 
         if let errorMessage {

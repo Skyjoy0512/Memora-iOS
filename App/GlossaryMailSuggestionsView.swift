@@ -27,7 +27,7 @@ struct GlossaryMailSuggestionsView: View {
             illustration: .error,
             title: "メールを読めませんでした",
             message: LocalizedStringKey(errorMessage),
-            actionTitle: "もう一度",
+            actionTitle: "もう一度試す",
             actionIcon: .arrowClockwise
           ) { Task { await load() } }
         } else {
@@ -44,7 +44,7 @@ struct GlossaryMailSuggestionsView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("\(selected.count)件を追加") {

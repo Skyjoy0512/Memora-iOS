@@ -24,7 +24,7 @@ struct CompanyPresentationPreviewSheet: View {
         else if let failure {
           VStack(alignment: .leading, spacing: MemoraSpacing.md) {
             Text(failure).foregroundStyle(.secondary)
-            Button("再試行") { self.failure = nil; attempt = UUID() }
+            Button("もう一度試す") { self.failure = nil; attempt = UUID() }
               .frame(minHeight: MemoraSpacing.touchTarget)
           }.padding().frame(maxWidth: .infinity, alignment: .leading)
         } else {

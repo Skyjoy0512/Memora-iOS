@@ -74,6 +74,11 @@ extension View {
                                     weight: weight))
   }
 
+  /// The one title under a drawing: empty, setup, waiting and finished screens.
+  func memoraDrawingTitle() -> some View {
+    modifier(MemoraScaledSystemFont(size: 24, relativeTo: .title2, weight: .semibold))
+  }
+
   /// The recording timer follows the mock's larger size and scales with the
   /// large-title curve, as the renewal typography rules allow for this screen.
   func memoraRecordingTime(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {

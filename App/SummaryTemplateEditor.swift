@@ -84,7 +84,7 @@ struct SummaryTemplateEditor: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { cancelsEditing = true }
+          ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button("保存", action: save)

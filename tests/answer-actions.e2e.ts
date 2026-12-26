@@ -36,7 +36,7 @@ test('answer actions open selectable text and hide an unavailable retry', async 
   await screen.getByRole('switch', '再試行可能として表示').uncheck();
   await expect(screen.getByRole('switch', '再試行可能として表示')).toBeChecked({ checked: false });
   await screen.getByLabel('回答のその他の操作').tap();
-  await expect(screen.getByText('回答を資料に保存')).toBeVisible();
+  await expect(screen.getByText('回答を成果物に保存')).toBeVisible();
   await expect(screen.getByText('もう一度回答')).not.toBeVisible();
 });
 
@@ -80,7 +80,7 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   await tapControl(screen, screen.getByLabel('スキルの操作'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByLabel('スキルの手順')).toHaveValue(procedure);
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: 'チャットで使用', exact: true }));
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue(/\[@Reusable meeting brief\]/);
   await expect(screen.getByRole('button', { name: '送信', exact: true })).toBeVisible();

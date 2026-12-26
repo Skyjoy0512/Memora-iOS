@@ -80,7 +80,7 @@ extension MemoraModel {
       } else {
         homePath = [base, .projectChat(id)]
       }
-    case .library, .askAI:
+    case .library, .journal, .askAI:
       selectedTab = .library
       if case .space(let spaceID) = libraryPath.last, spaceID == thread.projectID {
         libraryPath.append(.projectChat(id))
@@ -178,11 +178,11 @@ extension MemoraModel {
       let allEvidence = context.used + history.references
       guard isCurrentExecution(),
             await projectEvidenceStillAvailable(allEvidence, projectID: projectID, cloud: cloud), isCurrentExecution() else {
-        finishProjectChatFailure(id, requestID: user.id, message: "ソースの内容・所属・許可が変更されました。もう一度確認してください。")
+        finishProjectChatFailure(id, requestID: user.id, message: "資料の内容・所属・許可が変更されました。もう一度確認してください。")
         return
       }
       guard !context.text.isEmpty else {
-        finishProjectChatFailure(id, requestID: user.id, message: "参照できる本文がありません。ソースの解析状態とプライバシー設定を確認してください。")
+        finishProjectChatFailure(id, requestID: user.id, message: "参照できる本文がありません。資料の解析状態とプライバシー設定を確認してください。")
         return
       }
       projectChatStages[id] = "回答を書いています"
@@ -217,7 +217,7 @@ extension MemoraModel {
       }
       guard isCurrentExecution(),
             await projectEvidenceStillAvailable(allEvidence + sentReferences, projectID: projectID, cloud: cloud), isCurrentExecution() else {
-        finishProjectChatFailure(id, requestID: user.id, message: "ソースの許可が変更されたため、回答を保存しませんでした。")
+        finishProjectChatFailure(id, requestID: user.id, message: "資料の許可が変更されたため、回答を保存しませんでした。")
         return
       }
       // Re-read after the asynchronous evidence check so a rename or stop is not overwritten.

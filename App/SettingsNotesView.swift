@@ -7,7 +7,7 @@ struct SettingsNotesView: View {
         Text("同期とアカウントはまだ接続されていません。録音と整理は、このiPhoneの中で使えます。")
       } header: { SettingsSectionTitle("アカウント") }
       Section {
-        Text("プランはこの端末の設定として保存します。アプリ内購入は準備中です。")
+        Text("プランはこのiPhoneの設定として保存します。アプリ内購入は準備中です。")
         Text("チームの作成には、サービスへの接続とチームプランまたは法人ライセンスが必要です。")
       } header: { SettingsSectionTitle("プラン") }
       Section {

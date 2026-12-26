@@ -32,6 +32,8 @@ struct LibraryDestinationView: View {
     case .people: PeopleView()
     case .person(let id): PersonDetailView(personID: id)
     case .journalArchive: JournalArchiveView()
+    case .journalRecap(let date): JournalRecapView(date: date)
+    case .journalSettings: JournalSettingsView()
     case .sharedRecord(let id): SharedRecordView(recordID: id)
     case .sharedProject(let id): SharedProjectView(projectID: id)
     case .unfiled: LibraryCollectionView(scope: .unfiled, zoomNamespace: zoomNamespace)

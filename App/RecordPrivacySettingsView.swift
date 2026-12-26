@@ -64,13 +64,13 @@ struct RecordPrivacySettingsView: View {
       .navigationTitle("プライバシーと外部送信")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("キャンセル") { dismiss() }.disabled(isSaving) }
+        ToolbarItem(placement: .cancellationAction) { Button("やめる") { dismiss() }.disabled(isSaving) }
         ToolbarItem(placement: .confirmationAction) {
           Button("保存") {
             isSaving = true
             Task {
               if await model.setRecordPrivacy(draft, target: target) { dismiss() }
-              else { failure = "保存できませんでした。保存状態を確認して再試行してください。" }
+              else { failure = "保存できませんでした。もう一度お試しください。" }
               isSaving = false
             }
           }

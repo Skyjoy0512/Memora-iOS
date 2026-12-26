@@ -18,7 +18,7 @@ struct WebResearchSettingsView: View {
           if KeychainStore.set(nil, forKey: WebResearchClient.keyName) { hasKey = false } else { failure = true }
         } }
       } header: { SettingsSectionTitle("Brave Search API") } footer: {
-        Text("「検索して」とチャットで頼むと、質問をBraveへ送って検索します。1回の依頼につき検索1回、AI回答は最大1回。契約に応じて利用料金が発生します。端末の記録・添付は自動で混ぜず、自動再送もしません。キーはキーチェーンへ保存します。")
+        Text("「検索して」とチャットで頼むと、質問をBraveへ送って検索します。1回の依頼につき検索1回、AI回答は最大1回。契約に応じて利用料金が発生します。端末の記録・添付は自動で混ぜず、自動で送り直すこともしません。キーはキーチェーンへ保存します。")
       }
       Section {
         NavigationLink("調査テーマの監視") { ResearchWatchSettingsView() }
@@ -27,7 +27,7 @@ struct WebResearchSettingsView: View {
       }
       Section {
         Link("Brave Search APIの案内", destination: URL(string: "https://brave.com/search/api/")!)
-        Text("「箱根の観光情報を検索して」のように送ってください。入力欄の「Webで検索」をオンにして質問できます。出典と結果は同じチャットに表示し、プロジェクトに保存できます。")
+        Text("「箱根の観光情報を検索して」のように送ってください。入力欄の「Webで検索」をオンにして質問できます。出典と結果は同じチャットに表示し、フォルダに保存できます。")
           .font(.footnote).foregroundStyle(.secondary)
       }
     }

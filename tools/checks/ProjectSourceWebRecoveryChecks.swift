@@ -3,7 +3,7 @@ import SQLite3
 
 @main
 struct ProjectSourceWebRecoveryChecks {
-  static let notice = "処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。"
+  static let notice = "処理が途中で止まりました。資料は残っています。自動では再開しません。必要なら、もう一度お試しください。"
   static var response: WebSourceHTTPDecoder.Response {
     .init(status: 200, headers: ["content-type": "text/html"],
       body: Data("<html><title>架空の出典</title><p>保存するfixture本文</p></html>".utf8))

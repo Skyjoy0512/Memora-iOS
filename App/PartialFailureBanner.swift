@@ -6,6 +6,6 @@ struct PartialFailureBanner: View {
 
   var body: some View {
     RecordProcessingStateView(title: "文字起こしは使えます", message: message,
-      actionTitle: "要約を再試行", action: retry)
+      actionTitle: "もう一度要約する", action: retry)
   }
 }

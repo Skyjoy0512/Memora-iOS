@@ -45,7 +45,7 @@ struct ProjectTasksView: View {
     } else {
       MemoraEmptyState(
         illustration: .search,
-        title: "プロジェクトが見つかりません"
+        title: "フォルダが見つかりません"
       )
     }
   }

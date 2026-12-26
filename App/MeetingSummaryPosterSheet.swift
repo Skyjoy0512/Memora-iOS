@@ -60,7 +60,7 @@ struct MeetingSummaryPosterSheet: View {
                 illustration: .error,
                 title: "画像を作成できませんでした",
                 message: LocalizedStringKey(failure),
-                actionTitle: "再試行",
+                actionTitle: "もう一度試す",
                 actionIcon: .arrowClockwise
               ) { render() }
             } else {
@@ -92,7 +92,7 @@ struct MeetingSummaryPosterSheet: View {
       }
       .confirmationDialog("要約を画像として共有・保存しますか？", isPresented: $confirmsExport, titleVisibility: .visible) {
         Button("共有先・保存先を選ぶ") { export() }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
         Text("要約の抜粋または本文に基づく図解が画像に含まれます。機密情報や共有範囲を確認してください。自動送信はしません。")
       }
@@ -116,14 +116,14 @@ struct MeetingSummaryPosterSheet: View {
       image = try MeetingSummaryPosterRenderer.render(MeetingSummaryPosterContent(
         title: snapshot.title, date: snapshot.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))), summary: snapshot.summary), infographic: infographic)
       document = infographic
-    } catch { failure = "本文は保持されています。もう一度お試しください。" }
+    } catch { failure = "本文は残っています。もう一度お試しください。" }
   }
 
   private func export() {
     guard snapshot.isCurrent(in: model), let image else { return }
     cleanUp()
     do { exportURL = try MeetingSummaryPosterRenderer.export(image); isSharing = true }
-    catch { failure = "保存先の空き容量などをご確認ください。画像は再試行できます。" }
+    catch { failure = "画像を保存できませんでした。空き容量を確認して、もう一度お試しください。" }
   }
 
   private func cleanUp() {

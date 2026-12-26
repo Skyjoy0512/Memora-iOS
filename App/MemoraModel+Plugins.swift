@@ -98,7 +98,7 @@ extension MemoraModel {
       let ready = (template.analysis.isAvailable || canAppend) && ProjectSourceFiles.resolve(template.fileReference).map { FileManager.default.fileExists(atPath: $0.path) } == true
       entries.append(AIPlugin(id: "template:" + template.id.uuidString, name: template.name,
         summary: "差し込み項目名と追加対応可否をAIへ渡します。書式ファイルは端末内で適用します。", aliases: ["会社", template.format.rawValue],
-        kind: .template, state: ready && !modelSupportsTemplate ? .setup("PowerPointテンプレートの@利用にはツール対応クラウドAIが必要です。書式は端末内で適用します。") : ready ? .ready : .unavailable("対応する差し込み欄・空白レイアウト候補または原本がありません。資料の会社テンプレートから確認してください。"),
+        kind: .template, state: ready && !modelSupportsTemplate ? .setup("PowerPointテンプレートの@利用にはツール対応クラウドAIが必要です。書式は端末内で適用します。") : ready ? .ready : .unavailable("対応する差し込み欄・空白レイアウト候補または元のファイルがありません。会社テンプレートを確認してください。"),
         toolIDs: [template.format == .docx ? "memora:create_document" : "memora:create_slides"], permissions: ["差し込み項目名と追加対応可否のみAIへ送信。生成前に承認。"], cost: .unknown, provider: .memora, templateID: template.id))
     }
     for server in mcpServers {

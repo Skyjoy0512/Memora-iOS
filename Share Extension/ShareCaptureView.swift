@@ -15,13 +15,13 @@ struct ShareCaptureView: View {
           Text("Memoraの共有はまだ接続されていません。App Groupsと署名の設定が必要です。")
             .foregroundStyle(.secondary)
         } else if projects.isEmpty {
-          Text("Memoraの個人ワークスペースでプロジェクトを作成し、もう一度共有してください。")
+          Text("Memoraの個人ワークスペースでフォルダを作成し、もう一度共有してください。")
             .foregroundStyle(.secondary)
         } else {
           Picker("保存先", selection: $selectedID) {
             ForEach(projects) { Text($0.name).tag(Optional($0.id)) }
           }
-          Text("保存後、Memoraを開くとソースへ取り込みます。AIには自動送信しません。")
+          Text("保存後、Memoraを開くと資料に入ります。AIには自動で送りません。")
             .font(.footnote).foregroundStyle(.secondary)
         }
         if let failure { Text(failure).foregroundStyle(.secondary) }
@@ -40,7 +40,7 @@ struct ShareCaptureView: View {
       .navigationTitle("Memoraに保存").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("キャンセル") { context?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)) }
+          Button("やめる") { context?.cancelRequest(withError: NSError(domain: NSCocoaErrorDomain, code: NSUserCancelledError)) }
             .disabled(isSaving || didSave)
         }
         ToolbarItem(placement: .confirmationAction) {

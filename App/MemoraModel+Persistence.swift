@@ -280,7 +280,7 @@ extension MemoraModel {
   }
 
   private var saveFailureMessage: String {
-    "データを保存できませんでした。ストレージの空き容量を確認してください。"
+    "データを保存できませんでした。空き容量を確認してください。"
   }
 
   var storeProtectedMessage: String {

@@ -24,19 +24,19 @@ struct TaskDocumentPicker: View {
         if model.documents.isEmpty {
           MemoraEmptyState(
             illustration: .sources,
-            title: "資料はありません",
-            message: "資料を作成・保存すると、課題に添付できます。"
+            title: "成果物はありません",
+            message: "成果物を作ると、タスクに添付できます。"
           )
         } else if matches.isEmpty {
           MemoraEmptyState(
             illustration: .search,
             title: "見つかりません",
-            message: "資料名や本文の一部で検索してください。"
+            message: "題名や本文の一部で検索してください。"
           )
         }
       }
-      .searchable(text: $query, prompt: "資料を検索")
-      .navigationTitle("資料を添付")
+      .searchable(text: $query, prompt: "成果物を検索")
+      .navigationTitle("成果物を添付")
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           ToolbarIconButton("完了", icon: .checkmark) { dismiss() }

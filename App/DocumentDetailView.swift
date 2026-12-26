@@ -31,7 +31,7 @@ struct DocumentDetailView: View {
       } else {
         MemoraEmptyState(
           illustration: .search,
-          title: "資料が見つかりません",
+          title: "成果物が見つかりません",
           message: "削除された可能性があります。"
         )
       }
@@ -84,7 +84,7 @@ struct DocumentDetailView: View {
               if let target = model.documentCitationTarget(for: url, document: document) {
                 citedSource = target
               } else {
-                sourceErrorMessage = "この資料の出典を確認できません。元の情報とワークスペースを確認してください。"
+                sourceErrorMessage = "この成果物の出典を確認できません。元の情報とワークスペースを確認してください。"
               }
               return .handled
             })
@@ -105,7 +105,7 @@ struct DocumentDetailView: View {
     }
     .contentMargins(.bottom, showsCloseButton ? 0 : model.bottomContentClearance, for: .scrollContent)
     .background(MemoraPalette.background)
-    .navigationTitle("資料")
+    .navigationTitle("成果物")
     .toolbar {
       if showsCloseButton {
         ToolbarItem(placement: .cancellationAction) {
@@ -185,15 +185,15 @@ struct DocumentDetailView: View {
         if model.deleteDocument(document.id) { dismiss() }
         else { deleteError = true }
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text(document.artifactHistory?.isEmpty == false
-        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの原本は残ります。"
-        : "削除した資料は元に戻せません。")
+        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
+        : "削除した成果物は元に戻せません。")
     }
     .alert("削除できませんでした", isPresented: $deleteError) {
       Button("閉じる", role: .cancel) {}
-    } message: { Text("資料は残っています。保存先を確認して、もう一度お試しください。") }
+    } message: { Text("成果物は残っています。保存先を確認して、もう一度お試しください。") }
     .alert("書き出せませんでした", isPresented: Binding(
       get: { exportErrorMessage != nil },
       set: { if !$0 { exportErrorMessage = nil } }
@@ -294,7 +294,7 @@ struct DocumentDetailView: View {
   private func shareRevision(_ revision: DocumentArtifactRevision) {
     do {
       let source = try revisionURL(revision)
-      let name = (model.document(id: documentID)?.exportFileName ?? "資料") + "-v\(revision.contentRevision)"
+      let name = (model.document(id: documentID)?.exportFileName ?? "成果物") + "-v\(revision.contentRevision)"
       shareItems = [try ArtifactExportFile.copy(source, preferredName: name, suffix: revision.format.rawValue.lowercased())]
       isSharing = true
     } catch { exportErrorMessage = error.localizedDescription }

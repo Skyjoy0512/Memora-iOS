@@ -9,7 +9,7 @@ test('unconfigured Gmail stays disconnected and explains read-only access in Lig
     for (const appearance of ['light', 'dark'] as const) {
       await device.setAppearance(appearance);
       await tapTab(screen, 'ツール');
-      await tapControl(screen.getByRole('button', { name: 'コネクタ', exact: true }));
+      await tapControl(screen.getByRole('button', { name: '連携', exact: true }));
       await tapControl(screen.getByRole('button', { name: 'Gmailを追加・接続', exact: true }));
       await tapControl(screen.getByText('アクセスと利用設定', { exact: true }).first());
       await expect(screen.getByText('読み取り専用。取得した内容は選択中のAIに渡されます。', { exact: true })).toBeVisible();

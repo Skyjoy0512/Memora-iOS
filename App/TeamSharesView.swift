@@ -21,21 +21,21 @@ struct TeamSharesView: View {
         MemoraEmptyState(
           illustration: .people,
           title: "共有されたものはありません",
-          message: "チームのメンバーがプロジェクトや記録を共有すると、ここに表示されます。"
+          message: "チームのメンバーがフォルダや記録を共有すると、ここに表示されます。"
         )
       } else {
         ForEach(model.cloudSharing.receivedItems) { item in
           VStack(alignment: .leading, spacing: 4) {
             Label(item.title, icon: item.kind == "project" ? .folder : .docText)
               .font(.body.weight(.medium))
-            Text(item.kind == "project" ? "プロジェクト" : "記録")
+            Text(item.kind == "project" ? "フォルダ" : "記録")
               .font(MemoraTypography.metadata)
               .foregroundStyle(.secondary)
             SharedOwnerBadge(ownerName: item.ownerName)
               .padding(.top, MemoraSpacing.xxs)
           }
           .accessibilityElement(children: .combine)
-          .accessibilityLabel("\(item.title)、\(item.kind == "project" ? "プロジェクト" : "記録")、\(item.ownerName)さんが共有")
+          .accessibilityLabel("\(item.title)、\(item.kind == "project" ? "フォルダ" : "記録")、\(item.ownerName)さんが共有")
         }
       }
     }

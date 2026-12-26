@@ -1,21 +1,21 @@
 enum RootTab: String, Hashable, CaseIterable, Identifiable {
   // Home is what needs attention today: the next meetings and the minutes they
-  // leave behind. Library holds everything that has accumulated. Ask AI reads
-  // across both. Library keeps the older "files" raw value so a saved
+  // leave behind. Library holds everything that has accumulated. Journal reads
+  // one day at a time, work and life together. Ask AI reads across all of them. Library keeps the older "files" raw value so a saved
   // selection from before the folder redesign still resolves.
   case home
   case library = "files"
+  case journal
   case askAI
 
   var id: Self { self }
 
-  // The middle tab used to be Projects, and before that Home meant the journal.
-  // Both lead to the Library now; an unknown value opens Home rather than
+  // Projects became the Library; an unknown value opens Home rather than
   // nothing.
   static func restored(from value: String) -> Self {
     switch value {
     case "projects", "library": .library
-    case "journal", "tasks": .home
+    case "tasks": .home
     default: Self(rawValue: value) ?? .home
     }
   }
@@ -24,6 +24,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
     switch self {
     case .home: "ホーム"
     case .library: "ライブラリ"
+    case .journal: "ジャーナル"
     case .askAI: "Ask AI"
     }
   }
@@ -32,6 +33,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
     switch self {
     case .home: .house
     case .library: .folder
+    case .journal: .journal
     case .askAI: .chatBubble
     }
   }
@@ -40,6 +42,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
     switch self {
     case .home: .houseFill
     case .library: .folderFill
+    case .journal: .journalFill
     case .askAI: .chatBubbleFill
     }
   }
@@ -50,6 +53,7 @@ enum RootTab: String, Hashable, CaseIterable, Identifiable {
     switch self {
     case .home: "house"
     case .library: "folder"
+    case .journal: "notebook"
     case .askAI: "message-circle"
     }
   }

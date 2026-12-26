@@ -27,7 +27,7 @@ struct RenameSpaceSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) {
+          ToolbarIconButton("やめる", icon: .xmark) {
             isFocused = false
             if hasChanges { confirmsDiscard = true } else { dismiss() }
           }

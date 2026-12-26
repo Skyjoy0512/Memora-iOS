@@ -595,7 +595,7 @@ extension MemoraModel {
       candidateChats[index].projectID = plan.fallback(for: projectID)
       if candidateChats[index].pendingMessageID != nil {
         candidateChats[index].pendingMessageID = nil
-        candidateChats[index].lastFailure = "フォルダを削除したため、回答を停止しました。必要な場合はもう一度送信してください。"
+        candidateChats[index].lastFailure = "フォルダを削除したため、回答を停止しました。必要な場合は、もう一度送信してください。"
       }
     }
     let candidateRules = autoFilingRules.filter { !removedFolderIDs.contains($0.folderID) }

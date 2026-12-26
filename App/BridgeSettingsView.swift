@@ -25,8 +25,11 @@ struct BridgeSettingsView: View {
   var body: some View {
     MemoraForm {
       if store.connection == nil {
-        MemoraSetupHeader(illustration: .mac, title: "Macとつなぐ",
-                          message: "MacでMemora Bridgeを起動し、QRコードを読み取って接続します。")
+        Section {
+          MemoraSetupHeader(illustration: .mac, title: "Macとつなぐ",
+                            message: "MacでMemora Bridgeを起動し、QRコードを読み取って接続します。")
+            .listRowBackground(Color.clear)
+        }
       }
       if let connection = store.connection {
         connected(connection)
@@ -86,7 +89,7 @@ struct BridgeSettingsView: View {
         qrConnection = .idle
         message = "Bridgeとの接続を解除しました。登録済みのBridgeモデルも削除しました。"
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("iPhoneの記録は削除されません。Mac側でBridgeを停止する場合は、Bridgeのプロセスも終了してください。")
     }
@@ -260,9 +263,9 @@ struct BridgeSettingsView: View {
     defer { isTesting = false }
     do {
       let result = try await store.testConnection()
-      message = "接続テストに成功しました（\(result)）。"
+      message = "接続を確認できました（\(result)）。"
     } catch {
-      message = "接続テストに失敗しました：\(BridgeStore.message(for: error))"
+      message = "接続を確認できませんでした：\(BridgeStore.message(for: error))"
     }
   }
 

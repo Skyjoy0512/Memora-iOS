@@ -35,7 +35,7 @@ struct DocumentSpacePickerSheet: View {
             }
           }
         } footer: {
-          Text("ページの保存先フォルダを変更します。未分類に戻してもページと変更履歴は残ります。")
+          Text("成果物の保存先フォルダを変更します。未分類に戻しても成果物と変更履歴は残ります。")
         }
       }
       .navigationTitle("フォルダ")
@@ -51,16 +51,16 @@ struct DocumentSpacePickerSheet: View {
         if let destination = pendingDestination { performMove(to: destination) }
         pendingDestination = nil
       }
-      Button("キャンセル", role: .cancel) { pendingDestination = nil }
+      Button("やめる", role: .cancel) { pendingDestination = nil }
     } message: {
-      Text("このページの保存先を新しいフォルダへ移します。本文と変更履歴は削除されません。")
+      Text("この成果物の保存先を新しいフォルダへ移します。本文と変更履歴は削除されません。")
     }
     .alert("新しいフォルダ", isPresented: $isCreatingProject) {
       TextField("フォルダ名", text: $newProjectName)
       Button("作成") { createProjectAndMove() }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
-      Text("このページを移動するフォルダを、名前だけで作成します。")
+      Text("この成果物を移動するフォルダを、名前だけで作成します。")
     }
     .presentationDetents([.medium, .large])
     .alert("移動できませんでした", isPresented: $moveFailed) {

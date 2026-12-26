@@ -38,7 +38,7 @@ async function makeReview(app: any, device: any, screen: any) {
   const back = screen.getByTestId('BackButton').first();
   if (await back.isVisible()) await tapControl(back);
   await openCollection(screen, '資料');
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
   await expect(screen.getByRole('button', { name: /Research meeting/ }).last()).toBeVisible();
 }
@@ -80,7 +80,7 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await device.setAppearance('dark');
   await expect(screen.getByText(/見つかりません/).first()).toBeVisible();
   await app.screenshot('people-search-empty-dark');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByRole('button', { name: /^Mori、/ })).toBeVisible();
   await expect(screen.getByRole('button', { name: /^Sato、/ })).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
@@ -89,37 +89,37 @@ test('collection polish: people search keeps notes, detail navigation and cancel
 test('collection polish: documents menu keeps existing actions and search empty state', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openCollection(screen, '資料');
-  await expect(screen.getByText('資料はまだありません')).toBeVisible();
+  await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty-light');
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   for (const name of ['メール下書き', '会社テンプレート', '今週の週報を作る']) {
     await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
   await expect(screen.getByText('今週はまだ記録がありません')).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
-  await tapControl(screen, screen.getByLabel('資料を検索').first());
+  await tapControl(screen, screen.getByLabel('成果物を検索').first());
   await expect(screen.getByText(/タイトル・本文/).first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await screen.getByPlaceholder('タイトル・本文を検索').fill('missing');
   await expect(screen.getByText(/見つかりません/).first()).toBeVisible();
   await app.screenshot('documents-search-empty');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
-  await expect(screen.getByLabel('資料の操作')).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
+  await expect(screen.getByLabel('成果物の操作')).toBeVisible();
 });
 
 test('collection polish: compact document menu opens mail drafts and company templates', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openCollection(screen, '資料');
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   await tapControl(screen, screen.getByRole('button', { name: 'メール下書き', exact: true }));
   await expect(screen.getByText('下書きはありません', { exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   await tapControl(screen, screen.getByRole('button', { name: '会社テンプレート', exact: true }));
   await expect(screen.getByRole('button', { name: 'DOCX・PPTXを登録', exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
-  await expect(screen.getByLabel('資料の操作')).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await expect(screen.getByLabel('成果物の操作')).toBeVisible();
 });
 
 test('collection polish: document edits confirm discard, save and restore after restart', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -127,20 +127,20 @@ test('collection polish: document edits confirm discard, save and restore after 
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
-  const originalBody = await screen.getByLabel('資料の本文').inputValue();
+  const originalBody = await screen.getByLabel('成果物の本文').inputValue();
   await screen.getByPlaceholder('タイトル').fill('Research brief');
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeEnabled();
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   // The system draws the destructive action only; tapping outside keeps editing.
   await expect(screen.getByText('変更を破棄しますか？', { exact: true })).toBeVisible();
   await app.screenshot('document-discard-confirmation');
   await screen.tapAt({ x: 200, y: 160 });
   await expect(screen.getByText('変更を破棄しますか？', { exact: true })).not.toBeVisible();
   await expect(screen.getByPlaceholder('タイトル')).toHaveValue('Research brief');
-  await expect(screen.getByLabel('資料の本文')).toHaveValue(originalBody);
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await expect(screen.getByLabel('成果物の本文')).toHaveValue(originalBody);
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '変更を破棄', exact: true }));
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
@@ -149,7 +149,7 @@ test('collection polish: document edits confirm discard, save and restore after 
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await app.restart();
   await openCollection(screen, '資料');
-  await tapControl(screen, screen.getByLabel('資料を検索').first());
+  await tapControl(screen, screen.getByLabel('成果物を検索').first());
   const query = screen.getByPlaceholder('タイトル・本文を検索');
   await query.fill('brief direction');
   const result = screen.getByRole('button', { name: /^Research brief、/ });
@@ -158,6 +158,6 @@ test('collection polish: document edits confirm discard, save and restore after 
   await tapControl(screen, result);
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
-  await expect(screen.getByLabel('資料の本文')).toHaveValue(originalBody);
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await expect(screen.getByLabel('成果物の本文')).toHaveValue(originalBody);
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
 });

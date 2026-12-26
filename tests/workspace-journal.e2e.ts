@@ -46,7 +46,7 @@ test('the folder workspace shows files, chat and artifacts tabs with a shared co
   await app.screenshot('workspace-empty-chat');
 
   await selectWorkspaceTab(screen, '成果物');
-  await expect(screen.getByRole('button', { name: 'AIに資料を作ってもらう', exact: true }).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'AIに作ってもらう', exact: true }).first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await app.screenshot('workspace-empty-artifacts');
   // The older per-kind tabs are gone; every item shares the folder's Files list.
@@ -81,7 +81,7 @@ test('a source added in the folder stays in the files tab', async ({ app, device
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   const title = 'E2E source ' + Date.now();
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
@@ -141,12 +141,12 @@ test('the folder intake offers enabled source entries', async ({ app, device, sc
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   for (const item of ['ライブラリから追加', '録音する', 'Web・YouTubeリンク', 'ファイル', '写真', 'テキスト・メモ']) {
     await expect(screen.getByRole('button', { name: item, exact: true })).toBeVisible();
   }
   await tapControl(screen.getByRole('button', { name: 'ライブラリから追加', exact: true }));
   await expect(screen.getByText('ライブラリから追加', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByRole('button', { name: 'テキスト・メモ', exact: true })).toBeVisible();
 });

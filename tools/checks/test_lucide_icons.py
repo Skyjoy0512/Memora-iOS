@@ -52,7 +52,7 @@ class HandGlyphChecks(unittest.TestCase):
                                  (ROOT / "Shared/MemoraIcon.swift").read_text(), re.M)
         mapping_source = (ROOT / "Shared/MemoraIcon+Glyph.swift").read_text()
         mappings = re.findall(r'^\s*case \.(\w+): "([^"]+)"', mapping_source, re.M)
-        self.assertEqual(len(identifiers), 239)
+        self.assertEqual(len(identifiers), 243)
         self.assertEqual(len(identifiers), len(set(raw for _, raw in identifiers)))
         self.assertEqual(len(mappings), len(set(name for name, _ in mappings)))
         self.assertEqual({name for name, _ in identifiers}, {name for name, _ in mappings})
@@ -99,7 +99,7 @@ class HandGlyphChecks(unittest.TestCase):
             run = subprocess.run([str(binary)], cwd=ROOT, capture_output=True, text=True)
             self.assertEqual(run.returncode, 0,
                              f"glyph render check failed:\n{run.stderr}")
-            self.assertIn("rendered 717 icon images non-empty", run.stdout)
+            self.assertIn("rendered 729 icon images non-empty", run.stdout)
 
     def test_app_owned_images_do_not_bypass_hand_glyphs_or_use_symbol_only_effects(self):
         for folder in ("App", "Shared", "Widget Extension", "Share Extension"):

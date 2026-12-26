@@ -54,7 +54,7 @@ struct CompanyTemplateDetailView: View {
           Section("生成したファイル") {
             Button("プレビュー", icon: .docText) { preview = output }
             ShareLink(item: output) { Label("保存・共有", icon: .squareAndArrowUp) }
-            Text("資料に保存済みです。書式は元ファイルのままです。保存前に文字あふれと改ページを確認してください。").font(.footnote).foregroundStyle(.secondary)
+            Text("成果物に保存済みです。書式は元のファイルのままです。保存前に文字あふれと改ページを確認してください。").font(.footnote).foregroundStyle(.secondary)
           }
         }
         Section {
@@ -63,7 +63,7 @@ struct CompanyTemplateDetailView: View {
           }
         }
       } else {
-        Text("このワークスペースではテンプレートを利用できません。")
+        Text("このワークスペースではテンプレートを使えません。")
       }
     }
     .tint(.primary)

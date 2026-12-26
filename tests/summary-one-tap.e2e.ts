@@ -32,5 +32,5 @@ test('summary has one Generate action and discloses only external destinations',
   await expect(screen.getByTestId('summary.destination')).not.toBeVisible();
   await expect(screen.getByTestId('summary.generate')).toBeEnabled();
   await app.screenshot('summary-on-device');
-  await tapControl(screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
 });

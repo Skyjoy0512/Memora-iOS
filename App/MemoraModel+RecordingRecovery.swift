@@ -35,7 +35,7 @@ extension MemoraModel {
       try RecordingDraftStore.saveNow(try RecordStore.encoded(draft))
       return true
     } catch {
-      persistenceFailureMessage = "データを保存できませんでした。ストレージの空き容量を確認してください。"
+      persistenceFailureMessage = "データを保存できませんでした。空き容量を確認してください。"
       return false
     }
   }
@@ -101,7 +101,7 @@ extension MemoraModel {
         id: id,
         createdAt: savedMeeting.createdAt,
         title: savedMeeting.title,
-        summary: failed ? "中断前の録音の保存情報を保持しました。音声ファイルを確認してください。"
+        summary: failed ? "前の録音の情報は残っています。音声ファイルを確認してください。"
           : "中断前に録音していた音声を復旧しました。",
         source: .iphone,
         meetingID: savedMeeting.id
@@ -189,7 +189,7 @@ extension MemoraModel {
           id: id,
           createdAt: draft.startedAt,
           title: meeting.title,
-          summary: !inspection.canProcess ? "中断前の録音の保存情報を保持しました。音声ファイルを確認してください。"
+          summary: !inspection.canProcess ? "前の録音の情報は残っています。音声ファイルを確認してください。"
             : "中断前に録音していた音声を復旧しました。",
           source: .iphone,
           meetingID: meeting.id
@@ -229,7 +229,7 @@ extension MemoraModel {
   func resolvePendingRecordingBeforeCapture() async -> Bool {
     if recordingDraft != nil { await recoverRecordingDraft() }
     guard recordingDraft == nil, !isRecoveringRecordingDraft else {
-      recordingErrorMessage = String(localized: "前回の録音を保存できていないため、新しい録音は開始していません。復旧が完了してからもう一度お試しください。",
+      recordingErrorMessage = String(localized: "前の録音をまだ保存できていないため、新しい録音は始めていません。保存が終わってから、もう一度お試しください。",
         comment: "A pending interrupted recording blocks replacement by a new recording")
       return false
     }

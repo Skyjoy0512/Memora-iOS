@@ -43,7 +43,7 @@ struct MarketplaceSearchBar: View {
           query = ""
           isSearching = false
         } label: {
-          Text("キャンセル")
+          Text("やめる")
             .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
             .contentShape(Rectangle())
         }

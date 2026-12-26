@@ -27,7 +27,7 @@ enum TranscriptionEngine: String, CaseIterable, Identifiable {
     case .onDevice:
       "Whisperはモデルの同梱が必要で、この版では未接続です。"
     case .cloud:
-      "APIキーを保存すると、選んだプロバイダーで文字起こしします。"
+      "APIキーを保存すると、選んだAIサービスで文字起こしします。"
     }
   }
 

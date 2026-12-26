@@ -13,7 +13,7 @@ final class LiveVoiceRecognizer {
 
   func prepare(onDownload: () -> Void) async throws {
     guard let supported = await DictationTranscriber.supportedLocale(equivalentTo: Locale(identifier: "ja-JP")) else {
-      throw LiveVoiceError.unavailable("この端末では日本語のオンデバイス音声認識を利用できません。")
+      throw LiveVoiceError.unavailable("このiPhoneでは、日本語の端末内の音声認識を使えません。")
     }
     try Task.checkCancellation()
     let transcriber = Self.transcriber(locale: supported)

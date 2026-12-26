@@ -827,7 +827,7 @@ struct AIComposerBar: View {
 
   private var dictationBar: some View {
     HStack(spacing: MemoraSpacing.xs) {
-      MemoraIconButton("音声入力をキャンセル", icon: .xmark) {
+      MemoraIconButton("音声入力をやめる", icon: .xmark) {
         speechTask?.cancel()
         speechInput.stop(); text = dictationOriginalText; isDictating = false
       }

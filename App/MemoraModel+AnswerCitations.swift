@@ -66,7 +66,7 @@ extension MemoraModel {
   func openExternalSourceCitation(_ url: URL) {
     pendingSourceCitation = nil
     guard let target = AnswerSourceCitation.target(for: url), canOpenArtifactSource(target, workspaceID: nil) else {
-      missingRecordNotice = MissingRecordNotice(message: "個人ワークスペースで元の情報を確認してください。削除済み、復元中、またはこの端末に存在しない情報は開けません。", offersTrash: false)
+      missingRecordNotice = MissingRecordNotice(message: "個人ワークスペースで元の情報を確認してください。削除済み、復元中、またはこのiPhoneに存在しない情報は開けません。", offersTrash: false)
       return
     }
     // An explicit link opens local information only. It never creates an AI grant.

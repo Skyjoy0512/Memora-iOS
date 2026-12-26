@@ -30,7 +30,7 @@ struct CameraCaptureView: View {
         } else if let failure = controller.failure {
           Text(failure).multilineTextAlignment(.center)
           if !controller.isReady {
-            Button("再試行") { Task { await controller.start() } }.frame(minHeight: 44)
+            Button("もう一度試す") { Task { await controller.start() } }.frame(minHeight: 44)
           }
         } else if !controller.isReady {
           MemoraLoadingLabel(label: "カメラを準備しています", color: .white)

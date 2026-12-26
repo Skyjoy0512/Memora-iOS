@@ -18,7 +18,7 @@ struct AIPluginSetupView: View {
         } else if plugin.id.contains("search_web") || plugin.id.contains("deep_research") {
           NavigationLink("Web検索を設定") { WebResearchSettingsView() }
         } else if let id = plugin.sourceID {
-          NavigationLink("ソースを確認") { ProjectSourceDetailView(sourceID: id) }
+          NavigationLink("資料を確認") { ProjectSourceDetailView(sourceID: id) }
         } else {
           NavigationLink("AI設定を確認") { AISettingsView() }
         }

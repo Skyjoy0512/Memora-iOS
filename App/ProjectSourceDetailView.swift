@@ -73,7 +73,7 @@ struct ProjectSourceDetailView: View {
                source.kind != .youtube, source.resumePage == nil {
               Text(nonempty(source.errorInformation) ?? "内容を読み取れませんでした。元の資料を確認するか、もう一度お試しください。")
                 .font(.footnote).foregroundStyle(.secondary)
-              Button("再試行", icon: .arrowClockwise) {
+              Button("もう一度試す", icon: .arrowClockwise) {
                 guard canStartSourceChange() else { return }
                 if source.kind == .pdf, source.localFileReference != nil {
                   _ = model.rereadProjectPDFSource(sourceID)
@@ -136,7 +136,7 @@ struct ProjectSourceDetailView: View {
         }
       }
       .background(MemoraPalette.background)
-      .navigationTitle(source.kind == .note ? "資料" : "ソース").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(source.kind == .note ? "資料" : "資料").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {
@@ -337,7 +337,7 @@ struct ProjectSourceDetailView: View {
           VStack(alignment: .leading, spacing: 8) {
             Text(failure).font(.footnote).foregroundStyle(.secondary)
             if source.canProvideText {
-              Button("要約を再試行", icon: .arrowClockwise) {
+              Button("もう一度要約する", icon: .arrowClockwise) {
                 guard canStartSourceChange() else { return }
                 Task { await model.summarizeProjectSource(sourceID, retry: true) }
               }.frame(minHeight: 44).disabled(cannotChange)

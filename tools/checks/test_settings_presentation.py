@@ -109,9 +109,9 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn('SidebarRow(title: "Ask AI", icon: .chatBubbleFill', sidebar)
         self.assertNotIn("SidebarChatRowView(icon:", sidebar)
         space = (APP / "SpaceDetailView.swift").read_text()
-        self.assertIn('Button("AIに資料を作ってもらう", icon: .docText)', space)
+        self.assertIn('Button("AIに作ってもらう", icon: .docText)', space)
         self.assertIn('Button("未決事項を質問", icon: .chatBubble)', space)
-        self.assertNotIn('Button("AIに資料を作ってもらう", icon: .sparkles)', space)
+        self.assertNotIn('Button("AIに作ってもらう", icon: .sparkles)', space)
         self.assertNotIn('Button("未決事項を質問", icon: .sparkles)', space)
 
     def test_accessibility_values_wrap_below_titles(self):

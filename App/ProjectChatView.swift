@@ -53,7 +53,7 @@ struct ProjectChatView: View {
                 .frame(minHeight: 44).tint(MemoraPalette.textPrimary)
             } else if let failure = thread.lastFailure {
               Text(failure).font(MemoraTypography.secondary).foregroundStyle(.secondary)
-              Text("再試行する場合は、下の入力欄から改めて送信してください。")
+              Text("もう一度送る時は、下の入力欄から送ってください。")
                 .font(MemoraTypography.metadata).foregroundStyle(.secondary)
             } else if thread.pendingMessageID != nil {
               Text("前の回答は中断されています。自動で再送はしません。")
@@ -91,7 +91,7 @@ struct ProjectChatView: View {
       .sheet(isPresented: $isRenaming) { ProjectChatRenameSheet(thread: thread) }
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .sheet(item: $viewingPhoto) { ProjectPhotoViewer(photo: $0) }
-      .alert("元のソースが見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
+      .alert("元の資料が見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
       .confirmationDialog("このチャットを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
         Button("削除", role: .destructive) { if model.deleteProjectChat(threadID) { dismiss() } }
       } message: { Text("会話だけを削除します。ファイルやフォルダは削除しません。") }

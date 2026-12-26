@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The drawer from the Work_v2 frame. It keeps the repository's real
-/// destinations, but the primary order is Home / Library / AskAI / Marketplace;
+/// destinations, but the primary order is Home / Library / Journal / AskAI / Marketplace;
 /// Tasks, Documents and People follow as ordinary rows so no existing route
 /// disappears and every row wraps with Dynamic Type.
 struct FileSidebarView: View {
@@ -10,6 +10,7 @@ struct FileSidebarView: View {
   var onSearch: () -> Void
   var onHome: () -> Void
   var onLibrary: () -> Void
+  var onJournal: () -> Void
   var onAskAI: () -> Void
   var onTools: () -> Void
   var onOpenTasks: () -> Void
@@ -25,6 +26,7 @@ struct FileSidebarView: View {
     switch model.selectedTab {
     case .home: return "ホーム"
     case .library: return "ライブラリ"
+    case .journal: return "ジャーナル"
     case .askAI: return "Ask AI"
     }
   }
@@ -60,6 +62,9 @@ struct FileSidebarView: View {
           SidebarRow(title: "ライブラリ", icon: .folderFill,
                         isSelected: !model.isToolsPresented && model.selectedTab == .library,
                         action: onLibrary)
+          SidebarRow(title: "ジャーナル", icon: .journalFill,
+                        isSelected: !model.isToolsPresented && model.selectedTab == .journal,
+                        action: onJournal)
           SidebarRow(title: "Ask AI", icon: .chatBubbleFill,
                         isSelected: !model.isToolsPresented && model.selectedTab == .askAI,
                         action: onAskAI)
@@ -68,7 +73,7 @@ struct FileSidebarView: View {
                         action: onTools)
 
           SidebarRow(title: "タスク", icon: .checkmarkSquare, showsDisclosure: true, action: onOpenTasks)
-          SidebarRow(title: "資料", icon: .docRichtext, showsDisclosure: true, action: onOpenDocuments)
+          SidebarRow(title: "成果物", icon: .docRichtext, showsDisclosure: true, action: onOpenDocuments)
           SidebarRow(title: "人物", icon: .person2, showsDisclosure: true, action: onOpenPeople)
 
           if !recentMeetings.isEmpty {

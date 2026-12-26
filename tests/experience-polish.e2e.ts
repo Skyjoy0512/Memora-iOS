@@ -94,7 +94,7 @@ test('experience: search states clear their real query and hide the underlying l
   await expect(query).not.toHaveValue('存在しない記録xyz');
   await expect(screen.getByText('フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。', { exact: true })).toBeVisible();
   await app.screenshot('library-search-empty');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('library.options')).toBeVisible();
 });
 
@@ -107,8 +107,8 @@ test('experience: document action returns to Ask AI without clearing the draft',
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen, screen.getByLabel('メニュー'));
-  await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
-  await tapControl(screen, screen.getByRole('button', { name: 'AIで資料を作る', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'AIで作る', exact: true }));
   await expect(input).toHaveValue('次に相談する下書きを保持します');
   await expect(screen.getByLabel('新しいチャット')).toBeVisible();
 });
@@ -123,7 +123,7 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('E2ESourceCountEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -184,10 +184,10 @@ test('experience: task, people and document screens retain their working actions
   await tapTab(screen, 'ライブラリ');
   await popToLibraryRoot(screen);
   await tapControl(screen, screen.getByLabel('メニュー'));
-  await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
-  await expect(screen.getByText('資料はまだありません')).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty');
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
   await expect(screen.getByText('今週はまだ記録がありません')).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());

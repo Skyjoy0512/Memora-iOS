@@ -96,7 +96,7 @@ extension MemoraModel {
     } catch {
       report.status = Task.isCancelled ? .interrupted : .failed
       report.error = Task.isCancelled ? "調査を停止しました。取得済みの結果は残っています。" :
-        (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・通信状態を確認してください。自動再送はしません。"
+        (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・インターネット接続を確認してください。自動では送り直しません。"
       _ = storeWebResearch(report)
     }
   }

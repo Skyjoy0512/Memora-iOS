@@ -70,7 +70,7 @@ struct StorageUsageView: View {
         model.removeAudio(olderThanDays: 90)
         refresh()
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("\(audio.oldCount)件・\(StorageUsage.text(audio.oldBytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。")
     }

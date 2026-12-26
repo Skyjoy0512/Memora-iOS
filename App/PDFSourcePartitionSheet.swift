@@ -36,7 +36,7 @@ struct PDFSourcePartitionSheet: View {
     .navigationBarBackButtonHidden(!isPresentedAsSheet)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        ToolbarIconButton("キャンセル", icon: .xmark) {
+        ToolbarIconButton("やめる", icon: .xmark) {
           job?.cancel()
           dismiss()
         }
@@ -62,7 +62,7 @@ struct PDFSourcePartitionSheet: View {
         defer { partition.cleanup() }
         try Task.checkCancellation()
         guard let ids = try await model.importPDFParts(partition, context: request.context, originalSource: request.originalSource), !ids.isEmpty else {
-          failure = model.persistenceFailureMessage ?? "保存できませんでした。保存先と空き容量を確認して再試行してください。"
+          failure = model.persistenceFailureMessage ?? "保存できませんでした。保存先と空き容量を確認して、もう一度お試しください。"
           return
         }
         onSaved()

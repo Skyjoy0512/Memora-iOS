@@ -123,7 +123,7 @@ struct PeopleManagerSheet: View {
         Button("削除", role: .destructive) {
           if !model.deletePerson(person.id) { deleteFailed = true }
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: { person in
         let label = PersonSelectionOption.options(model.people).first { $0.id == person.id }?.label ?? person.name
         Text("「\(label)」と、記録に付いた参加者の関連付けを削除します。記録・タスク・ジャーナルの内容は残ります。同じ名前で登録し直しても、関連付けは戻りません。")
@@ -131,7 +131,7 @@ struct PeopleManagerSheet: View {
       .alert("人物を削除できませんでした", isPresented: $deleteFailed) {
         Button("閉じる", role: .cancel) {}
       } message: {
-        Text("保存先の状態を確認し、もう一度お試しください。")
+        Text("保存先の状態を確認して、もう一度お試しください。")
       }
       .sheet(item: $editingPhoto) { request in
         PhotoEditorView(source: request.data) { edited in

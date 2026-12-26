@@ -8,13 +8,14 @@ import { focusComposer, launchMemora, requireRootMenu, tapControl, tapTab } from
 const destinations = [
   { name: 'ホーム', id: 'home' },
   { name: 'ライブラリ', id: 'files' },
+  { name: 'ジャーナル', id: 'journal' },
   { name: 'Ask AI', id: 'askAI' },
 ];
 const rootTabs = /^root\.tab\./;
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-test('bottom tabs keep three equally spaced destinations below the composer', { timeout: 120_000 }, async ({ app, device, screen }) => {
+test('bottom tabs keep four equally spaced destinations below the composer', { timeout: 120_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const tabs = destinations.map(({ id }) => screen.getByTestId(`root.tab.${id}`));
   const input = screen.getByTestId('ai.composer.input');
@@ -25,24 +26,25 @@ test('bottom tabs keep three equally spaced destinations below the composer', { 
     await device.setAppearance(appearance);
     for (const [index, { name }] of destinations.entries()) {
       await tapTab(screen, name);
-      await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+      await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
       await expect(tabs[index]).toBeSelected();
       await expect(input).toBeVisible();
-      if (index === 2) await expect(capture).not.toBeVisible();
+      if (index === 3) await expect(capture).not.toBeVisible();
       else await expect(capture).toBeVisible();
       const frames = await Promise.all(tabs.map(tab => tab.boundingBox()));
       const field = await input.boundingBox();
-      const [first, second, third] = frames;
-      if (!field || !first || !second || !third) throw new Error('Missing tab or composer frame');
-      const centers = [first, second, third].map(frame => frame.x + frame.width / 2);
+      const [first, second, third, fourth] = frames;
+      if (!field || !first || !second || !third || !fourth) throw new Error('Missing tab or composer frame');
+      const centers = [first, second, third, fourth].map(frame => frame.x + frame.width / 2);
       const pitch = centers[1] - centers[0];
       expect(centers[2] - centers[1]).toBeCloseTo(pitch, 0);
+      expect(centers[3] - centers[2]).toBeCloseTo(pitch, 0);
       expect(pitch).toBeLessThanOrEqual(82);
-      for (const frame of [first, second, third]) {
+      for (const frame of [first, second, third, fourth]) {
         expect(frame.width).toBeGreaterThanOrEqual(44);
         expect(frame.height).toBeGreaterThanOrEqual(44);
       }
-      if (index === 2) expect(Math.abs(centers[1] - (field.x + field.width / 2))).toBeLessThan(5);
+      if (index === 3) expect(Math.abs((centers[1] + centers[2]) / 2 - (field.x + field.width / 2))).toBeLessThan(5);
       expect(field.y + field.height).toBeLessThan(first.y);
       await app.screenshot(`root-${index}-${appearance}`);
     }
@@ -163,7 +165,7 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   await app.screenshot('ask-ai-reading-position');
 
   // Downward scrolling collapses only the tab row; the composer stays with the
-  // capture button row, and upward scrolling restores the three tabs.
+  // capture button row, and upward scrolling restores the four tabs.
   // Downward scrolling collapses the tab row by offset/opacity while keeping it
   // mounted; once settled the tabs move below the composer and are no longer
   // interactive or exposed to accessibility until scrolling up restores them.
@@ -253,7 +255,7 @@ test('collapsed footer hides tabs and capture, restores when folder sections scr
   await tapControl(screen.getByRole('button', { name: '概要', exact: true }));
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
   await expect(homeTabRole).toHaveCount(1);
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(3);
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
   await expect(plus).toBeVisible();
   const restoredFrame = await homeTab.boundingBox();
   expect(Math.abs((restoredFrame?.y ?? 999) - expandedFrame.y)).toBeLessThan(4);
@@ -315,7 +317,7 @@ test('long pressing a tab selects it without opening a shortcut menu', async ({ 
   await expect(askAI).toBeSelected();
   await expect(library).not.toBeSelected();
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
-  await expect(screen.getByText('質問履歴', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('チャット履歴', { exact: true })).toHaveCount(0);
 });
 
 test('a short hold selects the tab', async ({ app, device, screen }) => {

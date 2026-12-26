@@ -70,10 +70,10 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   await expect(name).toBeFocused();
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await name.fill('Renamed project');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '編集を続ける', exact: true }));
   await expect(name).toHaveValue('Renamed project');
-  await tapControl(screen, screen.getByRole('button', { name: 'キャンセル', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '変更を破棄', exact: true }));
   await expect(screen.getByLabel('Polish projectの操作')).toBeVisible();
   await tapControl(screen, screen.getByLabel('Polish projectの操作'));
@@ -100,8 +100,8 @@ test('workflow polish: empty mail drafts return to Ask AI without clearing its d
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen, screen.getByRole('button', { name: '資料', exact: true }));
-  await tapControl(screen, screen.getByLabel('資料の操作'));
+  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await tapControl(screen, screen.getByLabel('成果物の操作'));
   await tapControl(screen, screen.getByRole('button', { name: 'メール下書き', exact: true }));
   await expect(screen.getByText('下書きはありません', { exact: true })).toBeVisible();
   await app.screenshot('mail-drafts-empty-light');

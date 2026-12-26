@@ -18,11 +18,11 @@ struct PresentationRevisionView: View {
     let cloud = AIEngineService.effectiveEngine(configuration.engine) == .cloud
     Form {
       Section {
-        Text("選んだ1〜3枚と資料の目的・構成だけを使います。数値・出典・表・グラフ・関係図・予定のデータは変えません。修正案は確認後に下書きへ反映し、最後に資料を保存します。")
+        Text("選んだ1〜3枚と成果物の目的・構成だけを使います。数値・出典・表・グラフ・関係図・予定のデータは変えません。修正案は確認後に下書きへ反映し、最後に成果物を保存します。")
           .font(.footnote).foregroundStyle(.secondary)
         Text("生成先: \(cloud ? configuration.llm.summaryDestination : "この端末のAI")")
           .font(.footnote)
-        Text("クラウドは1操作1回、最大8,000出力トークン。自動再試行・外部検索は行いません。設定済みBYOKまたは端末内AIを使います。")
+        Text("クラウドは1操作につき1回、最大8,000出力トークンです。自動ではやり直さず、外部検索もしません。設定済みのAPIキーか端末内AIを使います。")
           .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
       Section("対象のスライド") {
@@ -57,7 +57,7 @@ struct PresentationRevisionView: View {
       if let proposal = session.proposal {
         PresentationRevisionComparison(revision: proposal)
         Section {
-          Text("機械検査は事実や論理の正しさを保証しません。否定・条件・単位・根拠を原資料と照合してください。")
+          Text("機械検査は事実や論理の正しさを保証しません。否定・条件・単位・根拠を元の資料と照合してください。")
             .font(.footnote).foregroundStyle(.secondary)
           Button("確認して下書きに反映") {
             do { draft = try session.accept(in: draft); DraftStore.clear(draftKey); dismiss() }
@@ -103,8 +103,8 @@ struct PresentationRevisionView: View {
       let authorization = model.presentationRevisionAuthorization(for: original, engine: configuration.engine, llm: configuration.llm)
       guard authorization() else {
         inputFailure = cloud
-          ? "資料または出典のクラウド送信権限を確認できません。不完全な旧資料・変更済み出典・会社書式・Memora Intelligenceはこの操作では利用できません。設定で端末内AIを選ぶか、手動で修正してください。"
-          : "資料または出典が変更されたか、参照を許可されていません。資料を開き直してください。"
+          ? "成果物または出典のクラウド送信権限を確認できません。不完全な以前の成果物・変更済み出典・会社書式・Memora Intelligenceはこの操作では利用できません。設定で端末内AIを選ぶか、手動で修正してください。"
+          : "成果物または出典が変更されたか、参照を許可されていません。成果物を開き直してください。"
         return
       }
       task = Task {

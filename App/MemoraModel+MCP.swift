@@ -147,7 +147,7 @@ extension MemoraModel {
         messageID: messageID,
         icon: .plugsConnected,
         title: "\(tool.serverName)で「\(tool.name)」を実行",
-        lines: [tool.summary, summary, server.hasUsageCharges == false ? "" : "料金が発生する可能性があります。1回だけ実行し、自動再送しません。"].filter { !$0.isEmpty },
+        lines: [tool.summary, summary, server.hasUsageCharges == false ? "" : "料金が発生する可能性があります。1回だけ実行し、自動では送り直しません。"].filter { !$0.isEmpty },
         confirmTitle: "実行"
       ))
       guard approved, !Task.isCancelled else {

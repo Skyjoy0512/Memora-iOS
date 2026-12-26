@@ -305,10 +305,10 @@ extension MemoraModel {
         if !self.summaryBackgroundScheduler.isForeground,
            [.connectionLost, .network, .timedOut, .engineNotReady, .assetsUnavailable].contains(failure) {
           self.pauseBackgroundSummary(job, requiresUserRetry: true)
-          self.backgroundSummaryNotice = "バックグラウンドでの処理を中断しました。原文と設定は保存済みです。画面から再試行できます。"
+          self.backgroundSummaryNotice = "アプリを閉じている間に、処理が止まりました。文字起こしと設定は残っています。もう一度お試しください。"
           return
         }
-        let message = failure == .empty ? "要約が空でした。もう一度お試しください。" : failure.message
+        let message = failure == .empty ? "要約が届きませんでした。もう一度お試しください。" : failure.message
         guard let index = self.meetings.firstIndex(where: { $0.id == id }) else { return }
         var candidateMeetings = self.meetings
         candidateMeetings[index].status = .failed(message)

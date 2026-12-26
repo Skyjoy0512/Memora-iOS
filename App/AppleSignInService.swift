@@ -80,7 +80,7 @@ enum AppleSignInError: LocalizedError {
 
   var errorDescription: String? {
     switch self {
-    case .cancelled: "Appleサインインをキャンセルしました。"
+    case .cancelled: "Appleサインインをやめました。"
     case .invalidCredential: "Appleから受け取った認証情報を読み取れませんでした。"
     }
   }

@@ -20,7 +20,7 @@ struct AIAnswerActions: View {
         InteractionFeedback.shared.send(.tap)
         model.retryAIAnswer(message.id)
       }, saveSkill: { skillDraft = .draft(instructions: AnswerCitations.stripped(model.answerExportMarkdown(message))) },
-      saveTitle: model.savedAnswerDocument(for: message) == nil ? "回答を資料に保存" : "保存した資料を開く",
+      saveTitle: model.savedAnswerDocument(for: message) == nil ? "回答を成果物に保存" : "保存した成果物を開く",
       currentText: { AnswerCitations.stripped(model.answerExportMarkdown(message)) },
       configureAI: { isAISettingsPresented = true })
     .sheet(isPresented: $isAISettingsPresented) {
@@ -46,7 +46,7 @@ struct AIAnswerActions: View {
     .alert("保存できませんでした", isPresented: $saveError) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("保存先を確認してから、もう一度お試しください。")
+      Text("保存先を確認して、もう一度お試しください。")
     }
     .alert("読み上げできません", isPresented: Binding(
       get: { model.answerSpeech.errorMessage != nil },

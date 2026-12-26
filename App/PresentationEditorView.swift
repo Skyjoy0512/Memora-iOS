@@ -20,7 +20,7 @@ struct PresentationEditorView: View {
   var body: some View {
     NavigationStack(path: $slidePath) {
       List {
-        Section("資料名") { TextField("資料名", text: $draft.title) }
+        Section("題名") { TextField("題名", text: $draft.title) }
         Section {
           if let binding = Binding($draft.presentationPlan) {
             NavigationLink("目的と構成") { PresentationPlanFields(plan: binding, slides: draft.slides) }
@@ -41,7 +41,7 @@ struct PresentationEditorView: View {
         }
         if document.companyTemplateID != nil {
           Section {
-            Text("原本と以前のファイルを保持します。対応する追加方式の資料は、保存後に資料画面で会社PPTXへ書き出せます。")
+            Text("元のファイルと以前のファイルは残ります。対応する成果物は、保存したあとに成果物の画面から会社のPPTXへ書き出せます。")
               .font(.footnote).foregroundStyle(.secondary)
           }
         }
@@ -129,7 +129,7 @@ struct PresentationEditorView: View {
     guard isDraftReady else { return }
     guard model.updateDocumentSlides(document.id, title: draft.title, slides: draft.slides, expectedUpdatedAt: document.updatedAt,
                                     plan: draft.presentationPlan) else {
-      failure = "資料が別の画面で変更されたか、保存先に書き込めません。入力内容は下書きに残っています。"
+      failure = "成果物が別の画面で変更されたか、保存先に書き込めません。入力内容は下書きに残っています。"
       return
     }
     DraftStore.clear(draftKey); dismiss()

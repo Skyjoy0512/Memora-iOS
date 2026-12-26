@@ -46,10 +46,10 @@ struct WorkspaceLibrarySourcePicker: View {
           .buttonStyle(.plain)
           .disabled(isSaving || !canEdit)
           .accessibilityAddTraits(selected.contains(source.id) ? [.isSelected] : [])
-          .accessibilityHint("タップでこのプロジェクトから参照する資料を選択・解除します")
+          .accessibilityHint("タップでこのフォルダから参照する資料を選択・解除します")
         }
       } footer: {
-        Text("資料はコピーされません。元の資料をこのプロジェクトから参照できるようにします。")
+        Text("資料はコピーされません。元の資料をこのフォルダから参照できるようにします。")
       }
     }
     .searchable(text: $query, prompt: "資料を検索")
@@ -59,14 +59,14 @@ struct WorkspaceLibrarySourcePicker: View {
       if failure == nil, model.space(id: projectID) == nil {
         MemoraEmptyState(
           illustration: .search,
-          title: "プロジェクトが見つかりません",
-          message: "このプロジェクトは削除されたか、開けなくなりました。"
+          title: "フォルダが見つかりません",
+          message: "このフォルダは削除されたか、開けなくなりました。"
         )
       } else if failure == nil, sources.isEmpty {
         MemoraEmptyState(
           illustration: .sources,
           title: "追加できる資料がありません",
-          message: "ライブラリに追加できる資料がないか、すべてこのプロジェクトから参照済みです。"
+          message: "ライブラリに追加できる資料がないか、すべてこのフォルダから参照済みです。"
         )
       } else if failure == nil, matching.isEmpty {
         MemoraEmptyState(
@@ -127,9 +127,9 @@ struct WorkspaceLibrarySourcePicker: View {
         ? "保存先が変更されました。この画面を開き直してください。"
         : "\(ids.count - linked.count)件の資料を追加できませんでした。保存先が変更されたため、残りは画面を開き直して追加してください。"
     } else if linked.isEmpty {
-      failure = model.persistenceFailureMessage ?? "追加できませんでした。保存先を確認して再試行してください。"
+      failure = model.persistenceFailureMessage ?? "追加できませんでした。保存先を確認して、もう一度お試しください。"
     } else {
-      failure = "\(ids.count - linked.count)件の資料を追加できませんでした。追加できた資料はこのプロジェクトから参照できます。"
+      failure = "\(ids.count - linked.count)件の資料を追加できませんでした。追加できた資料はこのフォルダから参照できます。"
     }
   }
 }

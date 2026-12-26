@@ -18,7 +18,7 @@ struct AIMemoryView: View {
 
     MemoraForm {
       Section {
-        Toggle("メモリを使う", isOn: $model.isAIMemoryEnabled)
+        Toggle("記憶を使う", isOn: $model.isAIMemoryEnabled)
       } footer: {
         Text("オンのとき、Ask AIは下の内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
       }
@@ -61,7 +61,7 @@ struct AIMemoryView: View {
       } header: {
         Text("覚えていること")
       } footer: {
-        Text("この端末に保存されます。「現在有効」で確認済みの通常の記憶だけを、質問に応じて選んだAIへ送ります。過去・未確認・矛盾・機微情報は自動利用しません。")
+        Text("このiPhoneに保存されます。「現在有効」で確認済みの通常の記憶だけを、質問に応じて選んだAIへ送ります。過去・未確認・矛盾・機微情報は自動利用しません。")
       }
 
       if !memories.isEmpty {
@@ -73,25 +73,25 @@ struct AIMemoryView: View {
         }
       }
     }
-    .navigationTitle("メモリ")
+    .navigationTitle("記憶")
     .navigationBarTitleDisplayMode(.inline)
     .alert("覚えてほしいこと", isPresented: $isAdding) {
       TextField("例: 営業部のマネージャー", text: $newText)
       Button("追加") {
         if operationWorkspaceID != model.currentTeamID || !model.addAIMemory(newText, origin: .told) { failed = true }
       }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("役割、好み、よく出てくる人のことなどを短く書きます。")
     }
     .sheet(item: $editing) { memory in AIMemoryEditor(memory: memory) }
     .alert("変更できませんでした", isPresented: $failed) { Button("閉じる", role: .cancel) {} } message: {
-      Text("空の内容・重複・保存上限、または保存先の状態を確認して再試行してください。今回の変更は保存していません。")
+      Text("今回の変更は保存していません。空・重複・件数の上限のどれかに当たっていないか確認して、もう一度お試しください。")
     }
     .searchable(text: $query, prompt: "記憶を検索")
     .confirmationDialog("覚えていることをすべて削除しますか？", isPresented: $isConfirmingDeleteAll, titleVisibility: .visible) {
       Button("すべて削除", role: .destructive) { if !model.deleteAllAIMemories(in: operationWorkspaceID) { failed = true } }
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("元に戻せません。過去の会話の履歴は残ります。")
     }

@@ -69,7 +69,7 @@ struct SummaryTemplateDetailView: View {
           model.deleteCustomTemplate(template.id)
           dismiss()
         }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: { Text("作成済みの要約はそのまま残ります。") }
     } else {
       MemoraEmptyState(

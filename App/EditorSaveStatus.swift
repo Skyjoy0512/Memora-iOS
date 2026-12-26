@@ -12,9 +12,9 @@ struct EditorSaveStatus: View {
         .accessibilityIdentifier("editor.save.pending")
     } else if hasFailure {
       VStack(alignment: .leading, spacing: 4) {
-        Label("変更はまだ保存されていません。内容を確認して再試行してください。", icon: .exclamationmarkTriangle)
+        Label("変更はまだ保存されていません。内容を確認して、もう一度お試しください。", icon: .exclamationmarkTriangle)
           .font(.footnote).foregroundStyle(MemoraPalette.danger)
-        Button("もう一度保存", action: retry)
+        Button("もう一度保存する", action: retry)
           .frame(minHeight: 44)
       }
       .accessibilityIdentifier("editor.save.failed")

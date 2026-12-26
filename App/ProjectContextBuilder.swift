@@ -232,7 +232,7 @@ enum ProjectContextBuilder {
   static func allowsContextFallback(_ value: String) -> Bool {
     let question = value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     if question.isEmpty { return true }
-    if ["このプロジェクト", "プロジェクト全体", "全体"].contains(where: { question.hasPrefix($0) }),
+    if ["このフォルダ", "フォルダ全体", "このプロジェクト", "プロジェクト全体", "全体"].contains(where: { question.hasPrefix($0) }),
        ["要約", "まとめ", "概要", "進捗", "状況", "一覧"].contains(where: { question.contains($0) }) { return true }
     return ["短く", "もっと短く", "もう少し", "詳しく", "それ", "これ", "続け", "同じ", "要約して", "まとめて", "箇条書き", "英語に", "日本語に", "もう一度", "shorten", "make it shorter", "continue", "more detail", "summarize", "translate"].contains { question.hasPrefix($0) }
   }

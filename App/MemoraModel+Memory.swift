@@ -116,7 +116,7 @@ extension MemoraModel {
 extension MemoraModel {
   /// The line in the conversation that says something was remembered.
   static func memoryNote(_ text: String) -> AIChatMessage {
-    AIChatMessage(role: .assistant, text: "「\(text)」を覚えました。設定の「メモリ」でいつでも確認・削除できます。")
+    AIChatMessage(role: .assistant, text: "「\(text)」を覚えました。設定の「記憶」でいつでも確認・削除できます。")
   }
 
   /// Places the note just after the person's message, before the agent's

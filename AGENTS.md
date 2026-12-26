@@ -6,18 +6,24 @@ docs are listed below.
 
 ## Git workflow (mandatory)
 
-- Develop directly on `main`. Do not create new branches (`feature`, `fix`,
-  `review`, `backup`, `agent`, `design`, etc.) or separate worktrees unless the
-  user explicitly permits it.
-- Apply the same rule to subagents, OpenCode workers and the supervisor. The
-  supervisor may validate a candidate in an isolated detached clone, but it
-  must never create a branch, push, or apply anywhere except `main`.
-- Commit and push to `main` only. Keep `origin/main` and `github/main`
-  consistent with local `main`; never force-push, rewrite history or run a
-  destructive reset. Use an existing commit or tag as a restore point.
+- `main` is the only long-lived branch and the only one that is pushed. Outside
+  the parallel plan below, develop directly on it and create no other branches.
+- **Parallel lanes (permitted by the user on 2026-12-26 for the renewal in
+  `docs/renewal/`)**: one Bitrig conversation per lane, each in its own Git
+  worktree and simulator, starting from the base commit on `main`. A lane may
+  commit locally in its worktree. It edits only files its row in
+  `docs/renewal/owners.json` owns (`python3 -B docs/renewal/check_owner.py
+  --lane <name>`), never pushes, never touches another worktree, and removes
+  nothing that belongs to someone else.
+- Lanes return to `main` one at a time, in the closing step: integrate, build,
+  run that lane's checks, commit, then the next one. When `docs/renewal/` is
+  deleted this permission ends with it.
+- Never force-push, rewrite history or run a destructive reset. Keep
+  `origin/main` and `github/main` consistent with local `main`. Use an existing
+  commit or tag as a restore point.
 - Preserve uncommitted user changes. If `main` diverges from a remote, inspect
   the difference and resolve it safely before committing or pushing.
-- Verify the checked-out branch is `main` before committing.
+- Before committing, verify the checkout: `main`, or your own lane's worktree.
 
 ## Shared agent rules
 
@@ -137,10 +143,10 @@ audio cloud (`docs/AUDIO_CLOUD_OPERATIONS.md`), Figma mapping
 Full rules and exceptions are in `DESIGN.md`; this is a quick guard against
 accidental reversal.
 
-- The app opens on **Home**. `RootTabBar` has three icon-only tabs in order:
-  Home, Library, Ask AI, each with independent `TabView` stacks, Lucide outlined/
+- The app opens on **Home**. `RootTabBar` has four icon-only tabs in order:
+  Home, Library, Journal, Ask AI, each with independent `TabView` stacks, Lucide outlined/
   filled glyphs and one moving Liquid Glass selection lens. The tab bar has no
-  long-press shortcut menu. No Journal tab, no Projects tab, no library segment.
+  long-press shortcut menu. No Projects tab, no library segment.
 - Library is a folder browser (folders, favourites, unfiled, shared shortcuts,
   files inside folders); search covers matching files across the Library. Keep
   folder-only visibility separate from privacy/workspace access. Folder cards
@@ -187,15 +193,21 @@ accidental reversal.
   selection/recording detail routes own the bottom edge; keep editor/importer
   identity across tab changes. Ask AI hides the capture FAB and gives the
   composer full width.
-- Ask AI is one assistant with no mode switch, one conversation with explicit new
-  chat, plain-text replies (only person messages use `aiBubble`), bounded SQLite
-  resume, approval cards for writes, real citations/tasks/questions, and no
-  invented answers when no engine runs. Sidebar search searches the current
-  destination; Ask AI opens its conversation search sheet. The recorder status
-  button opens device pairing directly.
-- The journal archive is reached from Library/`memora://journal`/App Intents and
-  from Settings › このiPhone › 容量とバックアップ only when stored entries exist;
-  `TasksView` stays in Library's stack. Settings is reached only from the
+- Ask AI has one switch at the top: **チャット** answers at once in one conversation
+  with explicit new chat, plain-text replies (only person messages use
+  `aiBubble`) and bounded SQLite resume; **ワーク** holds jobs that are handed over
+  and waited for (deep research, documents, scheduled requests). Writes need an
+  approval card, citations/tasks/questions are real, and no answer is invented
+  when no engine runs. The free allowance for Web検索 and くわしく調べる stays
+  「準備中」 until a server exists; a person's own key works today. Sidebar search
+  searches the current destination; Ask AI opens its conversation search sheet.
+  The recorder status button opens device pairing directly.
+- **Journal** is the third tab: one day as one line (`MemoraDayLine`), with day,
+  week and month. It reads recordings, calendar events, tasks and stored
+  `LifeLogEntry` values that already exist, never invents an entry, and keeps
+  everyday life apart from work sharing and ワーク. Automatic location stays off.
+  `memora://journal` and App Intents open the tab. Do not delete or fold stored
+  journal data without a request. `TasksView` stays in Library's stack. Settings is reached only from the
   sidebar footer gear. Its root has the profile row first (name/photo, sign-in,
   plan, AI credits, corporate license) followed by five link groups: 録音
   (文字起こし・話者と声・録音デバイス), AI (使うAI・要約のしかた・

@@ -112,7 +112,7 @@ final class AppLockService {
     case .passcodeNotSet:
       return "iPhoneの「設定」でパスコードを設定してから、もう一度お試しください。ロックは解除していません。"
     case .biometryLockout:
-      return "生体認証を一時的に利用できません。パスコードで認証するか、時間をおいてもう一度お試しください。"
+      return "生体認証を一時的に利用できません。パスコードで認証するか、少し待って、もう一度お試しください。"
     case .userCancel, .appCancel, .systemCancel:
       return "認証を中止しました。ロックを解除するには、もう一度認証してください。"
     default:

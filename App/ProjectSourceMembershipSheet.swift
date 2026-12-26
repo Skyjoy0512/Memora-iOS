@@ -29,7 +29,7 @@ struct ProjectSourceMembershipSheet: View {
                 .font(MemoraTypography.secondary)
                 .foregroundStyle(MemoraPalette.textSecondary)
             } else {
-              Button("新しいプロジェクトを作成", icon: .folderBadgePlus) {
+              Button("新しいフォルダを作成", icon: .folderBadgePlus) {
                 newProjectName = ""
                 isCreatingProject = true
               }
@@ -39,7 +39,7 @@ struct ProjectSourceMembershipSheet: View {
               }
             }
           } footer: {
-            Text("選んだプロジェクトの所属だけを変更します。資料をコピー・削除せず、元の保存先を外してもライブラリと他の参照は残ります。")
+            Text("選んだフォルダの所属だけを変更します。資料をコピー・削除せず、元の保存先を外してもライブラリと他の参照は残ります。")
           }
         } else {
           Section {
@@ -59,12 +59,12 @@ struct ProjectSourceMembershipSheet: View {
         workspaceID = model.currentTeamID
         workspaceGeneration = model.aiWorkspaceGeneration
       }
-      .alert("新しいプロジェクト", isPresented: $isCreatingProject) {
-        TextField("プロジェクト名", text: $newProjectName)
+      .alert("新しいフォルダ", isPresented: $isCreatingProject) {
+        TextField("フォルダ名", text: $newProjectName)
         Button("作成") { createProjectAndLink() }
-        Button("キャンセル", role: .cancel) {}
+        Button("やめる", role: .cancel) {}
       } message: {
-        Text("この資料を追加するプロジェクトを名前だけで作成します。")
+        Text("この資料を追加するフォルダを名前だけで作成します。")
       }
     }
     .presentationDetents([.medium, .large])
@@ -81,7 +81,7 @@ struct ProjectSourceMembershipSheet: View {
 
   private var workspaceFailureMessage: String {
     if model.currentTeamID != nil {
-      return "チームのワークスペースでは、ローカルのプロジェクト所属を変更できません。"
+      return "チームのワークスペースでは、ローカルのフォルダ所属を変更できません。"
     }
     if model.isRestoring {
       return "バックアップを復元しています。完了してから、もう一度お試しください。"
@@ -89,7 +89,7 @@ struct ProjectSourceMembershipSheet: View {
     if model.isStoreProtected {
       return model.storeProtectedMessage
     }
-    return "ワークスペースが変更されました。画面を開き直して、もう一度お試しください。"
+    return "ワークスペースが変更されました。画面を開き直してください。"
   }
 
   private func projectRow(_ project: MemoraSpace, source: ProjectSource) -> some View {
@@ -128,7 +128,7 @@ struct ProjectSourceMembershipSheet: View {
     .buttonStyle(.plain)
     .disabled(!canEditMembership)
     .accessibilityAddTraits(isMember ? [.isSelected] : [])
-    .accessibilityHint(isMember ? "このプロジェクトの所属だけを外します。資料は削除しません。" : "このプロジェクトに追加します。")
+    .accessibilityHint(isMember ? "このフォルダの所属だけを外します。資料は削除しません。" : "このフォルダに追加します。")
   }
 
   private func createProjectAndLink() {
@@ -140,13 +140,13 @@ struct ProjectSourceMembershipSheet: View {
     }
     let name = newProjectName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !name.isEmpty else {
-      failure = "プロジェクト名を入力してください。"
+      failure = "フォルダ名を入力してください。"
       return
     }
     guard let projectID = model.createProjectAndLinkSource(name: name, sourceID: sourceID) else {
       failure = model.persistenceFailureMessage?.isEmpty == false
         ? model.persistenceFailureMessage
-        : "プロジェクトを作成できませんでした。保存先を確認して、もう一度お試しください。"
+        : "フォルダを作成できませんでした。保存先を確認して、もう一度お試しください。"
       InteractionFeedback.shared.send(.error)
       return
     }
@@ -173,15 +173,15 @@ struct ProjectSourceMembershipSheet: View {
       if !canEditMembership {
         failure = workspaceFailureMessage
       } else if model.space(id: projectID) == nil {
-        failure = "プロジェクトが見つかりません。画面を開き直してください。"
+        failure = "フォルダが見つかりません。画面を開き直してください。"
       } else if isAdding, (source.additionalProjectIDs?.count ?? 0) >= 32 {
-        failure = "追加できるプロジェクトは32件までです。"
+        failure = "追加できるフォルダは32件までです。"
       } else if let message = model.persistenceFailureMessage, !message.isEmpty {
         failure = message
       } else {
         failure = isAdding
-          ? "プロジェクトに追加できませんでした。保存先を確認して、もう一度お試しください。"
-          : "プロジェクトから外せませんでした。保存先を確認して、もう一度お試しください。"
+          ? "フォルダに追加できませんでした。保存先を確認して、もう一度お試しください。"
+          : "フォルダから外せませんでした。保存先を確認して、もう一度お試しください。"
       }
       InteractionFeedback.shared.send(.error)
       return

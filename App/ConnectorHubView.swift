@@ -19,7 +19,7 @@ struct ConnectorHubView: View {
       if !disconnected.isEmpty { Section("未接続") { ForEach(disconnected) { row($0) } } }
       Section {
         NavigationLink { MCPServersView() } label: {
-          Label("カスタムコネクタを追加", icon: .plus)
+          Label("連携を追加", icon: .plus)
             .frame(minHeight: MemoraSpacing.touchTarget)
         }
         NavigationLink { WebhookSettingsView() } label: {
@@ -33,7 +33,7 @@ struct ConnectorHubView: View {
     .scrollContentBackground(.hidden)
     .background(MemoraPalette.background)
     .tint(MemoraPalette.textPrimary)
-    .navigationTitle("コネクタ")
+    .navigationTitle("連携")
     .navigationBarTitleDisplayMode(.inline)
     .onAppear(perform: refreshConnections)
     .onChange(of: scenePhase) { _, phase in if phase == .active { refreshConnections() } }

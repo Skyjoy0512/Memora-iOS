@@ -30,7 +30,7 @@ enum ProjectSourceExtraction {
       guard let result = try? BoundedTextReader.read(url, maximumBytes: 4 * 1024 * 1024),
             !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
         try Task.checkCancellation()
-        return Result(blocks: [], notice: "UTF-8の本文を読み取れませんでした。元ファイルは保存されています。")
+        return Result(blocks: [], notice: "UTF-8の本文を読み取れませんでした。元のファイルは残っています。")
       }
       let blocks = ["srt", "vtt"].contains(url.pathExtension.lowercased())
         ? SubtitleText.blocks(result.text) : SourceTextChunks.split(result.text)

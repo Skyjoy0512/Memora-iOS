@@ -265,7 +265,7 @@ struct ProjectSourceAddSheet: View {
     for key in [preferredDraftKey, otherKey] {
       let body = DraftStore.read(key), heading = DraftStore.read(key + ".title")
       guard body != .unreadable, heading != .unreadable else {
-        failure = "下書きを読み込めませんでした。元の下書きは変更していません。画面を開き直してお試しください。"
+        failure = "下書きを読み込めませんでした。元の下書きは変更していません。画面を開き直してください。"
         return
       }
       drafts.append((key, body.text ?? "", heading.text ?? ""))
@@ -291,7 +291,7 @@ struct ProjectSourceAddSheet: View {
       text = body.text ?? ""
       title = heading.text ?? ""
       failure = nil
-    } catch { failure = "下書きを切り替えられませんでした。編集中の内容は保持しています。" }
+    } catch { failure = "下書きを切り替えられませんでした。編集中の内容は残っています。" }
   }
 
   private func rememberSources(_ ids: [UUID]) {
@@ -310,7 +310,7 @@ struct ProjectSourceAddSheet: View {
           guard context.isCurrent(in: model) else { throw ProjectSourceFiles.Failure.invalidFile }
           guard let ids = try await model.importInformationSources(url, context: context, presentsErrorsLocally: true),
                 !ids.isEmpty else {
-            failure = localFailure ?? "保存できませんでした。保存先を確認して再試行してください。"
+            failure = localFailure ?? "保存できませんでした。保存先を確認して、もう一度お試しください。"
             return
           }
           rememberSources(ids)
@@ -372,7 +372,7 @@ struct ProjectSourceAddSheet: View {
           didSave = true
           if dismissOnSuccess { dismiss() }
         }
-        else { failure = localFailure ?? "保存できませんでした。保存先を確認して再試行してください。" }
+        else { failure = localFailure ?? "保存できませんでした。保存先を確認して、もう一度お試しください。" }
       } catch { failure = error.localizedDescription }
     }
   }

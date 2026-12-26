@@ -12,7 +12,7 @@ enum AIChatScope: String, CaseIterable, Identifiable {
     switch self {
     case .all: "すべて"
     case .files: "ファイル"
-    case .projects: "プロジェクト"
+    case .projects: "フォルダ"
     }
   }
 
@@ -28,7 +28,7 @@ enum AIChatScope: String, CaseIterable, Identifiable {
     switch self {
     case .all: "すべての会話"
     case .files: "ファイル"
-    case .projects: "プロジェクト"
+    case .projects: "フォルダ"
     }
   }
 }

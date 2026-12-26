@@ -33,8 +33,8 @@ struct ProjectSourcesView: View {
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     .tracksRootTabScroll()
     .background(MemoraPalette.background)
-    .navigationTitle("参考資料").navigationBarTitleDisplayMode(.inline)
-    .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "参考資料を検索")
+    .navigationTitle("資料").navigationBarTitleDisplayMode(.inline)
+    .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "資料を検索")
     .task(id: request) {
       matchingSourceIDs = []
       completedQuery = ""
@@ -52,7 +52,7 @@ struct ProjectSourcesView: View {
         } else {
           MemoraEmptyState(
             illustration: query.isEmpty ? .sources : .search,
-            title: query.isEmpty ? "参考資料はまだありません" : "見つかりません"
+            title: query.isEmpty ? "資料はまだありません" : "見つかりません"
           )
         }
       }
@@ -62,7 +62,7 @@ struct ProjectSourcesView: View {
         ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
       }
       ToolbarItem(placement: .topBarTrailing) {
-        ToolbarIconButton("参考資料を追加", icon: .paperclip) {
+        ToolbarIconButton("資料を追加", icon: .paperclip) {
           model.sourceAddProjectID = projectID
           model.isSourceAddPresented = true
         }

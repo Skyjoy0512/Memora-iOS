@@ -126,7 +126,7 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
     let originals = Dictionary(uniqueKeysWithValues: meetings.map { ($0.id, $0) })
     guard var candidate = ProjectFiling.moving(ids, to: spaceID, meetings: meetings, spaces: spaces) else {
-      persistenceFailureMessage = "移動するファイルか移動先のプロジェクトが見つかりません。選び直してください。"
+      persistenceFailureMessage = "移動するファイルか移動先のフォルダが見つかりません。選び直してください。"
       return false
     }
     let changedIDs = Set(ids.filter { id in

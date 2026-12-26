@@ -8,7 +8,7 @@ extension MemoraModel {
     let canRead = projectReadingToolAvailable("read_record")
     candidates += meetings.filter { $0.spaceID == projectID && (query.isEmpty || $0.displayTitle.localizedStandardContains(query)) }
       .prefix(20).map { record in
-        AIPlugin(id: "record:" + record.id.uuidString, name: record.displayTitle, summary: "このプロジェクトの記録", aliases: [], kind: .file,
+        AIPlugin(id: "record:" + record.id.uuidString, name: record.displayTitle, summary: "このフォルダの記録", aliases: [], kind: .file,
           state: canRead && projectEvidenceAllowed(.meeting(record.id), projectID: projectID, cloud: cloud) ? .ready : .unavailable("資料の読み取りツールと、この記録の送信許可を確認してください。"),
           toolIDs: ["memora:read_record"], permissions: ["所属と送信許可を実行時に再確認します。"], cost: .local, provider: .memora, recordID: record.id)
       }
@@ -34,7 +34,7 @@ extension MemoraModel {
       let skill = skillCatalog.first { "skill:" + $0.id == plugin.id }
       let scoped = skill.map { ($0.scopes ?? [.global]).contains(.project) } ?? (plugin.kind == .builtin)
       if !scoped || plugin.toolIDs.isEmpty || !plugin.toolIDs.isSubset(of: allowed) {
-        plugin.state = .unavailable("プロジェクト内は資料の読み取り専用です。この連携・変更操作は全体のAsk AIで利用してください。")
+        plugin.state = .unavailable("フォルダ内は資料の読み取り専用です。この連携・変更操作は全体のAsk AIで利用してください。")
         plugin.kind = .unavailable
       }
       return plugin
@@ -43,8 +43,8 @@ extension MemoraModel {
     for tool in [AgentTool.readRecord, .listTasks] {
       let id = "memora:" + tool.rawValue
       let enabled = registry.tools[id].map { $0.isAvailable && $0.isEnabled } == true
-      entries.append(AIPlugin(id: "tool:" + id, name: tool == .readRecord ? "資料の本文を読む" : "プロジェクトのタスクを確認",
-        summary: "このプロジェクトの許可された情報だけを読みます。", aliases: [tool.rawValue], kind: .builtin,
+      entries.append(AIPlugin(id: "tool:" + id, name: tool == .readRecord ? "資料の本文を読む" : "フォルダのタスクを確認",
+        summary: "このフォルダの許可された情報だけを読みます。", aliases: [tool.rawValue], kind: .builtin,
         state: enabled ? .ready : .setup("ツール設定で有効にしてください。"), toolIDs: [id], permissions: ["読み取り専用"], cost: .local, provider: .memora))
     }
     return entries

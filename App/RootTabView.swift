@@ -49,6 +49,7 @@ struct RootTabView: View {
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
         onHome: openHome,
         onLibrary: openWorkspaces,
+        onJournal: openJournal,
         onAskAI: openAskAI,
         onTools: {
           selectFromSidebar { model.isToolsPresented = true }
@@ -238,7 +239,7 @@ struct RootTabView: View {
     .fullScreenCover(isPresented: $isCameraPresented, onDismiss: completeCameraDismissal) {
       CameraCaptureView { photo in
         guard cameraContext?.isCurrent(in: model) == true else {
-          model.importErrorMessage = "保存先が変更されたため、撮影した資料を追加できませんでした。保存先を開き直して再試行してください。"
+          model.importErrorMessage = "保存先が変更されたため、撮影した資料を追加できませんでした。保存先を開き直して、もう一度お試しください。"
           isCameraPresented = false
           return
         }
@@ -362,6 +363,7 @@ struct RootTabView: View {
     return TabView(selection: $model.selectedTab) {
       rootTab(.home) { HomeView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
       rootTab(.library) { LibraryView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
+      rootTab(.journal) { JournalRootView(onOpenSidebar: openSidebar).scrollDismissesKeyboard(.immediately) }
       rootTab(.askAI) {
         SearchView(isHistoryPresented: $isAskHistoryPresented, isComposing: isComposing,
           onOpenSidebar: openSidebar, intelligenceMotion: intelligenceMotion)
@@ -559,7 +561,7 @@ struct RootTabView: View {
     guard !model.isToolsPresented, !model.isCaptureSourcePresented, !isCaptureMenuPresented,
           !model.isSearchActive else { return false }
     switch model.selectedTab {
-    case .home, .library:
+    case .home, .library, .journal:
       return model.activeNavigationPath.isEmpty
     case .askAI:
       return true
@@ -600,7 +602,7 @@ struct RootTabView: View {
 
   private func routeCaptureAction(_ action: CaptureSheetAction, context: LocalImportContext?) {
     guard let context, context.isCurrent(in: model) else {
-      model.importErrorMessage = "保存先が変更されました。画面を開き直してお試しください。"
+      model.importErrorMessage = "保存先が変更されました。画面を開き直してください。"
       return
     }
     switch action {
@@ -703,6 +705,13 @@ struct RootTabView: View {
     }
   }
 
+  private func openJournal() {
+    selectFromSidebar {
+      model.isToolsPresented = false
+      model.selectedTab = .journal
+    }
+  }
+
   private func openAskAI() {
     selectFromSidebar {
       model.isToolsPresented = false
@@ -750,8 +759,7 @@ struct RootTabView: View {
 
   private var shouldShowComposer: Bool {
     guard !model.isToolsPresented, !model.isInlineEditing, !isSearchCovering else { return false }
-    // The journal archive is a storage view; it does not offer an AI question
-    // about records that were excluded from the main flows.
+    // The archive is a storage view and does not offer an AI question.
     if case .journalArchive = model.activeNavigationPath.last { return false }
     if case .projectChat(let id) = model.activeNavigationPath.last {
       guard let projectID = model.projectChat(id: id)?.projectID, model.space(id: projectID) != nil else { return false }

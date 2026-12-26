@@ -6,7 +6,7 @@ enum CompanyPresentationPDF {
     guard (1...65).contains(preview.pages.count), preview.pages.allSatisfy({ $0.elements != nil }) else { throw CompanyPresentationPreview.Failure.unsupported }
     let output = NSMutableData()
     var box = CGRect(x: 0, y: 0, width: 960, height: 540)
-    let metadata = [kCGPDFContextTitle: "追加ページのみ（原本ページは含みません）", kCGPDFContextCreator: "Memora"] as CFDictionary
+    let metadata = [kCGPDFContextTitle: "追加したページのみ（元のページは含みません）", kCGPDFContextCreator: "Memora"] as CFDictionary
     guard let consumer = CGDataConsumer(data: output), let pdf = CGContext(consumer: consumer, mediaBox: &box, metadata) else { throw CocoaError(.fileWriteUnknown) }
     do { for page in preview.pages {
       try Task.checkCancellation()

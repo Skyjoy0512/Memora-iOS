@@ -22,9 +22,9 @@ extension MemoraModel {
 
     switch event {
     case .began:
-      pauseForInterruption("着信などでマイクが使えなくなり、録音を一時停止しました。「再開」で続けられます。",
+      pauseForInterruption("着信などでマイクが使えなくなり、録音を一時停止しました。「再開」を押すと続けられます。",
         title: "録音を一時停止しました",
-        body: "着信などでマイクが使えなくなりました。「再開」で録音を続けられます。")
+        body: "着信などでマイクが使えなくなりました。「再開」を押すと続けられます。")
     case .ended(let shouldResume):
       // A manual pause is not an interruption pause: never auto-resume and
       // never emit the interruption "still paused" notice for it.
@@ -58,27 +58,27 @@ extension MemoraModel {
         pausedByInterruption: recordingPausedByInterruption, isRecordingPaused: isRecordingPaused)
       recordingPausedByInterruption = false
       if notifyStillPaused {
-        recordingInterruptionMessage = "録音は止まったままです。「再開」で録音を続けられます。"
+        recordingInterruptionMessage = "録音は止まったままです。「再開」を押すと続けられます。"
         InteractionFeedback.shared.sendRecordingWarning()
         Task {
           await RecordingNotificationScheduler.post(
             title: "録音は止まったままです",
-            body: "「再開」で録音を続けられます。タップして録音画面を開きます。"
+            body: "「再開」を押すと続けられます"
           )
         }
       } else if recordingInterruptionMessage == nil {
-        recordingInterruptionMessage = "マイクが使えるようになりました。「再開」で録音を続けられます。"
+        recordingInterruptionMessage = "マイクが使えるようになりました。「再開」を押すと続けられます。"
       }
     case .inputLost(let reason):
       pauseForInterruption(reason, title: "録音を一時停止しました",
-        body: "\(reason) タップして録音画面を開きます。")
+        body: "\(reason)")
     case .reset:
       realtimeTranscriber.stop()
-      recordingInterruptionMessage = "オーディオがリセットされました。ここまでの録音を保存します。"
+      recordingInterruptionMessage = "iPhoneの音声の機能が止まりました。ここまでの録音を保存します。"
       InteractionFeedback.shared.sendRecordingWarning()
       Task {
         await RecordingNotificationScheduler.post(title: "録音を保存します",
-          body: "オーディオがリセットされました。ここまでの録音を保存します。")
+          body: "iPhoneの音声の機能が止まりました。ここまでの録音を保存します。")
       }
       Task { await stopCapture() }
     case .failed(let reason):
@@ -129,7 +129,7 @@ extension MemoraModel {
     isPreparingCapture = true
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
       isPreparingCapture = false
-      recordingErrorMessage = "保存先のプロジェクトが見つかりません。開き直してください。"
+      recordingErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
       return
     }
     let destinationID = spaceID ?? event.flatMap {
@@ -148,7 +148,7 @@ extension MemoraModel {
     // The permission sheet can take a moment; re-check before starting.
     guard !isRecording, !isSavingCapture else { return }
     guard destinationID == nil || ProjectFiling.existingProject(destinationID, in: spaces) != nil else {
-      recordingErrorMessage = "保存先のプロジェクトが削除されました。録音を開始する場所を選び直してください。"
+      recordingErrorMessage = "保存先のフォルダが削除されました。録音を開始する場所を選び直してください。"
       return
     }
 
@@ -190,7 +190,7 @@ extension MemoraModel {
       recordingDraft = nil
       recordingURL = nil
       resetRecordingClock()
-      recordingErrorMessage = "録音の復旧情報を保存できないため、開始を中止しました。ストレージの空き容量を確認してください。"
+      recordingErrorMessage = "録音を守るための情報を保存できないため、録音を始めませんでした。空き容量を確認してください。"
       return
     }
     await RecordingChunkTranscription.shared.begin(recordingID: recordingID, manifest: prepared.manifest)
@@ -219,7 +219,7 @@ extension MemoraModel {
         resetRecordingClock()
         try? RecordingDraftStore.remove()
         if !MediaFiles.delete(prepared.fileURL) {
-          deletionFailureMessage = "開始を取り消した録音ファイルを削除できませんでした。ストレージの空き容量を確認してください。"
+          deletionFailureMessage = "取り消した録音のファイルを削除できませんでした。空き容量を確認してください。"
         }
         return
       }
@@ -248,7 +248,7 @@ extension MemoraModel {
   private func validateCaptureContext(_ context: LocalImportContext) -> Bool {
     guard context.isCurrent(in: self) else {
       if !Task.isCancelled {
-        recordingErrorMessage = "保存先が変更されたため、録音を開始しませんでした。画面を開き直してお試しください。"
+        recordingErrorMessage = "保存先が変更されたため、録音を開始しませんでした。画面を開き直してください。"
       }
       return false
     }
@@ -290,7 +290,7 @@ extension MemoraModel {
   /// The parts of finishing a capture that only run once the record is stored.
   func finishCaptureSave(meetingID: UUID) {
     if recordingSpaceID != nil, meeting(id: meetingID)?.spaceID == nil {
-      projectFilingNotice = "録音中に保存先のプロジェクトが削除されたため、音声は未分類のファイルに保存しました。"
+      projectFilingNotice = "録音中に保存先のフォルダが削除されたため、音声は未分類のファイルに保存しました。"
     }
     hasUnsavedRecording = false
     isAwaitingUnlockToSaveRecording = false
@@ -306,7 +306,7 @@ extension MemoraModel {
       beginProcessing(meetingID)
       announce("録音を保存しました。文字起こしを準備しています。")
     } else {
-      announce("録音の保存情報を保持しました。音声ファイルを確認してください。")
+      announce("録音の情報は残っています。音声ファイルを確認してください。")
     }
     // Files handed over during the recording wait until now.
     Task { await processPendingImports() }
@@ -321,7 +321,7 @@ extension MemoraModel {
         guard let self, self.recordingDraft?.id == draftID, self.recordingURL == url else { return }
         let saved = await self.checkpointRecordingDraft()
         guard !saved, self.isRecording, self.recordingDraft?.id == draftID, self.recordingURL == url else { return }
-        self.recordingErrorMessage = "録音のメモを保存できませんでした。入力内容は編集中のまま保持しています。空き容量を確認してから保存を再試行してください。"
+        self.recordingErrorMessage = "録音のメモを保存できませんでした。書いた内容は残っています。空き容量を確認して、もう一度保存してください。"
       }
     }
 
@@ -410,7 +410,7 @@ extension MemoraModel {
       recordingPausedByInterruption = false
       guard recorder.resume() else {
         recordingInterruptionMessage = recorder.lastFailureReason
-          ?? "録音を再開できませんでした。「再開」で再試行するか、ここまでの録音を保存してください。"
+          ?? "録音を再開できませんでした。「再開」を押すか、ここまでの録音を保存してください。"
         updateLiveActivity()
         refreshRecordingResources()
         return
@@ -481,7 +481,7 @@ extension MemoraModel {
 
   private var liveActivityTitle: String {
     let trimmed = recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? "新規のレコーディング" : trimmed
+    return trimmed.isEmpty ? "新しい録音" : trimmed
   }
 
   private func startLiveActivity() {

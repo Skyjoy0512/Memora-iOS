@@ -60,7 +60,7 @@ extension MemoraModel {
       case .unavailableDuringRestore:
         "復元中は、読み取れた記録を書き出せません。"
       case .unreadableArchive:
-        "保存データの記録一覧を読み取れませんでした。データは変更していません。アプリを再起動してから再試行してください。"
+        "保存データの記録一覧を読み取れませんでした。データは変更していません。アプリを再起動して、もう一度お試しください。"
       case .noVerifiedRecords:
         "読み取れた記録がありませんでした。空のバックアップは作成していません。"
       case .contextChanged:

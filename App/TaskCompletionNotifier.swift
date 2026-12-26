@@ -26,17 +26,17 @@ enum TaskCompletionNotifier {
     let hiddenTitle = "この記録"
     switch (kind, success) {
     case ("transcription", true):
-      content.title = "文字起こしが完了しました"
-      content.body = locked ? "タップして記録を開きます。" : "「\(meetingTitle)」を開いて確認できます。"
+      content.title = "文字起こしができました"
+      content.body = locked ? "タップして開けます" : "「\(meetingTitle)」を読めます"
     case ("transcription", false):
-      content.title = "文字起こしを確認してください"
-      content.body = locked ? "タップして記録を確認してください。" : "「\(meetingTitle)」の文字起こしを完了できませんでした。音声は保存されています。"
+      content.title = "文字起こしができませんでした"
+      content.body = locked ? "タップして確認できます" : "「\(meetingTitle)」の音声は残っています。もう一度試せます。"
     case ("summary", true):
-      content.title = "要約が完了しました"
-      content.body = locked ? "タップして記録を開きます。" : "「\(meetingTitle)」の要約を確認できます。"
+      content.title = "要約ができました"
+      content.body = locked ? "タップして開けます" : "「\(meetingTitle)」の要約を読めます"
     default:
-      content.title = "要約を確認してください"
-      content.body = locked ? "タップして記録を確認してください。" : "「\(meetingTitle)」の要約を完了できませんでした。文字起こしは保存されています。"
+      content.title = "要約ができませんでした"
+      content.body = locked ? "タップして確認できます" : "「\(meetingTitle)」の文字起こしは残っています。もう一度試せます。"
     }
     _ = hiddenTitle
     content.sound = .default

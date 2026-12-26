@@ -26,7 +26,7 @@ extension MemoraModel {
         if let page = result.resumePage { previous.resumePage = page }
         if !result.ocrFailedPages.isEmpty { previous.ocrFailedPages = result.ocrFailedPages }
         previous.errorInformation = "以前に読み取った本文を表示しています。" +
-          (result.notice ?? "新しい本文を読み取れませんでした。元のPDFを確認して再試行してください。")
+          (result.notice ?? "新しい本文を読み取れませんでした。元のPDFを確認して、もう一度お試しください。")
         previous.updatedAt = .now
         _ = storeProjectSource(previous)
         return
@@ -78,8 +78,8 @@ extension MemoraModel {
       let hasPreviousPDFText = current.kind == .pdf && current.extractedTextReference != nil
       current.processingStatus = hasPreviousPDFText ? .ready : .failed
       let reason = error is CancellationError
-        ? "解析を停止しました。元ファイルは保存されています。"
-        : (error as? LocalizedError)?.errorDescription ?? "解析できませんでした。元ファイルは保存されています。"
+        ? "解析を停止しました。元のファイルは残っています。"
+        : (error as? LocalizedError)?.errorDescription ?? "解析できませんでした。元のファイルは残っています。"
       current.errorInformation = (hasPreviousPDFText ? "以前に読み取った本文を表示しています。" : "") + reason
       _ = storeProjectSource(current)
     }

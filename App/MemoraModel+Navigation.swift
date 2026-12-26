@@ -2,7 +2,8 @@ import Foundation
 
 extension MemoraModel {
   var activeNavigationPath: [LibraryRoute] {
-    RootNavigation.path(tab: selectedTab, home: homePath, library: libraryPath)
+    RootNavigation.path(tab: selectedTab, home: homePath, library: libraryPath,
+                        journal: journalPath)
   }
 
   /// Pushes a route on the stack the person is looking at. A folder opened from
@@ -13,6 +14,8 @@ extension MemoraModel {
       homePath.append(route)
     case .library:
       libraryPath.append(route)
+    case .journal:
+      journalPath.append(route)
     case .askAI:
       // Ask AI is a single conversation surface; a source it opens is reading
       // material, so it belongs to the Library's stack.

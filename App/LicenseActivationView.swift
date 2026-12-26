@@ -20,7 +20,7 @@ struct LicenseActivationView: View {
         } header: {
           Text("有効なライセンス")
         } footer: {
-          Text("このライセンスのプランが、この端末のプラン設定より優先されます。")
+          Text("このライセンスのプランが、このiPhoneのプラン設定より優先されます。")
         }
 
         Section {
@@ -43,7 +43,7 @@ struct LicenseActivationView: View {
         } header: {
           Text("ライセンスコード")
         } footer: {
-          Text("会社の管理者から受け取ったコードを貼り付けます。コードはこの端末で確認し、外部には送りません。")
+          Text("会社の管理者から受け取ったコードを貼り付けます。コードはこのiPhoneで確認し、外部には送りません。")
         }
       }
       if let errorMessage {
@@ -57,7 +57,7 @@ struct LicenseActivationView: View {
     .navigationBarTitleDisplayMode(.inline)
     .confirmationDialog("ライセンスを外しますか？", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
       Button("外す", role: .destructive, action: remove)
-      Button("キャンセル", role: .cancel) {}
+      Button("やめる", role: .cancel) {}
     } message: {
       Text("記録は消えません。チーム機能とライセンスのプランが使えなくなります。")
     }

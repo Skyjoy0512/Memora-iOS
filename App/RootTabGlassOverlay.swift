@@ -9,6 +9,8 @@ struct RootTabGlassOverlay: View {
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorSchemeContrast) private var contrast
   @Namespace private var glass
+  /// How often each icon has been chosen; a change plays its drawing once.
+  @State private var plays: [RootTab: Int] = [:]
 
   private let tabs = RootTab.allCases
 
@@ -50,6 +52,7 @@ struct RootTabGlassOverlay: View {
       }
       .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selection)
+      .onChange(of: selection) { _, tab in plays[tab, default: 0] += 1 }
     }
   }
 
@@ -109,7 +112,7 @@ struct RootTabGlassOverlay: View {
       // where the lens crosses it.
       ForEach(tabs) { tab in
         RootTabGlyph(
-          tab: tab, filled: filled,
+          tab: tab, filled: filled, plays: plays[tab, default: 0],
           color: filled || contrast == .increased ? MemoraPalette.textPrimary : MemoraPalette.textSecondary
         )
           .position(x: center(of: tab, in: bar), y: bar.midY)
@@ -121,6 +124,7 @@ struct RootTabGlassOverlay: View {
 private struct RootTabGlyph: View {
   var tab: RootTab
   var filled: Bool
+  var plays = 0
   var color: Color
 
   private static let size: CGFloat = 21
@@ -140,7 +144,9 @@ private struct RootTabGlyph: View {
     let glyph = Self.glyphs[tab, default: GlyphPaths()]
     ZStack {
       if filled {
-        glyph.fill.fill(color, style: FillStyle(eoFill: true))
+        MemoraTapDrawing(name: "tab-\(tab.handGlyphKey)", size: Self.size, trigger: plays, delay: 0.08) {
+          glyph.fill.fill(color, style: FillStyle(eoFill: true))
+        }
       } else {
         glyph.outline.fill(color, style: FillStyle(eoFill: true))
       }

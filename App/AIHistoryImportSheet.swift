@@ -40,7 +40,7 @@ struct AIHistoryImportSheet: View {
                 .contentShape(Rectangle())
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(Text("\(entry.question)。\(entry.scopeLabel)。\(formattedDate(entry.createdAt))"))
-                .accessibilityHint(Text("このプロジェクトのチャットに追加します"))
+                .accessibilityHint(Text("このフォルダのチャットに追加します"))
               }
               .buttonStyle(.plain)
             }
@@ -51,7 +51,7 @@ struct AIHistoryImportSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          ToolbarIconButton("キャンセル", icon: .xmark) { dismiss() }
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
     }

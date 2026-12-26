@@ -11,7 +11,7 @@ enum TeamBackendError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .notConfigured:
-      "チームのクラウドはまだ接続されていません。接続されるまで、チームの作成と参加はできません。個人のファイルはこれまでどおりこの端末に保存されます。"
+      "チームのクラウドはまだ接続されていません。接続されるまで、チームの作成と参加はできません。個人のファイルはこれまでどおりこのiPhoneに保存されます。"
     case .requiresTeamPlan:
       "チームを作成するにはチームプランが必要です。"
     case .invalidInviteCode:

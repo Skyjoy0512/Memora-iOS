@@ -170,7 +170,7 @@ struct AuthView: View {
     } catch AppleSignInError.cancelled {
       // The person chose to stop; no error needs to cover the screen.
     } catch {
-      notice = "Appleサインインを完了できませんでした。Sign in with AppleのCapability、Apple ID、通信状態を確認してください。\n\(error.localizedDescription)"
+      notice = "Appleでサインインできませんでした。Apple Accountとインターネット接続を確認してください。\n\(error.localizedDescription)"
     }
   }
 

@@ -61,7 +61,7 @@ struct JSONRenderAnswerView: View {
               return (true, "コピーしました。")
             case .askAI:
               let success = model.stageJSONRenderQuestion(request.params["prompt"] ?? "")
-              return (success, success ? "質問を入力欄に用意しました。確認して送信してください。" : "入力中の内容を保持しています。")
+              return (success, success ? "質問を入力欄に用意しました。確認して送信してください。" : "入力中の内容は残っています。")
             case .completeTask:
               guard let messageID, let id = request.params["id"].flatMap(UUID.init(uuidString:)) else { return (false, "この回答で参照できるタスクではありません。") }
               return await withCheckedContinuation { continuation in
@@ -99,7 +99,7 @@ struct JSONRenderAnswerView: View {
         self.linkURL = nil
         openURL(linkURL) { success in completion?(success, success ? "リンクを開きました。" : "リンクは開いていません。") }
       }
-      Button("キャンセル", role: .cancel) { finishLink(false) }
+      Button("やめる", role: .cancel) { finishLink(false) }
     } message: { Text(linkURL?.absoluteString ?? "") }
     .onChange(of: showsLink) { _, shown in if !shown, linkCompletion != nil { finishLink(false) } }
     .onDisappear { finishLink(false) }

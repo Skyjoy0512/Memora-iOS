@@ -21,7 +21,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
   async function openNoteEditor() {
     await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-    await expect(screen.getByText('ソースを追加', { exact: true }).first()).toBeVisible();
+    await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
   }
   async function dismissKeyboard() {

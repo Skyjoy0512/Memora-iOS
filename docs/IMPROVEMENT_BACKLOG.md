@@ -61,10 +61,11 @@ deferrals and pointers to the canonical decision documents.
 
 ## Deliberate deferrals
 
-- **Journal**: no main tab, daily timeline, recap, health review, location
-  logging or calendar display. Stored `LifeLogEntry` data stays readable,
-  editable, backed up and restored in `JournalArchiveView`; automatic location
-  collection stays off.
+- **Journal**: the tab shows days, weeks and months from data that already
+  exists. Health review, automatic location collection and all-day Omi
+  recording stay off.
+- **Free allowance for Web検索 / くわしく調べる**: needs a server that counts and
+  pays for the calls. Until then the app shows 「準備中」 and uses the person's key.
 - **Live voice conversation**: hidden normally
   (`FeatureFlags.isLiveConversationEnabled` false); retained behind
   `DEBUG && MEMORA_ENABLE_LIVE_CONVERSATION` with local Japanese model,

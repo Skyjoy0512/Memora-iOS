@@ -42,7 +42,7 @@ struct WebResearchDetailView: View {
             }
           }
         }
-        Section("取得ソース（\(report.sources.count)）") {
+        Section("取得資料（\(report.sources.count)）") {
           ForEach(report.sources) { source in
             DisclosureGroup {
               Text(source.text).font(.subheadline).textSelection(.enabled)
@@ -60,7 +60,7 @@ struct WebResearchDetailView: View {
         }
         if !report.answer.isEmpty && !model.webResearchBusyIDs.contains(reportID) {
           Section {
-            Button("Word資料として保存", icon: .docRichtext) {
+            Button("Wordの成果物として保存", icon: .docRichtext) {
               creatingArtifact = true
               Task {
                 defer { creatingArtifact = false }
@@ -74,7 +74,7 @@ struct WebResearchDetailView: View {
         }
         if let projectID = report.savedProjectID {
           Section {
-            Text("プロジェクトへ保存済み").foregroundStyle(.secondary)
+            Text("フォルダへ保存済み").foregroundStyle(.secondary)
             if model.space(id: projectID) != nil {
               Button("保存先を開く") {
                 if let openProjectAction { openProjectAction(projectID) }
@@ -83,13 +83,13 @@ struct WebResearchDetailView: View {
             }
           }
         } else if !report.sources.isEmpty && !model.webResearchBusyIDs.contains(reportID) {
-          Section { Button("プロジェクトにまとめる") { isSaving = true } }
+          Section { Button("フォルダにまとめる") { isSaving = true } }
         }
       }
       .listStyle(.plain).navigationTitle(report.mode.label).navigationBarTitleDisplayMode(.inline)
       .toolbar(.visible, for: .navigationBar)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-      .alert("資料を保存できませんでした", isPresented: Binding(get: { artifactError != nil }, set: { if !$0 { artifactError = nil } })) { Button("閉じる", role: .cancel) {} } message: { Text(artifactError ?? "") }
+      .alert("成果物を保存できませんでした", isPresented: Binding(get: { artifactError != nil }, set: { if !$0 { artifactError = nil } })) { Button("閉じる", role: .cancel) {} } message: { Text(artifactError ?? "") }
       .sheet(isPresented: $isSaving) { WebResearchSaveSheet(reportID: reportID) }
     } else { MemoraEmptyState(illustration: .search, title: "調査が見つかりません") }
   }

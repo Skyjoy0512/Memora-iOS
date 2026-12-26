@@ -17,7 +17,7 @@ extension MemoraModel {
       }
       openCaptureSource(lastID, context: context)
     } catch {
-      if context.isCurrent(in: self) { importErrorMessage = "写真を保存できませんでした。保存先と空き容量を確認して再試行してください。" }
+      if context.isCurrent(in: self) { importErrorMessage = "写真を保存できませんでした。保存先と空き容量を確認して、もう一度お試しください。" }
     }
   }
 
@@ -36,7 +36,7 @@ extension MemoraModel {
       guard let id else { throw ProjectSourceFiles.Failure.invalidFile }
       openCaptureSource(id, context: context)
     } catch {
-      if context.isCurrent(in: self) { importErrorMessage = "撮影した資料を保存できませんでした。空き容量を確認して再試行してください。" }
+      if context.isCurrent(in: self) { importErrorMessage = "撮影した資料を保存できませんでした。空き容量を確認して、もう一度お試しください。" }
     }
   }
 

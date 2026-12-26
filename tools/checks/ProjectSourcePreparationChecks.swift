@@ -198,7 +198,7 @@ struct ProjectSourcePreparationChecks {
     if model.currentTeamID == nil && !model.isRestoring && !model.isStoreProtected {
       for index in expected.indices where expected[index].processingStatus == .processing {
         expected[index].processingStatus = expected[index].kind == .youtube ? .unavailable : .failed
-        expected[index].errorInformation = "処理は中断されました。ソースは保持しています。必要に応じて再試行してください。自動では再開しません。"
+        expected[index].errorInformation = "処理が途中で止まりました。資料は残っています。自動では再開しません。必要なら、もう一度お試しください。"
       }
     }
     precondition(model.projectSources == expected && model.projectSourceProcessingIDs.isEmpty)

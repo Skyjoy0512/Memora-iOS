@@ -31,7 +31,7 @@ enum Workspace: Hashable, Identifiable {
   /// Where its records are kept, said plainly so the difference is clear.
   var storageDescription: String {
     switch self {
-    case .personal: "この端末だけに保存"
+    case .personal: "このiPhoneだけに保存"
     case .team: "チームのクラウドで共有"
     }
   }
