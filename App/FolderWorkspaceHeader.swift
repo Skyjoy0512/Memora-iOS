@@ -10,12 +10,12 @@ struct FolderWorkspaceHeader: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
-      FolderIconTile(symbol: space.symbol, tileSize: 56, iconSize: 28)
+      FolderIconTile(symbol: space.symbol, tileSize: 48, iconSize: 28)
         .accessibilityHidden(true)
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(space.name)
-          .font(MemoraTypography.sectionHeading)
+          .memoraDrawingTitle()
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)

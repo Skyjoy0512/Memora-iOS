@@ -106,6 +106,7 @@ extension MemoraModel {
         ref = LibraryEntryRef(kind: .document, id: document.id, date: document.updatedAt)
       }
       return FolderOverview.File(ref: ref, title: entry.title, kindLabel: entry.kindLabel,
+                                 detailLabel: recentFileDetail(for: entry),
                                  icon: entry.icon, sourceThumbnail: sourceThumbnail)
     }
 
@@ -127,5 +128,26 @@ extension MemoraModel {
 
     folderOverviewCache[folderID] = FolderOverview.CacheEntry(key: key, overview: overview)
     return overview
+  }
+
+  /// One quiet metadata line for a recent file in the folder overview.
+  private func recentFileDetail(for entry: LibraryEntry) -> String {
+    let calendar = Calendar.current
+    func day(_ date: Date) -> String {
+      if calendar.isDateInToday(date) { return "今日" }
+      if calendar.isDateInYesterday(date) { return "昨日" }
+      return MemoraFormat.shortDate(date)
+    }
+    switch entry {
+    case .meeting(let meeting):
+      var parts = ["\(day(meeting.createdAt)) \(MemoraFormat.meetingTime(meeting.createdAt))"]
+      if meeting.duration > 0 { parts.append(MemoraFormat.durationLabel(meeting.duration)) }
+      return parts.joined(separator: " · ")
+    case .source(let source):
+      return "\(source.kindLabel) · \(day(source.createdAt))"
+    case .document(let document):
+      let kind = document.kind == .slides ? "スライド" : "文書"
+      return "\(kind) · \(day(document.updatedAt)) \(MemoraFormat.meetingTime(document.updatedAt))"
+    }
   }
 }

@@ -53,6 +53,7 @@ struct SpaceDetailView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
+      .memoraScreenEntrance()
       .onAppear { model.noteProjectUsed(space.id) }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
@@ -344,6 +345,7 @@ struct SpaceDetailView: View {
         if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
       }
     )
+    .memoraEnter()
     if !isSearching, !isSelectionMode, selectedTab != .overview, model.isKnowledgeLoaded,
        !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
       let projection = model.knowledgeProjection(forFolder: spaceID)

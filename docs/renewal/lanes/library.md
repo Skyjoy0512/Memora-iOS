@@ -25,7 +25,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `QLib` ライブラリ
+### `QLib` ライブラリ 済
 - ファイル: `LibraryView` `LibraryFolderRow`
 - 気をつけること: 一覧表示の見本。グリッド表示も残し、カードの角24・面は `card`
 - 見本:
@@ -52,7 +52,7 @@
   - 下（ガラス）: 「ライブラリに質問」 ／ アイコン `.paperclip`（ライブラリに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `VFold` フォルダ
+### `VFold` フォルダ 済
 - ファイル: `SpaceDetailView` `FolderOverviewContent` `FolderWorkspaceHeader`
 - 気をつけること: 概要。節の順番と出す条件は `DESIGN.md` のとおり
 - 見本:
@@ -75,7 +75,7 @@
   - 下（ガラス）: 「このフォルダに質問」 ／ アイコン `.paperclip`（このフォルダに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LFold` 新しいフォルダ
+### `LFold` 新しいフォルダ 済
 - ファイル: `FolderCreationSheet` `FolderIconPickerSheet` `FolderIconPicker`
 - 気をつけること: 図柄は6列。選んだものは2ptの枠。
 - 見本:
@@ -92,7 +92,7 @@
   - y575 x20: 「あとから「その他」で変更できます」 13/20 `metadata` 薄い文字
   - y617 x20: 「ライブラリの一番上に作ります（あと2階層）」 13/20 `metadata` 薄い文字
 
-### `QSearch` 検索
+### `QSearch` 検索 済
 - ファイル: `RecordSearchSheet`
 - 気をつけること: 「〜をMemoraに聞く」はいつも一番上
 - 見本:

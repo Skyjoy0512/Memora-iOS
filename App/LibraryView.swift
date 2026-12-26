@@ -72,7 +72,7 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
-      .memoraLeadingInlineTitle()
+      .navigationBarTitleDisplayMode(.inline)
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
@@ -208,6 +208,7 @@ struct LibraryView: View {
         await model.cloudSharing.refreshIfConfirmed()
       }
     }
+    .memoraScreenEntrance()
   }
 
   // MARK: - Folder browser
@@ -224,29 +225,26 @@ struct LibraryView: View {
     let sharedProjects = model.cloudSharing.sharedProjects
 
     return Group {
+      VStack(spacing: 0) {
+        shortcutRow("未分類", icon: .tray, count: unfiledCount) {
+          model.push(.unfiled)
+        }
+        shortcutRow("すべてのファイル", icon: .docOnDoc, count: allCount) {
+          model.push(.allFiles)
+        }
+        shortcutRow("お気に入り", icon: .starFill, count: favorites.count) {
+          model.push(.favoriteFolders)
+        }
+      }
+
       if !roots.isEmpty {
-        sectionHeading("フォルダ", detail: "\(roots.count)件")
+        folderHeading
         folderCollection(roots, summaries: summaries, allowsManualReorder: true)
       }
 
       if !favoriteExtras.isEmpty {
         sectionHeading("お気に入り")
         folderCollection(favoriteExtras, summaries: summaries)
-      }
-
-      sectionHeading(roots.isEmpty ? "ライブラリ" : "ほかの見方")
-      VStack(spacing: 0) {
-        shortcutRow("未分類", icon: .tray, count: unfiledCount) {
-          model.push(.unfiled)
-        }
-        MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
-        shortcutRow("すべてのファイル", icon: .docOnDoc, count: allCount) {
-          model.push(.allFiles)
-        }
-        MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
-        shortcutRow("お気に入り", icon: .starFill, count: favorites.count) {
-          model.push(.favoriteFolders)
-        }
       }
 
       if roots.isEmpty && allCount == 0 {
@@ -395,6 +393,7 @@ struct LibraryView: View {
         ForEach(folders) { folder in
           folderCard(folder, summary: summaries[folder.id],
                      allowsManualReorder: allowsManualReorder)
+            .memoraEnter()
         }
       }
       .transition(reduceMotion ? .identity : .opacity)
@@ -403,6 +402,7 @@ struct LibraryView: View {
         ForEach(Array(folders.enumerated()), id: \.element.id) { index, folder in
           folderRow(folder, summary: summaries[folder.id],
                     allowsManualReorder: allowsManualReorder)
+            .memoraEnter()
           if index < folders.count - 1 {
             MemoraRowDivider(leadingInset: 44 + MemoraSpacing.md)
           }
@@ -453,11 +453,57 @@ struct LibraryView: View {
       .padding(.bottom, MemoraSpacing.sm)
   }
 
+  private var folderHeading: some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+      Text("フォルダ")
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: MemoraSpacing.sm)
+      Menu {
+        Picker("並び替え", selection: folderSortFieldBinding) {
+          ForEach(FolderSortField.allCases) { field in
+            Text(field.title).tag(field)
+          }
+        }
+        if folderSortField.usesDirection {
+          Picker("順序", selection: $folderSortAscending) {
+            Text("昇順").tag(true)
+            Text("降順").tag(false)
+          }
+        }
+      } label: {
+        HStack(spacing: MemoraSpacing.xxs) {
+          Text(folderSortDisplayTitle)
+          Image(icon: .chevronDown, size: 14)
+        }
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+      }
+      .accessibilityLabel("並び替え")
+      .accessibilityValue(folderSortDisplayTitle)
+    }
+    .padding(.top, MemoraSpacing.xl)
+    .padding(.bottom, MemoraSpacing.sm)
+    .memoraEnter()
+  }
+
+  private var folderSortDisplayTitle: String {
+    switch folderSortField {
+    case .updated: folderSortAscending ? "古い順" : "新しい順"
+    case .created: folderSortAscending ? "作成が古い順" : "作成が新しい順"
+    case .name: folderSortAscending ? "名前順" : "名前の逆順"
+    case .manual: "手動"
+    }
+  }
+
   /// One flat folder row, used in list mode and in search results.
   private func folderRow(_ folder: MemoraSpace, summary: FolderSummary,
                          allowsManualReorder: Bool) -> some View {
     let selected = selectedFolderIDs.contains(folder.id)
-    return HStack(spacing: 0) {
+    return Group {
       if isFolderSelectionMode {
         Button {
           toggleFolderSelection(folder.id)
@@ -473,19 +519,6 @@ struct LibraryView: View {
         .buttonStyle(MemoraQuietButtonStyle())
         .contextMenu {
           folderActions(folder, allowsManualReorder: allowsManualReorder)
-        }
-
-        if !typeSize.isAccessibilitySize {
-          Menu {
-            folderActions(folder, allowsManualReorder: allowsManualReorder)
-          } label: {
-            Image(icon: .ellipsis)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-              .contentShape(Rectangle())
-          }
-          .accessibilityLabel("\(folder.name)の操作")
-          .tint(MemoraPalette.textPrimary)
         }
       }
     }
@@ -587,8 +620,14 @@ struct LibraryView: View {
     }
     .disabled(model.folderDepth(folder.id) >= MemoraModel.maximumFolderDepth)
     Button(folder.pinnedAt == nil ? "ピン留め" : "ピン留めを解除", icon: .pin) {
-      if folder.pinnedAt == nil { model.pinSpace(folder.id) }
-      else { model.unpinSpace(folder.id) }
+      InteractionFeedback.shared.send(.tap)
+      if folder.pinnedAt == nil {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45).delay(0.4)) {
+          _ = model.pinSpace(folder.id)
+        }
+      } else {
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) { _ = model.unpinSpace(folder.id) }
+      }
     }
     Button(folder.isFavorite == true ? "お気に入りを解除" : "お気に入り", icon: .starFill) {
       model.setFolderFavorite(folder.id, isFavorite: folder.isFavorite != true)
@@ -621,26 +660,28 @@ struct LibraryView: View {
       action()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: MemoraIconMetrics.glyph)
-          .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        Image(icon: icon, size: 21)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: 24, height: 24)
+          .accessibilityHidden(true)
         Text(title)
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
         Spacer(minLength: MemoraSpacing.sm)
         if count > 0 {
-          Text("\(count)件")
-            .font(MemoraTypography.metadata)
+          Text("\(count)")
+            .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
+            .monospacedDigit()
         }
-        MemoraDisclosureArrow()
       }
-      .padding(.vertical, MemoraSpacing.xs)
+      .padding(.vertical, MemoraSpacing.sm)
       .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(MemoraRowButtonStyle())
     .accessibilityElement(children: .combine)
+    .memoraEnter()
   }
 
   /// A card grows into the screen it opens. Reduce Motion keeps the ordinary

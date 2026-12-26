@@ -7,25 +7,80 @@ struct RecordSearchSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var query = ""
   @State private var filters = SearchFilters()
+  @FocusState private var isQueryFocused: Bool
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 0) {
-        if CollectionSearch.hasQuery(query) { filterBar }
-        resultsView
-      }
-      .navigationTitle("検索")
-      .navigationBarTitleDisplayMode(.inline)
-      .searchable(text: $query, prompt: "会議、発言、決定、タスク")
-      .toolbar {
-        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
+      ZStack {
+        MemoraPalette.background.ignoresSafeArea()
+        VStack(spacing: 0) {
+          searchHeader
+          if CollectionSearch.hasQuery(query) { filterBar }
+          resultsView
         }
       }
+      .toolbar(.hidden, for: .navigationBar)
+      .memoraScreenEntrance()
       .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
+      .onChange(of: filters) { _, _ in
+        InteractionFeedback.shared.send(.selection)
+      }
     }
+  }
+
+  private var searchHeader: some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      HStack(spacing: MemoraSpacing.sm) {
+        Image(icon: .magnifyingglass, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityHidden(true)
+        TextField("会議、発言、決定、タスク", text: $query)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .focused($isQueryFocused)
+          .submitLabel(.search)
+          .textInputAutocapitalization(.never)
+          .autocorrectionDisabled()
+          .accessibilityLabel("会議、発言、決定、タスク")
+          .accessibilityIdentifier("collection.search.input")
+        if !query.isEmpty {
+          Button {
+            InteractionFeedback.shared.send(.selection)
+            query = ""
+          } label: {
+            Image(icon: .xmarkCircle, size: MemoraIconMetrics.glyph)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("検索語を消去")
+        }
+      }
+      .padding(.leading, MemoraSpacing.md)
+      .padding(.trailing, query.isEmpty ? MemoraSpacing.md : MemoraSpacing.xxs)
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .memoraGlass(in: Capsule(), interactive: true, backed: false)
+
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        dismiss()
+      } label: {
+        Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Circle())
+          .memoraGlass(in: Circle(), interactive: true, backed: false)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("完了")
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.top, MemoraSpacing.sm)
+    .padding(.bottom, MemoraSpacing.xs)
   }
 
   private var resultsView: some View {
@@ -35,45 +90,20 @@ struct RecordSearchSheet: View {
     let matchingMeetings = hasQuery ? model.searchMeetings(matching: query, filters: filters) : []
     let matchingTasks = hasQuery ? model.searchTasks(matching: query, filters: filters) : []
 
-    return List {
-      if !hasQuery {
-        Section {
+    return ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        if !hasQuery {
           CollectionSearchState(title: "会話を検索",
             message: "タイトル、発言、決定、タスクから探せます。", isEmbedded: true)
-        }
-        .listRowSeparator(.hidden)
-      } else {
-        Section {
-          Button {
-            let question = query.trimmingCharacters(in: .whitespacesAndNewlines)
-            dismiss()
-            ask(question)
-          } label: {
-            HStack(spacing: MemoraSpacing.md) {
-              MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
-                .accessibilityHidden(true)
-              Text("検索語をMemoraに聞く")
-                .font(MemoraTypography.body.weight(.semibold))
-                .foregroundStyle(MemoraPalette.textPrimary)
-              Spacer(minLength: 0)
-              MemoraDisclosureArrow()
-            }
-            .padding(.horizontal, MemoraSpacing.md)
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
-            .background(MemoraPalette.card,
-                        in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
-            .overlay {
-              RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
-                .strokeBorder(MemoraPalette.border, lineWidth: 1)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
-          }
-          .accessibilityLabel("検索語をMemoraに聞く")
-          .accessibilityHint("入力した検索語を質問として送信します")
-        }
+            .padding(.horizontal, MemoraSpacing.lg)
+            .memoraEnter()
+        } else {
+          askMemoraRow
+            .padding(.horizontal, MemoraSpacing.screen)
+            .padding(.top, MemoraSpacing.md)
+            .memoraEnter()
 
-        if matchingMeetings.isEmpty && matchingTasks.isEmpty {
-          Section {
+          if matchingMeetings.isEmpty && matchingTasks.isEmpty {
             if filters.isActive {
               CollectionSearchState(title: "条件に合う結果がありません",
                 message: "絞り込みを解除するか、別の語句を入力してください。",
@@ -83,33 +113,140 @@ struct RecordSearchSheet: View {
                 message: "別の語句を入力してください。", isEmbedded: true)
             }
           }
-          .listRowSeparator(.hidden)
-        }
 
-        if !matchingMeetings.isEmpty {
-          Section("会話") {
-            ForEach(matchingMeetings) { meeting in
+          if !matchingMeetings.isEmpty {
+            resultHeading("会話", count: matchingMeetings.count)
+            ForEach(Array(matchingMeetings.enumerated()), id: \.element.id) { index, meeting in
               NavigationLink {
                 MeetingDetailView(meetingID: meeting.id)
               } label: {
-                MeetingRow(meeting: meeting, showsDisclosure: false, highlightQuery: query)
+                meetingResultRow(meeting)
               }
+              .buttonStyle(MemoraRowButtonStyle())
               .navigationLinkIndicatorVisibility(.hidden)
+              .memoraEnter()
+              if index < matchingMeetings.count - 1 {
+                MemoraRowDivider()
+              }
             }
+            .padding(.horizontal, MemoraSpacing.screen)
           }
-        }
 
-        if !matchingTasks.isEmpty {
-          Section("タスク") {
+          if !matchingTasks.isEmpty {
+            resultHeading("タスク", count: matchingTasks.count)
             ForEach(matchingTasks) { task in
               TaskRow(task: task, showsSource: true, highlightQuery: query)
+                .padding(.horizontal, MemoraSpacing.screen)
+                .padding(.vertical, MemoraSpacing.sm)
+                .memoraEnter()
             }
           }
         }
       }
+      .padding(.bottom, model.bottomContentClearance)
+      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+      .frame(maxWidth: .infinity)
     }
-    .memoraPlainList()
+    .scrollDismissesKeyboard(.interactively)
+    .tracksRootTabScroll()
   }
+
+  private var askMemoraRow: some View {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return Button {
+      InteractionFeedback.shared.send(.tap)
+      dismiss()
+      ask(trimmed)
+    } label: {
+      HStack(spacing: MemoraSpacing.md) {
+        MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
+          .accessibilityHidden(true)
+        Text("「\(trimmed)」をMemoraに聞く")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+        Spacer(minLength: 0)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+      .background(MemoraPalette.card,
+                  in: RoundedRectangle(cornerRadius: Self.askRowCorner, style: .continuous))
+      .contentShape(RoundedRectangle(cornerRadius: Self.askRowCorner, style: .continuous))
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityLabel("検索語をMemoraに聞く")
+    .accessibilityHint("入力した検索語を質問として送信します")
+  }
+
+  private func resultHeading(_ title: String, count: Int) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+      Text(title)
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+      Text("\(count)件")
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .memoraCount(count)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.top, MemoraSpacing.xl)
+    .padding(.bottom, MemoraSpacing.sm)
+    .memoraEnter()
+  }
+
+  private func meetingResultRow(_ meeting: Meeting) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text(meeting.displayTitle)
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+      if !meeting.shortSummaryPreview.isEmpty {
+        MemoraSearchHighlight.text(meeting.shortSummaryPreview, query: query)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Text(meetingResultMeta(meeting))
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(2)
+    }
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
+    .accessibilityElement(children: .combine)
+  }
+
+  private func meetingResultMeta(_ meeting: Meeting) -> String {
+    let date = Self.resultDayFormatter.string(from: meeting.createdAt)
+    let participants = (meeting.participantIDs ?? []).compactMap { model.person(id: $0)?.name }
+    if let first = participants.first {
+      return "\(date) · \(first) \(MemoraFormat.meetingTime(meeting.createdAt))"
+    }
+    switch meeting.status {
+    case .ready, .partialFailure:
+      return "\(date) · 要約"
+    default:
+      break
+    }
+    return "\(date) · \(MemoraFormat.meetingTime(meeting.createdAt))"
+  }
+
+  private static let askRowCorner: CGFloat = 18
+
+  private static let resultDayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d(E)"
+    return formatter
+  }()
 
   /// Narrows the results by period, person, project and state. Kept above the
   /// results so a filter is never scrolled out of sight while it is applied.
@@ -125,9 +262,10 @@ struct RecordSearchSheet: View {
         } label: {
           filterChip(title: filters.isActive ? "絞り込み中" : "絞り込み",
             symbol: .line3HorizontalDecrease, isActive: filters.isActive)
+            .memoraChipPop(isOn: filters.isActive)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.horizontal, MemoraSpacing.screen)
       } else {
         ScrollView(.horizontal) {
           HStack(spacing: MemoraSpacing.sm) {
@@ -140,14 +278,15 @@ struct RecordSearchSheet: View {
                 filterChip(title: "解除", symbol: .xmarkCircle, isActive: false, showsMenuIndicator: false)
               }
               .accessibilityLabel("絞り込みを解除")
+              .memoraChipPop(isOn: filters.isActive)
             }
           }
-          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.horizontal, MemoraSpacing.screen)
         }
         .scrollIndicators(.hidden)
       }
     }
-    .padding(.vertical, MemoraSpacing.sm)
+    .padding(.vertical, MemoraSpacing.xs)
     .background(MemoraPalette.background)
   }
 
@@ -164,6 +303,7 @@ struct RecordSearchSheet: View {
         symbol: .calendar,
         isActive: filters.period != .all
       )
+      .memoraChipPop(isOn: filters.period != .all)
     }
     .accessibilityLabel("期間で絞り込む")
     .accessibilityValue(filters.period.title)
@@ -183,6 +323,7 @@ struct RecordSearchSheet: View {
         symbol: .person,
         isActive: filters.personID != nil
       )
+      .memoraChipPop(isOn: filters.personID != nil)
     }
     .accessibilityLabel("人で絞り込む")
     .accessibilityValue(filters.personID.flatMap { model.person(id: $0)?.name } ?? "すべて")
@@ -202,6 +343,7 @@ struct RecordSearchSheet: View {
         symbol: .folder,
         isActive: filters.spaceID != nil
       )
+      .memoraChipPop(isOn: filters.spaceID != nil)
     }
     .accessibilityLabel("フォルダで絞り込む")
     .accessibilityValue(filters.spaceID.flatMap { model.space(id: $0)?.name } ?? "すべて")
@@ -221,6 +363,7 @@ struct RecordSearchSheet: View {
         symbol: .checkmarkCircle,
         isActive: filters.status != nil
       )
+      .memoraChipPop(isOn: filters.status != nil)
     }
     .accessibilityLabel("状態で絞り込む")
     .accessibilityValue(filters.status?.title ?? "すべて")
@@ -228,16 +371,16 @@ struct RecordSearchSheet: View {
 
   private func filterChip(title: String, symbol: MemoraIcon, isActive: Bool, showsMenuIndicator: Bool = true) -> some View {
     HStack(spacing: MemoraSpacing.xs) {
-      Image(icon: symbol, size: MemoraIconMetrics.accessory)
+      Image(icon: symbol, size: 13)
       Text(title)
-      if showsMenuIndicator { Image(icon: .chevronDown, size: MemoraIconMetrics.accessory) }
+      if showsMenuIndicator { Image(icon: .chevronDown, size: 13) }
     }
-    .font(MemoraTypography.secondary.weight(.medium))
-    .foregroundStyle(MemoraPalette.textPrimary)
+    .font(MemoraTypography.secondary)
+    .foregroundStyle(isActive ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
     .padding(.horizontal, MemoraSpacing.md)
-    .padding(.vertical, MemoraSpacing.sm)
+    .frame(height: 34)
+    .background(isActive ? MemoraPalette.action : MemoraPalette.card, in: Capsule())
     .frame(minHeight: MemoraSpacing.touchTarget)
-    .background(isActive ? MemoraPalette.selection : MemoraPalette.secondaryBackground, in: Capsule())
     .contentShape(Capsule())
   }
 }

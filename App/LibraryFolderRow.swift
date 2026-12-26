@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A folder in list mode: its name, counts and latest content date share one
-/// flat text-only row on the canvas.
+/// A folder in list mode: its symbol tile, name and one line of counts and
+/// latest activity, with a disclosure arrow on the trailing edge.
 struct LibraryFolderRow: View {
   var folder: MemoraSpace
   var summary: FolderSummary
@@ -9,15 +9,29 @@ struct LibraryFolderRow: View {
   var isSelected = false
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var pinArrived = false
 
   var body: some View {
     HStack(spacing: MemoraSpacing.md) {
-      FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
+      MemoraFavoriteMoment(isFavorite: folder.isFavorite == true) {
+        FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
         .accessibilityHidden(true)
+      }
       textContent
       Spacer(minLength: 0)
-      selectionIndicator
-      pinBadge
+      if folder.pinnedAt != nil {
+        pinBadge
+      }
+      if isSelecting {
+        if isSelected {
+          Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityHidden(true)
+        }
+      } else {
+        MemoraDisclosureArrow()
+      }
     }
     .padding(.vertical, MemoraSpacing.md)
     .frame(minHeight: MemoraSpacing.rowDetailedHeight)
@@ -27,46 +41,51 @@ struct LibraryFolderRow: View {
     .accessibilityValue(isSelecting ? (isSelected ? "選択済み" : "未選択") : "")
     .accessibilityHint(isSelecting ? "タップして選択を切り替えます" : "フォルダを開きます")
     .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-  }
-
-  @ViewBuilder
-  private var selectionIndicator: some View {
-    if isSelecting, isSelected {
-      Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityHidden(true)
+    .onAppear { pinArrived = folder.pinnedAt != nil || reduceMotion }
+    .onChange(of: folder.pinnedAt) { _, pinned in
+      guard pinned != nil, !reduceMotion else { pinArrived = true; return }
+      pinArrived = false
+      withAnimation(.easeOut(duration: 0.25)) { pinArrived = true }
     }
   }
 
   private var textContent: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(folder.name)
-        .font(MemoraTypography.body.weight(.medium))
+        .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .fixedSize(horizontal: false, vertical: true)
-      Text(summary.countSummary)
+      Text(listDetail)
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
-        .lineLimit(2)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .fixedSize(horizontal: false, vertical: true)
-      if let updateLabel {
-        Text(updateLabel)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(1)
-      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  @ViewBuilder
   private var pinBadge: some View {
-    if folder.pinnedAt != nil {
-      Image(icon: .pin, size: MemoraIconMetrics.accessory)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .accessibilityHidden(true)
-    }
+    Image(icon: .pin, size: MemoraIconMetrics.accessory)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .offset(x: pinArrived ? 0 : 10, y: pinArrived ? 0 : -34)
+      .rotationEffect(.degrees(pinArrived ? 0 : 28))
+      .accessibilityHidden(true)
+  }
+
+  /// Counts of the records inside and the latest activity day.
+  private var listDetail: String {
+    let total = summary.meetingCount + summary.sourceCount + summary.documentCount
+    let count = total > 0 ? "記録 \(total)件" : summary.countSummary
+    guard let latest = summary.latestActivity else { return count }
+    return "\(count) · \(Self.recency(latest))"
+  }
+
+  private static func recency(_ date: Date) -> String {
+    let calendar = Calendar.current
+    if calendar.isDateInToday(date) { return "今日" }
+    if calendar.isDateInYesterday(date) { return "昨日" }
+    return MemoraFormat.shortDate(date)
   }
 
   private var updateLabel: String? {
