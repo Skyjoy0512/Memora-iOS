@@ -11,6 +11,10 @@ struct JournalReviewView: View {
   @State private var savedDocument: MemoraDocument?
   @State private var saveError: String?
   @AppStorage("memora.journal.healthReviewEnabled") private var healthEnabled = false
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
+  @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
+  @AppStorage(JournalPreferences.hiddenIDsKey) private var hiddenIDsValue = ""
 
   private var period: ReviewPeriod { weekly ? .week(date) : .day(date) }
 
@@ -19,11 +23,21 @@ struct JournalReviewView: View {
     let healthRequest = JournalHealthRequest(period: period, enabled: healthEnabled,
       teamID: model.currentTeamID, isActive: scenePhase == .active, isReviewPresented: false,
       refreshID: healthRefreshID)
-    let ownTasks = model.tasks.filter { model.isOwnTask($0) }
-    let statistics = ReviewStatistics.build(period: period, meetings: model.meetings, tasks: ownTasks, entries: model.lifeLogEntries)
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.tasks.filter { model.isOwnTask($0) },
+      events: [],
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: JournalPreferences.ids(from: hiddenIDsValue)
+    )
+    let ownTasks = visible.tasks
+    let statistics = ReviewStatistics.build(period: period, meetings: visible.meetings, tasks: ownTasks, entries: visible.entries)
     let previous = previousPeriod(period)
-    let previousStatistics = ReviewStatistics.build(period: previous, meetings: model.meetings, tasks: ownTasks, entries: model.lifeLogEntries)
-    let places = model.lifeLogEntries.filter {
+    let previousStatistics = ReviewStatistics.build(period: previous, meetings: visible.meetings, tasks: ownTasks, entries: visible.entries)
+    let places = visible.entries.filter {
       $0.kind == .location && period.contains($0.occurredAt) && !SampleContent.isSample(lifeLogEntry: $0)
     }.sorted { $0.occurredAt < $1.occurredAt }
     NavigationStack {

@@ -27,6 +27,7 @@ struct JournalRecapView: View {
   @State private var openSource: JournalDecisionSource?
   @State private var quoteProgress: CGFloat = 0
   @State private var showsKeptBadge = false
+  @State private var keepErrorMessage: String?
   @State private var keepTask: Task<Void, Never>?
 
   private let calendar = Calendar.current
@@ -39,24 +40,33 @@ struct JournalRecapView: View {
 
   var body: some View {
     let now = Date.now
-    let ownTasks = model.ownTasks
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: calendarEvents,
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: hiddenIDs
+    )
     let recap = JournalDailyRecap.build(
       date: date,
-      meetings: model.meetings,
-      tasks: ownTasks,
-      entries: model.lifeLogEntries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
+      entries: visible.entries,
       now: now,
       calendar: calendar,
       spaces: model.spaces,
       people: model.people,
-      events: calendarEvents
+      events: visible.events
     )
     let digest = JournalDigest.build(
       day: date,
-      events: calendarEvents,
-      entries: model.lifeLogEntries,
-      meetings: model.meetings,
-      tasks: ownTasks,
+      events: visible.events,
+      entries: visible.entries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
       now: now,
       calendar: calendar,
       includeRecordings: includeRecordings,
@@ -76,7 +86,12 @@ struct JournalRecapView: View {
       nextFromHour: calendar.isDateInToday(date) ? JournalDayLinePlan.hour(now, calendar: calendar) : nil,
       minimumTalkShare: 0.10
     )
-    let quote = bestQuote(meetings: model.meetings, now: now)
+    let visibleMeetingIDs = Set(visible.meetings.map(\.id))
+    let storedQuote = JournalPreferences.keptQuote(on: date, calendar: calendar).flatMap { quote in
+      quote.meetingID.map(visibleMeetingIDs.contains) == true ? quote : nil
+    }
+    let quote: RecapQuote? = storedQuote.map { storedRecapQuote(from: $0) }
+      ?? bestQuote(meetings: visible.meetings, now: now)
     let shareText = shareText(recap: recap)
     let decisionSources = Dictionary(grouping: recap.context.decisionSources, by: \.statement)
     let paragraph = JournalRecapWriter.recapParagraph(for: recap)
@@ -148,7 +163,7 @@ struct JournalRecapView: View {
         }
 
         if let quote {
-          quoteCard(quote)
+          quoteCard(quote, isKept: storedQuote != nil)
             .memoraEnter()
         }
 
@@ -198,6 +213,15 @@ struct JournalRecapView: View {
       }
     }
     .memoraScreenEntrance()
+    .onAppear {
+      if storedQuote != nil {
+        quoteProgress = 1
+        showsKeptBadge = true
+      } else {
+        quoteProgress = 0
+        showsKeptBadge = false
+      }
+    }
     .task(id: calendarKey) {
       await loadCalendarEvents()
     }
@@ -279,7 +303,7 @@ struct JournalRecapView: View {
     .contentShape(Rectangle())
   }
 
-  private func quoteCard(_ quote: RecapQuote) -> some View {
+  private func quoteCard(_ quote: RecapQuote, isKept: Bool) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text("残しておきたい言葉")
@@ -295,7 +319,7 @@ struct JournalRecapView: View {
         }
       }
 
-      Button(action: { keepQuote() }) {
+      Button(action: { keepQuote(quote, isKept: isKept) }) {
         Text(quote.text)
           .font(MemoraTypography.sectionHeading)
           .foregroundStyle(MemoraPalette.textPrimary)
@@ -314,13 +338,16 @@ struct JournalRecapView: View {
       .buttonStyle(.plain)
       .accessibilityLabel("残しておきたい言葉、\(quote.text)")
       .accessibilityValue(showsKeptBadge ? "残しました" : "未保存")
-      .accessibilityHint("この言葉を残します")
+      .accessibilityHint(isKept ? "残すのを外します" : "この言葉を残します")
 
       HStack(spacing: MemoraSpacing.sm) {
-        PersonAvatar(name: quote.speaker, size: 26)
-        Text("\(quote.speaker) · \(quote.timeText)")
+        if let speaker = quote.speaker.flatMap({ JournalDigest.realSpeakerName($0) }) {
+          PersonAvatar(name: speaker, size: 26, photoData: model.people.first { $0.name == speaker }?.photoData)
+        }
+        Text(quoteAttribution(quote))
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
         if let meetingID = quote.meetingID {
           Button {
@@ -341,6 +368,12 @@ struct JournalRecapView: View {
           .frame(height: 28)
           .accessibilityLabel("この言葉の録音を再生")
         }
+      }
+      if let keepErrorMessage {
+        Text(keepErrorMessage)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .padding(.horizontal, MemoraSpacing.lg)
@@ -384,8 +417,40 @@ struct JournalRecapView: View {
     }
   }
 
-  private func keepQuote() {
-    guard quoteProgress < 1 else { return }
+  private func quoteAttribution(_ quote: RecapQuote) -> String {
+    let time = quote.timeText
+    let name: String? = {
+      if let speaker = quote.speaker?.trimmingCharacters(in: .whitespacesAndNewlines), !speaker.isEmpty {
+        return speaker
+      }
+      if let source = quote.sourceTitle?.trimmingCharacters(in: .whitespacesAndNewlines), !source.isEmpty {
+        return source
+      }
+      return nil
+    }()
+    guard let name else { return time }
+    return time.isEmpty ? name : "\(name) · \(time)"
+  }
+
+  private func keepQuote(_ quote: RecapQuote, isKept: Bool) {
+    keepErrorMessage = nil
+    if isKept {
+      guard JournalPreferences.removeKeptQuote(on: date, calendar: calendar) else {
+        keepErrorMessage = "外せませんでした。この言葉はまだ残っています。もう一度お試しください。"
+        return
+      }
+      keepTask?.cancel()
+      quoteProgress = 0
+      showsKeptBadge = false
+      InteractionFeedback.shared.send(.tap)
+      return
+    }
+    let stored = JournalKeptQuote(meetingID: quote.meetingID, timestamp: quote.timestamp, text: quote.text)
+    guard JournalPreferences.keepQuote(stored, on: date, calendar: calendar) else {
+      keepErrorMessage = "残せませんでした。この言葉はまだ残っていません。もう一度お試しください。"
+      return
+    }
+    guard quoteProgress < 1 || !showsKeptBadge else { return }
     keepTask?.cancel()
     if reduceMotion {
       quoteProgress = 1
@@ -408,6 +473,55 @@ struct JournalRecapView: View {
     }
   }
 
+  private func storedRecapQuote(from stored: JournalKeptQuote) -> RecapQuote {
+    let meeting = stored.meetingID.flatMap { model.meeting(id: $0) }
+    let meetingTitle = meeting?.displayTitle ?? ""
+    if let meeting, let timestamp = stored.timestamp {
+      let speaker = nearestSegment(in: meeting, to: timestamp)?.speaker
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      return RecapQuote(
+        text: stored.text,
+        speaker: speaker?.isEmpty == false ? speaker : nil,
+        sourceTitle: meetingTitle,
+        timeText: MemoraFormat.duration(timestamp),
+        meetingID: stored.meetingID,
+        meetingTitle: meetingTitle,
+        timestamp: timestamp
+      )
+    }
+    if let meeting {
+      return RecapQuote(
+        text: stored.text,
+        speaker: nil,
+        sourceTitle: meetingTitle,
+        timeText: JournalDayLinePlan.clock(meeting.createdAt),
+        meetingID: stored.meetingID,
+        meetingTitle: meetingTitle,
+        timestamp: stored.timestamp
+      )
+    }
+    return RecapQuote(
+      text: stored.text,
+      speaker: nil,
+      sourceTitle: nil,
+      timeText: stored.timestamp.map { MemoraFormat.duration($0) } ?? "",
+      meetingID: stored.meetingID,
+      meetingTitle: meetingTitle,
+      timestamp: stored.timestamp
+    )
+  }
+
+  private func nearestSegment(in meeting: Meeting, to timestamp: TimeInterval) -> TranscriptSegment? {
+    let segments = meeting.transcript.sorted { $0.timestamp < $1.timestamp }
+    guard !segments.isEmpty else { return nil }
+    for (index, segment) in segments.enumerated() {
+      let end = segment.endTime
+        ?? (index + 1 < segments.count ? segments[index + 1].timestamp : segment.timestamp + 30)
+      if timestamp >= segment.timestamp && timestamp <= end { return segment }
+    }
+    return segments.min { abs($0.timestamp - timestamp) < abs($1.timestamp - timestamp) }
+  }
+
   private func bestQuote(meetings: [Meeting], now: Date) -> RecapQuote? {
     let dayMeetings = meetings.filter {
       calendar.isDate($0.createdAt, inSameDayAs: date)
@@ -415,25 +529,27 @@ struct JournalRecapView: View {
         && !SampleContent.isSample(meetingID: $0.id)
     }
     for meeting in dayMeetings {
-      if let segment = quoteSegment(in: meeting) {
-        let speaker = segment.speaker.trimmingCharacters(in: .whitespacesAndNewlines)
-        let text = TranscriptReadability.cleaned(segment.text).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard !text.isEmpty else { continue }
-        return RecapQuote(
-          text: JournalRecapWriter.excerpt(text, limit: 80),
-          speaker: speaker.isEmpty ? meeting.displayTitle : speaker,
-          timeText: MemoraFormat.duration(segment.timestamp),
-          meetingID: meeting.id,
-          meetingTitle: meeting.displayTitle,
-          timestamp: segment.timestamp
-        )
-      }
-      if let line = (meeting.decisions + meeting.keyPoints).first(where: {
-        !JournalRecapWriter.excerpt($0).isEmpty
-      }) {
+      if let quote = markedQuote(in: meeting) { return quote }
+    }
+    for meeting in dayMeetings {
+      if let line = meeting.decisions.first(where: { !JournalRecapWriter.excerpt($0).isEmpty }) {
         return RecapQuote(
           text: JournalRecapWriter.excerpt(line, limit: 80),
-          speaker: meeting.displayTitle,
+          speaker: nil,
+          sourceTitle: meeting.displayTitle,
+          timeText: JournalDayLinePlan.clock(meeting.createdAt),
+          meetingID: meeting.id,
+          meetingTitle: meeting.displayTitle,
+          timestamp: nil
+        )
+      }
+    }
+    for meeting in dayMeetings {
+      if let line = meeting.keyPoints.first(where: { !JournalRecapWriter.excerpt($0).isEmpty }) {
+        return RecapQuote(
+          text: JournalRecapWriter.excerpt(line, limit: 80),
+          speaker: nil,
+          sourceTitle: meeting.displayTitle,
           timeText: JournalDayLinePlan.clock(meeting.createdAt),
           meetingID: meeting.id,
           meetingTitle: meeting.displayTitle,
@@ -444,33 +560,55 @@ struct JournalRecapView: View {
     return nil
   }
 
-  private func quoteSegment(in meeting: Meeting) -> TranscriptSegment? {
-    let segments = meeting.transcript.filter {
-      !JournalRecapWriter.excerpt(TranscriptReadability.cleaned($0.text)).isEmpty
+  private func markedQuote(in meeting: Meeting) -> RecapQuote? {
+    let usable = meeting.transcript.compactMap { segment -> (SegmentText, String)? in
+      let text = TranscriptReadability.cleaned(segment.text)
+        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+      guard !text.isEmpty else { return nil }
+      return (SegmentText(segment: segment), JournalRecapWriter.excerpt(text, limit: 80))
     }
-    return segments.first { segment in
-      let count = TranscriptReadability.cleaned(segment.text).count
-      return count >= 8 && count <= 80
-    } ?? segments.first
+    guard !usable.isEmpty else { return nil }
+    let sorted = usable.sorted { lhs, rhs in lhs.0.segment.timestamp < rhs.0.segment.timestamp }
+    for marker in meeting.recordingMarkers.sorted(by: { $0.timestamp < $1.timestamp }) {
+      var chosen: (SegmentText, String)?
+      for (index, entry) in sorted.enumerated() {
+        let segment = entry.0.segment
+        let end = segment.endTime
+          ?? (index + 1 < sorted.count ? sorted[index + 1].0.segment.timestamp : segment.timestamp + 30)
+        if marker.timestamp >= segment.timestamp && marker.timestamp <= end {
+          chosen = entry
+          break
+        }
+      }
+      if chosen == nil {
+        chosen = sorted.min {
+          abs($0.0.segment.timestamp - marker.timestamp) < abs($1.0.segment.timestamp - marker.timestamp)
+        }
+      }
+      guard let chosen else { continue }
+      let segment = chosen.0.segment
+      let speaker = segment.speaker.trimmingCharacters(in: .whitespacesAndNewlines)
+      return RecapQuote(
+        text: chosen.1,
+        speaker: speaker.isEmpty ? nil : speaker,
+        sourceTitle: meeting.displayTitle,
+        timeText: MemoraFormat.duration(segment.timestamp),
+        meetingID: meeting.id,
+        meetingTitle: meeting.displayTitle,
+        timestamp: segment.timestamp
+      )
+    }
+    return nil
   }
 
   private func shareText(recap: JournalDailyRecap) -> String {
-    let shareRecap = JournalDailyRecap.build(
-      date: date,
-      meetings: model.meetings,
-      tasks: model.ownTasks,
-      entries: model.lifeLogEntries,
-      spaces: model.spaces,
-      people: model.people,
-      events: calendarEvents
-    )
     return [
       MemoraFormat.longDate(date),
-      shareRecap.heading,
-      shareRecap.narrative,
-      shareRecap.context.metrics.joined(separator: " · "),
-      shareRecap.context.decisions.isEmpty ? "" : "決まったこと\n" + shareRecap.context.decisions.joined(separator: "\n"),
-      shareRecap.context.openQuestions.isEmpty ? "" : "引き継ぐ問い\n" + shareRecap.context.openQuestions.joined(separator: "\n"),
+      recap.heading,
+      recap.narrative,
+      recap.context.metrics.joined(separator: " · "),
+      recap.context.decisions.isEmpty ? "" : "決まったこと\n" + recap.context.decisions.joined(separator: "\n"),
+      recap.context.openQuestions.isEmpty ? "" : "引き継ぐ問い\n" + recap.context.openQuestions.joined(separator: "\n"),
     ]
     .filter { !$0.isEmpty }
     .joined(separator: "\n\n")
@@ -493,11 +631,16 @@ struct JournalRecapView: View {
 
 private struct RecapQuote {
   var text: String
-  var speaker: String
+  var speaker: String?
+  var sourceTitle: String?
   var timeText: String
   var meetingID: UUID?
   var meetingTitle: String
   var timestamp: TimeInterval?
+}
+
+private struct SegmentText: Equatable {
+  var segment: TranscriptSegment
 }
 
 private struct JournalKeepUnderline: Shape {

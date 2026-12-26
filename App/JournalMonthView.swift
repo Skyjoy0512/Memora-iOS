@@ -14,7 +14,10 @@ struct JournalMonthView: View {
   var selectionNamespace: Namespace.ID
   var onOpenDay: (Date) -> Void
 
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
   @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
+  @AppStorage(JournalPreferences.hiddenIDsKey) private var hiddenIDsValue = ""
   @AppStorage("memora.journal.calendarIDs") private var selectedCalendarIDs = ""
 
   @State private var displayedMonth: Date
@@ -38,6 +41,8 @@ struct JournalMonthView: View {
     "\(displayedMonth.timeIntervalSince1970)-\(includeCalendar)-\(selectedCalendarIDs)-\(calendarRefresh)"
   }
 
+  private var hiddenIDs: Set<String> { JournalPreferences.ids(from: hiddenIDsValue) }
+
   private var monthDays: [Date] {
     guard let range = calendar.range(of: .day, in: .month, for: displayedMonth) else { return [] }
     return range.compactMap { day in
@@ -52,16 +57,26 @@ struct JournalMonthView: View {
 
   var body: some View {
     let now = Date.now
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: monthEvents.values.flatMap { $0 },
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: hiddenIDs
+    )
     let cells: [Date?] = Array(repeating: nil, count: leadingBlanks) + monthDays.map(Optional.some)
-    let activity = activityDays(now: now)
-    let people = spokenPeople(now: now)
+    let activity = activityDays(now: now, visible: visible)
+    let people = spokenPeople(now: now, meetings: visible.meetings)
 
     VStack(alignment: .leading, spacing: 0) {
       monthHeader
         .padding(.horizontal, MemoraSpacing.screen)
         .padding(.top, MemoraSpacing.xs)
 
-      calendarArea(cells: cells, activity: activity, now: now)
+      calendarArea(cells: cells, activity: activity, meetings: visible.meetings, now: now)
 
       if !people.isEmpty {
         peopleSection(people)
@@ -81,13 +96,13 @@ struct JournalMonthView: View {
   }
 
   @ViewBuilder
-  private func calendarArea(cells: [Date?], activity: Set<Date>, now: Date) -> some View {
+  private func calendarArea(cells: [Date?], activity: Set<Date>, meetings: [Meeting], now: Date) -> some View {
     if typeSize.isAccessibilitySize {
       ScrollView(.horizontal) {
         VStack(spacing: 0) {
           weekdayHeader
             .padding(.top, MemoraSpacing.xs)
-          monthGrid(cells: cells, activity: activity, now: now)
+          monthGrid(cells: cells, activity: activity, meetings: meetings, now: now)
         }
         .frame(width: 680)
         .padding(.horizontal, MemoraSpacing.screen)
@@ -97,13 +112,13 @@ struct JournalMonthView: View {
       VStack(spacing: 0) {
         weekdayHeader
           .padding(.top, MemoraSpacing.xs)
-        monthGrid(cells: cells, activity: activity, now: now)
+        monthGrid(cells: cells, activity: activity, meetings: meetings, now: now)
       }
       .padding(.horizontal, MemoraSpacing.screen)
     }
   }
 
-  private func monthGrid(cells: [Date?], activity: Set<Date>, now: Date) -> some View {
+  private func monthGrid(cells: [Date?], activity: Set<Date>, meetings: [Meeting], now: Date) -> some View {
     LazyVGrid(
       columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7),
       alignment: .center,
@@ -111,7 +126,7 @@ struct JournalMonthView: View {
     ) {
       ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
         if let day {
-          dayCell(day, activity: activity, now: now)
+          dayCell(day, activity: activity, meetings: meetings, now: now)
         } else {
           Color.clear.frame(height: typeSize.isAccessibilitySize ? 96 : 54)
         }
@@ -153,13 +168,13 @@ struct JournalMonthView: View {
     }
   }
 
-  private func dayCell(_ day: Date, activity: Set<Date>, now: Date) -> some View {
+  private func dayCell(_ day: Date, activity: Set<Date>, meetings: [Meeting], now: Date) -> some View {
     let dayStart = calendar.startOfDay(for: day)
     let isSelected = calendar.isDate(day, inSameDayAs: selectedDate)
     let isFuture = dayStart > calendar.startOfDay(for: now)
     let hasLine = activity.contains(dayStart)
     let talks = hasLine
-      ? JournalDigest.talkHours(on: day, meetings: model.meetings, calendar: calendar)
+      ? JournalDigest.talkHours(on: day, meetings: meetings, calendar: calendar)
       : []
 
     return Button {
@@ -176,7 +191,8 @@ struct JournalMonthView: View {
             MemoraDayLine(
               segments: JournalDayLinePlan.mini(talkHours: talks, length: 32, loop: 4.5),
               axis: .horizontal,
-              lineWidth: 1.4
+              lineWidth: 1.4,
+              isWritten: false
             )
             .frame(width: 32, height: 13)
           } else {
@@ -248,22 +264,25 @@ struct JournalMonthView: View {
     .padding(.horizontal, MemoraSpacing.screen)
   }
 
-  private func activityDays(now: Date) -> Set<Date> {
-    let completedAt = model.ownTasks.filter { $0.isCompleted }.compactMap(\.completedAt)
-    var recorded = model.markedLifeLogDays.union(model.markedMeetingDays)
-    for day in monthEvents.keys {
-      recorded.insert(calendar.startOfDay(for: day))
+  private func activityDays(now: Date, visible: JournalDigest.Visible) -> Set<Date> {
+    let completedAt = visible.tasks.filter { $0.isCompleted }.compactMap(\.completedAt)
+    var recorded = Set(visible.entries.map { calendar.startOfDay(for: $0.occurredAt) })
+    for meeting in visible.meetings {
+      recorded.insert(calendar.startOfDay(for: meeting.createdAt))
+    }
+    for event in visible.events {
+      recorded.insert(calendar.startOfDay(for: event.start))
     }
     return JournalActivityDays.build(recordedDays: recorded, completedAt: completedAt, now: now, calendar: calendar)
   }
 
-  private func spokenPeople(now: Date) -> [(person: Person, days: Int)] {
+  private func spokenPeople(now: Date, meetings: [Meeting]) -> [(person: Person, days: Int)] {
     let period = ReviewPeriod(
       start: displayedMonth,
       end: calendar.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
     )
     var daysByPerson: [UUID: Set<Date>] = [:]
-    for meeting in model.meetings where period.contains(meeting.createdAt) && meeting.createdAt <= now {
+    for meeting in meetings where period.contains(meeting.createdAt) && meeting.createdAt <= now {
       guard !SampleContent.isSample(meetingID: meeting.id) else { continue }
       let day = calendar.startOfDay(for: meeting.createdAt)
       for id in meeting.participantIDs ?? [] {

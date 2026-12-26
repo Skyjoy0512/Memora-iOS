@@ -38,22 +38,36 @@ struct JournalWeekView: View {
   var body: some View {
     let now = Date.now
     let period = ReviewPeriod.week(selectedDate, calendar: calendar)
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: weekEvents.values.flatMap { $0 },
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: hiddenIDs
+    )
     let summary = JournalRecapWriter.weekSummary(
       period: period,
-      meetings: model.meetings,
-      tasks: model.ownTasks,
-      entries: model.lifeLogEntries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
+      entries: visible.entries,
       spaces: model.spaces,
       people: model.people,
       now: now,
       calendar: calendar
     )
+    let visibleEventIDs = Set(visible.events.map(\.id))
     let visibleDays = days.filter { day in
       if calendar.isDateInToday(day) || calendar.isDate(day, inSameDayAs: selectedDate) { return true }
-      if weekEvents[calendar.startOfDay(for: day)]?.isEmpty == false { return true }
-      if model.lifeLogEntries.contains(where: { calendar.isDate($0.occurredAt, inSameDayAs: day) }) { return true }
-      if includeRecordings, model.meetings.contains(where: { calendar.isDate($0.createdAt, inSameDayAs: day) }) { return true }
-      if model.ownTasks.contains(where: {
+      if includeCalendar,
+         (weekEvents[calendar.startOfDay(for: day)] ?? []).contains(where: { visibleEventIDs.contains($0.id) }) {
+        return true
+      }
+      if visible.entries.contains(where: { calendar.isDate($0.occurredAt, inSameDayAs: day) }) { return true }
+      if visible.meetings.contains(where: { calendar.isDate($0.createdAt, inSameDayAs: day) }) { return true }
+      if visible.tasks.contains(where: {
         $0.isCompleted && $0.completedAt.map { calendar.isDate($0, inSameDayAs: day) } == true
       }) { return true }
       return false
@@ -156,7 +170,8 @@ struct JournalWeekView: View {
           MemoraDayLine(
             segments: plan.segments.isEmpty ? [.init(kind: .quiet, length: 270)] : plan.segments,
             axis: .horizontal,
-            lineWidth: 2.2
+            lineWidth: 2.2,
+            isWritten: false
           )
           .frame(width: 270, height: 30)
           Spacer(minLength: 0)

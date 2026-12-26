@@ -41,12 +41,13 @@ struct JournalDayView: View {
 
   var body: some View {
     let now = Date.now
+    let visible = visibleInputs(events: calendarEvents)
     let digest = JournalDigest.build(
       day: selectedDate,
-      events: calendarEvents,
-      entries: model.lifeLogEntries,
-      meetings: model.meetings,
-      tasks: model.ownTasks,
+      events: visible.events,
+      entries: visible.entries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
       now: now,
       calendar: calendar,
       includeRecordings: includeRecordings,
@@ -59,7 +60,8 @@ struct JournalDayView: View {
     VStack(alignment: .leading, spacing: 0) {
       JournalDayStrip(
         selectedDate: $selectedDate,
-        activityDays: activityDays(now: now),
+        meetings: visible.meetings,
+        activityDays: activityDays(now: now, visible: visible),
         selectionNamespace: selectionNamespace
       )
       .padding(.top, MemoraSpacing.sm)
@@ -123,18 +125,34 @@ struct JournalDayView: View {
       }
   }
 
-  private func activityDays(now: Date) -> Set<Date> {
-    let completedAt = model.ownTasks.filter { $0.isCompleted }.compactMap(\.completedAt)
-    var days = JournalActivityDays.build(
-      recordedDays: model.markedLifeLogDays.union(model.markedMeetingDays),
+  private func visibleInputs(events: [JournalCalendarEvent]) -> JournalDigest.Visible {
+    JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: events,
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: hiddenIDs
+    )
+  }
+
+  private func activityDays(now: Date, visible: JournalDigest.Visible) -> Set<Date> {
+    let completedAt = visible.tasks.filter { $0.isCompleted }.compactMap(\.completedAt)
+    var recorded = Set(visible.entries.map { calendar.startOfDay(for: $0.occurredAt) })
+    for meeting in visible.meetings {
+      recorded.insert(calendar.startOfDay(for: meeting.createdAt))
+    }
+    for event in visible.events {
+      recorded.insert(calendar.startOfDay(for: event.start))
+    }
+    return JournalActivityDays.build(
+      recordedDays: recorded,
       completedAt: completedAt,
       now: now,
       calendar: calendar
     )
-    if !calendarEvents.isEmpty {
-      days.insert(calendar.startOfDay(for: selectedDate))
-    }
-    return days
   }
 
   @MainActor
@@ -358,7 +376,9 @@ struct JournalDayView: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
-          PersonAvatar(name: face?.name ?? meeting.displayTitle, size: 26, photoData: face?.photoData)
+          if let face {
+            PersonAvatar(name: face.name, size: 26, photoData: face.photoData)
+          }
         }
         if !metaParts.isEmpty {
           Text(metaParts.joined(separator: " · "))

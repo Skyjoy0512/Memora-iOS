@@ -4,10 +4,10 @@ import SwiftUI
 /// date above it, and the chosen day on a quiet rounded surface. Tapping a day
 /// moves the day page there.
 struct JournalDayStrip: View {
-  @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
   @Binding var selectedDate: Date
+  var meetings: [Meeting]
   var activityDays: Set<Date>
   var selectionNamespace: Namespace.ID
 
@@ -83,11 +83,12 @@ struct JournalDayStrip: View {
           .transition(reduceMotion ? .opacity : .offset(y: 16).combined(with: .opacity))
         Group {
           if hasLine {
-            let talks = JournalDigest.talkHours(on: day, meetings: model.meetings, calendar: calendar)
+            let talks = JournalDigest.talkHours(on: day, meetings: meetings, calendar: calendar)
             MemoraDayLine(
               segments: JournalDayLinePlan.mini(talkHours: talks, length: 32, loop: 4.5),
               axis: .horizontal,
-              lineWidth: 1.4
+              lineWidth: 1.4,
+              isWritten: false
             )
             .frame(width: 32, height: 13)
           } else {

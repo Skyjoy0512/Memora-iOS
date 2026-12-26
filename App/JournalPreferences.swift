@@ -10,6 +10,7 @@ enum JournalPreferences {
   static let announceRecordingKey = "memora.journal.announceRecording"
   static let recapTimeMinutesKey = "memora.journal.recapTimeMinutes"
   static let hiddenIDsKey = "memora.journal.hiddenIDs"
+  static let keptQuotesKey = "memora.journal.keptQuotes"
 
   static let defaultRecapTimeMinutes = 21 * 60
 
@@ -27,6 +28,46 @@ enum JournalPreferences {
     var ids = ids(from: UserDefaults.standard.string(forKey: hiddenIDsKey) ?? "")
     guard ids.remove(id) != nil else { return }
     UserDefaults.standard.set(ids.sorted().joined(separator: "\n"), forKey: hiddenIDsKey)
+  }
+
+  /// The word kept from the recap of `date`, if one is stored on this device.
+  static func keptQuote(on date: Date, calendar: Calendar = .current) -> JournalKeptQuote? {
+    storedKeptQuotes()[dayKey(date, calendar: calendar)]
+  }
+
+  /// Stores a kept word and reports whether it can be read back. The recap
+  /// only shows 「残しました」 when this returns true.
+  @discardableResult
+  static func keepQuote(_ quote: JournalKeptQuote, on date: Date,
+                        calendar: Calendar = .current) -> Bool {
+    var quotes = storedKeptQuotes()
+    quotes[dayKey(date, calendar: calendar)] = quote
+    guard let data = try? JSONEncoder().encode(quotes) else { return false }
+    UserDefaults.standard.set(data, forKey: keptQuotesKey)
+    return storedKeptQuotes()[dayKey(date, calendar: calendar)] == quote
+  }
+
+  /// Removes the kept word for `date`. Returns true when it is no longer stored.
+  @discardableResult
+  static func removeKeptQuote(on date: Date, calendar: Calendar = .current) -> Bool {
+    var quotes = storedKeptQuotes()
+    let key = dayKey(date, calendar: calendar)
+    guard quotes.removeValue(forKey: key) != nil else { return true }
+    guard let data = try? JSONEncoder().encode(quotes) else { return false }
+    UserDefaults.standard.set(data, forKey: keptQuotesKey)
+    return storedKeptQuotes()[key] == nil
+  }
+
+  private static func dayKey(_ date: Date, calendar: Calendar) -> String {
+    String(Int(calendar.startOfDay(for: date).timeIntervalSince1970))
+  }
+
+  private static func storedKeptQuotes() -> [String: JournalKeptQuote] {
+    guard let data = UserDefaults.standard.data(forKey: keptQuotesKey),
+          let quotes = try? JSONDecoder().decode([String: JournalKeptQuote].self, from: data) else {
+      return [:]
+    }
+    return quotes
   }
 
   /// `21:00` from minutes after midnight.

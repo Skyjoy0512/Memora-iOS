@@ -10,19 +10,33 @@ struct JournalSummaryView: View {
   var events: [JournalCalendarEvent] = []
   var health: HealthReviewSnapshot?
   @AppStorage("memora.journal.healthReviewEnabled") private var healthEnabled = false
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
+  @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
+  @AppStorage(JournalPreferences.hiddenIDsKey) private var hiddenIDsValue = ""
   @State private var showsReview = false
   @State private var showsCreate = false
   @State private var openSource: JournalDecisionSource?
 
   var body: some View {
-    let ownTasks = model.ownTasks
-    let recap = JournalDailyRecap.build(date: date, meetings: model.meetings,
-      tasks: ownTasks, entries: model.lifeLogEntries, spaces: model.spaces,
-      people: model.people, events: events, health: healthEnabled && model.currentTeamID == nil ? health : nil)
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: events,
+      includeRecordings: includeRecordings,
+      includeCalendar: includeCalendar,
+      includePhotos: includePhotos,
+      hiddenIDs: JournalPreferences.ids(from: hiddenIDsValue)
+    )
+    let recap = JournalDailyRecap.build(date: date, meetings: visible.meetings,
+      tasks: visible.tasks, entries: visible.entries, spaces: model.spaces,
+      people: model.people, events: visible.events,
+      health: healthEnabled && model.currentTeamID == nil ? health : nil)
     let decisionSources = Dictionary(grouping: recap.context.decisionSources, by: \.statement)
-    let shareRecap = JournalDailyRecap.build(date: date, meetings: model.meetings,
-      tasks: ownTasks, entries: model.lifeLogEntries, spaces: model.spaces,
-      people: model.people, events: events)
+    let shareRecap = JournalDailyRecap.build(date: date, meetings: visible.meetings,
+      tasks: visible.tasks, entries: visible.entries, spaces: model.spaces,
+      people: model.people, events: visible.events)
     let shareText = ([date.formatted(Date.FormatStyle(date: .complete, time: .omitted).locale(Locale(identifier: "ja_JP"))), shareRecap.heading,
       shareRecap.narrative, shareRecap.context.metrics.joined(separator: " · "),
       shareRecap.context.decisions.isEmpty ? "" : "決まったこと\n" + shareRecap.context.decisions.joined(separator: "\n"),

@@ -143,7 +143,7 @@ struct JournalRootView: View {
           .init(kind: .quiet, length: 38),
           .init(kind: .talk, length: 66, loop: 17),
           .init(kind: .quiet, length: 74),
-        ], axis: .horizontal, lineWidth: 3.2)
+        ], axis: .horizontal, lineWidth: 3.2, isWritten: false)
         .frame(height: 56)
         .memoraEnter()
 

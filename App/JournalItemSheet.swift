@@ -137,8 +137,9 @@ struct JournalItemSheet: View {
             .accessibilityAddTraits(.isHeader)
         }
         Spacer(minLength: 0)
-        let face = JournalDigest.faces(for: [item], model: model, limit: 1).first
-        PersonAvatar(name: face?.name ?? titleText, size: 48, photoData: face?.photoData)
+        if let face = JournalDigest.faces(for: [item], model: model, limit: 1).first {
+          PersonAvatar(name: face.name, size: 48, photoData: face.photoData)
+        }
       }
       let summary = summaryText
       if !summary.isEmpty {
@@ -299,11 +300,16 @@ struct JournalItemSheet: View {
 
       Button("ジャーナルから外す") {
         InteractionFeedback.shared.send(.tap)
-        JournalPreferences.hide(item.id)
+        let identifiers = hideIdentifiers
+        for identifier in identifiers {
+          JournalPreferences.hide(identifier)
+        }
         model.scheduleUndo(UndoAction(
           message: "ジャーナルから外しました。元の記録は残っています。",
           undo: {
-            JournalPreferences.unhide(item.id)
+            for identifier in identifiers {
+              JournalPreferences.unhide(identifier)
+            }
             return true
           },
           finalize: {}
@@ -317,6 +323,25 @@ struct JournalItemSheet: View {
       .accessibilityHint("表示だけを外します。元の記録は消えません。")
     }
     .padding(.top, MemoraSpacing.section)
+  }
+
+  /// A recording tied to a calendar event is hidden by both its row and the
+  /// recording id, so turning the calendar off cannot bring it back.
+  private var hideIdentifiers: [String] {
+    var identifiers = [item.id]
+    switch item {
+    case .calendarEvent(let event):
+      if let meetingID = event.meetingID {
+        identifiers.append("record-\(meetingID.uuidString)")
+      }
+    case .entry(let entry):
+      if let meetingID = entry.meetingID {
+        identifiers.append("record-\(meetingID.uuidString)")
+      }
+    default:
+      break
+    }
+    return Array(Set(identifiers)).sorted()
   }
 
   private func openRecord(_ meeting: Meeting) {

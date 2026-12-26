@@ -8,7 +8,6 @@ struct JournalSettingsView: View {
   @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
   @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
   @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
-  @AppStorage(JournalPreferences.announceRecordingKey) private var announceRecording = true
   @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -40,12 +39,10 @@ struct JournalSettingsView: View {
           plainSettingRow(title: "仕事の共有とワークに使わない", detail: "家や休みの日のことは、混ざりません")
         }
         .accessibilityHint("生活の記録は仕事の共有とワークに使いません")
-        Toggle(isOn: $announceRecording) {
-          plainSettingRow(
-            title: "録る前に知らせる",
-            detail: "家族や友だちに、録っていることが伝わる音"
-          )
-        }
+        comingSoonPlainToggle(
+          title: "録る前に知らせる",
+          detail: "家族や友だちに、録っていることが伝わる音"
+        )
         NavigationLink {
           ExcludedPlacesView()
         } label: {
@@ -200,6 +197,29 @@ struct JournalSettingsView: View {
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
     }
+  }
+
+  private func comingSoonPlainToggle(title: String, detail: String) -> some View {
+    Toggle(isOn: .constant(false)) {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          plainSettingRow(title: title, detail: detail)
+          Text("準備中")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      } else {
+        HStack(spacing: MemoraSpacing.sm) {
+          plainSettingRow(title: title, detail: detail)
+          Spacer(minLength: MemoraSpacing.xs)
+          Text("準備中")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+    }
+    .accessibilityValue("準備中")
+    .accessibilityHint("まだ使えません")
   }
 }
 
