@@ -28,13 +28,16 @@ struct UpcomingEventsRow: View {
           HomeCalendarEventCard(meeting: event) {
             chosenMeeting = event
           }
+          .padding(.horizontal, MemoraSpacing.xs)
         } else {
           HomeCalendarNoEventRow(next: meetings.first)
+            .padding(.horizontal, MemoraSpacing.xs)
         }
       } else if !connectDismissed {
         CalendarConnectCard(onConnect: onConnect, onDismiss: onDismissConnect)
       }
     }
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in

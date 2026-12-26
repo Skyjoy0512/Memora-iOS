@@ -30,6 +30,8 @@ struct HomeView: View {
   @AppStorage(BackupPreferences.reminderDismissedUntilKey) private var reminderDismissedUntil = 0.0
   @AppStorage("memora.home.hasEverHadRecord") private var hasEverHadRecord = false
   @AppStorage("memora.home.calendarConnectDismissed") private var calendarConnectDismissed = false
+  @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
+  @AppStorage(JournalPreferences.hiddenIDsKey) private var journalHiddenIDsValue = ""
   @State private var showsCalendarDismissedNotice = false
   @State private var calendarDismissNoticeTask: Task<Void, Never>?
   @Namespace private var zoomNamespace
@@ -95,11 +97,19 @@ struct HomeView: View {
                 .listRowBackground(Color.clear)
             }
 
-            upcomingRow
-              .memoraEnter()
-              .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.md, trailing: 0))
-              .listRowSeparator(.hidden)
-              .listRowBackground(Color.clear)
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+              if let night = nightRecap(now: context.date) {
+                HomeJournalCard(recap: night.recap, segments: night.segments) {
+                  openNightRecap(context.date)
+                }
+              } else {
+                upcomingRow
+              }
+            }
+            .memoraEnter()
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.md, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
 
             if model.hasSampleContent {
               SampleNoticeRow()
@@ -348,6 +358,52 @@ struct HomeView: View {
         ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
       }
     }
+  }
+
+  private func nightRecap(now: Date) -> (recap: JournalDailyRecap, segments: [MemoraDayLine.Segment])? {
+    let calendar = Calendar.current
+    let parts = calendar.dateComponents([.hour, .minute], from: now)
+    let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    guard minutes >= recapTimeMinutes else { return nil }
+    let recap = JournalDailyRecap.build(
+      date: now,
+      meetings: model.meetings,
+      tasks: model.ownTasks,
+      entries: model.lifeLogEntries,
+      now: now,
+      calendar: calendar,
+      spaces: model.spaces,
+      people: model.people
+    )
+    guard recap.hasActivity else { return nil }
+    let digest = JournalDigest.build(
+      day: now,
+      events: [],
+      entries: model.lifeLogEntries,
+      meetings: model.meetings,
+      tasks: model.ownTasks,
+      now: now,
+      calendar: calendar,
+      includeCalendar: false,
+      hiddenIDs: JournalPreferences.ids(from: journalHiddenIDsValue)
+    )
+    let talks = JournalDigest.timedTalks(from: digest.items, model: model, day: now, now: now, calendar: calendar)
+    let plan = JournalDayLinePlan.timed(
+      talks: talks,
+      startHour: 8,
+      endHour: 20,
+      totalLength: 300,
+      loop: 8,
+      lineWidth: 2.2,
+      minimumTalkShare: 0.10
+    )
+    let segments = plan.segments.isEmpty ? [MemoraDayLine.Segment(kind: .quiet, length: 300)] : plan.segments
+    return (recap, segments)
+  }
+
+  private func openNightRecap(_ day: Date) {
+    model.openSystemDestination(.journal)
+    model.journalPath.append(.journalRecap(Calendar.current.startOfDay(for: day)))
   }
 
   private func dismissCalendarConnectCard() {

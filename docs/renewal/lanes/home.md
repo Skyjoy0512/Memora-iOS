@@ -216,7 +216,7 @@
   - y694 x24: 「あとから 設定 › 連携サービス で変えられます」 13/20 `metadata` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「ホームに出す」 17 太 `rowTitle` 白 中央
 
-### `CalF4` 予定が出たホーム
+### `CalF4` 予定が出たホーム 済
 - ファイル: `UpcomingEventCard` `HomeCalendarCards`
 - 気をつけること: 「録音」を押すと `RecordingMethodSheet`
 - 見本:
@@ -241,7 +241,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalF5` 予定がない日
+### `CalF5` 予定がない日 済
 - ファイル: `UpcomingEventCard` `HomeCalendarCards`
 - 気をつけること: 予定がない日。次の予定が分かる時だけ2行目を出す
 - 見本:
@@ -445,7 +445,7 @@
   - y469 x127: 「取り込んでいます」 17/26 太 `rowTitle` 文字 中央
   - y496 x72: 「元のファイルを残して、内容を準備します」 13/20 `metadata` 薄い文字 中央
 
-### `LgHome` 夜のホーム
+### `LgHome` 夜のホーム 済
 - ファイル: `HomeView` `HomeJournalCard`（新しい）
 - 気をつけること: 21時（設定の時刻）を過ぎて、その日のふりかえりがある時だけ、予定のカードの場所に出す。押すとジャーナルのふりかえりへ（`model.openSystemDestination(.journal)` のあとに経路を足す）。ふりかえりの中身はジャーナル担当が作る。ここでは `JournalDailyRecap` を読むだけ
 - 見本:
