@@ -9,57 +9,111 @@ struct DocumentsView: View {
   @State private var operationError: String?
   @State private var query = ""
   @State private var isSearching = false
+  @State private var kindFilter = Filter.all
+  @State private var editingDraft: MailDraft?
   private var isSidebarRoot: Bool { model.selectedTab == .library && model.libraryPath == [.documents] }
   private var canCreatePage: Bool { model.currentTeamID == nil && !model.isStoreProtected }
+
+  enum Filter: String, CaseIterable, Identifiable {
+    case all, document, slides, mail, company
+    var id: Self { self }
+    var title: String {
+      switch self {
+      case .all: "すべて"
+      case .document: "文書"
+      case .slides: "スライド"
+      case .mail: "メール"
+      case .company: "会社の書式"
+      }
+    }
+  }
 
   var body: some View {
     let isAwaitingQuery = isSearching && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     let documents = isAwaitingQuery ? [] : model.documents.filter { document in
-      CollectionSearch.matches(query, fields: [document.displayTitle, document.markdown,
-        document.spaceID.flatMap { model.space(id: $0)?.name } ?? "",
-        document.weekStart == nil ? document.kind.label : "週報"]
-        + document.slides.flatMap { [$0.title, $0.notes] + $0.bullets })
+      matchesFilter(document)
+        && CollectionSearch.matches(query, fields: [document.displayTitle, document.markdown,
+          document.spaceID.flatMap { model.space(id: $0)?.name } ?? "",
+          document.weekStart == nil ? document.kind.label : "週報"]
+          + document.slides.flatMap { [$0.title, $0.notes] + $0.bullets })
     }
+    let drafts = isAwaitingQuery || !matchesMailFilter ? [] : model.mailDrafts
+      .filter { $0.workspaceID == model.currentTeamID && $0.status == .draft }
+      .filter { CollectionSearch.matches(query, fields: [$0.subject, $0.body, $0.recipients.joined(separator: " ")]) }
+      .sorted { $0.updatedAt > $1.updatedAt }
+    let total = documents.count + drafts.count
 
-    MemoraList {
-      Section {
-        ForEach(documents) { document in
-          NavigationLink(value: LibraryRoute.document(document.id)) {
-            DocumentRow(document: document, spaceName: document.spaceID.flatMap { model.space(id: $0)?.name })
+    ScrollView {
+      LazyVStack(alignment: .leading, spacing: 0) {
+        MemoraSectionPicker(items: Filter.allCases, selection: $kindFilter, title: \.title,
+                            compact: true, horizontalPadding: MemoraSpacing.screen)
+          .memoraChipPop(isOn: kindFilter != .all)
+          .padding(.top, MemoraSpacing.sm)
+          .padding(.bottom, MemoraSpacing.md)
+          .memoraEnter()
+        if total == 0 && !isAwaitingQuery {
+          if isSearching {
+            CollectionSearchState(title: "見つかりません",
+              message: "タイトルや本文の一部で検索してください。",
+              clear: { query = "" })
+              .accessibilityIdentifier("documents.search.state")
+          } else if model.documents.isEmpty && kindFilter == .all {
+            MemoraEmptyState(illustration: .sources, title: "成果物はまだありません",
+              message: "AIに頼むと、記録から文書やスライドを作れます。",
+              actionTitle: "AIで作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
+              .padding(.top, MemoraSpacing.section)
+          } else if isSearching {
+            CollectionSearchState(title: "成果物を検索",
+              message: "タイトル・本文・フォルダ名から探せます。")
+          } else {
+            MemoraEmptyState(illustration: .sources, title: "この種類の成果物はありません",
+              message: "別の種類を選ぶか、新しく作ってください。")
+              .padding(.top, MemoraSpacing.section)
           }
-          .swipeActions(edge: .trailing) {
-            Button("削除", icon: .trash, role: .destructive) {
-              pendingDeletion = document
+        } else if isAwaitingQuery {
+          CollectionSearchState(title: "成果物を検索",
+            message: "タイトル・本文・フォルダ名から探せます。")
+            .accessibilityIdentifier("documents.search.state")
+        } else {
+          ForEach(Array(documents.enumerated()), id: \.element.id) { index, document in
+            NavigationLink(value: LibraryRoute.document(document.id)) {
+              documentRow(document)
+            }
+            .buttonStyle(MemoraRowButtonStyle())
+            .navigationLinkIndicatorVisibility(.hidden)
+            .contextMenu {
+              Button("削除", icon: .trash, role: .destructive) { pendingDeletion = document }
+            }
+            .memoraEnter()
+            if index < documents.count - 1 || !drafts.isEmpty {
+              MemoraRowDivider().padding(.horizontal, MemoraSpacing.screen)
+            }
+          }
+          ForEach(Array(drafts.enumerated()), id: \.element.id) { index, draft in
+            Button {
+              InteractionFeedback.shared.send(.tap)
+              editingDraft = draft
+            } label: {
+              mailRow(draft)
+            }
+            .buttonStyle(MemoraRowButtonStyle())
+            .contextMenu {
+              Button("削除", icon: .trash, role: .destructive) { _ = model.deleteMailDraft(draft.id) }
+            }
+            .memoraEnter()
+            if index < drafts.count - 1 {
+              MemoraRowDivider().padding(.horizontal, MemoraSpacing.screen)
             }
           }
         }
-      } header: {
-        if isSearching && !isAwaitingQuery && !documents.isEmpty {
-          Text("\(documents.count)件の検索結果")
-            .font(MemoraTypography.metadata)
-            .textCase(nil)
-        }
       }
+      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+      .padding(.bottom, model.bottomContentClearance)
+      .frame(maxWidth: .infinity)
     }
-    .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     .tracksRootTabScroll()
-    .overlay(alignment: .top) {
-      if isSearching && documents.isEmpty {
-        CollectionSearchState(title: isAwaitingQuery ? "成果物を検索" : "見つかりません",
-          message: isAwaitingQuery ? "タイトル・本文・フォルダ名から探せます。" : "タイトルや本文の一部で検索してください。",
-          clear: isAwaitingQuery ? nil : { query = "" })
-          .accessibilityIdentifier("documents.search.state")
-      } else if model.documents.isEmpty {
-        ScrollView {
-          MemoraEmptyState(illustration: .sources, title: "成果物はまだありません",
-            message: "AIに頼むと、記録から文書やスライドを作れます。",
-            actionTitle: "AIで作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
-            .padding(.top, MemoraSpacing.section)
-            .padding(.bottom, model.bottomContentClearance)
-        }
-        .tracksRootTabScroll()
-      }
-    }
+    .background(MemoraPalette.background)
+    .memoraScreenEntrance()
     .navigationTitle("成果物")
     .accessibilityAddTraits(.isHeader)
     .navigationBarTitleDisplayMode(.inline)
@@ -68,7 +122,6 @@ struct DocumentsView: View {
       ToolbarActionItem {
         ToolbarIconButton("成果物を検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarActionGap()
       ToolbarActionItem(usesSystemBackground: true) {
         Menu {
           if canCreatePage {
@@ -92,11 +145,15 @@ struct DocumentsView: View {
           }
           NavigationLink { MailDraftsView() } label: { Label("メール下書き", icon: .envelope) }
           NavigationLink { CompanyTemplatesView() } label: { Label("会社テンプレート", icon: .docOnDoc) }
-        } label: { ToolbarActionLabel("成果物の操作", icon: .ellipsis) }
+        } label: { ToolbarIconGlyph(icon: .plus) }
+        .accessibilityLabel("新しく作る")
       }
     }
     .sheet(item: $createdPage) { page in
       DocumentEditSheet(document: page)
+    }
+    .sheet(item: $editingDraft) { draft in
+      MailDraftSheet(draft: draft) { editingDraft = nil }
     }
     .onChange(of: model.sidebarSearchRequest) { _, request in
       if request != nil && isSidebarRoot && !model.isToolsPresented { isSearching = true }
@@ -129,4 +186,112 @@ struct DocumentsView: View {
       Button("閉じる", role: .cancel) { operationError = nil }
     } message: { Text(operationError ?? "") }
   }
+
+  private var matchesMailFilter: Bool { kindFilter == .all || kindFilter == .mail }
+
+  private func matchesFilter(_ document: MemoraDocument) -> Bool {
+    switch kindFilter {
+    case .all: true
+    case .document: document.kind == .document && document.companyTemplateID == nil
+    case .slides: document.kind == .slides
+    case .mail: false
+    case .company: document.companyTemplateID != nil
+    }
+  }
+
+  private func documentRow(_ document: MemoraDocument) -> some View {
+    HStack(alignment: .center, spacing: MemoraSpacing.md) {
+      documentThumbnail(document)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(document.displayTitle)
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+        Text(documentMeta(document))
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(2)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      MemoraDisclosureArrow()
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(minHeight: 68, alignment: .leading)
+    .contentShape(Rectangle())
+  }
+
+  @ViewBuilder
+  private func documentThumbnail(_ document: MemoraDocument) -> some View {
+    if let ref = document.artifactFileReference,
+       ["docx", "pptx"].contains(where: { document.artifactFormat?.lowercased() == $0 }) {
+      MemoraFileIcon(fileReference: ref, fallback: document.kind.symbol, size: 28)
+        .frame(width: 76, height: 43)
+    } else if document.kind == .slides, let page = SlidePageLayout.pages(for: document).first {
+      SlideView(page: page)
+        .frame(width: 76, height: 43)
+        .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+        .allowsHitTesting(false)
+    } else {
+      MemoraDrawnTemplateThumb(width: 43)
+        .frame(width: 76, height: 43)
+    }
+  }
+
+  private func documentMeta(_ document: MemoraDocument) -> String {
+    let calendar = Calendar.current
+    let day: String
+    if calendar.isDateInToday(document.updatedAt) {
+      day = "今日 \(MemoraFormat.meetingTime(document.updatedAt))"
+    } else if calendar.isDateInYesterday(document.updatedAt) {
+      day = "昨日"
+    } else {
+      day = Self.dayFormatter.string(from: document.updatedAt)
+    }
+    var parts: [String] = []
+    if document.kind == .slides {
+      parts.append("スライド \(document.slides.count)枚")
+    } else {
+      parts.append(document.isPage == true ? "ページ" : "文書")
+    }
+    parts.append(day)
+    if let spaceID = document.spaceID, let space = model.space(id: spaceID) {
+      parts.append(space.name)
+    }
+    return parts.joined(separator: " · ")
+  }
+
+  private func mailRow(_ draft: MailDraft) -> some View {
+    HStack(alignment: .center, spacing: MemoraSpacing.md) {
+      Image(icon: .envelope, size: 26)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: 44, height: 44)
+        .background(MemoraPalette.selection,
+                    in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(draft.subject.isEmpty ? "件名なし" : draft.subject)
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+        Text("メールの下書き · \(Self.dayFormatter.string(from: draft.updatedAt))")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      MemoraDisclosureArrow()
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(minHeight: 68, alignment: .leading)
+    .contentShape(Rectangle())
+  }
+
+  private static let dayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d"
+    return formatter
+  }()
 }

@@ -23,6 +23,7 @@ struct ProjectSourceDetailView: View {
   @State private var textLoader = ProjectSourceTextLoader()
   @State private var textRetry = 0
   @State private var hidesFilingSuggestions = false
+  @State private var selectedReadingTab = 0
   @Namespace private var attachmentZoom
 
   var body: some View {
@@ -40,7 +41,6 @@ struct ProjectSourceDetailView: View {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 20) {
             header(source)
-            readingActions(source: source, extracted: extracted)
             if let sourceActionFailure { Text(sourceActionFailure).font(.footnote).foregroundStyle(.secondary) }
             if !hidesFilingSuggestions {
               let filing = model.sourceFilingSuggestions(for: sourceID)
@@ -87,9 +87,23 @@ struct ProjectSourceDetailView: View {
             if source.kind == .note, !model.attachedSources(of: source).isEmpty {
               attachedSourcesSection(source)
             }
-            if hasSummaryDetails {
-              summarySection(source: source, failure: summaryFailureText, previousSummaries: previousSummaries, cannotChange: cannotChange)
+            MemoraSectionPicker(
+              items: [0, 1, 2],
+              selection: $selectedReadingTab,
+              title: { $0 == 0 ? "要約" : $0 == 1 ? "本文" : "元のファイル" },
+              compact: true
+            )
+            .memoraEnter()
+            if selectedReadingTab == 0 {
+              summarySection(source: source, failure: summaryFailureText,
+                             previousSummaries: previousSummaries, cannotChange: cannotChange,
+                             hasSummaryDetails: hasSummaryDetails)
+            } else if selectedReadingTab == 1 {
+              originalContent(source: source, extracted: extracted, snapshot: snapshot)
+            } else {
+              fileContent(source: source)
             }
+            usedBySection(source)
             if source.canProvideText {
               Button("この資料について聞く", icon: .questionmarkBubble) { isAsking = true }
                 .buttonStyle(.plain).font(.subheadline)
@@ -138,6 +152,11 @@ struct ProjectSourceDetailView: View {
       .background(MemoraPalette.background)
       .navigationTitle(source.kind == .note ? "資料" : "資料").navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        ToolbarActionItem(usesSystemBackground: true) {
+          ShareLink(item: shareText(for: source)) {
+            ToolbarActionLabel("共有", icon: .squareAndArrowUp)
+          }
+        }
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {
             if source.kind == .note {
@@ -264,53 +283,155 @@ struct ProjectSourceDetailView: View {
   }
 
   private func header(_ source: ProjectSource) -> some View {
-    HStack(alignment: .top, spacing: MemoraSpacing.md) {
-      ProjectSourceThumbnail(source: source, size: 40, iconSize: 22)
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        Text(source.title).font(MemoraTypography.screenTitle).textSelection(.enabled)
-          .memoraTextReveal()
-        Text(metadataDescription(for: source)).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-        if source.kind != .note, let state = acquisitionState(for: source) {
-          Text(state).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(source.title)
+        .memoraDrawingTitle()
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .textSelection(.enabled)
+        .memoraTextReveal()
+        .accessibilityAddTraits(.isHeader)
+      HStack(alignment: .center, spacing: MemoraSpacing.xs) {
+        Image(icon: source.icon, size: 14)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .accessibilityHidden(true)
+        Text(metadataDescription(for: source))
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if let folder = sourceFolderName(source) {
+        HStack(alignment: .center, spacing: MemoraSpacing.xs) {
+          Image(icon: .folder, size: 14)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .accessibilityHidden(true)
+          Text(folder)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      if source.kind != .note, let state = acquisitionState(for: source) {
+        Text(state)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraEnter()
+  }
+
+  private func sourceFolderName(_ source: ProjectSource) -> String? {
+    if let id = source.projectID, let space = model.space(id: id) { return space.name }
+    if let id = source.additionalProjectIDs?.first, let space = model.space(id: id) { return space.name }
+    return nil
+  }
+
+  private func shareText(for source: ProjectSource) -> String {
+    if let url = source.originalURL { return url.absoluteString }
+    if let summary = nonempty(source.summary) { return summary }
+    return source.title
+  }
+
+  private func usedBySection(_ source: ProjectSource) -> some View {
+    let documents = model.documents.filter { document in
+      (document.sourceProjectFileIDs ?? []).contains(sourceID)
+        || document.provenance?.projectSources.contains(where: { $0.id == sourceID }) == true
+    }
+    return Group {
+      if !documents.isEmpty {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            Text("使われている所")
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+            Text("\(documents.count)件")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+            Spacer(minLength: 0)
+          }
+          VStack(spacing: 0) {
+            ForEach(Array(documents.enumerated()), id: \.element.id) { index, document in
+              NavigationLink(value: LibraryRoute.document(document.id)) {
+                HStack(spacing: MemoraSpacing.md) {
+                  VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                    Text(document.displayTitle)
+                      .font(MemoraTypography.rowTitle)
+                      .foregroundStyle(MemoraPalette.textPrimary)
+                    Text("\(document.kind == .slides ? "スライド" : "成果物") · \(Self.shortDay(document.updatedAt))")
+                      .font(MemoraTypography.metadata)
+                      .foregroundStyle(MemoraPalette.textSecondary)
+                  }
+                  Spacer(minLength: 0)
+                  MemoraDisclosureArrow()
+                }
+                .padding(.vertical, MemoraSpacing.md)
+                .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+                .contentShape(Rectangle())
+              }
+              .buttonStyle(MemoraRowButtonStyle())
+              .navigationLinkIndicatorVisibility(.hidden)
+              if index < documents.count - 1 { MemoraRowDivider() }
+            }
+          }
+        }
+        .memoraEnter()
+      }
     }
   }
 
-  private func readingActions(source: ProjectSource, extracted: [ProjectSourceText]) -> some View {
-    let snapshot = textLoader.snapshot
-    return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+  private static func shortDay(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d(E)"
+    return formatter.string(from: date)
+  }
+
+  @ViewBuilder
+  private func originalContent(source: ProjectSource, extracted: [ProjectSourceText],
+                               snapshot: MemoraLoadSnapshot<UUID, [ProjectSourceText]>) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       if let url = source.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
       if source.canProvideText || !extracted.isEmpty {
-        DisclosureGroup(originalLabel(for: source), isExpanded: $showsOriginal) {
-          MemoraLoadingContainer(state: snapshot.state(for: sourceID), label: "読み込んでいます…",
-            activityID: snapshot.activityID, failure: snapshot.key == sourceID ? snapshot.failure : nil,
-            retry: { textRetry += 1 }, cancel: { textLoader.stop() }) {
-              LazyVStack(alignment: .leading, spacing: 20) {
-                ForEach(Array(extracted.enumerated()), id: \.offset) { index, block in
-                  VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-                    if let page = block.page, source.kind == .pdf {
-                      NavigationLink("ページ \(page)", value: LibraryRoute.projectPDF(sourceID, page))
+        MemoraLoadingContainer(state: snapshot.state(for: sourceID), label: "読み込んでいます…",
+          activityID: snapshot.activityID, failure: snapshot.key == sourceID ? snapshot.failure : nil,
+          retry: { textRetry += 1 }, cancel: { textLoader.stop() }) {
+            LazyVStack(alignment: .leading, spacing: 20) {
+              ForEach(Array(extracted.enumerated()), id: \.offset) { index, block in
+                VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+                  if let page = block.page, source.kind == .pdf {
+                    NavigationLink("ページ \(page)", value: LibraryRoute.projectPDF(sourceID, page))
+                      .font(.footnote).frame(minHeight: 44)
+                  }
+                  if let time = ProjectCitationLocation.playbackTime(block.time) {
+                    if source.localFileReference != nil {
+                      NavigationLink(MemoraFormat.duration(time)) { SourceMediaPlayerView(sourceID: sourceID, start: time) }
                         .font(.footnote).frame(minHeight: 44)
+                    } else if let original = source.originalURL, var parts = URLComponents(url: original, resolvingAgainstBaseURL: false) {
+                      let _ = parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "t" } + [URLQueryItem(name: "t", value: String(Int(time)))]
+                      if let url = parts.url { Link(MemoraFormat.duration(time), destination: url).font(.footnote).frame(minHeight: 44) }
                     }
-                    if let time = ProjectCitationLocation.playbackTime(block.time) {
-                      if source.localFileReference != nil {
-                        NavigationLink(MemoraFormat.duration(time)) { SourceMediaPlayerView(sourceID: sourceID, start: time) }
-                          .font(.footnote).frame(minHeight: 44)
-                      } else if let original = source.originalURL, var parts = URLComponents(url: original, resolvingAgainstBaseURL: false) {
-                        let _ = parts.queryItems = (parts.queryItems ?? []).filter { $0.name != "t" } + [URLQueryItem(name: "t", value: String(Int(time)))]
-                        if let url = parts.url { Link(MemoraFormat.duration(time), destination: url).font(.footnote).frame(minHeight: 44) }
-                      }
-                    }
-                    Text(block.text).memoraReadingText().textSelection(.enabled)
-                  }.id("source.text.\(index)")
-                }
+                  }
+                  Text(block.text).memoraReadingText().textSelection(.enabled)
+                }.id("source.text.\(index)")
+                .memoraEnter()
               }
-              .memoraTextReveal()
-          }
-        }.id("source.original")
+            }
+            .memoraTextReveal()
+        }
+      } else {
+        Text("本文はまだありません。")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  @ViewBuilder
+  private func fileContent(source: ProjectSource) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      if let url = source.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
       if let name = source.localFileReference, let file = ProjectSourceFiles.resolve(name) {
         if source.kind == .pdf {
           NavigationLink("PDFを開く", value: LibraryRoute.projectPDF(sourceID, 1)).frame(minHeight: 44)
@@ -320,12 +441,25 @@ struct ProjectSourceDetailView: View {
           Button("元のファイルを開く", icon: .doc) { previewURL = file }.frame(minHeight: 44)
         }
       }
+      if let resume = source.resumePage, source.kind == .pdf {
+        Button("ページ\(resume)から読み取りを続ける", icon: .arrowClockwise) {
+          model.resumeProjectSource(sourceID)
+        }.frame(minHeight: 44)
+      }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private func summarySection(source: ProjectSource, failure: String?, previousSummaries: [String], cannotChange: Bool) -> some View {
-    DisclosureGroup("要約", isExpanded: $showsSummary) {
+  private func summarySection(source: ProjectSource, failure: String?, previousSummaries: [String],
+                              cannotChange: Bool, hasSummaryDetails: Bool) -> some View {
+    Group {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+        if nonempty(source.summary) != nil {
+          Text("要点")
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+        }
         if let summary = nonempty(source.summary) {
           if source.summaryTextReference != source.extractedTextReference {
             Text("以前の原文から作成した要約です").font(MemoraTypography.metadata).foregroundStyle(.secondary)
@@ -477,15 +611,13 @@ struct ProjectSourceDetailView: View {
 
   private func metadataDescription(for source: ProjectSource) -> String {
     var parts = [source.kindLabel]
-    if let host = source.originalURL?.host, !host.isEmpty {
+    if let pageCount = source.pageCount, pageCount > 0, source.kind == .pdf {
+      parts.append("\(pageCount)ページ")
+    } else if let host = source.originalURL?.host, !host.isEmpty {
       parts.append(host.hasPrefix("www.") ? String(host.dropFirst(4)) : host)
     }
-    let date = source.acquiredAt ?? source.webFetchedAt
-    if let date {
-      parts.append("取得：" + date.formatted(.dateTime.year().month().day().locale(Locale(identifier: "ja_JP"))))
-    } else {
-      parts.append(source.createdAt.formatted(.dateTime.year().month().day().locale(Locale(identifier: "ja_JP"))))
-    }
+    let date = source.acquiredAt ?? source.webFetchedAt ?? source.createdAt
+    parts.append(Self.shortDay(date) + " に追加")
     return parts.joined(separator: " · ")
   }
 }

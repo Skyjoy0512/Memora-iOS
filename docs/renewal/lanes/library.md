@@ -224,7 +224,7 @@
     - y683 x32: アイコン `.folder` 22×22 ｜ 「別のフォルダの中へ移す」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
     - y736 x32: 「フォルダを削除」 17/26 `body` 赤(danger)
 
-### `SMat` 資料の詳細
+### `SMat` 資料の詳細 済
 - ファイル: `ProjectSourceDetailView`
 - 気をつけること: 要約・本文・元のファイルの切り替え
 - 見本:
@@ -250,7 +250,7 @@
   - y616 x20: 「成果物 · 12/25(金)」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「この資料に質問」 ／ アイコン `.paperclip`（この資料に質問）
 
-### `SDoc` 成果物の詳細
+### `SDoc` 成果物の詳細 済
 - ファイル: `DocumentDetailView` `ArtifactSourceDetailView`
 - 気をつけること: 「もとにした記録」は本当の出典だけ
 - 見本:
@@ -274,7 +274,7 @@
   - y721 x20: アイコン `.docRichtext` 20×20 ｜ アイコン `.chevronRight` 16×16
   - y736 x52: 「PDF · 3ページ」 13/20 `metadata` 薄い文字
 
-### `SAdd` 資料の追加
+### `SAdd` 資料の追加 済
 - ファイル: `ProjectSourceAddSheet` `ProjectSourceIntakeSheet`
 - 見本:
   - 前の画面の上に出る面: y190から下（幅390、上の角38）。後ろの画面は変えない
@@ -300,7 +300,7 @@
   - y698 x31: アイコン `.rectangleOnRectangleAngled` 24×24 ｜ アイコン `.chevronRight` 16×16
   - y715 x80: 「もう入れてある資料を、ここでも使う」 13/20 `metadata` 薄い文字
 
-### `SDocs` 成果物の一覧
+### `SDocs` 成果物の一覧 済
 - ファイル: `DocumentsView` `LibraryKnowledgeCard`
 - 気をつけること: DOCX・PPTX がある時だけ `MemoraFileIcon`（純正の絵）
 - 見本:
