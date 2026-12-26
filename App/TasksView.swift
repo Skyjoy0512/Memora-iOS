@@ -7,6 +7,8 @@ struct TasksView: View {
   @State private var todayOnly = false
   @State private var waitingOnly = false
   @State private var showsTeamBoard = false
+  @State private var query = ""
+  @State private var isSearching = false
 
   var body: some View {
     @Bindable var model = model
@@ -49,11 +51,13 @@ struct TasksView: View {
           }
 
           if visibleTasks.isEmpty {
+            let allDone = !isFiltered && !showsCompleted && !model.tasks.isEmpty
+              && model.tasks.contains { $0.isCompleted }
             ScrollView {
               MemoraEmptyState(illustration: isFiltered ? .search : .tasks,
-                title: LocalizedStringKey(isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : "タスクはありません")),
-                message: LocalizedStringKey(isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : "タスクを追加するか、記録から自分の担当を確認してください。")),
-                actionTitle: isFiltered ? "絞り込みを解除" : (showsCompleted ? nil : "タスクを追加"),
+                title: LocalizedStringKey(isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "全部終わりました" : "タスクはありません"))),
+                message: LocalizedStringKey(isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "新しいタスクができると、ここに出ます" : "タスクを追加するか、記録から自分の担当を確認してください。"))),
+                actionTitle: isFiltered ? "絞り込みを解除" : (showsCompleted || allDone ? nil : "タスクを追加"),
                 actionIcon: isFiltered ? .xmark : .plus) {
                 if isFiltered {
                   todayOnly = false
@@ -65,6 +69,7 @@ struct TasksView: View {
               .padding(.top, MemoraSpacing.section)
               .padding(.bottom, model.bottomContentClearance)
             }
+            .memoraEnter()
             .tracksRootTabScroll()
             .frame(maxHeight: .infinity)
           } else {
@@ -75,10 +80,24 @@ struct TasksView: View {
                 }
               } else {
                 ForEach(dueSections(of: visibleTasks)) { section in
-                  Section(section.title) {
+                  Section {
                     ForEach(section.tasks) { task in
                       taskRow(task, depth: taskDepths[task.id] ?? 0)
+                        .memoraEnter()
                     }
+                  } header: {
+                    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+                      Text(section.title)
+                        .font(MemoraTypography.sectionHeading)
+                        .foregroundStyle(MemoraPalette.textPrimary)
+                        .textCase(nil)
+                      Spacer(minLength: 0)
+                      Text("\(section.tasks.count)件")
+                        .font(MemoraTypography.metadata)
+                        .foregroundStyle(MemoraPalette.textSecondary)
+                        .textCase(nil)
+                    }
+                    .memoraEnter()
                   }
                 }
               }
@@ -93,8 +112,13 @@ struct TasksView: View {
       .background(MemoraPalette.background)
       .navigationTitle("タスク")
       .navigationBarTitleDisplayMode(.inline)
+      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タスクを検索")
+      .memoraScreenEntrance()
       .accessibilityAddTraits(.isHeader)
       .toolbar {
+        ToolbarActionItem(usesSystemBackground: true) {
+          ToolbarIconButton("タスクを検索", icon: .magnifyingglass) { isSearching = true }
+        }
         if model.hasTeamPlan {
           ToolbarActionItem(usesSystemBackground: true) {
             Picker(selection: $showsTeamBoard) {
@@ -224,8 +248,10 @@ struct TasksView: View {
   }
 
   private var visibleTasks: [MemoraTask] {
-    model.tasks.filter {
+    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    return model.tasks.filter {
       (model.isOwnTask($0) || $0.ownerNeedsConfirmation == true) && $0.isCompleted == showsCompleted
+        && (trimmed.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmed))
         && (!todayOnly || $0.workDate.map { Calendar.current.isDateInToday($0) } == true)
         && (!waitingOnly || $0.progress == .waiting)
     }
@@ -263,10 +289,21 @@ struct TasksView: View {
       guard task.ownerNeedsConfirmation != true else { return .needsConfirmation }
       return TaskDueBucket(task.dueDate, today: today, tomorrow: tomorrow, weekEnd: weekEnd, calendar: calendar)
     }
-    // A fixed order, so 期限切れ stays on top even when sorting hid it.
-    return TaskDueBucket.allCases.compactMap { bucket in
-      grouped[bucket].map { TaskDueSection(bucket: bucket, tasks: TaskHierarchy.ordered($0)) }
+    let confirmation = grouped[.needsConfirmation] ?? []
+    let todayTasks = (grouped[.overdue] ?? []) + (grouped[.today] ?? [])
+    let aheadTasks = (grouped[.tomorrow] ?? []) + (grouped[.week] ?? [])
+      + (grouped[.later] ?? []) + (grouped[.undated] ?? [])
+    var result: [TaskDueSection] = []
+    if !confirmation.isEmpty {
+      result.append(TaskDueSection(bucket: .needsConfirmation, tasks: TaskHierarchy.ordered(confirmation)))
     }
+    if !todayTasks.isEmpty {
+      result.append(TaskDueSection(bucket: .today, tasks: TaskHierarchy.ordered(todayTasks)))
+    }
+    if !aheadTasks.isEmpty {
+      result.append(TaskDueSection(bucket: .later, tasks: TaskHierarchy.ordered(aheadTasks)))
+    }
+    return result
   }
 
 }
@@ -311,7 +348,7 @@ private enum TaskDueBucket: CaseIterable {
     case .today: "今日"
     case .tomorrow: "明日"
     case .week: "7日以内"
-    case .later: "それ以降"
+    case .later: "これから"
     case .undated: "期限なし"
     }
   }

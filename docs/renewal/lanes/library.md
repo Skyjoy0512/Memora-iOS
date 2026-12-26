@@ -328,7 +328,7 @@
   - 下（ガラス）: 「何を作りますか」 ／ アイコン `.paperclip`（何を作りますか） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SSlide` スライドの編集
+### `SSlide` スライドの編集 済
 - ファイル: `PresentationEditorView` `PresentationSlideEditor`
 - 気をつけること: スライドの見た目は変えない
 - 見本:
@@ -348,7 +348,7 @@
     - y583 x36: 「最初から全部は見せません。1枚目の反応で決めます。」 15/23 `secondary` 文字 ｜ アイコン `.pencil` 18×18
   - 下（ガラス）: 「この1枚をどう直しますか」 ／ アイコン `.paperclip`（この1枚をどう直しますか）
 
-### `VTask` タスク
+### `VTask` タスク 済
 - ファイル: `TasksView` `TaskRow`
 - 気をつけること: 完了は `MemoraCheckCircle` と `.memoraStruck`
 - 見本:
@@ -371,7 +371,7 @@
   - y657 x56: 「1/12(火)」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「タスクについて質問」 ／ アイコン `.paperclip`（タスクについて質問） ／ アイコン `.plus`（追加）
 
-### `ETask` タスク 全部終わった時
+### `ETask` タスク 全部終わった時 済
 - ファイル: `TasksView`
 - 気をつけること: 全部終わった時。`MemoraEmptyState(illustration: .tasks, …)`。カップの湯気は動き続ける
 - 見本:
@@ -381,7 +381,7 @@
   - y524 x60: 「新しいタスクができると、ここに出ます」 15/23 `secondary` 薄い文字 中央
   - 下（ガラス）: 「タスクについて質問」 ／ アイコン `.paperclip`（タスクについて質問） ／ アイコン `.plus`（追加）
 
-### `LTask` 新しいタスク
+### `LTask` 新しいタスク 済
 - ファイル: `AddTaskView` `TaskAssigneeFields`
 - 見本:
   - 前の画面の上に出る面: y58から下（幅390、上の角38）。後ろの画面は変えない
@@ -400,7 +400,7 @@
     - y607 x32: 「通知の時刻」 17/26 `body` 文字 ｜ 「9:00」 17/26 `body` 薄い文字
   - y654 x20: 「通知は期限日の選んだ時刻に届きます」 13/20 `metadata` 薄い文字
 
-### `JPeople` 人物
+### `JPeople` 人物 済
 - ファイル: `PeopleView`
 - 気をつけること: 顔は `PersonAvatar(name:size:photoData:)`（46）
 - 見本:
@@ -429,7 +429,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LPers` 人物の詳細
+### `LPers` 人物の詳細 済
 - ファイル: `PersonDetailView` `PersonSupplementarySections`
 - 気をつけること: 顔は `PersonAvatar(…, size: 96, isIdle: true)`。概要・関連する記録はカード
 - 見本:
@@ -453,7 +453,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SFace` 顔を選ぶ
+### `SFace` 顔を選ぶ 済
 - ファイル: `PersonFacePickerSheet`（新しい） `PersonDetailView`
 - 気をつけること: `MemoraFaceBook.shared.choose(_:for:)`。12の顔、写真を選ぶ、自動に戻す。人物の「…」メニューと、大きい顔を押した時に開く
 - 見本:

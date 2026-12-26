@@ -24,10 +24,11 @@ struct PeopleView: View {
               ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
               : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
             layout {
-              PersonAvatar(name: person.name, size: 44, photoData: person.photoData)
+              PersonAvatar(name: person.name, size: 46, photoData: person.photoData)
               VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
                 Text(person.name)
-                  .font(.body.weight(.medium))
+                  .font(MemoraTypography.rowTitle)
+                  .foregroundStyle(MemoraPalette.textPrimary)
                   .fixedSize(horizontal: false, vertical: true)
                 Text(caption(for: person))
                   .font(MemoraTypography.metadata)
@@ -40,6 +41,7 @@ struct PeopleView: View {
             .frame(maxWidth: .infinity, minHeight: ProjectLayout.minimumRowHeight, alignment: .leading)
             .accessibilityElement(children: .combine)
           }
+          .memoraEnter()
         }
       } header: {
         if isSearching && !isAwaitingQuery && !people.isEmpty {
@@ -70,6 +72,7 @@ struct PeopleView: View {
     }
     .navigationTitle("人物")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraScreenEntrance()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "名前・メモを検索")
     .toolbar {
       ToolbarActionItem {
@@ -111,6 +114,17 @@ struct PeopleView: View {
       let note = person.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
       return note.isEmpty ? "記録はまだありません" : note
     }
-    return "記録\(count)件 · 最新 \(MemoraFormat.documentDate(last))"
+    let calendar = Calendar.current
+    let day: String
+    if calendar.isDateInToday(last) { day = "今日" }
+    else if calendar.isDateInYesterday(last) { day = "昨日" }
+    else {
+      let formatter = DateFormatter()
+      formatter.locale = Locale(identifier: "ja_JP")
+      formatter.calendar = Calendar(identifier: .gregorian)
+      formatter.dateFormat = "M/d(E)"
+      day = formatter.string(from: last)
+    }
+    return "記録\(count)件 · \(day)"
   }
 }
