@@ -34,6 +34,13 @@ struct HomeView: View {
   @AppStorage(JournalPreferences.hiddenIDsKey) private var journalHiddenIDsValue = ""
   @State private var showsCalendarDismissedNotice = false
   @State private var calendarDismissNoticeTask: Task<Void, Never>?
+  @State private var pullProgress: CGFloat = 0
+  @State private var isRefreshingHome = false
+  @State private var homePullPulse = false
+  @State private var homeScrollWasDriven = false
+  @State private var newlyArrivedMeetingID: UUID?
+  @State private var arrivalHighlight = false
+  @State private var arrivalTask: Task<Void, Never>?
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -159,9 +166,28 @@ struct HomeView: View {
       .navigationDestination(for: LibraryRoute.self) { route in
         destinationView(route)
       }
-      .refreshable {
-        await model.refresh()
-        await upcoming.refresh()
+      .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.1),
+                 value: model.meetingsNewestFirst.first?.id)
+      .onScrollGeometryChange(for: CGFloat.self) { geometry in
+        max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+      } action: { _, pull in
+        guard !isRefreshingHome else { return }
+        let next = min(1, max(0, pull / 62))
+        if abs(next - pullProgress) > 0.01 { pullProgress = next }
+      }
+      .onScrollPhaseChange { _, phase in
+        let driven = phase == .tracking || phase == .interacting
+        if homeScrollWasDriven && !driven { finishHomePull() }
+        homeScrollWasDriven = driven
+      }
+      .overlay(alignment: .top) {
+        if pullProgress > 0 || isRefreshingHome {
+          MemoraPullMark(progress: isRefreshingHome ? 1 : pullProgress, width: 44)
+            .scaleEffect(y: homePullPulse && !reduceMotion ? 1.35 : 1, anchor: .center)
+            .padding(.top, MemoraSpacing.xs)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
       }
       .task {
         reminderNow = .now
@@ -216,10 +242,31 @@ struct HomeView: View {
       .onChange(of: reminderDismissedUntil) { _, _ in reminderNow = .now }
       .onDisappear {
         calendarDismissNoticeTask?.cancel()
+        arrivalTask?.cancel()
+      }
+      .onChange(of: model.meetingsNewestFirst.first?.id) { old, new in
+        guard model.selectedTab == .home, !isSearching, !model.isRestoring,
+              let old, let new, old != new else { return }
+        newlyArrivedMeetingID = new
+        arrivalHighlight = true
+        arrivalTask?.cancel()
+        arrivalTask = Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(500))
+          guard !Task.isCancelled else { return }
+          withAnimation(reduceMotion ? nil : .easeOut(duration: 1.0)) {
+            arrivalHighlight = false
+          }
+          try? await Task.sleep(for: .seconds(1))
+          guard !Task.isCancelled else { return }
+          if newlyArrivedMeetingID == new { newlyArrivedMeetingID = nil }
+        }
       }
       .onChange(of: model.selectedTab) { _, tab in
         guard tab == .home else {
           isSearching = false
+          newlyArrivedMeetingID = nil
+          arrivalHighlight = false
+          arrivalTask?.cancel()
           return
         }
         Task {
@@ -406,6 +453,30 @@ struct HomeView: View {
     model.journalPath.append(.journalRecap(Calendar.current.startOfDay(for: day)))
   }
 
+  private func finishHomePull() {
+    guard pullProgress >= 0.99, !isRefreshingHome else {
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+        pullProgress = 0
+      }
+      return
+    }
+    isRefreshingHome = true
+    InteractionFeedback.shared.send(.tap)
+    withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) {
+      homePullPulse = true
+    }
+    Task { @MainActor in
+      await upcoming.refresh()
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) {
+        homePullPulse = false
+      }
+      isRefreshingHome = false
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+        pullProgress = 0
+      }
+    }
+  }
+
   private func dismissCalendarConnectCard() {
     calendarConnectDismissed = true
     InteractionFeedback.shared.send(.tap)
@@ -488,15 +559,12 @@ struct HomeView: View {
                                   bottom: MemoraSpacing.section, trailing: MemoraSpacing.screen))
     } else {
       minutesHeading
-        .memoraEnter()
       minuteSections(groups.recent)
       minuteSections(groups.past)
       if groups.hasMorePast, !isSearching {
         pastHistoryLink
-          .memoraEnter()
       }
       allMinutesLink
-        .memoraEnter()
     }
   }
 
@@ -560,6 +628,7 @@ struct HomeView: View {
         }
       }
     }
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -599,7 +668,12 @@ struct HomeView: View {
         InteractionFeedback.shared.send(.tap)
         model.push(.meeting(meeting.id))
       } label: {
-        HomeMeetingNoteRow(meeting: meeting, folderName: primaryFolderName(meeting))
+        HomeMeetingNoteRow(
+          meeting: meeting,
+          folderName: primaryFolderName(meeting),
+          isNewArrival: meeting.id == newlyArrivedMeetingID,
+          highlighted: meeting.id == newlyArrivedMeetingID && arrivalHighlight
+        )
           .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
       }
       .buttonStyle(.plain)
@@ -649,6 +723,7 @@ struct HomeView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -668,6 +743,7 @@ struct HomeView: View {
       .contentShape(Rectangle())
     }
     .navigationLinkIndicatorVisibility(.hidden)
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)

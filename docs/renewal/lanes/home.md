@@ -475,17 +475,17 @@
 
 | 済 | 名前 | 場所 | いつ | 動き | 震え |
 |---|---|---|---|---|---|
-| | 録音を始める | `CaptureSessionView` | 録音が始まった時に1回 | 声の線に `.memoraLineIn()` | なし（録音中） |
+| 済 | 録音を始める | `CaptureSessionView` | 録音が始まった時に1回 | 声の線に `.memoraLineIn()` | なし（録音中） |
 | | 一時停止と再開 | `CaptureSessionView` | 押した時 | 声の線の高さ 1→0.03 を0.40秒（easeOut）。再開は0.03→1を0.45秒のばね（bounce 0.35） | なし（録音中） |
-| | 録音を続けたまま閉じる | `CaptureSessionView` → `ActiveRecordingStrip` | 下へ引いた時・× | 帯は、0.2秒おくれて下36ptから0.45秒のばねで出る。シートの閉じ方は標準のまま | なし（録音中） |
-| | 声が入っていない時 | `CaptureSessionView` | 今ある無音の知らせの条件 | 線の高さ1→0.03・濃さ1→0.4を0.40秒。0.5秒後に「声が入っていません」の札が下6ptから0.26秒で出て、マイクが −14°→12°→−8°→5°→0°（全部で0.49秒） | なし（録音中） |
-| | 録音を終える | `CaptureSessionView` | `isSavingCapture` の間 | 声の線の場所を `MemoraGatheringLine()` に替える。保存を待たせない | .success（保存できた時に1回） |
-| | 重要マーク | `CaptureSessionView` | 押した時 | `MemoraFlagMark` | なし（録音中） |
-| | 取り込み | `ImportProgressOverlay` | 進んだ分だけ | `MemoraPlaneProgress(value:)` | できた時に .success |
-| | 会議まで5分 | `UpcomingEventCard` の日付タイル | 始まる5分前〜始まって10分後。一番近い予定1つ | `.memoraCircled(true)`。文は「あと5分」「まもなく」「始まっています」 | なし |
-| | 引っぱって更新 | `HomeView` | 一番上でさらに引いた時 | 引いた長さ62ptで線（輪3つ）を0→100%書く。離すと高さ1→1.35→1のばね0.3秒。することは予定の読み直しだけ | .tap（離した時） |
-| | 新しいものが届いた | `HomeView` | 見ている間に行が増えた時 | 新しい行は上14pt・高さ0.6から0.35秒。後ろに `selection` の色を0.5秒残し、1秒で消す。下の行は0.4秒のばねでよける | なし |
-| | 検索を開く | `HomeView` | 虫めがねを押した時 | 今の検索の開き方のまま（標準）。結果の行は `.memoraEnter()` | .tap |
+| 済 | 録音を続けたまま閉じる | `CaptureSessionView` → `ActiveRecordingStrip` | 下へ引いた時・× | 帯は、0.2秒おくれて下36ptから0.45秒のばねで出る。シートの閉じ方は標準のまま | なし（録音中） |
+| 済 | 声が入っていない時 | `CaptureSessionView` | 今ある無音の知らせの条件 | 線の高さ1→0.03・濃さ1→0.4を0.40秒。0.5秒後に「声が入っていません」の札が下6ptから0.26秒で出て、マイクが −14°→12°→−8°→5°→0°（全部で0.49秒） | なし（録音中） |
+| 済 | 録音を終える | `CaptureSessionView` | `isSavingCapture` の間 | 声の線の場所を `MemoraGatheringLine()` に替える。保存を待たせない | .success（保存できた時に1回） |
+| 済 | 重要マーク | `CaptureSessionView` | 押した時 | `MemoraFlagMark` | なし（録音中） |
+| 済 | 取り込み | `ImportProgressOverlay` | 進んだ分だけ | `MemoraPlaneProgress(value:)` | できた時に .success |
+| 済 | 会議まで5分 | `UpcomingEventCard` の日付タイル | 始まる5分前〜始まって10分後。一番近い予定1つ | `.memoraCircled(true)`。文は「あと5分」「まもなく」「始まっています」 | なし |
+| 済 | 引っぱって更新 | `HomeView` | 一番上でさらに引いた時 | 引いた長さ62ptで線（輪3つ）を0→100%書く。離すと高さ1→1.35→1のばね0.3秒。することは予定の読み直しだけ | .tap（離した時） |
+| 済 | 新しいものが届いた | `HomeView` | 見ている間に行が増えた時 | 新しい行は上14pt・高さ0.6から0.35秒。後ろに `selection` の色を0.5秒残し、1秒で消す。下の行は0.4秒のばねでよける | なし |
+| 済 | 検索を開く | `HomeView` | 虫めがねを押した時 | 今の検索の開き方のまま（標準）。結果の行は `.memoraEnter()` | .tap |
 
 どの画面でも同じもの:
 

@@ -11,6 +11,7 @@ struct HomeCalendarEventCard: View {
     Button(action: action) {
       HStack(spacing: MemoraSpacing.md) {
         CalendarDateTile(date: meeting.start)
+          .memoraCircled(nearText != nil)
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(meeting.title)
             .font(MemoraTypography.rowTitle)
@@ -18,7 +19,7 @@ struct HomeCalendarEventCard: View {
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-          Text(HomeCalendarFormat.durationText(meeting))
+          Text(nearText ?? HomeCalendarFormat.durationText(meeting))
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(1)
@@ -45,8 +46,22 @@ struct HomeCalendarEventCard: View {
     }
     .buttonStyle(MemoraRowButtonStyle())
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.durationText(meeting))、録音")
+    .accessibilityLabel("\(meeting.title)、\(nearText ?? HomeCalendarFormat.durationText(meeting))、録音")
     .accessibilityHint("録音方法を選びます")
+  }
+
+  /// From five minutes before the start until ten minutes after it, the date
+  /// tile is circled and the line says where the meeting is instead of its
+  /// length.
+  private var nearText: String? {
+    let now = Date.now
+    let start = meeting.start
+    guard now >= start.addingTimeInterval(-5 * 60),
+          now <= start.addingTimeInterval(10 * 60) else { return nil }
+    if now >= start { return "始まっています" }
+    let seconds = start.timeIntervalSince(now)
+    if seconds <= 60 { return "まもなく" }
+    return "あと\(Int(ceil(seconds / 60)))分"
   }
 }
 
@@ -75,7 +90,7 @@ struct CalendarConnectCard: View {
           }
         }
         .padding(.leading, MemoraSpacing.lg)
-        .padding(.trailing, MemoraSpacing.page)
+        .padding(.trailing, MemoraSpacing.xxl)
         .padding(.vertical, MemoraSpacing.lg)
         .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
         .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))

@@ -6,8 +6,12 @@ import SwiftUI
 /// the existing swipe/context actions from `HomeView`.
 struct HomeMeetingNoteRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meeting: Meeting
   var folderName: String?
+  var isNewArrival = false
+  var highlighted = false
+  @State private var hasEntered = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
@@ -44,9 +48,27 @@ struct HomeMeetingNoteRow: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, MemoraSpacing.md)
+    .padding(.horizontal, MemoraSpacing.sm)
+    .background {
+      if highlighted {
+        RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
+          .fill(MemoraPalette.selection)
+          .padding(.horizontal, -MemoraSpacing.sm)
+      }
+    }
+    .offset(y: isNewArrival && !hasEntered ? -14 : 0)
+    .scaleEffect(x: 1, y: isNewArrival && !hasEntered ? 0.6 : 1, anchor: .top)
+    .opacity(isNewArrival && !hasEntered ? 0 : 1)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityHint("開きます")
+    .onAppear {
+      guard !hasEntered else { return }
+      guard isNewArrival, !reduceMotion else { hasEntered = true; return }
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) {
+        hasEntered = true
+      }
+    }
   }
 
   private var timeAndDuration: String {
