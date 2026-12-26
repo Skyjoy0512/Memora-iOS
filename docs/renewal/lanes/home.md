@@ -178,7 +178,7 @@
   - 下（ガラス）: 「9:00 · 28分 · 会社」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalB2` つなぐ先を選ぶ
+### `CalB2` つなぐ先を選ぶ 済
 - ファイル: `CalendarConnectionSheet`
 - 気をつけること: Googleカレンダーは「準備中」（押せない）。「あとで」は閉じるだけ
 - 見本:
@@ -196,7 +196,7 @@
     - y685 x78: 「Googleに直接つなぐ」 13/20 `metadata` 薄い文字
   - y780 x173: 「あとで」 15 `secondary` 薄い文字 中央
 
-### `CalF3` つながりました
+### `CalF3` つながりました 済
 - ファイル: `CalendarConnectionSheet` `CalendarSelectionView`
 - 気をつけること: 許可されたら同じシートの中で、この中身に切り替える。`MemoraDoneFlower`（幅120）と `.success`。家族・誕生日は初めはオフ
 - 見本:
@@ -265,7 +265,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalF6` 許可しなかった時
+### `CalF6` 許可しなかった時 済
 - ファイル: `CalendarConnectionSheet`
 - 気をつけること: 断られた時。「設定を開く」は iPhone の設定の Memora の画面
 - 見本:
@@ -279,7 +279,7 @@
   - y704 ボタン（350×52、x20、角26、文字）: 「設定を開く」 17 太 `rowTitle` 白 中央
   - y780 x173: 「あとで」 15 `secondary` 薄い文字 中央
 
-### `CalF7` ×で閉じたあと
+### `CalF7` ×で閉じたあと 済
 - ファイル: `HomeView`
 - 気をつけること: 下の知らせは4秒で消える。質問欄のすぐ上
 - 見本:
@@ -512,13 +512,13 @@
 - [ ] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
 - [x] `RecordingMethodSheet` — 変えること: 上に日付タイル（ホームと同じもの）と題名。録音方法が1つだけの時は、行ではなく下の大きいボタン「録音する」。2つある時は今の行のまま。「前回から」は見出し20、小見出し15、点は5pt
 - [x] `CalendarEventSheet` — 変えること: 上の部分だけ同じ形（日付タイル・題名・時刻）。録音できる時間なら、下に大きいボタン「録音を開始」
-- [ ] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
+- [x] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
 - [x] `FileSidebarView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行、履歴。引き出しが開き切る前に始めてよい
 - [ ] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
 - [ ] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
 - [x] `RecordingMethodSheet`・`CalendarEventSheet` — 題名（1文字ずつ）: 予定の題名 — `.memoraEnter()` を付けるもの: 保存先、前回の内容、ボタン
-- [ ] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
-- [ ] 声と紙と吹き出しの帯 — 場所: `MemoraFirstRunGuide` — 変えること: 3つの絵と文に、左から順に `.memoraDrawIn(delay: 0 / 0.25 / 0.5)`
+- [x] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
+- [x] 声と紙と吹き出しの帯 — 場所: `MemoraFirstRunGuide` — 変えること: 3つの絵と文に、左から順に `.memoraDrawIn(delay: 0 / 0.25 / 0.5)`
 
 ## 終わりの印
 - 上の全画面が見本どおりで、`check_owner.py` が合格。
