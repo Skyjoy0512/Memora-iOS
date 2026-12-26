@@ -300,7 +300,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ 「あとから設定の「連携サービス」でつなげます」 ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LAdd` 追加する
+### `LAdd` 追加する 済
 - ファイル: `CaptureMenuSheet` `CaptureAction`
 - 気をつけること: 中身は今の項目のまま。絵を48の面に載せる
 - 見本:
@@ -413,7 +413,7 @@
     - y439 x47: 読み込みの線 MemoraSkeleton 220×18
     - y780 x123: アイコン `.chevronDown` 16×16 ｜ 「録音の概要に戻る」 15 `secondary` 薄い文字 中央
 
-### `RHome` 録音中のホーム
+### `RHome` 録音中のホーム 済
 - ファイル: `ActiveRecordingStrip` `HomeView`
 - 気をつけること: 録音を続けたまま閉じた時。押すと録音画面へ戻る
 - 見本:
@@ -436,7 +436,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `KImport` 取り込み中
+### `KImport` 取り込み中 済
 - ファイル: `ImportProgressOverlay`
 - 気をつけること: 進み具合が分かる時だけ `MemoraPlaneProgress(value:)`。分からない時は `MemoraSpinner`
 - 見本:
@@ -508,13 +508,13 @@
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
 - [x] ホームの `homeEmptyState` — 変えたあと: **まだ一度も記録がない時だけ** `MemoraFirstRunGuide`。録音のボタンの動作は今のまま。下の `emptyHomeOptions` も残す。記録を消して0件になった時は、今の `MemoraEmptyState(illustration: .minutes)`
-- [ ] `ImportProgressOverlay` — いつ: 進み具合が分かる時 — 使う部品: `MemoraProgressLine` を `MemoraPlaneProgress(value:)` に替える。分からない時の `MemoraSpinner` は今のまま
-- [ ] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
+- [x] `ImportProgressOverlay` — いつ: 進み具合が分かる時 — 使う部品: `MemoraProgressLine` を `MemoraPlaneProgress(value:)` に替える。分からない時の `MemoraSpinner` は今のまま
+- [x] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
 - [x] `RecordingMethodSheet` — 変えること: 上に日付タイル（ホームと同じもの）と題名。録音方法が1つだけの時は、行ではなく下の大きいボタン「録音する」。2つある時は今の行のまま。「前回から」は見出し20、小見出し15、点は5pt
 - [x] `CalendarEventSheet` — 変えること: 上の部分だけ同じ形（日付タイル・題名・時刻）。録音できる時間なら、下に大きいボタン「録音を開始」
 - [x] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
 - [x] `FileSidebarView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行、履歴。引き出しが開き切る前に始めてよい
-- [ ] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
+- [x] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
 - [ ] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
 - [x] `RecordingMethodSheet`・`CalendarEventSheet` — 題名（1文字ずつ）: 予定の題名 — `.memoraEnter()` を付けるもの: 保存先、前回の内容、ボタン
 - [x] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
