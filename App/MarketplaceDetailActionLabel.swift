@@ -8,7 +8,7 @@ struct MarketplaceDetailActionLabel: View {
     HStack(spacing: MemoraSpacing.sm) {
       if let icon { Image(icon: icon, size: 20).accessibilityHidden(true) }
       Text(title)
-        .font(.body.weight(.semibold))
+        .font(MemoraTypography.rowTitle)
         .fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(MemoraPalette.actionLabel)

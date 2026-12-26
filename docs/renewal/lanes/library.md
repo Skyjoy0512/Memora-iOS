@@ -470,7 +470,7 @@
     - y677 x32: アイコン `.photo` 22×22 ｜ 「写真を選ぶ」 17/26 `body` 文字
     - y729 x32: アイコン `.arrowCounterclockwise` 22×22 ｜ 「自動に戻す」 17/26 `body` 文字
 
-### `SMkt` マーケットプレイス
+### `SMkt` マーケットプレイス 済
 - ファイル: `MarketplaceHomeView` `MarketplaceShelf` `MarketplaceListRow` `MarketplaceSearchBar`
 - 気をつけること: 紙の絵は `MemoraDrawnTemplateThumb`
 - 見本:
@@ -499,7 +499,7 @@
   - y829 x31: アイコン `.person3` 28×28 ｜ 「準備中」 13/20 `metadata` 薄い文字
   - 下（ガラス）: アイコン `.externaldrive` ／ 「検索」 ／ アイコン `.magnifyingglass` ／ 「ファイルを探して読む」 ／ 「準備中」
 
-### `SMktD` 追加するものの詳細
+### `SMktD` 追加するものの詳細 済
 - ファイル: `MarketplaceDetailSheet` `MarketplaceDetailHero` `MarketplaceDetailFacts` `MarketplaceDetailFooter`
 - 見本:
   - 上（ガラス）: アイコン `.xmark`（閉じる） ／ 「スキル」 ／ アイコン `.squareAndArrowUp`（共有） ／ アイコン `.ellipsis`（その他）
@@ -523,12 +523,12 @@
 | | しぼり込む | `LibraryCollectionView`・`RecordSearchSheet`・`TasksView` | 押した時 | `.memoraChipPop(isOn:)`、件数は `.memoraCount(件数)` | .selection |
 | | まとめて選ぶ | `LibraryCollectionView` | 選ぶ画面に入った時 | 行が右へ38pt（0.35秒）。丸は0.05秒ずつおくれて0.4倍から0.33秒のばね。チェックは0.3倍からのばね。上の「2件を選んでいます」は数字だけ入れ替わる | .selection（選ぶたび） |
 | | 上に固定する | `LibraryFolderRow`・`LibraryFolderCard` | 固定した時 | ピンが（10, −34）・28°から0.25秒で刺さり、−12°→0°のばね0.3秒。0.4秒後に行が一番上へ0.45秒で動く | .tap |
-| | 図柄を選ぶ | `FolderIconPicker` | 選んだ時 | 選んだ絵が、上の大きい絵の場所へ0.36秒で飛び、1.12→1のばね（`matchedGeometryEffect`） | .selection |
+| 済 | 図柄を選ぶ | `FolderIconPicker` | 選んだ時 | 選んだ絵が、上の大きい絵の場所へ0.36秒で飛び、1.12→1のばね（`matchedGeometryEffect`） | .selection |
 | | 消す | 記録・タスク・成果物・人物 | スワイプ以外で消した時も | `withAnimation(reduceMotion ? nil : MemoraMotion.standard)` の中で行を消す。取り消しの輪は土台で済 | .tap |
-| | タスク完了 | `TaskRow` | 完了にした時 | `MemoraCheckCircle` と `.memoraStruck` | .tap |
-| | 全部終わりました | `TasksView` | 見ている間に最後の1つが終わった時 | `MemoraEmptyState(illustration: .tasks, …)` | .success |
-| | 顔を選ぶ | `PersonFacePickerSheet` | 選んだ時 | 大きい顔が 7°・下5pt→−4°→0°（全部で0.7秒）。その間0.58秒だけ口を開ける（`isSpeaking`）。選んだ枠は2pt、0.88→1のばね | .selection |
-| | 検索 | `RecordSearchSheet` | 文字を打った時 | 動かさない。ヒット語は `MemoraSearchHighlight` | なし |
+| 済 | タスク完了 | `TaskRow` | 完了にした時 | `MemoraCheckCircle` と `.memoraStruck` | .tap |
+| 済 | 全部終わりました | `TasksView` | 見ている間に最後の1つが終わった時 | `MemoraEmptyState(illustration: .tasks, …)` | .success |
+| 済 | 顔を選ぶ | `PersonFacePickerSheet` | 選んだ時 | 大きい顔が 7°・下5pt→−4°→0°（全部で0.7秒）。その間0.58秒だけ口を開ける（`isSpeaking`）。選んだ枠は2pt、0.88→1のばね | .selection |
+| 済 | 検索 | `RecordSearchSheet` | 文字を打った時 | 動かさない。ヒット語は `MemoraSearchHighlight` | なし |
 
 どの画面でも同じもの:
 
@@ -551,20 +551,20 @@
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
 - [ ] `AddTaskView`・`TaskEditView` — 変えること: 3つのまとまりにする：題名とメモ／担当／期限と通知。題名は太め。担当の行は右に顔と名前
-- [ ] `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: 上に選んだ図柄を96の面で大きく見せる。名前は20・中央。図柄は6列、選んだものは `textPrimary` の2ptの枠。右上はチェック
-- [ ] `PersonDetailView` — 変えること: 顔96・名前24を中央に。右上は「…」だけ。概要・関連する記録はカード、残りは今の開閉のまま
-- [ ] `LibraryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 上の3つの行、「フォルダ」の見出し、フォルダの行
-- [ ] `SpaceDetailView`・`FolderOverviewContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 次の会議、見出し、タスク、決まったこと、ファイル
+- [x] `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: 上に選んだ図柄を96の面で大きく見せる。名前は20・中央。図柄は6列、選んだものは `textPrimary` の2ptの枠。右上はチェック
+- [x] `PersonDetailView` — 変えること: 顔96・名前24を中央に。右上は「…」だけ。概要・関連する記録はカード、残りは今の開閉のまま
+- [x] `LibraryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 上の3つの行、「フォルダ」の見出し、フォルダの行
+- [x] `SpaceDetailView`・`FolderOverviewContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 次の会議、見出し、タスク、決まったこと、ファイル
 - [ ] `DocumentDetailView`・`ProjectSourceDetailView` — 題名（1文字ずつ）: 題名 — `.memoraEnter()` を付けるもの: 補足、本文のまとまり
-- [ ] `TasksView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
+- [x] `TasksView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
 - [ ] `AddTaskView`・`TaskEditView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: まとまり3つ
 - [ ] `DocumentsView`・`AllMeetingsView`・`ToolsView`・`FavoriteFoldersView`・`GlossaryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
-- [ ] `FolderCreationSheet`・`FolderIconPickerSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 大きい図柄、名前、図柄の一覧
+- [x] `FolderCreationSheet`・`FolderIconPickerSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 大きい図柄、名前、図柄の一覧
 - [ ] `PeopleManagerSheet`・`PeopleView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行
-- [ ] `PersonDetailView` — 題名（1文字ずつ）: 名前 — `.memoraEnter()` を付けるもの: 補足、概要、記録、開閉の行
+- [x] `PersonDetailView` — 題名（1文字ずつ）: 名前 — `.memoraEnter()` を付けるもの: 補足、概要、記録、開閉の行
 - [ ] フォルダの絵柄 — 場所: `FolderIconTile` を使う一覧 — 変えること: 行の `.memoraEnter()` だけ。絵柄は別に動かさない
-- [ ] 大きく見せる絵柄 — 場所: `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: `.memoraDrawIn(on: 選んだ絵柄)`。選ぶたびに書き直す
-- [ ] お気に入り — 使うもの: 絵柄を `MemoraFavoriteMoment(isFavorite:) { FolderIconTile(…) }` で包む — 場所: `LibraryFolderRow`、フォルダのカード
+- [x] 大きく見せる絵柄 — 場所: `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: `.memoraDrawIn(on: 選んだ絵柄)`。選ぶたびに書き直す
+- [x] お気に入り — 使うもの: 絵柄を `MemoraFavoriteMoment(isFavorite:) { FolderIconTile(…) }` で包む — 場所: `LibraryFolderRow`、フォルダのカード
 - [ ] しぼり込む — 使うもの: `.memoraChipPop(isOn:)`、件数に `.memoraCount(件数)` — 場所: `SearchView`、`LibraryView`、`TasksView`
 - [ ] `CompanyTemplatesView`・`CompanyTemplateDetailView` — 変えたあと: `template.fileReference`、28
 - [ ] `ProjectSourceThumbnail` — 変えたあと: 種類が `.document`・`.pdf` で、縮小画像も取り込み元のロゴもない時に `localFileReference` を渡す

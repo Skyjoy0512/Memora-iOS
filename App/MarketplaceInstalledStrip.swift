@@ -14,6 +14,7 @@ struct MarketplaceInstalledStrip: View {
       .sorted { model.skillLastSelectedAt[$0.id, default: .distantPast] > model.skillLastSelectedAt[$1.id, default: .distantPast] }.map(MarketplaceItem.skill)
     let visibleCount = typeSize.isAccessibilitySize ? 3 : 5
 
+    if !items.isEmpty {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       NavigationLink { MarketplaceInstalledView() } label: {
         HStack(spacing: MemoraSpacing.sm) {
@@ -60,6 +61,7 @@ struct MarketplaceInstalledStrip: View {
     .onChange(of: connectionRevision) { _, _ in refreshConnections() }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { refreshConnections() }
+    }
     }
   }
 

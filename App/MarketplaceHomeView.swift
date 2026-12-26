@@ -14,10 +14,10 @@ struct MarketplaceHomeView: View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: MemoraSpacing.section) {
         MarketplaceInstalledStrip(connectionRevision: connectionRevision)
+        MarketplaceShelf(section: .templates, items: shelfTemplates)
+        MarketplaceShelf(section: .skills, items: shelfSkills)
         MarketplaceShelf(section: .connectors, items: services.map(MarketplaceItem.service),
           onConnectorDismiss: { connectionRevision += 1 })
-        MarketplaceShelf(section: .skills, items: shelfSkills)
-        MarketplaceShelf(section: .templates, items: shelfTemplates)
 
       }
       .padding(.top, MemoraSpacing.xl)

@@ -15,7 +15,11 @@ struct ShareInboxView: View {
         if model.currentTeamID != nil { Text("共有からの取り込みは個人ワークスペースで利用できます。") }
         if let failure = model.shareInboxFailure { Text(failure).foregroundStyle(MemoraPalette.danger) }
         if model.isImportingShareInbox { MemoraLoadingLabel(label: "取り込んでいます") }
-        if model.shareInboxRequests.isEmpty && model.shareInboxRejectedIDs.isEmpty { MemoraEmptyState(illustration: .letter, title: "未取り込みの共有はありません") }
+        if model.shareInboxRequests.isEmpty && model.shareInboxRejectedIDs.isEmpty {
+          MemoraEmptyState(illustration: .letter, title: "未取り込みの共有はありません")
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        }
         else {
           Picker("取り込み先", selection: $projectID) {
             Text("共有時の保存先").tag(Optional<UUID>.none)

@@ -17,9 +17,9 @@ struct MarketplaceListRow: View {
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.md))
           : AnyLayout(HStackLayout(spacing: MemoraSpacing.lg))
         layout {
-          MarketplaceItemIcon(item: item)
+          MarketplaceItemIcon(item: item, size: 48)
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-            Text(item.title).font(.body)
+            Text(item.title).font(MemoraTypography.rowTitle)
               .foregroundStyle(MemoraPalette.textPrimary)
               .fixedSize(horizontal: false, vertical: true)
             if case .service(let service) = item {
@@ -28,7 +28,7 @@ struct MarketplaceListRow: View {
                 .foregroundStyle(MemoraPalette.textSecondary)
             }
             if !isUnimplementedConnector {
-              Text(badge ?? item.summary).font(.subheadline)
+              Text(badge ?? item.summary).font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
@@ -58,11 +58,13 @@ struct MarketplaceListRow: View {
             Button("接続を管理", icon: .gearshape) { showsDetail = true }
           }
         } label: {
-          Label("\(item.title)の操作", icon: .ellipsis)
-            .labelStyle(.iconOnly)
-            .frame(width: 44, height: 44)
+          Text("追加済み")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
             .contentShape(Rectangle())
         }
+        .accessibilityLabel("\(item.title)の操作")
       } else if !isUnimplementedConnector {
         Button {
           switch item {
@@ -71,10 +73,11 @@ struct MarketplaceListRow: View {
           case .service: showsDetail = true
           }
         } label: {
-          Label("\(item.title)を追加・接続", icon: .plus)
-            .labelStyle(.iconOnly)
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
+          Image(icon: .plus, size: 20)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .background(MemoraPalette.selection, in: Circle())
+            .contentShape(Circle())
         }
       }
     }

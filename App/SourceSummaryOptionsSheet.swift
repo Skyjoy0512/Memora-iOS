@@ -46,8 +46,12 @@ struct SourceSummaryOptionsSheet: View {
         } footer: {
           Text("この資料の要約に使います。原文を取り直さず、保存した内容から作成します。")
         }
+        Section {
+          generateAction
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
       }
-      .safeAreaInset(edge: .bottom, spacing: 0) { generateAction }
       .navigationTitle("要約の設定").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -112,7 +116,9 @@ struct SourceSummaryOptionsSheet: View {
       .buttonStyle(MemoraButtonStyle())
       .disabled(reason != nil)
     }
-    .padding(MemoraSpacing.screen).background(.bar)
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.top, MemoraSpacing.sm)
+    .padding(.bottom, MemoraSpacing.md)
   }
 
   private var unavailableReason: String? {
