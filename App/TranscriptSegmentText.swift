@@ -24,6 +24,10 @@ struct TranscriptSegmentText: View {
   var renamePulse: SpeakerRenamePulse?
   var onVisible: (() -> Void)?
   var onHidden: (() -> Void)?
+  /// The playing record, so the active line's surface follows the audio position.
+  var playbackPlayer: AudioPlayerService?
+  /// Where this line's speech ends on the recording timeline.
+  var playbackEnd: TimeInterval?
 
   @State private var isOnScreen = true
   @State private var displayedSpeaker = ""

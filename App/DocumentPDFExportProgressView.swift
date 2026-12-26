@@ -17,6 +17,11 @@ struct DocumentPDFExportProgressView: View {
             .multilineTextAlignment(.center)
             .accessibilityFocused($isTitleFocused)
           MemoraLoadingLabel(label: "ページを組んでいます…")
+          Button("やめる", role: .cancel, action: cancel)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .padding(.top, MemoraSpacing.xl)
         }
       case .writing(let completed, let total):
         VStack(spacing: 0) {

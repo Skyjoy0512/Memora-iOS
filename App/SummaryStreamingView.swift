@@ -16,7 +16,7 @@ struct SummaryStreamingView: View {
           Text("一冊にまとめています")
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
-          Text("画面を閉じても続きます")
+          Text("ほかの画面を見ていても続きます")
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
         }

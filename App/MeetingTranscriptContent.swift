@@ -38,6 +38,7 @@ struct MeetingTranscriptContent: View {
     )
     let speakerNames = orderedSpeakerNames
     let isAnalyzing = model.speakerAnalysisIDs.contains(meeting.id)
+    let segmentEnds = playbackEnds(for: meeting)
 
     VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
       if isAnalyzing {
@@ -104,7 +105,9 @@ struct MeetingTranscriptContent: View {
                 : nil,
               renamePulse: renamePulse,
               onVisible: { visibleSegmentIDs.insert(segment.id) },
-              onHidden: { visibleSegmentIDs.remove(segment.id) }
+              onHidden: { visibleSegmentIDs.remove(segment.id) },
+              playbackPlayer: playbackPlayer,
+              playbackEnd: playbackPlayer == nil ? nil : segmentEnds[segment.id]
             )
             .id(segment.id)
           }
@@ -176,6 +179,22 @@ struct MeetingTranscriptContent: View {
 
   private var hasTimeline: Bool {
     meeting.transcript.contains { $0.timestamp > 0 || ($0.endTime ?? 0) > $0.timestamp }
+  }
+
+  /// How far along the recording each line lasts, from its own end time or
+  /// the start of the next line, falling back to the record duration.
+  private func playbackEnds(for meeting: Meeting) -> [UUID: TimeInterval] {
+    let transcript = meeting.transcript
+    var ends: [UUID: TimeInterval] = [:]
+    for (index, segment) in transcript.enumerated() {
+      let next = index + 1 < transcript.count ? transcript[index + 1].timestamp : meeting.duration
+      var end: TimeInterval?
+      if let explicit = segment.endTime, explicit > segment.timestamp { end = explicit }
+      if end == nil, next > segment.timestamp { end = next }
+      if end == nil, meeting.duration > segment.timestamp { end = meeting.duration }
+      ends[segment.id] = end ?? segment.timestamp + 5
+    }
+    return ends
   }
 }
 

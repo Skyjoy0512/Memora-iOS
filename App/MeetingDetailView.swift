@@ -83,13 +83,13 @@ struct MeetingDetailView: View {
       return nil
     }()
     let showsFailure = currentMeeting.map { meeting in
-      if case .failed = meeting.status { return meeting.transcript.isEmpty }
-      return false
+      guard case .failed = meeting.status else { return false }
+      return !hasReadableContent(meeting)
     } ?? false
     let reservesFooter = typeSize.isAccessibilitySize && !showsLocalPlaybackBar
     Group {
       if let meeting = currentMeeting {
-        if isWorking(meeting.status) {
+        if isWorking(meeting.status), !hasReadableContent(meeting) {
           waitingPage(meeting)
         } else if showsFailure, let failureMessage {
           failurePage(meeting, message: failureMessage)
@@ -283,6 +283,17 @@ struct MeetingDetailView: View {
     }
   }
 
+  /// A full-screen waiting or failure page is reserved for a record with
+  /// nothing else to read. Any transcript, summary, note, photo or marker
+  /// keeps the normal screen so the person can stay where they were.
+  private func hasReadableContent(_ meeting: Meeting) -> Bool {
+    !meeting.transcript.isEmpty
+      || !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || !meeting.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || meeting.photoFileNames?.isEmpty == false
+      || !meeting.recordingMarkers.isEmpty
+  }
+
   private func waitingPage(_ meeting: Meeting) -> some View {
     GeometryReader { geometry in
       ScrollView {
@@ -332,7 +343,7 @@ struct MeetingDetailView: View {
           Text("音声を取り込んでいます")
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
-          Text("画面を閉じても続きます")
+          Text("ほかの画面を見ていても続きます")
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
@@ -348,7 +359,7 @@ struct MeetingDetailView: View {
     } else {
       RecordProcessingStateView(
         title: waitingLabel(meeting.status),
-        message: "画面を閉じても続きます",
+        message: "ほかの画面を見ていても続きます",
         actionTitle: "ホームに戻る",
         action: { returnHome() },
         drawing: waitingDrawing(meeting.status)
@@ -408,7 +419,7 @@ struct MeetingDetailView: View {
   private func noteIfOpenedFromSave(_ meeting: Meeting) {
     guard justSavedMeetingID == nil, initialPlaybackStart == nil,
           meeting.recordingAudioManifest != nil,
-          Date().timeIntervalSince(meeting.createdAt) < 15 else { return }
+          Date().timeIntervalSince(meeting.createdAt.addingTimeInterval(meeting.duration)) < 15 else { return }
     justSavedMeetingID = meeting.id
     savedLineTask?.cancel()
     savedLineTask = Task { @MainActor in
@@ -775,15 +786,21 @@ struct MeetingDetailView: View {
           isSummaryGenerationPresented = true
         }
       case .importing, .transcribing, .organizing:
-        if let preview = model.liveSummaryPreviews[meeting.id] {
-          SummaryStreamingView(text: preview)
-        } else {
-          ProcessingOverview(meeting: meeting)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+          if let preview = model.liveSummaryPreviews[meeting.id] {
+            SummaryStreamingView(text: preview)
+          } else {
+            ProcessingOverview(meeting: meeting)
+          }
+          insightContent(meeting, proxy: proxy)
         }
       case .failed(let message):
-        FailureOverview(message: message, retry: {
-          retryFailedStep(meeting)
-        }, showsSummaryDiagnostics: !meeting.transcript.isEmpty)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+          FailureOverview(message: message, retry: {
+            retryFailedStep(meeting)
+          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty)
+          insightContent(meeting, proxy: proxy)
+        }
       case .partialFailure(let message):
         PartialFailureBanner(message: message) {
           retryFailedStep(meeting)
@@ -902,6 +919,9 @@ struct MeetingDetailView: View {
     // Offered only when the records give a reason; otherwise nothing shows.
     let suggestions = model.projectSuggestions(for: meeting)
     let diff = model.meetingKnowledgeDiff(for: meeting)
+    let tasks = model.tasks(forMeeting: meeting.id)
+    let projection = SummaryBodyProjection.make(markdown: meeting.summary, meeting: meeting, tasks: tasks)
+    let displayMarkdown = projection.hasHiddenSections ? projection.displayMarkdown : meeting.summary
 
     structuredSummary(meeting)
       .memoraEnter()
@@ -921,26 +941,27 @@ struct MeetingDetailView: View {
       MeetingSummaryPosterEntry(meetingID: meeting.id)
     }
 
-    let hasStructuredSummary = !meeting.decisions.isEmpty || !meeting.openQuestions.isEmpty
-    if !hasStructuredSummary {
-      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        // A generated document reads and edits at body size; a short summary
-        // keeps its large single-text look.
-        let isDocument = MarkdownBlockParser.hasBlockStructure(meeting.summary)
-        InlineMarkdownEditor(
-          text: model.liveSummaryPreviews[meeting.id] ?? meeting.summary,
-          placeholder: "要約を追加",
-          font: MemoraTypography.readingBody,
-          minHeight: isDocument ? 320 : 120,
-          rendersBlocks: true,
-          draftKey: "meeting.\(meeting.id).summary",
-          animatesReading: true,
-          hidesDocumentTitle: true,
-          onCommit: { await model.updateMeetingSummary(meeting.id, summary: $0) }
-        )
-      }
-      .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
+    VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+      // A generated document reads and edits at body size; a short summary
+      // keeps its large single-text look. Duplicate sections hidden in the
+      // display are merged back into every saved body edit.
+      let isDocument = MarkdownBlockParser.hasBlockStructure(displayMarkdown)
+      InlineMarkdownEditor(
+        text: displayMarkdown,
+        placeholder: "要約を追加",
+        font: MemoraTypography.readingBody,
+        minHeight: isDocument ? 320 : 120,
+        rendersBlocks: true,
+        draftKey: "meeting.\(meeting.id).summary",
+        animatesReading: true,
+        hidesDocumentTitle: true,
+        onCommit: { edited in
+          let merged = projection.merging(editedDisplay: edited)
+          return await model.updateMeetingSummary(meeting.id, summary: merged)
+        }
+      )
     }
+    .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
   }
 
   @ViewBuilder
@@ -948,72 +969,83 @@ struct MeetingDetailView: View {
     let tasks = model.tasks(forMeeting: meeting.id)
     if !meeting.decisions.isEmpty || !tasks.isEmpty || !meeting.openQuestions.isEmpty {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-        if !meeting.decisions.isEmpty {
-          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            Text(MeetingInsightSection.decisions.title)
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
-              .memoraEnter()
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              ForEach(Array(meeting.decisions.enumerated()), id: \.offset) { index, item in
-                HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-                  Text("\(index + 1)")
-                    .font(MemoraTypography.readingBody)
-                    .foregroundStyle(MemoraPalette.textSecondary)
-                    .frame(minWidth: MemoraSpacing.md, alignment: .leading)
-                    .accessibilityHidden(true)
-                  Text(InlineMarkdownEditor.attributed(item))
-                    .font(MemoraTypography.readingBody)
-                    .foregroundStyle(MemoraPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .memoraEnter()
-              }
-            }
-          }
-        }
-
-        if !tasks.isEmpty {
-          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            Text(MeetingInsightSection.tasks.title)
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
-              .memoraEnter()
-            MeetingTasksSection(meetingID: meeting.id, showsAddAction: false)
-              .memoraEnter()
-          }
-        }
-
-        if !meeting.openQuestions.isEmpty {
-          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            Text(MeetingInsightSection.openQuestions.title)
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
-              .memoraEnter()
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              ForEach(meeting.openQuestions, id: \.self) { question in
-                HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
-                  Text("·")
-                    .font(MemoraTypography.readingBody)
-                    .foregroundStyle(MemoraPalette.textSecondary)
-                    .accessibilityHidden(true)
-                  Text(InlineMarkdownEditor.attributed(question))
-                    .font(MemoraTypography.readingBody)
-                    .foregroundStyle(MemoraPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .memoraEnter()
-              }
-            }
+        ForEach(meeting.summarySectionOrder, id: \.self) { key in
+          switch key {
+          case .decisions:
+            if !meeting.decisions.isEmpty { decisionsSummary(meeting) }
+          case .tasks:
+            if !tasks.isEmpty { tasksSummary(meeting) }
+          case .questions:
+            if !meeting.openQuestions.isEmpty { questionsSummary(meeting) }
           }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+
+  private func decisionsSummary(_ meeting: Meeting) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(MeetingInsightSection.decisions.title)
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+        .memoraEnter()
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        ForEach(Array(meeting.decisions.enumerated()), id: \.offset) { index, item in
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            Text("\(index + 1)")
+              .font(MemoraTypography.readingBody)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+              .accessibilityHidden(true)
+            Text(InlineMarkdownEditor.attributed(item))
+              .font(MemoraTypography.readingBody)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .memoraEnter()
+        }
+      }
+    }
+  }
+
+  private func tasksSummary(_ meeting: Meeting) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(MeetingInsightSection.tasks.title)
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+        .memoraEnter()
+      MeetingTasksSection(meetingID: meeting.id, showsAddAction: true)
+        .memoraEnter()
+    }
+  }
+
+  private func questionsSummary(_ meeting: Meeting) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(MeetingInsightSection.openQuestions.title)
+        .font(MemoraTypography.sectionHeading)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+        .memoraEnter()
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        ForEach(meeting.openQuestions, id: \.self) { question in
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+            Text("·")
+              .font(MemoraTypography.readingBody)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityHidden(true)
+            Text(InlineMarkdownEditor.attributed(question))
+              .font(MemoraTypography.readingBody)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .memoraEnter()
+        }
+      }
     }
   }
 }

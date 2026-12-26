@@ -5,7 +5,6 @@ struct SummaryGenerationSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var template: SummaryTemplateChoice?
-  @State private var didChooseTemplate = false
   @State private var engineChoice: SummaryEngineChoice?
   @State private var length = SummaryLength.standard
   @State private var processingMode = SummaryProcessingMode.balanced
@@ -195,18 +194,16 @@ struct SummaryGenerationSheet: View {
 
   private var templateSelection: Binding<SummaryTemplateChoice?> {
     Binding(
-      get: { didChooseTemplate ? template : resolvedChoice },
+      get: { template },
       set: { choice in
-        didChooseTemplate = true
         template = choice
       }
     )
   }
 
   private var templateDescription: String {
-    let shown = didChooseTemplate ? template : resolvedChoice
-    if let shown { return shown.detail }
-    return "内容に合わせて選びます"
+    if let template { return template.detail }
+    return "今回は\(resolvedChoice.title)になりそうです"
   }
 
   private var engineLabel: String {
@@ -245,7 +242,7 @@ struct SummaryGenerationSheet: View {
         preferences.processingMode = processingMode
         let started = model.generateSummary(
           meetingID, choice: resolvedChoice, configuration: configuration,
-          automaticallySelect: template == nil && !didChooseTemplate && model.summaryPreferences.method == .automatic && useCaseID.isEmpty,
+          automaticallySelect: template == nil && model.summaryPreferences.method == .automatic && useCaseID.isEmpty,
           useCaseID: useCaseID, preferences: preferences,
           submission: SummarySubmissionIntent(meetingID: meetingID, inputFingerprint: fingerprint,
             workspaceGeneration: workspace, engine: configuration.engine, llm: configuration.llm)

@@ -14,7 +14,7 @@ struct ProcessingOverview: View {
           Text(label)
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
-          Text("画面を閉じても続きます")
+          Text("ほかの画面を見ていても続きます")
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
@@ -27,7 +27,7 @@ struct ProcessingOverview: View {
           Text(label)
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
-          Text("画面を閉じても続きます")
+          Text("ほかの画面を見ていても続きます")
             .font(MemoraTypography.secondary)
             .foregroundStyle(MemoraPalette.textSecondary)
           if let startedAt = model.processing.startedAt[meeting.id] {

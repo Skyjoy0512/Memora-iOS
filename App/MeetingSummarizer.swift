@@ -323,7 +323,14 @@ enum MeetingSummarizer {
       }
       summary.knowledge = knowledge
     }
-    if !input.template.preservesFormat { summary.markdown = SummaryResponseParser.generatedMarkdown(summary.markdown) }
+    if !input.template.preservesFormat {
+      summary.markdown = SummaryResponseParser.generatedMarkdown(summary.markdown)
+      summary.markdown = SummaryMarkdownBuilder.reorderSections(in: summary.markdown, order: input.preferences.sectionOrder)
+      if var knowledge = summary.knowledge {
+        knowledge.sectionOrder = input.preferences.sectionOrder
+        summary.knowledge = knowledge
+      }
+    }
     if summary.templateID == VideoSummaryTemplate.template.id { summary.decisions = [] }
     SummaryDiagnostics.current?.record(.parseCompleted)
     return summary.markdown.isEmpty ? .failure(.empty) : .success(summary)
