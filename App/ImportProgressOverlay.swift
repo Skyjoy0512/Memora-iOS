@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ImportProgressOverlay: View {
-  /// Nil while the work cannot be measured, shown as an indeterminate bar.
+  /// Nil while the work cannot be measured, shown as an indeterminate spinner.
   var progress: Double?
 
   var body: some View {
@@ -9,26 +9,34 @@ struct ImportProgressOverlay: View {
       Color.black.opacity(0.22)
         .ignoresSafeArea()
 
-      VStack(spacing: 16) {
+      VStack(spacing: MemoraSpacing.lg) {
         if let progress {
-          MemoraProgressLine(value: progress, label: "取り込みの進み具合")
+          MemoraPlaneProgress(value: progress)
+            .frame(maxWidth: 264)
+            .memoraEnter()
         } else {
-          MemoraSpinner(label: "取り込み中")
+          MemoraSpinner(size: MemoraSpacing.group, label: "取り込み中")
+            .frame(width: 264, height: MemoraSpacing.page * 3)
+            .memoraEnter()
         }
 
-        VStack(spacing: 4) {
+        VStack(spacing: MemoraSpacing.xs) {
           Text("取り込んでいます")
             .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
           Text("元のファイルを残して、内容を準備します")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
             .multilineTextAlignment(.center)
         }
+        .memoraEnter()
       }
       .padding(MemoraSpacing.xxl)
-      .frame(maxWidth: 320)
-      .background(.regularMaterial, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-      .padding(.horizontal, MemoraSpacing.screen)
+      .frame(maxWidth: 310)
+      .background(MemoraPalette.card,
+                  in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .padding(.horizontal, MemoraSpacing.group)
+      .memoraScreenEntrance()
     }
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isModal)

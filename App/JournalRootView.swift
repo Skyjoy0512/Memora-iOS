@@ -1,35 +1,36 @@
 import SwiftUI
 
-/// The Journal tab. This is only the way in: the day, week and month pages are
-/// built on top of it in `App/Journal*.swift`.
+/// The Journal tab. It opens on today's line, or on the first-run page when
+/// there is nothing and the journal has not been started yet.
 struct JournalRootView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @AppStorage(JournalPreferences.startedKey) private var journalStarted = false
+
   var onOpenSidebar: () -> Void
+
+  @State private var mode: JournalMode = .day
+  @State private var selectedDate = Calendar.current.startOfDay(for: .now)
+  @State private var isSearchPresented = false
+  @Namespace private var dayNamespace
+
+  private var hasJournalContent: Bool {
+    !model.meetings.isEmpty || !model.lifeLogEntries.isEmpty || !model.ownTasks.isEmpty
+  }
+
+  private var showsEmptyState: Bool {
+    !journalStarted && !hasJournalContent
+  }
 
   var body: some View {
     @Bindable var model = model
     NavigationStack(path: $model.journalPath) {
-      ScrollView {
-        VStack(spacing: MemoraSpacing.xl) {
-          MemoraDayLine(segments: [
-            .init(kind: .quiet, length: 44), .init(kind: .talk, length: 64, loop: 15),
-            .init(kind: .quiet, length: 50), .init(kind: .talk, length: 84, loop: 17),
-            .init(kind: .quiet, length: 48),
-          ], axis: .horizontal, lineWidth: 3.2)
-          VStack(spacing: MemoraSpacing.sm) {
-            Text("1日が、1本の線になります")
-              .memoraDrawingTitle()
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
-            Text("話した所だけ、線がほどけます。\n夜に、その日のことをまとめます。")
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textSecondary)
-          }
-          .multilineTextAlignment(.center)
+      Group {
+        if showsEmptyState {
+          emptyState
+        } else {
+          journalPages
         }
-        .padding(.horizontal, MemoraSpacing.xxl)
-        .padding(.vertical, MemoraSpacing.page)
-        .frame(maxWidth: .infinity)
       }
       .background(MemoraPalette.background)
       .navigationTitle("ジャーナル")
@@ -38,9 +39,180 @@ struct JournalRootView: View {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
           ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
         }
+        if !showsEmptyState {
+          ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarIconButton("ジャーナルを検索", icon: .magnifyingglass) {
+              InteractionFeedback.shared.send(.tap)
+              isSearchPresented = true
+            }
+            Menu {
+              journalOptionsMenu
+            } label: {
+              Label("その他", icon: .ellipsis)
+                .labelStyle(.iconOnly)
+            }
+            .accessibilityLabel("その他")
+          }
+        } else {
+          ToolbarMenuActionItem {
+            Menu {
+              journalOptionsMenu
+            } label: {
+              ToolbarMenuGlyph("その他", icon: .ellipsis)
+            }
+          }
+        }
       }
       .navigationDestination(for: LibraryRoute.self) { LibraryDestinationView(route: $0) }
+      .sheet(isPresented: $isSearchPresented) {
+        RecordSearchSheet { question in
+          model.selectedTab = .askAI
+          Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            _ = model.sendAIChat(question)
+          }
+        }
+      }
     }
     .accessibilityIdentifier("journal.root")
+  }
+
+  private var journalPages: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        JournalModePicker(mode: $mode)
+          .padding(.horizontal, MemoraSpacing.screen)
+          .padding(.top, MemoraSpacing.xs)
+          .memoraEnter()
+
+        Group {
+          switch mode {
+          case .day:
+            JournalDayView(selectedDate: $selectedDate, selectionNamespace: dayNamespace)
+          case .week:
+            JournalWeekView(selectedDate: selectedDate) { day in
+              openDay(day, feedback: .selection)
+            }
+          case .month:
+            JournalMonthView(selectedDate: selectedDate, selectionNamespace: dayNamespace) { day in
+              openDay(day, feedback: .tap)
+            }
+          }
+        }
+        .memoraSwitchFade(on: mode)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.bottom, model.bottomContentClearance)
+    }
+    .scrollDismissesKeyboard(.immediately)
+    .tracksRootTabScroll()
+    .memoraTabContent(isSelected: model.selectedTab == .journal)
+    .memoraScreenEntrance()
+  }
+
+  private func openDay(_ day: Date, feedback: InteractionFeedback.Kind) {
+    InteractionFeedback.shared.send(feedback)
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.44)) {
+      selectedDate = Calendar.current.startOfDay(for: day)
+      mode = .day
+    }
+  }
+
+  @ViewBuilder
+  private var journalOptionsMenu: some View {
+    Button("ふりかえりを開く", icon: .chartBar) {
+      InteractionFeedback.shared.send(.tap)
+      model.journalPath.append(.journalRecap(selectedDate))
+    }
+    Button("ジャーナルに残すもの", icon: .gearshape) {
+      InteractionFeedback.shared.send(.tap)
+      model.journalPath.append(.journalSettings)
+    }
+    Button("これまでの記録", icon: .calendar) {
+      InteractionFeedback.shared.send(.tap)
+      model.journalPath.append(.journalArchive)
+    }
+  }
+
+  private var emptyState: some View {
+    ScrollView {
+      VStack(spacing: MemoraSpacing.xxl + MemoraSpacing.xs) {
+        MemoraDayLine(segments: [
+          .init(kind: .quiet, length: 58),
+          .init(kind: .talk, length: 54, loop: 16),
+          .init(kind: .quiet, length: 38),
+          .init(kind: .talk, length: 66, loop: 17),
+          .init(kind: .quiet, length: 74),
+        ], axis: .horizontal, lineWidth: 3.2, isWritten: false)
+        .frame(height: 56)
+        .memoraEnter()
+
+        VStack(spacing: MemoraSpacing.sm) {
+          Text("1日が、1本の線になります")
+            .memoraDrawingTitle()
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .accessibilityAddTraits(.isHeader)
+          Text("話した所だけ、線がほどけます。\n夜に、その日のことをまとめます。")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.center)
+            .lineSpacing(MemoraSpacing.xxs)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .memoraEnter()
+
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          emptyFeatureRow(icon: .waveform, title: "議事録と録音", detail: "今あるものを、時間の順に並べます")
+          emptyFeatureRow(icon: .calendar, title: "予定", detail: "カレンダーをつなぐと入ります")
+          emptyFeatureRow(icon: .mappin, title: "写真と場所", detail: "仕事の日も、休みの日も残ります")
+        }
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.vertical, MemoraSpacing.xl + MemoraSpacing.xxs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .padding(.horizontal, MemoraSpacing.xxl + MemoraSpacing.xs)
+        .memoraEnter()
+
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          journalStarted = true
+          model.journalPath.append(.journalSettings)
+        } label: {
+          Text("ジャーナルを始める")
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(MemoraButtonStyle(height: 52))
+        .padding(.horizontal, MemoraSpacing.xxl + MemoraSpacing.xs)
+        .memoraEnter()
+      }
+      .padding(.top, MemoraSpacing.page + MemoraSpacing.section + MemoraSpacing.xxs)
+      .padding(.bottom, model.bottomContentClearance)
+      .frame(maxWidth: .infinity)
+    }
+    .scrollDismissesKeyboard(.immediately)
+    .tracksRootTabScroll()
+    .memoraTabContent(isSelected: model.selectedTab == .journal)
+    .memoraScreenEntrance()
+  }
+
+  private func emptyFeatureRow(icon: MemoraIcon, title: String, detail: String) -> some View {
+    HStack(alignment: .top, spacing: MemoraSpacing.md) {
+      Image(icon: icon, size: 24)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(title)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Text(detail)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 0)
+    }
+    .accessibilityElement(children: .combine)
   }
 }

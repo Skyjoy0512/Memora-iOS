@@ -24,14 +24,20 @@ struct RecordingElapsedLabel: View {
       case .compactCard:
         VStack(spacing: MemoraSpacing.xs) {
           statusRow
-          RecordingTimerText(size: 54, weight: .regular)
+          RecordingTimerText(size: 52, weight: .regular)
         }
       case .details:
         HStack(spacing: MemoraSpacing.md) {
-          recordingDot
-          RecordingTimerText(size: 22, weight: .semibold)
-          RecordingWaveform(history: $history)
-            .frame(width: 116, height: 30)
+          recordingDot(size: 10)
+          RecordingTimerText(size: 20, weight: .regular)
+          if model.isSavingCapture {
+            MemoraGatheringLine()
+              .frame(width: 120, height: 30)
+          } else {
+            RecordingWaveform(history: $history)
+              .frame(width: 120, height: 30)
+              .memoraLineIn()
+          }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -43,16 +49,16 @@ struct RecordingElapsedLabel: View {
 
   private var statusRow: some View {
     HStack(spacing: MemoraSpacing.sm) {
-      recordingDot
+      recordingDot(size: 11)
       Text(status)
-        .font(MemoraTypography.secondary)
+        .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
     }
   }
 
-  @ViewBuilder private var recordingDot: some View {
+  @ViewBuilder private func recordingDot(size: CGFloat) -> some View {
     if model.isRecording && !model.isRecordingPaused && !model.isSavingCapture {
-      MemoraRecordingDot(size: 8)
+      MemoraRecordingDot(size: size)
     }
   }
 
@@ -66,7 +72,7 @@ struct RecordingElapsedLabel: View {
 /// approved recording mock instead of a heading token.
 struct RecordingTimerText: View {
   @Environment(MemoraModel.self) private var model
-  var size: CGFloat = 54
+  var size: CGFloat = 52
   var weight: Font.Weight = .regular
 
   var body: some View {

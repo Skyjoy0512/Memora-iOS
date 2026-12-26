@@ -12,6 +12,7 @@ struct CaptureSessionDetails: View {
         Label(message, icon: .exclamationmarkTriangle)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
       }
       MemoraSectionPicker(items: Section.allCases, selection: $section, title: \.title,
                           compact: true, showsTrack: true)
@@ -22,6 +23,7 @@ struct CaptureSessionDetails: View {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             TextField("タイトルを追加", text: $model.recordingTitle, axis: .vertical)
               .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
               .lineLimit(1...2)
               .submitLabel(.done)
               .onSubmit { model.refreshLiveActivityTitle() }
@@ -35,11 +37,13 @@ struct CaptureSessionDetails: View {
 
             TextEditor(text: $model.recordingNote)
               .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
               .accessibilityLabel("録音中のメモ")
               .scrollContentBackground(.hidden)
               .overlay(alignment: .topLeading) {
                 if model.recordingNote.isEmpty {
                   Text("メモを追加")
+                    .font(MemoraTypography.body)
                     .foregroundStyle(MemoraPalette.textSecondary)
                     .padding(.horizontal, MemoraSpacing.xs)
                     .padding(.vertical, MemoraSpacing.sm)
@@ -50,6 +54,7 @@ struct CaptureSessionDetails: View {
           }
         case .transcript:
           RealtimeTranscriptView(service: model.realtimeTranscriber)
+            .padding(.top, MemoraSpacing.xs)
         case .markers:
           ScrollView {
             if model.recordingMarkers.isEmpty {

@@ -23,13 +23,33 @@ struct HomeView: View {
   @State private var visiblePastCount = HomeMinutes.pageSize
   @State private var calendarAccess = CalendarService.access
   @State private var isCalendarConnectionPresented = false
-  @State private var calendarSheetHeight: CGFloat = 535
+  @State private var calendarSheetHeight: CGFloat = 594
   @State private var reminderNow = Date.now
   @State private var sampleUnavailable = false
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
   @AppStorage(BackupPreferences.reminderDismissedUntilKey) private var reminderDismissedUntil = 0.0
+  @AppStorage("memora.home.hasEverHadRecord") private var hasEverHadRecord = false
+  @AppStorage("memora.home.calendarConnectDismissed") private var calendarConnectDismissed = false
+  @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
+  @AppStorage(JournalPreferences.hiddenIDsKey) private var journalHiddenIDsValue = ""
+  @AppStorage(JournalPreferences.includeRecordingsKey) private var journalIncludeRecordings = true
+  @AppStorage(JournalPreferences.includeCalendarKey) private var journalIncludeCalendar = true
+  @AppStorage(JournalPreferences.includePhotosKey) private var journalIncludePhotos = true
+  @State private var showsCalendarDismissedNotice = false
+  @State private var calendarDismissNoticeTask: Task<Void, Never>?
+  @State private var pullProgress: CGFloat = 0
+  @State private var isRefreshingHome = false
+  @State private var homePullPulse = false
+  @State private var homeScrollWasDriven = false
+  @State private var newlyArrivedMeetingID: UUID?
+  @State private var arrivalHighlight = false
+  @State private var arrivalTask: Task<Void, Never>?
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
+
+  private var isFirstRun: Bool {
+    !hasEverHadRecord && model.isEmpty
+  }
 
   var body: some View {
     @Bindable var model = model
@@ -62,44 +82,60 @@ struct HomeView: View {
           )
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
+        } else if model.isRestoring {
+          homeLoadingContent
         } else {
-        if !isSearching {
-        if model.isRecording && !model.isCapturePresented {
-          ActiveRecordingStrip()
-            .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                      bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+          if !isSearching {
+            if model.isRecording && !model.isCapturePresented {
+              ActiveRecordingStrip()
+                .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+
+            if BackupPreferences.shouldShowHomeReminder(
+              lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
+              dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
+              now: reminderNow,
+              hasRecords: !model.isEmpty
+            ) {
+              backupReminderRow
+                .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+              if let night = nightRecap(now: context.date) {
+                HomeJournalCard(recap: night.recap, segments: night.segments) {
+                  openNightRecap(context.date)
+                }
+              } else {
+                upcomingRow
+              }
+            }
+            .memoraEnter()
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.md, trailing: 0))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-        }
 
-        if BackupPreferences.shouldShowHomeReminder(
-          lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
-          dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
-          now: reminderNow,
-          hasRecords: !model.isEmpty
-        ) {
-          backupReminderRow
-            .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                      bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-        }
-
-        upcomingRow
-          .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.lg, trailing: 0))
-          .listRowSeparator(.hidden)
-          .listRowBackground(Color.clear)
-
-        if model.hasSampleContent {
-          SampleNoticeRow()
-            .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                      bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
-        }
-
-        }
-        minutesContent(groups)
+            if model.hasSampleContent {
+              SampleNoticeRow()
+                .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            }
+          }
+          if isSearching {
+            minutesContent(groups)
+          } else if isFirstRun {
+            firstRunContent
+          } else {
+            minutesContent(groups)
+          }
         }
       }
       .listStyle(.plain)
@@ -109,6 +145,23 @@ struct HomeView: View {
       .tracksRootTabScroll()
       .memoraTabContent(isSelected: model.selectedTab == .home)
       .background(MemoraPalette.background)
+      .memoraScreenEntrance()
+      .overlay(alignment: .bottom) {
+        if showsCalendarDismissedNotice {
+          Text("あとから設定の「連携サービス」でつなげます")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, MemoraSpacing.lg)
+            .padding(.vertical, MemoraSpacing.md)
+            .memoraGlass(in: Capsule(), interactive: false, backed: false)
+            .padding(.horizontal, MemoraSpacing.screen)
+            .padding(.bottom, model.bottomControlsHeight + MemoraSpacing.sm)
+            .transition(.opacity)
+            .accessibilityAddTraits(.isStaticText)
+        }
+      }
       .navigationTitle("ホーム")
       .memoraLeadingInlineTitle()
       .toolbar { homeToolbar }
@@ -116,12 +169,32 @@ struct HomeView: View {
       .navigationDestination(for: LibraryRoute.self) { route in
         destinationView(route)
       }
-      .refreshable {
-        await model.refresh()
-        await upcoming.refresh()
+      .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.1),
+                 value: model.meetingsNewestFirst.first?.id)
+      .onScrollGeometryChange(for: CGFloat.self) { geometry in
+        max(0, -(geometry.contentOffset.y + geometry.contentInsets.top))
+      } action: { _, pull in
+        guard !isRefreshingHome else { return }
+        let next = min(1, max(0, pull / 62))
+        if abs(next - pullProgress) > 0.01 { pullProgress = next }
+      }
+      .onScrollPhaseChange { _, phase in
+        let driven = phase == .tracking || phase == .interacting
+        if homeScrollWasDriven && !driven { finishHomePull() }
+        homeScrollWasDriven = driven
+      }
+      .overlay(alignment: .top) {
+        if pullProgress > 0 || isRefreshingHome {
+          MemoraPullMark(progress: isRefreshingHome ? 1 : pullProgress, width: 44)
+            .scaleEffect(y: homePullPulse && !reduceMotion ? 1.35 : 1, anchor: .center)
+            .padding(.top, MemoraSpacing.xs)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
       }
       .task {
         reminderNow = .now
+        if !model.isEmpty { hasEverHadRecord = true }
         calendarAccess = CalendarService.access
         await upcoming.refresh()
         #if DEBUG
@@ -165,11 +238,38 @@ struct HomeView: View {
           await upcoming.refresh()
         }
       }
+      .onChange(of: model.isEmpty) { _, empty in
+        if !empty { hasEverHadRecord = true }
+      }
       .onChange(of: lastExportedAt) { _, _ in reminderNow = .now }
       .onChange(of: reminderDismissedUntil) { _, _ in reminderNow = .now }
+      .onDisappear {
+        calendarDismissNoticeTask?.cancel()
+        arrivalTask?.cancel()
+      }
+      .onChange(of: model.meetingsNewestFirst.first?.id) { old, new in
+        guard model.selectedTab == .home, !isSearching, !model.isRestoring,
+              let old, let new, old != new else { return }
+        newlyArrivedMeetingID = new
+        arrivalHighlight = true
+        arrivalTask?.cancel()
+        arrivalTask = Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(500))
+          guard !Task.isCancelled else { return }
+          withAnimation(reduceMotion ? nil : .easeOut(duration: 1.0)) {
+            arrivalHighlight = false
+          }
+          try? await Task.sleep(for: .seconds(1))
+          guard !Task.isCancelled else { return }
+          if newlyArrivedMeetingID == new { newlyArrivedMeetingID = nil }
+        }
+      }
       .onChange(of: model.selectedTab) { _, tab in
         guard tab == .home else {
           isSearching = false
+          newlyArrivedMeetingID = nil
+          arrivalHighlight = false
+          arrivalTask?.cancel()
           return
         }
         Task {
@@ -260,7 +360,9 @@ struct HomeView: View {
     UpcomingEventsRow(
       meetings: upcoming.meetings,
       access: calendarAccess,
+      connectDismissed: calendarConnectDismissed,
       onConnect: { isCalendarConnectionPresented = true },
+      onDismissConnect: dismissCalendarConnectCard,
       onRecordInPerson: { meeting, context in
         Task { await model.startCapture(event: meeting, context: context) }
       },
@@ -269,6 +371,9 @@ struct HomeView: View {
     .sheet(isPresented: $isCalendarConnectionPresented) {
       CalendarConnectionSheet(
         onDismiss: { isCalendarConnectionPresented = false },
+        onFinish: {
+          Task { await upcoming.refresh() }
+        },
         onOpenSettings: {
           isCalendarConnectionPresented = false
           if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -278,12 +383,12 @@ struct HomeView: View {
         onIOSCalendar: {
           let granted = await CalendarService.requestAccess()
           calendarAccess = CalendarService.access
-          guard granted else { return false }
-          await upcoming.refresh()
-          isCalendarConnectionPresented = false
-          return true
+          if granted { await upcoming.refresh() }
+          return granted
         },
-        onContentHeight: { calendarSheetHeight = $0 }
+        onContentHeight: { height in
+          calendarSheetHeight = min(max(height, 320), 720)
+        }
       )
       .memoraSheet(MemoraSheetConfiguration(
         detents: typeSize.isAccessibilitySize ? [.large] : [.height(calendarSheetHeight)]))
@@ -295,14 +400,165 @@ struct HomeView: View {
     ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
       ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
     }
+    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+      RecorderStatusToolbarButton(compactWhenDisconnected: true)
+    }
     if !typeSize.isAccessibilitySize {
       ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
         ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
       }
     }
-    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-      RecorderStatusToolbarButton(compactWhenDisconnected: true)
+  }
+
+  private func nightRecap(now: Date) -> (recap: JournalDailyRecap, segments: [MemoraDayLine.Segment])? {
+    let calendar = Calendar.current
+    let parts = calendar.dateComponents([.hour, .minute], from: now)
+    let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    guard minutes >= recapTimeMinutes else { return nil }
+    let hiddenIDs = JournalPreferences.ids(from: journalHiddenIDsValue)
+    let visible = JournalDigest.visible(
+      meetings: model.meetings,
+      entries: model.lifeLogEntries,
+      tasks: model.ownTasks,
+      events: [],
+      includeRecordings: journalIncludeRecordings,
+      includeCalendar: journalIncludeCalendar,
+      includePhotos: journalIncludePhotos,
+      hiddenIDs: hiddenIDs
+    )
+    let recap = JournalDailyRecap.build(
+      date: now,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
+      entries: visible.entries,
+      now: now,
+      calendar: calendar,
+      spaces: model.spaces,
+      people: model.people,
+      events: visible.events
+    )
+    guard recap.hasActivity else { return nil }
+    let digest = JournalDigest.build(
+      day: now,
+      events: visible.events,
+      entries: visible.entries,
+      meetings: visible.meetings,
+      tasks: visible.tasks,
+      now: now,
+      calendar: calendar,
+      includeRecordings: journalIncludeRecordings,
+      includeCalendar: journalIncludeCalendar,
+      includePhotos: journalIncludePhotos,
+      hiddenIDs: hiddenIDs
+    )
+    let talks = JournalDigest.timedTalks(from: digest.items, model: model, day: now, now: now, calendar: calendar)
+    let plan = JournalDayLinePlan.timed(
+      talks: talks,
+      startHour: 8,
+      endHour: 20,
+      totalLength: 300,
+      loop: 8,
+      lineWidth: 2.2,
+      minimumTalkShare: 0.10
+    )
+    let segments = plan.segments.isEmpty ? [MemoraDayLine.Segment(kind: .quiet, length: 300)] : plan.segments
+    return (recap, segments)
+  }
+
+  private func openNightRecap(_ day: Date) {
+    model.openSystemDestination(.journal)
+    model.journalPath.append(.journalRecap(Calendar.current.startOfDay(for: day)))
+  }
+
+  private func finishHomePull() {
+    guard pullProgress >= 0.99, !isRefreshingHome else {
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+        pullProgress = 0
+      }
+      return
     }
+    isRefreshingHome = true
+    InteractionFeedback.shared.send(.tap)
+    withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) {
+      homePullPulse = true
+    }
+    Task { @MainActor in
+      await model.refresh()
+      await upcoming.refresh()
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.3)) {
+        homePullPulse = false
+      }
+      isRefreshingHome = false
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+        pullProgress = 0
+      }
+    }
+  }
+
+  private func dismissCalendarConnectCard() {
+    calendarConnectDismissed = true
+    InteractionFeedback.shared.send(.tap)
+    calendarDismissNoticeTask?.cancel()
+    withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+      showsCalendarDismissedNotice = true
+    }
+    AccessibilityNotification.Announcement("カレンダーの案内を閉じました。あとから設定の連携サービスでつなげます。").post()
+    calendarDismissNoticeTask = Task { @MainActor in
+      try? await Task.sleep(for: .seconds(4))
+      guard !Task.isCancelled else { return }
+      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+        showsCalendarDismissedNotice = false
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var firstRunContent: some View {
+    MemoraFirstRunGuide {
+      Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+    }
+    .padding(.top, MemoraSpacing.xxl)
+    .memoraEnter()
+    .listRowInsets(EdgeInsets())
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
+
+    emptyHomeOptions
+      .memoraEnter()
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+      .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: MemoraSpacing.screen,
+                                bottom: MemoraSpacing.section, trailing: MemoraSpacing.screen))
+  }
+
+  @ViewBuilder
+  private var homeLoadingContent: some View {
+    MemoraSkeleton(rowCount: 1)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(height: 80)
+      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .accessibilityRepresentation { Text("読み込み中") }
+      .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
+                                bottom: 0, trailing: ProjectLayout.horizontalInset))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+
+    Text("議事録")
+      .font(MemoraTypography.sectionHeading)
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .accessibilityAddTraits(.isHeader)
+      .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
+                                bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
+
+    MemoraSkeleton(rowCount: 4)
+      .accessibilityRepresentation { Text("読み込み中") }
+      .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: ProjectLayout.horizontalInset,
+                                bottom: MemoraSpacing.lg, trailing: ProjectLayout.horizontalInset))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
   }
 
   @ViewBuilder
@@ -312,8 +568,9 @@ struct HomeView: View {
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: MemoraSpacing.section, leading: 0,
-                                  bottom: MemoraSpacing.md, trailing: 0))
+                                  bottom: MemoraSpacing.sm, trailing: 0))
       emptyHomeOptions
+        .memoraEnter()
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
@@ -373,7 +630,7 @@ struct HomeView: View {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text("議事録")
-            .font(MemoraTypography.body.weight(.semibold))
+            .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
           sortLabel
@@ -381,7 +638,7 @@ struct HomeView: View {
       } else {
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
           Text("議事録")
-            .font(MemoraTypography.body.weight(.semibold))
+            .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
           Spacer(minLength: 0)
@@ -389,6 +646,7 @@ struct HomeView: View {
         }
       }
     }
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -403,14 +661,22 @@ struct HomeView: View {
             && index == section.meetings.count - 1))
         }
       } header: {
-        Text(section.title)
+        Text(sectionHeading(section))
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .textCase(nil)
+          .memoraEnter()
           .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                                     bottom: 0, trailing: ProjectLayout.horizontalInset))
       }
     }
+  }
+
+  private func sectionHeading(_ section: HomeMinuteGroup) -> String {
+    let calendar = Calendar.current
+    if calendar.isDateInToday(section.id) { return "今日" }
+    if calendar.isDateInYesterday(section.id) { return "昨日" }
+    return section.title
   }
 
   private func minuteRow(_ meeting: Meeting, showsDivider: Bool) -> some View {
@@ -420,7 +686,12 @@ struct HomeView: View {
         InteractionFeedback.shared.send(.tap)
         model.push(.meeting(meeting.id))
       } label: {
-        HomeMeetingNoteRow(meeting: meeting, folderName: primaryFolderName(meeting))
+        HomeMeetingNoteRow(
+          meeting: meeting,
+          folderName: primaryFolderName(meeting),
+          isNewArrival: meeting.id == newlyArrivedMeetingID,
+          highlighted: meeting.id == newlyArrivedMeetingID && arrivalHighlight
+        )
           .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
       }
       .buttonStyle(.plain)
@@ -429,6 +700,7 @@ struct HomeView: View {
         MemoraRowDivider()
       }
     }
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                               bottom: 0, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -469,6 +741,7 @@ struct HomeView: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -488,6 +761,7 @@ struct HomeView: View {
       .contentShape(Rectangle())
     }
     .navigationLinkIndicatorVisibility(.hidden)
+    .memoraEnter()
     .listRowInsets(EdgeInsets(top: MemoraSpacing.sm, leading: ProjectLayout.horizontalInset,
                               bottom: MemoraSpacing.sm, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
@@ -495,14 +769,19 @@ struct HomeView: View {
   }
 
   private var homeEmptyState: some View {
-    MemoraEmptyState(
-      illustration: .minutes,
-      title: "議事録はまだありません",
-      message: "会議を録音すると、文字起こしと要約が一つの議事録になります。",
-      actionTitle: "録音する",
-      actionIcon: .waveform
-    ) {
-      Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+    VStack(spacing: MemoraSpacing.lg) {
+      MemoraEmptyState(
+        illustration: .minutes,
+        title: "まだ議事録がありません",
+        message: "会議を録音すると、文字起こしと\n要約がひとつにまとまります"
+      )
+      Button {
+        Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+      } label: {
+        Text("録音する")
+          .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)
+      }
+      .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.page))
     }
     .memoraEmptyStateAppear()
   }

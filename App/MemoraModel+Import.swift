@@ -105,6 +105,7 @@ extension MemoraModel {
       presentPendingSampleCleanupIfNeeded()
       importProgress = 1
       isImporting = false
+      InteractionFeedback.shared.send(.success)
       openSavedMeeting(meeting.id)
       startTranscription(meeting.id, onDeviceOnly: true, automaticallySummarize: true)
       return meeting.id

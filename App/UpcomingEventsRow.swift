@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// The coming calendar events on Home. Disconnected, empty-after-connect and a
-/// real event are three distinct states; the frame's fixed sample date is never
-/// shown.
+/// The one calendar card on Home. Disconnected, a real event and a day with
+/// nothing left are distinct states. Only the nearest event is shown; the
+/// fixed sample date is never drawn.
 struct UpcomingEventsRow: View {
   var meetings: [UpcomingMeeting]
   var access: CalendarAccess
+  var connectDismissed: Bool
   var onConnect: () -> Void
+  var onDismissConnect: () -> Void
   var onRecordInPerson: (UpcomingMeeting, LocalImportContext) -> Void
   var onRecordOnline: (UpcomingMeeting, UUID?) -> Void
 
@@ -14,33 +16,28 @@ struct UpcomingEventsRow: View {
   @State private var chosenMeeting: UpcomingMeeting?
   @State private var pendingAction: (() -> Void)?
 
-  private var shownMeetings: [UpcomingMeeting] { Array(meetings.prefix(3)) }
+  private var nearestTodayEvent: UpcomingMeeting? {
+    let calendar = Calendar.current
+    return meetings.first { calendar.isDateInToday($0.start) }
+  }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text("今後のイベント")
-        .font(MemoraTypography.body.weight(.medium))
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-
+    Group {
       if access == .granted {
-        if shownMeetings.isEmpty {
-          MemoraEmptyNote("今後のイベントはありません")
-            .padding(.vertical, MemoraSpacing.sm)
-        } else {
-          VStack(spacing: MemoraSpacing.sm) {
-            ForEach(shownMeetings) { meeting in
-              HomeCalendarEventCard(meeting: meeting) {
-                chosenMeeting = meeting
-              }
-            }
+        if let event = nearestTodayEvent {
+          HomeCalendarEventCard(meeting: event) {
+            chosenMeeting = event
           }
+          .padding(.horizontal, MemoraSpacing.xs)
+        } else {
+          HomeCalendarNoEventRow(next: meetings.first)
+            .padding(.horizontal, MemoraSpacing.xs)
         }
-      } else {
-        CalendarConnectCard(action: onConnect)
+      } else if !connectDismissed {
+        CalendarConnectCard(onConnect: onConnect, onDismiss: onDismissConnect)
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in

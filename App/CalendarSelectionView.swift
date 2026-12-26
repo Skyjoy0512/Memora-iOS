@@ -18,10 +18,16 @@ struct CalendarSelectionView: View {
 
   var body: some View {
     MemoraForm {
-      Section {
-        if calendars.isEmpty {
+      if calendars.isEmpty {
+        Section {
           MemoraEmptyState(illustration: .calendar, title: "カレンダーが見つかりません")
-        } else {
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+        } footer: {
+          Text("個別のカレンダーを選ぶと、表示する予定を絞り込めます。")
+        }
+      } else {
+        Section {
           Button {
             selectedIDsValue = ""
           } label: {
@@ -43,9 +49,9 @@ struct CalendarSelectionView: View {
             .accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityHint(selectedIDs.isEmpty ? "このカレンダーだけを表示します" : "")
           }
+        } footer: {
+          Text("個別のカレンダーを選ぶと、表示する予定を絞り込めます。")
         }
-      } footer: {
-        Text("個別のカレンダーを選ぶと、表示する予定を絞り込めます。")
       }
     }
     .navigationTitle("表示するカレンダー")

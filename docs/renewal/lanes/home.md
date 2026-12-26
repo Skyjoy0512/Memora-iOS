@@ -25,7 +25,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `JFirst` はじめてのホーム
+### `JFirst` はじめてのホーム 済
 - ファイル: `HomeView` `MemoraFirstRunGuide` `UpcomingEventCard`
 - 気をつけること: まだ一度も記録がない時だけ。記録を消して0件になった時は `EHome`。「録音する」の動作は今のまま
 - 見本:
@@ -44,7 +44,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `QHome` ホーム
+### `QHome` ホーム 済
 - ファイル: `HomeView` `HomeMeetingNoteRow` `HomeCalendarCards` `MeetingRow`
 - 気をつけること: 記録の行は線だけ（カードにしない）。予定は一番近い1つ
 - 見本:
@@ -71,7 +71,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `PHomeLoad` ホーム 読み込み中
+### `PHomeLoad` ホーム 読み込み中 済
 - ファイル: `HomeView`
 - 気をつけること: 読み込みは `MemoraSkeleton` 1つだけ
 - 見本:
@@ -82,7 +82,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `EHome` ホーム 記録がない時
+### `EHome` ホーム 記録がない時 済
 - ファイル: `HomeView`
 - 気をつけること: 記録を消して0件になった時
 - 見本:
@@ -94,7 +94,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `VSide` サイドバー
+### `VSide` サイドバー 済
 - ファイル: `FileSidebarView` `SidebarHeaderView` `SidebarAccountFooter`
 - 気をつけること: 項目の順番は見本のとおり。ジャーナルは土台で追加済み
 - 見本:
@@ -131,7 +131,7 @@
   - y798 x76: 「設定」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問）
 
-### `LMeet` 会議の前
+### `LMeet` 会議の前 済
 - ファイル: `RecordingMethodSheet` `CalendarEventSheet`
 - 気をつけること: 録音方法が1つの時は下の大きいボタン。2つある時は今の行のまま。「前回から」の中身 `MeetingBriefSection` は今のまま使う
 - 見本:
@@ -152,7 +152,7 @@
   - y561 x35: 「問い合わせ窓口を1つにまとめる」 17/26 `body` 文字
   - y758 ボタン（350×52、x20、角26、文字）: 「録音する」 17 太 `rowTitle` 白 中央
 
-### `CalB1` つなぐ前のホーム
+### `CalB1` つなぐ前のホーム 済
 - ファイル: `UpcomingEventCard` `HomeCalendarCards` `HomeView`
 - 気をつけること: つなぐ前。右上の「×」で閉じたら `CalF7`。閉じたことは端末に残し、もう出さない
 - 見本:
@@ -178,7 +178,7 @@
   - 下（ガラス）: 「9:00 · 28分 · 会社」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalB2` つなぐ先を選ぶ
+### `CalB2` つなぐ先を選ぶ 済
 - ファイル: `CalendarConnectionSheet`
 - 気をつけること: Googleカレンダーは「準備中」（押せない）。「あとで」は閉じるだけ
 - 見本:
@@ -196,7 +196,7 @@
     - y685 x78: 「Googleに直接つなぐ」 13/20 `metadata` 薄い文字
   - y780 x173: 「あとで」 15 `secondary` 薄い文字 中央
 
-### `CalF3` つながりました
+### `CalF3` つながりました 済
 - ファイル: `CalendarConnectionSheet` `CalendarSelectionView`
 - 気をつけること: 許可されたら同じシートの中で、この中身に切り替える。`MemoraDoneFlower`（幅120）と `.success`。家族・誕生日は初めはオフ
 - 見本:
@@ -216,7 +216,7 @@
   - y694 x24: 「あとから 設定 › 連携サービス で変えられます」 13/20 `metadata` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「ホームに出す」 17 太 `rowTitle` 白 中央
 
-### `CalF4` 予定が出たホーム
+### `CalF4` 予定が出たホーム 済
 - ファイル: `UpcomingEventCard` `HomeCalendarCards`
 - 気をつけること: 「録音」を押すと `RecordingMethodSheet`
 - 見本:
@@ -241,7 +241,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalF5` 予定がない日
+### `CalF5` 予定がない日 済
 - ファイル: `UpcomingEventCard` `HomeCalendarCards`
 - 気をつけること: 予定がない日。次の予定が分かる時だけ2行目を出す
 - 見本:
@@ -265,7 +265,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `CalF6` 許可しなかった時
+### `CalF6` 許可しなかった時 済
 - ファイル: `CalendarConnectionSheet`
 - 気をつけること: 断られた時。「設定を開く」は iPhone の設定の Memora の画面
 - 見本:
@@ -279,7 +279,7 @@
   - y704 ボタン（350×52、x20、角26、文字）: 「設定を開く」 17 太 `rowTitle` 白 中央
   - y780 x173: 「あとで」 15 `secondary` 薄い文字 中央
 
-### `CalF7` ×で閉じたあと
+### `CalF7` ×で閉じたあと 済
 - ファイル: `HomeView`
 - 気をつけること: 下の知らせは4秒で消える。質問欄のすぐ上
 - 見本:
@@ -300,7 +300,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ 「あとから設定の「連携サービス」でつなげます」 ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LAdd` 追加する
+### `LAdd` 追加する 済
 - ファイル: `CaptureMenuSheet` `CaptureAction`
 - 気をつけること: 中身は今の項目のまま。絵を48の面に載せる
 - 見本:
@@ -315,7 +315,7 @@
   - y777 x27: アイコン `.squareAndPencil` 26×26
   - y793 x78: 「ノート、リンク、ファイル、写真」 13/20 `metadata` 薄い文字
 
-### `RCompact` 録音中
+### `RCompact` 録音中 済
 - ファイル: `CaptureSessionView`
 - 気をつけること: 声の線は `MemoraVoiceLine`（見本の画像では動きの途中）。録音の開始を待たせない
 - 見本:
@@ -347,7 +347,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `RPaused` 一時停止中
+### `RPaused` 一時停止中 済
 - ファイル: `CaptureSessionView`
 - 気をつけること: 声の線は平らになって止まる
 - 見本:
@@ -379,7 +379,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `RLarge` 録音中 大きい表示
+### `RLarge` 録音中 大きい表示 済
 - ファイル: `CaptureSessionView` `CaptureSessionDetails`
 - 気をつけること: 重要マークの数は右上の旗の横
 - 見本:
@@ -393,7 +393,7 @@
     - y724 x122: アイコン `.noteText` 18×18 ｜ 「メモ・文字起こし」 15 `secondary` 薄い文字 中央
     - y778 x70: 「一時停止」 17 太 `rowTitle` 文字 ｜ 「終了して保存」 17 太 `rowTitle` 白
 
-### `RNotes` 録音中 文字起こし
+### `RNotes` 録音中 文字起こし 済
 - ファイル: `CaptureSessionView` `CaptureSessionDetails`
 - 気をつけること: ノート・文字起こし・重要マークの切り替えは `MemoraSectionPicker(showsTrack: true)`
 - 見本:
@@ -413,7 +413,7 @@
     - y439 x47: 読み込みの線 MemoraSkeleton 220×18
     - y780 x123: アイコン `.chevronDown` 16×16 ｜ 「録音の概要に戻る」 15 `secondary` 薄い文字 中央
 
-### `RHome` 録音中のホーム
+### `RHome` 録音中のホーム 済
 - ファイル: `ActiveRecordingStrip` `HomeView`
 - 気をつけること: 録音を続けたまま閉じた時。押すと録音画面へ戻る
 - 見本:
@@ -436,7 +436,7 @@
   - 下（ガラス）: 「17:30 · 21分 調査」 ／ 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.folder` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `KImport` 取り込み中
+### `KImport` 取り込み中 済
 - ファイル: `ImportProgressOverlay`
 - 気をつけること: 進み具合が分かる時だけ `MemoraPlaneProgress(value:)`。分からない時は `MemoraSpinner`
 - 見本:
@@ -445,7 +445,7 @@
   - y469 x127: 「取り込んでいます」 17/26 太 `rowTitle` 文字 中央
   - y496 x72: 「元のファイルを残して、内容を準備します」 13/20 `metadata` 薄い文字 中央
 
-### `LgHome` 夜のホーム
+### `LgHome` 夜のホーム 済
 - ファイル: `HomeView` `HomeJournalCard`（新しい）
 - 気をつけること: 21時（設定の時刻）を過ぎて、その日のふりかえりがある時だけ、予定のカードの場所に出す。押すとジャーナルのふりかえりへ（`model.openSystemDestination(.journal)` のあとに経路を足す）。ふりかえりの中身はジャーナル担当が作る。ここでは `JournalDailyRecap` を読むだけ
 - 見本:
@@ -475,17 +475,17 @@
 
 | 済 | 名前 | 場所 | いつ | 動き | 震え |
 |---|---|---|---|---|---|
-| | 録音を始める | `CaptureSessionView` | 録音が始まった時に1回 | 声の線に `.memoraLineIn()` | なし（録音中） |
+| 済 | 録音を始める | `CaptureSessionView` | 録音が始まった時に1回 | 声の線に `.memoraLineIn()` | なし（録音中） |
 | | 一時停止と再開 | `CaptureSessionView` | 押した時 | 声の線の高さ 1→0.03 を0.40秒（easeOut）。再開は0.03→1を0.45秒のばね（bounce 0.35） | なし（録音中） |
-| | 録音を続けたまま閉じる | `CaptureSessionView` → `ActiveRecordingStrip` | 下へ引いた時・× | 帯は、0.2秒おくれて下36ptから0.45秒のばねで出る。シートの閉じ方は標準のまま | なし（録音中） |
-| | 声が入っていない時 | `CaptureSessionView` | 今ある無音の知らせの条件 | 線の高さ1→0.03・濃さ1→0.4を0.40秒。0.5秒後に「声が入っていません」の札が下6ptから0.26秒で出て、マイクが −14°→12°→−8°→5°→0°（全部で0.49秒） | なし（録音中） |
-| | 録音を終える | `CaptureSessionView` | `isSavingCapture` の間 | 声の線の場所を `MemoraGatheringLine()` に替える。保存を待たせない | .success（保存できた時に1回） |
-| | 重要マーク | `CaptureSessionView` | 押した時 | `MemoraFlagMark` | なし（録音中） |
-| | 取り込み | `ImportProgressOverlay` | 進んだ分だけ | `MemoraPlaneProgress(value:)` | できた時に .success |
-| | 会議まで5分 | `UpcomingEventCard` の日付タイル | 始まる5分前〜始まって10分後。一番近い予定1つ | `.memoraCircled(true)`。文は「あと5分」「まもなく」「始まっています」 | なし |
-| | 引っぱって更新 | `HomeView` | 一番上でさらに引いた時 | 引いた長さ62ptで線（輪3つ）を0→100%書く。離すと高さ1→1.35→1のばね0.3秒。することは予定の読み直しだけ | .tap（離した時） |
-| | 新しいものが届いた | `HomeView` | 見ている間に行が増えた時 | 新しい行は上14pt・高さ0.6から0.35秒。後ろに `selection` の色を0.5秒残し、1秒で消す。下の行は0.4秒のばねでよける | なし |
-| | 検索を開く | `HomeView` | 虫めがねを押した時 | 今の検索の開き方のまま（標準）。結果の行は `.memoraEnter()` | .tap |
+| 済 | 録音を続けたまま閉じる | `CaptureSessionView` → `ActiveRecordingStrip` | 下へ引いた時・× | 帯は、0.2秒おくれて下36ptから0.45秒のばねで出る。シートの閉じ方は標準のまま | なし（録音中） |
+| 済 | 声が入っていない時 | `CaptureSessionView` | 今ある無音の知らせの条件 | 線の高さ1→0.03・濃さ1→0.4を0.40秒。0.5秒後に「声が入っていません」の札が下6ptから0.26秒で出て、マイクが −14°→12°→−8°→5°→0°（全部で0.49秒） | なし（録音中） |
+| 済 | 録音を終える | `CaptureSessionView` | `isSavingCapture` の間 | 声の線の場所を `MemoraGatheringLine()` に替える。保存を待たせない | .success（保存できた時に1回） |
+| 済 | 重要マーク | `CaptureSessionView` | 押した時 | `MemoraFlagMark` | なし（録音中） |
+| 済 | 取り込み | `ImportProgressOverlay` | 進んだ分だけ | `MemoraPlaneProgress(value:)` | できた時に .success |
+| 済 | 会議まで5分 | `UpcomingEventCard` の日付タイル | 始まる5分前〜始まって10分後。一番近い予定1つ | `.memoraCircled(true)`。文は「あと5分」「まもなく」「始まっています」 | なし |
+| 済 | 引っぱって更新 | `HomeView` | 一番上でさらに引いた時 | 引いた長さ62ptで線（輪3つ）を0→100%書く。離すと高さ1→1.35→1のばね0.3秒。することは予定の読み直しだけ | .tap（離した時） |
+| 済 | 新しいものが届いた | `HomeView` | 見ている間に行が増えた時 | 新しい行は上14pt・高さ0.6から0.35秒。後ろに `selection` の色を0.5秒残し、1秒で消す。下の行は0.4秒のばねでよける | なし |
+| 済 | 検索を開く | `HomeView` | 虫めがねを押した時 | 今の検索の開き方のまま（標準）。結果の行は `.memoraEnter()` | .tap |
 
 どの画面でも同じもの:
 
@@ -507,18 +507,18 @@
 
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
-- [ ] ホームの `homeEmptyState` — 変えたあと: **まだ一度も記録がない時だけ** `MemoraFirstRunGuide`。録音のボタンの動作は今のまま。下の `emptyHomeOptions` も残す。記録を消して0件になった時は、今の `MemoraEmptyState(illustration: .minutes)`
-- [ ] `ImportProgressOverlay` — いつ: 進み具合が分かる時 — 使う部品: `MemoraProgressLine` を `MemoraPlaneProgress(value:)` に替える。分からない時の `MemoraSpinner` は今のまま
-- [ ] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
-- [ ] `RecordingMethodSheet` — 変えること: 上に日付タイル（ホームと同じもの）と題名。録音方法が1つだけの時は、行ではなく下の大きいボタン「録音する」。2つある時は今の行のまま。「前回から」は見出し20、小見出し15、点は5pt
-- [ ] `CalendarEventSheet` — 変えること: 上の部分だけ同じ形（日付タイル・題名・時刻）。録音できる時間なら、下に大きいボタン「録音を開始」
-- [ ] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
-- [ ] `FileSidebarView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行、履歴。引き出しが開き切る前に始めてよい
-- [ ] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
-- [ ] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
-- [ ] `RecordingMethodSheet`・`CalendarEventSheet` — 題名（1文字ずつ）: 予定の題名 — `.memoraEnter()` を付けるもの: 保存先、前回の内容、ボタン
-- [ ] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
-- [ ] 声と紙と吹き出しの帯 — 場所: `MemoraFirstRunGuide` — 変えること: 3つの絵と文に、左から順に `.memoraDrawIn(delay: 0 / 0.25 / 0.5)`
+- [x] ホームの `homeEmptyState` — 変えたあと: **まだ一度も記録がない時だけ** `MemoraFirstRunGuide`。録音のボタンの動作は今のまま。下の `emptyHomeOptions` も残す。記録を消して0件になった時は、今の `MemoraEmptyState(illustration: .minutes)`
+- [x] `ImportProgressOverlay` — いつ: 進み具合が分かる時 — 使う部品: `MemoraProgressLine` を `MemoraPlaneProgress(value:)` に替える。分からない時の `MemoraSpinner` は今のまま
+- [x] `CaptureMenuSheet` — 変えること: 絵を48の面（`selection`・角丸14）に乗せる。行は72、区切り線はなくす。題名は太め。高さは中身に合わせる（標準の文字で約270）
+- [x] `RecordingMethodSheet` — 変えること: 上に日付タイル（ホームと同じもの）と題名。録音方法が1つだけの時は、行ではなく下の大きいボタン「録音する」。2つある時は今の行のまま。「前回から」は見出し20、小見出し15、点は5pt
+- [x] `CalendarEventSheet` — 変えること: 上の部分だけ同じ形（日付タイル・題名・時刻）。録音できる時間なら、下に大きいボタン「録音を開始」
+- [x] `HomeView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 予定のカード、「議事録」の見出し、日付、行
+- [x] `FileSidebarView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行、履歴。引き出しが開き切る前に始めてよい
+- [x] `CaptureMenuSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 3つの行
+- [x] `CaptureSessionView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 録音中の印と時間、声の線、ボタン。**録音の開始を待たせない**
+- [x] `RecordingMethodSheet`・`CalendarEventSheet` — 題名（1文字ずつ）: 予定の題名 — `.memoraEnter()` を付けるもの: 保存先、前回の内容、ボタン
+- [x] `CalendarConnectionSheet` — 題名（1文字ずつ）: 「予定を、記録へ。」 — `.memoraEnter()` を付けるもの: 絵、説明、ボタン
+- [x] 声と紙と吹き出しの帯 — 場所: `MemoraFirstRunGuide` — 変えること: 3つの絵と文に、左から順に `.memoraDrawIn(delay: 0 / 0.25 / 0.5)`
 
 ## 終わりの印
 - 上の全画面が見本どおりで、`check_owner.py` が合格。

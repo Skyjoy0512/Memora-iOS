@@ -29,7 +29,10 @@ final class UpcomingMeetingStore {
       if !meetings.isEmpty { meetings = [] }
       return
     }
-    let fresh = await CalendarService.upcoming(limit: 10)
+    let stored = UserDefaults.standard.string(forKey: "memora.journal.calendarIDs") ?? ""
+    let ids = stored.split(separator: "\n").map(String.init)
+    let fresh = await CalendarService.upcoming(limit: 10,
+      calendarIdentifiers: ids.isEmpty ? nil : ids)
     if fresh != meetings { meetings = fresh }
   }
 }

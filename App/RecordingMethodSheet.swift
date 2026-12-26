@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The half-height sheet that asks how to record a coming event. An event with
-/// a meeting link offers the web recording first.
+/// The recording sheet for a coming event. It opens almost full height with
+/// the date tile and title, where it will be filed, what the last meeting
+/// left open, and one clear way to begin.
 struct RecordingMethodSheet: View {
   var meeting: UpcomingMeeting
   var onChoose: (RecordingMethod, UUID?) -> Void
@@ -10,6 +11,7 @@ struct RecordingMethodSheet: View {
 
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var destinationFolderID: UUID?
   @State private var initializedDestination = false
   /// Resolved once, so redrawing the sheet does not query EventKit again.
@@ -21,41 +23,59 @@ struct RecordingMethodSheet: View {
                                     seriesID: seriesID)
 
     NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: 20) {
-          VStack(alignment: .leading, spacing: 4) {
-            Text("\(UpcomingMeetingFormat.day(meeting.start)) \(UpcomingMeetingFormat.timeRange(meeting))")
-              .font(.subheadline.weight(.semibold))
-              .foregroundStyle(meeting.calendarColor ?? .accentColor)
-            Text(meeting.title)
-              .font(MemoraTypography.editorialTitle.bold())
-              .lineLimit(2)
-          }
+      VStack(spacing: 0) {
+        ScrollView {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+            header
+              .padding(.horizontal, MemoraSpacing.xs)
+              .memoraEnter()
 
-          destinationRow
+            destinationRow
+              .memoraEnter()
 
-          VStack(spacing: MemoraSpacing.md) {
-            ForEach(methods) { method in
-              Button {
-                onChoose(method, destinationFolderID)
-              } label: {
-                row(for: method)
+            if methods.count > 1 {
+              VStack(spacing: MemoraSpacing.md) {
+                ForEach(methods) { method in
+                  Button {
+                    onChoose(method, destinationFolderID)
+                  } label: {
+                    row(for: method)
+                  }
+                  .buttonStyle(.plain)
+                  .memoraEnter()
+                }
               }
-              .buttonStyle(.plain)
+              .padding(.horizontal, MemoraSpacing.xs)
+            }
+
+            if let brief {
+              MeetingBriefSection(brief: brief, onOpenRecord: onOpenRecord)
+                .padding(.horizontal, MemoraSpacing.xs)
+                .memoraEnter()
             }
           }
-
-          if let brief {
-            MeetingBriefSection(brief: brief, onOpenRecord: onOpenRecord)
-              .padding(.top, MemoraSpacing.sm)
-          }
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.top, MemoraSpacing.xs)
+          .padding(.bottom, MemoraSpacing.xl)
         }
-        .padding(.horizontal, MemoraSpacing.xl)
-        .padding(.top, MemoraSpacing.xs)
-        .padding(.bottom, MemoraSpacing.xl)
+        .background(MemoraPalette.background)
+
+        if let singleMethod = methods.first, methods.count == 1 {
+          Button {
+            onChoose(singleMethod, destinationFolderID)
+          } label: {
+            Text("録音する")
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.rowMinHeight))
+          .padding(.horizontal, MemoraSpacing.xl)
+          .padding(.bottom, MemoraSpacing.xl)
+          .padding(.top, MemoraSpacing.sm)
+          .memoraEnter()
+        }
       }
       .background(MemoraPalette.background)
-      .navigationTitle("録音方法")
+      .navigationTitle("")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -63,9 +83,8 @@ struct RecordingMethodSheet: View {
         }
       }
     }
-    // With a brief to read, the sheet can be pulled up to full height.
-    .presentationDetents(brief == nil ? [.medium, .large] : [.medium, .large])
-    .presentationDragIndicator(.visible)
+    .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
+    .memoraScreenEntrance()
     .task {
       if seriesID == nil {
         seriesID = CalendarService.series(forEventID: meeting.id)?.externalIdentifier
@@ -76,21 +95,48 @@ struct RecordingMethodSheet: View {
     }
   }
 
+  private var header: some View {
+    HStack(alignment: .top, spacing: MemoraSpacing.md) {
+      CalendarDateTile(date: meeting.start)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(meeting.title)
+          .memoraDrawingTitle()
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+          .fixedSize(horizontal: false, vertical: true)
+          .memoraTitleReveal()
+        Text(UpcomingMeetingFormat.dateAndTime(meeting))
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 0)
+    }
+  }
+
   /// Where this recording will be filed, before it starts. Choosing another
   /// folder here is more specific than the saved series rule, so it is kept for
   /// this recording.
   private var destinationRow: some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Image(icon: .folder)
-        .frame(width: 24)
-        .foregroundStyle(MemoraPalette.textSecondary)
-      VStack(alignment: .leading, spacing: 2) {
-        Text("保存先").font(.body.weight(.semibold))
+    let layout = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
+      : AnyLayout(HStackLayout(spacing: MemoraSpacing.md))
+    return layout {
+      HStack(spacing: MemoraSpacing.md) {
+        Image(icon: .folder, size: 22)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityHidden(true)
+        Text("保存先")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: MemoraSpacing.sm) }
         Text(destinationName)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+          .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      Spacer(minLength: 8)
       Menu {
         Button("未分類") { destinationFolderID = nil }
         ForEach(flattenedFolders, id: \.id) { folder in
@@ -98,20 +144,24 @@ struct RecordingMethodSheet: View {
         }
       } label: {
         Text("変更")
-          .font(MemoraTypography.secondary.weight(.medium))
-          .frame(minWidth: 44, minHeight: 44)
+          .font(MemoraTypography.secondary.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
       }
-      .tint(MemoraPalette.textPrimary)
       .accessibilityLabel("保存先フォルダを変更")
     }
-    .padding(.vertical, MemoraSpacing.sm)
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.vertical, MemoraSpacing.xs)
+    .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
+    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
   private var destinationName: String {
     guard let destinationFolderID, let folder = model.space(id: destinationFolderID) else {
       return "未分類"
     }
-    return model.folderLocationName(folder.id)
+    return folder.name
   }
 
   private var flattenedFolders: [MemoraSpace] {
@@ -139,22 +189,21 @@ struct RecordingMethodSheet: View {
     HStack(spacing: MemoraSpacing.lg) {
       MemoraInterfaceIcon(icon: method.icon)
 
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(method.title)
-          .font(.body.weight(.semibold))
-          .foregroundStyle(.primary)
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
         Text(method.detail)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
 
-      Spacer(minLength: 8)
+      Spacer(minLength: MemoraSpacing.sm)
 
-      Image(icon: .chevronRight, size: 13)
-        .foregroundStyle(.tertiary)
+      MemoraDisclosureArrow()
     }
     .padding(.vertical, MemoraSpacing.md)
-    .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())
   }
 }

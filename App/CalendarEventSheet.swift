@@ -46,16 +46,22 @@ struct CalendarEventSheet: View {
     NavigationStack {
       MemoraList {
         Section {
-          Text(event.title)
-            .font(MemoraTypography.sectionHeading.bold())
+          header
+            .memoraEnter()
         }
 
         Section {
           LabeledContent("時刻", value: timeText)
+            .font(MemoraTypography.body)
+            .memoraEnter()
           if let location = event.location, !location.isEmpty {
             LabeledContent("場所", value: location)
+              .font(MemoraTypography.body)
+              .memoraEnter()
           }
           LabeledContent("カレンダー", value: event.calendarTitle)
+            .font(MemoraTypography.body)
+            .memoraEnter()
         }
 
         Section {
@@ -67,11 +73,6 @@ struct CalendarEventSheet: View {
               editing = context
             }
           }
-          if canStartRecording {
-            Button("録音を開始", icon: .waveform) {
-              startRecording()
-            }
-          }
           Button("カレンダーで開く", icon: .calendar) {
             openInCalendar()
           }
@@ -80,6 +81,7 @@ struct CalendarEventSheet: View {
             Text("この予定はMemoraでは編集できません。カレンダーアプリで確認できます。")
           }
         }
+        .memoraEnter()
       }
       .navigationTitle("予定")
       .navigationBarTitleDisplayMode(.inline)
@@ -88,7 +90,46 @@ struct CalendarEventSheet: View {
           ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
         }
       }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if canStartRecording {
+          Button {
+            startRecording()
+          } label: {
+            Text("録音を開始")
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.rowMinHeight))
+          .padding(.horizontal, MemoraSpacing.xl)
+          .padding(.vertical, MemoraSpacing.md)
+          .background(MemoraPalette.background)
+          .memoraEnter()
+        }
+      }
     }
+    .memoraScreenEntrance()
+  }
+
+  private var header: some View {
+    HStack(alignment: .top, spacing: MemoraSpacing.md) {
+      CalendarDateTile(date: event.start)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(event.title)
+          .memoraDrawingTitle()
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
+          .memoraTitleReveal()
+        Text(headerTime)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 0)
+    }
+  }
+
+  private var headerTime: String {
+    "\(UpcomingMeetingFormat.dateText(event.start)) \(timeText)"
   }
 
   private var offersEditing: Bool {
@@ -111,9 +152,7 @@ struct CalendarEventSheet: View {
     if event.isAllDay {
       return "終日"
     }
-    let start = event.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP")))
-    let end = event.end.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP")))
-    return "\(start)〜\(end)"
+    return UpcomingMeetingFormat.timeRange(start: event.start, end: event.end)
   }
 
   /// Recording is offered from fifteen minutes before the event until it ends.

@@ -10,19 +10,20 @@ struct CaptureMenuSheet: View {
 
   var body: some View {
     ScrollView {
+      // Rows are separated by spacing alone, not a MemoraRowDivider.
       VStack(spacing: 0) {
-        ForEach(Array(Self.items.enumerated()), id: \.element) { index, action in
-          if index > 0 {
-            MemoraRowDivider(leadingInset: MemoraIconMetrics.slot + MemoraSpacing.md)
-          }
+        ForEach(Array(Self.items.enumerated()), id: \.element) { _, action in
           Button { select(action) } label: {
             HStack(spacing: MemoraSpacing.md) {
-              Image(icon: action.icon, size: MemoraIconMetrics.glyph)
-                .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
+              Image(icon: action.icon, size: 26)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .frame(width: MemoraSpacing.page, height: MemoraSpacing.page)
+                .background(MemoraPalette.selection,
+                            in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(action.title)
-                  .font(MemoraTypography.body.weight(.medium))
+                  .font(MemoraTypography.rowTitle)
                   .foregroundStyle(MemoraPalette.textPrimary)
                 if let subtitle = action.subtitle {
                   Text(subtitle)
@@ -33,26 +34,29 @@ struct CaptureMenuSheet: View {
               .frame(maxWidth: .infinity, alignment: .leading)
               .multilineTextAlignment(.leading)
             }
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
             .contentShape(Rectangle())
           }
+          .buttonStyle(.plain)
+          .memoraEnter()
           .accessibilityLabel(action.title)
           .accessibilityHint(action.subtitle ?? "")
         }
       }
       .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.top, MemoraSpacing.section)
+      .padding(.top, MemoraSpacing.xxl)
       .padding(.bottom, MemoraSpacing.xl)
     }
     .scrollBounceBehavior(.basedOnSize)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .foregroundStyle(MemoraPalette.textPrimary)
-    .buttonStyle(.plain)
     .presentationBackground(MemoraPalette.background)
     .presentationDetents(typeSize.isAccessibilitySize || verticalSizeClass == .compact
-      ? [.large] : [.height(300)])
+      ? [.large] : [.height(270)])
     .presentationDragIndicator(.visible)
     .presentationContentInteraction(.scrolls)
+    .memoraScreenEntrance()
+    .memoraEnter()
   }
 
   private func select(_ action: CaptureSheetAction) {

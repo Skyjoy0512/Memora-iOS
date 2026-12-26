@@ -1,13 +1,11 @@
 import SwiftUI
 
 /// Home before the first record: what Memora does, in one line of the pen.
-/// Say it, it becomes a page, ask about it.
+/// Say it, it becomes a page, ask about it. One drawing, then its three steps.
 struct MemoraFirstRunGuide: View {
   var onRecord: () -> Void
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
-  @State private var progress: Double = 0
 
   private struct Step: Identifiable {
     var id: Int
@@ -22,15 +20,15 @@ struct MemoraFirstRunGuide: View {
   ]
 
   var body: some View {
-    let shown = reduceMotion ? 1 : progress
     VStack(spacing: MemoraSpacing.xl) {
-      VStack(spacing: MemoraSpacing.md) {
-        if !typeSize.isAccessibilitySize {
-          MemoraLoopingDrawing(name: "first-run")
-        }
-        stepLabels(shown: shown)
+      if !typeSize.isAccessibilitySize {
+        MemoraLoopingDrawing(name: "first-run")
+          .frame(maxWidth: 350)
+          .memoraDrawIn()
+          .accessibilityHidden(true)
       }
-      .frame(maxWidth: 350)
+
+      stepLabels
 
       Text("最初の会議を録ってみましょう")
         .font(MemoraTypography.sectionHeading)
@@ -39,19 +37,16 @@ struct MemoraFirstRunGuide: View {
         .accessibilityAddTraits(.isHeader)
 
       Button(action: onRecord) {
-        Label { Text("録音する") } icon: { Image(icon: .mic) }
+        Text("録音する")
+          .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)
       }
-      .buttonStyle(MemoraButtonStyle())
+      .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.page))
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity)
-    .onAppear {
-      guard !reduceMotion, progress == 0 else { return }
-      withAnimation(reduceMotion ? nil : .easeInOut(duration: 1.5)) { progress = 1 }
-    }
   }
 
-  private func stepLabels(shown: Double) -> some View {
+  private var stepLabels: some View {
     let layout = typeSize.isAccessibilitySize
       ? AnyLayout(VStackLayout(spacing: MemoraSpacing.md))
       : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
@@ -66,8 +61,7 @@ struct MemoraFirstRunGuide: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .opacity(reduceMotion || shown > 0 ? 1 : 0)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2).delay(0.35 + Double(step.id) * 0.45), value: shown > 0)
+        .memoraDrawIn(delay: Double(step.id) * 0.25)
         .accessibilityElement(children: .combine)
       }
     }
