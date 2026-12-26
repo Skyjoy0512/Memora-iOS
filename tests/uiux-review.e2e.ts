@@ -41,6 +41,7 @@ test('catalog detail and add controls remain separate and search returns to the 
   await tapTab(screen, 'マーケットプレイス');
   const row = screen.getByTestId('marketplace.item.service:gmail');
   const add = screen.getByRole('button', { name: 'Gmailを追加・接続', exact: true });
+  await scrollToControl(screen, row);
   await expect(row).toBeVisible();
   await expect(add).toBeVisible();
   const rowBox = await row.boundingBox();
@@ -59,6 +60,7 @@ test('catalog detail and add controls remain separate and search returns to the 
   await expect(screen.getByRole('button', { name: /^Notion、/ })).toBeVisible();
   await expect(screen.getByTestId('marketplace.item.service:gmail')).not.toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
+  await scrollToControl(screen, row);
   await expect(row).toBeVisible();
 });
 
@@ -86,15 +88,21 @@ test('document hierarchy and person details retain real content', { timeout: 180
   };
   await openExtra('成果物');
   const document = screen.getByText(title, { exact: true });
-  const preview = screen.getByText(body, { exact: true });
   await expect(document).toBeVisible();
-  await expect(preview).toBeVisible();
+  const meta = screen.getByText(/^文書 · /).first();
+  await expect(meta).toBeVisible();
   const titleBox = await document.boundingBox();
-  const previewBox = await preview.boundingBox();
-  if (!titleBox || !previewBox) throw new Error('Document text has no frame');
-  expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(previewBox.y);
+  const metaBox = await meta.boundingBox();
+  if (!titleBox || !metaBox) throw new Error('Document text has no frame');
+  expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(metaBox.y);
   await app.screenshot('uiux-document-list');
-  await tapControl(screen.getByTestId('BackButton'));
+  await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
+  await expect(screen.getByText(body, { exact: true }).last()).toBeVisible();
+  for (let depth = 0; depth < 4; depth++) {
+    if (await screen.getByLabel('メニュー').first().isVisible().catch(() => false)) break;
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible().catch(() => false)) await tapControl(back);
+  }
   await openExtra('人物');
   await tapControl(screen.getByText(name, { exact: true }));
   await expect(screen.getByText('次回の打ち合わせで条件を確認する', { exact: true }).last()).toBeVisible();

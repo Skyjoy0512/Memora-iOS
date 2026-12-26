@@ -136,21 +136,50 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
   await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
-  await screen.getByPlaceholder('タイトル').fill(title);
-  await screen.getByRole('textbox', { name: 'ページの本文', exact: true }).fill(body);
-  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
-  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
-  const input = screen.getByTestId('collection.search.input');
-  await expect(input).toBeVisible();
-  await stableBounds(input);
-  await input.fill(title);
+  const titleField = screen.getByPlaceholder('タイトル');
+  await titleField.fill(title);
+  // Return moves focus to the body before the keyboard toolbar can cover it.
+  await titleField.press('Enter');
+  const bodyField = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
+  await expect(bodyField).toBeFocused();
+  // Fill the focused editor directly: keystroke typing a URL can leave an IME
+  // composition that later surfaces in another field.
+  await bodyField.fill(body);
+  const editorTitle = screen.getByText('文書を編集', { exact: true });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    if (!(await editorTitle.isVisible().catch(() => false))) break;
+    const keyboardOpen = await screen.getByRole('keyboard').isVisible().catch(() => false);
+    const save = screen.getByRole('button', { name: '保存', exact: true });
+    if (await save.isVisible().catch(() => false)) {
+      await tapControl(save);
+    } else if (keyboardOpen) {
+      // A keyboard toolbar 完了 only dismisses the keyboard.
+      await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+      await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false)).toBe(false);
+    } else {
+      await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  await expect(editorTitle).not.toBeVisible({ timeout: 10_000 });
+  const search = screen.getByTestId('collection.search.input');
+  for (let attempt = 0; attempt < 4 && !(await search.isVisible().catch(() => false)); attempt++) {
+    await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  await expect(search).toBeVisible();
+  await stableBounds(search);
+  await search.fill(title);
   const row = screen.getByRole('button', { name: new RegExp('^' + escaped(title) + '、') }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.longPress({ duration: 800 });
+  // Let the system context menu finish its presentation before choosing an item.
+  await new Promise(resolve => setTimeout(resolve, 600));
   await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + escaped(folderName) + '$') }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^(?:フォルダ、)?' + escaped(folderName)) }).first());
   await expect(row).toBeVisible();
+  // The folder-drop confirmation animates for ~1.25s before the sheet closes.
+  await new Promise(resolve => setTimeout(resolve, 1500));
   await tapControl(screen.getByTestId('collection.search.cancel'));
   await expect(screen.getByTestId('library.options')).toBeVisible();
 }

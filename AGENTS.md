@@ -6,18 +6,8 @@ docs are listed below.
 
 ## Git workflow (mandatory)
 
-- `main` is the only long-lived branch and the only one that is pushed. Outside
-  the parallel plan below, develop directly on it and create no other branches.
-- **Parallel lanes (permitted by the user on 2026-12-26 for the renewal in
-  `docs/renewal/`)**: one Bitrig conversation per lane, each in its own Git
-  worktree and simulator, starting from the base commit on `main`. A lane may
-  commit locally in its worktree. It edits only files its row in
-  `docs/renewal/owners.json` owns (`python3 -B docs/renewal/check_owner.py
-  --lane <name>`), never pushes, never touches another worktree, and removes
-  nothing that belongs to someone else.
-- Lanes return to `main` one at a time, in the closing step: integrate, build,
-  run that lane's checks, commit, then the next one. When `docs/renewal/` is
-  deleted this permission ends with it.
+- `main` is the only long-lived branch and the only one that is pushed. Develop
+  directly on it and create no other branches.
 - Never force-push, rewrite history or run a destructive reset. Keep
   `origin/main` and `github/main` consistent with local `main`. Use an existing
   commit or tag as a restore point.

@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='memora-composer-request-', dir=os.envir
     links.write_text('import Foundation\nextension MemoraModel {\n  @discardableResult' + link_method + '}\n')
     binary = root / 'checks'
     subprocess.run(['swiftc', 'App/AIAttachment.swift', 'App/ComposerMention.swift',
-                    'App/AIQueryScope.swift', 'App/AIQuestionRequest.swift', 'App/LocalImportContext.swift',
+                    'App/AIQueryScope.swift', 'App/JournalQueryPeriod.swift', 'App/JournalMode.swift', 'App/AIQuestionRequest.swift', 'App/LocalImportContext.swift',
                     'App/AIComposerRequestContext.swift', 'App/InlineURLDetector.swift', 'App/ProjectSourceURL.swift',
                     'App/MemoraModel+ProjectQuestionSources.swift', 'App/ProjectQuestionSourceFailure.swift',
                     str(links), str(production), '-o', str(binary)], check=True)

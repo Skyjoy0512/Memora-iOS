@@ -111,7 +111,7 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     await backToRoot(screen);
 
     await openSampleFromHome(screen, '07 文字起こし失敗（サンプル）');
-    await expect(screen.getByText('処理を完了できませんでした', { exact: true })).toBeVisible();
+    await expect(screen.getByText('うまくいきませんでした', { exact: true })).toBeVisible();
     await app.screenshot(`qa-error-${appearance}`);
     await backToRoot(screen);
   }

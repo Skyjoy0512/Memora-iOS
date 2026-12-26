@@ -14,7 +14,7 @@ source = Path('App/ConversationSourceIntake.swift').read_text()
 failure = source[source.index('  enum Failure: LocalizedError'):source.rindex('\n}')]
 Path(sys.argv[1]).write_text('import Foundation\nenum ConversationSourceIntake {\n' + failure + '\n}\n')
 PY
-swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_AUDIO_IMPORT_CHECKS -D MEMORA_SOURCE_IMPORT_CHECKS Shared/MemoraIcon.swift Shared/MemoraAppLink.swift \
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_AUDIO_IMPORT_CHECKS -D MEMORA_SOURCE_IMPORT_CHECKS Shared/MemoraIcon.swift Shared/MemoraAppLink.swift \
   App/CaptureIntent.swift App/CaptureOutcome.swift App/MemoraModel+CaptureCoordinator.swift App/MemoraModel+SourceIntake.swift App/ProjectSourcePreparationContext.swift App/ProjectSourceURL.swift \
   App/LocalStore.swift App/MemoraSpace.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   App/ProjectSource.swift App/ProjectCitation.swift App/IdentifiableIndex.swift App/PersistenceFailurePresentation.swift \
@@ -25,5 +25,5 @@ swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLeng
   App/ProjectSourceFiles.swift App/SourceIntake.swift App/ProjectSourceText.swift App/ProjectSourceTextReader.swift App/MemoraModel+ProjectSourceImport.swift App/MemoraModel+ProjectSourceStorage.swift App/MemoraModel+InformationImport.swift App/LocalImportContext.swift App/AudioInbox.swift App/MemoraModel+Import.swift App/MemoraModel+BackupRestoreAdmission.swift App/AIAttachmentFiles.swift App/AIAttachment.swift App/MissingRecordNotice.swift \
   App/RecordingAudioPart.swift App/RecordingAudioManifest.swift App/LibraryVisibility.swift App/Meeting.swift App/MeetingSource.swift App/MeetingStatus.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/RecordingMarker.swift App/ProjectFiling.swift tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/ProjectSourceStorageFixture.swift \
-  tools/checks/AudioImportFixtureServices.swift tools/checks/AudioImportChecks.swift "$check_dir/intake-failure.swift" -lsqlite3 -o "$check_dir/checks"
+  tools/checks/InteractionFeedbackStub.swift tools/checks/AudioImportFixtureServices.swift tools/checks/AudioImportChecks.swift "$check_dir/intake-failure.swift" -lsqlite3 -o "$check_dir/checks"
 "$check_dir/checks" "$check_dir"

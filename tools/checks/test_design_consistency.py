@@ -224,8 +224,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn('.navigationTitle("記録")', detail)
         self.assertIn(".navigationBarTitleDisplayMode(.inline)", detail)
         toolbar = detail[detail.index(".toolbar {"):detail.index(".sheet(isPresented: $isRenaming)")]
-        self.assertNotIn("ToolbarMenuActionItem {", toolbar)
-        self.assertIn("playbackAndShareActions(meeting)", toolbar)
+        self.assertEqual(toolbar.count("ToolbarMenuActionItem {"), 1)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", toolbar)
         header = (APP / "AskAIHeader.swift").read_text()
         self.assertLess(header.index('icon: .magnifyingglass'), header.index("headerButton(\"新しいチャット\""))

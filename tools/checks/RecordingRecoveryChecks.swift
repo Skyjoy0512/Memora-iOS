@@ -72,7 +72,7 @@ struct RecordingRecoveryChecks {
       precondition(record.recordingMarkers.count == 2)
     } else {
       guard case .failed(let notice) = record.status else { preconditionFailure("Unreadable recovery claims readiness") }
-      precondition(notice.contains("音声の長さを確認できません") && notice.contains("元のファイルは変更していません"))
+      precondition(notice.contains("長さを確認できませんでした") && notice.contains("元のファイルは変更していません"))
       precondition(record.duration == 0 && record.summary == notice)
       precondition(record.recordingMarkers == draft.markers)
       precondition(!model.lifeLogEntries[0].summary.contains("復旧しました"))

@@ -94,7 +94,7 @@ test('one meeting can appear in two folders, and removing one link keeps the oth
   await expect(row).toBeVisible();
   await row.longPress({ duration: 800 });
   await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
-  await tapControl(screen.getByRole('button', { name: second, exact: true }));
+  await tapControl(screen.getByRole('button', { name: new RegExp(`^フォルダ、${second}`) }));
   await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
 
   await tapControl(screen.getByTestId('BackButton').first());

@@ -28,7 +28,7 @@ test('answer actions open selectable text and hide an unavailable retry', async 
   await expect(screen.getByRole('button', { name: '読み上げを停止', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '読み上げを停止', exact: true }));
   await tapControl(screen.getByLabel('回答のその他の操作'));
-  await expect(screen.getByText('もう一度回答')).toBeVisible();
+  await expect(screen.getByText('もう一度回答').first()).toBeVisible();
   await screen.getByText('テキストを選択…').tap();
   await expect(screen.getByText('テキストを選択').first()).toBeVisible();
   await expect(screen.getByText(/費用と担当は未確認/).first()).toBeVisible();

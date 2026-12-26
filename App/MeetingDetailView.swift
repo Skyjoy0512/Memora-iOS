@@ -72,19 +72,7 @@ struct MeetingDetailView: View {
       play: { player.toggle() },
       share: {
         sharePayload = SharePayload(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)])
-      },
-      menu: { overflowMenu(meeting, includesShareAndPlayback: false) }
-    )
-  }
-
-  private func failureActions(_ meeting: Meeting) -> some ToolbarContent {
-    MeetingDetailToolbarActions(
-      hasAudio: false,
-      isPlaying: false,
-      isRecording: model.isRecording,
-      play: {},
-      share: nil,
-      menu: { overflowMenu(meeting, includesShareAndPlayback: true) }
+      }
     )
   }
 
@@ -127,7 +115,6 @@ struct MeetingDetailView: View {
           ToolbarItem(placement: .topBarLeading) {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
-          failureActions(meeting)
         } else {
           if isSavingToNotion {
             ToolbarItem(placement: .topBarTrailing) {
@@ -135,6 +122,9 @@ struct MeetingDetailView: View {
             }
           }
           playbackAndShareActions(meeting)
+        }
+        ToolbarMenuActionItem {
+          overflowMenu(meeting, includesShareAndPlayback: showsFailure)
         }
       }
     }
@@ -525,7 +515,7 @@ struct MeetingDetailView: View {
         isDeleting = true
       }
     } label: {
-      ToolbarMenuGlyph("その他", icon: .ellipsis, drawsGlass: false)
+      ToolbarMenuGlyph("その他", icon: .ellipsis)
     }
   }
 

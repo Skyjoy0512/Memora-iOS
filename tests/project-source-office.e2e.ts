@@ -17,9 +17,9 @@ test('Office source import preserves partial coverage and reopens extracted text
   const word = screen.getByRole('button', { name: /^QA-Word-/ }).first();
   await scrollToControl(screen, word);
   await tapControl(word);
-  await expect(screen.getByText(/^文書 · 取得：/)).toBeVisible();
-  // The extracted text stays folded away until the reader opens it.
-  await tapControl(screen.getByText('原文', { exact: true }).first());
+  await expect(screen.getByText('一部の内容', { exact: true }).first()).toBeVisible();
+  // The extracted text lives on the source detail's 本文 tab.
+  await tapControl(screen.getByRole('button', { name: '本文', exact: true }).first());
   await expect(screen.getByText('MEMORA OFFICE FIXTURE', { exact: true })).toBeVisible();
   await app.screenshot('office-source-partial-coverage');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());

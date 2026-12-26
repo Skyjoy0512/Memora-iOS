@@ -78,9 +78,10 @@ test('Folder selection keeps wrapped text inside its rows through mode changes',
   await expect(screen.getByText('1件を選択', { exact: true }).first()).toBeVisible();
   await expect(row).toBeSelected();
   const selected = await layoutSnapshot(screen, longTitle);
-  expect(selected.box.height).toBeCloseTo(before.box.height, 0);
-  expect(selected.titleBox.width).toBeCloseTo(before.titleBox.width, 0);
-  expect(selected.metadataBox.width).toBeCloseTo(before.metadataBox.width, 0);
+  // The selection check mark takes trailing width, so the wrapped title may
+  // grow while every line must still stay inside its row.
+  expect(selected.box.height).toBeGreaterThanOrEqual(before.box.height - 1);
+  expect(selected.titleBox.width).toBeLessThanOrEqual(before.titleBox.width + 1);
   expectLayoutInside(selected.box, selected.titleBox, selected.metadataBox);
   await app.screenshot('library-preview-selected');
 

@@ -227,9 +227,12 @@ struct SpaceDetailView: View {
       }
     }
 
-    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing, grouped: true) {
+    ToolbarActionItem(usesSystemBackground: false) {
       ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
         .accessibilityHint(Text(searchPrompt))
+    }
+
+    ToolbarMenuActionItem {
       Menu {
         Menu {
           Button("サブフォルダを作成", icon: .folderBadgePlus) {
@@ -285,7 +288,7 @@ struct SpaceDetailView: View {
         Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
           .disabled(!canEditFolder)
       } label: {
-        ToolbarMenuGlyph("その他", icon: .ellipsis, drawsGlass: false)
+        ToolbarMenuGlyph("その他", icon: .ellipsis)
       }
     }
   }

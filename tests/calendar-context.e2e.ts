@@ -23,13 +23,17 @@ test('calendar context: disabled AI use persists and re-enabling does not grant 
   const permission = screen.getByRole('button', { name: '接続', exact: true }).last();
   await expect(permission).toBeVisible();
   await app.screenshot('calendar-unconfigured-light');
-  await enabled.uncheck();
+  // The switch sits at the trailing edge of its card row.
+  const tapSwitch = async () => {
+    await screen.getByRole('switch').last().tap();
+  };
+  await tapSwitch();
   await expect(enabled).toBeChecked({ checked: false });
   await app.restart();
   await openCalendar();
   await scrollToControl(screen, enabled);
   await expect(enabled).toBeChecked({ checked: false });
-  await enabled.check();
+  await tapSwitch();
   await expect(enabled).toBeChecked();
   await expect(permission).toBeVisible();
   await device.setAppearance('dark');

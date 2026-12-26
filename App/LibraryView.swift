@@ -75,19 +75,23 @@ struct LibraryView: View {
       .memoraCenteredInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
-        if isFolderSelectionMode {
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+          if isFolderSelectionMode {
             ToolbarIconButton("選択を終了", icon: .xmark) { endFolderSelection() }
-          }
-        } else {
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+          } else {
             ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
           }
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing, grouped: true) {
-            if !typeSize.isAccessibilitySize {
-              ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
-            }
+        }
+        if !typeSize.isAccessibilitySize, !isFolderSelectionMode {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+            ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
+          }
+        }
+        if !isFolderSelectionMode {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
             RecorderStatusToolbarButton(compactWhenDisconnected: true)
+          }
+          ToolbarMenuActionItem {
             libraryOptionsMenu
           }
         }
@@ -344,7 +348,7 @@ struct LibraryView: View {
         }
       }
     } label: {
-      ToolbarMenuGlyph("ライブラリの表示オプション", icon: .ellipsis, drawsGlass: false)
+      ToolbarMenuGlyph("ライブラリの表示オプション", icon: .ellipsis)
     }
     .buttonStyle(.plain)
     .tint(MemoraPalette.textPrimary)

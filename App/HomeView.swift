@@ -400,13 +400,11 @@ struct HomeView: View {
     ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
       ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
     }
-    if typeSize.isAccessibilitySize {
+    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+      RecorderStatusToolbarButton(compactWhenDisconnected: true)
+    }
+    if !typeSize.isAccessibilitySize {
       ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-        RecorderStatusToolbarButton(compactWhenDisconnected: true)
-      }
-    } else {
-      ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing, grouped: true) {
-        RecorderStatusToolbarButton(compactWhenDisconnected: true)
         ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
       }
     }

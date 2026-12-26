@@ -37,8 +37,8 @@ async function makeReview(app: any, device: any, screen: any) {
   await tapTab(screen, 'ライブラリ');
   const back = screen.getByTestId('BackButton').first();
   if (await back.isVisible()) await tapControl(back);
-  await openCollection(screen, '資料');
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await openCollection(screen, '成果物');
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
   await expect(screen.getByRole('button', { name: /Research meeting/ }).last()).toBeVisible();
 }
@@ -47,10 +47,11 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await launchMemora(app, device, screen);
   await openCollection(screen, '人物');
   await tapControl(screen, screen.getByRole('button', { name: '人を追加', exact: true }));
-  await screen.getByPlaceholder('名前').fill('Mori');
-  await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
-  await screen.getByPlaceholder('名前').fill('Sato');
-  await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
+  const addField = screen.getByRole('textbox', { name: '名前で検索、または入れる' });
+  await addField.fill('Mori');
+  await tapControl(screen, screen.getByRole('button', { name: 'Moriを追加', exact: true }));
+  await addField.fill('Sato');
+  await tapControl(screen, screen.getByRole('button', { name: 'Satoを追加', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: /^Mori、/ }));
   await tapControl(screen, screen.getByLabel('その他'));
@@ -58,7 +59,7 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await screen.getByPlaceholder('メモ').fill('Design team');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByPlaceholder('メモ')).not.toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '人物', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '戻る', exact: true }).first());
   await tapControl(screen, screen.getByLabel('人物を検索'));
   await expect(screen.getByText(/名前やメモ/).first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
@@ -72,7 +73,7 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await tapControl(screen, mori);
   await expect(screen.getByText('Design team', { exact: true }).last()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '人物', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '戻る', exact: true }).first());
   await expect(query).toHaveValue('mori design');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await tapControl(screen, screen.getByLabel('検索語を消去'));
@@ -88,10 +89,10 @@ test('collection polish: people search keeps notes, detail navigation and cancel
 
 test('collection polish: documents menu keeps existing actions and search empty state', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openCollection(screen, '資料');
+  await openCollection(screen, '成果物');
   await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty-light');
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   for (const name of ['メール下書き', '会社テンプレート', '今週の週報を作る']) {
     await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
   }
@@ -105,21 +106,21 @@ test('collection polish: documents menu keeps existing actions and search empty 
   await expect(screen.getByText(/見つかりません/).first()).toBeVisible();
   await app.screenshot('documents-search-empty');
   await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
-  await expect(screen.getByLabel('成果物の操作')).toBeVisible();
+  await expect(screen.getByLabel('新しく作る')).toBeVisible();
 });
 
 test('collection polish: compact document menu opens mail drafts and company templates', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openCollection(screen, '資料');
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await openCollection(screen, '成果物');
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: 'メール下書き', exact: true }));
   await expect(screen.getByText('下書きはありません', { exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: '会社テンプレート', exact: true }));
   await expect(screen.getByRole('button', { name: 'DOCX・PPTXを登録', exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
-  await expect(screen.getByLabel('成果物の操作')).toBeVisible();
+  await expect(screen.getByLabel('新しく作る')).toBeVisible();
 });
 
 test('collection polish: document edits confirm discard, save and restore after restart', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -148,7 +149,7 @@ test('collection polish: document edits confirm discard, save and restore after 
   await screen.getByPlaceholder('タイトル').fill('Research brief');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await app.restart();
-  await openCollection(screen, '資料');
+  await openCollection(screen, '成果物');
   await tapControl(screen, screen.getByLabel('成果物を検索').first());
   const query = screen.getByPlaceholder('タイトル・本文を検索');
   await query.fill('brief direction');

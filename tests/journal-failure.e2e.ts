@@ -59,7 +59,7 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   await tapTab(screen, 'ジャーナル');
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
-  const editedJournalRow = screen.getByRole('button', { name: /Archive entry edited/ });
+  const editedJournalRow = screen.getByRole('button', { name: /Archive entry edited/ }).first();
   await expect(editedJournalRow).toBeVisible();
 });
 

@@ -54,8 +54,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await expect(row).toBeVisible();
   await tapControl(row);
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
-  const disclosure = screen.getByText('ノート本文', { exact: true }).first();
-  if (await disclosure.isVisible()) await tapControl(disclosure);
+  await tapControl(screen.getByRole('button', { name: '本文', exact: true }));
   await expect(screen.getByText(bodyText, { exact: true })).toBeVisible({ timeout: 30_000 });
   await app.screenshot('note-entry-restored');
 });

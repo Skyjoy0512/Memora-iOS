@@ -40,7 +40,7 @@ import Foundation
       let pdf = try CompanyPresentationPDF.data(for: preview)
       guard let parsed = PDFDocument(data: pdf), parsed.pageCount == 1, let text = parsed.string else { preconditionFailure("PDF missing") }
       precondition(text.contains("判断") && !text.contains("含めない原本ページ"))
-      precondition((parsed.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)?.contains("原本ページは含みません") == true)
+      precondition((parsed.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String)?.contains("元のページは含みません") == true)
       try pdf.write(to: output.appendingPathComponent(id + ".pdf"))
       try render(pdf, to: images.appendingPathComponent(id + ".png"))
       let pptx = try CompanyPresentationExporter.data(for: document, template: source)

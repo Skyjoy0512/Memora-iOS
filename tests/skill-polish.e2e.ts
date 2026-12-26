@@ -4,18 +4,18 @@ import { launchMemora, openSidebarSearch, tapControl, tapTab } from './ui-helper
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-test('skill polish: explain validation and protect an unsaved edit', async ({ app, device, screen }) => {
+test('skill polish: explain validation and protect an unsaved edit', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ツール');
   await tapControl(screen, screen.getByLabel('マーケットプレイスの操作'));
   await tapControl(screen, screen.getByRole('button', { name: 'スキルを作成', exact: true }));
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await expect(screen.getByTestId('skill.validation')).toHaveText(/スキル名/);
-  await screen.getByPlaceholder('スキル名').fill('Working draft');
+  await screen.getByPlaceholder('スキル名').fill('Working draft', { timeout: 30_000 });
   await expect(screen.getByTestId('skill.validation')).toHaveText(/いつ使うか/);
   // Long-input boundaries are covered by SkillEditingPolishChecks. Keep the
   // native editing scenario focused on guidance, keyboard and discard behavior.
-  await screen.getByPlaceholder('いつ使うか・何をするか').fill('Use before a meeting.');
+  await screen.getByPlaceholder('いつ使うか・何をするか').fill('Use before a meeting.', { timeout: 30_000 });
   await expect(screen.getByTestId('skill.validation')).toHaveText(/作業手順/);
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));

@@ -138,6 +138,10 @@ struct AIComposerBar: View {
       .onChange(of: model.composerMentionCursorRequest) { _, request in
         guard recordEditControls == nil, let request,
               let range = Range(NSRange(location: request.offset, length: 0), in: text) else { return }
+        let inputState = mentionInput ?? fallbackInput
+        inputState.placeCursor(at: request.offset)
+        // Place the native caret after this text update has reached UIKit.
+        DispatchQueue.main.async { inputState.placeCursor(at: request.offset) }
         textSelection = TextSelection(insertionPoint: range.lowerBound)
       }
   }

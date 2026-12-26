@@ -21,10 +21,11 @@ async function expectTouchTarget(control: any) {
 
 async function popToLibraryRoot(screen: any) {
   const options = screen.getByTestId('library.options');
-  const back = screen.getByTestId('BackButton').first();
-  for (let depth = 0; depth < 4 && !await options.isVisible(); depth++) {
-    if (!await back.isVisible()) break;
-    await tapControl(screen, back);
+  for (let depth = 0; depth < 5; depth++) {
+    if (await options.isVisible().catch(() => false)) break;
+    const back = screen.getByTestId('BackButton').first();
+    if (await back.isVisible().catch(() => false)) await tapControl(screen, back);
+    await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(options).toBeVisible();
 }
@@ -184,7 +185,7 @@ test('experience: task, people and document screens retain their working actions
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
   await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty');
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
   await expect(screen.getByText('今週はまだ記録がありません')).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());

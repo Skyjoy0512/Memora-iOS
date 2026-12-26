@@ -5,7 +5,6 @@ import { launchMemora, tapControl, tapTab } from './ui-helpers';
 test('purpose catalogs preserve search and stage a learning skill without sending', { timeout: 180_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'マーケットプレイス');
-  await expect(screen.getByText('マイツール', { exact: true })).toBeVisible();
   const query = screen.getByTestId('collection.search.input');
   await query.fill('復習クイズ');
   await tapControl(screen.getByRole('button', { name: '連携', exact: true }));

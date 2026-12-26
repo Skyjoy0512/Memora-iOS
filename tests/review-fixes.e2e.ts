@@ -28,7 +28,7 @@ test('summary streaming preview replaces cumulative snapshots and hides the data
   await scrollToControl(screen, link);
   await tapControl(link);
   await expect(screen.getByTestId('summary.streaming')).toBeVisible();
-  await expect(screen.getByText('作成中', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('ai.waitingStatus')).toBeVisible();
   const next = screen.getByTestId('summary.streaming.next');
   await tapControl(next);
   await expect(screen.getByText('予算は12万円。').first()).toBeVisible();

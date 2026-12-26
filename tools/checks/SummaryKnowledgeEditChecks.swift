@@ -72,6 +72,11 @@ enum SummaryKnowledgeEditChecks {
   var summaryPreferences = SummaryPreferences()
   var announcements: [String] = []
   func announce(_ message: String) { announcements.append(message) }
+  func orderKnowledge(for meeting: Meeting) -> SummaryKnowledge? {
+    let order = meeting.summarySectionOrder
+    guard order != SummaryPreferences.defaultSectionOrder else { return nil }
+    return SummaryKnowledge(sectionOrder: order)
+  }
   enum StorageKey { static let meetings = "meetings" }
   init(url: URL) { store = LocalStore(fileURL: url) }
   func meeting(id: UUID) -> Meeting? { meetings.first { $0.id == id } }

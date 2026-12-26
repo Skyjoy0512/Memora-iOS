@@ -20,8 +20,8 @@ test('a saved note is answered from its text with an openable citation and survi
   }
 
   async function pageDisclosure() {
-    const noteDisclosure = screen.getByText('ノート本文', { exact: true }).first();
-    if (await noteDisclosure.isVisible()) await tapControl(noteDisclosure);
+    const bodyTab = screen.getByRole('button', { name: '本文', exact: true }).first();
+    if (await bodyTab.isVisible().catch(() => false)) await tapControl(bodyTab);
   }
 
   await tapTab(screen, 'ライブラリ');
@@ -71,6 +71,7 @@ test('a saved note is answered from its text with an openable citation and survi
   await expect(citation).toBeVisible({ timeout: 30_000 });
   await app.screenshot('source-ask-ai-answer');
   await tapControl(citation);
+  await pageDisclosure();
   await expect(screen.getByText(bodyText, { exact: true })).toBeVisible({ timeout: 30_000 });
   await app.screenshot('source-ask-ai-citation');
   await app.restart();

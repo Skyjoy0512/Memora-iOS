@@ -91,7 +91,9 @@ struct AIResponseActionBar: View {
               Button("回答からスキルを作成", icon: .squareAndPencil, action: saveSkill)
                 .disabled(text.isEmpty)
             }
-            Button("もう一度回答", icon: .arrowClockwise, action: retry)
+            if canRetry {
+              Button("もう一度回答", icon: .arrowClockwise, action: retry)
+            }
             if let configureAI {
               Divider()
               Button("使うAIの設定", icon: .cpu, action: configureAI)

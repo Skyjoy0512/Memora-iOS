@@ -48,7 +48,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await scrollToControl(screen, screen.getByText('公開時期を再検討する', { exact: true }));
   await expect(screen.getByText('公開時期を再検討する', { exact: true })).toBeVisible();
   await app.screenshot('adaptive-extracted-facts-dark');
-  const evidence = screen.getByRole('button', { name: '原文を確認 00:12', exact: true });
+  const evidence = screen.getByRole('button', { name: '00:12 話者1 の原文へ', exact: true });
   await scrollToControl(screen, evidence);
   await tapControl(evidence);
   await expect(screen.getByRole('button', { name: raw, exact: true })).toBeVisible();
@@ -56,10 +56,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await app.screenshot('adaptive-evidence-without-audio');
   await tapControl(screen.getByRole('button', { name: '要約', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
-  await tapControl(screen.getByTestId('meeting.summary.extraction'));
-  const add = screen.getByTestId('meeting.tasks.add');
-  await scrollToControl(screen, add);
-  await tapControl(add);
+  await tapControl(screen.getByRole('button', { name: 'タスクを追加', exact: true }));
   const taskTitle = '原文を確認する・適応型UI検証';
   await screen.getByRole('textbox', { name: 'すること', exact: true }).fill(taskTitle);
   await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
@@ -71,6 +68,8 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   expect(read('memoraMeetings')[0].summary).toBe(summary);
   expect(read('memoraMeetings')[0].transcript[0].text).toBe(raw);
   await app.screenshot('adaptive-task-completed');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByTestId('meeting.summary.extraction'));
   const editFact = screen.getByTestId('summary.fact.edit.f1');
   await scrollToControl(screen, editFact);
   await tapControl(editFact);

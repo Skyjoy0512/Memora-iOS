@@ -86,17 +86,16 @@ class DetailPresentationChecks(unittest.TestCase):
         # The waiting label is gone; only the real action remains.
         self.assertNotIn('title: "文字起こし前"', detail)
         self.assertNotIn('title: "文字起こし前"', (APP / "MeetingTranscriptContent.swift").read_text())
-        # Share and the overflow menu share one capsule; playback keeps its own
-        # circle while playing. AI edit stays in the overflow menu.
-        self.assertNotIn("ToolbarMenuActionItem {", detail)
+        # Record toolbar controls each render their own circular glass shape.
+        # AI edit moved into the overflow menu so playback, share and more stay
+        # within three independent circles.
+        self.assertEqual(detail.count("ToolbarMenuActionItem {"), 1)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: false)", detail)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", detail)
         self.assertIn('Button("AIに編集を指示", icon: .pencil)', detail)
-        self.assertIn('ToolbarMenuGlyph("その他", icon: .ellipsis, drawsGlass: false)', detail)
         actions = (APP / "MeetingDetailToolbarActions.swift").read_text()
         self.assertNotIn("ToolbarItemGroup", actions)
-        self.assertIn("placement: .topBarTrailing, grouped: true", actions)
-        self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 3)
+        self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 2)
         # Sibling detail screens have no pinned strip; they use the native bar
         # over one opaque reading background and keep their reading entrance.
         for name in ("DocumentDetailView.swift", "ProjectSourceDetailView.swift"):

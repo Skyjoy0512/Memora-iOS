@@ -23,9 +23,9 @@ test('local agent approval edits and selects a candidate before a real SQLite sa
   await tapControl(screen, screen.getByLabel('候補に反映', { exact: true }));
   // Selection is persistent state, represented by the existing button Toggle.
   const omitted = screen.getByRole('switch', { name: /QA .* 次回の未決事項を整理$/, exact: true });
-  await expect(omitted).toBeChecked();
-  await omitted.uncheck();
-  await expect(omitted).toBeChecked({ checked: false });
+  await expect(omitted).toHaveValue('選択済み');
+  await tapControl(screen, omitted);
+  await expect(omitted).toHaveValue('未選択');
   await expect(screen.getByText('タスクを1件追加', { exact: true })).toBeVisible();
   await app.screenshot('agent-before-approval');
   await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));

@@ -11,7 +11,7 @@ bash tools/checks/run-project-longitudinal-checks.sh
 bash tools/checks/run-project-hybrid-search-checks.sh
 bash tools/checks/run-recording-meter-policy-checks.sh
 bash tools/checks/run-summary-reading-checks.sh
-swiftc App/MeetingSummary.swift App/SummaryActionItem.swift App/SummaryKnowledge.swift App/GeneratedSummaryEvidence.swift   App/MarkdownSummaryExtractor.swift App/SummaryResponseParser.swift tools/checks/SummaryParserToleranceChecks.swift -o "$check_dir/summary-parser"
+swiftc App/MeetingSummary.swift App/SummaryActionItem.swift App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/GeneratedSummaryEvidence.swift   App/MarkdownSummaryExtractor.swift App/SummaryResponseParser.swift tools/checks/SummaryParserToleranceChecks.swift -o "$check_dir/summary-parser"
 "$check_dir/summary-parser"
 swiftc App/JournalInsertionTime.swift tools/checks/JournalInsertionTimeChecks.swift -o "$check_dir/journal-insertion"
 "$check_dir/journal-insertion"
@@ -69,9 +69,9 @@ swiftc App/ProjectCitation.swift App/ProjectEvidenceChunk.swift App/ProjectEvide
 "$check_dir/project-index"
 swiftc App/ProjectCitation.swift App/ProjectEvidenceChunk.swift App/ProjectEvidenceInput.swift App/ProjectSourceText.swift App/ProjectContextBuilder.swift App/ProjectSearchIndex.swift tools/checks/ProjectSearchQualityChecks.swift -lsqlite3 -o "$check_dir/project-quality"
 "$check_dir/project-quality" tools/checks/fixtures/project-search-quality.json "$check_dir"
-swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift Shared/MemoraIcon.swift App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/ProjectSourceService.swift App/ProjectSource+Presentation.swift tools/checks/ProjectSourceAvailabilityChecks.swift -o "$check_dir/source-availability"
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift Shared/MemoraIcon.swift App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/ProjectSourceService.swift App/ProjectSource+Presentation.swift tools/checks/ProjectSourceAvailabilityChecks.swift -o "$check_dir/source-availability"
 "$check_dir/source-availability"
-swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift App/MCPDNSLookup.swift App/MCPClientError.swift App/MCPPublicAddressPolicy.swift App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/ProjectSourceText.swift App/ProjectSourceURL.swift App/WebSourceFailure.swift App/WebSourceRequest.swift App/WebSourceHTTPDecoder.swift App/PinnedHTTPSConnection.swift App/WebSourceTextExtraction.swift App/WebSourceFetcher.swift tools/checks/WebSourceChecks.swift -o "$check_dir/web-source"
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift App/MCPDNSLookup.swift App/MCPClientError.swift App/MCPPublicAddressPolicy.swift App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/ProjectSourceText.swift App/ProjectSourceURL.swift App/WebSourceFailure.swift App/WebSourceRequest.swift App/WebSourceHTTPDecoder.swift App/PinnedHTTPSConnection.swift App/WebSourceTextExtraction.swift App/WebSourceFetcher.swift tools/checks/WebSourceChecks.swift -o "$check_dir/web-source"
 python3 tools/checks/make-web-certificate-fixture.py "$check_dir/web.cer"
 "$check_dir/web-source" "$check_dir/web.cer"
 python3 tools/checks/make-office-fixtures.py "$check_dir/office-fixtures"
@@ -91,7 +91,7 @@ swiftc App/AIAnswerFailure.swift App/AIAnswerResult.swift App/AgentToolCall.swif
 "$check_dir/agent-loop"
 swiftc App/AgentToolOutcome.swift App/ProjectCitation.swift App/ProjectEvidenceChunk.swift App/ProjectContextBuilder.swift App/ScopedAgentEvidence.swift tools/checks/ScopedAgentEvidenceChecks.swift -o "$check_dir/scoped-evidence"
 "$check_dir/scoped-evidence"
-swiftc App/AIAttachmentFileReference.swift App/AIAttachmentCitation.swift App/BoundedTextReader.swift App/AIAttachment.swift App/PreparedAIAttachment.swift App/AIQueryScope.swift tools/checks/AttachmentScopeChecks.swift -o "$check_dir/attachments"
+swiftc App/AIAttachmentFileReference.swift App/AIAttachmentCitation.swift App/BoundedTextReader.swift App/AIAttachment.swift App/PreparedAIAttachment.swift App/AIQueryScope.swift App/JournalQueryPeriod.swift App/JournalMode.swift tools/checks/AttachmentScopeChecks.swift -o "$check_dir/attachments"
 "$check_dir/attachments"
 swiftc App/ProjectSourceFiles.swift App/ProjectSourceText.swift App/ProjectSourceTextReader.swift tools/checks/ProjectSourceReadChecks.swift -o "$check_dir/source-read"
 "$check_dir/source-read"

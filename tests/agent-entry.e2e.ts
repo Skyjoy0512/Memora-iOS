@@ -46,7 +46,7 @@ test('agent entry: chat attachment sheet preserves the draft, keyboard and attac
   const input = await focusComposer(screen);
   await input.fill('添付メニューを開いても残す下書き');
   await tapControl(screen, screen.getByTestId('ai.composer.add'));
-  for (const name of ['写真', 'ファイル', '音声', 'プラグイン', '連携']) {
+  for (const name of ['カメラ', '写真', 'ファイル', '音声']) {
     await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await expect(screen.getByRole('switch', { name: 'Webで検索', exact: true })).toBeVisible();
@@ -82,7 +82,7 @@ test('agent entry: device hub separates Omi pairing from other devices and expor
   await expect(screen.getByTestId('recorder.omi')).toBeVisible();
   await expect(screen.getByTestId('recorder.plaud')).toBeVisible();
   await expect(screen.getByTestId('recorder.other')).toBeVisible();
-  await expect(screen.getByText('書き出した音声を取り込む', { exact: true })).toBeVisible();
+  await expect(screen.getByText('音声ファイルを取り込む', { exact: true })).toBeVisible();
   await app.screenshot('external-recorder-settings');
   await tapControl(screen.getByTestId('recorder.plaud'));
   await expect(screen.getByText(/PLAUDアプリで録音を開き/)).toBeVisible();

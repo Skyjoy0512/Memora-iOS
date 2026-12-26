@@ -33,7 +33,7 @@ unlink_source = member('unlinkProjectSource', 'deleteProjectSource')
 Path(sys.argv[1]).write_text('import Foundation\nextension MemoraModel {\n  @discardableResult'
   + method + capture_link + link_source + unlink_source + '}\n')
 PY
-swiftc App/SummaryKnowledge.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_DRAFT_STORAGE_CHECKS Shared/MemoraIcon.swift App/LocalStore.swift App/MemoraSpace.swift \
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_DRAFT_STORAGE_CHECKS Shared/MemoraIcon.swift App/LocalStore.swift App/MemoraSpace.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/FolderReferences.swift App/FolderReferences+Sources.swift App/ProjectSourceText.swift \
   App/ProjectSourceFiles.swift App/ProjectSourceTextReader.swift App/IdentifiableIndex.swift App/ProjectCitation.swift App/PersistenceFailurePresentation.swift \
   App/MemoraModel+ProjectSourceStorage.swift App/ProjectSourceURL.swift App/DraftStore.swift App/LocalSaveFailure.swift \

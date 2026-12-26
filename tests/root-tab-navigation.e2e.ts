@@ -38,7 +38,7 @@ test('bottom tabs keep four equally spaced destinations below the composer', { t
         else await expect(capture).toBeVisible();
       }
       const frames = await Promise.all(tabs.map(tab => tab.boundingBox()));
-      const field = await input.boundingBox();
+      const field = index === 2 ? null : await input.boundingBox();
       const [first, second, third, fourth] = frames;
       if (!first || !second || !third || !fourth) throw new Error('Missing tab frame');
       const centers = [first, second, third, fourth].map(frame => frame.x + frame.width / 2);

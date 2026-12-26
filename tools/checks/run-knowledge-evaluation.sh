@@ -5,7 +5,7 @@ check_root=${MEMORA_CHECK_ROOT:-${TMPDIR:-/tmp}}
 check_dir=$(mktemp -d "$check_root/memora-knowledge-evaluation.XXXXXX")
 trap 'rm -rf "$check_dir"' EXIT
 swiftc \
-  App/SummaryKnowledge.swift App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
+  App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift \
   App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift \
   App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift App/KnowledgeRelationship.swift \
   App/KnowledgeCandidate.swift App/KnowledgeSnapshot.swift App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift \

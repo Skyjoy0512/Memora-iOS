@@ -79,7 +79,7 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + parentName + '、') }).first());
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
-  await expect(screen.getByText('このフォルダとサブフォルダのファイルを参照します。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('このフォルダとサブフォルダの中を見て答えます', { exact: true })).toBeVisible();
 
   // Shared note is one source (not two), the child record is one usable
   // meeting, and the empty waiting record adds no meeting suggestion.
@@ -98,7 +98,7 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
   const toggle = screen.getByRole('button', { name: 'サブフォルダもAIで参照', exact: true });
   await expect(toggle).toBeVisible();
   await tapControl(toggle);
-  await expect(screen.getByText('このフォルダのファイルだけを参照します。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('このフォルダの中だけを見て答えます', { exact: true })).toBeVisible();
   await expect(screen.getByTestId('folder.chat.suggestion.0')).toBeVisible();
   await expect(screen.getByTestId('folder.chat.suggestion.1')).toHaveCount(0);
   await expect(screen.getByText('このフォルダの経緯をまとめて', { exact: true })).toHaveCount(0);
@@ -110,7 +110,7 @@ test('folder chat suggestions deduplicate shared items, ignore unusable records 
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + parentName + '、') }).first());
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
-  await expect(screen.getByText('このフォルダのファイルだけを参照します。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('このフォルダの中だけを見て答えます', { exact: true })).toBeVisible();
   await expect(screen.getByText('このフォルダの経緯をまとめて', { exact: true })).toHaveCount(0);
   await expect(screen.getByText('この資料の要点をまとめて', { exact: true })).toBeVisible();
 });

@@ -181,14 +181,14 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
     expect(recovered()[0].audioURL).toBe(capture.draft.fileName);
     const expectsReadFailure = !readable && process.env.MEMORA_RECORDING_BASELINE !== '1';
     if (expectsReadFailure) {
-      expect(recovered()[0].status.failed?._0).toContain('音声の長さを確認できません');
+      expect(recovered()[0].status.failed?._0).toContain('長さを確認できませんでした');
       expect(recovered()[0].duration).toBe(0);
       expect(recovered()[0].recordingMarkers).toEqual(capture.draft.markers);
       await tapTab(screen, 'ライブラリ');
       await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
       await tapControl(screen.getByRole('button', { name: new RegExp('^' + recovered()[0].title) }).first());
-      await expect(screen.getByText('処理ができませんでした', { exact: true })).toBeVisible();
-      await expect(screen.getByText(/元のファイルは変更していません/)).toBeVisible();
+      await expect(screen.getByText('うまくいきませんでした', { exact: true })).toBeVisible();
+      await expect(screen.getByText(/元のファイルは変更していません/).first()).toBeVisible();
       await expect(screen.getByText(/時間不明/).first()).toBeVisible();
       await expect(screen.getByRole('button', { name: '文字起こしを開始', exact: true })).not.toBeVisible();
       await device.setAppearance('dark');

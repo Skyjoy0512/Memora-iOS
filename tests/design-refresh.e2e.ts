@@ -2,6 +2,13 @@ import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, tapControl as tap, tapTab as tab } from './ui-helpers';
 
+const settle = (ms = 450) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+async function typeFocused(input: any, text: string) {
+  // focus is already in the field; single-character presses keep the caret.
+  for (const character of Array.from(text)) await input.press(character);
+}
+
 async function openLink(device: any, screen: any, url: string) {
   await device.openLink(url);
   const confirmation = screen.getByRole('button', { name: '開く', exact: true });
@@ -67,10 +74,13 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
   await app.screenshot('mention-filtered');
   await tap(screen, files);
   await expect(input).toHaveValue(/\[@ファイル・記録の検索\]/);
+  // The cursor moves after the token renders; let the native selection settle.
+  await settle();
   await expect(screen.getByRole('keyboard')).toBeVisible();
-  await input.pressSequentially('@brief');
+  await typeFocused(input, '@brief');
   await tap(screen, screen.getByRole('button', { name: 'プロジェクトの要点整理、利用可能', exact: true }));
   await expect(screen.getByLabel('プロジェクトの要点整理の指定を削除')).toBeVisible();
+  await settle();
   await expect(screen.getByLabel('ファイル・記録の検索の指定を削除')).toBeVisible();
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await tap(screen, screen.getByLabel('ファイル・記録の検索の指定を削除'));
@@ -89,7 +99,7 @@ test('design: unavailable integrations explain their state', async ({ app, devic
   await fillComposer(screen, '@Drive');
   await expect(screen.getByRole('button', { name: 'Google Drive、利用不可', exact: true })).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: 'Google Drive、利用不可', exact: true }));
-  await expect(screen.getByText(/未接続|未対応|利用できません/).first()).toBeVisible();
+  await expect(screen.getByText(/未接続|未対応|利用できません|準備中/).first()).toBeVisible();
 });
 
 test('design: project mentions preserve scope and the folder three tabs', async ({ app, device, screen }) => {
@@ -127,14 +137,15 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await fillComposer(screen, '@brief');
   await tap(screen, screen.getByRole('button', { name: 'プロジェクトの要点整理、利用可能', exact: true }));
   await expect(screen.getByLabel('プロジェクトの要点整理の指定を削除')).toBeVisible();
-  await input.pressSequentially('@Notion');
+  await settle();
+  await typeFocused(input, '@Notion');
   await expect(screen.getByRole('button', { name: 'Notion、利用不可', exact: true })).toBeVisible();
   await input.fill('@ScopeEvidence');
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await openLink(device, screen, 'memora://ask-ai');
   await expect(screen.getByLabel('ScopeEvidence、利用不可、情報を表示')).toBeVisible();
   await tap(screen, screen.getByTestId('ai.composer.send'));
-  await expect(screen.getByText(/このソースは所属プロジェクト内のAsk AI/)).toBeVisible();
+  await expect(screen.getByText(/この資料は所属フォルダ内のAsk AI/)).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await expect(input).toHaveValue(/ScopeEvidence/);
   await input.fill('');

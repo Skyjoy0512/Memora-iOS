@@ -39,10 +39,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   }
 
   async function openNoteBody() {
-    // A note's disclosure is labelled for its body, not the generic 原文.
-    const body = screen.getByLabel('ノート本文').first();
-    await reveal(body);
-    await tapControl(body);
+    await tapControl(screen.getByRole('button', { name: '本文', exact: true }).first());
   }
 
   async function openNoteMenu() {

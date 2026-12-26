@@ -1,5 +1,9 @@
 import Foundation
 
+extension Meeting {
+  var summarySectionOrder: [SummaryPreferences.SectionKey] { SummaryPreferences.defaultSectionOrder }
+}
+
 // OS scheduling, inference and the unused model fields are fixtures. Production
 // queue/generation/ProcessingService/task extraction and real SQLite are linked.
 @MainActor

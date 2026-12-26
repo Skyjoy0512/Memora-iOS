@@ -5,12 +5,13 @@ import { focusComposer, launchMemora, tapControl, tapTab } from './ui-helpers';
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 async function dismissFromEmptyCanvas(screen: any) {
-  // Tap the quiet gap above the new action suggestions, not an action row.
-  await screen.tapAt({ x: 220, y: 130 });
+  // Tap the blank canvas below the チャット/ワーク picker and above the new
+  // action suggestions, never on a control row.
+  await screen.tapAt({ x: 220, y: 300 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
 }
 
-test('chat surface: capture composer and sidebar in both appearances', async ({ app, device, screen }) => {
+test('chat surface: capture composer and sidebar in both appearances', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
@@ -26,7 +27,8 @@ test('chat surface: capture composer and sidebar in both appearances', async ({ 
     // Exercise the actual soft-keyboard path: bulk XCTest clearing can leave
     // a suffix behind when a large multiline native field reflows.
     const deleteKey = screen.getByRole('keyboard').getByTestId('delete');
-    for (const character of Array.from(draft)) {
+    // A few extra deletes clear a trailing composed kana left by the IME.
+    for (let attempt = 0; attempt < Array.from(draft).length + 8; attempt++) {
       await deleteKey.tap();
     }
     await expect(screen.getByRole('button', { name: '送信', exact: true })).not.toBeVisible();

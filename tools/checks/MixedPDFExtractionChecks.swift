@@ -36,7 +36,7 @@ enum MixedPDFExtractionChecks {
     precondition(failed.ocrFailedPages == [24] && failed.coverage == .partial)
     precondition(failed.blocks.contains { $0.page == 24 && $0.text.contains("Document record 731") })
     precondition(!failed.blocks.contains { $0.text.contains("AMBER ORBIT") })
-    precondition(failed.notice?.contains("24") == true && failed.notice?.contains("再") == true)
+    precondition(failed.notice?.contains("24") == true && failed.notice?.contains("もう一度") == true)
     var retried: [Int] = []
     let recovered = try PDFSourceExtraction.read(file, checkpointStore: failureStore, didReadPage: { retried.append($0) })
     precondition(retried == [24] && recovered.ocrFailedPages.isEmpty)

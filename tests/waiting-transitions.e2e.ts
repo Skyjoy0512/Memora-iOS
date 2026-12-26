@@ -25,7 +25,7 @@ test('waiting text yields to streaming, stops for approval and terminal states',
   await reduce.check();
   await expect(reduce).toBeChecked();
   await app.screenshot('waiting-shimmer-paused');
-  for (const state of ['本文受信中', '承認待ち', '完了', '失敗', 'キャンセル']) {
+  for (const state of ['本文受信中', '承認待ち', '完了', '失敗', 'やめる']) {
     await tapControl(screen.getByRole('button', { name: /^状態、/ }));
     await tapControl(screen.getByRole('button', { name: state, exact: true }));
     await expect(status).toHaveCount(state === '承認待ち' ? 2 : 1);

@@ -43,6 +43,8 @@
 - 段階E-3で全画面・全シート・アプリ外の面を確認し、`DESIGN.md`/`docs/BRANDING.md` の更新・全E2E・視覚回帰基準画像は段階Fで行う。実機確認は `Device Pending`。
 - **段階F（最終・2026-12-26）**: `DESIGN.md`/`docs/BRANDING.md` を現行の `MemoraPalette`/`MemoraTypography`/`MemoraBrandTokens`/`MemoraSymbol`/`MemoraWordmark` と共通部品へ書き換えた。未使用の `ShimmerText`/`PixelLoader`/`WorkingStatus` を削除して `ElapsedText` を分離し、待ち表示の検査と `waiting-transitions` の休止トグル名を現行へ合わせた。`run-quality-checks.py` に `brand-renewal`/`brand-addition`（`--strict`）を追加し、`run-openui-native-polish-checks.sh` の型検査へ Stage E の共通部品を追加。全E2Eは79ファイル185テストを実行し、初回165合格・20失敗（環境・テスト待ち・AX過渡、失敗ログ保持）を再実行で補完して全件の合格を確認した。最終調整（複数メンションの折り返しと送信ボタンの識別子）後の `design-refresh` は最終Debugビルドで6/6合格。視覚回帰は26画面+8状態×375/393/440pt×Light/Darkの**204基準**を目視レビュー後に更新し、再取得検証を含め**204/204合格**。Debug/ReleaseはMemora・Widget・Shareの3ターゲットとも成功し、ホスト品質スイートは**33/33合格**。実機のガラス・電池・発熱・触覚・マイク・Face ID・VoiceOver実読み上げは `Device Pending`。
 
+- **一新まとめ（2026-12-26）**: `docs/renewal/` の114画面の見本は全件を受け持ち側で「済」とし、まとめで114/114画面の実装・ビルド・E2Eを確認した。新しく足した20画面は上の一覧に「一新で足す画面」として追加し、ライト/ダークは共通トークンと検査で確認、実機は `Device Pending`。フルQAは1回だけ実施し、落ちた箇所を修正して個別に再実行した。最終確認: ホスト品質スイート全33件合格、E2Eは185件のうち初回98合格・87失敗（53ファイル）→失敗分を修正して対象再実行で全件合格、Debug/Releaseビルド成功。視覚回帰は375/393/440pt×Light/Darkの204基準を全画像のコンタクトシート目視確認後に1回だけ更新し、再比較で204/204合格。見本と完全には同じでない箇所は機能・データ制約による意図的な差分（例: Omi録音・有料AI連携・カレンダーは準備中/未接続表示、見本の例示画像やデータは実データが無いため置換、RNotesのライブ文字起こしと共有TalkMapの簡略、サイドバーの最近の項目、一部共有部品の制約）で、架空のデータや動作は補っていない。実機のガラス・触覚・マイク・Face ID・電池/発熱・EventKit・実OAuth・AIの実機実行は `Device Pending`。
+
 ## 全画面（ナビゲーション画面）
 
 | 画面・シート | 開き方 | 2-1〜2-11のどこがずれているか | 直したコミット | 画像で確認したか | 一新 | ライト | ダーク |
@@ -110,26 +112,26 @@
 | コミュニティ（CommunityCatalogView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | コミュニティに投稿（CommunityPublishSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | コミュニティアカウント（CommunityAccountView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
-| 確認してから動かす（AgentApprovalSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| チャットからワークへ（AskAIHandoffCard.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ワーク（AskAIWorkRow.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ワーク（AskAIWorkView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| フォルダの設定（FolderSettingsSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 夜のホーム（HomeJournalCard.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナル 今日（JournalDayStrip.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナル 今日（JournalDayView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 会議を開いた時（JournalItemSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナル 月（JournalMonthView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 1日のふりかえり（JournalRecapView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナル（JournalRootView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナルに残すもの（JournalSettingsView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ジャーナル 週（JournalWeekView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| ひとこと残す（JournalWriteSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 顔を選ぶ（PersonFacePickerSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 今月の無料分を使った時（ResearchLimitSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| くわしく調べる 始める前（ResearchPlanSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| くわしく調べる 途中（ResearchProgressView.swift） | 一新で足す画面 |  |  |  |  |  |  |
-| 新しくなりました（WhatsNewSheet.swift） | 一新で足す画面 |  |  |  |  |  |  |
+| 確認してから動かす（AgentApprovalSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| チャットからワークへ（AskAIHandoffCard.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ワーク（AskAIWorkRow.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ワーク（AskAIWorkView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| フォルダの設定（FolderSettingsSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 夜のホーム（HomeJournalCard.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナル 今日（JournalDayStrip.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナル 今日（JournalDayView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 会議を開いた時（JournalItemSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナル 月（JournalMonthView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 1日のふりかえり（JournalRecapView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナル（JournalRootView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナルに残すもの（JournalSettingsView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ジャーナル 週（JournalWeekView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| ひとこと残す（JournalWriteSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 顔を選ぶ（PersonFacePickerSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 今月の無料分を使った時（ResearchLimitSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| くわしく調べる 始める前（ResearchPlanSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| くわしく調べる 途中（ResearchProgressView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| 新しくなりました（WhatsNewSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
 | ジャーナル（保管）（JournalArchiveView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スキル（SkillDetailView.swift, SkillsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スライドを編集（PresentationEditorView.swift, PresentationSlideEditor.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |

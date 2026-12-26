@@ -183,8 +183,10 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true }).last()).toBeVisible();
 
   // The recent files section opens a record and "all" switches to the Files tab.
+  const recentFile = screen.getByText(meetingTitle, { exact: true }).first();
+  await scrollToControl(screen, recentFile, { minimumY: 140, maximumY: 760 });
   await expect(screen.getByText('最近のファイル', { exact: true })).toBeVisible();
-  await expect(screen.getByText(meetingTitle, { exact: true }).first()).toBeVisible();
+  await expect(recentFile).toBeVisible();
   await expect(screen.getByText('次の会議', { exact: true })).toHaveCount(0);
   await app.screenshot('folder-overview-populated');
 

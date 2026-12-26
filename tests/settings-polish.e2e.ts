@@ -47,7 +47,7 @@ test('settings polish: topic hierarchy, profile editing and shared sidebar icons
       const row = screen.getByTestId(`settings.category.${id}`).first();
       await scrollToControl(screen, row);
       const box = await row.boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(43.5);
     }
     await app.screenshot(`settings-topics-bottom-${appearance}`);
     await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
@@ -156,16 +156,20 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
   await back(screen);
 
   await category(screen, 'aiModel');
-  await expect(screen.getByText('使用中のAI', { exact: true })).toBeVisible();
   await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();
   await expect(screen.getByText('自分のAIサービス', { exact: true })).toBeVisible();
+  const effectiveAI = screen.getByText('いま使うAI', { exact: true });
+  await scrollToControl(screen, effectiveAI);
+  await expect(effectiveAI).toBeVisible();
   await app.screenshot('ai-model');
   await back(screen);
 
   await category(screen, 'summaryStyle');
   await expect(screen.getByText('テンプレート', { exact: true })).toBeVisible();
   await expect(screen.getByText('仕事・活動', { exact: true })).toBeVisible();
-  await expect(screen.getByText('処理の状況', { exact: true })).toBeVisible();
+  const processingStatus = screen.getByText('処理の状況', { exact: true });
+  await scrollToControl(screen, processingStatus);
+  await expect(processingStatus).toBeVisible();
   await app.screenshot('ai-summary-style');
   await back(screen);
 

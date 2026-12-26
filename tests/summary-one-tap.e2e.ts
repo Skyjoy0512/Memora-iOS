@@ -5,17 +5,22 @@ import { scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 test('summary has one Generate action and discloses only external destinations', async ({ app, device, screen }) => {
   const { title } = await seedSummaryFixture(app, device, screen);
-  await tapControl(screen.getByTestId('BackButton').first());
-  await tapControl(screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  await expect(screen.getByTestId('settings')).toBeVisible();
-  const ai = screen.getByTestId('settings.category.aiModel').first();
-  await scrollToControl(screen, ai);
-  await tapControl(ai);
-  await tapControl(screen.getByRole('button', { name: /^標準のAI/ }).first());
-  await tapControl(screen.getByRole('button', { name: /^クラウドAI/ }).last());
-  await device.back();
-  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
+  // Select the supported DeepSeek provider for this local launch; no key or network call.
+  const identity = await device.foregroundApp();
+  await device.closeApp();
+  // Keep the launch arguments on every retry; a plain restart would lose them.
+  const menu = screen.getByLabel('メニュー').first();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await device.openApp(identity.bundleId!, { relaunch: true, launchArguments: [
+      '-memora.aiEngine', 'cloud', '-memora.aiProvider', 'deepSeek',
+    ] });
+    try {
+      await expect(menu).toBeVisible({ timeout: 15_000 });
+      break;
+    } catch {
+      if (attempt === 1) throw new Error('App did not open with local cloud launch arguments');
+    }
+  }
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());

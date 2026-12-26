@@ -222,12 +222,11 @@ async function capturePopulatedState(
   await expect(screen.getByText('チャット履歴', { exact: true }).first()).toBeVisible();
   const historyRow = screen.getByRole('button', { name: /^画面確認用の会話（サンプル）/ }).last();
   await tapControl(historyRow);
-  await expect(screen.getByText('回答', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText('あなた：画面確認用の会話（サンプル）', { exact: true }).last()).toBeVisible();
   await expect(screen.getByText(/文字起こし前・要約前・処理中・失敗・完了の記録を/).last()).toBeVisible();
   await settle();
   await app.screenshot(`qa-ask-history-${appearance}`);
-  await tapControl(screen.getByTestId('BackButton').first());
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).first());
   await expect(screen.getByText('チャット履歴', { exact: true })).toHaveCount(0);
 
   // Capture menu (FAB expanded) and close through the note sheet

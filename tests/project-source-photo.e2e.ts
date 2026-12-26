@@ -101,6 +101,8 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await pickSamePhoto();
     await expect(screen.getByRole('button', { name: /^写真、/ }).first()).toBeVisible({ timeout: 90_000 });
     await expect(title).toHaveValue('Photo draft');
+    // Local first-frame OCR settles asynchronously after the row appears.
+    await expect.poll(() => read().find((source: any) => source.kind === 'image')?.processingStatus, { timeout: 30_000 }).not.toBe('processing');
     const imported = read().filter((source: any) => source.kind === 'image');
     expect(imported).toHaveLength(1);
     const photo = imported[0];
@@ -136,6 +138,7 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await selectFolderSection(screen, 'ファイル');
     await tapControl(screen.getByRole('button', { name: /^写真、/ }).first());
     await expect(screen.getByText(photo.errorInformation, { exact: true })).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '元のファイル', exact: true }).first());
     await expect(screen.getByRole('button', { name: '元のファイルを開く', exact: true })).toBeVisible();
     await app.screenshot('photo-import-ocr-scope');
     await app.restart();

@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openTasks, tapControl, tapTab } from './ui-helpers';
+import { focusComposer, launchMemora, openTasks, requireRootMenu, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -42,6 +42,7 @@ test('workflow polish: task planning, active filters and completion remain clear
   await expect(row).toBeVisible();
   await expect(screen.getByTestId(/^task.context\./)).not.toBeVisible();
   await app.restart();
+  await requireRootMenu(app, screen);
   await openTasks(screen);
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(row).toBeVisible();
@@ -101,7 +102,7 @@ test('workflow polish: empty mail drafts return to Ask AI without clearing its d
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
-  await tapControl(screen, screen.getByLabel('成果物の操作'));
+  await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: 'メール下書き', exact: true }));
   await expect(screen.getByText('下書きはありません', { exact: true })).toBeVisible();
   await app.screenshot('mail-drafts-empty-light');

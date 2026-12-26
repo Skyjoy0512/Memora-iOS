@@ -190,22 +190,36 @@ struct IntegrationDetailView: View {
   }
 
   private var askAICard: some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Text("Ask AIで使う")
-        .font(MemoraTypography.body)
-        .foregroundStyle(MemoraPalette.textPrimary)
-      Spacer(minLength: MemoraSpacing.sm)
-      Toggle("Ask AIで使う", isOn: Binding(
-        get: { model.integrationIsEnabled(service.id) },
-        set: { model.setIntegrationEnabled(service.id, enabled: $0) }))
-      .labelsHidden()
-      .tint(MemoraPalette.action)
-      .accessibilityLabel("Ask AIで使う")
+    let enabled = model.integrationIsEnabled(service.id)
+    return Button {
+      InteractionFeedback.shared.send(.selection)
+      model.setIntegrationEnabled(service.id, enabled: !enabled)
+    } label: {
+      HStack(spacing: MemoraSpacing.md) {
+        Text("Ask AIで使う")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        Toggle("Ask AIで使う", isOn: .constant(enabled))
+          .labelsHidden()
+          .tint(MemoraPalette.action)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+      .frame(maxWidth: .infinity)
+      .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
     .padding(.horizontal, MemoraSpacing.lg)
     .frame(minHeight: 52)
     .memoraCard()
     .memoraEnter()
+    .accessibilityRepresentation {
+      Toggle("Ask AIで使う", isOn: Binding(
+        get: { model.integrationIsEnabled(service.id) },
+        set: { model.setIntegrationEnabled(service.id, enabled: $0) }))
+        .labelsHidden()
+    }
   }
 
   private var permissionNote: String {

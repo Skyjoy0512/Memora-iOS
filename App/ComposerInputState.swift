@@ -13,6 +13,12 @@ final class ComposerInputState {
     var hasMarkedText: Bool
   }
 
+  func placeCursor(at offset: Int) {
+    guard let view = inputView, let input = view as? any UITextInput,
+          let position = input.position(from: input.beginningOfDocument, offset: offset) else { return }
+    input.selectedTextRange = input.textRange(from: position, to: position)
+  }
+
   func snapshot() -> Snapshot? {
     guard let view = inputView, view.isFirstResponder,
           (view as? UITextField)?.isSecureTextEntry != true, (view as? UITextView)?.isSecureTextEntry != true,

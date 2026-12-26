@@ -80,13 +80,19 @@ test('a Library page stays in the Library after it is added to a project', { tim
   await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
 
-  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
-  await screen.getByTestId('collection.search.input').fill(page);
+  // The editor sheet can still be dismissing; retry until search is on screen.
+  const search = screen.getByTestId('collection.search.input');
+  for (let attempt = 0; attempt < 4 && !(await search.isVisible().catch(() => false)); attempt++) {
+    await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  await expect(search).toBeVisible();
+  await search.fill(page);
   const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
   await expect(row).toBeVisible();
   await row.longPress({ duration: 800 });
   await tapControl(screen.getByRole('button', { name: 'フォルダに追加', exact: true }));
-  await tapControl(screen.getByRole('button', { name: new RegExp('^' + project) }).first());
+  await tapControl(screen.getByRole('button', { name: new RegExp('^(?:フォルダ、)?' + project) }).first());
   await expect(row).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
 

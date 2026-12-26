@@ -20,7 +20,7 @@ swiftc App/SummaryActionItem.swift tools/checks/SummaryActionItemDueChecks.swift
 "$check_dir/action-due"
 swiftc "${sources[@]}" App/TranscriptReadability.swift tools/checks/TranscriptReadabilityChecks.swift -o "$check_dir/transcript"
 "$check_dir/transcript"
-swiftc App/SummaryKnowledge.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift \
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/MarkdownBlock.swift App/SourcedMarkdownBlock.swift App/MarkdownFence.swift App/MarkdownBlockParser.swift \
   App/SummaryActionItem.swift App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift \
   App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift App/MeetingSummaryPosterSection.swift App/MeetingSummaryPosterContent.swift \
   tools/checks/MeetingSummaryPosterChecks.swift -o "$check_dir/poster"
@@ -53,7 +53,7 @@ swiftc "${layout_sources[@]}" App/LocalStore.swift App/MarkdownBlock.swift App/S
 "$check_dir/relations" "$@"
 bash tools/checks/run-infographic-checks.sh
 
-swiftc App/SummaryKnowledge.swift App/SummaryActionItem.swift App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift \
+swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/SummaryActionItem.swift App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift \
   App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift tools/checks/GeneratedSummaryMarkdownChecks.swift -o "$check_dir/generated-markdown"
 "$check_dir/generated-markdown"
 

@@ -118,7 +118,7 @@ assert "hasRecords: !model.isEmpty" in home
 assert "model.openBackupSettings()" in home
 assert "model.openSettings(.aiModel)" in home
 navigation = read("App/MemoraModel+SystemNavigation.swift")
-assert "settingsPath = [.category(.data), .backup]" in navigation
+assert "settingsPath = [.category(.data)]" in navigation
 settings = read("App/SettingsView.swift")
 assert "NavigationStack(path: $model.settingsPath)" in settings
 assert "case .backup:" in settings
