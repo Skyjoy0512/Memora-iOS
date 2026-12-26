@@ -41,6 +41,8 @@ struct AIChatMessage: Identifiable, Hashable {
   var webResearchReportIDs: [UUID] = []
   /// True while the reply is still being formed.
   var isThinking = false
+  /// True when the person stopped this reply while it was being written.
+  var wasStopped = false
   var createdAt = Date.now
   /// When the reply settled, for "4秒で回答".
   var finishedAt: Date?

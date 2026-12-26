@@ -85,6 +85,13 @@ struct AIMessageView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
       }
 
+      if message.wasStopped, message.text != "ここで止めました" {
+        Text("ここで止めました")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+
       if !message.isThinking {
         answerSources
       }

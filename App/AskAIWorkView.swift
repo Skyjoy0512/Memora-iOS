@@ -170,25 +170,31 @@ struct AskAIWorkView: View {
         .padding(.horizontal, MemoraSpacing.xs)
         AIAnswerSourceViews.SourceCard {
           if let approval = model.pendingAgentApproval {
-            checkRow(title: approval.title,
-              subtitle: approval.lines.isEmpty ? approval.confirmTitle : approval.lines.prefix(2).joined(separator: " · "),
-              icon: approval.icon) {
+            AskAIWorkRow(
+              icon: approval.icon,
+              title: approval.title,
+              subtitle: approval.lines.isEmpty ? approval.confirmTitle : approval.lines.prefix(2).joined(separator: " · ")
+            ) {
               if approval.taskDrafts != nil { taskApprovalToShow = approval } else { approvalToShow = approval }
             }
             if checkCount > 1 || model.pendingAgentQuestions != nil || !drafts.isEmpty { MemoraRowDivider() }
           }
           if let questions = model.pendingAgentQuestions {
-            checkRow(title: "確認したいこと",
-              subtitle: questions.questions.first?.text ?? "",
-              icon: .questionmarkBubble) {
+            AskAIWorkRow(
+              icon: .questionmarkBubble,
+              title: "確認したいこと",
+              subtitle: questions.questions.first?.text ?? ""
+            ) {
               questionRequest = questions
             }
             if !drafts.isEmpty { MemoraRowDivider() }
           }
           ForEach(Array(drafts.enumerated()), id: \.element.id) { index, draft in
-            checkRow(title: draft.subject.isEmpty ? "メールの下書き" : draft.subject,
-              subtitle: "下書きができました。送ってよいですか",
-              icon: .envelope) {
+            AskAIWorkRow(
+              icon: .envelope,
+              title: draft.subject.isEmpty ? "メールの下書き" : draft.subject,
+              subtitle: "下書きができました。送ってよいですか"
+            ) {
               editingMailDraft = draft
             }
             if index < drafts.count - 1 { MemoraRowDivider() }
@@ -196,42 +202,6 @@ struct AskAIWorkView: View {
         }
       }
     }
-  }
-
-  private func checkRow(title: String, subtitle: String, icon: MemoraIcon, action: @escaping () -> Void) -> some View {
-    Button {
-      InteractionFeedback.shared.send(.tap)
-      action()
-    } label: {
-      HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: 22)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(title)
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(2)
-            .multilineTextAlignment(.leading)
-          if !subtitle.isEmpty {
-            Text(subtitle)
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .lineLimit(2)
-              .multilineTextAlignment(.leading)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        MemoraDisclosureArrow()
-      }
-      .padding(.horizontal, MemoraSpacing.lg)
-      .padding(.vertical, MemoraSpacing.md)
-      .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityLabel(title)
-    .accessibilityValue(subtitle)
   }
 
   @ViewBuilder

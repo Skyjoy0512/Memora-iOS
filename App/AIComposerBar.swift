@@ -253,18 +253,17 @@ struct AIComposerBar: View {
       .frame(height: isDictating || isVoiceConversation ? 0 : nil)
       .accessibilityHidden(isDictating || isVoiceConversation)
       .allowsHitTesting(!isDictating && !isVoiceConversation)
-      if isDictating && !isVoiceConversation {
+      if showsDictationBar {
         dictationBar
       }
     }
     .preservesComposerFocus()
     .animation(reduceMotion ? nil : MemoraMotion.control, value: attachment)
     .animation(reduceMotion ? nil : MemoraMotion.control, value: hasContent)
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: speechInput.isListening)
+    .animation(reduceMotion ? nil : MemoraMotion.control, value: isEditorTall)
     // Keyboard movement owns this transition on every tab.
     .animation(nil, value: isExpanded)
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: isEditorTall)
-    .interactionFeedback(.tap, trigger: speechInput.isListening)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.40), value: showsDictationBar)
     .onChange(of: hasContent) { _, hasContent in
       if !hasContent { isEditorTall = false }
     }
@@ -611,7 +610,10 @@ struct AIComposerBar: View {
   private var actionButton: some View {
     let showsFilledAction = recordEditControls != nil || isConversation || onStop != nil || canSend || isBusy || speechInput.isListening
     return Button {
-      if let onStop { onStop() }
+      if let onStop {
+        InteractionFeedback.shared.send(.tap)
+        onStop()
+      }
       else if canSend {
         submit()
       } else if recordEditControls == nil && !isBusy {
@@ -822,12 +824,12 @@ struct AIComposerBar: View {
 
   private var dictationBar: some View {
     HStack(spacing: MemoraSpacing.xs) {
-      MemoraIconButton("音声入力をやめる", icon: .xmark) {
+      dictationButton("音声入力をやめる", icon: .xmark) {
         speechTask?.cancel()
         speechInput.stop(); text = dictationOriginalText; isDictating = false
       }
-      AIInputWaveform(speechInput: speechInput)
-      MemoraIconButton(speechInput.isListening ? "音声入力を停止" : "音声入力を再開",
+      AIInputWaveform(speechInput: speechInput, color: MemoraPalette.actionLabel)
+      dictationButton(speechInput.isListening ? "音声入力を停止" : "音声入力を再開",
         icon: speechInput.isListening ? .stopFill : .mic) {
         if speechInput.isListening { speechInput.stop() }
         else { toggleSpeechInput() }
@@ -838,12 +840,29 @@ struct AIComposerBar: View {
       } label: {
         MemoraSendGlyph(icon: .arrowUp)
           .foregroundStyle(MemoraPalette.actionLabel)
-          .background(MemoraPalette.action, in: Circle())
           .contentShape(Circle())
       }.buttonStyle(.plain).disabled(!canSend).accessibilityLabel("音声入力を送信")
     }
     .padding(MemoraSpacing.sm)
-    .memoraGlass(in: Capsule(), interactive: true, backed: false)
+    .memoraGlass(in: Capsule(), tint: MemoraPalette.action, interactive: true, backed: false)
+    .transition(reduceMotion ? .opacity
+      : .scale(scale: 0.15, anchor: .trailing).combined(with: .opacity))
+  }
+
+  private var showsDictationBar: Bool {
+    isDictating && !isVoiceConversation
+  }
+
+  private func dictationButton(_ title: LocalizedStringKey, icon: MemoraIcon,
+                               action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Image(icon: icon, size: MemoraIconMetrics.glyph)
+        .foregroundStyle(MemoraPalette.actionLabel)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
   }
 
   private func submit() {

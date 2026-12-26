@@ -20,7 +20,8 @@ struct AgentPromptSuggestionsView: View {
       ScrollView {
         VStack(spacing: 0) {
           Spacer(minLength: MemoraSpacing.section)
-          MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth, variant: .full)
+          MemoraLoopingDrawing(name: "mark")
+            .frame(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
             .memoraEnter()

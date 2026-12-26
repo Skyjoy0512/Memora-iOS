@@ -25,7 +25,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `VAsk` Ask AI はじめ
+### `VAsk` Ask AI はじめ 済
 - ファイル: `SearchView` `AskAIHeader` `AgentPromptSuggestionsView`
 - 気をつけること: 上の切り替えは `MemoraSectionPicker(showsTrack: true)`。ロゴは `MemoraLoopingDrawing(name: "mark")`（幅176）
 - 見本:
@@ -39,7 +39,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `PThink` Ask AI 考え中
+### `PThink` Ask AI 考え中 済
 - ファイル: `SearchView` `AIMessageView` `AgentActivityView`
 - 見本:
   - 上（ガラス）: アイコン `.line3Horizontal`（メニュー） ／ 「Ask AI」 ／ アイコン `.clockArrowCirclepath`（履歴） ／ アイコン `.squareAndPencil`（新しいチャット）
@@ -50,7 +50,7 @@
   - 下（ガラス）: 「続けて質問」 ／ アイコン `.paperclip`（続けて質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `QAns` Ask AI 回答
+### `QAns` Ask AI 回答 済
 - ファイル: `AIMessageView` `AIResponseText` `AIResponseActionBar` `AIAnswerSourceViews`
 - 気をつけること: 回答は吹き出しにしない
 - 見本:
@@ -72,7 +72,7 @@
   - 下（ガラス）: 「続けて質問」 ／ アイコン `.paperclip`（続けて質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `WbAns` Web検索つきの回答
+### `WbAns` Web検索つきの回答 済
 - ファイル: `AIMessageView` `AIAnswerSourceViews` `AIComposerBar` `WebResearchContext`
 - 気をつけること: 「Webで見つけたもの」と「自分の記録」を分ける。質問欄の「Web」は入れている間だけ黒
 - 見本:
@@ -98,7 +98,7 @@
   - 下（ガラス）: アイコン `.paperclip` ／ 「続けて質問」 ／ 「Web」 ／ アイコン `.gCircle` ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LHist` チャット履歴
+### `LHist` チャット履歴 済
 - ファイル: `AIHistoryView` `AIHistoryDetailView`
 - 気をつけること: 日付ごとに分ける
 - 見本:
@@ -120,7 +120,7 @@
   - y613 x20: 「インタビューの共通点を3つ」 17/26 太 `rowTitle` 文字
   - y636 x20: 「調査 · 9:48」 13/20 `metadata` 薄い文字
 
-### `SPast` 前のチャット
+### `SPast` 前のチャット 済
 - ファイル: `AIHistoryDetailView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ 「公開日のこと」 ／ アイコン `.squareAndPencil`（新しいチャット） ／ アイコン `.ellipsis`（その他）
@@ -141,7 +141,7 @@
   - 下（ガラス）: 「続けて質問」 ／ アイコン `.paperclip`（続けて質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SAtt` 添付と連携を選ぶ
+### `SAtt` 添付と連携を選ぶ 済
 - ファイル: `AIChatAttachmentSheet` `AIPluginMenu` `AIComposerAttachmentAction`
 - 気をつけること: つないでいない連携は「つなぐ」。項目は今あるものだけ
 - 見本:
@@ -176,7 +176,7 @@
     - y730 x32: アイコン `.calendar` 22×22 ｜ 「カレンダー」 17/26 `body` 文字
     - y783 x32: アイコン `.envelope` 22×22 ｜ 「Gmail」 17/26 `body` 文字 ｜ 「つなぐ」 15/23 太 `secondary 太め` 文字
 
-### `SDraft` タスクの下書き
+### `SDraft` タスクの下書き 済
 - ファイル: `AgentTaskDraftEditor`
 - 気をつけること: 同じタスクが登録済みの時は、初めからチェックを外す
 - 見本:
@@ -198,7 +198,7 @@
   - y642 x56: 「もう登録されています」 13/20 `metadata` 薄い文字 ｜ 顔 20×20
   - y758 ボタン（350×52、x20、角26、文字）: 「3件を追加」 17 太 `rowTitle` 白 中央
 
-### `AkMove` チャットからワークへ
+### `AkMove` チャットからワークへ 済
 - ファイル: `AIMessageView` `AskAIHandoffCard`（新しい）
 - 気をつけること: くわしく調べる方がよい質問の時だけ出す。「ここで短く答える」を押したら、いつもの回答
 - 見本:
@@ -215,7 +215,7 @@
   - 下（ガラス）: 「続けて質問」 ／ アイコン `.paperclip`（続けて質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `AkTask` ワーク
+### `AkTask` ワーク 済
 - ファイル: `AskAIWorkView`（新しい） `AskAIWorkRow`（新しい） `ResidentAgentsView` `JobsStatusView`
 - 気をつけること: 今ある「決まった時間の依頼」「確認待ち」「進行中の処理」をここに集める。元の入口も残す
 - 見本:
@@ -244,7 +244,7 @@
   - 下（ガラス）: 「任せたいことを書く」 ／ アイコン `.paperclip`（任せたいことを書く） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `WbPlan` くわしく調べる 始める前
+### `WbPlan` くわしく調べる 始める前 済
 - ファイル: `ResearchPlanSheet`（新しい） `ResearchPlan` `ResearchLoop`
 - 気をつけること: 「今月の無料分」の行は `FeatureFlags` で隠す（下の「無料分」を読む）
 - 見本:
@@ -272,7 +272,7 @@
     - y696 x32: アイコン `.rectangleOnRectangleAngled` 22×22 ｜ 「今月の無料分」 17/26 `body` 文字 ｜ 「あと2回」 17/26 `body` 薄い文字
   - y758 ボタン（350×52、x20、角26、文字）: 「調べ始める」 17 太 `rowTitle` 白 中央
 
-### `WbRun` くわしく調べる 途中
+### `WbRun` くわしく調べる 途中 済
 - ファイル: `ResearchProgressView`（新しい） `ResearchLoop`
 - 気をつけること: 今の調査は2分まで・画面を開いている間だけ。「ほかの画面を見ていても続きます」は、続けられる間だけ出す
 - 見本:
@@ -294,7 +294,7 @@
   - y730 x21: 「ほかの画面を見ていても続きます。できたらお知らせします」 13/20 `metadata` 薄い文字
   - y758 ボタン（350×52、x20、角26、白）: 「ホームに戻る」 17 太 `rowTitle` 文字 中央
 
-### `WbDone` くわしく調べる できあがり
+### `WbDone` くわしく調べる できあがり 済
 - ファイル: `WebResearchDetailView` `WebResearchReport`
 - 気をつけること: 表は本文の中の数字だけで作る
 - 見本:
@@ -318,7 +318,7 @@
   - y716 x35: 「今年の料金はまだ出ていません」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「この内容に質問」 ／ アイコン `.paperclip`
 
-### `AkOk` 確認してから動かす
+### `AkOk` 確認してから動かす 済
 - ファイル: `AgentApprovalCard` `AgentApprovalSheet`（新しい）
 - 気をつけること: 押すまで外は何も変わらない。今の確認の仕組み（期限、取り消し）を変えない
 - 見本:
@@ -344,7 +344,7 @@
   - y708 ボタン（350×52、x20、角26、文字）: 「3件を入れる」 17 太 `rowTitle` 白 中央
   - y782 x165: 「入れない」 15 `secondary` 薄い文字 中央
 
-### `WbLimit` 今月の無料分を使った時
+### `WbLimit` 今月の無料分を使った時 済
 - ファイル: `ResearchLimitSheet`（新しい）
 - 気をつけること: 部品だけ作り、`FeatureFlags` で隠す
 - 見本:
@@ -369,19 +369,19 @@
 
 | 済 | 名前 | 場所 | いつ | 動き | 震え |
 |---|---|---|---|---|---|
-| | チャットとワークの切り替え | `SearchView` | 切り替えた時 | 中身が、つまみと同じ向きに動く（出る方40pt・0.2秒、入る方44pt・0.35秒）。つまみは `MemoraSectionPicker` のまま | .selection |
-| | 送信 | `AIComposerBar`・`AIMessageView` | 送った時 | `MemoraSendGlyph(icon:)` と `.memoraSentBubble(isNew:)`。履歴を開いた時は動かさない | .tap |
-| | 話して聞く | `AIComposerBar` | マイクを押した時 | 黒い面が、マイクの丸から左へ0.40秒で伸びて欄になる。中に声の線（白） | なし（声を録るため） |
-| | Web検索を入れる | `AIComposerBar` | 入れた時・切った時 | 地球が横に1回半まわり（0.7秒、easeOut）、黒がアイコンから0.35秒で広がる。切る時は0.25秒で戻る | .selection |
-| | AIの調べもの | `AgentActivityView` | 見ている間に1つ終わった時 | `MemoraDoneIcon(icon:isDone:size: 16)` | なし |
-| | 回答の書き終わり | `AIResponseActionBar` | 見ている間に終わった時に1回 | `MemoraClosingMark(writes:)` | なし |
+| 済 | チャットとワークの切り替え | `SearchView` | 切り替えた時 | 中身が、つまみと同じ向きに動く（出る方40pt・0.2秒、入る方44pt・0.35秒）。つまみは `MemoraSectionPicker` のまま | .selection |
+| 済 | 送信 | `AIComposerBar`・`AIMessageView` | 送った時 | `MemoraSendGlyph(icon:)` と `.memoraSentBubble(isNew:)`。履歴を開いた時は動かさない | .tap |
+| 済 | 話して聞く | `AIComposerBar` | マイクを押した時 | 黒い面が、マイクの丸から左へ0.40秒で伸びて欄になる。中に声の線（白） | なし（声を録るため） |
+| 済 | Web検索を入れる | `AIComposerBar` | 入れた時・切った時 | 地球が横に1回半まわり（0.7秒、easeOut）、黒がアイコンから0.35秒で広がる。切る時は0.25秒で戻る | .selection |
+| 済 | AIの調べもの | `AgentActivityView` | 見ている間に1つ終わった時 | `MemoraDoneIcon(icon:isDone:size: 16)` | なし |
+| 済 | 回答の書き終わり | `AIResponseActionBar` | 見ている間に終わった時に1回 | `MemoraClosingMark(writes:)` | なし |
 | | 答えを止める | `AIComposerBar`・`AIMessageView` | 止めた時 | 四角が0.3倍・丸くなって0.15秒で消え、矢印が下8ptから0.26秒で出る。書きかけの下に「ここで止めました」 | .tap |
 | | 出典を見る | `AIAnswerSourceViews` | 本文の番号を押した時 | 番号が1.45倍・白黒が逆になり0.6秒で戻る。元のカードが上へ7pt・2ptの枠で応える（0.25秒、戻りはばね0.35秒） | .tap |
-| | 引っぱって新しいチャット | `ConversationPullToNewChat` | 引いている間 | `MemoraPullMark(progress: pull / limit)`。今の触覚は残す | 今のまま |
+| 済 | 引っぱって新しいチャット | `ConversationPullToNewChat` | 引いている間 | `MemoraPullMark(progress: pull / limit)`。今の触覚は残す | 今のまま |
 | | ワークに任せる | `AskAIHandoffCard`・`SearchView` | 「ワークで進める」 | カードが0.96に縮み（0.12秒）、「ワーク」の文字へ0.43秒で飛んで消える。数の丸が0→1のばね、文字が1.12→1 | .tap（届いた時） |
-| | 確かめてから入れる | `AgentApprovalSheet` | 許可して1つ入るたび | 日付タイルが0.32秒おきに、カレンダーの絵へ0.30秒で入る。絵は1.1倍・−3°ではねる。全部入ったら「入れました」。**本当に入った分だけ**動かす | .selection（入るたび） |
-| | ワークができあがる | `ResearchProgressView` | 見ている間に終わった時 | 最後の棒が伸び切り、`MemoraDoneFlower(width: 124)`。1.25秒後に「調べ終わりました」 | .success |
-| | 考え中・短い待ち | `AIMessageView` | 待っている間 | `MemoraWritingMark`。文字は動かさない | なし |
+| 済 | 確かめてから入れる | `AgentApprovalSheet` | 許可して1つ入るたび | 日付タイルが0.32秒おきに、カレンダーの絵へ0.30秒で入る。絵は1.1倍・−3°ではねる。全部入ったら「入れました」。**本当に入った分だけ**動かす | .selection（入るたび） |
+| 済 | ワークができあがる | `ResearchProgressView` | 見ている間に終わった時 | 最後の棒が伸び切り、`MemoraDoneFlower(width: 124)`。1.25秒後に「調べ終わりました」 | .success |
+| 済 | 考え中・短い待ち | `AIMessageView` | 待っている間 | `MemoraWritingMark`。文字は動かさない | なし |
 
 どの画面でも同じもの:
 
@@ -403,17 +403,17 @@
 
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
-- [ ] `ConversationPullToNewChat` — いつ: 引いている間 — 使う部品: `MemoraSpinner` を `MemoraPullMark(progress: pull / limit)` に替える。今の透明度・大きさの変化と触覚は残す
-- [ ] `AIResponseActionBar` の左のロゴ — いつ: 見ている間に回答が終わった時に1回。履歴を開いた時は動かさない — 使う部品: `MemoraClosingMark(writes:)`
-- [ ] `AgentActivityView` の各行の絵 — いつ: 見ている間にその操作が終わった時 — 使う部品: `status(_:)` の完了を `MemoraDoneIcon(icon: step.icon, isDone: step.state == .done, size: 16)` にする。実行中も同じ部品（`isDone: false`）。失敗と「実行せず」は今のまま
-- [ ] `AIHistoryView` — 変えること: 日付ごとに分ける（今日・昨日・日付）。2行目は「どこに聞いたか · 時刻」。区切り線はまとまりの中だけ
-- [ ] `AgentPromptSuggestionsView`・`AIQuestionView`（始まり） — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: ロゴ、文、候補
+- [x] `ConversationPullToNewChat` — いつ: 引いている間 — 使う部品: `MemoraSpinner` を `MemoraPullMark(progress: pull / limit)` に替える。今の透明度・大きさの変化と触覚は残す
+- [x] `AIResponseActionBar` の左のロゴ — いつ: 見ている間に回答が終わった時に1回。履歴を開いた時は動かさない — 使う部品: `MemoraClosingMark(writes:)`
+- [x] `AgentActivityView` の各行の絵 — いつ: 見ている間にその操作が終わった時 — 使う部品: `status(_:)` の完了を `MemoraDoneIcon(icon: step.icon, isDone: step.state == .done, size: 16)` にする。実行中も同じ部品（`isDone: false`）。失敗と「実行せず」は今のまま
+- [x] `AIHistoryView` — 変えること: 日付ごとに分ける（今日・昨日・日付）。2行目は「どこに聞いたか · 時刻」。区切り線はまとまりの中だけ
+- [x] `AgentPromptSuggestionsView`・`AIQuestionView`（始まり） — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: ロゴ、文、候補
 - [ ] `SearchView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: しぼり込み、「Memoraに聞く」、見出し、結果。文字を打って変わった時は動かさない
-- [ ] `AIHistoryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 日付、行
-- [ ] 送信する — 使うもの: `Image(icon: actionSymbol)` を `MemoraSendGlyph(icon: actionSymbol)`。声の入力の送信も同じ — 場所: `AIComposerBar`
+- [x] `AIHistoryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 日付、行
+- [x] 送信する — 使うもの: `Image(icon: actionSymbol)` を `MemoraSendGlyph(icon: actionSymbol)`。声の入力の送信も同じ — 場所: `AIComposerBar`
 - [ ] しぼり込む — 使うもの: `.memoraChipPop(isOn:)`、件数に `.memoraCount(件数)` — 場所: `SearchView`、`LibraryView`、`TasksView`
 - [ ] 開く・閉じる — 使うもの: `MemoraOpenArrow(isOpen:)` — 場所: `CollapsibleInsightSection`、`AIReplyActionsRow`、人物の開閉の行。標準の `DisclosureGroup` はそのまま
-- [ ] `ConversationAttachmentView`、質問欄の添付 — 変えたあと: ファイルの場所を直接渡す入り口が要るなら、`MemoraFileIconStore` に `URL` を受ける関数を足す
+- [x] `ConversationAttachmentView`、質問欄の添付 — 変えたあと: ファイルの場所を直接渡す入り口が要るなら、`MemoraFileIconStore` に `URL` を受ける関数を足す
 
 ## 無料分について
 「無料で少し試せる → 足りない人はプランか自分のキー」は決まっていますが、数えて支払うサーバーがまだありません。`FeatureFlags.isFreeResearchAllowanceEnabled` が `false` の間は、残り回数・使い切った画面・プランの行を出しません。自分のキーでは今も使えます。動いていないのに「あと2回」などと出さないこと。

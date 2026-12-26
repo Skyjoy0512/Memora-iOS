@@ -53,11 +53,11 @@ extension MemoraModel {
       settleTraceSteps(at: index, as: .declined)
       aiMessages[index].isThinking = false
       aiMessages[index].finishedAt = .now
+      aiMessages[index].wasStopped = true
       if aiMessages[index].text.isEmpty {
-        aiMessages[index].text = "回答を停止しました。"
+        aiMessages[index].text = "ここで止めました"
       } else {
         aiMessages[index].text = NativeAIInterface.response(aiMessages[index].text).markdown
-          + "\n\n回答を停止しました。ここまでの回答は未完了です。"
       }
     }
     isAIChatResponding = false

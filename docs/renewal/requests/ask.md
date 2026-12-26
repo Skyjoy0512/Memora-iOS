@@ -2,6 +2,7 @@
 
 ## 共通への要望
 
+- Ask AI の部品をつなぐ所の一部（`.memoraEnter()` を検索のしぼり込み・結果へ、`.memoraChipPop` / `.memoraCount`、`MemoraOpenArrow`）は、`RecordSearchSheet`（library 所有）と `CollapsibleInsightSection`（minutes 所有）にあります。ask の受け持ち外なので、まとめで各受け持ちの変更を取り込んでください（人物の開閉行は library 側で対応）。
 - `RootTabView` の `showsCaptureButtons` は Ask AI を除外したままです。見本の右下の＋（追加）は `QuickAIComposer` 内に置き、`CaptureMenuSheet` から既存の `model.startCapture` / `performCaptureMenuAction` / `importInformationFile` を呼んでいます。`AGENTS.md` の「Ask AI hides the capture FAB and gives the composer full width」と見本の＋が食い違うため、まとめで `RootTabView` に寄せるか判断してください。
 - `MemoraSectionPicker` にワークの件数バッジ（0→1 のばね、文字 1.12→1）を足す口がないため、`AskAIHandoffCard` の縮小・飛行と `.tap` のみ実装し、ピッカー側のバッジは未実装です。
 - `MarkdownInlineText` / `StreamingMarkdownView`（shared）を触れないため、Web 出典番号の「1.45 倍・白黒反転 0.6 秒」の反応は実装できず、`AIMessageView` 側の元カード（上へ 7pt・2pt 枠）と `.tap` のみです。本文番号は `[1](memora-web-cite://1)` の通常リンクで表示しています。
@@ -17,6 +18,7 @@
 
 ## できなかった所
 
+- 答えを止めた時は書きかけの下に「ここで止めました」と `.tap` を入れましたが、送信ボタンの四角→矢印の変形（四角0.3倍・0.15秒、矢印は下8ptから0.26秒）は、停止直後に欄が空になりボタン自体が消えるため未実装です。
 - `WbLimit`（`ResearchLimitSheet`）は `FeatureFlags.isFreeResearchAllowanceEnabled == false` の間は表示されない部品として実装しました。実際の画面遷移・件数はサーバーができるまで確認できません。
 - `WbDone` の数値内訳カードは本文の markdown 表の数字だけから作ります。表がない回答ではカードを出しません（見本の例のような表を必ず作るのは AI の出力次第です）。
 - `AkMove` の「終わったら、ここにもお知らせします」は、調査完了後にチャットへ自動通知する処理までは入れていません（ワークの「終わったワーク」から開けます）。
