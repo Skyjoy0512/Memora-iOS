@@ -153,6 +153,7 @@ struct BridgeSettingsView: View {
           .memoraEnter()
 
           Button("手で入力する") {
+            message = nil
             showsManualEntry = true
           }
           .font(MemoraTypography.secondary)
@@ -251,6 +252,14 @@ struct BridgeSettingsView: View {
           }
           .buttonStyle(MemoraButtonStyle(height: 48))
           .disabled(store.isWorking || baseURL.isEmpty || code.isEmpty)
+
+          if let message {
+            Text(message)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("bridge.manual.message")
+          }
         }
       }
       .navigationTitle("手で入力する")

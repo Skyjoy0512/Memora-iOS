@@ -22,6 +22,7 @@ struct SettingsBackupView: View {
   @AppStorage(BackupPreferences.weeklyFolderNameKey) private var weeklyFolderName = ""
   @AppStorage(BackupPreferences.lastAutoExportErrorKey) private var lastAutoExportError = ""
   @AccessibilityFocusState private var isProgressFocused: Bool
+  @State private var oldAudio: (count: Int, bytes: Int64)?
 
   private enum BackupWork {
     case exporting
@@ -37,17 +38,6 @@ struct SettingsBackupView: View {
 
   private var isWorking: Bool {
     activeWork != nil
-  }
-
-  private var oldAudio: (count: Int, bytes: Int64) {
-    let cutoff = Date.now.addingTimeInterval(-90 * 24 * 60 * 60)
-    var count = 0
-    var bytes: Int64 = 0
-    for meeting in model.meetings where meeting.hasAudioFiles && meeting.createdAt < cutoff {
-      count += 1
-      bytes += meeting.managedAudioURLs.reduce(Int64(0)) { $0 + StorageUsage.size(of: $1) }
-    }
-    return (count, bytes)
   }
 
   var body: some View {
@@ -76,9 +66,7 @@ struct SettingsBackupView: View {
               Text("90日より前の音声を消す")
                 .font(MemoraTypography.body)
                 .foregroundStyle(MemoraPalette.textPrimary)
-              Text(old.count == 0
-                   ? "90日より前の音声はありません"
-                   : "\(old.count)件・\(StorageUsage.text(old.bytes))。文字起こしと要約は残ります")
+              Text(oldAudioDescription)
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -86,7 +74,7 @@ struct SettingsBackupView: View {
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
-        .disabled(old.count == 0)
+        .disabled(old == nil || old?.count == 0)
         .memoraEnter()
       }
 
@@ -294,7 +282,10 @@ struct SettingsBackupView: View {
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .memoraScreenEntrance()
-    .onAppear { refreshUsage() }
+    .onAppear {
+      refreshUsage()
+      refreshOldAudio()
+    }
     .task(id: weeklyEnabled) {
       guard weeklyEnabled else { return }
       isWeeklyExporting = true
@@ -316,10 +307,11 @@ struct SettingsBackupView: View {
       Button("削除", role: .destructive) {
         model.removeAudio(olderThanDays: 90)
         refreshUsage()
+        refreshOldAudio()
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。")
+      Text(oldAudioRemovalMessage)
     }
     .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
       Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }
@@ -348,8 +340,42 @@ struct SettingsBackupView: View {
     }
   }
 
+  private var oldAudioDescription: String {
+    guard let oldAudio else { return "計算しています" }
+    return oldAudio.count == 0
+      ? "90日より前の音声はありません"
+      : "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))。文字起こしと要約は残ります"
+  }
+
+  private var oldAudioRemovalMessage: String {
+    guard let oldAudio else { return "90日より前の音声を削除します。文字起こしと要約は残ります。取り消せます。" }
+    return "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。"
+  }
+
   private func refreshUsage() {
     breakdown = StorageUsage.current()
+  }
+
+  /// Counts old audio off the main actor once when the screen opens, instead
+  /// of walking the media files every time the screen is drawn.
+  private func refreshOldAudio() {
+    oldAudio = nil
+    let cutoff = Date.now.addingTimeInterval(-90 * 24 * 60 * 60)
+    let audioSets = model.meetings
+      .filter { $0.hasAudioFiles && $0.createdAt < cutoff }
+      .map(\.managedAudioURLs)
+    Task { @MainActor in
+      let result = await Task.detached(priority: .utility) { () -> (count: Int, bytes: Int64) in
+        var count = 0
+        var bytes: Int64 = 0
+        for urls in audioSets {
+          count += 1
+          for url in urls { bytes += StorageUsage.size(of: url) }
+        }
+        return (count, bytes)
+      }.value
+      oldAudio = result
+    }
   }
 
   private var usageCard: some View {
@@ -464,6 +490,7 @@ struct SettingsBackupView: View {
         if accessed { url.stopAccessingSecurityScopedResource() }
         activeWork = nil
         refreshUsage()
+        refreshOldAudio()
       }
       do {
         try await model.restoreBackup(from: url)

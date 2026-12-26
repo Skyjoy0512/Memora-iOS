@@ -9,7 +9,9 @@ struct SummaryStyleSettingsView: View {
 
   var body: some View {
     @Bindable var model = model
-    let recordedIDs = orderedSectionIDs
+    let recordedKeys = SummaryPreferences.normalizedSectionOrder(model.summaryPreferences.sectionOrder)
+    let jobRows = model.jobStatusRows
+    let needsAction = jobRows.filter(\.needsUserAction).count
 
     MemoraForm {
       Section {
@@ -87,16 +89,18 @@ struct SummaryStyleSettingsView: View {
       }
 
       Section {
-        ForEach(recordedIDs, id: \.self) { id in
-          Text(sectionTitle(id))
+        ForEach(recordedKeys, id: \.self) { key in
+          Text(key.title)
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(minHeight: MemoraSpacing.touchTarget)
         }
         .onMove { offsets, destination in
-          var ids = recordedIDs
-          ids.move(fromOffsets: offsets, toOffset: destination)
-          sectionOrderRaw = ids.joined(separator: ",")
+          var keys = recordedKeys
+          keys.move(fromOffsets: offsets, toOffset: destination)
+          let normalized = SummaryPreferences.normalizedSectionOrder(keys)
+          model.summaryPreferences.sectionOrder = normalized
+          sectionOrderRaw = normalized.map(\.rawValue).joined(separator: ",")
         }
       } header: {
         SettingsSectionTitle("出す順番")
@@ -115,6 +119,21 @@ struct SummaryStyleSettingsView: View {
         }
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)
+
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          JobsStatusView()
+        } label: {
+          HStack(spacing: MemoraSpacing.sm) {
+            Text("処理の状況")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+            Text(needsAction > 0 ? "要確認 \(needsAction)件" : jobRows.isEmpty ? "なし" : "\(jobRows.count)件")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+        }
+        .accessibilityIdentifier("settings.summary.jobs")
       } header: {
         SettingsSectionTitle("詳細設定")
       }
@@ -177,19 +196,4 @@ struct SummaryStyleSettingsView: View {
     }
   }
 
-  private var orderedSectionIDs: [String] {
-    let known = ["decisions", "tasks", "questions"]
-    let saved = sectionOrderRaw.split(separator: ",").map(String.init).filter { known.contains($0) }
-    var result = saved
-    for id in known where !result.contains(id) { result.append(id) }
-    return result
-  }
-
-  private func sectionTitle(_ id: String) -> String {
-    switch id {
-    case "decisions": "決まったこと"
-    case "tasks": "次にすること"
-    default: "まだ決まっていないこと"
-    }
-  }
 }

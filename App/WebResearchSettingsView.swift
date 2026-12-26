@@ -8,7 +8,7 @@ struct WebResearchSettingsView: View {
       Section {
         HStack(alignment: .center, spacing: MemoraSpacing.md) {
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-            Text("Ask AIでWebも見る")
+            Text("自分から調べる")
               .font(MemoraTypography.body)
               .foregroundStyle(MemoraPalette.textPrimary)
             Text("どこで見たかを、答えに出します")
@@ -27,8 +27,14 @@ struct WebResearchSettingsView: View {
         }
         .frame(minHeight: MemoraSpacing.touchTarget)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Ask AIでWebも見る、準備中")
+        .accessibilityLabel("自分から調べる、準備中")
         .memoraEnter()
+      } header: {
+        Text("質問する時に Web を押すと調べます")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .textCase(nil)
+          .fixedSize(horizontal: false, vertical: true)
       }
 
       Section {

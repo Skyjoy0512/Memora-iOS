@@ -5,6 +5,7 @@ struct IntegrationDetailView: View {
   var service: IntegrationCatalog
   @State private var permissionFailure = false
   @State private var connected = false
+  @State private var showsConnectMoment = false
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
@@ -61,6 +62,7 @@ struct IntegrationDetailView: View {
     .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
     .memoraScreenEntrance()
+    .serviceConnectMoment(isPresented: $showsConnectMoment, serviceID: service.id, serviceName: service.name)
     .toolbar {
       ToolbarActionItem(usesSystemBackground: true) {
         Menu {
@@ -82,8 +84,7 @@ struct IntegrationDetailView: View {
 
   private var header: some View {
     HStack(alignment: .center, spacing: MemoraSpacing.xl) {
-      Image(icon: serviceIcon, size: 44)
-        .foregroundStyle(MemoraPalette.textPrimary)
+      AIPluginIconView(icon: .resolve(pluginID: "service:" + service.id, name: service.name), size: 24)
         .frame(width: 80, height: 80)
         .background(MemoraPalette.selection,
                     in: RoundedRectangle(cornerRadius: MemoraSpacing.xl + MemoraSpacing.xxs, style: .continuous))
@@ -107,19 +108,6 @@ struct IntegrationDetailView: View {
   private var statusSubtitle: String {
     if !service.isImplemented { return "準備中" }
     return connected ? "つながっています" : "まだつながっていません"
-  }
-
-  private var serviceIcon: MemoraIcon {
-    switch service.id {
-    case "gmail": .envelope
-    case "calendar": .calendar
-    case "notion": .journal
-    case "github": .chevronLeftForwardslashChevronRight
-    case "linear": .checklist
-    case "drive": .externaldrive
-    case "mcp": .plugsConnected
-    default: .plugsConnected
-    }
   }
 
   private var capabilitiesSection: some View {
@@ -250,7 +238,9 @@ struct IntegrationDetailView: View {
         Button {
           Task {
             if !(await CalendarService.requestAccess()) { permissionFailure = true }
-            connected = model.integrationHasConnection(service.id)
+            let nowConnected = model.integrationHasConnection(service.id)
+            if nowConnected, !connected { showsConnectMoment = true }
+            connected = nowConnected
           }
         } label: { actionLabel("接続") }
         .buttonStyle(.plain)

@@ -67,6 +67,15 @@ struct ExternalRecorderSettingsView: View {
           importRowLabel(icon: .iphone, title: "ほかのアプリの音声",
                          detail: "ボイスメモなどから書き出したもの")
         }
+        .accessibilityIdentifier("recorder.otherApps")
+        .memoraEnter()
+
+        MemoraMenuLink {
+          RecorderAudioImportView(title: "PLAUDの場合", isPlaud: true)
+        } label: {
+          importRowLabel(icon: .squareAndArrowDown, title: "PLAUDの場合",
+                         detail: "PLAUDアプリから書き出した音声")
+        }
         .accessibilityIdentifier("recorder.plaud")
         .memoraEnter()
 

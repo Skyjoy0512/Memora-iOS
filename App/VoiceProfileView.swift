@@ -238,7 +238,7 @@ struct VoiceProfileView: View {
                       .foregroundStyle(MemoraPalette.textSecondary)
                   }
                   HStack(spacing: MemoraSpacing.md) {
-                    Button("サンプル\(index + 1)を確認", icon: .playFill, size: 18) {
+                    playbackButton("サンプル\(index + 1)を確認", isPlaying: player.isPlaying) {
                       play(sample.url)
                     }
                     .frame(minHeight: MemoraSpacing.touchTarget)
@@ -266,8 +266,8 @@ struct VoiceProfileView: View {
         if let candidate = enrollment.candidateURL, !enrollment.isRecording, !enrollment.isPreparing {
           card {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              Button(player.isPlaying ? "確認を停止" : "サンプルを確認",
-                     icon: player.isPlaying ? .stopFill : .playFill, size: 18) {
+              playbackButton(player.isPlaying ? "確認を停止" : "サンプルを確認",
+                             isPlaying: player.isPlaying) {
                 play(candidate)
               }
               .disabled(isGeneratingEmbedding)
@@ -348,8 +348,8 @@ struct VoiceProfileView: View {
       card {
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           if let url = VoiceProfileFiles.resolve(profile.fileName), FileManager.default.fileExists(atPath: url.path) {
-            Button(player.isPlaying ? "再生を停止" : "登録した声を再生",
-                   icon: player.isPlaying ? .stopFill : .playFill, size: 18) {
+            playbackButton(player.isPlaying ? "再生を停止" : "登録した声を再生",
+                           isPlaying: player.isPlaying) {
               play(url)
             }
             .disabled(enrollment.isRecording || enrollment.isPreparing || isGeneratingEmbedding)
@@ -447,6 +447,16 @@ struct VoiceProfileView: View {
       Text(value)
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textSecondary)
+    }
+  }
+
+  private func playbackButton(_ title: String, isPlaying: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Label {
+        Text(title)
+      } icon: {
+        MemoraPlayPauseIcon(isPlaying: isPlaying, size: 18)
+      }
     }
   }
 

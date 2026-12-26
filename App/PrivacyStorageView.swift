@@ -6,9 +6,29 @@ struct PrivacyStorageView: View {
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @State private var appLockError: String?
 
-  private var usesCloudAI: Bool {
-    AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud
+  private var cloudAIUsage: [String] {
+    var uses: [String] = []
+    let summaryUsesCloud = usesCloud(model.summaryConfiguration(for: model.defaultSummaryEngineChoice))
+      || usesCloud(model.settingsAIConfiguration)
+    if summaryUsesCloud { uses.append("要約") }
+    if usesCloud(model.askAIConfiguration) { uses.append("Ask AI") }
+    if let source = model.sourceSummaryConfiguration(for: SourceSummaryOptions()), usesCloud(source) {
+      uses.append("Web・PDF・動画の要約")
+    }
+    if BridgeStore.shared.isConnected || model.registeredLLMs.selectedModel?.isBridge == true {
+      uses.append("Macとつなぐ")
+    }
+    return uses
   }
+
+  private var usesCloudAI: Bool { !cloudAIUsage.isEmpty }
+
+  private func usesCloud(_ configuration: (engine: AIEngine, llm: LLMSelection)) -> Bool {
+    let engine = AIEngineService.effectiveEngine(configuration.engine)
+    return engine == .cloud || engine == .memora
+  }
+
+  private var hasWebResearchKey: Bool { KeychainStore.has(WebResearchClient.keyName) }
 
   private var usesCloudTranscription: Bool {
     EngineAvailability.currentTranscriptionEngine() == .cloud
@@ -111,16 +131,26 @@ struct PrivacyStorageView: View {
         .memoraEnter()
       } header: {
         SettingsSectionTitle("記録の置き場所")
+      } footer: {
+        Text("機種変更や紛失に備えて、バックアップを書き出してください。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
 
       Section {
         outboundRow(icon: .appleLogo, title: "クラウドAI",
-                    detail: "質問や要約に使う文字だけ",
+                    detail: usesCloudAI ? cloudAIUsage.joined(separator: "、") : "質問や要約に使う文字だけ",
                     value: usesCloudAI ? "使っています" : "使っていません")
 
         outboundRow(icon: .waveform, title: "クラウドの文字起こし",
                     detail: "録音した音声",
                     value: usesCloudTranscription ? "使っています" : "使っていません")
+
+        if hasWebResearchKey {
+          outboundRow(icon: .gCircle, title: "Web検索",
+                      detail: "検索した言葉と、調べた内容",
+                      value: "使っています")
+        }
 
         MemoraMenuLink(dividerLeadingInset: 0) {
           IntegrationsView()
@@ -147,6 +177,10 @@ struct PrivacyStorageView: View {
         .memoraEnter()
       } header: {
         SettingsSectionTitle("iPhoneの外へ送るもの")
+      } footer: {
+        Text("自分でメモに書いた場所の名前は、本文として送ることがあります。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
 
       Section {

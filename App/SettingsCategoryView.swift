@@ -151,7 +151,7 @@ struct SettingsCategoryView: View {
       SettingsSectionTitle("お知らせ")
     } footer: {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-        Text("ロック中のお知らせには、記録の名前を出しません。")
+        Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
         Text("文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。")
       }
       .font(MemoraTypography.metadata)
@@ -163,52 +163,64 @@ struct SettingsCategoryView: View {
   private func appearanceOption(_ preference: AppearancePreference) -> some View {
     let isSelected = appearance == preference
     let radius = MemoraSpacing.lg + MemoraSpacing.xxs
-    return Button {
-      guard !isSelected else { return }
-      InteractionFeedback.shared.send(.selection)
-      withAnimation(reduceMotion ? nil : MemoraMotion.standard) {
+    return VStack(spacing: MemoraSpacing.sm) {
+      ZStack {
+        if preference == .system {
+          appearancePreview(.light)
+          appearancePreview(.dark)
+            .mask {
+              GeometryReader { proxy in
+                Path { path in
+                  path.move(to: CGPoint(x: proxy.size.width * 0.58, y: 0))
+                  path.addLine(to: CGPoint(x: proxy.size.width, y: 0))
+                  path.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height))
+                  path.addLine(to: CGPoint(x: 0, y: proxy.size.height))
+                  path.closeSubpath()
+                }
+                .fill(MemoraPalette.textPrimary)
+              }
+            }
+        } else {
+          appearancePreview(preference)
+        }
+      }
+      .frame(width: 92, height: 128)
+      .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+      .overlay {
+        if isSelected {
+          RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(MemoraPalette.textPrimary, lineWidth: 2)
+        }
+      }
+      Text(preference.shortLabel)
+        .font(MemoraTypography.metadata.weight(isSelected ? .semibold : .regular))
+        .foregroundStyle(MemoraPalette.textPrimary)
+    }
+    .frame(maxWidth: .infinity)
+    .contentShape(Rectangle())
+    .onTapGesture(coordinateSpace: .global) { location in
+      selectAppearance(preference, origin: location)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(preference.shortLabel)
+    .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    .accessibilityAction {
+      selectAppearance(preference, origin: nil)
+    }
+  }
+
+  private func selectAppearance(_ preference: AppearancePreference, origin: CGPoint?) {
+    guard appearance != preference else { return }
+    InteractionFeedback.shared.send(.selection)
+    guard !reduceMotion, let origin else {
+      withTransaction(Transaction(animation: nil)) {
         appearance = preference
       }
-    } label: {
-      VStack(spacing: MemoraSpacing.sm) {
-        ZStack {
-          if preference == .system {
-            appearancePreview(.light)
-            appearancePreview(.dark)
-              .mask {
-                GeometryReader { proxy in
-                  Path { path in
-                    path.move(to: CGPoint(x: proxy.size.width * 0.58, y: 0))
-                    path.addLine(to: CGPoint(x: proxy.size.width, y: 0))
-                    path.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height))
-                    path.addLine(to: CGPoint(x: 0, y: proxy.size.height))
-                    path.closeSubpath()
-                  }
-                  .fill(MemoraPalette.textPrimary)
-                }
-              }
-          } else {
-            appearancePreview(preference)
-          }
-        }
-        .frame(width: 92, height: 128)
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay {
-          if isSelected {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-              .strokeBorder(MemoraPalette.textPrimary, lineWidth: 2)
-          }
-        }
-        Text(preference.shortLabel)
-          .font(MemoraTypography.metadata.weight(isSelected ? .semibold : .regular))
-          .foregroundStyle(MemoraPalette.textPrimary)
-      }
-      .frame(maxWidth: .infinity)
-      .contentShape(Rectangle())
+      return
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(preference.shortLabel)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+    AppearanceRevealPresenter.perform(from: origin) {
+      appearance = preference
+    }
   }
 
   private func appearancePreview(_ scheme: AppearancePreference) -> some View {
@@ -364,8 +376,11 @@ struct SettingsCategoryView: View {
 
     Section {
       Button {
+        summarySampleFailure = nil
         if model.openSummarizedAudioSample() {
           closeSettings()
+        } else {
+          summarySampleFailure = "見本を開けませんでした"
         }
       } label: {
         MemoraMenuRowContent {
@@ -382,6 +397,12 @@ struct SettingsCategoryView: View {
       }
       .buttonStyle(MemoraRowButtonStyle())
       .memoraEnter()
+      if let summarySampleFailure {
+        Text(summarySampleFailure)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.danger)
+          .accessibilityIdentifier("summary.sample.failure")
+      }
 
       Button {
         showsWhatsNew = true

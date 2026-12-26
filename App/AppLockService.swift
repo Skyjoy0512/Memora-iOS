@@ -1,5 +1,6 @@
 import Foundation
 import LocalAuthentication
+import UIKit
 import Observation
 import SwiftUI
 
@@ -76,7 +77,14 @@ final class AppLockService {
 
     do {
       if try await authentication() {
-        isLocked = false
+        if UIAccessibility.isReduceMotionEnabled {
+          isLocked = false
+        } else {
+          AppUnlockCelebration.shared.begin()
+          try? await Task.sleep(for: .milliseconds(900))
+          AppUnlockCelebration.shared.end()
+          isLocked = false
+        }
       } else {
         authenticationMessage = "認証できませんでした。もう一度お試しください。"
       }

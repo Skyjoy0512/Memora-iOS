@@ -10,8 +10,9 @@ struct LLMModelPickerView: View {
   @State private var loadError: String?
   @State private var customID = ""
   @State private var query = ""
+  var selectedProvider: LLMProvider? = nil
 
-  private var provider: LLMProvider { model.aiProvider }
+  private var provider: LLMProvider { selectedProvider ?? model.aiProvider }
   private var hasKey: Bool { EngineAvailability.hasKey(provider.keychainAccount) }
 
   /// Loaded ids that are not already suggested, filtered by the search text.
@@ -93,9 +94,7 @@ struct LLMModelPickerView: View {
 
   private func row(id: String, title: String, detail: String?) -> some View {
     Button {
-      model.aiModelID = id
-      model.registeredLLMs.register(provider: provider, modelID: id, name: title)
-      dismiss()
+      chooseModel(id: id, name: title)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
@@ -118,13 +117,21 @@ struct LLMModelPickerView: View {
       .contentShape(Rectangle())
     }
     .accessibilityAddTraits(id == model.aiModelID ? .isSelected : [])
+    .disabled(!hasKey)
   }
 
   private func useCustomID() {
     let id = customID.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !id.isEmpty else { return }
+    chooseModel(id: id, name: id)
+  }
+
+  private func chooseModel(id: String, name: String) {
+    guard hasKey else { return }
+    if model.aiProvider != provider { model.aiProvider = provider }
     model.aiModelID = id
-    model.registeredLLMs.register(provider: provider, modelID: id, name: id)
+    model.aiEngine = .cloud
+    model.registeredLLMs.registerAndSelect(provider: provider, modelID: id, name: name)
     dismiss()
   }
 

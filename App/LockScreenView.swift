@@ -6,10 +6,28 @@ struct LockScreenView: View {
   var onUnlock: () -> Void
   var authenticationMessage: String? = nil
   var isAuthenticating = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var celebration = AppUnlockCelebration.shared
+  @State private var showsFace = false
+  @State private var brightened = false
 
   var body: some View {
+    let celebrating = celebration.isCelebrating && !reduceMotion
     ZStack {
       MemoraPalette.background.ignoresSafeArea()
+      Rectangle()
+        .fill(MemoraPalette.card)
+        .ignoresSafeArea()
+        .opacity(brightened ? 1 : 0)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: brightened)
+
+      if celebrating || showsFace {
+        MemoraFaceView(face: .loops, size: 120)
+          .scaleEffect(showsFace ? 1 : 0.6)
+          .opacity(showsFace ? 1 : 0)
+          .animation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35), value: showsFace)
+          .accessibilityHidden(true)
+      }
 
       VStack(spacing: 0) {
         Spacer(minLength: MemoraSpacing.section)
@@ -17,6 +35,9 @@ struct LockScreenView: View {
         VStack(spacing: MemoraSpacing.md) {
           MemoraLivingIllustration(illustration: .lock)
             .frame(maxWidth: 232)
+            .scaleEffect(celebrating ? 0.8 : 1)
+            .opacity(celebrating ? 0 : 1)
+            .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
           Text("Memoraはロック中です")
             .memoraDrawingTitle()
             .foregroundStyle(MemoraPalette.textPrimary)
@@ -30,6 +51,8 @@ struct LockScreenView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         .memoraEnter()
+        .opacity(celebrating ? 0 : 1)
+        .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
 
         Spacer(minLength: MemoraSpacing.section)
 
@@ -50,6 +73,8 @@ struct LockScreenView: View {
         .disabled(isAuthenticating)
         .memoraEnter()
       }
+      .opacity(celebrating ? 0 : 1)
+      .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
       .padding(.horizontal, MemoraSpacing.section)
       .padding(.bottom, MemoraSpacing.xxl)
       .frame(maxWidth: 360)
@@ -57,5 +82,18 @@ struct LockScreenView: View {
     .memoraScreenEntrance()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Memoraはロック中です")
+    .onChange(of: celebration.generation) { _, _ in
+      guard !reduceMotion else { return }
+      showsFace = false
+      brightened = false
+      Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled, celebration.isCelebrating else { return }
+        showsFace = true
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled, celebration.isCelebrating else { return }
+        brightened = true
+      }
+    }
   }
 }

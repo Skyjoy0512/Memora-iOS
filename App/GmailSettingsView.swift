@@ -5,6 +5,7 @@ struct GmailSettingsView: View {
   @State private var gmail = GmailService.shared
   @State private var errorMessage: String?
   @State private var isConfirmingDisconnect = false
+  @State private var showsConnectMoment = false
 
   var body: some View {
     MemoraForm {
@@ -54,6 +55,7 @@ struct GmailSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .memoraScreenEntrance()
+    .serviceConnectMoment(isPresented: $showsConnectMoment, serviceID: "gmail", serviceName: "Gmail")
     .confirmationDialog("Gmailとの連携を解除しますか？", isPresented: $isConfirmingDisconnect, titleVisibility: .visible) {
       Button("連携を解除", role: .destructive) {
         Task { await gmail.disconnect() }
@@ -67,6 +69,7 @@ struct GmailSettingsView: View {
     Task {
       do {
         try await gmail.connect()
+        showsConnectMoment = true
       } catch GmailError.cancelled {
         // Closing Google's sheet is not an error worth showing.
       } catch {

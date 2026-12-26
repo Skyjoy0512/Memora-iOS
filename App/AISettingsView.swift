@@ -7,8 +7,10 @@ struct AISettingsView: View {
   @State private var hasWebKey = false
   @State private var showsServices = false
   @State private var showsFeatureSettings = false
+  @State private var featureRefresh = UUID()
 
   var body: some View {
+    let _ = featureRefresh
     MemoraForm {
       Section {
         engineOption("自動", subtitle: "内容に合わせて選びます", engine: .automatic)
@@ -19,9 +21,35 @@ struct AISettingsView: View {
       }
 
       Section {
+        Picker("登録したモデルを指定", selection: Binding(
+          get: { model.registeredLLMs.selectedID },
+          set: { model.registeredLLMs.select($0) }
+        )) {
+          Text("指定なし・標準のAIを使う").tag(UUID?.none)
+          ForEach(model.registeredLLMs.models) { registered in
+            Text(EngineAvailability.hasKey(registered.keychainAccount)
+                 ? registered.name : "\(registered.name)（認証情報未設定）")
+              .tag(Optional(registered.id))
+              .disabled(!EngineAvailability.hasKey(registered.keychainAccount))
+          }
+        }
+        .pickerStyle(.menu)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityIdentifier("settings.ai.registeredModel")
+      } footer: {
+        Text(model.registeredLLMs.selectedModel == nil
+          ? "登録したモデルを指定すると、標準のAIより優先して使います。"
+          : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+
+      Section {
         featureRow("要約", function: .meetingSummary)
         featureRow("Ask AIの回答", function: .askAI)
-        featureRow("スライドと文書", function: .sourceSummary)
+        featureRow("Web・PDF・動画の要約", function: .sourceSummary)
       } header: {
         SettingsSectionTitle("することごとに選ぶ")
       }
@@ -132,7 +160,7 @@ struct AISettingsView: View {
     .memoraBackButton()
     .memoraScreenEntrance()
     .navigationDestination(isPresented: $showsServices) {
-      AIServiceSettingsView()
+      AIServiceModelSettingsView()
     }
     .navigationDestination(isPresented: $showsFeatureSettings) {
       FeatureAIModelSettingsView()
@@ -141,12 +169,18 @@ struct AISettingsView: View {
     .onChange(of: model.aiEngine) { _, _ in refresh() }
     .onChange(of: model.aiProvider) { _, _ in refresh() }
     .onChange(of: model.registeredLLMs.revision) { _, _ in refresh() }
+    .onReceive(NotificationCenter.default.publisher(for: .featureAIModelsChanged)) { _ in
+      featureRefresh = UUID()
+    }
   }
 
   private func engineOption(_ title: String, subtitle: String, engine: AIEngine) -> some View {
-    let selected = model.aiEngine == engine
+    let selected = isEngineSelected(engine)
     return Button {
       guard !selected else { return }
+      if engine == .automatic || engine == .foundation {
+        model.registeredLLMs.select(nil)
+      }
       model.aiEngine = engine
       InteractionFeedback.shared.send(.selection)
     } label: {
@@ -173,11 +207,8 @@ struct AISettingsView: View {
   }
 
   private var serviceRow: some View {
-    let selected = model.aiEngine == .cloud || model.aiEngine == .memora
+    let selected = usesCloudService
     return Button {
-      if model.aiEngine != .cloud, model.aiEngine != .memora {
-        model.aiEngine = .cloud
-      }
       InteractionFeedback.shared.send(.tap)
       showsServices = true
     } label: {
@@ -271,6 +302,25 @@ struct AISettingsView: View {
       provider: configuration.llm.provider,
       credentialAccount: configuration.llm.keychainAccount
     )
+  }
+
+  private var currentAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
+    model.askAIConfiguration
+  }
+
+  private func isEngineSelected(_ engine: AIEngine) -> Bool {
+    let configuration = currentAIConfiguration
+    switch engine {
+    case .automatic: return configuration.engine == .automatic
+    case .foundation: return configuration.engine == .foundation
+    default: return false
+    }
+  }
+
+  private var usesCloudService: Bool {
+    let configuration = currentAIConfiguration
+    return (configuration.engine == .cloud || configuration.engine == .memora)
+      && !configuration.llm.isMemoraIntelligence
   }
 
   private var effectiveLabel: String {

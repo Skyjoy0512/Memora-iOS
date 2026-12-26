@@ -193,7 +193,10 @@ struct IntegrationsView: View {
   }
 
   private func serviceIcon(_ service: IntegrationCatalog) -> some View {
-    integrationIconTile(icon(for: service))
+    AIPluginIconView(icon: .resolve(pluginID: "service:" + service.id, name: service.name), size: 24)
+      .frame(width: 44, height: 44)
+      .background(MemoraPalette.selection,
+                  in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
   }
 
   private func integrationIconTile(_ icon: MemoraIcon) -> some View {
@@ -241,16 +244,4 @@ struct IntegrationsView: View {
     return model.integrationState(service).label
   }
 
-  private func icon(for service: IntegrationCatalog) -> MemoraIcon {
-    switch service.id {
-    case "calendar": .calendar
-    case "gmail": .envelope
-    case "notion": .journal
-    case "github": .chevronLeftForwardslashChevronRight
-    case "linear": .checklist
-    case "drive": .externaldrive
-    case "mcp": .plugsConnected
-    default: .plugsConnected
-    }
-  }
 }

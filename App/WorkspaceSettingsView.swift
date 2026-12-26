@@ -44,9 +44,13 @@ struct WorkspaceSettingsView: View {
                 .font(MemoraTypography.body)
                 .foregroundStyle(MemoraPalette.textPrimary)
               Spacer(minLength: MemoraSpacing.sm)
-              Text("なし")
-                .font(MemoraTypography.body)
+              Text("準備中")
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
+                .padding(.horizontal, MemoraSpacing.sm)
+                .padding(.vertical, MemoraSpacing.xxs)
+                .background(MemoraPalette.selection, in: Capsule())
+                .fixedSize(horizontal: true, vertical: false)
             }
           }
         }

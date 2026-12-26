@@ -14,6 +14,7 @@ struct SummaryTemplateDetailView: View {
       let isBuiltIn = isBuiltInTemplate(template.id)
       let isAdded = isBuiltIn || model.isTemplateAvailable(template.id)
       let isDefault = model.defaultSummaryChoice.id == template.id
+      let canUnsetDefault = isDefault && !isBuiltIn && model.defaultTemplateID == template.id
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.section) {
           header(template)
@@ -69,14 +70,14 @@ struct SummaryTemplateDetailView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) {
         MarketplaceDetailFooter {
           Button {
-            if isDefault, !isBuiltIn {
+            if canUnsetDefault {
               model.useOccupationSummaryTemplates()
             } else {
               if !isAdded { model.installTemplate(template.id) }
               model.setDefaultSummaryTemplate(template.id)
             }
           } label: {
-            Text(isDefault && !isBuiltIn ? "自動生成の既定を解除" : "自動生成に使用")
+            Text(canUnsetDefault ? "自動生成の既定を解除" : "自動生成に使用")
               .frame(maxWidth: .infinity)
           }
           .buttonStyle(MemoraButtonStyle(height: 52))
