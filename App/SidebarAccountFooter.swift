@@ -7,14 +7,6 @@ struct SidebarAccountFooter: View {
   @Environment(MemoraModel.self) private var model
   var onSettings: () -> Void
 
-  private var initials: String {
-    let name = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-    let fallback = model.account?.displayName ?? ""
-    let source = name.isEmpty ? fallback : name
-    guard let first = source.first else { return "M" }
-    return String(first).uppercased()
-  }
-
   private var name: String {
     let profile = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
     if !profile.isEmpty { return profile }
@@ -28,8 +20,7 @@ struct SidebarAccountFooter: View {
         ZStack {
           if model.profile.avatarKind == .none {
             Circle().fill(MemoraPalette.selection)
-            Text(initials)
-              .font(MemoraTypography.body.weight(.semibold))
+            Image(icon: .person, size: 20)
               .foregroundStyle(MemoraPalette.textPrimary)
           } else {
             ProfileAvatar(profile: model.profile, size: 40)
@@ -38,9 +29,9 @@ struct SidebarAccountFooter: View {
         .frame(width: 40, height: 40)
         .clipShape(Circle())
 
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        VStack(alignment: .leading, spacing: 0) {
           Text(name)
-            .font(MemoraTypography.body.weight(.medium))
+            .font(MemoraTypography.secondary.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(1)
           Text("設定")
@@ -50,11 +41,11 @@ struct SidebarAccountFooter: View {
 
         Spacer(minLength: MemoraSpacing.sm)
 
-        Image(icon: .gearshape, size: MemoraIconMetrics.glyph)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        Image(icon: .gearshape, size: 22)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
-      .padding(.leading, MemoraSpacing.screen)
+      .padding(.leading, MemoraSpacing.xxl)
       .padding(.trailing, MemoraSpacing.md)
       .frame(height: MemoraSpacing.rowDetailedHeight)
       .contentShape(Rectangle())

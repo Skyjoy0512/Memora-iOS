@@ -12,8 +12,27 @@ enum UpcomingMeetingFormat {
   }
 
   static func timeRange(_ meeting: UpcomingMeeting) -> String {
-    let start = meeting.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP")))
-    let end = meeting.end.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(Locale(identifier: "ja_JP")))
-    return "\(start)–\(end)"
+    timeRange(start: meeting.start, end: meeting.end)
   }
+
+  static func timeRange(start: Date, end: Date) -> String {
+    "\(MemoraFormat.meetingTime(start))〜\(MemoraFormat.meetingTime(end))"
+  }
+
+  /// `12月25日(金) 19:00〜19:30` on the recording sheet.
+  static func dateAndTime(_ meeting: UpcomingMeeting) -> String {
+    "\(dateText(meeting.start)) \(timeRange(meeting))"
+  }
+
+  /// `12月25日(金)`.
+  static func dateText(_ date: Date) -> String {
+    dayFormatter.string(from: date)
+  }
+
+  private static let dayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.dateFormat = "M月d日(E)"
+    return formatter
+  }()
 }

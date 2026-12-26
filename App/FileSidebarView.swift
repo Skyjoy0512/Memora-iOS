@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The drawer from the Work_v2 frame. It keeps the repository's real
-/// destinations, but the primary order is Home / Library / Journal / AskAI / Marketplace;
-/// Tasks, Documents and People follow as ordinary rows so no existing route
-/// disappears and every row wraps with Dynamic Type.
+/// The navigation drawer. Primary destinations follow the approved order
+/// (Home / Library / Journal / Ask AI / Marketplace), then Tasks, Documents
+/// and People. Every row wraps with Dynamic Type and keeps its spoken name.
 struct FileSidebarView: View {
   @Environment(MemoraModel.self) private var model
 
@@ -56,25 +55,21 @@ struct FileSidebarView: View {
 
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          SidebarRow(title: "ホーム", icon: .houseFill,
-                        isSelected: !model.isToolsPresented && model.selectedTab == .home,
-                        action: onHome)
-          SidebarRow(title: "ライブラリ", icon: .folderFill,
-                        isSelected: !model.isToolsPresented && model.selectedTab == .library,
-                        action: onLibrary)
-          SidebarRow(title: "ジャーナル", icon: .journalFill,
-                        isSelected: !model.isToolsPresented && model.selectedTab == .journal,
-                        action: onJournal)
-          SidebarRow(title: "Ask AI", icon: .chatBubbleFill,
-                        isSelected: !model.isToolsPresented && model.selectedTab == .askAI,
-                        action: onAskAI)
-          SidebarRow(title: "マーケットプレイス", icon: .bag,
-                        isSelected: model.isToolsPresented, showsDisclosure: true,
-                        action: onTools)
+          let isHome = !model.isToolsPresented && model.selectedTab == .home
+          let isLibrary = !model.isToolsPresented && model.selectedTab == .library
+          let isJournal = !model.isToolsPresented && model.selectedTab == .journal
+          let isAskAI = !model.isToolsPresented && model.selectedTab == .askAI
 
-          SidebarRow(title: "タスク", icon: .checkmarkSquare, showsDisclosure: true, action: onOpenTasks)
-          SidebarRow(title: "成果物", icon: .docRichtext, showsDisclosure: true, action: onOpenDocuments)
-          SidebarRow(title: "人物", icon: .person2, showsDisclosure: true, action: onOpenPeople)
+          SidebarRow(title: "ホーム", icon: isHome ? .houseFill : .house, isSelected: isHome, action: onHome)
+          SidebarRow(title: "ライブラリ", icon: .folder, isSelected: isLibrary, action: onLibrary)
+          SidebarRow(title: "ジャーナル", icon: .journal, isSelected: isJournal, action: onJournal)
+          SidebarRow(title: "Ask AI", icon: .chatBubble, isSelected: isAskAI, action: onAskAI)
+          SidebarRow(title: "マーケットプレイス", icon: .bag,
+                     isSelected: model.isToolsPresented, action: onTools)
+
+          SidebarRow(title: "タスク", icon: .checkmarkSquare, action: onOpenTasks)
+          SidebarRow(title: "成果物", icon: .docRichtext, action: onOpenDocuments)
+          SidebarRow(title: "人物", icon: .person2, action: onOpenPeople)
 
           if !recentMeetings.isEmpty {
             SidebarSectionTitle("最近の項目")
@@ -99,7 +94,7 @@ struct FileSidebarView: View {
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, MemoraSpacing.sm)
+        .padding(.top, 0)
         .padding(.bottom, MemoraSpacing.xxl)
       }
       .scrollIndicators(.hidden)
@@ -112,6 +107,7 @@ struct FileSidebarView: View {
     .background(MemoraPalette.secondaryBackground.ignoresSafeArea())
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("sidebar.navigation")
+    .memoraScreenEntrance()
   }
 
 }
@@ -129,11 +125,15 @@ private struct SidebarRow: View {
       action()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        MemoraInterfaceIcon(icon: icon, filled: isSelected)
+        Image(icon: icon, size: 22)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: 22, height: 22)
+          .accessibilityHidden(true)
         Text(title)
-          .font(MemoraTypography.body.weight(isSelected ? .semibold : .regular))
+          .font(MemoraTypography.rowTitle)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(3)
+          .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
         if showsDisclosure {
@@ -141,13 +141,14 @@ private struct SidebarRow: View {
         }
       }
       .padding(.horizontal, MemoraSpacing.md)
-      .frame(minHeight: MemoraSpacing.touchTarget)
+      .frame(minHeight: MemoraSpacing.page)
       .background(isSelected ? MemoraPalette.selection : Color.clear,
                   in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
     }
     .buttonStyle(.plain)
-    .padding(.horizontal, MemoraSpacing.sm)
+    .padding(.horizontal, MemoraSpacing.md)
+    .memoraEnter()
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityLabel(title)
   }
@@ -159,11 +160,11 @@ private struct SidebarSectionTitle: View {
 
   var body: some View {
     Text(title)
-      .font(MemoraTypography.metadata.weight(.medium))
+      .font(MemoraTypography.metadata)
       .foregroundStyle(MemoraPalette.textSecondary)
-      .padding(.leading, MemoraSpacing.screen)
-      .padding(.bottom, MemoraSpacing.sm)
-      .padding(.top, MemoraSpacing.md)
+      .padding(.leading, MemoraSpacing.xxl)
+      .padding(.top, MemoraSpacing.lg)
+      .padding(.bottom, MemoraSpacing.xs)
       .accessibilityAddTraits(.isHeader)
   }
 }
@@ -178,15 +179,16 @@ private struct SidebarChatRowView: View {
       action()
     } label: {
       Text(title)
-        .font(MemoraTypography.body)
+        .font(MemoraTypography.secondary)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(1)
         .truncationMode(.tail)
-        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.screen)
+        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.xxl)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
+    .memoraEnter()
     .accessibilityLabel(title)
   }
 }
