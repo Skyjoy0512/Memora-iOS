@@ -773,17 +773,23 @@ struct MeetingDetailView: View {
     case .summary:
       switch meeting.status {
       case .waitingForTranscription:
-        ManualAIProcessingCard(symbol: .textBubble, title: "",
-          detail: "", actionTitle: "文字起こしする") {
-          model.startTranscription(meeting.id)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+          ManualAIProcessingCard(symbol: .textBubble, title: "",
+            detail: "", actionTitle: "文字起こしする") {
+            model.startTranscription(meeting.id)
+          }
+          insightContent(meeting, proxy: proxy)
         }
       case .waitingForSummary:
         let pendingJob = model.pendingSummaryJobs.first { $0.meetingID == meeting.id }
         let needsRetry = pendingJob?.requiresUserRetry == true
-        ManualAIProcessingCard(symbol: .sparkles,
-          title: pendingJob == nil ? "要約前" : needsRetry ? "要約が途中で止まりました" : "要約待ち",
-          detail: "", actionTitle: needsRetry ? "もう一度要約する" : "要約する") {
-          isSummaryGenerationPresented = true
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+          ManualAIProcessingCard(symbol: .sparkles,
+            title: pendingJob == nil ? "要約前" : needsRetry ? "要約が途中で止まりました" : "要約待ち",
+            detail: "", actionTitle: needsRetry ? "もう一度要約する" : "要約する") {
+            isSummaryGenerationPresented = true
+          }
+          insightContent(meeting, proxy: proxy)
         }
       case .importing, .transcribing, .organizing:
         VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
