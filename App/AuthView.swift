@@ -29,10 +29,13 @@ struct AuthView: View {
             .foregroundStyle(.white)
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
             .background(.ultraThinMaterial, in: Circle())
+            .overlay {
+              Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1)
+            }
         }
         .buttonStyle(.plain)
-        .padding(.top, 52)
-        .padding(.trailing, 12)
+        .padding(.top, MemoraSpacing.page + MemoraSpacing.xs)
+        .padding(.trailing, MemoraSpacing.md)
         .accessibilityLabel("閉じる")
         .accessibilityHint("アカウント画面を閉じます")
       }
@@ -42,8 +45,8 @@ struct AuthView: View {
       // Keep the on-device path visible even when the screen is presented
       // without the close X from Settings.
       localContinueButton
-        .padding(.top, 52)
-        .padding(.leading, 16)
+        .padding(.top, MemoraSpacing.page + MemoraSpacing.xs)
+        .padding(.leading, MemoraSpacing.lg)
     }
     .toolbar(showsClose ? .hidden : .visible, for: .navigationBar)
     .toolbarBackground(.hidden, for: .navigationBar)
@@ -61,6 +64,7 @@ struct AuthView: View {
         LegalDocumentView(document: document)
       }
     }
+    .memoraScreenEntrance()
   }
 
   private var background: some View {
@@ -84,13 +88,13 @@ struct AuthView: View {
 
   private var brand: some View {
     GeometryReader { proxy in
-      VStack(spacing: 12) {
+      VStack(spacing: MemoraSpacing.sm) {
         MemoraSymbol(width: MemoraBrandTokens.authSymbolWidth, style: .white)
-        MemoraWordmark(width: 97, color: .white)
-          .frame(height: 33, alignment: .top)
+        MemoraWordmark(width: 118, color: .white)
       }
       .frame(width: MemoraBrandTokens.authSymbolWidth)
       .position(x: proxy.size.width / 2, y: proxy.size.height / 2 - 30)
+      .memoraDrawIn()
       .accessibilityElement(children: .combine)
       .accessibilityLabel("Memora")
     }
@@ -104,22 +108,25 @@ struct AuthView: View {
       dismiss()
     } label: {
       Text("このiPhoneで続ける")
+        .font(MemoraTypography.metadata.weight(.medium))
+        .foregroundStyle(.white)
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, MemoraSpacing.md)
+        .padding(.vertical, MemoraSpacing.sm)
+        .frame(minWidth: 150, minHeight: MemoraSpacing.touchTarget)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay {
+          Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)
+        }
     }
-    .memoraFont(12, weight: .medium)
-    .foregroundStyle(.white)
-    .padding(.horizontal, 14)
-    .padding(.vertical, 7)
-    .frame(minWidth: 150, minHeight: 30)
-    .background(.black.opacity(0.24), in: Capsule())
-    .frame(minHeight: 44)
+    .buttonStyle(.plain)
     .accessibilityIdentifier("auth.continueLocal")
     .accessibilityHint("アカウントを作らず、録音はこのiPhoneに保存されます。クラウドAIを設定した場合は、許可した内容を送信します。")
   }
 
   private var bottomContent: some View {
-    VStack(spacing: 12) {
-      VStack(spacing: 11) {
+    VStack(spacing: MemoraSpacing.md) {
+      VStack(spacing: MemoraSpacing.sm) {
         AuthProviderButton(provider: .apple, action: appleSignInAction)
         AuthProviderButton(provider: .google)
         #if DEBUG
@@ -131,24 +138,48 @@ struct AuthView: View {
         }
         #endif
       }
-      .padding(.horizontal, 16)
+      .padding(.horizontal, MemoraSpacing.lg)
+      .memoraEnter()
 
-      VStack(spacing: 4) {
-        Text("続行することで以下に同意するものとします。")
-          .memoraFont(10)
-        HStack(spacing: 0) {
-          legalButton("利用規約")
-          Text("と")
-            .memoraFont(10)
-          legalButton("プライバシーポリシー")
-        }
-        .memoraFont(10)
-      }
-      .foregroundStyle(.white)
-      .multilineTextAlignment(.center)
+      agreement
+        .padding(.horizontal, MemoraSpacing.lg)
+        .memoraEnter()
     }
     .frame(maxHeight: .infinity, alignment: .bottom)
-    .padding(.bottom, 24)
+    .padding(.bottom, MemoraSpacing.xxl)
+  }
+
+  private var agreement: some View {
+    Text(agreementText)
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(.white)
+      .tint(.white)
+      .multilineTextAlignment(.center)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity)
+      .environment(\.openURL, OpenURLAction { url in
+        guard url.scheme == "memora-legal" else { return .systemAction }
+        legalDocument = url.host == "terms" ? .terms : .privacy
+        return .handled
+      })
+  }
+
+  private var agreementText: AttributedString {
+    var result = AttributedString("続けると、")
+    var terms = AttributedString("利用規約")
+    terms.link = URL(string: "memora-legal://terms")
+    terms.underlineStyle = .single
+    let conjunction = AttributedString("と")
+    var privacy = AttributedString("プライバシーポリシー")
+    privacy.link = URL(string: "memora-legal://privacy")
+    privacy.underlineStyle = .single
+    var tail = AttributedString("に同意したことになります")
+    tail.underlineStyle = nil
+    result.append(terms)
+    result.append(conjunction)
+    result.append(privacy)
+    result.append(tail)
+    return result
   }
 
   /// Disabled while development builds omit the Sign in with Apple capability;
@@ -172,16 +203,5 @@ struct AuthView: View {
     } catch {
       notice = "Appleでサインインできませんでした。Apple Accountとインターネット接続を確認してください。\n\(error.localizedDescription)"
     }
-  }
-
-  private func legalButton(_ title: String) -> some View {
-    Button(title) {
-      legalDocument = title == "利用規約" ? .terms : .privacy
-    }
-    .memoraFont(10, weight: .bold)
-    .underline()
-    .foregroundStyle(.white)
-    .buttonStyle(.plain)
-    .accessibilityHint("ドラフトを開きます")
   }
 }

@@ -11,9 +11,27 @@ struct LockScreenView: View {
     ZStack {
       MemoraPalette.background.ignoresSafeArea()
 
-      VStack(spacing: 20) {
-        MemoraSetupHeader(illustration: .lock, title: "Memoraはロックされています",
-                          message: "Face IDまたはパスコードで解除します。")
+      VStack(spacing: 0) {
+        Spacer(minLength: MemoraSpacing.section)
+
+        VStack(spacing: MemoraSpacing.md) {
+          MemoraLivingIllustration(illustration: .lock)
+            .frame(maxWidth: 232)
+          Text("Memoraはロック中です")
+            .memoraDrawingTitle()
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .memoraTitleReveal()
+            .accessibilityAddTraits(.isHeader)
+          Text("Face IDまたはパスコードで解除します")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .memoraEnter()
+
+        Spacer(minLength: MemoraSpacing.section)
 
         if let authenticationMessage {
           Text(authenticationMessage)
@@ -21,19 +39,23 @@ struct LockScreenView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, MemoraSpacing.md)
         }
 
         Button(action: onUnlock) {
           Label(isAuthenticating ? "認証しています…" : "ロックを解除", icon: .faceid)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(MemoraButtonStyle())
+        .buttonStyle(MemoraButtonStyle(height: 48))
         .disabled(isAuthenticating)
+        .memoraEnter()
       }
-      .padding(MemoraSpacing.section)
+      .padding(.horizontal, MemoraSpacing.section)
+      .padding(.bottom, MemoraSpacing.xxl)
       .frame(maxWidth: 360)
     }
+    .memoraScreenEntrance()
     .accessibilityElement(children: .contain)
-    .accessibilityLabel("Memoraはロックされています")
+    .accessibilityLabel("Memoraはロック中です")
   }
 }

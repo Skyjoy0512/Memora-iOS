@@ -2,30 +2,86 @@ import SwiftUI
 
 struct SpeechRecognitionSettingsView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @AppStorage("memora.transcriptionEngine") private var engine = TranscriptionEngine.automatic
   @AppStorage("memora.transcriptionLanguage") private var language = RecognitionLanguage.japanese
   @AppStorage("memora.transcriptionProvider") private var provider = CloudProvider.openAI
   @AppStorage("memora.liveTranscription") private var liveTranscription = true
   @State private var isKeySheetPresented = false
   @State private var availability = EngineAvailability.Status()
+  @State private var modelAvailability = EngineAvailability.Status()
+  @State private var cloudKeySaved = false
+  @State private var refreshTick = 0
+
+  private let engineRows: [TranscriptionEngine] = [.automatic, .speechAnalyzer, .cloud]
 
   var body: some View {
     MemoraForm {
       Section {
-        Picker(selection: $engine) {
-          ForEach(TranscriptionEngine.allCases) { option in
+        ForEach(engineRows) { option in
+          engineRow(option)
+        }
+      }
+
+      Section {
+        Picker("話す言葉", selection: $language) {
+          ForEach(RecognitionLanguage.allCases) { option in
             Text(option.label).tag(option)
           }
-        } label: {
-          SettingsLabel("方法", icon: .waveform)
         }
-        Text(engine.detail)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
+        .pickerStyle(.navigationLink)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .memoraEnter()
+
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          GlossaryView()
+        } label: {
+          HStack(spacing: MemoraSpacing.sm) {
+            Text("用語集")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Spacer(minLength: MemoraSpacing.sm)
+            Text(model.glossaryTerms.isEmpty ? "未登録" : "\(model.glossaryTerms.count)語")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+        }
+        .accessibilityIdentifier("settings.glossary")
+        .memoraEnter()
+      }
+
+      Section {
+        Toggle("文字起こしを出す", isOn: $liveTranscription)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraEnter()
+        Toggle("電池を長持ちさせる", isOn: Binding {
+          model.recordingPowerMode == .lowPower
+        } set: { model.recordingPowerMode = $0 ? .lowPower : .standard })
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraEnter()
       } header: {
-        SettingsSectionTitle("文字起こし方法")
+        SettingsSectionTitle("録音中")
       } footer: {
-        Text("端末内を優先し、必要な時だけクラウドを使います。")
+        Text("電池を長持ちさせる間は、文字と声の線の動きを止めます。録音の音はそのままです。")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+
+      Section {
+        statusRow("\(language.label)のモデル", value: modelAvailability.isReady ? "準備できています" : modelAvailability.summary)
+        statusRow("クラウドのキー", value: cloudKeySaved ? "保存済み" : "まだありません")
+      } header: {
+        SettingsSectionTitle("今の状態")
+      } footer: {
+        if let message = availability.isReady ? modelAvailability.message : availability.message {
+          Text(message)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
       }
 
       if engine.usesCloud {
@@ -35,92 +91,30 @@ struct SpeechRecognitionSettingsView: View {
               Text(option.label).tag(option)
             }
           } label: {
-            SettingsLabel("AIサービス", icon: .cloud)
+            Text("AIサービス")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
           }
-          Button("APIキーを設定", icon: .key) {
+          .pickerStyle(.navigationLink)
+
+          Button("APIキーを設定", icon: .key, size: 22) {
             isKeySheetPresented = true
           }
         } header: {
-          SettingsSectionTitle("クラウド（BYOK）")
+          SettingsSectionTitle("クラウド")
         } footer: {
           Text("キーはKeychainに保存し、設定画面にも再表示しません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
-      }
-
-      Section {
-        Picker(selection: $language) {
-          ForEach(RecognitionLanguage.allCases) { option in
-            Text(option.label).tag(option)
-          }
-        } label: {
-          SettingsLabel("主な言語", icon: .textBubble)
-        }
-      } header: {
-        SettingsSectionTitle("言語")
-      } footer: {
-        Text(language.detail)
-      }
-
-      Section {
-        NavigationLink {
-          GlossaryView()
-        } label: {
-          LabeledContent {
-            Text(model.glossaryTerms.isEmpty ? "未登録" : "\(model.glossaryTerms.count)語")
-          } label: {
-            SettingsLabel("用語集", icon: .characterBookClosed)
-          }
-        }
-      } footer: {
-        Text("社名や製品名を登録すると、文字起こしと要約で正しく書かれやすくなります。")
-      }
-
-      Section {
-        NavigationLink {
-          VoiceProfileView()
-        } label: {
-          LabeledContent {
-            Text(model.voiceProfile == nil ? "未登録" : "サンプル登録済み")
-          } label: {
-            SettingsLabel("自分の声", icon: .personWave2)
-          }
-        }
-      } footer: {
-        Text("自分の声を音声サンプルとして保存できます。発言者の自動識別はまだ利用できません。")
-      }
-
-      Section {
-        Picker("録音モード", selection: Binding {
-          model.recordingPowerMode
-        } set: { model.recordingPowerMode = $0 }) {
-          ForEach(RecordingPowerMode.allCases) { Text($0.title).tag($0) }
-        }
-        Toggle(isOn: $liveTranscription) {
-          SettingsLabel("録音中に文字起こしを表示", icon: .textDocument)
-        }
-      } header: {
-        SettingsSectionTitle("録音中")
-      } footer: {
-        Text("通常モードでは、話した内容を端末内で文字にして表示します。省電力モード・低電力モード・高温時は、その表示と音量のアニメーションを休みます。録音の品質は変わりません。正式な文字起こしは、保存後に音声から作ります。")
-      }
-
-      Section {
-        SettingsValue(title: "この設定での状態", value: availability.summary, icon: .infoCircle)
-        if let message = availability.message {
-          Text(message)
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-      } header: {
-        SettingsSectionTitle("対応状況")
-      } footer: {
-        Text("対応言語・モデルの準備・キーの有無を、実行前にここで確認できます。")
       }
     }
     .navigationTitle("文字起こし")
-    .onChange(of: liveTranscription) { _, _ in model.refreshRecordingResources() }
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
-    .sheet(isPresented: $isKeySheetPresented) {
+    .memoraScreenEntrance()
+    .onChange(of: liveTranscription) { _, _ in model.refreshRecordingResources() }
+    .sheet(isPresented: $isKeySheetPresented, onDismiss: { refreshTick += 1 }) {
       APIKeySheet(provider: provider.label, account: "transcription.\(provider.rawValue)")
     }
     .onAppear {
@@ -128,8 +122,103 @@ struct SpeechRecognitionSettingsView: View {
         provider = .openAI
       }
     }
-    .task(id: "\(engine.rawValue)-\(language.rawValue)-\(provider.rawValue)") {
-      availability = await EngineAvailability.transcription(engine, language: language, provider: provider)
+    .task(id: "\(engine.rawValue)-\(language.rawValue)-\(provider.rawValue)-\(refreshTick)") {
+      let device = await EngineAvailability.transcription(.speechAnalyzer, language: language, provider: provider)
+      let effectiveEngine = engine == .onDevice ? TranscriptionEngine.speechAnalyzer : engine
+      let current = await EngineAvailability.transcription(effectiveEngine, language: language, provider: provider)
+      modelAvailability = device
+      availability = current
+      cloudKeySaved = EngineAvailability.hasKey("transcription.\(provider.rawValue)")
     }
+  }
+
+  private func engineRow(_ option: TranscriptionEngine) -> some View {
+    let selected = isSelected(option)
+    return Button {
+      guard !selected || option == .speechAnalyzer else { return }
+      engine = option
+      InteractionFeedback.shared.send(.selection)
+    } label: {
+      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(engineTitle(option))
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(engineSubtitle(option))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        if selected {
+          Image(icon: .checkmark, size: 20)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(selected ? .isSelected : [])
+    .accessibilityIdentifier("transcription.engine.\(option.rawValue)")
+    .memoraEnter()
+  }
+
+  private func isSelected(_ option: TranscriptionEngine) -> Bool {
+    switch option {
+    case .automatic: engine == .automatic
+    case .speechAnalyzer: engine == .speechAnalyzer || engine == .onDevice
+    case .cloud: engine == .cloud
+    case .onDevice: engine == .onDevice
+    }
+  }
+
+  private func engineTitle(_ option: TranscriptionEngine) -> String {
+    switch option {
+    case .automatic: "おまかせ"
+    case .speechAnalyzer, .onDevice: "いつも端末内"
+    case .cloud: "いつもクラウド"
+    }
+  }
+
+  private func engineSubtitle(_ option: TranscriptionEngine) -> String {
+    switch option {
+    case .automatic: "まず端末内。必要な時だけクラウド"
+    case .speechAnalyzer, .onDevice: "音声はiPhoneの外に出ません"
+    case .cloud: "音声をAIサービスに送ります。キーが要ります"
+    }
+  }
+
+  private func statusRow(_ title: String, value: String) -> some View {
+    Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(title)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(value)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+          Text(title)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          Text(value)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .accessibilityElement(children: .combine)
+    .memoraEnter()
   }
 }

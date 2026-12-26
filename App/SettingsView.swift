@@ -26,6 +26,7 @@ struct SettingsView: View {
             profileRow
           }
           .accessibilityIdentifier("settings.profile")
+          .memoraEnter()
         }
         ForEach(groups, id: \.0) { group, categories in
           Section {
@@ -38,12 +39,11 @@ struct SettingsView: View {
                 }
               }
               .accessibilityIdentifier("settings.category.\(category.rawValue)")
+              .memoraEnter()
             }
           } header: {
-            Text(group)
-              .font(MemoraTypography.secondary.weight(.semibold))
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .accessibilityAddTraits(.isHeader)
+            SettingsSectionTitle(LocalizedStringKey(group))
+              .memoraEnter()
           }
         }
       }
@@ -66,50 +66,32 @@ struct SettingsView: View {
         }
       }
     }
+    .memoraScreenEntrance()
     .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
     .accessibilityIdentifier("settings")
   }
 
   @ViewBuilder
   private var profileRow: some View {
-    let avatar = ProfileAvatar(profile: model.profile, size: 44)
+    let avatar = ProfileAvatar(profile: model.profile, size: 40)
     let title = Text("プロフィール")
-      .font(MemoraTypography.body.weight(.medium))
+      .font(MemoraTypography.body)
       .foregroundStyle(MemoraPalette.textPrimary)
     let name = Text(profileName)
       .font(MemoraTypography.metadata)
       .foregroundStyle(MemoraPalette.textSecondary)
-    let value = Text(profileValue)
-      .font(MemoraTypography.secondary)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .multilineTextAlignment(.trailing)
-      .fixedSize(horizontal: false, vertical: true)
-    if typeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        HStack(spacing: MemoraSpacing.md) {
-          avatar
-          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-            title
-            name
-          }
-        }
-        value.frame(maxWidth: .infinity, alignment: .leading)
+    HStack(spacing: MemoraSpacing.md) {
+      avatar
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        title
+        name
       }
-      .padding(.vertical, MemoraSpacing.xs)
-      .frame(maxWidth: .infinity, alignment: .leading)
-    } else {
-      HStack(spacing: MemoraSpacing.md) {
-        avatar
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-          title
-          name
-        }
-        Spacer(minLength: MemoraSpacing.sm)
-        value
-      }
-      .padding(.vertical, MemoraSpacing.xs)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      Spacer(minLength: MemoraSpacing.sm)
     }
+    .padding(.vertical, MemoraSpacing.xxs)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("プロフィール、\(profileName)")
   }
 
   private func value(for category: SettingsCategory) -> String? {
@@ -121,8 +103,12 @@ struct SettingsView: View {
     case .recorderDevice:
       return model.omiPairingManager.state.shortLabel
     case .aiModel:
-      return model.registeredLLMs.selectedModel?.name
-        ?? (model.aiEngine == .cloud ? model.aiProvider.label : model.aiEngine.label)
+      if let selected = model.registeredLLMs.selectedModel { return selected.name }
+      switch model.aiEngine {
+      case .automatic: return "自動"
+      case .cloud: return model.aiProvider.label
+      default: return model.aiEngine.shortLabel
+      }
     case .summaryStyle:
       let needsAction = model.jobStatusRows.filter(\.needsUserAction).count
       return needsAction > 0 ? "要確認 \(needsAction)件" : nil
@@ -134,7 +120,7 @@ struct SettingsView: View {
     case .workspace:
       return model.currentWorkspace.title
     case .appearance:
-      return appearance.label
+      return appearance.shortLabel
     case .privacy:
       return appLockEnabled ? "オン" : "オフ"
     case .data:
@@ -151,12 +137,10 @@ struct SettingsView: View {
     }
   }
 
-  private var profileValue: String {
-    "\(model.isSignedIn ? "サインイン済み" : "このiPhoneのみ") · \(model.planName)"
-  }
-
   private var profileName: String {
     let name = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-    return name.isEmpty ? model.account?.displayName ?? "名前を設定" : name
+    if !name.isEmpty { return name }
+    if let accountName = model.account?.displayName, !accountName.isEmpty { return accountName }
+    return "名前は未設定"
   }
 }

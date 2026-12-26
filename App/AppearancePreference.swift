@@ -7,6 +7,10 @@ enum AppearancePreference: String, CaseIterable, Identifiable {
   var label: String {
     switch self { case .system: "システムに合わせる"; case .light: "ライト"; case .dark: "ダーク" }
   }
+  /// The shorter label used where the system choice is called 自動.
+  var shortLabel: String {
+    switch self { case .system: "自動"; case .light: "ライト"; case .dark: "ダーク" }
+  }
   static func migrate(defaults: UserDefaults = .standard) -> Self {
     if let raw = defaults.string(forKey: "memora.appearance"), let saved = Self(rawValue: raw) { return saved }
     let restored: Self = defaults.bool(forKey: "memora.prefersDarkAppearance") ? .dark : .system

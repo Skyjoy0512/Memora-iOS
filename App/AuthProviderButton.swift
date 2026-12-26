@@ -9,21 +9,24 @@ struct AuthProviderButton: View {
 
   var body: some View {
     Button { action?() } label: {
-      HStack(spacing: 8) {
+      HStack(spacing: MemoraSpacing.sm) {
         providerIcon
         Text(provider.signInTitle)
-          .memoraFont(16, weight: .medium)
+          .font(MemoraTypography.rowTitle)
           .foregroundStyle(.white)
         if action == nil {
           Text("準備中")
-            .memoraFont(11)
-            .foregroundStyle(.white.opacity(0.7))
+            .font(MemoraTypography.metadata.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, MemoraSpacing.sm)
+            .padding(.vertical, MemoraSpacing.xxs)
+            .background(.white.opacity(0.18), in: Capsule())
         }
       }
       .frame(maxWidth: .infinity, minHeight: 52)
-      .background(Color.white.opacity(0.14), in: Capsule())
+      .background(.white.opacity(0.14), in: Capsule())
       .overlay {
-        Capsule().stroke(Color(red: 0.31, green: 0.31, blue: 0.32), lineWidth: 1)
+        Capsule().stroke(.white.opacity(0.22), lineWidth: 1)
       }
       .contentShape(Capsule())
     }
@@ -37,7 +40,7 @@ struct AuthProviderButton: View {
     case .google:
       Image("account.google").renderingMode(.original).resizable().scaledToFit()
         .frame(width: 18, height: 18)
-        .padding(2)
+        .padding(MemoraSpacing.xxs)
         .background(.white, in: Circle())
         .accessibilityHidden(true)
     case .apple:
