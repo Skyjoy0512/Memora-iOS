@@ -71,7 +71,7 @@ struct JournalDayStrip: View {
     } label: {
       VStack(spacing: MemoraSpacing.xxs) {
         Text(MemoraFormat.weekdaySymbol(day))
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.caption)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(1)
         Text(day.formatted(.dateTime.day()))

@@ -118,13 +118,13 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('E2E Source Count');
+  await screen.getByPlaceholder('フォルダ名').fill('E2E Source Count');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('E2ESourceCountEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
@@ -143,17 +143,14 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await app.screenshot('source-search-count');
 });
 
-test('experience: the journal is absent from the tabs and its empty archive row stays hidden', async ({ app, device, screen }) => {
+test('experience: the journal tab opens its first-run page and archive menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await expect(screen.getByTestId('root.tab.journal')).toHaveCount(0);
-  await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  await expect(screen.getByTestId('settings.category.journal')).toHaveCount(0);
-  const data = screen.getByTestId('settings.category.data');
-  await scrollToControl(screen, data);
-  await tapControl(data);
-  await expect(screen.getByText('保管された記録', { exact: true })).toHaveCount(0);
-  await expect(screen.getByText(/新しい日記の作成と自動記録は終了しています/).first()).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.journal')).toBeVisible();
+  await tapTab(screen, 'ジャーナル');
+  await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ジャーナルを始める', exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await expect(screen.getByRole('button', { name: 'これまでの記録', exact: true })).toBeVisible();
 });
 
 test('experience: capture menu offers its enabled entries without a header', async ({ app, device, screen }) => {
@@ -161,7 +158,7 @@ test('experience: capture menu offers its enabled entries without a header', asy
   await tapControl(screen, screen.getByRole('button', { name: '追加メニュー', exact: true }));
   // Online meeting capture is compiled off (FeatureFlags.isOnlineMeetingCaptureEnabled),
   // and the sheet deliberately has no title or close header.
-  for (const title of ['録音する', '音声を取り込む', 'ノートを追加']) {
+  for (const title of ['録音する', '音声を取り込む', 'ノートと資料を追加']) {
     const item = screen.getByRole('button', { name: title, exact: true });
     await expect(item).toBeVisible();
     await expectTouchTarget(item);

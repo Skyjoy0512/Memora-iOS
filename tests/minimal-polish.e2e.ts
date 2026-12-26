@@ -56,6 +56,6 @@ test('minimal polish: Tools menus, article actions and connectors stay usable', 
   await tapControl(screen, screen.getByRole('button', { name: '連携', exact: true }));
   await app.screenshot('minimal-connectors');
   await tapControl(screen, screen.getByRole('button', { name: 'Gmailを追加・接続', exact: true }));
-  await tapControl(screen, screen.getByText('アクセスと利用設定', { exact: true }).first());
-  await expect(screen.getByText('読み取り専用。取得した内容は選択中のAIに渡されます。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('読んだメールの内容は、「使うAI」で選んだAIに渡ります。つなぐのをやめると、すぐに読めなくなります。', { exact: true })).toBeVisible();
 });

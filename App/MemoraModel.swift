@@ -22,6 +22,8 @@ final class MemoraModel {
   var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
   var journalPath: [LibraryRoute] = []
+  var journalMode: JournalMode = .day
+  var journalSelectedDate = Calendar.current.startOfDay(for: .now)
   var recentProjectIDs: [UUID] = (UserDefaults.standard.stringArray(forKey: "memora.projects.recentIDs") ?? []).compactMap(UUID.init(uuidString:))
   var isFileCreationPresented = false
   /// Teams the person belongs to, as the cloud reports them.
@@ -483,7 +485,13 @@ final class MemoraModel {
   /// An email the agent drafted, waiting to open in the composer.
   var pendingMailDraft: MailDraft?
   var pendingSourceCitation: ArtifactSourceTarget?
-  var isAIChatResponding = false
+  var isAIChatResponding = false {
+    didSet {
+      if !isAIChatResponding { flushPendingResearchAnnouncements() }
+    }
+  }
+  /// Research completions found while an answer was still being written.
+  @ObservationIgnored var pendingResearchAnnouncementIDs: [UUID] = []
   var isCapturePresented = false
   var isCaptureSourcePresented = false
   var isRecorderConnectionPresented = false
@@ -758,6 +766,8 @@ final class MemoraModel {
   /// Onboarding runs once. Sign-in and Plus stay optional so people can judge
   /// the app before committing to either.
   var hasCompletedOnboarding: Bool
+  /// True only on the launch that had never stored the onboarding marker.
+  let isFreshInstall: Bool
   var isSubscribed: Bool
   /// The chosen plan. Billing is not connected yet, so this is a local choice
   /// that decides which features are unlocked; nil means the free plan.
@@ -833,6 +843,7 @@ final class MemoraModel {
     // summary preference (loaded before this line), then are marked so weekly
     // reviews continue to run like existing users.
     let previouslySawWelcome = defaults.bool(forKey: StorageKey.hasCompletedOnboarding)
+    isFreshInstall = !previouslySawWelcome
     hasCompletedOnboarding = true
     if !previouslySawWelcome {
       defaults.set(true, forKey: StorageKey.hasCompletedOnboarding)

@@ -149,7 +149,7 @@ extension MemoraModel {
     }
   }
 
-  private func interruptedResearchMessage(_ reason: WebResearchReport.InterruptionReason?) -> String {
+  func interruptedResearchMessage(_ reason: WebResearchReport.InterruptionReason?) -> String {
     switch reason {
     case .timedOut?: "時間内に終わりませんでした。取得済みの根拠は残っています。"
     case .stopped?: "ここで止めました。取得済みの根拠は残っています。"
@@ -284,6 +284,8 @@ extension MemoraModel {
       report.progressEvents = (report.progressEvents ?? []) + ["検索の取得を終了"]
       _ = storeWebResearch(report)
       announcePlannedResearchIfNeeded(report)
+      Task { await TaskCompletionNotifier.notify(kind: "research", meetingID: report.id,
+        meetingTitle: report.query, success: true) }
     } catch {
       if Task.isCancelled {
         report.status = .interrupted
@@ -299,6 +301,29 @@ extension MemoraModel {
 
   /// Puts one finished-research row into the conversation that asked for it.
   private func announcePlannedResearchIfNeeded(_ report: WebResearchReport) {
+    guard let origin = report.originConversationID, origin == aiConversationID else { return }
+    let reportID = report.id
+    guard !aiMessages.contains(where: { $0.role == .assistant && $0.webResearchReportIDs.contains(reportID) }) else { return }
+    if isAIChatResponding {
+      if !pendingResearchAnnouncementIDs.contains(reportID) {
+        pendingResearchAnnouncementIDs.append(reportID)
+      }
+      return
+    }
+    appendResearchCompletion(report)
+  }
+
+  func flushPendingResearchAnnouncements() {
+    guard !isAIChatResponding, !pendingResearchAnnouncementIDs.isEmpty else { return }
+    let ids = pendingResearchAnnouncementIDs
+    pendingResearchAnnouncementIDs = []
+    for id in ids {
+      guard let report = webResearch(id: id) else { continue }
+      announcePlannedResearchIfNeeded(report)
+    }
+  }
+
+  private func appendResearchCompletion(_ report: WebResearchReport) {
     guard let origin = report.originConversationID, origin == aiConversationID else { return }
     let reportID = report.id
     guard !aiMessages.contains(where: { $0.role == .assistant && $0.webResearchReportIDs.contains(reportID) }) else { return }

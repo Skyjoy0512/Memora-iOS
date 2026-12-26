@@ -27,6 +27,7 @@ struct ProjectSourceDetailView: View {
   @Namespace private var attachmentZoom
 
   var body: some View {
+    Group {
     if let source = model.source(id: sourceID) {
       let snapshot = textLoader.snapshot
       let extracted = snapshot.value(for: sourceID) ?? []
@@ -224,6 +225,8 @@ struct ProjectSourceDetailView: View {
       } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .search, title: "資料が見つかりません") }
+    }
+    .memoraScreenEntrance()
   }
 
   /// A lexical hint, not a classification. The person taps a folder; nothing
@@ -288,12 +291,10 @@ struct ProjectSourceDetailView: View {
         .memoraDrawingTitle()
         .foregroundStyle(MemoraPalette.textPrimary)
         .textSelection(.enabled)
-        .memoraTextReveal()
+        .memoraTitleReveal()
         .accessibilityAddTraits(.isHeader)
       HStack(alignment: .center, spacing: MemoraSpacing.xs) {
-        Image(icon: source.icon, size: 14)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
+        ProjectSourceThumbnail(source: source, size: 14, iconSize: 14)
         Text(metadataDescription(for: source))
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)

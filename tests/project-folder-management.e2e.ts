@@ -28,7 +28,7 @@ async function createRootFolder(screen: any, name: string) {
   await backToLibraryRoot(screen);
   await tapControl(options(screen));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(name);
+  await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await tapControl(screen.getByTestId('BackButton').first());
@@ -198,14 +198,14 @@ test('subfolder row menu creates a child under the selected folder', { timeout: 
   await selectFolderSection(screen, 'ファイル');
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(child);
+  await screen.getByPlaceholder('フォルダ名').fill(child);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
 
   await tapControl(screen.getByLabel(`${child}の操作`).first());
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await expect(screen.getByText(`「${child}」の中に作成します。あと2階層まで作成できます。`, { exact: true })).toBeVisible();
-  await screen.getByPlaceholder('例：開発定例会').fill(grandchild);
+  await screen.getByPlaceholder('フォルダ名').fill(grandchild);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
 

@@ -20,6 +20,10 @@ final class RealtimeTranscriptionService {
   private(set) var unavailableReason: String?
 
   @ObservationIgnored private var session: Any?
+  /// Active recording time before the current live segment, so pauses do not
+  /// advance the timestamps shown beside settled lines.
+  @ObservationIgnored private var elapsedBeforeSegment: TimeInterval = 0
+  @ObservationIgnored private var segmentStartedAt: Date?
   @ObservationIgnored private var stoppingTask: Task<Void, Never>?
   @ObservationIgnored private var stoppingGeneration = UUID()
   /// The prepared live converter, written after the analyzer format is known and
@@ -35,6 +39,10 @@ final class RealtimeTranscriptionService {
   /// session has finished preparing.
   nonisolated func consume(_ buffer: AVAudioPCMBuffer) {
     liveInput.withLock { $0 }?.feeder.consume(buffer)
+  }
+
+  private var activeElapsed: TimeInterval {
+    elapsedBeforeSegment + (segmentStartedAt.map { Date().timeIntervalSince($0) } ?? 0)
   }
 
   private func install(_ feeder: LiveAudioInputFeeder?, id: UUID) {
@@ -81,8 +89,9 @@ final class RealtimeTranscriptionService {
     let session = RealtimeTranscriptionSession(
       locale: (RecognitionLanguage(rawValue: UserDefaults.standard.string(forKey: "memora.transcriptionLanguage") ?? "") ?? .japanese).locale,
       onFinal: { [weak self] text in
-        self?.history.append(text)
-        self?.volatileText = ""
+        guard let self else { return }
+        self.history.append(text, at: self.activeElapsed)
+        self.volatileText = ""
       },
       onVolatile: { [weak self] text in
         let bounded = LiveTranscriptHistory.boundedText(text)
@@ -98,11 +107,16 @@ final class RealtimeTranscriptionService {
         self?.install(feeder, id: id)
       }
     )
+    if segmentStartedAt == nil { segmentStartedAt = Date() }
     self.session = session
     session.start(after: stoppingTask)
   }
 
   func stop() {
+    if let started = segmentStartedAt {
+      elapsedBeforeSegment += Date().timeIntervalSince(started)
+      segmentStartedAt = nil
+    }
     if #available(iOS 26.0, *) {
       if let previous = (session as? RealtimeTranscriptionSession)?.stop() {
         stoppingGeneration = UUID()
@@ -127,6 +141,8 @@ final class RealtimeTranscriptionService {
   func resetHistory() {
     history = LiveTranscriptHistory()
     volatileText = ""
+    elapsedBeforeSegment = 0
+    segmentStartedAt = nil
   }
 }
 

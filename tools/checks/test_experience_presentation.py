@@ -62,7 +62,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
 
     def test_plans_separate_future_products_from_local_selection(self):
         plan = (APP / "PaywallView.swift").read_text()
-        for contract in ('Text("提供予定のプラン")', 'Text("いま利用できること")',
+        for contract in ('Text("これから出るプラン")', 'Text("今のプラン")', 'Text("いま利用できること")',
                          "ForEach(MemoraPlan.allCases)", "plan.priceLabel", "plan.monthlyCredits",
                          "selectedPlan = model.plan", "model.choosePlan(selectedPlan)",
                          "LicenseActivationView()", "if let license = model.activeLicense",
@@ -148,7 +148,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         sidebar = (APP / "FileSidebarView.swift").read_text()
         self.assertIn("SidebarHeaderView(", sidebar)
         header = (APP / "SidebarHeaderView.swift").read_text()
-        self.assertIn('MemoraInterfaceIcon(icon: .magnifyingglass)', header)
+        self.assertIn('Image(icon: .magnifyingglass, size: 22)', header)
         self.assertIn('Text("\\(searchDestinationTitle)を検索")', header)
         self.assertIn('accessibilityIdentifier("sidebar.search")', header)
         root = (APP / "RootTabView.swift").read_text()
@@ -160,7 +160,8 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn('ToolbarIconButton("検索"', source)
         detail = (APP / "MeetingDetailToolbarActions.swift").read_text()
         self.assertNotIn("ToolbarItemGroup", detail)
-        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: false"), 2)
+        self.assertEqual(detail.count("ToolbarActionItem(usesSystemBackground: false"), 3)
+        self.assertIn("placement: .topBarTrailing, grouped: true", detail)
         self.assertIn("private var chatEmptyState: some View", (APP / "SearchView.swift").read_text())
         for obsolete in ("Task.sleep", "isPlayRevealed", "isSeparated", "glassEffectID"):
             self.assertNotIn(obsolete, detail)
@@ -254,7 +255,8 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn("workspaceHeader(space)", space)
         # Empty folder chat stages folder-aware suggestions instead of creating
         # an empty conversation from a duplicate start button.
-        self.assertIn("FolderChatSuggestionsView(suggestions: suggestions)", space)
+        self.assertIn("FolderChatSuggestionsView(\n        suggestions: suggestions,", space)
+        self.assertIn("scopeNote: space.includesSubfoldersInAI == false", space)
         self.assertIn("folderChatSuggestions(for: space)", space)
         self.assertNotIn("workspaceEmpty(.chat)", space)
         self.assertNotIn("FolderCoverSheet", space)

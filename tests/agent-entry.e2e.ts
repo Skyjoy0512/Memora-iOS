@@ -11,7 +11,7 @@ test('agent entry: the task suggestion sends immediately and leaves an empty com
   await expect(screen.getByText(/参照できる記録から決定事項と次にやることを整理/).first()).toBeVisible();
   await app.screenshot('ask-ai-task-suggestion-sent');
   await expect(screen.getByTestId('ai.agentSuggestions')).not.toBeVisible();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('続けて質問');
   await expect(screen.getByLabel('新しいチャット')).toBeEnabled();
 });
 
@@ -46,12 +46,12 @@ test('agent entry: chat attachment sheet preserves the draft, keyboard and attac
   const input = await focusComposer(screen);
   await input.fill('添付メニューを開いても残す下書き');
   await tapControl(screen, screen.getByTestId('ai.composer.add'));
-  for (const name of ['カメラ', '写真', 'ファイル', '最近の写真を表示']) {
+  for (const name of ['写真', 'ファイル', '音声', 'プラグイン', '連携']) {
     await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
   }
   await expect(screen.getByRole('switch', { name: 'Webで検索', exact: true })).toBeVisible();
   await app.screenshot('agent-native-attachment-menu');
-  await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('添付メニューを開いても残す下書き');
   await expect(screen.getByLabel('新しいチャット')).toBeDisabled();

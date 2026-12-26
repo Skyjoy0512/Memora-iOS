@@ -95,9 +95,6 @@ async function openBackupRecovery(screen: any) {
   const data = screen.getByTestId('settings.category.data').first();
   await scrollToControl(screen, data);
   await tapControl(screen, data);
-  const backup = screen.getByText('バックアップ', { exact: true }).first();
-  await scrollToControl(screen, backup);
-  await tapControl(screen, backup);
   const recover = screen.getByTestId('backup.archive.recover').first();
   await scrollToControl(screen, recover);
   await expect(recover).toBeVisible();

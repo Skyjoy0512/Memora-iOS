@@ -88,7 +88,7 @@ enum AIConversationSnapshotChecks {
     interrupted.text = "途中\n```memora-ui\n{}"
     let recovered = AIConversationSnapshot(messages: [interrupted], workspaceID: nil).restoredMessages()[0]
     precondition(!recovered.didChangeData && recovered.hasUnconfirmedDataChange && recovered.cloudProvenance == nil && !recovered.isThinking)
-    precondition(recovered.text.contains("自動再実行しません") && !recovered.text.contains("memora-ui"))
+    precondition(recovered.text.contains("自動ではやり直しません") && !recovered.text.contains("memora-ui"))
     var uncertain = answer
     uncertain.hasUnconfirmedDataChange = true
     let uncertainData = try JSONEncoder().encode(AIConversationSnapshot(messages: [uncertain], workspaceID: nil))

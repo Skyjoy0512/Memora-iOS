@@ -33,15 +33,30 @@ struct RealtimeTranscriptView: View {
               Text(reason).font(MemoraTypography.metadata).foregroundStyle(.secondary)
             }
             ForEach(service.history.lines) { line in
-              Text(line.text)
-                .font(.body)
-                .frame(maxWidth: .infinity, alignment: .leading)
+              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                if let timestamp = line.timestamp {
+                  Text(MinutesDateFormat.clock(timestamp))
+                    .font(MemoraTypography.caption)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .monospacedDigit()
+                }
+                Text(line.text)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+              }
+              .accessibilityElement(children: .combine)
+              .memoraEnter()
             }
             if !service.volatileText.isEmpty {
               Text(service.volatileText)
-                .font(.body)
-                .foregroundStyle(.secondary)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            } else if service.isRunning {
+              MemoraSkeleton(rowCount: 1)
+                .frame(maxWidth: 220)
+                .memoraEnter()
             }
             Color.clear
               .frame(height: 1)

@@ -305,7 +305,7 @@ struct AISettingsView: View {
   }
 
   private var currentAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
-    model.askAIConfiguration
+    model.defaultAIConfiguration
   }
 
   private func isEngineSelected(_ engine: AIEngine) -> Bool {
@@ -325,7 +325,7 @@ struct AISettingsView: View {
 
   private var effectiveLabel: String {
     if let registered = model.registeredLLMs.selectedModel { return registered.name }
-    let configuration = model.askAIConfiguration
+    let configuration = model.defaultAIConfiguration
     if AIEngineService.effectiveEngine(configuration.engine) == .cloud {
       return configuration.llm.isMemoraIntelligence ? "Memora Intelligence" : configuration.llm.modelLabel
     }

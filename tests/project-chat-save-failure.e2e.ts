@@ -14,7 +14,7 @@ test('project chat save failure keeps the previous title and retries cleanly', {
   const folderName = `保存失敗確認 ${marker}`;
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(folderName);
+  await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   const identity = await device.foregroundApp();

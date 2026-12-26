@@ -50,7 +50,8 @@ test('catalog detail and add controls remain separate and search returns to the 
   expect(addBox.height).toBeGreaterThanOrEqual(44);
   expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(addBox.x);
   await tapControl(row);
-  await expect(screen.getByText('情報', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('できること', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   const search = screen.getByTestId('collection.search.input');
   await tapControl(search);
@@ -83,7 +84,7 @@ test('document hierarchy and person details retain real content', { timeout: 180
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByRole('button', { name: label, exact: true }));
   };
-  await openExtra('資料');
+  await openExtra('成果物');
   const document = screen.getByText(title, { exact: true });
   const preview = screen.getByText(body, { exact: true });
   await expect(document).toBeVisible();

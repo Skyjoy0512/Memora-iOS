@@ -67,14 +67,15 @@ import SQLite3
     precondition(!revokedRead.text.contains("編集した本文") && model.reads == [.person(person.id)])
     let restoredGrant = await model.setRecordPrivacy(grant, target: .journal(linked.id)); precondition(restoredGrant)
 
-    // Colliding UUIDs from a different record type must not broaden a person grant.
+    // A journal UUID colliding with a meeting ID never becomes a readable record,
+    // and search_records does not search journal entries at all.
     model.meetings = [Meeting(id: linked.id, title: "他人の会議の秘密", participantIDs: [other.id], privacy: general)]
     let recordCall = AgentToolCall(id: "record", name: "read_record", arguments: ["id": linked.id.uuidString])
     let record = model.automaticRecordTool(recordCall, messageID: messageID, purpose: .cloudAI)!
-    precondition(record.text.contains("編集した本文") && !record.text.contains("他人の会議の秘密"))
-    precondition(model.reads == [.journal(linked.id)] && model.message.sources.isEmpty)
+    precondition(record.isError && !record.text.contains("編集した本文") && !record.text.contains("他人の会議の秘密"))
+    precondition(model.reads == [.person(person.id)] && model.message.sources.isEmpty)
     let search = model.automaticRecordTool(.init(id: "search", name: "search_records", arguments: ["query": ""]), messageID: messageID, purpose: .cloudAI)!
-    precondition(search.text.contains(linked.title) && !search.text.contains(mention.title) && !search.text.contains("他人の会議の秘密"))
+    precondition(!search.text.contains(linked.title) && !search.text.contains(mention.title) && !search.text.contains("他人の会議の秘密"))
     let denied = model.automaticRecordTool(.init(id: "denied", name: "read_record", arguments: ["id": mention.id.uuidString]), messageID: messageID, purpose: .cloudAI)!
     precondition(denied.isError)
     // A meeting grant with the same UUID likewise cannot expose the journal.

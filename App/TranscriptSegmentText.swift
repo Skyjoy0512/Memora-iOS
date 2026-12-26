@@ -70,7 +70,12 @@ struct TranscriptSegmentText: View {
     .padding(.horizontal, MemoraSpacing.md)
     .padding(.vertical, MemoraSpacing.md)
     .background {
-      if isActive {
+      if isActive, let playbackPlayer, let playbackEnd, playbackEnd > segment.timestamp {
+        TranscriptSegmentPlaybackFill(player: playbackPlayer, start: segment.timestamp,
+          end: playbackEnd, reduceMotion: reduceMotion)
+          .foregroundStyle(MemoraPalette.selection)
+          .clipShape(RoundedRectangle(cornerRadius: MinutesLayout.selectionCardRadius, style: .continuous))
+      } else if isActive {
         RoundedRectangle(cornerRadius: MinutesLayout.selectionCardRadius, style: .continuous)
           .fill(MemoraPalette.selection)
       }

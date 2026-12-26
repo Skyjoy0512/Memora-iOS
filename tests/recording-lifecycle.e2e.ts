@@ -29,7 +29,7 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
       throw new Error('Unexpected capture plus frame before note creation');
     }
     await tapControl(screen, plus);
-    await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
+    await tapControl(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
   }
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -58,7 +58,7 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
-  // The compact recording card shows pause/完了; swipe it to the large detent
+  // The compact recording card shows pause/終了して保存; swipe it to the large detent
   // for the options and marker controls.
   if (process.env.MEMORA_RECORDING_BASELINE !== '1') {
     // Let the native sheet finish presenting before dragging it to .large.
@@ -137,12 +137,8 @@ test('background low-power recording keeps the same draft and a complete decodab
     await expect(screen.getByRole('button', { name: '録音画面を閉じる', exact: true })).toBeVisible();
     expect(capture.readDraft()?.fileName).toBe(capture.draft.fileName);
     await app.screenshot('recording-after-background');
-    // Stop after the recording was kept through backgrounding. The expanded
-    // overview uses 終了して保存; the compact card uses 完了.
-    const finish = (await screen.getByRole('button', { name: '終了して保存', exact: true })
-      .isVisible().catch(() => false))
-      ? screen.getByRole('button', { name: '終了して保存', exact: true })
-      : screen.getByRole('button', { name: '完了', exact: true });
+    // Stop after the recording was kept through backgrounding.
+    const finish = screen.getByRole('button', { name: '終了して保存', exact: true });
     await expect(finish).toBeVisible();
     await tapControl(finish);
     await expect.poll(() => capture.readDraft()).toBeNull();
@@ -222,10 +218,7 @@ test('SIGKILL recovers one recording without replacing the audio or restarting c
 test('a finalized AAC staged as a recovery draft still offers manual transcription',
   { timeout: 240_000 }, async ({ app, device, screen }) => {
     const capture = await startIsolatedRecording(app, device, screen);
-    const finish = (await screen.getByRole('button', { name: '終了して保存', exact: true })
-      .isVisible().catch(() => false))
-      ? screen.getByRole('button', { name: '終了して保存', exact: true })
-      : screen.getByRole('button', { name: '完了', exact: true });
+    const finish = screen.getByRole('button', { name: '終了して保存', exact: true });
     await expect(finish).toBeVisible();
     await tapControl(finish);
     await expect.poll(() => capture.readDraft()).toBeNull();

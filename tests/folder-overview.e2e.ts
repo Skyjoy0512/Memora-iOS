@@ -23,7 +23,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
 
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(folderName);
+  await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
 
   // Opening a folder lands on the overview; a new folder shows the file empty state.
@@ -39,7 +39,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   // opens its own folder while "see all" switches to the Files tab.
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(childName);
+  await screen.getByPlaceholder('フォルダ名').fill(childName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText('サブフォルダ', { exact: true })).toBeVisible();
   await expect(screen.getByText(childName, { exact: true }).first()).toBeVisible();
@@ -146,8 +146,8 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
     return stored.find((task: any) => task.title === taskTitles[0])?.isCompleted;
   }).toBe(true);
 
-  // The same completion is reflected on the task screen.
-  await tapControl(screen.getByRole('button', { name: 'すべてのタスクを開く', exact: true }));
+  // The same completion is reflected on the task screen; the task heading row opens it.
+  await tapControl(screen.getByText('残っているタスク', { exact: true }));
   await expect(screen.getByRole('button', { name: '表示', exact: true })).toBeVisible();
   await expect(screen.getByText(taskTitles[1], { exact: true })).toBeVisible();
   await expect(screen.getByText(taskTitles[0], { exact: true })).toHaveCount(0);

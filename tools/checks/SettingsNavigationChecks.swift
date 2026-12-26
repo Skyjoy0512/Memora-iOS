@@ -12,7 +12,7 @@ struct SettingsNavigationChecks {
     precondition(categories.filter { $0.group == "AI" }.map(\.title) == ["使うAI", "要約のしかた", "Ask AIの記憶とスキル"])
     precondition(categories.filter { $0.group == "つながり" }.map(\.title) == ["連携サービス", "ワークスペースと共有"])
     precondition(categories.filter { $0.group == "このiPhone" }.map(\.title) == ["表示と触覚", "ロックと外部送信", "容量とバックアップ", "最近削除した項目"])
-    precondition(categories.filter { $0.group == "サポート" }.map(\.title) == ["ヘルプ・規約・ライセンス", "診断とプレビュー"])
+    precondition(categories.filter { $0.group == "サポート" }.map(\.title) == ["ヘルプと規約", "診断とプレビュー"])
     precondition(categories.last == .diagnostics)
     precondition(categories.allSatisfy { !$0.icon.rawValue.isEmpty })
     precondition(MemoraIconMetrics.glyph == 20)

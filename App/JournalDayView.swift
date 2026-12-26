@@ -145,7 +145,15 @@ struct JournalDayView: View {
       recorded.insert(calendar.startOfDay(for: meeting.createdAt))
     }
     for event in visible.events {
-      recorded.insert(calendar.startOfDay(for: event.start))
+      let first = calendar.startOfDay(for: event.start)
+      let last = calendar.startOfDay(for: event.end.addingTimeInterval(-0.001))
+      var day = first
+      let final = max(first, last)
+      while day <= final {
+        recorded.insert(day)
+        guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+        day = next
+      }
     }
     return JournalActivityDays.build(
       recordedDays: recorded,

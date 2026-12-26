@@ -11,6 +11,9 @@ extension MemoraModel {
       || isSourceAddPresented || sourceAddProjectID != nil || isFileCreationPresented
       || isAddTaskPresented || isTeamCreationPresented || isTeamJoinPresented
       || isCallSetupPresented || isDialerPresented || activeCall != nil
+      || isRecorderConnectionPresented
+      || pendingAutoFilingOffer != nil || pendingMailDraft != nil || pendingSourceCitation != nil
+      || isRecentlyDeletedPresented
       || isInlineEditing || isRestoring
   }
 

@@ -47,7 +47,12 @@ RULES = {
              "SharedOwnerBadge.swift", "AutomaticLogTag.swift", "MemoraTypography.swift",
              "MemoraTodayWidget.swift", "MemoraProjectWidget.swift", "MemoraAskAIWidget.swift",
              "MemoraCaptureWidget.swift", "MemoraRecordingLiveActivity.swift", "MemoraRecordControl.swift",
-             "MemoraWidgetInk.swift", "MemoraWidgetBrand.swift", "MemoraWidgetBundle.swift")),
+             "MemoraWidgetInk.swift", "MemoraWidgetBrand.swift", "MemoraWidgetBundle.swift",
+             # Journal: the time axis under a day's line and weekday names in the week band.
+             "JournalRecapView.swift", "JournalDayStrip.swift", "JournalWeekView.swift",
+             "JournalMonthView.swift",
+             # Live transcript: the settled-line time stamp above each phrase.
+             "RealtimeTranscriptView.swift")),
 }
 
 ILLUSTRATIONS = ("minutes", "search", "folder", "tasks", "people", "calendar", "sources",

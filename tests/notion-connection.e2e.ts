@@ -8,7 +8,8 @@ test('unconfigured Notion keeps native parent editing durable without claiming a
     await tapTab(screen, 'ツール');
     await tapControl(screen.getByRole('button', { name: '連携', exact: true }));
     await tapControl(screen.getByRole('button', { name: 'Notionを追加・接続', exact: true }));
-    const setup = screen.getByRole('button', { name: '接続', exact: true }).last();
+    await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
+    const setup = screen.getByRole('button', { name: 'Notionにつなぐ', exact: true }).last();
     await scrollToControl(screen, setup);
     await tapControl(setup);
   }

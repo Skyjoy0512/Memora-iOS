@@ -84,6 +84,15 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
       await MainActor.run { model.openRecordingFromNotification() }
       return
     }
+    if info[TaskCompletionNotifier.actionKey] as? String == "research",
+       let rawID = info[TaskCompletionNotifier.researchIDKey] as? String,
+       let reportID = UUID(uuidString: rawID) {
+      await MainActor.run {
+        model.selectedTab = .askAI
+        AskAIHandoffCard.Store.shared.reportToOpen = ResearchPlan.ReportOpen(reportID: reportID, opensProgress: false)
+      }
+      return
+    }
     if let rawID = info[TaskCompletionNotifier.meetingIDKey] as? String,
        let meetingID = UUID(uuidString: rawID) {
       await MainActor.run { model.openSavedMeeting(meetingID) }

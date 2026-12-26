@@ -44,10 +44,8 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
     await expect(screen.getByTestId('library.options')).toBeVisible();
     await app.screenshot(`library-${appearance}`);
     await openLink(device, screen, 'memora://journal');
-    await expect(screen.getByText('ジャーナル（保管）', { exact: true }).first()).toBeVisible();
-    const back = screen.getByTestId('BackButton').first();
-    if (await back.isVisible()) await tap(screen, back);
-    await expect(screen.getByTestId('library.options')).toBeVisible();
+    await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
+    await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
     await tab(screen, 'Ask AI');
     await expect(screen.getByLabel('新しいチャット')).toBeVisible();
     await app.screenshot(`ask-${appearance}`);
@@ -79,7 +77,7 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
   await expect(input).not.toHaveValue(/ファイル・記録の検索/);
   await tap(screen, screen.getByTestId('ai.composer.add'));
   await expect(screen.getByRole('switch', { name: 'Webで検索', exact: true })).toBeVisible();
-  await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).first());
+  await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await input.fill('');
 });
@@ -99,7 +97,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await openLink(device, screen, 'memora://projects');
   await tap(screen, screen.getByTestId('library.options'));
   await tap(screen, screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(`E2E Scope ${Date.now()}`);
+  await screen.getByPlaceholder('フォルダ名').fill(`E2E Scope ${Date.now()}`);
   await tap(screen, screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true }).first()).toBeVisible();
@@ -110,8 +108,8 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   const input = screen.getByTestId('ai.composer.input');
   await openFolderAddMenu(screen);
   await tap(screen, screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
-  await tap(screen, screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
+  await tap(screen, screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('ScopeEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tap(screen, body);

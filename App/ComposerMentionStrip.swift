@@ -19,6 +19,8 @@ struct ComposerMentionStrip: View {
         }
       case .file:
         plugin.state = .unavailable("記録単体の会話では@指定は利用できません。全体のAsk AIかフォルダ内で指定してください。")
+      case .journal:
+        plugin.state = .unavailable("この期間の質問では@指定は利用できません。")
       default: break
       }
       return plugin

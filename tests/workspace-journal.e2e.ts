@@ -11,7 +11,7 @@ async function createFolder(screen: any, name = 'E2E Workspace') {
   }
   await tapControl(options);
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(name);
+  await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
 }
@@ -81,8 +81,8 @@ test('a source added in the folder stays in the files tab', async ({ app, device
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   const title = 'E2E source ' + Date.now();
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -129,7 +129,7 @@ test('the library options create a folder and expose file views', async ({ app, 
     await expect(screen.getByRole('button', { name: item, exact: true }).first()).toBeVisible();
   }
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('E2E Folder Options');
+  await screen.getByPlaceholder('フォルダ名').fill('E2E Folder Options');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await expect(screen.getByText('E2E Folder Options', { exact: true }).first()).toBeVisible();
@@ -141,12 +141,12 @@ test('the folder intake offers enabled source entries', async ({ app, device, sc
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
-  for (const item of ['ライブラリから追加', '録音する', 'Web・YouTubeリンク', 'ファイル', '写真', 'テキスト・メモ']) {
+  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
+  for (const item of ['ノートを書く', 'リンクを貼る', 'ファイルを選ぶ', '写真を選ぶ', 'ライブラリから選ぶ', '録音する']) {
     await expect(screen.getByRole('button', { name: item, exact: true })).toBeVisible();
   }
-  await tapControl(screen.getByRole('button', { name: 'ライブラリから追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'ライブラリから選ぶ', exact: true }));
   await expect(screen.getByText('ライブラリから追加', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
-  await expect(screen.getByRole('button', { name: 'テキスト・メモ', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ノートを書く', exact: true })).toBeVisible();
 });

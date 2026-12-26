@@ -22,7 +22,7 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
 
   var body: some View {
     GeometryReader { proxy in
-      let width = min(320, proxy.size.width * 0.745)
+      let width = proxy.size.width * 0.836
       let offset = resolvedOffset(width: width)
       let progress = width > 0 ? offset / width : 0
 
@@ -64,7 +64,7 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
           }
           // Clip the closing overlay too, so it cannot fill the rounded corners.
           .mask {
-            RoundedRectangle(cornerRadius: 56 * progress, style: .continuous)
+            RoundedRectangle(cornerRadius: 44 * progress, style: .continuous)
               .ignoresSafeArea(.container)
           }
           .modifier(SidebarSlideEffect(offset: offset, onClosed: onCloseAnimationCompleted))

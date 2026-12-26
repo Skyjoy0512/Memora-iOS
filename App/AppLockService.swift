@@ -25,6 +25,8 @@ final class AppLockService {
   @ObservationIgnored private var backgroundedAt: Date?
   @ObservationIgnored private var authentication: @MainActor () async throws -> Bool
   @ObservationIgnored private var lockEnabled: @MainActor () -> Bool
+  @ObservationIgnored private var isCelebratingUnlock = false
+  @ObservationIgnored private var unlockInterrupted = false
 
   init(authentication: @escaping @MainActor () async throws -> Bool = AppLockService.authenticateOwner,
        lockEnabled: @escaping @MainActor () -> Bool = { AppLockService.isEnabled }) {
@@ -46,8 +48,10 @@ final class AppLockService {
     switch phase {
     case .inactive:
       // Mask immediately, so the app switcher never shows the content.
+      if isCelebratingUnlock { unlockInterrupted = true }
       if lockEnabled() || isLocked { isCovered = true }
     case .background:
+      if isCelebratingUnlock { unlockInterrupted = true }
       backgroundedAt = .now
       if lockEnabled() || isLocked { isCovered = true }
     case .active:
@@ -80,9 +84,16 @@ final class AppLockService {
         if UIAccessibility.isReduceMotionEnabled {
           isLocked = false
         } else {
+          unlockInterrupted = false
+          isCelebratingUnlock = true
           AppUnlockCelebration.shared.begin()
           try? await Task.sleep(for: .milliseconds(900))
           AppUnlockCelebration.shared.end()
+          isCelebratingUnlock = false
+          guard !unlockInterrupted else {
+            authenticationMessage = "アプリを離れたため、ロックを解除していません。もう一度認証してください。"
+            return
+          }
           isLocked = false
         }
       } else {

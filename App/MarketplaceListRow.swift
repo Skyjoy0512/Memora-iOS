@@ -79,6 +79,7 @@ struct MarketplaceListRow: View {
             .background(MemoraPalette.selection, in: Circle())
             .contentShape(Circle())
         }
+        .accessibilityLabel("\(item.title)を追加・接続")
       }
     }
     .buttonStyle(.plain)

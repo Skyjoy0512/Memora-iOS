@@ -30,6 +30,11 @@ struct SummaryBodyProjection {
             matches(section, key: key, meeting: meeting, tasks: tasks) else { continue }
       hidden.insert(index)
     }
+    // A summary that only repeats the sections shown above stays readable and
+    // editable in the body instead of becoming an empty placeholder.
+    if hidden.count == parsed.sections.count, !parsed.sections.isEmpty {
+      hidden.removeAll()
+    }
     let visible = parsed.sections.enumerated().filter { !hidden.contains($0.offset) }.map(\.element)
     return Self(
       original: parsed,

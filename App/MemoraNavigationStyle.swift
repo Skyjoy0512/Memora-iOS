@@ -1,14 +1,14 @@
 import SwiftUI
 
 extension View {
-  /// Root screens (Home and Library) lead with their title. iOS 27.2 adds the
-  /// native leading alignment for an inline title; earlier runtimes keep the
-  /// standard centered inline title without losing toolbar controls.
+  /// Root screens (Home and Library) follow the centered inline title in the
+  /// approved layout. iOS 27.2 supports choosing the alignment explicitly;
+  /// earlier runtimes keep their standard centered inline title.
   @ViewBuilder
-  func memoraLeadingInlineTitle() -> some View {
+  func memoraCenteredInlineTitle() -> some View {
     if #available(iOS 27.2, *) {
       toolbarTitleDisplayMode(.inline)
-        .toolbarTitleAlignment(.leading)
+        .toolbarTitleAlignment(.center)
     } else {
       toolbarTitleDisplayMode(.inline)
     }

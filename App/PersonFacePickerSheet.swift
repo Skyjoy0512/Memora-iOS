@@ -110,6 +110,7 @@ struct PersonFacePickerSheet: View {
             MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
             Button {
               InteractionFeedback.shared.send(.tap)
+              MemoraFaceBook.shared.reset(for: person.name)
               _ = model.setPersonPhoto(person.id, data: nil)
               dismiss()
             } label: {

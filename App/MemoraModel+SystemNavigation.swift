@@ -9,7 +9,7 @@ extension MemoraModel {
   }
 
   func openBackupSettings() {
-    settingsPath = [.category(.data), .backup]
+    settingsPath = [.category(.data)]
     isSettingsPresented = true
   }
 

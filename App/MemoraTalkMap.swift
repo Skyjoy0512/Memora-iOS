@@ -11,6 +11,10 @@ struct MemoraTalkMap<Face: View>: View {
   @ViewBuilder var face: (String) -> Face
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var dragTime: TimeInterval?
+  @State private var snappedStart: TimeInterval?
+  @State private var tagX: CGFloat = 0
 
   private static var faceSize: CGFloat { 28 }
 
@@ -32,25 +36,29 @@ struct MemoraTalkMap<Face: View>: View {
             }
           }
           .overlay {
-            if let player { MemoraTalkPlayhead(player: player, duration: duration) }
+            if let player { MemoraTalkPlayhead(player: player, duration: duration, dragTime: dragTime) }
           }
           .overlay {
             if let onSeek {
               GeometryReader { geometry in
-                Color.clear
-                  .contentShape(Rectangle())
-                  .onTapGesture { location in
-                    onSeek(min(1, max(0, location.x / max(1, geometry.size.width))) * duration)
+                let width = max(1, geometry.size.width)
+                ZStack(alignment: .topLeading) {
+                  Color.clear
+                    .contentShape(Rectangle())
+                    .gesture(dragGesture(width: width, onSeek: onSeek))
+                  if let dragTime {
+                    timingTag(dragTime, width: width)
                   }
+                }
               }
               .accessibilityHidden(true)
             }
           }
         }
         HStack {
-          Text(MemoraFormat.duration(0))
+          Text(MinutesDateFormat.clock(0))
           Spacer()
-          Text(MemoraFormat.duration(duration))
+          Text(MinutesDateFormat.clock(duration))
         }
         .font(MemoraTypography.metadata.monospacedDigit())
         .foregroundStyle(MemoraPalette.textSecondary)
@@ -60,6 +68,68 @@ struct MemoraTalkMap<Face: View>: View {
       .accessibilityElement(children: .contain)
       .accessibilityLabel("だれが、いつ話したか")
     }
+  }
+
+  private func timingTag(_ time: TimeInterval, width: CGFloat) -> some View {
+    let size = MinutesLayout.talkTagSize
+    let half = size.width / 2
+    let x = min(max(tagX, half), max(half, width - half))
+    return Text(MinutesDateFormat.clock(time))
+      .font(MemoraTypography.secondary.weight(.semibold).monospacedDigit())
+      .foregroundStyle(MemoraPalette.actionLabel)
+      .frame(width: size.width, height: size.height)
+      .background(MemoraPalette.action,
+                  in: RoundedRectangle(cornerRadius: MinutesLayout.talkTagRadius, style: .continuous))
+      .position(x: x, y: -size.height / 2 - 2)
+      .allowsHitTesting(false)
+  }
+
+  private func dragGesture(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
+    DragGesture(minimumDistance: 0)
+      .onChanged { value in
+        guard duration > 0 else { return }
+        let x = min(max(0, value.location.x), width)
+        let raw = TimeInterval(x / width) * duration
+        tagX = x
+        if let snap = nearestSpeechStart(to: raw, width: width) {
+          if snappedStart != snap {
+            snappedStart = snap
+            InteractionFeedback.shared.send(.selection)
+          }
+          if reduceMotion {
+            dragTime = snap
+          } else {
+            withAnimation(.spring(duration: 0.18, bounce: 0.12)) {
+              dragTime = snap
+            }
+          }
+        } else {
+          snappedStart = nil
+          dragTime = raw
+        }
+      }
+      .onEnded { _ in
+        guard duration > 0 else { return }
+        if let time = dragTime { onSeek(time) }
+        dragTime = nil
+        snappedStart = nil
+      }
+  }
+
+  private func nearestSpeechStart(to time: TimeInterval, width: CGFloat) -> TimeInterval? {
+    guard duration > 0 else { return nil }
+    var best: TimeInterval?
+    var bestDistance = CGFloat.greatestFiniteMagnitude
+    for span in lanes.flatMap(\.spans) {
+      let start = span.start
+      guard start >= 0, start <= duration else { continue }
+      let distance = abs(CGFloat(start / duration) * width - CGFloat(time / duration) * width)
+      if distance <= 8, distance < bestDistance {
+        best = start
+        bestDistance = distance
+      }
+    }
+    return best
   }
 }
 
@@ -131,14 +201,16 @@ private struct MemoraTalkLine: View {
 private struct MemoraTalkPlayhead: View {
   var player: AudioPlayerService
   var duration: TimeInterval
+  var dragTime: TimeInterval?
 
   var body: some View {
+    let current = dragTime ?? player.currentTime
     GeometryReader { geometry in
       Capsule()
         .fill(MemoraPalette.danger)
         .frame(width: 2)
-        .offset(x: min(1, max(0, player.currentTime / duration)) * geometry.size.width - 1)
-        .opacity(player.currentTime > 0 ? 1 : 0)
+        .offset(x: min(1, max(0, current / duration)) * geometry.size.width - 1)
+        .opacity(current > 0 || dragTime != nil ? 1 : 0)
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)

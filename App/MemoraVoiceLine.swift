@@ -9,6 +9,7 @@ struct MemoraVoiceLine: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @State private var heightScale: CGFloat = 1
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1 / 30, paused: isPaused || reduceMotion || scenePhase != .active)) { context in
@@ -18,6 +19,24 @@ struct MemoraVoiceLine: View {
                       with: .color(isPaused ? MemoraPalette.textSecondary : MemoraPalette.textPrimary),
                       style: StrokeStyle(lineWidth: max(2, size.width * 0.0145), lineCap: .round, lineJoin: .round))
       }
+    }
+    .scaleEffect(x: 1, y: heightScale, anchor: .center)
+    .onAppear {
+      heightScale = isPaused ? 0.03 : 1
+    }
+    .onChange(of: isPaused) { _, paused in
+      guard !reduceMotion else {
+        heightScale = paused ? 0.03 : 1
+        return
+      }
+      if paused {
+        withAnimation(.easeOut(duration: 0.40)) { heightScale = 0.03 }
+      } else {
+        withAnimation(.spring(duration: 0.45, bounce: 0.35)) { heightScale = 1 }
+      }
+    }
+    .onChange(of: reduceMotion) { _, reduced in
+      if reduced { heightScale = isPaused ? 0.03 : 1 }
     }
     .accessibilityHidden(true)
   }

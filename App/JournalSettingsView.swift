@@ -36,7 +36,7 @@ struct JournalSettingsView: View {
 
       Section {
         Toggle(isOn: .constant(true)) {
-          plainSettingRow(title: "仕事の共有とワークに使わない", detail: "家や休みの日のことは、混ざりません")
+          plainSettingRow(title: "仕事の共有とワークに使わない", detail: "チャットで自分が聞いた時だけ使います")
         }
         .accessibilityHint("生活の記録は仕事の共有とワークに使いません")
         comingSoonPlainToggle(
@@ -130,20 +130,43 @@ struct JournalSettingsView: View {
       }
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    .navigationTitle("ジャーナルに残すもの")
-    .navigationBarTitleDisplayMode(.inline)
-    .navigationBarBackButtonHidden(true)
-    .toolbar {
-      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
-        ToolbarIconButton("戻る", icon: .chevronLeft) { dismiss() }
-      }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      topBar
     }
+    .toolbar(.hidden, for: .navigationBar)
     .sheet(isPresented: $showsRecapTime) {
       JournalRecapTimeSheet(minutes: $recapTimeMinutes)
     }
     .onAppear {
       excludedCount = AutoLocationLogger.excludedPlaces.count
     }
+  }
+
+  private var topBar: some View {
+    ZStack {
+      Text("ジャーナルに残すもの")
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(1)
+        .accessibilityAddTraits(.isHeader)
+      HStack {
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          dismiss()
+        } label: {
+          ToolbarIconGlyph(icon: .chevronLeft)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("戻る")
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
+        Spacer(minLength: 0)
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .padding(.bottom, MemoraSpacing.xs)
   }
 
   private func settingRow(icon: MemoraIcon, title: String, detail: String) -> some View {

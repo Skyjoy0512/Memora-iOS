@@ -210,7 +210,7 @@ struct DocumentDetailView: View {
       Text(document.displayTitle)
         .memoraDrawingTitle()
         .foregroundStyle(MemoraPalette.textPrimary)
-        .memoraTextReveal()
+        .memoraTitleReveal()
         .accessibilityAddTraits(.isHeader)
       Text(caption(document))
         .font(MemoraTypography.metadata)

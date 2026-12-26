@@ -72,7 +72,19 @@ struct MeetingDetailView: View {
       play: { player.toggle() },
       share: {
         sharePayload = SharePayload(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)])
-      }
+      },
+      menu: { overflowMenu(meeting, includesShareAndPlayback: false) }
+    )
+  }
+
+  private func failureActions(_ meeting: Meeting) -> some ToolbarContent {
+    MeetingDetailToolbarActions(
+      hasAudio: false,
+      isPlaying: false,
+      isRecording: model.isRecording,
+      play: {},
+      share: nil,
+      menu: { overflowMenu(meeting, includesShareAndPlayback: true) }
     )
   }
 
@@ -115,6 +127,7 @@ struct MeetingDetailView: View {
           ToolbarItem(placement: .topBarLeading) {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
+          failureActions(meeting)
         } else {
           if isSavingToNotion {
             ToolbarItem(placement: .topBarTrailing) {
@@ -122,9 +135,6 @@ struct MeetingDetailView: View {
             }
           }
           playbackAndShareActions(meeting)
-        }
-        ToolbarMenuActionItem {
-          overflowMenu(meeting, includesShareAndPlayback: showsFailure)
         }
       }
     }
@@ -515,7 +525,7 @@ struct MeetingDetailView: View {
         isDeleting = true
       }
     } label: {
-      ToolbarMenuGlyph("その他", icon: .ellipsis)
+      ToolbarMenuGlyph("その他", icon: .ellipsis, drawsGlass: false)
     }
   }
 
@@ -928,6 +938,14 @@ struct MeetingDetailView: View {
     let tasks = model.tasks(forMeeting: meeting.id)
     let projection = SummaryBodyProjection.make(markdown: meeting.summary, meeting: meeting, tasks: tasks)
     let displayMarkdown = projection.hasHiddenSections ? projection.displayMarkdown : meeting.summary
+    let hasSummaryText = !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let showsSummaryBody: Bool = {
+      if hasSummaryText { return true }
+      switch meeting.status {
+      case .ready, .partialFailure: return true
+      default: return false
+      }
+    }()
 
     structuredSummary(meeting)
       .memoraEnter()
@@ -947,27 +965,29 @@ struct MeetingDetailView: View {
       MeetingSummaryPosterEntry(meetingID: meeting.id)
     }
 
-    VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      // A generated document reads and edits at body size; a short summary
-      // keeps its large single-text look. Duplicate sections hidden in the
-      // display are merged back into every saved body edit.
-      let isDocument = MarkdownBlockParser.hasBlockStructure(displayMarkdown)
-      InlineMarkdownEditor(
-        text: displayMarkdown,
-        placeholder: "要約を追加",
-        font: MemoraTypography.readingBody,
-        minHeight: isDocument ? 320 : 120,
-        rendersBlocks: true,
-        draftKey: "meeting.\(meeting.id).summary",
-        animatesReading: true,
-        hidesDocumentTitle: true,
-        onCommit: { edited in
-          let merged = projection.merging(editedDisplay: edited)
-          return await model.updateMeetingSummary(meeting.id, summary: merged)
-        }
-      )
+    if showsSummaryBody {
+      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+        // A generated document reads and edits at body size; a short summary
+        // keeps its large single-text look. Duplicate sections hidden in the
+        // display are merged back into every saved body edit.
+        let isDocument = MarkdownBlockParser.hasBlockStructure(displayMarkdown)
+        InlineMarkdownEditor(
+          text: displayMarkdown,
+          placeholder: "要約を追加",
+          font: MemoraTypography.readingBody,
+          minHeight: isDocument ? 320 : 120,
+          rendersBlocks: true,
+          draftKey: "meeting.\(meeting.id).summary",
+          animatesReading: true,
+          hidesDocumentTitle: true,
+          onCommit: { edited in
+            let merged = projection.merging(editedDisplay: edited)
+            return await model.updateMeetingSummary(meeting.id, summary: merged)
+          }
+        )
+      }
+      .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
     }
-    .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
   }
 
   @ViewBuilder

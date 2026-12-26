@@ -39,6 +39,7 @@ extension MemoraModel {
     approvedAgentTaskDrafts = [:]
     agentBlockedExternalTools = [:]
     isAIChatResponding = false
+    pendingResearchAnnouncementIDs = []
     persistActiveAIConversation()
   }
 
@@ -57,11 +58,18 @@ extension MemoraModel {
       settleTraceSteps(at: index, as: .declined)
       aiMessages[index].isThinking = false
       aiMessages[index].finishedAt = .now
-      aiMessages[index].wasStopped = true
-      if aiMessages[index].text.isEmpty {
-        aiMessages[index].text = "ここで止めました"
+      let timedOut = aiMessages[index].webResearchReportIDs.last
+        .flatMap { webResearch(id: $0)?.interruptionReason == .timedOut } == true
+      if timedOut {
+        aiMessages[index].wasStopped = false
+        aiMessages[index].text = interruptedResearchMessage(.timedOut)
       } else {
-        aiMessages[index].text = NativeAIInterface.response(aiMessages[index].text).markdown
+        aiMessages[index].wasStopped = true
+        if aiMessages[index].text.isEmpty {
+          aiMessages[index].text = "ここで止めました"
+        } else {
+          aiMessages[index].text = NativeAIInterface.response(aiMessages[index].text).markdown
+        }
       }
       let stopped = aiMessages[index]
       let question = aiMessages.last(where: { $0.role == .user })?.text ?? ""
@@ -119,7 +127,7 @@ extension MemoraModel {
         aiRequestRefusalMessage = "人物の会話では、その人の記録だけを使います。新しいチャットで添付やプラグインを指定してください。"
         return false
       }
-      return sendPersonChat(trimmed, personID: personID)
+      return sendPersonChat(trimmed, personID: personID, backgroundContext: backgroundContext)
     }
 
     if !pluginIDs.isEmpty {
@@ -164,7 +172,7 @@ extension MemoraModel {
         aiMessages.append(AIChatMessage(role: .assistant, text: "このモデルのツール呼び出しはオフです。対応モデルを設定の「使うAI」で登録して有効にすると、連携サービスや書き込み操作を使えます。通常の質問には回答できます。"))
         return true
       }
-      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil)
+      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil, backgroundContext: backgroundContext)
     }
 
     // One assistant, no mode to choose. A cloud model runs as the agent and
@@ -623,7 +631,7 @@ extension MemoraModel {
     switch request.scope {
     case .file:
       built = fileContext(meeting: scopedMeetings.first, words: words, characterLimit: remaining)
-    case .space, .global:
+    case .space, .journal, .global:
       built = libraryContext(
         meetings: scopedMeetings,
         tasks: scopedTasks,
@@ -1011,7 +1019,10 @@ extension MemoraModel {
   /// question was asked over, so records outside it are never sent.
   /// The records an `AIQueryScope` allows, mirroring the chat's ranges.
   static func meetings(in scope: AIQueryScope, from meetings: [Meeting]) -> [Meeting] {
-    meetings.filter { scope.includes(recordID: $0.id, projectID: $0.spaceID) }
+    if case .journal(let period) = scope {
+      return meetings.filter { period.contains($0.createdAt) }
+    }
+    return meetings.filter { scope.includes(recordID: $0.id, projectID: $0.spaceID, date: $0.createdAt) }
   }
 
   /// Which records a scope reaches. Kept apart from the search so the scope can

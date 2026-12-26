@@ -16,7 +16,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   const plusFrame = await plus.boundingBox();
   if (!plusFrame) throw new Error('Missing capture plus frame before note creation');
   await tapControl(plus);
-  await tapControl(screen.getByRole('button', { name: 'ノートを追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, noteBody);
@@ -47,7 +47,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   expect(existsSync(audio)).toBe(true);
   await app.screenshot('recording-compact');
 
-  // The compact card holds pause/完了; swipe to the large detent for the
+  // The compact card holds pause/終了して保存; swipe to the large detent for the
   // recording options and detail sections.
   await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
   await expect(screen.getByTestId('recording.options')).toBeVisible();
@@ -90,10 +90,10 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await tapTab(screen, 'ホーム');
   expect(draft().fileName).toBe(firstDraft.fileName);
   await tapControl(screen.getByRole('button', { name: /録音を続けています/ }).first());
-  await expect(screen.getByRole('button', { name: '完了', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).toBeVisible();
   await app.screenshot('recording-low-power-resumed');
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
-  await expect(screen.getByRole('button', { name: '完了', exact: true })).not.toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '終了して保存', exact: true }));
+  await expect(screen.getByRole('button', { name: '終了して保存', exact: true })).not.toBeVisible();
   await expect.poll(async () => {
     const records = readMeetings(database) ?? [];
     return records.some((record: any) =>

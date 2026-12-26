@@ -137,7 +137,7 @@ struct JournalWeekView: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
             Text(MemoraFormat.weekdaySymbol(day))
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.caption)
               .foregroundStyle(MemoraPalette.textSecondary)
             Text(day.formatted(.dateTime.day()))
               .font(MemoraTypography.sectionHeading)
@@ -164,7 +164,7 @@ struct JournalWeekView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         HStack(alignment: .center, spacing: 0) {
           Text(MemoraFormat.weekdaySymbol(day))
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.caption)
             .foregroundStyle(MemoraPalette.textSecondary)
             .frame(width: 46, alignment: .leading)
           MemoraDayLine(

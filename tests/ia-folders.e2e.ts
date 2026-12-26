@@ -11,7 +11,7 @@ const options = (screen: any) => screen.getByTestId('library.options');
 async function createFolder(screen: any, name: string) {
   await tapControl(options(screen));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(name);
+  await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(name, { exact: true }).first()).toBeVisible();
 }
@@ -52,7 +52,7 @@ test('folders keep a subfolder across a restart and promote it when the parent i
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('定例会');
+  await screen.getByPlaceholder('フォルダ名').fill('定例会');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
@@ -129,7 +129,7 @@ test('folder search includes descendant folders and stays inside the folder it w
 
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('定例会');
+  await screen.getByPlaceholder('フォルダ名').fill('定例会');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await selectFolderSection(screen, 'ファイル');
   await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();

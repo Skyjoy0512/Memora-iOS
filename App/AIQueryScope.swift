@@ -3,12 +3,14 @@ import Foundation
 enum AIQueryScope: Hashable, Sendable {
   case file(UUID)
   case space(UUID)
+  case journal(JournalQueryPeriod)
   case global
 
-  func includes(recordID: UUID, projectID: UUID?) -> Bool {
+  func includes(recordID: UUID, projectID: UUID?, date: Date? = nil) -> Bool {
     switch self {
     case .file(let id): recordID == id
     case .space(let id): projectID == id
+    case .journal(let period): date.map { period.contains($0) } ?? true
     case .global: true
     }
   }
@@ -19,7 +21,7 @@ enum AIQueryScope: Hashable, Sendable {
     switch self {
     case .global: selector == nil || selector == id
     case .space(let project): projectID == project && (selector == nil || selector == id)
-    case .file: false
+    case .file, .journal: false
     }
   }
 

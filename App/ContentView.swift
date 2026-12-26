@@ -6,6 +6,7 @@ struct ContentView: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var appLock = AppLockService()
+  @State private var showsWhatsNew = false
   @State private var previewLegalDocument: LegalDocument?
   #if DEBUG
   @State private var previewBridge = false
@@ -34,6 +35,9 @@ struct ContentView: View {
     }) {
       SettingsView()
     }
+    .sheet(isPresented: $showsWhatsNew, onDismiss: { WhatsNewSheet.markSeen() }) {
+      WhatsNewSheet()
+    }
     #if DEBUG
     .fullScreenCover(isPresented: $previewIntelligenceMotionLab) {
       IntelligenceMotionLab()
@@ -52,7 +56,14 @@ struct ContentView: View {
       }
     }
     .overlay { lockOverlay }
-    .onAppear { appLock.lockIfEnabled() }
+    .onAppear {
+      appLock.lockIfEnabled()
+      if model.isFreshInstall { WhatsNewSheet.markSeen() }
+      presentWhatsNewIfReady()
+    }
+    .onChange(of: whatsNewEligible) { _, eligible in
+      if eligible { presentWhatsNewIfReady() }
+    }
     .modifier(WidgetSnapshotUpdates())
     .task {
       model.runDeferredStartupMaintenance()
@@ -401,6 +412,23 @@ struct ContentView: View {
           }
       }
     }
+  }
+
+  private var whatsNewEligible: Bool {
+    !showsWhatsNew && !model.isRecording && !model.isImporting
+      && !appLock.isLocked && !appLock.isCovered
+      && !model.hasBlockingRootPresentation
+      && model.pendingCloudShare == nil && previewLegalDocument == nil
+      && model.pendingMailDraft == nil && model.pendingSourceCitation == nil
+      && model.pendingAutoFilingOffer == nil && !model.isRecentlyDeletedPresented
+      && !model.isRecorderConnectionPresented
+      && model.missingRecordNotice == nil && model.persistenceFailureMessage == nil
+  }
+
+  private func presentWhatsNewIfReady() {
+    guard model.isFreshInstall == false, whatsNewEligible,
+          WhatsNewSheet.shouldPresent else { return }
+    showsWhatsNew = true
   }
 
   private var missingRecordBinding: Binding<Bool> {

@@ -39,6 +39,7 @@ struct RootTabView: View {
   @State private var intelligenceMotion = IntelligenceMotionController()
   @State private var rootTabScroll = RootTabScrollState()
   @State private var tabBarTravel: CGFloat = RootTabBar.layoutHeight
+  @AppStorage(JournalPreferences.startedKey) private var journalStarted = false
 
   var body: some View {
     @Bindable var model = model
@@ -554,7 +555,8 @@ struct RootTabView: View {
   /// The transport only appears while a detail is playing and no field (the
   /// composer or an inline editor) owns the keyboard.
   private var showsPlaybackBar: Bool {
-    model.activePlayback != nil && !isComposing && !isKeyboardVisible && !model.isInlineEditing
+    !isWholeRecordWaitingOrFailurePage
+      && model.activePlayback != nil && !isComposing && !isKeyboardVisible && !model.isInlineEditing
   }
 
   private var canRevealSidebar: Bool {
@@ -753,14 +755,51 @@ struct RootTabView: View {
        let projectID = model.source(id: id)?.projectID, model.space(id: projectID) != nil { return .space(projectID) }
     if case .projectPDF(let id, _) = model.activeNavigationPath.last,
        let projectID = model.source(id: id)?.projectID, model.space(id: projectID) != nil { return .space(projectID) }
+    if model.selectedTab == .journal, model.activeNavigationPath.isEmpty {
+      return .journal(JournalQueryPeriod(mode: model.journalMode, date: model.journalSelectedDate))
+    }
     return RootNavigation.scope(tab: model.selectedTab, path: model.activeNavigationPath,
       detailMeetingID: model.activeDetailMeetingID, detailTab: model.activeDetailTabs.last)
   }
 
+  /// A record with nothing readable yet shows a whole-screen waiting or
+  /// failure page. Only then do the question field and bottom glass step
+  /// aside; an ordinary record with an inline wait keeps them.
+  private var isWholeRecordWaitingOrFailurePage: Bool {
+    guard isShowingMeetingDetail, let id = model.activeDetailMeetingID,
+          let meeting = model.meeting(id: id) else { return false }
+    let working: Bool = {
+      switch meeting.status {
+      case .importing, .transcribing, .organizing: true
+      default: false
+      }
+    }()
+    let failed: Bool = {
+      if case .failed = meeting.status { return true }
+      return false
+    }()
+    guard working || failed else { return false }
+    return meeting.transcript.isEmpty
+      && meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && meeting.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && meeting.photoFileNames?.isEmpty != false
+      && meeting.recordingMarkers.isEmpty
+  }
+
   private var shouldShowComposer: Bool {
-    guard !model.isToolsPresented, !model.isInlineEditing, !isSearchCovering else { return false }
+    guard !model.isToolsPresented, !model.isInlineEditing, !isSearchCovering,
+          !isWholeRecordWaitingOrFailurePage else { return false }
     // The archive is a storage view and does not offer an AI question.
     if case .journalArchive = model.activeNavigationPath.last { return false }
+    if model.selectedTab == .journal {
+      switch model.activeNavigationPath.last {
+      case .journalSettings, .journalRecap: return false
+      default: break
+      }
+      if !journalStarted && model.meetings.isEmpty && model.lifeLogEntries.isEmpty && model.ownTasks.isEmpty {
+        return false
+      }
+    }
     if case .projectChat(let id) = model.activeNavigationPath.last {
       guard let projectID = model.projectChat(id: id)?.projectID, model.space(id: projectID) != nil else { return false }
     }

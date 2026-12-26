@@ -6,7 +6,7 @@ struct MemoraForm<Content: View>: View {
   var body: some View {
     Form {
       content()
-        .listRowBackground(MemoraPalette.card)
+        .background(MemoraFormCellStyler())
         .listRowInsets(EdgeInsets(top: MemoraSpacing.md, leading: MemoraSpacing.lg,
           bottom: MemoraSpacing.md, trailing: MemoraSpacing.lg))
         .listRowSeparatorTint(MemoraPalette.border)

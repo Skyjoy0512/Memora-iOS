@@ -59,7 +59,7 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   await openLibrary(device, screen);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('Polish project');
+  await screen.getByPlaceholder('フォルダ名').fill('Polish project');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await tapControl(screen.getByTestId('BackButton').first());

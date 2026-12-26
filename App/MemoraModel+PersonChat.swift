@@ -11,7 +11,7 @@ extension MemoraModel {
   }
 
   @discardableResult
-  func sendPersonChat(_ question: String, personID: UUID) -> Bool {
+  func sendPersonChat(_ question: String, personID: UUID, backgroundContext: String = "") -> Bool {
     guard aiPersonScopeID == personID, person(id: personID) != nil else {
       aiRequestRefusalMessage = "人物が削除されました。新しいチャットを開いてください。"
       return false
@@ -23,6 +23,6 @@ extension MemoraModel {
       limitsRecordReads: true, personID: personID,
       personTaskIDs: Set(tasks.filter { PersonTaskAssociation.isAssigned($0, to: personID) }.map(\.id)),
       personJournalIDs: Set(lifeLogEntries.filter { $0.personIDs.contains(personID) }.map(\.id)))
-    return sendAgentChat(question, pluginPolicy: policy)
+    return sendAgentChat(question, pluginPolicy: policy, backgroundContext: backgroundContext)
   }
 }

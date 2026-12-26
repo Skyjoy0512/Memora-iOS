@@ -34,9 +34,6 @@ extension MemoraModel {
     let permittedTasks = self.permittedTasks(for: purpose, scope: scope).filter { task in
       readPolicy?.includesTask(id: task.id, meetingID: task.meetingID) ?? true
     }
-    let entries = scope == .all && folderScope == nil ? lifeLogEntries.filter {
-      allowsJournalAccess($0, purpose: purpose) && (readPolicy == nil || (readPolicy?.personID != nil && readPolicy?.personJournalIDs.contains($0.id) == true))
-    } : []
     var lines: [String] = []
     var references: [RecordPrivacyTarget] = []
     switch tool {
@@ -46,23 +43,13 @@ extension MemoraModel {
       let found = permitted.filter { record in
         terms.isEmpty || terms.contains { searchText(for: record).localizedCaseInsensitiveContains($0) }
       }
-      let journal = entries.filter { entry in
-        terms.isEmpty || terms.contains { (entry.title + " " + entry.summary).localizedCaseInsensitiveContains($0) }
-      }
       let results = found.map { ($0.createdAt, "id=\($0.id) 録音「\($0.displayTitle)」 \($0.shortSummaryPreview)", RecordPrivacyTarget.meeting($0.id)) }
-        + journal.map { ($0.occurredAt, "id=\($0.id) ジャーナル「\($0.title)」 \(String($0.summary.prefix(300)))", RecordPrivacyTarget.journal($0.id)) }
       let selected = results.sorted { $0.0 > $1.0 }.prefix(limit)
       lines = selected.map { $0.1 + " " + AnswerSourceCitation.marker(for: .record($0.2)) }
       references = selected.map { $0.2 }
     case .readRecord:
       guard let id = UUID(uuidString: call.string("id")) else {
         return AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true)
-      }
-      if let entry = entries.first(where: { $0.id == id }) {
-        references = [.journal(entry.id)]
-        lines = ["id=\(entry.id) ジャーナル「\(entry.title)」 " + AnswerSourceCitation.marker(for: .record(.journal(entry.id))), "日時: \(entry.occurredAt.formatted())",
-          String(entry.summary.prefix(24_000))]
-        break
       }
       guard let record = permitted.first(where: { $0.id == id }) else {
         return AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true)
@@ -99,8 +86,7 @@ extension MemoraModel {
       }
       let records = permitted.filter { period.contains($0.createdAt) }
       let complete = permittedTasks.filter { $0.isCompleted && $0.completedAt.map(period.contains) == true }.count
-      let journal = entries.filter { period.contains($0.occurredAt) }
-      references = records.map { .meeting($0.id) } + journal.map { .journal($0.id) } + permittedTasks.map { .task($0.id) }
+      references = records.map { .meeting($0.id) } + permittedTasks.map { .task($0.id) }
       let recordingTime = records.reduce(0) { total, record in
         total + (record.duration.isFinite ? max(0, record.duration) : 0)
       }
@@ -109,16 +95,11 @@ extension MemoraModel {
         "外部利用を許可した記録: \(records.count)件",
         "録音時間: \(MemoraFormat.duration(recordingTime))",
         "期間内に完了した関連タスク: \(complete)件",
-        "ジャーナル: \(journal.count)件（メモ: \(journal.filter { $0.kind == .memo }.count)件 / 写真: \(journal.filter { $0.kind == .photo }.count)件）",
         "外部利用が許可された範囲の集計です。未許可記録・位置情報は含みません。"
       ]
       for record in records {
         let marker = AnswerSourceCitation.marker(for: .record(.meeting(record.id)))
         report.append("「\(record.displayTitle)」 \(record.summaryPreview)\n\(record.decisions.joined(separator: "\n")) " + marker)
-      }
-      for entry in journal {
-        let marker = AnswerSourceCitation.marker(for: .record(.journal(entry.id)))
-        report.append("ジャーナル「\(entry.title)」 \(String(entry.summary.prefix(600))) " + marker)
       }
       lines = report
     default: break

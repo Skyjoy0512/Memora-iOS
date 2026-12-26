@@ -22,7 +22,7 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertIn("VStack(alignment: .leading, spacing: MemoraSpacing.xxs)", segment)
         self.assertIn("private var timeSlot", segment)
         self.assertIn("private var speakerSlot", segment)
-        self.assertIn("if let onSeek {\n      Button {\n        onSeek(segment.timestamp)", segment)
+        self.assertIn("if let onSeek {\n      Button {\n        InteractionFeedback.shared.send(.tap)\n        onSeek(segment.timestamp)", segment)
         time_block = segment[segment.index("private var timeSlot"):segment.index("private var timeText")]
         speaker_block = segment[segment.index("private var speakerSlot"):segment.index("private var speakerLabel")]
         for block in (time_block, speaker_block):
@@ -32,16 +32,23 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertIn(".fixedSize(horizontal: true, vertical: false)", segment)
         self.assertIn("timeText\n          .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)", time_block)
         self.assertIn(".contentShape(Rectangle())", time_block)
-        self.assertIn("Text(segment.speaker)", segment)
-        self.assertIn("Text(segment.speaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
+        self.assertIn("@State private var displayedSpeaker", segment)
+        self.assertIn("Text(displayedSpeaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
+        self.assertIn("handleRenamePulse", segment)
+        self.assertIn(".rotation3DEffect(.degrees(nameAngle)", segment)
         self.assertIn(".fixedSize(horizontal: false, vertical: true)", segment)
         self.assertIn(".frame(maxWidth: .infinity, alignment: .leading)", segment)
-        # Only the active playback line receives a surface.
-        self.assertIn(".background {\n      if isActive {\n        RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)\n          .fill(MemoraPalette.selection)", segment)
+        # Only the active playback line receives a surface; the playing line
+        # grows its selection fill with the audio position.
+        self.assertIn("if isActive, let playbackPlayer, let playbackEnd, playbackEnd > segment.timestamp {", segment)
+        self.assertIn("TranscriptSegmentPlaybackFill(player: playbackPlayer, start: segment.timestamp,", segment)
+        self.assertIn("end: playbackEnd, reduceMotion: reduceMotion)", segment)
+        self.assertIn(".clipShape(RoundedRectangle(cornerRadius: MinutesLayout.selectionCardRadius, style: .continuous))", segment)
         self.assertNotIn("timeWidth", transcript)
         self.assertNotIn("TranscriptTimeMetrics", transcript)
-        self.assertIn("focusedWhileStopped", transcript)
-        self.assertIn("segment.id == activeSegmentID || segment.id == focusedWhileStopped", transcript)
+        self.assertIn("var focusedSegmentID: UUID?", transcript)
+        self.assertIn("isQuoted: segment.id == focusedSegmentID", transcript)
+        self.assertNotIn("focusedWhileStopped", transcript)
 
     def test_detail_tabs_scroll_with_content_and_top_stays_translucent(self):
         detail = (APP / "MeetingDetailView.swift").read_text()
@@ -79,16 +86,17 @@ class DetailPresentationChecks(unittest.TestCase):
         # The waiting label is gone; only the real action remains.
         self.assertNotIn('title: "文字起こし前"', detail)
         self.assertNotIn('title: "文字起こし前"', (APP / "MeetingTranscriptContent.swift").read_text())
-        # Record toolbar controls each render their own circular glass shape.
-        # AI edit moved into the overflow menu so playback, share and more stay
-        # within three independent circles.
-        self.assertEqual(detail.count("ToolbarMenuActionItem {"), 1)
+        # Share and the overflow menu share one capsule; playback keeps its own
+        # circle while playing. AI edit stays in the overflow menu.
+        self.assertNotIn("ToolbarMenuActionItem {", detail)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: false)", detail)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", detail)
         self.assertIn('Button("AIに編集を指示", icon: .pencil)', detail)
+        self.assertIn('ToolbarMenuGlyph("その他", icon: .ellipsis, drawsGlass: false)', detail)
         actions = (APP / "MeetingDetailToolbarActions.swift").read_text()
         self.assertNotIn("ToolbarItemGroup", actions)
-        self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 2)
+        self.assertIn("placement: .topBarTrailing, grouped: true", actions)
+        self.assertEqual(actions.count("usesSystemBackground: false, placement: .topBarTrailing"), 3)
         # Sibling detail screens have no pinned strip; they use the native bar
         # over one opaque reading background and keep their reading entrance.
         for name in ("DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
@@ -116,7 +124,8 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertNotIn("usesReadableText", segment)
         self.assertIn("ForEach(meeting.transcript)", transcript)
         self.assertIn("displayText: TranscriptReadability.cleaned(segment.text)", segment)
-        self.assertIn("Text(segment.speaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
+        self.assertIn("Text(displayedSpeaker)\n        .font(MemoraTypography.secondary.weight(.semibold))", segment)
+        self.assertIn("@State private var displayedSpeaker", segment)
         self.assertFalse((APP / "TranscriptSearchControls.swift").exists())
         self.assertFalse((APP / "TranscriptReadingOptions.swift").exists())
         processing = (APP / "RecordProcessingStateView.swift").read_text()

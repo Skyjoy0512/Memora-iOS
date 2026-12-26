@@ -181,7 +181,7 @@ async function capturePopulatedState(
   await app.screenshot(`qa-tasks-${appearance}`);
   await backToLibraryRoot(screen);
 
-  await openSidebarDestination(screen, '資料');
+  await openSidebarDestination(screen, '成果物');
   await expect(screen.getByText('画面確認の資料（サンプル）', { exact: true }).last()).toBeVisible();
   await settle();
   await app.screenshot(`qa-documents-${appearance}`);
@@ -205,7 +205,7 @@ async function capturePopulatedState(
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   await tapControl(screen.getByTestId('settings.profile').first());
-  const signIn = screen.getByRole('button', { name: /^サインイン \/ 新規登録/ });
+  const signIn = screen.getByRole('button', { name: 'サインイン、このiPhoneのみ', exact: true });
   await revealInScrollView(screen, signIn, 120, 460);
   await tapControl(signIn);
   await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
@@ -236,7 +236,7 @@ async function capturePopulatedState(
   await expect(screen.getByRole('button', { name: /^録音する(、|$)/ })).toBeVisible();
   await settle();
   await app.screenshot(`qa-capture-menu-${appearance}`);
-  await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
+  await tapControl(screen.getByRole('button', { name: /^ノートと資料を追加(、|$)/ }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();

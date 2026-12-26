@@ -36,7 +36,7 @@
 
 ## Step 1〜3 の共通部品・例外・検査
 
-- 共通部品: `MemoraMenuLink` / `MemoraMenuValueLink` / `MemoraMenuRowContent`（メニュー行と12pt矢印、ネイティブ矢印は非表示）、`MemoraDisclosureArrow`、`MemoraRowDivider`、`MemoraRowSeparatorGuides`（Listの区切り線を文字左端〜右余白へ）、`MemoraSectionPicker`（`MemoraTextTabBar`を統合）、`MemoraNavigationStyle`（ルート画面の左寄せ題名）、`ToolbarMenuActionItem` / `ToolbarMenuGlyph`（独立した丸のツールバーメニュー）、`MemoraSheetConfiguration`（背景・つまみ・OS角丸）、`MemoraEmptyState`、`MemoraSpacing.rowMinHeight / rowDetailedHeight`、`MemoraIconMetrics.emptyState`、`MemoraFormat.dateTime`
+- 共通部品: `MemoraMenuLink` / `MemoraMenuValueLink` / `MemoraMenuRowContent`（メニュー行と12pt矢印、ネイティブ矢印は非表示）、`MemoraDisclosureArrow`、`MemoraRowDivider`、`MemoraRowSeparatorGuides`（Listの区切り線を文字左端〜右余白へ）、`MemoraSectionPicker`（`MemoraTextTabBar`を統合）、`MemoraNavigationStyle`（ルート画面の中央題名）、`ToolbarMenuActionItem` / `ToolbarMenuGlyph`（独立した丸のツールバーメニュー）、`MemoraSheetConfiguration`（背景・つまみ・OS角丸）、`MemoraEmptyState`、`MemoraSpacing.rowMinHeight / rowDetailedHeight`、`MemoraIconMetrics.emptyState`、`MemoraFormat.dateTime`
 - 承認済み・例外: Homeのカレンダー日付タイル（英語月・赤・42pt・8/18pt固定文字）、回答操作の20ptアイコン用フォント、パレット実装のスクリムとIncrease Contrast色、共有画像・要約ポスター・スライド・AI図解の書き出し絵柄、写真上の削除記号と暗幕、人物写真背景。理由は `tools/checks/test_design_consistency.py` の `EXCEPTIONS` に記録。
 - 再発防止: `tools/checks/test_design_consistency.py` が `tools/checks/design_consistency_baseline.json` のファイル別上限を検査し、`.foregroundStyle(.secondary)` などの色、`.system(size:)` / `memoraFont(`、数値の余白・角丸、`.bordered`、`.insetGrouped`、`ContentUnavailableView`、シート角丸、共通部品外の `chevronRight`、2-11の禁止語を増やさない。Step 1〜3の毎日画面は承認済み例外とStep 7で変更する文言を除き、この検査の違反0。
 - 検証（Step 3時点）: `run-design-refresh-checks.sh` 合格（`test_design_consistency.py` 7件を含む）、`run-native-polish-checks.sh` は blocker 0、Debug/Release の iOS Simulator ビルド成功。440pt の視覚キャプチャ52枚（Light/Dark）、393/375pt の主要画面、393/440pt の AX XXXL、対象E2E 38件が合格。段階E-3では静的検査・Debugビルド・対象E2Eで確認し、全E2E・視覚回帰基準画像の更新は段階Fで行う。VoiceOver の音声読み上げと実機確認は未実施（Device Pending）。
@@ -242,6 +242,13 @@
 | 録音方法（RecordingMethodSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 関連する人物（JournalPeopleFields.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 関連タスク（ProjectTasksView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| 覚えていること（AIMemoryListView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| AIサービスとモデル（AIServiceModelSettingsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| 連携サービス（IntegrationsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| 記録を検索（RecordSearchSheet.swift） | シート（NavigationStack） |  |  |  | 済 | 済 | 済 |
+| ほかのテンプレート（SummaryTemplateChoicesView.swift） | シート（NavigationStack） |  |  |  | 済 | 済 | 済 |
+| 担当（TaskAssigneeEditorView.swift） | シート（NavigationStack） |  |  |  | 済 | 済 | 済 |
+| 自分のキーを使う（WebResearchKeyView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 
 ## 全シート・フルスクリーン表示
 

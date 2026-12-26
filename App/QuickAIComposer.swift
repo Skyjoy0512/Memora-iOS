@@ -163,7 +163,7 @@ struct QuickAIComposer: View {
     switch scope {
     case .global: true
     case .space(let id): model.space(id: id) != nil && model.currentTeamID == nil
-    case .file: false
+    case .file, .journal: false
     }
   }
 
@@ -233,6 +233,8 @@ struct QuickAIComposer: View {
       "この記録に質問"
     case .space:
       "このフォルダに質問"
+    case .journal(let period):
+      period.placeholder
     case .global:
       // On Ask AI itself the hint follows the mode the switch is set to.
       if model.selectedTab == .askAI {
@@ -339,6 +341,7 @@ struct QuickAIComposer: View {
     switch scope {
     case .file(let id): model.meeting(id: id).map { "「\($0.displayTitle)」について質問します" } ?? "この記録について質問します"
     case .space(let id): model.space(id: id).map { "「\($0.name)」の記録や資料について質問します" } ?? "このフォルダについて質問します"
+    case .journal(let period): "\(period.scopeLabel)の記録について質問します"
     case .global: usesWebSearch ? "Web検索を使って質問します" : "利用できる記録をもとに質問します"
     }
   }
@@ -362,7 +365,8 @@ struct QuickAIComposer: View {
         projectError = "この資料は所属フォルダ内のAsk AIで指定してください。入力と指定は残っています。"
         return false
       }
-      let viewedEntry = AskAIHandoffCard.Store.shared.viewedHistoryEntry
+      let viewedEntry = model.selectedTab == .askAI ? AskAIHandoffCard.Store.shared.viewedHistoryEntry : nil
+      if model.selectedTab != .askAI { AskAIHandoffCard.Store.shared.viewedHistoryEntry = nil }
       if viewedEntry != nil, model.isAIChatResponding {
         projectError = "回答中です。終わってから続けて質問してください。"
         return false

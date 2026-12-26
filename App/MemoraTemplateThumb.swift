@@ -39,7 +39,7 @@ struct MemoraTemplatePicker: View {
   var body: some View {
     ScrollView(.horizontal) {
       HStack(alignment: .top, spacing: MemoraSpacing.sm) {
-        ForEach(items, id: \.self) { item in
+        ForEach(Array(items.enumerated()), id: \.element) { index, item in
           let isSelected = selection == item
           Button {
             guard !isSelected else { return }
@@ -47,7 +47,7 @@ struct MemoraTemplatePicker: View {
             selection = item
           } label: {
             VStack(spacing: MemoraSpacing.sm) {
-              MemoraTemplateThumb(choice: item)
+              MemoraDrawnTemplateThumb(choice: item, delay: Double(index) * 0.12)
                 .frame(width: 92, height: 104)
                 .background(isSelected ? MemoraPalette.selection : .clear,
                             in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))

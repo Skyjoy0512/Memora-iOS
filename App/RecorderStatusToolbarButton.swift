@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RecorderStatusToolbarButton: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.memoraToolbarControlSize) private var controlSize
   var compactWhenDisconnected = false
 
   var body: some View {
@@ -12,19 +13,23 @@ struct RecorderStatusToolbarButton: View {
     case .idle, .remembered: "未接続"
     default: state.shortLabel
     }
+    let batteryText: String? = battery.map { "\($0)%" }
+    let labelTitle: String = batteryText ?? status
+    let compactWidth: CGFloat? = compactWhenDisconnected ? controlSize : nil
+    let labelHeight: CGFloat = compactWhenDisconnected ? controlSize : MemoraIconMetrics.slot
     Button {
       model.isRecorderConnectionPresented = true
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
         ToolbarIconGlyph(icon: isConnected ? .dotRadiowavesLeftAndRight : .link)
         if !compactWhenDisconnected {
-          Text(battery.map { "\($0)%" } ?? status)
+          Text(labelTitle)
             .font(MemoraTypography.metadata.weight(.medium))
             .monospacedDigit()
         }
       }
-      .frame(minHeight: compactWhenDisconnected ? MemoraSpacing.touchTarget : MemoraIconMetrics.slot,
-             alignment: .center)
+      .frame(width: compactWidth)
+      .frame(minHeight: labelHeight, alignment: .center)
       .contentShape(Circle())
     }
     .accessibilityLabel("デバイスの接続状態")

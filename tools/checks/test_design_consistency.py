@@ -219,12 +219,13 @@ class DesignConsistencyChecks(unittest.TestCase):
     def test_daily_top_bars_and_record_toolbar_limit(self):
         for name in ("HomeView.swift", "LibraryView.swift"):
             source = (APP / name).read_text()
-            self.assertIn(".memoraLeadingInlineTitle()", source, name)
+            self.assertIn(".memoraCenteredInlineTitle()", source, name)
         detail = (APP / "MeetingDetailView.swift").read_text()
         self.assertIn('.navigationTitle("記録")', detail)
         self.assertIn(".navigationBarTitleDisplayMode(.inline)", detail)
         toolbar = detail[detail.index(".toolbar {"):detail.index(".sheet(isPresented: $isRenaming)")]
-        self.assertEqual(toolbar.count("ToolbarMenuActionItem {"), 1)
+        self.assertNotIn("ToolbarMenuActionItem {", toolbar)
+        self.assertIn("playbackAndShareActions(meeting)", toolbar)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", toolbar)
         header = (APP / "AskAIHeader.swift").read_text()
         self.assertLess(header.index('icon: .magnifyingglass'), header.index("headerButton(\"新しいチャット\""))

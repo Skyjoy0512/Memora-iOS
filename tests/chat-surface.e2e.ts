@@ -81,14 +81,11 @@ test('chat surface: composer controls stay separate and keep the draft after dis
   await expect(input).toHaveValue('画面を行き来しても残しておく相談の下書き');
 });
 
-test('chat surface: flat title menu keeps history and search reachable', async ({ app, device, screen }) => {
+test('chat surface: sidebar search opens record search and Ask AI header controls remain', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await tapTab(screen, 'Ask AI');
-  await tapControl(screen, screen.getByRole('button', { name: '履歴', exact: true }));
-  await expect(screen.getByText('チャット履歴', { exact: true }).first()).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
-  await tapControl(screen, screen.getByTestId('ai.header.scope'));
-  await tapControl(screen, screen.getByRole('button', { name: '検索', exact: true }));
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.search'));
   await expect(screen.getByText('会話を検索', { exact: true })).toBeVisible();
   const search = screen.getByRole('textbox', { name: '会議、発言、決定、タスク', exact: true });
   await search.pressSequentially('NoMatch9');
@@ -101,8 +98,7 @@ test('chat surface: flat title menu keeps history and search reachable', async (
   const emptyFrame = await empty.boundingBox();
   if (!askFrame || !emptyFrame) throw new Error('Search actions have no frames');
   expect(askFrame.y + askFrame.height).toBeLessThanOrEqual(emptyFrame.y);
-  const closeSearch = screen.getByRole('button', { name: 'close', exact: true });
-  if (await closeSearch.isVisible()) await tapControl(closeSearch);
-  await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
+  await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
+  await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
   await expect(screen.getByLabel('新しいチャット')).toBeVisible();
 });

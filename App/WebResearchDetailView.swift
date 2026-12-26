@@ -70,8 +70,7 @@ struct WebResearchDetailView: View {
         }
       }
       .toolbar(.hidden, for: .navigationBar)
-      .navigationBarBackButtonHidden(true)
-      .sheet(isPresented: $isSaving) { WebResearchSaveSheet(reportID: reportID) }
+        .sheet(isPresented: $isSaving) { WebResearchSaveSheet(reportID: reportID) }
       .sheet(item: $sharingText) { presentation in ActivityView(items: [presentation.text]) }
       .alert("成果物を保存できませんでした", isPresented: Binding(get: { artifactError != nil }, set: { if !$0 { artifactError = nil } })) {
         Button("閉じる", role: .cancel) {}

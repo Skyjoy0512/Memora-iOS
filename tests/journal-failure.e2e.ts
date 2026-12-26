@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
 import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 // The journal left the main tabs. Its stored entries stay readable, editable
@@ -14,7 +14,7 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   if (await open.isVisible()) await tapControl(open);
   // Library is the folder browser now; create the marker folder through it.
   await tapControl(screen.getByRole('button', { name: 'フォルダを作成', exact: true }).first());
-  await screen.getByPlaceholder('例：開発定例会').fill(marker);
+  await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
   const identity = await device.foregroundApp();
@@ -35,16 +35,12 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
 
   await expect(screen.getByTestId('root.tab.home')).toBeVisible();
   await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
-  await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  const data = screen.getByTestId('settings.category.data');
-  await scrollToControl(screen, data);
-  await tapControl(data);
-  const journalRow = screen.getByRole('button', { name: /^保管された記録/ });
-  await scrollToControl(screen, journalRow);
-  await expect(journalRow).toBeVisible();
-  await tapControl(screen, journalRow);
-  const entry = screen.getByText('Archive entry survives the journal tab', { exact: true });
+  await expect(screen.getByTestId('root.tab.journal')).toBeVisible();
+  await tapTab(screen, 'ジャーナル');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
+  await expect(screen.getByText('ジャーナル（保管）', { exact: true }).first()).toBeVisible();
+  const entry = screen.getByRole('button', { name: /Archive entry survives the journal tab/ });
   await expect(entry).toBeVisible();
   await tapControl(screen, entry);
   await expect(screen.getByText('A stored journal entry is still readable after the tab is gone.', { exact: true })).toBeVisible();
@@ -59,27 +55,20 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   await title.fill('Archive entry edited');
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await app.restart();
-  await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  const dataAgain = screen.getByTestId('settings.category.data');
-  await scrollToControl(screen, dataAgain);
-  await tapControl(dataAgain);
-  const editedJournalRow = screen.getByRole('button', { name: /^保管された記録/ });
-  await scrollToControl(screen, editedJournalRow);
-  await tapControl(screen, editedJournalRow);
-  await expect(screen.getByText('Archive entry edited', { exact: true })).toBeVisible();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ジャーナル');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
+  const editedJournalRow = screen.getByRole('button', { name: /Archive entry edited/ });
+  await expect(editedJournalRow).toBeVisible();
 });
 
-test('the journal archive row stays hidden when there are no stored entries', async ({ app, device, screen }) => {
+test('the journal archive shows its empty state from the journal menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await tapTab(screen, 'ライブラリ');
-  await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  await expect(screen.getByTestId('settings.category.journal')).toHaveCount(0);
-  const data = screen.getByTestId('settings.category.data');
-  await scrollToControl(screen, data);
-  await tapControl(data);
-  await expect(screen.getByText('移動と滞在を自動で記録', { exact: true })).toHaveCount(0);
-  await expect(screen.getByText('カレンダーの予定を表示', { exact: true })).toHaveCount(0);
-  await expect(screen.getByRole('button', { name: /^保管された記録/ })).toHaveCount(0);
+  await tapTab(screen, 'ジャーナル');
+  await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
+  await expect(screen.getByText('保管された記録はありません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('これまでに保存した記録です。新しい日記の作成と自動記録は終了しています。記録は削除されず、バックアップにも含まれます。', { exact: true })).toBeVisible();
 });

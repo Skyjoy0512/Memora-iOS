@@ -12,6 +12,7 @@ struct AIServiceModelSettingsView: View {
   @State private var availableModelIDs: [String] = []
   @State private var isLoadingModels = false
   @State private var editingProvider: LLMProvider?
+  @State private var hadKeyBeforeSheet = false
 
   private var provider: LLMProvider { editingProvider ?? model.aiProvider }
 
@@ -87,6 +88,7 @@ struct AIServiceModelSettingsView: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(MemoraRowButtonStyle())
+        .disabled(!hasKey)
         .memoraEnter()
 
         MemoraMenuLink(dividerLeadingInset: 0) {
@@ -119,6 +121,7 @@ struct AIServiceModelSettingsView: View {
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
+        .disabled(!hasKey)
         .memoraEnter()
       } header: {
         SettingsSectionTitle("使うモデル")
@@ -187,7 +190,7 @@ struct AIServiceModelSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .memoraScreenEntrance()
-    .sheet(isPresented: $showsKeySheet, onDismiss: refreshKey) {
+    .sheet(isPresented: $showsKeySheet, onDismiss: handleKeySheetDismissal) {
       APIKeySheet(llmProvider: provider) { refreshKey() }
     }
     .alert("モデル名を入れる", isPresented: $showsCustomModelAlert) {
@@ -223,7 +226,7 @@ struct AIServiceModelSettingsView: View {
   }
 
   private func providerRow(_ option: LLMProvider) -> some View {
-    let configuration = model.askAIConfiguration
+    let configuration = model.defaultAIConfiguration
     let optionHasKey = EngineAvailability.hasKey(option.keychainAccount)
     let active = (configuration.engine == .cloud || configuration.engine == .memora)
       && !configuration.llm.isMemoraIntelligence
@@ -261,6 +264,7 @@ struct AIServiceModelSettingsView: View {
     if hasKey, let suffix = keySuffix {
       HStack(spacing: MemoraSpacing.md) {
         Button {
+          hadKeyBeforeSheet = hasKey
           showsKeySheet = true
         } label: {
           Text("••••••••••••\(suffix)")
@@ -285,6 +289,7 @@ struct AIServiceModelSettingsView: View {
       }
     } else {
       Button {
+        hadKeyBeforeSheet = hasKey
         showsKeySheet = true
       } label: {
         Text("キーを入れる")
@@ -304,6 +309,15 @@ struct AIServiceModelSettingsView: View {
     } else {
       keySuffix = nil
     }
+  }
+
+  private func handleKeySheetDismissal() {
+    refreshKey()
+    Task { await loadAvailableModels() }
+    if !hadKeyBeforeSheet, hasKey {
+      selectProvider(provider)
+    }
+    hadKeyBeforeSheet = hasKey
   }
 
   private func loadAvailableModels() async {
@@ -338,11 +352,12 @@ struct AIServiceModelSettingsView: View {
   }
 
   private func useRecommendedModel() {
-    guard let recommendedModel else { return }
+    guard hasKey, let recommendedModel else { return }
     selectModel(id: recommendedModel.id, name: recommendedModel.name)
   }
 
   private func useCustomModel() {
+    guard hasKey else { return }
     let id = customModelName.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !id.isEmpty else { return }
     selectModel(id: id, name: id)

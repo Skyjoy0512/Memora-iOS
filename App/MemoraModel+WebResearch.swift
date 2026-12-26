@@ -37,7 +37,8 @@ extension MemoraModel {
     let timeout = Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(ResearchPlan.maximumSeconds))
       guard !Task.isCancelled, let self else { return }
-      cancelWebResearch(id)
+      self.markResearchInterruption(id, reason: .timedOut)
+      self.cancelWebResearch(id)
     }
     defer { timeout.cancel() }
     do {
@@ -85,7 +86,13 @@ extension MemoraModel {
             _ = storeWebResearch(report); return
           }
         case .failure(let reason):
-          report.status = .failed; report.error = reason.message
+          if Task.isCancelled || reason == .cancelled {
+            report.status = .interrupted
+            report.interruptionReason = webResearch(id: id)?.interruptionReason ?? report.interruptionReason
+            report.error = interruptedResearchMessage(report.interruptionReason)
+          } else {
+            report.status = .failed; report.error = reason.message
+          }
           _ = storeWebResearch(report); return
         }
       }
@@ -95,8 +102,12 @@ extension MemoraModel {
       _ = storeWebResearch(report)
     } catch {
       report.status = Task.isCancelled ? .interrupted : .failed
-      report.error = Task.isCancelled ? "調査を停止しました。取得済みの結果は残っています。" :
-        (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・インターネット接続を確認してください。自動では送り直しません。"
+      if Task.isCancelled {
+        report.interruptionReason = webResearch(id: id)?.interruptionReason ?? report.interruptionReason
+        report.error = interruptedResearchMessage(report.interruptionReason)
+      } else {
+        report.error = (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・インターネット接続を確認してください。自動では送り直しません。"
+      }
       _ = storeWebResearch(report)
     }
   }

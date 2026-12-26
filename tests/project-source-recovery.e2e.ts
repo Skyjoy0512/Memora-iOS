@@ -26,8 +26,8 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   async function openNoteEditor() {
     await openFolderAddMenu(screen);
     await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-    await expect(screen.getByText('資料を追加', { exact: true }).first()).toBeVisible();
-    await tapControl(screen.getByRole('button', { name: 'テキスト・メモ', exact: true }));
+    await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
+    await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   }
 
   async function fillNote(name: string, text: string) {
@@ -84,7 +84,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-    await screen.getByPlaceholder('例：開発定例会').fill(project);
+    await screen.getByPlaceholder('フォルダ名').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await selectFolderSection(screen, 'ファイル');

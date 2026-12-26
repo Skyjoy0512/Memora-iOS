@@ -4,22 +4,25 @@ import { launchMemora, openSettingsGallery, requireRootMenu, scrollToControl, ta
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-test('screen polish: Home is the default and the three tabs keep their order', async ({ app, device, screen }) => {
+test('screen polish: Home is the default and the four tabs keep their order', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   const home = screen.getByTestId('root.tab.home');
   const library = screen.getByTestId('root.tab.files');
+  const journal = screen.getByTestId('root.tab.journal');
   const askAI = screen.getByTestId('root.tab.askAI');
   await expect(home).toBeSelected();
   await expect(library).toBeVisible();
   await expect(askAI).toBeVisible();
   await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
-  await expect(screen.getByTestId('root.tab.journal')).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.journal')).toBeVisible();
   const homeBox = await home.boundingBox();
   const libraryBox = await library.boundingBox();
+  const journalBox = await journal.boundingBox();
   const askAIBox = await askAI.boundingBox();
-  if (!homeBox || !libraryBox || !askAIBox) throw new Error('root destinations have no frame');
+  if (!homeBox || !libraryBox || !journalBox || !askAIBox) throw new Error('root destinations have no frame');
   expect(homeBox.x).toBeLessThan(libraryBox.x);
-  expect(libraryBox.x).toBeLessThan(askAIBox.x);
+  expect(libraryBox.x).toBeLessThan(journalBox.x);
+  expect(journalBox.x).toBeLessThan(askAIBox.x);
   await app.screenshot('home-first-tab-bar');
   await tapControl(screen, library);
   await expect(library).toBeSelected();
@@ -53,12 +56,14 @@ test('screen polish: fresh install opens Home directly and offers sample and AI 
   await app.restart();
   await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).toHaveCount(0);
-  await expect(screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true })).toBeVisible();
+  const sample = screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true });
+  await scrollToControl(screen, sample);
+  await expect(sample).toBeVisible();
   await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toBeVisible();
   await app.screenshot('home-empty-light');
   await device.setAppearance('dark');
   await app.screenshot('home-empty-dark');
-  await tapControl(screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true }));
+  await tapControl(sample);
   await expect(screen.getByText('発売準備ミーティング（サンプル）', { exact: true }).first()).toBeVisible();
 });
 
@@ -68,7 +73,7 @@ test('screen polish: account and plan retain honest states and usable controls',
   await expect(screen.getByRole('button', { name: 'サインイン', exact: true })).not.toBeVisible();
   await tapControl(screen.getByTestId('sidebar.settings'));
   await tapControl(screen.getByTestId('settings.profile').first());
-  const signIn = screen.getByRole('button', { name: /^サインイン \/ 新規登録/ });
+  const signIn = screen.getByRole('button', { name: 'サインイン、このiPhoneのみ', exact: true });
   await scrollToControl(screen, signIn);
   await tapControl(signIn);
   await expect(screen.getByTestId('auth.continueLocal')).toBeVisible();
@@ -98,7 +103,7 @@ test('screen polish: account and plan retain honest states and usable controls',
   await tapControl(save);
   await expect(screen.getByText('このiPhoneの設定を更新しました。', { exact: true }).first()).toBeVisible();
   await expect(save).toBeDisabled();
-  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
   await expect(plan).toHaveText(/ライト/);
   const credits = screen.getByRole('button', { name: /^AIクレジット、未接続/ });
   await scrollToControl(screen, credits);
@@ -107,10 +112,8 @@ test('screen polish: account and plan retain honest states and usable controls',
   await app.screenshot('credits-disconnected');
   await tapControl(screen.getByTestId('BackButton'));
   await scrollToControl(screen, plan);
-  await tapControl(plan);
-  await scrollToControl(screen, light);
-  await expect(light).toBeSelected();
-  const license = screen.getByRole('button', { name: '法人ライセンスコードを入力', exact: true });
+  await expect(plan).toHaveText(/ライト/);
+  const license = screen.getByRole('button', { name: /^法人ライセンス/ }).first();
   await scrollToControl(screen, license);
   await tapControl(license);
   const code = screen.getByRole('textbox', { name: 'ライセンスコード', exact: true });

@@ -53,6 +53,14 @@ final class MemoraFaceBook {
     choices += 1
   }
 
+  /// Clears a hand-picked face so the name decides it again.
+  func reset(for name: String) {
+    let key = Self.key(name)
+    guard assigned.removeValue(forKey: key) != nil else { return }
+    defaults.set(assigned, forKey: storageKey)
+    choices += 1
+  }
+
   private static func key(_ name: String) -> String { String(hash(name), radix: 16) }
 
   private static func hash(_ name: String) -> UInt32 {

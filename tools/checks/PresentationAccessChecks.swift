@@ -110,7 +110,10 @@ struct FixtureJournal {
     model.allowed.remove(.task(permitted.id))
     precondition(!model.presentationEvidenceSourceAllowsCloud(personReference), "Dependency revocation must invalidate the saved person source")
     model.allowed.insert(.task(permitted.id))
-    precondition(!pack().render().contains("非公開の記録"), "Journal permission must include its parent and data kind")
+    model.allowed.insert(.journal(journal.id))
+    let withJournal = pack()
+    precondition(!withJournal.render().contains("非公開の記録"), "Presentation evidence never reads journal entries, even when allowed")
+    precondition(!model.presentationEvidenceReadTargets(withJournal).contains(.journal(journal.id)))
     model.people.append(.init(name: "田中"))
     let ambiguous = pack(projectID: project).keyFacts.first { $0.sourceID == "person:\(person.id.uuidString)" }!
     precondition(!ambiguous.text.contains("発言:"), "Same-name speakers must not be attributed to both people")
@@ -118,6 +121,6 @@ struct FixtureJournal {
     precondition(pack().keyFacts.isEmpty)
     model.isStoreProtected = false; model.currentTeamID = "team"
     precondition(pack().keyFacts.isEmpty)
-    print("Presentation access passed: production collector, task/project permissions, person dependencies, exact/ambiguous speaker names, journal gate, local-only documents, protected store and workspace")
+    print("Presentation access passed: production collector, task/project permissions, person dependencies, exact/ambiguous speaker names, journal excluded, local-only documents, protected store and workspace")
   }
 }

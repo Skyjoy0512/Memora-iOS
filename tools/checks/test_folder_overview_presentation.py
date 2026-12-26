@@ -89,13 +89,15 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("detail: \"\\(overview.remainingTaskCount)件\"", content)
         self.assertIn("detail: \"\\(overview.openQuestionCount)件\"", content)
         self.assertIn("detail: \"\\(overview.decisionCount)件\"", content)
-        # The overview heading matches MemoraSectionHeading: primary body
-        # semibold title, subdued metadata count and a subdued all link.
-        self.assertIn("MemoraTypography.body.weight(.semibold)", content)
+        # Section headings use the 20pt sectionHeading role, with subdued
+        # metadata counts; recent files are plain two-line text rows.
+        self.assertIn("MemoraTypography.sectionHeading", content)
+        self.assertNotIn("MemoraTypography.body.weight(.semibold)", content)
         self.assertIn("MemoraPalette.textPrimary", content)
         self.assertIn("MemoraPalette.textSecondary", content)
-        self.assertIn("ProjectSourceThumbnail(\n                    thumbnailReference: thumbnail.reference", content)
-        self.assertIn("serviceAssetName: thumbnail.serviceAssetName", content)
+        files_section = content[content.index("private var filesSection"):content.index("private func taskMetadata")]
+        self.assertNotIn("ProjectSourceThumbnail", files_section)
+        self.assertNotIn("serviceAssetName", content)
         self.assertIn("onOpenSubfolder(folder.id)", content)
         model = (APP / "FolderOverview.swift").read_text()
         self.assertIn("static let sectionLimit = 3", model)

@@ -8,6 +8,11 @@ enum MemoraPalette {
   static let background = adaptive(light: 0xF2F2F2, dark: 0x2B2B2B)
   static let secondaryBackground = adaptive(light: 0xEAEAEA, dark: 0x242424)
   static let card = adaptive(light: 0xFFFFFF, dark: 0x353535)
+  /// Same card tone as a dynamic UIKit colour, so a form row's system surface
+  /// can use it without replacing the row background container.
+  static let cardUIColor = UIColor { traits in
+    UIColor(white: traits.userInterfaceStyle == .dark ? 53.0 / 255 : 1, alpha: 1)
+  }
   static let elevated = adaptive(light: 0xFFFFFF, dark: 0x3E3E3E)
   static let textPrimary = adaptive(light: 0x1A1A1A, dark: 0xF5F5F5)
   static let textSecondary = adaptive(light: 0x616161, dark: 0xB9B9B9,

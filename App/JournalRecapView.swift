@@ -140,7 +140,7 @@ struct JournalRecapView: View {
               Spacer(minLength: 0)
               Text("20:00")
             }
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.caption)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
@@ -179,39 +179,10 @@ struct JournalRecapView: View {
     .background(MemoraPalette.background)
     .foregroundStyle(MemoraPalette.textPrimary)
     .contentMargins(.top, 0, for: .scrollContent)
-    .toolbarBackground(.hidden, for: .navigationBar)
-    .navigationBarBackButtonHidden(true)
-    .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
-        ToolbarIconButton("戻る", icon: .chevronLeft) { dismiss() }
-      }
-      ToolbarItemGroup(placement: .topBarTrailing) {
-        ShareLink(item: shareText) {
-          Label("共有", icon: .squareAndArrowUp)
-            .labelStyle(.iconOnly)
-        }
-        .accessibilityLabel("共有")
-        Menu {
-          Button("詳しい振り返り", icon: .chartBar) {
-            InteractionFeedback.shared.send(.tap)
-            showsReview = true
-          }
-          Button("記録を追加", icon: .squareAndPencil) {
-            InteractionFeedback.shared.send(.tap)
-            showsAdd = true
-          }
-          Button("ジャーナルに残すもの", icon: .gearshape) {
-            InteractionFeedback.shared.send(.tap)
-            model.journalPath.append(.journalSettings)
-          }
-        } label: {
-          Label("その他", icon: .ellipsis)
-            .labelStyle(.iconOnly)
-        }
-        .accessibilityLabel("その他")
-      }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      topBar(shareText: shareText)
     }
+    .toolbar(.hidden, for: .navigationBar)
     .memoraScreenEntrance()
     .onAppear {
       if storedQuote != nil {
@@ -301,6 +272,58 @@ struct JournalRecapView: View {
       Spacer(minLength: 0)
     }
     .contentShape(Rectangle())
+  }
+
+  private func topBar(shareText: String) -> some View {
+    ZStack {
+      HStack(spacing: MemoraSpacing.sm) {
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          dismiss()
+        } label: {
+          ToolbarIconGlyph(icon: .chevronLeft)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("戻る")
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
+        Spacer(minLength: MemoraSpacing.touchTarget)
+        HStack(spacing: 0) {
+          ShareLink(item: shareText) {
+            ToolbarIconGlyph(icon: .squareAndArrowUp)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("共有")
+          Menu {
+            Button("詳しい振り返り", icon: .chartBar) {
+              InteractionFeedback.shared.send(.tap)
+              showsReview = true
+            }
+            Button("記録を追加", icon: .squareAndPencil) {
+              InteractionFeedback.shared.send(.tap)
+              showsAdd = true
+            }
+            Button("ジャーナルに残すもの", icon: .gearshape) {
+              InteractionFeedback.shared.send(.tap)
+              model.journalPath.append(.journalSettings)
+            }
+          } label: {
+            ToolbarIconGlyph(icon: .ellipsis)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("その他")
+        }
+        .memoraGlass(in: Capsule(), interactive: true, backed: false)
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .padding(.bottom, MemoraSpacing.xs)
   }
 
   private func quoteCard(_ quote: RecapQuote, isKept: Bool) -> some View {

@@ -79,7 +79,7 @@ export async function tapTab(screen: any, name: string) {
   // The middle tab used to be Projects. Its folder workspace now lives in the
   // Library, so older tests that still ask for Projects land there.
   const destination = name === 'プロジェクト' ? 'ライブラリ' : name;
-  const ids: Record<string, string> = { 'ホーム': 'home', 'ライブラリ': 'files', 'Ask AI': 'askAI' };
+  const ids: Record<string, string> = { 'ホーム': 'home', 'ライブラリ': 'files', 'ジャーナル': 'journal', 'Ask AI': 'askAI' };
   const id = ids[destination];
   if (id) {
     const tab = screen.getByTestId(`root.tab.${id}`);
@@ -125,7 +125,7 @@ export async function openFolderAddMenu(screen: any) {
 
 export async function openNewNoteFromCapture(screen: any) {
   await tapControl(screen.getByRole('button', { name: '追加メニュー', exact: true }));
-  await tapControl(screen.getByRole('button', { name: /^ノートを追加(、|$)/ }));
+  await tapControl(screen.getByRole('button', { name: /^ノートと資料を追加(、|$)/ }));
 }
 
 // Creates a page from the Library's options menu, then files it into the named

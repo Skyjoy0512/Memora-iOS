@@ -5,16 +5,22 @@ extension MemoraModel {
     [summaryConfigurationRevision, registeredLLMs.revision]
   }
 
+  /// The AI used by default, before per-function overrides. Settings marks
+  /// follow this so a separate Ask AI choice never moves the usual-AI mark.
+  var defaultAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
+    if let registered = registeredLLMs.selectedModel {
+      return (.cloud, registered.selection)
+    }
+    return settingsAIConfiguration
+  }
+
   /// Capture once per question so changing the menu cannot reroute an answer
   /// already in flight. Auto follows the explicit settings engine policy.
   var askAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
     if let configured = featureAIConfiguration(.askAI) {
       return configured
     }
-    if let registered = registeredLLMs.selectedModel {
-      return (.cloud, registered.selection)
-    }
-    return settingsAIConfiguration
+    return defaultAIConfiguration
   }
 
   /// A registered model chosen for one feature, or nil when the feature follows

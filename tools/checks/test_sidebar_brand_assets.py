@@ -151,7 +151,8 @@ class BrandAssetChecks(unittest.TestCase):
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
         self.assertIn("MemoraSymbol(width: 40, variant: .compact)", sidebar)
-        self.assertIn("MemoraWordmark(width: 88)", sidebar)
+        self.assertIn('Text("Memora")', sidebar)
+        self.assertIn("MemoraTypography.screenTitle", sidebar)
         self.assertIn("sidebar.logo", sidebar)
 
         thinking = read("App/ThinkingTraceView.swift")
@@ -162,12 +163,11 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertTrue((ROOT / "App/MemoraThinkingMotionExampleView.swift").exists())
 
         answer_bar = read("App/AIResponseActionBar.swift")
-        self.assertIn(
-            "MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)",
-            answer_bar)
+        self.assertIn("MemoraClosingMark(writes: writes)", answer_bar)
 
         empty_state = read("App/AgentPromptSuggestionsView.swift")
-        self.assertIn("MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth, variant: .full)", empty_state)
+        self.assertIn("MemoraLoopingDrawing(name: \"mark\")", empty_state)
+        self.assertIn("MemoraBrandTokens.askAIEmptyStateSymbolWidth", empty_state)
         self.assertNotIn("MemoraIllustration.chat.image", empty_state)
         self.assertNotIn("MemoraBrandAssemblyMark", empty_state)
         empty = read("App/MemoraEmptyState.swift")

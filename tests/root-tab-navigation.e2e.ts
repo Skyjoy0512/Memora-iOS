@@ -28,13 +28,19 @@ test('bottom tabs keep four equally spaced destinations below the composer', { t
       await tapTab(screen, name);
       await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
       await expect(tabs[index]).toBeSelected();
-      await expect(input).toBeVisible();
-      if (index === 3) await expect(capture).not.toBeVisible();
-      else await expect(capture).toBeVisible();
+      if (index === 2) {
+        // The Journal first-run page owns the canvas: no composer or capture plus.
+        await expect(input).not.toBeVisible();
+        await expect(capture).not.toBeVisible();
+      } else {
+        await expect(input).toBeVisible();
+        if (index === 3) await expect(capture).not.toBeVisible();
+        else await expect(capture).toBeVisible();
+      }
       const frames = await Promise.all(tabs.map(tab => tab.boundingBox()));
       const field = await input.boundingBox();
       const [first, second, third, fourth] = frames;
-      if (!field || !first || !second || !third || !fourth) throw new Error('Missing tab or composer frame');
+      if (!first || !second || !third || !fourth) throw new Error('Missing tab frame');
       const centers = [first, second, third, fourth].map(frame => frame.x + frame.width / 2);
       const pitch = centers[1] - centers[0];
       expect(centers[2] - centers[1]).toBeCloseTo(pitch, 0);
@@ -44,8 +50,11 @@ test('bottom tabs keep four equally spaced destinations below the composer', { t
         expect(frame.width).toBeGreaterThanOrEqual(44);
         expect(frame.height).toBeGreaterThanOrEqual(44);
       }
-      if (index === 3) expect(Math.abs((centers[1] + centers[2]) / 2 - (field.x + field.width / 2))).toBeLessThan(5);
-      expect(field.y + field.height).toBeLessThan(first.y);
+      if (index === 3) {
+        if (!field) throw new Error('Missing composer frame');
+        expect(Math.abs((centers[1] + centers[2]) / 2 - (field.x + field.width / 2))).toBeLessThan(5);
+      }
+      if (field) expect(field.y + field.height).toBeLessThan(first.y);
       await app.screenshot(`root-${index}-${appearance}`);
     }
   }
@@ -57,7 +66,7 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
   const title = 'ナビゲーション検証';
-  await screen.getByPlaceholder('例：開発定例会').fill(title);
+  await screen.getByPlaceholder('フォルダ名').fill(title);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   const input = screen.getByTestId('ai.composer.input');
@@ -71,7 +80,7 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await tapTab(screen, 'ホーム');
   await expect(screen.getByText(title, { exact: true })).toHaveCount(0);
   await tapTab(screen, 'Ask AI');
-  await expect(input).toHaveValue('Memoraに話しかける');
+  await expect(input).toHaveValue('Memoraに質問');
   await tapTab(screen, 'ライブラリ');
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
@@ -188,7 +197,7 @@ test('collapsed footer hides tabs and capture, restores when folder sections scr
   const marker = 'Scroll-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(marker);
+  await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   const identity = await device.foregroundApp();
@@ -292,6 +301,7 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
   await launchMemora(app, device, screen);
   const library = screen.getByTestId('root.tab.files');
   const home = screen.getByTestId('root.tab.home');
+  const journal = screen.getByTestId('root.tab.journal');
   const askAI = screen.getByTestId('root.tab.askAI');
   const start = await library.boundingBox();
   const finish = await askAI.boundingBox();
@@ -302,7 +312,7 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
   await screen.swipe({ from: leading, to: trailing, duration: 460 });
   await expect(askAI).toBeSelected();
   await expect(home).not.toBeSelected();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに質問');
   await screen.swipe({ from: trailing, to: leading, duration: 180 });
   await expect(library).toBeSelected();
 });
@@ -311,12 +321,13 @@ test('long pressing a tab selects it without opening a shortcut menu', async ({ 
   await launchMemora(app, device, screen);
   await tapTab(screen, 'ライブラリ');
   const library = screen.getByTestId('root.tab.files');
+  const journal = screen.getByTestId('root.tab.journal');
   const askAI = screen.getByTestId('root.tab.askAI');
 
   await askAI.longPress({ duration: 750 });
   await expect(askAI).toBeSelected();
   await expect(library).not.toBeSelected();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに話しかける');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに質問');
   await expect(screen.getByText('チャット履歴', { exact: true })).toHaveCount(0);
 });
 
@@ -342,14 +353,12 @@ test('system links still select Library, the journal archive and Ask AI', async 
   let open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
-  // The journal is no longer a tab; an old link opens its stored entries in
-  // the Library instead of failing or creating an empty destination.
+  // The journal is a main tab again; an old link selects it directly.
   await device.openLink('memora://journal');
   open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);
-  // The archive is a reading route: it owns the screen and hides the tab bar.
-  await expect(screen.getByText('ジャーナル（保管）', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
+  await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
+  await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
   await device.openLink('memora://ask-ai');
   open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);

@@ -84,7 +84,7 @@ struct IntegrationDetailView: View {
 
   private var header: some View {
     HStack(alignment: .center, spacing: MemoraSpacing.xl) {
-      AIPluginIconView(icon: .resolve(pluginID: "service:" + service.id, name: service.name), size: 24)
+      AIPluginIconView(icon: .resolve(pluginID: "service:" + service.id, name: service.name), size: 44)
         .frame(width: 80, height: 80)
         .background(MemoraPalette.selection,
                     in: RoundedRectangle(cornerRadius: MemoraSpacing.xl + MemoraSpacing.xxs, style: .continuous))

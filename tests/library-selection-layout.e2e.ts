@@ -14,7 +14,7 @@ async function createFolderAndSeed(app: any, device: any, screen: any) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(folderName);
+  await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
 

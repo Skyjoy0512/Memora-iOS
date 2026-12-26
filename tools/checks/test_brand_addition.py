@@ -38,7 +38,7 @@ OLD = {
 }
 
 NEEDED = [
-    ("App/CalendarConnectionSheet.swift", r"illustration: \.link\b", "カレンダー連携の絵"),
+    ("App/CalendarConnectionSheet.swift", r"illustration: \.calendar\b", "カレンダー連携の絵"),
     ("App/OmiPairingView.swift", r"illustration: \.device\b", "デバイスを探す絵"),
     ("App/OmiPairingView.swift", r"MemoraDoneFlower", "接続できた時の花丸"),
     ("App/BridgeSettingsView.swift", r"illustration: \.mac\b", "Macとつなぐ絵"),

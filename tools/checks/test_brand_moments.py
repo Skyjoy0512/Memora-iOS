@@ -57,8 +57,8 @@ def main() -> int:
         if "repeatForever" in source[name]:
             problems.append(f"{name}: くり返す動きは使わない")
     speaking = [n for n, text in source.items() if n not in OWN and "isSpeaking:" in text and "MemoraFaceView(" in text]
-    if set(speaking) - {"TranscriptSegmentText.swift"}:
-        problems.append(f"口が動くのは文字起こしの再生中だけ: {sorted(speaking)}")
+    if set(speaking) - {"TranscriptSegmentText.swift", "PersonFacePickerSheet.swift"}:
+        problems.append(f"口が動くのは文字起こしの再生中と顔選択の反応だけ: {sorted(speaking)}")
     drawings = json.loads((APP / "Resources/Motion/memora-live.json").read_text())
     stills = {p.name.removesuffix(".imageset") for p in (APP / "Assets.xcassets/Illustrations").glob("*.imageset")} - {"tasks-cup"}
     for name in sorted((LIVE | stills) - drawings.keys()):

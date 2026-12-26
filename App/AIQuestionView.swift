@@ -311,6 +311,8 @@ struct AIQuestionView: View {
       return scopes
     case .space(let spaceID):
       return [.space(spaceID), .global]
+    case .journal:
+      return [selectedScope]
     case .global:
       return [.global] + model.spaces.prefix(2).map { .space($0.id) }
     }
@@ -323,6 +325,8 @@ struct AIQuestionView: View {
       return model.meeting(id: id)?.title ?? "この会議"
     case .space(let id):
       return model.space(id: id)?.name ?? "このフォルダ"
+    case .journal(let period):
+      return period.scopeLabel
     case .global:
       return "すべての会話"
     }

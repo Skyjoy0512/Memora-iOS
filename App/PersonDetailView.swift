@@ -31,7 +31,6 @@ struct PersonDetailView: View {
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .navigationBar)
-    .navigationBarBackButtonHidden(true)
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar(memory)
     }
@@ -181,6 +180,7 @@ struct PersonDetailView: View {
       } label: {
         PersonAvatar(name: memory.person.name, size: 96, photoData: memory.person.photoData, isIdle: true)
           .contentShape(Circle())
+          .memoraNod()
       }
       .buttonStyle(.plain)
       .accessibilityLabel("\(memory.person.name)の顔を選ぶ")
@@ -188,6 +188,7 @@ struct PersonDetailView: View {
         .memoraDrawingTitle()
         .foregroundStyle(MemoraPalette.textPrimary)
         .multilineTextAlignment(.center)
+        .memoraTitleReveal()
         .accessibilityAddTraits(.isHeader)
       Text(headerCaption(memory))
         .font(MemoraTypography.metadata)

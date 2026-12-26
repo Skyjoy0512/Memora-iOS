@@ -30,7 +30,7 @@ async function createFolder(screen: any) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill('E2E 履歴の取り込み ' + randomUUID().slice(0, 8));
+  await screen.getByPlaceholder('フォルダ名').fill('E2E 履歴の取り込み ' + randomUUID().slice(0, 8));
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
 }

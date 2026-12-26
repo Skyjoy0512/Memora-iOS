@@ -11,7 +11,8 @@ test('GitHub and Linear have read-only setup with no empty-token connection', { 
   for (const [id, name] of [['github', 'GitHub'], ['linear', 'Linear']]) {
     await query.fill(name);
     await tapControl(screen.getByTestId('marketplace.catalog.service:' + id).first());
-    await expect(screen.getByText('読み取り専用', { exact: true })).toBeVisible();
+    await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
+    await expect(screen.getByText(/読み取り専用/).first()).toBeVisible();
     await expect(screen.getByTestId('connector.requirement')).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '接続', exact: true }));
     await tapControl(screen.getByTestId('connector.preset.add'));

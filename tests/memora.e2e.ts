@@ -55,7 +55,7 @@ test('the capture control opens the shared create actions', async ({ app, device
   await tapControl(screen, screen.getByLabel('追加メニュー').first());
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: '音声を取り込む', exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ノートを追加', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true })).toBeVisible();
   await app.screenshot('capture-menu');
 });
 
@@ -63,7 +63,7 @@ test('the tools hub reaches skills, templates and connectors', async ({ app, dev
   await launchMemora(app, device, screen);
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: 'マーケットプレイス', exact: true }));
-  for (const label of ['スキル', '要約', '連携']) {
+  for (const label of ['スキル', 'テンプレート', '連携']) {
     await expect(screen.getByRole('button', { name: label, exact: true }).first()).toBeVisible();
   }
   await tapControl(screen, screen.getByRole('button', { name: 'スキル', exact: true }));
@@ -86,13 +86,16 @@ test('the footer settings control opens settings', async ({ app, device, screen 
   await expect(screen.getByText('録音').first()).toBeVisible();
 });
 
-test('the journal no longer owns a main tab or a create action', async ({ app, device, screen }) => {
+test('the journal owns its tab and opens the first-run page without a create action', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await expect(screen.getByTestId('root.tab.projects')).toHaveCount(0);
   await expect(screen.getByText('記録を追加')).toHaveCount(0);
   await expect(screen.getByTestId('root.tab.home')).toBeVisible();
   await expect(screen.getByTestId('root.tab.files')).toBeVisible();
+  await expect(screen.getByTestId('root.tab.journal')).toBeVisible();
   await expect(screen.getByTestId('root.tab.askAI')).toBeVisible();
+  await tapTab(screen, 'ジャーナル');
+  await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
 });
 
 test('the tasks list opens from the side menu', async ({ app, device, screen }) => {

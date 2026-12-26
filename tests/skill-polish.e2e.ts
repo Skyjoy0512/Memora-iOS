@@ -57,7 +57,7 @@ test('skill polish: search Tools, open an article and clear the search', async (
   await search.fill('zz-no-such-tool');
   await expect(screen.getByTestId('tools.empty').first()).toBeVisible();
   await app.screenshot('tools-search-empty');
-  await tapControl(screen, screen.getByRole('button', { name: '要約', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'テンプレート', exact: true }));
   await expect(screen.getByTestId('tools.empty').first()).toBeVisible();
   await tapControl(screen, screen.getByLabel('検索語を消去'));
   await search.fill('面接');

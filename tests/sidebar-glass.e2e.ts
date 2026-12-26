@@ -43,18 +43,18 @@ test('sidebar glass: create menu keeps the capture choices working', async ({ ap
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await tap(screen, screen.getByLabel('追加メニュー'));
-    for (const name of ['録音する', '音声を取り込む', 'ノートを追加']) {
+    for (const name of ['録音する', '音声を取り込む', 'ノートと資料を追加']) {
       await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await app.screenshot(`capture-glass-${appearance}`);
-    await tap(screen, screen.getByRole('button', { name: 'ノートを追加', exact: true }));
+    await tap(screen, screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
     await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
     await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByLabel('追加メニュー')).toBeVisible();
   }
   await tapTab(screen, 'プロジェクト');
   await tap(screen, screen.getByLabel('追加メニュー'));
-  await tap(screen, screen.getByRole('button', { name: 'ノートを追加', exact: true }));
+  await tap(screen, screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');
@@ -85,10 +85,10 @@ test('sidebar glass: attachment glass keeps the composer mounted and preserves i
   // that action; the sheet offers camera, photos and files, not the plugin
   // menu the Library composer opens.
   await tap(screen, screen.getByLabel(/^(添付を追加|チャットに追加)$/).first());
-  await expect(screen.getByRole('button', { name: '最近の写真を表示', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '写真', exact: true })).toBeVisible();
   await app.screenshot('attachment-composer-draft-dark');
   // The sheet covers the composer, so its draft is read once it is dismissed.
-  await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue(/Keep this input\./);
   await screen.getByTestId('ai.composer.input').fill('');
 });

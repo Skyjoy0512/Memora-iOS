@@ -163,7 +163,7 @@ struct HomeView: View {
         }
       }
       .navigationTitle("ホーム")
-      .memoraLeadingInlineTitle()
+      .memoraCenteredInlineTitle()
       .toolbar { homeToolbar }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
       .navigationDestination(for: LibraryRoute.self) { route in
@@ -400,11 +400,13 @@ struct HomeView: View {
     ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
       ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
     }
-    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-      RecorderStatusToolbarButton(compactWhenDisconnected: true)
-    }
-    if !typeSize.isAccessibilitySize {
+    if typeSize.isAccessibilitySize {
       ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+        RecorderStatusToolbarButton(compactWhenDisconnected: true)
+      }
+    } else {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing, grouped: true) {
+        RecorderStatusToolbarButton(compactWhenDisconnected: true)
         ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
       }
     }

@@ -337,7 +337,7 @@ extension MemoraModel {
       return KnowledgeScope(kind: folder.kind, identifier: folder.identifier,
                             sourceIDs: folder.sourceIDs.intersection(allowed),
                             workspaceID: folder.workspaceID)
-    case .global:
+    case .global, .journal:
       return KnowledgeScopeBuilder.global(meetings: allowedMeetings, sources: projectSources,
                                           workspaceID: currentTeamID)
     }

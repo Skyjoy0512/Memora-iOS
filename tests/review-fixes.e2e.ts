@@ -10,6 +10,7 @@ test('first launch opens Home directly with no onboarding and no backup reminder
   await app.restart();
   await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).toHaveCount(0);
+  await scrollToControl(screen, screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true }));
   await expect(screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toBeVisible();
   await expect(screen.getByTestId('home.backup.reminder')).toHaveCount(0);
@@ -87,19 +88,17 @@ test('cancelled backup share leaves the last backup timestamp unchanged', { time
   const data = screen.getByTestId('settings.category.data').first();
   await scrollToControl(screen, data);
   await tapControl(data);
-  const backup = screen.getByText('バックアップ', { exact: true }).first();
-  await scrollToControl(screen, backup);
-  await tapControl(backup);
-  await expect(screen.getByText('最後のバックアップ: まだありません', { exact: true }).last()).toBeVisible();
-  const write = screen.getByRole('button', { name: 'バックアップを書き出す', exact: true });
+  await expect(screen.getByText('最後のバックアップ', { exact: true })).toBeVisible();
+  const status = () => screen.getByText('まだありません', { exact: true }).last();
+  await expect(status()).toBeVisible();
+  const write = screen.getByRole('button', { name: '今すぐ書き出す', exact: true });
   await scrollToControl(screen, write);
   await tapControl(write);
   await expect(screen.getByRole('button', { name: /^(Close|閉じる)$/, visible: true }).first())
     .toBeVisible({ timeout: 60_000 });
   await tapControl(screen.getByRole('button', { name: /^(Close|閉じる)$/, visible: true }).first());
-  const status = screen.getByText('最後のバックアップ: まだありません', { exact: true }).last();
-  await scrollToControl(screen, status);
-  await expect(status).toBeVisible();
+  await scrollToControl(screen, screen.getByText('最後のバックアップ', { exact: true }));
+  await expect(status()).toBeVisible();
   await app.restart();
   await requireRootMenu(app, screen);
   await tapControl(screen.getByLabel('メニュー').first());
@@ -107,10 +106,8 @@ test('cancelled backup share leaves the last backup timestamp unchanged', { time
   const dataAgain = screen.getByTestId('settings.category.data').first();
   await scrollToControl(screen, dataAgain);
   await tapControl(dataAgain);
-  const backupAgain = screen.getByText('バックアップ', { exact: true }).first();
-  await scrollToControl(screen, backupAgain);
-  await tapControl(backupAgain);
-  await expect(screen.getByText('最後のバックアップ: まだありません', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText('最後のバックアップ', { exact: true })).toBeVisible();
+  await expect(status()).toBeVisible();
 });
 
 test('Home backup reminder appears with records and opens Backup directly', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -120,9 +117,9 @@ test('Home backup reminder appears with records and opens Backup directly', { ti
   const reminder = screen.getByTestId('home.backup.reminder');
   await expect(reminder).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'バックアップがまだありません', exact: true }));
-  await expect(screen.getByText('バックアップの状態', { exact: true })).toBeVisible();
+  await expect(screen.getByText('容量とバックアップ', { exact: true }).first()).toBeVisible();
   await expect(screen.getByTestId('settings.profile')).toHaveCount(0);
-  const write = screen.getByRole('button', { name: 'バックアップを書き出す', exact: true });
+  const write = screen.getByRole('button', { name: '今すぐ書き出す', exact: true });
   await scrollToControl(screen, write);
   await expect(write).toBeVisible();
 });

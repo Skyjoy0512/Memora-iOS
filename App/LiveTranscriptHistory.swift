@@ -5,6 +5,8 @@ struct LiveTranscriptHistory {
   struct Line: Identifiable {
     var id: Int
     var text: String
+    /// Active recording time when the phrase settled, if known.
+    var timestamp: TimeInterval?
   }
   static let maximumLines = 200
   static let maximumCharactersPerLine = 2_000
@@ -13,11 +15,11 @@ struct LiveTranscriptHistory {
   private(set) var totalLines = 0
   private(set) var hasTrimmedHistory = false
 
-  mutating func append(_ text: String) {
+  mutating func append(_ text: String, at timestamp: TimeInterval? = nil) {
     guard !text.isEmpty else { return }
     let bounded = Self.boundedText(text)
     hasTrimmedHistory = hasTrimmedHistory || bounded != text
-    lines.append(Line(id: totalLines, text: bounded))
+    lines.append(Line(id: totalLines, text: bounded, timestamp: timestamp))
     totalLines += 1
     if lines.count > Self.maximumLines {
       lines.removeFirst(lines.count - Self.maximumLines)

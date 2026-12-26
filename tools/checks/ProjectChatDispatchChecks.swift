@@ -159,7 +159,7 @@ struct ProjectChatDispatchChecks {
     AIEngineService.finish("scope-change", text: "範囲外の根拠を含む回答")
     await scopeJob.value
     precondition(scopeModel.projectChat(id: scopeChat)?.messages.last?.text != "範囲外の根拠を含む回答")
-    precondition(scopeModel.projectChat(id: scopeChat)?.lastFailure?.contains("ソースの許可が変更") == true)
+    precondition(scopeModel.projectChat(id: scopeChat)?.lastFailure?.contains("資料の許可が変更") == true)
     precondition(scopeModel.projectChat(id: scopeChat)?.pendingMessageID == nil)
     precondition(!scopeModel.projectChatBusyIDs.contains(scopeChat) && scopeModel.projectChatJobs[scopeChat] == nil)
     print("ProjectChatDispatchChecks: passed (production dispatch, generation, mid-stream scope revocation, transitive evidence, cloud replay; model and persistence fixtures)")
@@ -236,7 +236,7 @@ final class MemoraModel {
   }
 }
 
-enum RootTab { case home, library, askAI }
+enum RootTab { case home, library, journal, askAI }
 enum LibraryRoute: Equatable { case projectChat(UUID), space(UUID), projectChats(UUID?) }
 enum AgentTool: String { case searchRecords = "search_records", readRecord = "read_record", listTasks = "list_tasks", readKnowledge = "read_knowledge" }
 struct MockProject { var name: String }

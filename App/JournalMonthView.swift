@@ -104,7 +104,7 @@ struct JournalMonthView: View {
             .padding(.top, MemoraSpacing.xs)
           monthGrid(cells: cells, activity: activity, meetings: meetings, now: now)
         }
-        .frame(width: 680)
+        .frame(width: MemoraSpacing.readingWidth)
         .padding(.horizontal, MemoraSpacing.screen)
       }
       .scrollIndicators(.hidden)
@@ -160,7 +160,7 @@ struct JournalMonthView: View {
     ) {
       ForEach(weekdayLabels, id: \.self) { label in
         Text(label)
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.caption)
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(maxWidth: .infinity)
           .accessibilityHidden(true)
@@ -271,7 +271,15 @@ struct JournalMonthView: View {
       recorded.insert(calendar.startOfDay(for: meeting.createdAt))
     }
     for event in visible.events {
-      recorded.insert(calendar.startOfDay(for: event.start))
+      let first = calendar.startOfDay(for: event.start)
+      let last = calendar.startOfDay(for: event.end.addingTimeInterval(-0.001))
+      var day = first
+      let final = max(first, last)
+      while day <= final {
+        recorded.insert(day)
+        guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+        day = next
+      }
     }
     return JournalActivityDays.build(recordedDays: recorded, completedAt: completedAt, now: now, calendar: calendar)
   }

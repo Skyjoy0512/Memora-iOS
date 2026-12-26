@@ -62,14 +62,13 @@ test('design: the composer keeps 44pt controls and clears the tab row', async ({
   await tapTab(screen, 'Ask AI');
   const input = screen.getByTestId('ai.composer.input');
   await expect(input).toBeVisible();
-  for (const name of ['チャットに追加', '音声で入力']) {
-    const control = screen.getByRole('button', { name, exact: true });
-    await expect(control).toBeVisible();
-    const box = await control.boundingBox();
-    if (!box) throw new Error(`composer control ${name} has no frame`);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-  }
+  const attach = screen.getByRole('button', { name: 'チャットに追加', exact: true });
+  await expect(attach).toBeVisible();
+  const attachBox = await attach.boundingBox();
+  if (!attachBox) throw new Error('collapsed composer attachment has no frame');
+  expect(attachBox.width).toBeGreaterThanOrEqual(44);
+  expect(attachBox.height).toBeGreaterThanOrEqual(44);
+  await expect(screen.getByRole('button', { name: '音声で入力', exact: true })).toHaveCount(0);
   const field = await input.boundingBox();
   const tab = await screen.getByTestId('root.tab.files').boundingBox();
   if (!field || !tab) throw new Error('composer or tab row has no frame');
@@ -77,6 +76,13 @@ test('design: the composer keeps 44pt controls and clears the tab row', async ({
   await device.setAppearance('dark');
   await expect(input).toBeVisible();
   await app.screenshot('composer-touch-targets-dark');
+  await focusComposer(screen);
+  const dictate = screen.getByRole('button', { name: '音声で入力', exact: true });
+  await expect(dictate).toBeVisible();
+  const dictateBox = await dictate.boundingBox();
+  if (!dictateBox) throw new Error('expanded composer dictation has no frame');
+  expect(dictateBox.width).toBeGreaterThanOrEqual(44);
+  expect(dictateBox.height).toBeGreaterThanOrEqual(44);
   await device.setAppearance('light');
 });
 

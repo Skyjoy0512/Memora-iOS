@@ -49,7 +49,6 @@ struct AIHistoryDetailView: View {
       topBar(exchanges)
     }
     .toolbar(.hidden, for: .navigationBar)
-    .navigationBarBackButtonHidden(true)
     .onChange(of: handoff.continuedHistoryEntryID) { _, id in
       guard id == entry.id else { return }
       handoff.continuedHistoryEntryID = nil

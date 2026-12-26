@@ -34,7 +34,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertGreaterEqual(secondary_uses, 2)
         self.assertIn(".background(MemoraPalette.secondaryBackground.ignoresSafeArea())", sidebar)
         selected_row = sidebar[sidebar.index("private struct SidebarRow"):sidebar.index("private struct SidebarSectionTitle")]
-        self.assertIn("MemoraInterfaceIcon(icon: icon, filled: isSelected)", selected_row)
+        self.assertIn("Image(icon: icon, size: 22)", selected_row)
         self.assertIn("isSelected ? MemoraPalette.selection : Color.clear", selected_row)
         history = sidebar[sidebar.index("private struct SidebarChatRowView"):sidebar.index("private enum SidebarChatRow")]
         self.assertNotIn("Image(", history)

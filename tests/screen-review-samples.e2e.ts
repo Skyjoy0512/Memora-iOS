@@ -84,22 +84,15 @@ test('screen review samples persist without replacing existing content or duplic
   }
   await scrollToControl(screen, original);
   await expect(original).toBeVisible();
-  // The journal's sample entry stays readable in the archive after its tab left.
-  await tapControl(screen, screen.getByLabel('メニュー').first());
-  await tapControl(screen.getByTestId('sidebar.settings'));
-  const data = screen.getByTestId('settings.category.data');
-  await scrollToControl(screen, data);
-  await tapControl(data);
-  const journalRow = screen.getByRole('button', { name: /^保管された記録/ });
-  await scrollToControl(screen, journalRow);
-  await tapControl(screen, journalRow);
+  // The journal's sample entry stays readable in the archive under the journal menu.
+  await tapTab(screen, 'ジャーナル');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
   const journalEntry = screen.getByText(/08 要約失敗（サンプル）/).first();
   await scrollToControl(screen, journalEntry);
   await expect(journalEntry).toBeVisible();
   await app.screenshot('screen-review-journal-archive');
   await tapControl(screen.getByTestId('BackButton'));
-  await tapControl(screen.getByTestId('BackButton'));
-  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
 
   await tapTab(screen, 'プロジェクト');
   await tapControl(screen.getByRole('button', { name: /^画面確認（サンプル）、/ }));

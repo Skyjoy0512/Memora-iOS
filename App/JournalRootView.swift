@@ -9,8 +9,6 @@ struct JournalRootView: View {
 
   var onOpenSidebar: () -> Void
 
-  @State private var mode: JournalMode = .day
-  @State private var selectedDate = Calendar.current.startOfDay(for: .now)
   @State private var isSearchPresented = false
   @Namespace private var dayNamespace
 
@@ -78,28 +76,29 @@ struct JournalRootView: View {
   }
 
   private var journalPages: some View {
-    ScrollView {
+    @Bindable var model = model
+    return ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        JournalModePicker(mode: $mode)
+        JournalModePicker(mode: $model.journalMode)
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.top, MemoraSpacing.xs)
           .memoraEnter()
 
         Group {
-          switch mode {
+          switch model.journalMode {
           case .day:
-            JournalDayView(selectedDate: $selectedDate, selectionNamespace: dayNamespace)
+            JournalDayView(selectedDate: $model.journalSelectedDate, selectionNamespace: dayNamespace)
           case .week:
-            JournalWeekView(selectedDate: selectedDate) { day in
+            JournalWeekView(selectedDate: model.journalSelectedDate) { day in
               openDay(day, feedback: .selection)
             }
           case .month:
-            JournalMonthView(selectedDate: selectedDate, selectionNamespace: dayNamespace) { day in
+            JournalMonthView(selectedDate: model.journalSelectedDate, selectionNamespace: dayNamespace) { day in
               openDay(day, feedback: .tap)
             }
           }
         }
-        .memoraSwitchFade(on: mode)
+        .memoraSwitchFade(on: model.journalMode)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.bottom, model.bottomContentClearance)
@@ -113,8 +112,8 @@ struct JournalRootView: View {
   private func openDay(_ day: Date, feedback: InteractionFeedback.Kind) {
     InteractionFeedback.shared.send(feedback)
     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.44)) {
-      selectedDate = Calendar.current.startOfDay(for: day)
-      mode = .day
+      model.journalSelectedDate = Calendar.current.startOfDay(for: day)
+      model.journalMode = .day
     }
   }
 
@@ -122,7 +121,7 @@ struct JournalRootView: View {
   private var journalOptionsMenu: some View {
     Button("ふりかえりを開く", icon: .chartBar) {
       InteractionFeedback.shared.send(.tap)
-      model.journalPath.append(.journalRecap(selectedDate))
+      model.journalPath.append(.journalRecap(model.journalSelectedDate))
     }
     Button("ジャーナルに残すもの", icon: .gearshape) {
       InteractionFeedback.shared.send(.tap)

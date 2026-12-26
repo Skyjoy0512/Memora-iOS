@@ -72,26 +72,22 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
-      .memoraLeadingInlineTitle()
+      .memoraCenteredInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
-          if isFolderSelectionMode {
+        if isFolderSelectionMode {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
             ToolbarIconButton("選択を終了", icon: .xmark) { endFolderSelection() }
-          } else {
+          }
+        } else {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
             ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
           }
-        }
-        if !typeSize.isAccessibilitySize, !isFolderSelectionMode {
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-            ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
-          }
-        }
-        if !isFolderSelectionMode {
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing, grouped: true) {
+            if !typeSize.isAccessibilitySize {
+              ToolbarIconButton("ライブラリを検索", icon: .magnifyingglass) { isSearching = true }
+            }
             RecorderStatusToolbarButton(compactWhenDisconnected: true)
-          }
-          ToolbarMenuActionItem {
             libraryOptionsMenu
           }
         }
@@ -348,7 +344,7 @@ struct LibraryView: View {
         }
       }
     } label: {
-      ToolbarMenuGlyph("ライブラリの表示オプション", icon: .ellipsis)
+      ToolbarMenuGlyph("ライブラリの表示オプション", icon: .ellipsis, drawsGlass: false)
     }
     .buttonStyle(.plain)
     .tint(MemoraPalette.textPrimary)

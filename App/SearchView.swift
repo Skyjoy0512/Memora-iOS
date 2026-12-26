@@ -55,7 +55,8 @@ struct SearchView: View {
           }
           MemoraSectionPicker(items: [false, true], selection: $isWorkMode,
             title: { $0 ? "ワーク" : "チャット" }, compact: true, showsTrack: true,
-            horizontalPadding: MemoraSpacing.screen)
+            horizontalPadding: MemoraSpacing.screen,
+            counts: [true: activeResearchCount])
             .memoraEnter()
         }
         // Keep the header transparent so the motion field finishes behind it
@@ -156,6 +157,10 @@ struct SearchView: View {
         Button("閉じる", role: .cancel) { refusal = nil }
       } message: {
         Text(refusal ?? "")
+      }
+      .onChange(of: handoff.reportToOpen?.reportID, initial: true) { _, id in
+        guard id != nil else { return }
+        openReportAfterPlan()
       }
       .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
         presentScreenshotShare()
@@ -277,6 +282,13 @@ struct SearchView: View {
     if !model.sendAIChat(pending.question) {
       refusal = model.aiRequestRefusalMessage ?? "送信できませんでした。もう一度お試しください。"
     }
+  }
+
+  private var activeResearchCount: Int {
+    model.webResearchReports.filter {
+      $0.workspaceID == model.currentTeamID && $0.mode == .deepResearch && $0.isChatSearch != true
+        && ($0.status == .searching || $0.status == .writing || model.webResearchBusyIDs.contains($0.id))
+    }.count
   }
 
   private func moveHandoffToWork(_ pending: AskAIHandoffCard.Pending) {

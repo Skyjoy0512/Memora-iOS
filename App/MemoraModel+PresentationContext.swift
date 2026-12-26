@@ -105,13 +105,6 @@ extension MemoraModel {
           confidence: .reported))
       }
     }
-    for entry in lifeLogEntries.prefix(400) where projectID == nil {
-      guard !cloud || allowsJournalAccess(entry, purpose: purposeType) else { continue }
-      let text = [entry.title, entry.summary].filter { !$0.isEmpty }.joined(separator: "\n")
-      sources.append(.init(id: "journal:\(entry.id.uuidString)", kind: .journal,
-        title: entry.title, text: text, date: entry.occurredAt, updatedAt: entry.createdAt,
-        permission: .allowed, stance: .fact, confidence: .reported))
-    }
     let decisions = workspaceMeetings.flatMap { meeting -> [PresentationDecisionRecord] in
       meeting.decisions.enumerated().map { index, statement in
         let status = Self.presentationDecisionStatus(statement)
@@ -144,7 +137,6 @@ extension MemoraModel {
       case "record": return .meeting(id)
       case "task": return .task(id)
       case "person": return .person(id)
-      case "journal": return .journal(id)
       default: return nil
       }
     }
@@ -160,7 +152,6 @@ extension MemoraModel {
       case "record": target = .meeting(id)
       case "task": target = .task(id)
       case "person": target = .person(id)
-      case "journal": target = .journal(id)
       case "memory":
         guard isAIMemoryEnabled, visibleAIMemories.contains(where: { $0.id == id && $0.status == .current }) else { return false }
         continue

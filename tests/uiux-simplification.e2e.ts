@@ -63,7 +63,7 @@ test('catalog articles keep a single content title and toolbar management action
 
   await query.fill('Gmail');
   await tapControl(screen.getByTestId('marketplace.catalog.service:gmail').first());
-  await expect(screen.getByTestId('marketplace.detail.hero').getByText('Gmail', { exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: '接続', exact: true })).toBeVisible();
+  await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'Gmailにつなぐ', exact: true })).toBeVisible();
   await app.screenshot('minimal-connector-detail');
 });

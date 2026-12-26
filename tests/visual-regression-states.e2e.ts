@@ -84,7 +84,7 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await tapTab(screen, 'ホーム');
-    await expect(screen.getByText('議事録はまだありません', { exact: true })).toBeVisible();
+    await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toBeVisible();
     await settle();
     await app.screenshot(`qa-home-empty-${appearance}`);
 
