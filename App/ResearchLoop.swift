@@ -34,7 +34,10 @@ enum ResearchLoop {
         }
         report.completedQueries = (report.completedQueries ?? []) + [query]
         report.coverageGaps = ResearchPlan.gaps(in: report.sources)
-        report.progressEvents = (report.progressEvents ?? []) + ["取得元と不足情報を確認: \(report.sources.count)件"]
+        report.progressEvents = (report.progressEvents ?? []) + [
+          "取得元と不足情報を確認: \(report.sources.count)件",
+          "検索完了: \(query) → \(report.sources.count)件"
+        ]
         if report.mode == .deepResearch, position == pending.count,
            let next = ResearchPlan.nextQuery(topic: report.query, attempted: pending, sources: report.sources) {
           pending.append(next); report.queries.append(next)

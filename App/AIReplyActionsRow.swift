@@ -6,6 +6,7 @@ struct AIReplyActionsRow: View {
   var excerptCount: Int
   var isSourcesOpen: Bool
   var toggleSources: () -> Void
+  var writesClosingMark = false
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -14,14 +15,14 @@ struct AIReplyActionsRow: View {
       : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
     layout {
       AIAnswerActions(message: message)
+        .environment(\.memoraClosingMarkWrites, writesClosingMark)
       if excerptCount > 0 {
         Button(action: toggleSources) {
           HStack(spacing: MemoraSpacing.xs) {
             MemoraInterfaceIcon(icon: .docText)
             Text("発言 \(excerptCount)件").font(MemoraTypography.metadata)
               .fixedSize(horizontal: false, vertical: true)
-            Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
-              .rotationEffect(.degrees(isSourcesOpen ? 180 : 0))
+            MemoraOpenArrow(isOpen: isSourcesOpen)
           }
           .foregroundStyle(MemoraPalette.textSecondary)
           .padding(.horizontal, MemoraSpacing.sm)

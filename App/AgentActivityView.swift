@@ -64,10 +64,13 @@ struct AgentActivityView: View {
   }
 
   @ViewBuilder private func status(_ step: AgentStep) -> some View {
-    if step.state == .running && isRunning {
-      Image(icon: step.icon, size: 16).accessibilityLabel(stateLabel(step))
+    if step.state == .failed {
+      Image(icon: .exclamationmarkTriangle, size: 12).accessibilityLabel(stateLabel(step))
+    } else if step.state == .declined {
+      Image(icon: .minusCircle, size: 12).accessibilityLabel(stateLabel(step))
     } else {
-      Image(icon: step.state == .done ? .checkmark : step.state == .failed ? .exclamationmarkTriangle : .minusCircle, size: 12).accessibilityLabel(stateLabel(step))
+      MemoraDoneIcon(icon: step.icon, isDone: step.state == .done, size: 16)
+        .accessibilityLabel(stateLabel(step))
     }
   }
 }

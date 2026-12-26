@@ -11,6 +11,127 @@ enum AIAnswerSourceViews {
     return parts.joined(separator: "、")
   }
 
+  /// `12/18(金) 16:20` — the stored record time in the compact answer format.
+  static func stamp(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d(E) H:mm"
+    return formatter.string(from: date)
+  }
+
+  /// `今日見ました` or the stored day, for a web source row.
+  static func seen(_ date: Date) -> String {
+    let calendar = Calendar.current
+    if calendar.isDateInToday(date) { return "今日見ました" }
+    if calendar.isDateInYesterday(date) { return "昨日見ました" }
+    return MemoraFormat.shortDate(date) + "に見ました"
+  }
+
+  struct SectionTitle: View {
+    var title: String
+
+    var body: some View {
+      Text(title)
+        .font(MemoraTypography.secondary.weight(.semibold))
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .padding(.horizontal, MemoraSpacing.xs)
+        .accessibilityAddTraits(.isHeader)
+    }
+  }
+}
+
+extension AIAnswerSourceViews {
+  /// A source row on a white card. `number` is shown only when the answer
+  /// numbers its citations (web research).
+  struct RecordRow: View {
+    var title: String
+    var dateText: String
+    var number: Int? = nil
+    var icon: MemoraIcon = .docRichtext
+    var titleFont: Font = MemoraTypography.rowTitle
+
+    var body: some View {
+      HStack(spacing: MemoraSpacing.md) {
+        if let number {
+          Text("\(number)")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .monospacedDigit()
+            .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+        }
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(title)
+            .font(titleFont)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          Text(dateText)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+  }
+
+  /// A web result row, numbered to match the inline citation markers.
+  struct WebRow: View {
+    var source: WebResearchSource
+    var number: Int
+
+    var body: some View {
+      HStack(spacing: MemoraSpacing.md) {
+        Text("\(number)")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .monospacedDigit()
+          .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+        Image(icon: .gCircle, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(source.title)
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+          Text((source.url.host ?? "Web") + " · " + AIAnswerSourceViews.seen(source.retrievedAt))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .padding(.vertical, MemoraSpacing.sm)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+  }
+
+  /// Rounded card that clips pressed row highlights to its corners.
+  struct SourceCard<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 0) {
+        content()
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(MemoraPalette.card)
+      .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    }
+  }
+
   struct Header: View {
     var source: AIChatSource
     var icon: MemoraIcon

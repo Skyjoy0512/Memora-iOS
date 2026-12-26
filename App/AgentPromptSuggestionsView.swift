@@ -19,21 +19,20 @@ struct AgentPromptSuggestionsView: View {
       let bottomInset = model.bottomContentClearance
       ScrollView {
         VStack(spacing: 0) {
-          if typeSize.isAccessibilitySize {
-            Color.clear.frame(height: MemoraSpacing.xl)
-          } else {
-            Spacer(minLength: MemoraSpacing.section)
-          }
+          Spacer(minLength: MemoraSpacing.section)
           MemoraSymbol(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth, variant: .full)
             .frame(maxWidth: .infinity)
             .accessibilityHidden(true)
-          if typeSize.isAccessibilitySize {
-            Color.clear.frame(height: MemoraSpacing.lg)
-          } else {
-            Spacer(minLength: MemoraSpacing.section)
-          }
+            .memoraEnter()
+          Text("なんでも聞いてください")
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.center)
+            .padding(.top, MemoraSpacing.xxl)
+            .memoraEnter()
+          Spacer(minLength: MemoraSpacing.section)
           if showsSuggestions && !shown.isEmpty {
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
               ForEach(shown) { suggestion in
                 let isRevealed = revealedSuggestionIDs.contains(suggestion.id) || reduceMotion
                 AgentPromptSuggestionRow(suggestion: suggestion) {
@@ -51,6 +50,7 @@ struct AgentPromptSuggestionsView: View {
                 .allowsHitTesting(isRevealed)
                 .accessibilityHidden(!isRevealed)
                 .disabled(model.isAIChatResponding)
+                .memoraEnter()
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -59,7 +59,7 @@ struct AgentPromptSuggestionsView: View {
           }
         }
         .frame(minHeight: max(0, proxy.size.height - bottomInset))
-        .padding(.horizontal, MemoraSpacing.screen)
+        .padding(.horizontal, MemoraSpacing.lg)
         .padding(.bottom, bottomInset)
         .frame(maxWidth: MemoraSpacing.readingWidth)
         .frame(maxWidth: .infinity)

@@ -15,21 +15,31 @@ struct AIResponseActionBar: View {
   var saveTitle = "回答を成果物に保存"
   var currentText: (() -> String)? = nil
   var configureAI: (() -> Void)? = nil
+  /// The answer just finished while this row was visible: the mark writes once.
+  var writes = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var didCopy = false
   @State private var resetTask: Task<Void, Never>?
   @State private var selection: AIAnswerTextPresentation?
   @State private var sharing: AIAnswerTextPresentation?
 
+  private var exportText: String { currentText?() ?? text }
+
+  private var hasMoreActions: Bool {
+    readAloud != nil || save != nil || saveSkill != nil || configureAI != nil
+  }
+
   var body: some View {
     HStack(spacing: 0) {
       // The answer's brand mark sits at the text's leading edge; the actions
       // follow it so the row does not compete with the answer.
-      MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
-        .opacity(0.7)
+      MemoraClosingMark(writes: writes)
+        .frame(height: 20)
         .accessibilityHidden(true)
 
-      HStack(spacing: MemoraSpacing.xxs) {
+      Spacer(minLength: MemoraSpacing.sm)
+
+      HStack(spacing: 0) {
         Button(action: copy) {
           MemoraDoneIcon(icon: .docOnDoc, isDone: didCopy)
         }
@@ -37,45 +47,61 @@ struct AIResponseActionBar: View {
         .contentTransition(reduceMotion ? .identity : .opacity)
         .disabled(text.isEmpty)
 
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          let value = exportText
+          guard !value.isEmpty else { return }
+          sharing = AIAnswerTextPresentation(text: value)
+        } label: {
+          Image(icon: .squareAndArrowUp, size: MemoraIconMetrics.glyph)
+        }
+        .accessibilityLabel("共有")
+        .disabled(text.isEmpty)
+
         if isSpeaking, let readAloud {
           Button("読み上げを停止", icon: .stopFill, action: readAloud)
+            .accessibilityLabel("読み上げを停止")
         }
 
-        Menu {
-          Button("共有", icon: .squareAndArrowUp) {
-            let value = currentText?() ?? text
-            guard !value.isEmpty else { return }
-            sharing = AIAnswerTextPresentation(text: value)
+        if canRetry {
+          Button {
+            InteractionFeedback.shared.send(.tap)
+            retry()
+          } label: {
+            Image(icon: .arrowClockwise, size: MemoraIconMetrics.glyph)
           }
-          .disabled(text.isEmpty)
-          if !isSpeaking, let readAloud {
-            Button("読み上げ", icon: .speakerWave2Fill, action: readAloud)
-          }
-          Button("テキストを選択…", icon: .textAlignleft) {
-            let value = currentText?() ?? text
-            guard !value.isEmpty else { return }
-            selection = AIAnswerTextPresentation(text: value)
-          }
-            .disabled(text.isEmpty)
-          if let save {
-            Button(saveTitle, icon: .docText, action: save)
-          }
-          if let saveSkill {
-            Button("回答からスキルを作成", icon: .squareAndPencil, action: saveSkill)
-              .disabled(text.isEmpty)
-          }
-          if canRetry {
-            Divider()
-            Button("もう一度回答", icon: .arrowClockwise, action: retry)
-          }
-          if let configureAI {
-            Divider()
-            Button("使うAIの設定", icon: .cpu, action: configureAI)
-          }
-        } label: {
-          Label("回答のその他の操作", icon: .ellipsis)
+          .accessibilityLabel("もう一度回答")
         }
-        .menuOrder(.fixed)
+
+        if hasMoreActions {
+          Menu {
+            if !isSpeaking, let readAloud {
+              Button("読み上げ", icon: .speakerWave2Fill, action: readAloud)
+            }
+            Button("テキストを選択…", icon: .textAlignleft) {
+              let value = exportText
+              guard !value.isEmpty else { return }
+              selection = AIAnswerTextPresentation(text: value)
+            }
+            .disabled(text.isEmpty)
+            if let save {
+              Button(saveTitle, icon: .docText, action: save)
+            }
+            if let saveSkill {
+              Button("回答からスキルを作成", icon: .squareAndPencil, action: saveSkill)
+                .disabled(text.isEmpty)
+            }
+            Button("もう一度回答", icon: .arrowClockwise, action: retry)
+            if let configureAI {
+              Divider()
+              Button("使うAIの設定", icon: .cpu, action: configureAI)
+            }
+          } label: {
+            Label("回答のその他の操作", icon: .ellipsis)
+          }
+          .menuOrder(.fixed)
+          .accessibilityLabel("回答のその他の操作")
+        }
       }
       .labelStyle(.iconOnly)
       .buttonStyle(AIResponseActionStyle())
@@ -94,7 +120,7 @@ struct AIResponseActionBar: View {
   }
 
   private func copy() {
-    UIPasteboard.general.string = currentText?() ?? text
+    UIPasteboard.general.string = exportText
     InteractionFeedback.shared.send(.success)
     withAnimation(reduceMotion ? nil : MemoraMotion.control) { didCopy = true }
     resetTask?.cancel()

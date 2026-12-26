@@ -5,16 +5,17 @@ struct AIUserMessageView: View {
   var text: String
   var attachmentName: String?
   var restoreInput: (() -> Void)?
+  var isNew = false
   @ScaledMetric(relativeTo: .body) private var lineSpacing: CGFloat = 3
 
   var body: some View {
     HStack {
-      Spacer(minLength: 44)
-      VStack(alignment: .leading, spacing: 8) {
+      Spacer(minLength: MemoraSpacing.touchTarget)
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text(text).font(MemoraTypography.body).lineSpacing(lineSpacing).textSelection(.enabled)
         if let attachmentName {
           Label(attachmentName, icon: .paperclip)
-            .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
@@ -27,6 +28,7 @@ struct AIUserMessageView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
+    .memoraSentBubble(isNew: isNew)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("あなた：\(text)" + (attachmentName.map { "、添付：" + $0 } ?? ""))
   }

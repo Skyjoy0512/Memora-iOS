@@ -52,7 +52,7 @@ enum WebResearchContext {
     for match in regex.matches(in: answer, range: NSRange(answer.startIndex..., in: answer)).reversed() {
       guard let range = Range(match.range, in: value), let numberRange = Range(match.range(at: 1), in: answer),
             let number = Int(answer[numberRange]) else { continue }
-      let marker = sent.indices.contains(number - 1) ? "[Web\(number)](\(citationScheme)://\(number))" : ""
+      let marker = sent.indices.contains(number - 1) ? "[\(number)](\(citationScheme)://\(number))" : ""
       value.replaceSubrange(range, with: marker)
     }
     return value

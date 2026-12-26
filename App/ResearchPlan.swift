@@ -40,3 +40,152 @@ struct ResearchPlan {
     }
   }
 }
+
+// MARK: - A plan the person can review before work starts
+
+extension ResearchPlan {
+  struct Step: Identifiable, Hashable, Sendable {
+    var id = UUID()
+    var title: String
+    var detail: String
+    var query: String
+  }
+
+  /// A short, editable outline. It lives in memory only; starting the work
+  /// creates the same `WebResearchReport` the app already stores.
+  struct Draft: Identifiable, Hashable, Sendable {
+    var id = UUID()
+    var query: String
+    var steps: [Step]
+    var usesRecords = true
+
+    /// A finite plan starts with at most three web searches.
+    var queries: [String] {
+      let values = steps.prefix(3).map(\.query).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      let unique = values.reduce(into: [String]()) { result, value in
+        guard !value.isEmpty, !result.contains(value) else { return }
+        result.append(value)
+      }
+      return unique.isEmpty ? [query] : unique
+    }
+
+    var estimateLabel: String { "2分まで" }
+  }
+
+  static func draft(for topic: String) -> Draft {
+    let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
+    let base = trimmed.isEmpty ? "調べたいこと" : String(trimmed.prefix(120))
+    return Draft(query: base, steps: [
+      Step(title: "全体像と基本の情報", detail: "公開されている案内と条件", query: "\(base) 基本 概要 公式"),
+      Step(title: "費用と条件", detail: "かかる費用と前提", query: "\(base) 費用 料金 条件"),
+      Step(title: "進め方と日程", detail: "いつまでに何をするか", query: "\(base) 手順 スケジュール 注意点"),
+      Step(title: "自分の記録と合わせる", detail: "決まっていることと照らし合わせる", query: "\(base) まとめ")
+    ])
+  }
+
+  /// A request from any Ask AI surface to open a stored research report.
+  struct ReportOpen: Identifiable, Hashable, Sendable {
+    var reportID: UUID
+    var opensProgress: Bool
+    var id: UUID { reportID }
+  }
+
+  struct ProgressStep: Identifiable, Equatable, Sendable {
+    enum State: Equatable, Sendable { case done, running, pending }
+    var id: Int
+    var title: String
+    var detail: String
+    var state: State
+  }
+
+  /// Progress is read only from the stored report's own completed queries and
+  /// events; a step never claims work that did not happen.
+  static func progress(for report: WebResearchReport, isBusy: Bool) -> [ProgressStep] {
+    let queries = Array(report.queries.prefix(3))
+    let completed = Set(report.completedQueries ?? [])
+    let events = report.progressEvents ?? []
+    let recordLine = events.last { $0.hasPrefix("自分の記録:") }
+    let usedRecords = recordLine?.contains("使わない") == false
+    let recordCount = recordLine.flatMap { line -> Int? in
+      let digits = line.filter(\.isNumber)
+      return Int(digits)
+    } ?? 0
+    let plannedTitles = events.compactMap { event -> String? in
+      guard event.hasPrefix("手順: ") else { return nil }
+      return String(event.dropFirst("手順: ".count))
+    }
+    var steps: [ProgressStep] = []
+    var foundRunning = false
+    for (index, query) in queries.enumerated() {
+      let isDone = completed.contains(query)
+      let state: ProgressStep.State
+      if isDone {
+        state = .done
+      } else if !foundRunning, isBusy || report.status == .searching || report.status == .writing {
+        state = .running
+        foundRunning = true
+      } else {
+        state = .pending
+      }
+      let detail: String
+      switch state {
+      case .done:
+        let prefix = "検索完了: "
+        if let event = events.last(where: { $0.hasPrefix(prefix) && $0.contains("→") && $0.contains(query) }),
+           let arrow = event.range(of: "→") {
+          let countText = event[arrow.upperBound...].filter(\.isNumber)
+          detail = countText.isEmpty ? "調べました" : "\(countText)件から"
+        } else {
+          detail = "調べました"
+        }
+      case .running:
+        let prefix = "検索を開始: "
+        if events.contains(where: { $0.hasPrefix(prefix) && $0.contains(query) }) {
+          detail = "調べています"
+        } else if events.contains(where: { $0.contains("検索を開始") }) {
+          detail = "関連する案内を読んでいます"
+        } else {
+          detail = "調べています"
+        }
+      case .pending:
+        detail = "このあと"
+      }
+      let title = plannedTitles.indices.contains(index) ? plannedTitles[index] : displayTitle(for: query)
+      steps.append(ProgressStep(id: index, title: title, detail: detail, state: state))
+    }
+    let plannedFourth = plannedTitles.indices.contains(3) ? plannedTitles[3] : nil
+    let fourthTitle = usedRecords
+      ? (plannedFourth ?? "自分たちの記録と合わせる")
+      : ((plannedFourth?.contains("記録") ?? false) ? "根拠をまとめる" : (plannedFourth ?? "根拠をまとめる"))
+    let fourthState: ProgressStep.State
+    let fourthDetail: String
+    if report.status == .complete || report.status == .interrupted {
+      fourthState = .done
+      fourthDetail = usedRecords && recordCount > 0 ? "自分の記録 \(recordCount)件" : "まとめました"
+    } else if report.status == .failed {
+      fourthState = .pending
+      fourthDetail = report.error ?? "このあと"
+    } else if report.status == .writing || (!isBusy && !report.sources.isEmpty) {
+      fourthState = .running
+      fourthDetail = usedRecords ? "自分の記録と照らし合わせています" : "取得した根拠をまとめています"
+    } else {
+      fourthState = .pending
+      fourthDetail = "このあと"
+    }
+    steps.append(ProgressStep(id: 3, title: fourthTitle, detail: fourthDetail, state: fourthState))
+    return steps
+  }
+
+  static func recordCount(in report: WebResearchReport) -> Int? {
+    let events = report.progressEvents ?? []
+    guard let line = events.last(where: { $0.hasPrefix("自分の記録:") }),
+          !line.contains("使わない") else { return nil }
+    let digits = line.filter(\.isNumber)
+    return Int(digits) ?? 0
+  }
+
+  private static func displayTitle(for query: String) -> String {
+    let cleaned = query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    return cleaned.count <= 34 ? cleaned : String(cleaned.prefix(34)) + "…"
+  }
+}

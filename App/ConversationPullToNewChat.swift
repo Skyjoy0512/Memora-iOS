@@ -43,7 +43,7 @@ struct ConversationPullToNewChat: ViewModifier {
 
   private var indicator: some View {
     VStack(spacing: MemoraSpacing.sm) {
-      MemoraSpinner()
+      MemoraPullMark(progress: min(1, max(0, pull / limit)))
       Text("新しいチャット")
         .font(.footnote)
         .foregroundStyle(MemoraPalette.textSecondary)

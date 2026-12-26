@@ -638,31 +638,58 @@ extension MemoraModel {
     let end = start.addingTimeInterval(TimeInterval(minutes * 60))
     let location = call.string("location")
     let notes = call.string("notes")
+    let item = AgentApproval.CalendarItem(
+      title: title,
+      start: start,
+      end: end,
+      location: location.isEmpty ? nil : location,
+      notes: notes.isEmpty ? nil : notes
+    )
 
     var lines = [title, "\(start.formatted(date: .abbreviated, time: .shortened)) – \(end.formatted(date: .omitted, time: .shortened))"]
     if !location.isEmpty { lines.append("場所: \(location)") }
-    guard let stepID = await approve(
-      tool: .createCalendarEvent,
+    let approval = AgentApproval(
+      messageID: messageID,
+      icon: .calendarBadgePlus,
       title: "カレンダーに予定を追加",
       lines: lines,
       confirmTitle: "追加",
-      messageID: messageID
-    ) else { return Self.declinedOutcome }
-
+      calendarItems: [item]
+    )
+    let stepID = beginAgentStep(AgentStep(icon: .calendarBadgePlus, title: "カレンダーに予定を追加", detail: "確認待ち"), on: messageID)
+    let approved = await requestAgentApproval(approval)
+    guard approved, !Task.isCancelled else {
+      finishAgentStep(stepID, on: messageID, state: .declined, detail: "取りやめました")
+      return Self.declinedOutcome
+    }
+    finishAgentStep(stepID, on: messageID, state: .running, detail: "")
+    let selected = AgentApprovalSheet.Store.shared.selection(for: approval.id) ?? Set([item.id])
+    let items = [item].filter { selected.contains($0.id) }
+    guard !items.isEmpty else {
+      finishAgentStep(stepID, on: messageID, state: .declined, detail: "取りやめました")
+      return Self.declinedOutcome
+    }
     do {
-      try await CalendarService.addEvent(
-        title: title,
-        start: start,
-        end: end,
-        location: location.isEmpty ? nil : location,
-        notes: notes.isEmpty ? nil : notes
-      )
+      for entry in items {
+        try await CalendarService.addEvent(
+          title: entry.title,
+          start: entry.start,
+          end: entry.end,
+          location: entry.location,
+          notes: entry.notes
+        )
+        AgentApprovalSheet.Store.shared.markCompleted(approvalID: approval.id, itemID: entry.id)
+      }
       finishAgentStep(stepID, on: messageID, state: .done, detail: title)
-      return AgentToolOutcome(text: "カレンダーに追加しました。", dataChange: .committed)
+      return AgentToolOutcome(text: "カレンダーに\(items.count)件追加しました。", dataChange: .committed)
     } catch CalendarService.AddEventError.accessDenied {
+      let message = "カレンダーへのアクセスが許可されていません。設定アプリで許可してください。"
+      AgentApprovalSheet.Store.shared.markFailed(approvalID: approval.id, message: message)
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "カレンダーへのアクセスが許可されていません")
       return AgentToolOutcome(text: "カレンダーへのアクセスが許可されていないため追加できませんでした。設定アプリで許可するよう伝えてください。", isError: true)
     } catch {
+      let message = "カレンダーに追加できませんでした。もう一度お試しください。"
+      AgentApprovalSheet.Store.shared.markFailed(approvalID: approval.id, message: message)
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "追加できませんでした")
       return AgentToolOutcome(text: "カレンダーに追加できませんでした。", isError: true)
     }
