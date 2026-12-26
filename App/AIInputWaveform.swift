@@ -3,6 +3,7 @@ import SwiftUI
 /// Only this leaf observes microphone levels; the conversation stays still.
 struct AIInputWaveform: View {
   var speechInput: SpeechInputService
+  var color: Color = MemoraPalette.textPrimary
   @State private var levels = Array(repeating: 0.0, count: 44)
 
   var body: some View {
@@ -10,7 +11,7 @@ struct AIInputWaveform: View {
       HStack(spacing: 3) {
         ForEach(levels.indices, id: \.self) { index in
           Capsule()
-            .fill(MemoraPalette.textPrimary)
+            .fill(color)
             .frame(width: max(2, (geometry.size.width - 129) / 44), height: 3 + levels[index] * 25)
         }
       }

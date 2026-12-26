@@ -15,12 +15,11 @@ struct LibraryFileRow: View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Group {
         if case .source(let source) = entry {
-          ProjectSourceThumbnail(source: source, size: MemoraIconMetrics.slot,
-                                 iconSize: MemoraIconMetrics.glyph)
+          ProjectSourceThumbnail(source: source, size: 24, iconSize: 22)
         } else {
-          Image(icon: entry.icon, size: MemoraIconMetrics.glyph)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
+          Image(icon: entry.icon, size: 22)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: 24, height: 24)
         }
       }
       .padding(.top, MemoraSpacing.xxs)
@@ -28,7 +27,7 @@ struct LibraryFileRow: View {
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(entry.title)
-          .font(MemoraTypography.body.weight(.medium))
+          .font(MemoraTypography.rowTitle)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .fixedSize(horizontal: false, vertical: true)
         Text(metadata)
@@ -45,17 +44,13 @@ struct LibraryFileRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      Group {
-        if isSelecting, isSelected {
-          Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
-            .foregroundStyle(MemoraPalette.textPrimary)
-        } else {
-          Color.clear
-        }
+      if isSelecting {
+        Image(icon: isSelected ? .checkmarkCircleFill : .circle,
+              size: MemoraIconMetrics.glyph)
+          .foregroundStyle(isSelected ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+          .padding(.top, MemoraSpacing.xs)
+          .accessibilityHidden(true)
       }
-      .frame(width: MemoraIconMetrics.glyph, height: MemoraIconMetrics.glyph)
-      .padding(.top, MemoraSpacing.xs)
-      .accessibilityHidden(true)
     }
     .padding(.vertical, MemoraSpacing.md)
     .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
@@ -69,17 +64,45 @@ struct LibraryFileRow: View {
   /// Meeting time, length and folder. The summary stays in the document.
   private var metadata: String {
     var parts: [String] = []
+    let calendar = Calendar.current
     switch entry {
     case .meeting(let meeting):
-      parts.append(MemoraFormat.meetingDate(meeting.createdAt))
+      parts.append("\(relativeDay(meeting.createdAt)) \(MemoraFormat.meetingTime(meeting.createdAt))")
       if meeting.duration > 0 { parts.append(MemoraFormat.durationLabel(meeting.duration)) }
-    case .source, .document:
-      parts.append(MemoraFormat.shortDate(entry.date))
-      parts.append(entry.kindLabel)
+    case .source(let source):
+      parts.append(source.kindLabel)
+      parts.append(relativeDay(source.createdAt))
+    case .document(let document):
+      if document.kind == .slides {
+        parts.append("スライド \(document.slides.count)枚")
+        parts.append(relativeDay(document.updatedAt))
+      } else {
+        parts.append("文書")
+        if calendar.isDateInToday(document.updatedAt) {
+          parts.append("今日 \(MemoraFormat.meetingTime(document.updatedAt))")
+        } else {
+          parts.append(relativeDay(document.updatedAt))
+        }
+      }
     }
     if let folderName, !folderName.isEmpty {
       parts.append(folderName)
     }
     return parts.joined(separator: " · ")
   }
+
+  private func relativeDay(_ date: Date) -> String {
+    let calendar = Calendar.current
+    if calendar.isDateInToday(date) { return "今日" }
+    if calendar.isDateInYesterday(date) { return "昨日" }
+    return Self.listDayFormatter.string(from: date)
+  }
+
+  private static let listDayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d"
+    return formatter
+  }()
 }

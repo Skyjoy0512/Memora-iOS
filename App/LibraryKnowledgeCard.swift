@@ -80,7 +80,13 @@ struct LibraryKnowledgeCard: View {
         iconTile(source.icon)
       }
     case .document(let document):
-      iconTile(document.kind.symbol)
+      if let ref = document.artifactFileReference,
+         ["docx", "pptx"].contains(where: { document.artifactFormat?.lowercased() == $0 }) {
+        MemoraFileIcon(fileReference: ref, fallback: document.kind.symbol, size: 28)
+          .frame(width: 36, height: 36)
+      } else {
+        iconTile(document.kind.symbol)
+      }
     }
   }
 

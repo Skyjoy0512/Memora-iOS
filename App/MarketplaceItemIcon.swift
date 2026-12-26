@@ -14,11 +14,7 @@ struct MarketplaceItemIcon: View {
       }
     }
     .frame(width: size, height: size)
-    .background(MemoraPalette.background, in: RoundedRectangle(cornerRadius: size * 0.24))
-    .overlay {
-      RoundedRectangle(cornerRadius: size * 0.24)
-        .strokeBorder(MemoraPalette.border, lineWidth: 1)
-    }
+    .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
     .accessibilityHidden(true)
   }
 }

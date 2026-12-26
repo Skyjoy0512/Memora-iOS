@@ -18,6 +18,7 @@ struct AIConversationEntry: Identifiable, Hashable, Codable {
   var sourceCitations: [ProjectCitation]?
   var attachmentCitations: [AIAttachmentCitation]?
   var attachment: AIAttachmentFileReference?
+  var wasStopped: Bool?
 
   /// A backup restores what was read without restoring permission to send it.
   var withoutCloudReplayAuthorization: Self {
@@ -42,7 +43,8 @@ struct AIConversationEntry: Identifiable, Hashable, Codable {
     attachmentCitations: [AIAttachmentCitation]? = nil,
     attachment: AIAttachmentFileReference? = nil,
     sourceMessageID: UUID? = nil,
-    generatedUI: JSONRenderSnapshot? = nil
+    generatedUI: JSONRenderSnapshot? = nil,
+    wasStopped: Bool? = nil
   ) {
     self.id = id
     self.question = question
@@ -59,6 +61,7 @@ struct AIConversationEntry: Identifiable, Hashable, Codable {
     self.sourceCitations = sourceCitations
     self.attachmentCitations = attachmentCitations
     self.attachment = attachment
+    self.wasStopped = wasStopped
   }
 
   /// Lenient so entries saved before the engine was recorded still decode.
@@ -85,5 +88,6 @@ struct AIConversationEntry: Identifiable, Hashable, Codable {
       Set((clips ?? []).map(\.number)).count == (clips?.count ?? 0) ? clips : nil
     let file = try container.decodeIfPresent(AIAttachmentFileReference.self, forKey: .attachment)
     attachment = file?.isValid == true ? file : nil
+    wasStopped = try container.decodeIfPresent(Bool.self, forKey: .wasStopped)
   }
 }

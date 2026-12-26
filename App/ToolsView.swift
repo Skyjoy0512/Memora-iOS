@@ -26,6 +26,7 @@ struct ToolsView: View {
       }
     }
     .background(MemoraPalette.background)
+    .memoraScreenEntrance()
     .tint(MemoraPalette.textPrimary)
     .navigationTitle(section?.title ?? "マーケットプレイス")
     .navigationBarTitleDisplayMode(.inline)
@@ -33,6 +34,7 @@ struct ToolsView: View {
     .safeAreaInset(edge: .top, spacing: 0) {
       MemoraSectionPicker(items: MarketplaceScope.allCases, selection: $scope,
                            title: { $0.shortTitle })
+        .memoraEnter()
         .padding(.horizontal, MemoraSpacing.screen)
         .padding(.vertical, MemoraSpacing.sm)
         .background(MemoraPalette.background)

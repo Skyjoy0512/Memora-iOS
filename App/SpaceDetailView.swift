@@ -43,6 +43,7 @@ struct SpaceDetailView: View {
   @State private var chatPendingDeletion: ProjectChatThread?
   @State private var isChatDeletionPresented = false
   @State private var isKnowledgeOverviewPresented = false
+  @State private var settingsTarget: MemoraSpace?
   @State private var createdPage: MemoraDocument?
   @State private var pageCreationFailed = false
 
@@ -53,6 +54,7 @@ struct SpaceDetailView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
+      .memoraScreenEntrance()
       .onAppear { model.noteProjectUsed(space.id) }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
@@ -263,6 +265,7 @@ struct SpaceDetailView: View {
           Label("追加", icon: .plus)
         }
         Divider()
+        Button("フォルダの設定", icon: .gearshape) { settingsTarget = space }
         Button(space.isFavorite == true ? "お気に入りを解除" : "お気に入り", icon: .starFill) {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
@@ -325,6 +328,9 @@ struct SpaceDetailView: View {
       }
       .tracksRootTabScroll()
       .scrollIndicators(.visible)
+      .sheet(item: $settingsTarget) { folder in
+        FolderSettingsSheet(space: folder)
+      }
       .onChange(of: selectedTab) { _, _ in scrollWorkspaceToTop(proxy) }
       .onChange(of: isSearching) { _, _ in scrollWorkspaceToTop(proxy) }
     }
@@ -344,6 +350,7 @@ struct SpaceDetailView: View {
         if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
       }
     )
+    .memoraEnter()
     if !isSearching, !isSelectionMode, selectedTab != .overview, model.isKnowledgeLoaded,
        !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
       let projection = model.knowledgeProjection(forFolder: spaceID)
@@ -478,25 +485,37 @@ struct SpaceDetailView: View {
       .filter { !isQuerying || matchesChat($0, query: query) }
       .sorted { $0.updatedAt > $1.updatedAt }
 
-    Text(space.includesSubfoldersInAI == false
-      ? "このフォルダのファイルだけを参照します。"
-      : "このフォルダとサブフォルダのファイルを参照します。")
-      .font(MemoraTypography.metadata)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .padding(.bottom, MemoraSpacing.sm)
-    if chats.isEmpty {
-      if isQuerying { workspaceNoResults }
-      else { folderChatEmptyState(space) }
+    if isQuerying && chats.isEmpty {
+      workspaceNoResults
     } else {
-      ForEach(chats) { thread in
-        ProjectChatRow(thread: thread)
-          .padding(.vertical, MemoraSpacing.sm)
-          .contextMenu {
-            if canEditProjectChats {
-              Button("名前を変更", icon: .pencil) { beginRenamingChat(thread) }
-              Button("チャットを削除", icon: .trash, role: .destructive) { beginDeletingChat(thread) }
+      if !isQuerying {
+        folderChatEmptyState(space)
+      }
+      if !chats.isEmpty {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+          Text("前のチャット")
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          Text("\(chats.count)件")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .memoraCount(chats.count)
+          Spacer(minLength: 0)
+        }
+        .padding(.top, MemoraSpacing.xl)
+        .padding(.bottom, MemoraSpacing.sm)
+        .memoraEnter()
+        ForEach(Array(chats.enumerated()), id: \.element.id) { index, thread in
+          ProjectChatRow(thread: thread)
+            .contextMenu {
+              if canEditProjectChats {
+                Button("名前を変更", icon: .pencil) { beginRenamingChat(thread) }
+                Button("チャットを削除", icon: .trash, role: .destructive) { beginDeletingChat(thread) }
+              }
             }
-          }
+          if index < chats.count - 1 { MemoraRowDivider() }
+        }
       }
     }
   }
@@ -507,7 +526,12 @@ struct SpaceDetailView: View {
       || model.composerAttachment != nil
     if !hasDraft {
       let suggestions = folderChatSuggestions(for: space)
-      FolderChatSuggestionsView(suggestions: suggestions) { suggestion in
+      FolderChatSuggestionsView(
+        suggestions: suggestions,
+        scopeNote: space.includesSubfoldersInAI == false
+          ? "このフォルダの中だけを見て答えます"
+          : "このフォルダとサブフォルダの中を見て答えます"
+      ) { suggestion in
         model.composerDraft = suggestion.text
       }
     }

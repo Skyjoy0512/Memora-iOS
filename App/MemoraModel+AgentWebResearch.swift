@@ -24,6 +24,12 @@ extension MemoraModel {
       guard let id = try createWebResearch(query: query, mode: mode, queries: queries) else { throw WebResearchClient.Failure.invalidResponse }
       updateAgentMessage(messageID) { $0.webResearchReportIDs.append(id) }
       await executeWebResearch(id, summarize: false)
+      if !Task.isCancelled, var finished = webResearch(id: id), finished.status == .interrupted,
+         finished.interruptionReason == nil, finished.coverageGaps?.isEmpty == false {
+        finished.status = .complete
+        finished.error = nil
+        _ = storeWebResearch(finished)
+      }
       guard !Task.isCancelled, let report = webResearch(id: id), !report.sources.isEmpty else {
         finishAgentStep(stepID, on: messageID, state: .failed)
         return AgentToolOutcome(text: webResearch(id: id)?.error ?? "調査を停止しました。", isError: true)
@@ -51,6 +57,10 @@ extension MemoraModel {
       report.citedSourceIDs = WebResearchContext.cited(answer, sent: sent)
       if ResearchPlan.hasInvalidCitations(answer, sourceCount: sent.count) || report.citedSourceIDs.isEmpty {
         report.status = .failed; report.error = "引用を検証できませんでした。取得済み根拠と照合してください。"
+      } else if report.status == .interrupted, report.interruptionReason == nil,
+                report.coverageGaps?.isEmpty == false {
+        report.status = .complete
+        report.error = nil
       }
       _ = storeWebResearch(report)
     }

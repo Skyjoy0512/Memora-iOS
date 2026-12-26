@@ -25,14 +25,21 @@ struct AddTaskView: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("タスク") {
+        Section {
           TextField("すること", text: $title)
             .accessibilityLabel("すること")
-          TaskAssigneeFields(people: model.people, name: $assignee, personID: $assigneePersonID, ownedByMe: $ownedByMe)
+            .font(MemoraTypography.rowTitle)
+            .memoraEnter()
           TextField("メモ・完了条件", text: $detail, axis: .vertical)
             .lineLimit(3...8)
             .accessibilityLabel("メモ・完了条件")
+            .memoraEnter()
         }
+
+        Section {
+          TaskAssigneeFields(people: model.people, name: $assignee, personID: $assigneePersonID, ownedByMe: $ownedByMe)
+        }
+        .memoraEnter()
 
         Section {
           Toggle("期限を設定", isOn: $includesDueDate)
@@ -62,7 +69,7 @@ struct AddTaskView: View {
           Text("通知は期限日の選んだ時刻に届きます。")
         }
       }
-      .navigationTitle("新規タスク")
+      .navigationTitle("新しいタスク")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -95,6 +102,7 @@ struct AddTaskView: View {
       .onChange(of: includesDueDate) { _, isOn in
         if !isOn { remindsAtDue = false }
       }
+      .memoraScreenEntrance()
     }
     .protectsEditorDraft(key: "editor.\(model.currentTeamID ?? "personal").task.new.\(meetingID?.uuidString ?? "global").\(parentTaskID?.uuidString ?? "root")",
       fields: [

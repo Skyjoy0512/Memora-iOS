@@ -9,9 +9,9 @@ struct MarketplaceDescription: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(text)
-        .font(.body)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .lineSpacing(4)
+        .font(MemoraTypography.readingBody)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineSpacing(MemoraTypography.readingLineSpacing)
         .lineLimit(expanded ? nil : 3)
         .textSelection(.enabled)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
@@ -19,8 +19,8 @@ struct MarketplaceDescription: View {
         }
         .background {
           Text(text)
-            .font(.body)
-            .lineSpacing(4)
+            .font(MemoraTypography.readingBody)
+            .lineSpacing(MemoraTypography.readingLineSpacing)
             .fixedSize(horizontal: false, vertical: true)
             .hidden()
             .accessibilityHidden(true)

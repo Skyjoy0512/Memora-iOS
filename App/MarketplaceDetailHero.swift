@@ -6,18 +6,21 @@ struct MarketplaceDetailHero<Action: View>: View {
   @ViewBuilder var action: () -> Action
 
   var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-      MarketplaceItemIcon(item: item, size: 56)
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        Text(item.title)
-          .font(MemoraTypography.screenTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .accessibilityAddTraits(.isHeader)
-        Text(subtitle)
-          .font(.subheadline)
-          .foregroundStyle(MemoraPalette.textSecondary)
+    VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+      HStack(alignment: .center, spacing: MemoraSpacing.md) {
+        MarketplaceItemIcon(item: item, size: 92)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(item.title)
+            .memoraDrawingTitle()
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+          Text(subtitle)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .fixedSize(horizontal: false, vertical: true)
       action()
     }
     .frame(maxWidth: .infinity, alignment: .leading)

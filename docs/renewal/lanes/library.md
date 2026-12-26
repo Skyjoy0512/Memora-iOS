@@ -25,7 +25,7 @@
 
 書き方: 「文」 大きさ/行の高さ 太さ `役割` 色。｜は同じ行に並ぶもの。
 
-### `QLib` ライブラリ
+### `QLib` ライブラリ 済
 - ファイル: `LibraryView` `LibraryFolderRow`
 - 気をつけること: 一覧表示の見本。グリッド表示も残し、カードの角24・面は `card`
 - 見本:
@@ -52,7 +52,7 @@
   - 下（ガラス）: 「ライブラリに質問」 ／ アイコン `.paperclip`（ライブラリに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `VFold` フォルダ
+### `VFold` フォルダ 済
 - ファイル: `SpaceDetailView` `FolderOverviewContent` `FolderWorkspaceHeader`
 - 気をつけること: 概要。節の順番と出す条件は `DESIGN.md` のとおり
 - 見本:
@@ -75,7 +75,7 @@
   - 下（ガラス）: 「このフォルダに質問」 ／ アイコン `.paperclip`（このフォルダに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LFold` 新しいフォルダ
+### `LFold` 新しいフォルダ 済
 - ファイル: `FolderCreationSheet` `FolderIconPickerSheet` `FolderIconPicker`
 - 気をつけること: 図柄は6列。選んだものは2ptの枠。
 - 見本:
@@ -92,7 +92,7 @@
   - y575 x20: 「あとから「その他」で変更できます」 13/20 `metadata` 薄い文字
   - y617 x20: 「ライブラリの一番上に作ります（あと2階層）」 13/20 `metadata` 薄い文字
 
-### `QSearch` 検索
+### `QSearch` 検索 済
 - ファイル: `RecordSearchSheet`
 - 気をつけること: 「〜をMemoraに聞く」はいつも一番上
 - 見本:
@@ -115,7 +115,7 @@
   - y598 x20: アイコン `.circle` 22×22 ｜ 「を案内に入れる」 17/26 `body` 文字 ｜ 「公開日」 17/26 `body` 文字
   - y625 x54: 「1/8(金)」 13/20 `metadata` 薄い文字
 
-### `SFiles` ファイルの一覧
+### `SFiles` ファイルの一覧 済
 - ファイル: `LibraryCollectionView` `LibraryRecordRow` `LibraryFileRow` `AllMeetingsView`
 - 気をつけること: しぼり込みは `MemoraSectionPicker`
 - 見本:
@@ -148,7 +148,7 @@
   - y726 x20: アイコン `.photo` 22×22 ｜ アイコン `.ellipsis` 20×20
   - y742 x54: 「写真 3枚 · 12/21 · 調査」 13/20 `metadata` 薄い文字
 
-### `SFChat` フォルダのチャット
+### `SFChat` フォルダのチャット 済
 - ファイル: `ProjectChatsView` `FolderChatSuggestionsView`
 - 見本:
   - 上（ガラス）: アイコン `.chevronLeft`（戻る） ／ アイコン `.magnifyingglass`（検索） ／ アイコン `.ellipsis`（その他）
@@ -172,7 +172,7 @@
   - 下（ガラス）: 「このフォルダに質問」 ／ アイコン `.paperclip`（このフォルダに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SDeci` 決まったことの一覧
+### `SDeci` 決まったことの一覧 済
 - ファイル: `KnowledgeLedgerView` `KnowledgeItemDetailView` `KnowledgeOverviewView`
 - 気をつけること: 「前の決定」は取り消し線。根拠の件数は本当の数だけ
 - 見本:
@@ -197,7 +197,7 @@
   - y564 x20: 「12/18に変わりました」 13/20 `metadata` 薄い文字
   - y617 ボタン（350×52、x20、角26、白）: アイコン `.docRichtext` 20×20 ｜ 「引き継ぎの文書を作る」 17 太 `rowTitle` 文字 中央
 
-### `SFSet` フォルダの設定
+### `SFSet` フォルダの設定 済
 - ファイル: `FolderRulesView` `AutoFilingSeriesPickerSheet` `FolderIconPickerSheet` `FolderSettingsSheet`（新しい）
 - 気をつけること: 今は「その他」のメニューに分かれている操作を、1枚のシートにまとめる。メニューの項目も残す
 - 見本:
@@ -224,7 +224,7 @@
     - y683 x32: アイコン `.folder` 22×22 ｜ 「別のフォルダの中へ移す」 17/26 `body` 文字 ｜ アイコン `.chevronRight` 16×16
     - y736 x32: 「フォルダを削除」 17/26 `body` 赤(danger)
 
-### `SMat` 資料の詳細
+### `SMat` 資料の詳細 済
 - ファイル: `ProjectSourceDetailView`
 - 気をつけること: 要約・本文・元のファイルの切り替え
 - 見本:
@@ -250,7 +250,7 @@
   - y616 x20: 「成果物 · 12/25(金)」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「この資料に質問」 ／ アイコン `.paperclip`（この資料に質問）
 
-### `SDoc` 成果物の詳細
+### `SDoc` 成果物の詳細 済
 - ファイル: `DocumentDetailView` `ArtifactSourceDetailView`
 - 気をつけること: 「もとにした記録」は本当の出典だけ
 - 見本:
@@ -274,7 +274,7 @@
   - y721 x20: アイコン `.docRichtext` 20×20 ｜ アイコン `.chevronRight` 16×16
   - y736 x52: 「PDF · 3ページ」 13/20 `metadata` 薄い文字
 
-### `SAdd` 資料の追加
+### `SAdd` 資料の追加 済
 - ファイル: `ProjectSourceAddSheet` `ProjectSourceIntakeSheet`
 - 見本:
   - 前の画面の上に出る面: y190から下（幅390、上の角38）。後ろの画面は変えない
@@ -300,7 +300,7 @@
   - y698 x31: アイコン `.rectangleOnRectangleAngled` 24×24 ｜ アイコン `.chevronRight` 16×16
   - y715 x80: 「もう入れてある資料を、ここでも使う」 13/20 `metadata` 薄い文字
 
-### `SDocs` 成果物の一覧
+### `SDocs` 成果物の一覧 済
 - ファイル: `DocumentsView` `LibraryKnowledgeCard`
 - 気をつけること: DOCX・PPTX がある時だけ `MemoraFileIcon`（純正の絵）
 - 見本:
@@ -328,7 +328,7 @@
   - 下（ガラス）: 「何を作りますか」 ／ アイコン `.paperclip`（何を作りますか） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SSlide` スライドの編集
+### `SSlide` スライドの編集 済
 - ファイル: `PresentationEditorView` `PresentationSlideEditor`
 - 気をつけること: スライドの見た目は変えない
 - 見本:
@@ -348,7 +348,7 @@
     - y583 x36: 「最初から全部は見せません。1枚目の反応で決めます。」 15/23 `secondary` 文字 ｜ アイコン `.pencil` 18×18
   - 下（ガラス）: 「この1枚をどう直しますか」 ／ アイコン `.paperclip`（この1枚をどう直しますか）
 
-### `VTask` タスク
+### `VTask` タスク 済
 - ファイル: `TasksView` `TaskRow`
 - 気をつけること: 完了は `MemoraCheckCircle` と `.memoraStruck`
 - 見本:
@@ -371,7 +371,7 @@
   - y657 x56: 「1/12(火)」 13/20 `metadata` 薄い文字
   - 下（ガラス）: 「タスクについて質問」 ／ アイコン `.paperclip`（タスクについて質問） ／ アイコン `.plus`（追加）
 
-### `ETask` タスク 全部終わった時
+### `ETask` タスク 全部終わった時 済
 - ファイル: `TasksView`
 - 気をつけること: 全部終わった時。`MemoraEmptyState(illustration: .tasks, …)`。カップの湯気は動き続ける
 - 見本:
@@ -381,7 +381,7 @@
   - y524 x60: 「新しいタスクができると、ここに出ます」 15/23 `secondary` 薄い文字 中央
   - 下（ガラス）: 「タスクについて質問」 ／ アイコン `.paperclip`（タスクについて質問） ／ アイコン `.plus`（追加）
 
-### `LTask` 新しいタスク
+### `LTask` 新しいタスク 済
 - ファイル: `AddTaskView` `TaskAssigneeFields`
 - 見本:
   - 前の画面の上に出る面: y58から下（幅390、上の角38）。後ろの画面は変えない
@@ -400,7 +400,7 @@
     - y607 x32: 「通知の時刻」 17/26 `body` 文字 ｜ 「9:00」 17/26 `body` 薄い文字
   - y654 x20: 「通知は期限日の選んだ時刻に届きます」 13/20 `metadata` 薄い文字
 
-### `JPeople` 人物
+### `JPeople` 人物 済
 - ファイル: `PeopleView`
 - 気をつけること: 顔は `PersonAvatar(name:size:photoData:)`（46）
 - 見本:
@@ -429,7 +429,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `LPers` 人物の詳細
+### `LPers` 人物の詳細 済
 - ファイル: `PersonDetailView` `PersonSupplementarySections`
 - 気をつけること: 顔は `PersonAvatar(…, size: 96, isIdle: true)`。概要・関連する記録はカード
 - 見本:
@@ -453,7 +453,7 @@
   - 下（ガラス）: 「Memoraに質問」 ／ アイコン `.paperclip`（Memoraに質問） ／ アイコン `.plus`（追加）
   - 一番下: 4つのメニュー（共通。さわらない）
 
-### `SFace` 顔を選ぶ
+### `SFace` 顔を選ぶ 済
 - ファイル: `PersonFacePickerSheet`（新しい） `PersonDetailView`
 - 気をつけること: `MemoraFaceBook.shared.choose(_:for:)`。12の顔、写真を選ぶ、自動に戻す。人物の「…」メニューと、大きい顔を押した時に開く
 - 見本:
@@ -470,7 +470,7 @@
     - y677 x32: アイコン `.photo` 22×22 ｜ 「写真を選ぶ」 17/26 `body` 文字
     - y729 x32: アイコン `.arrowCounterclockwise` 22×22 ｜ 「自動に戻す」 17/26 `body` 文字
 
-### `SMkt` マーケットプレイス
+### `SMkt` マーケットプレイス 済
 - ファイル: `MarketplaceHomeView` `MarketplaceShelf` `MarketplaceListRow` `MarketplaceSearchBar`
 - 気をつけること: 紙の絵は `MemoraDrawnTemplateThumb`
 - 見本:
@@ -499,7 +499,7 @@
   - y829 x31: アイコン `.person3` 28×28 ｜ 「準備中」 13/20 `metadata` 薄い文字
   - 下（ガラス）: アイコン `.externaldrive` ／ 「検索」 ／ アイコン `.magnifyingglass` ／ 「ファイルを探して読む」 ／ 「準備中」
 
-### `SMktD` 追加するものの詳細
+### `SMktD` 追加するものの詳細 済
 - ファイル: `MarketplaceDetailSheet` `MarketplaceDetailHero` `MarketplaceDetailFacts` `MarketplaceDetailFooter`
 - 見本:
   - 上（ガラス）: アイコン `.xmark`（閉じる） ／ 「スキル」 ／ アイコン `.squareAndArrowUp`（共有） ／ アイコン `.ellipsis`（その他）
@@ -523,12 +523,12 @@
 | | しぼり込む | `LibraryCollectionView`・`RecordSearchSheet`・`TasksView` | 押した時 | `.memoraChipPop(isOn:)`、件数は `.memoraCount(件数)` | .selection |
 | | まとめて選ぶ | `LibraryCollectionView` | 選ぶ画面に入った時 | 行が右へ38pt（0.35秒）。丸は0.05秒ずつおくれて0.4倍から0.33秒のばね。チェックは0.3倍からのばね。上の「2件を選んでいます」は数字だけ入れ替わる | .selection（選ぶたび） |
 | | 上に固定する | `LibraryFolderRow`・`LibraryFolderCard` | 固定した時 | ピンが（10, −34）・28°から0.25秒で刺さり、−12°→0°のばね0.3秒。0.4秒後に行が一番上へ0.45秒で動く | .tap |
-| | 図柄を選ぶ | `FolderIconPicker` | 選んだ時 | 選んだ絵が、上の大きい絵の場所へ0.36秒で飛び、1.12→1のばね（`matchedGeometryEffect`） | .selection |
+| 済 | 図柄を選ぶ | `FolderIconPicker` | 選んだ時 | 選んだ絵が、上の大きい絵の場所へ0.36秒で飛び、1.12→1のばね（`matchedGeometryEffect`） | .selection |
 | | 消す | 記録・タスク・成果物・人物 | スワイプ以外で消した時も | `withAnimation(reduceMotion ? nil : MemoraMotion.standard)` の中で行を消す。取り消しの輪は土台で済 | .tap |
-| | タスク完了 | `TaskRow` | 完了にした時 | `MemoraCheckCircle` と `.memoraStruck` | .tap |
-| | 全部終わりました | `TasksView` | 見ている間に最後の1つが終わった時 | `MemoraEmptyState(illustration: .tasks, …)` | .success |
-| | 顔を選ぶ | `PersonFacePickerSheet` | 選んだ時 | 大きい顔が 7°・下5pt→−4°→0°（全部で0.7秒）。その間0.58秒だけ口を開ける（`isSpeaking`）。選んだ枠は2pt、0.88→1のばね | .selection |
-| | 検索 | `RecordSearchSheet` | 文字を打った時 | 動かさない。ヒット語は `MemoraSearchHighlight` | なし |
+| 済 | タスク完了 | `TaskRow` | 完了にした時 | `MemoraCheckCircle` と `.memoraStruck` | .tap |
+| 済 | 全部終わりました | `TasksView` | 見ている間に最後の1つが終わった時 | `MemoraEmptyState(illustration: .tasks, …)` | .success |
+| 済 | 顔を選ぶ | `PersonFacePickerSheet` | 選んだ時 | 大きい顔が 7°・下5pt→−4°→0°（全部で0.7秒）。その間0.58秒だけ口を開ける（`isSpeaking`）。選んだ枠は2pt、0.88→1のばね | .selection |
+| 済 | 検索 | `RecordSearchSheet` | 文字を打った時 | 動かさない。ヒット語は `MemoraSearchHighlight` | なし |
 
 どの画面でも同じもの:
 
@@ -551,20 +551,20 @@
 まだアプリのどこからも使っていない部品です。1行ずつ直して済みを付けます。上の画面・反応と重なる行は、上を優先します。
 
 - [ ] `AddTaskView`・`TaskEditView` — 変えること: 3つのまとまりにする：題名とメモ／担当／期限と通知。題名は太め。担当の行は右に顔と名前
-- [ ] `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: 上に選んだ図柄を96の面で大きく見せる。名前は20・中央。図柄は6列、選んだものは `textPrimary` の2ptの枠。右上はチェック
-- [ ] `PersonDetailView` — 変えること: 顔96・名前24を中央に。右上は「…」だけ。概要・関連する記録はカード、残りは今の開閉のまま
-- [ ] `LibraryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 上の3つの行、「フォルダ」の見出し、フォルダの行
-- [ ] `SpaceDetailView`・`FolderOverviewContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 次の会議、見出し、タスク、決まったこと、ファイル
+- [x] `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: 上に選んだ図柄を96の面で大きく見せる。名前は20・中央。図柄は6列、選んだものは `textPrimary` の2ptの枠。右上はチェック
+- [x] `PersonDetailView` — 変えること: 顔96・名前24を中央に。右上は「…」だけ。概要・関連する記録はカード、残りは今の開閉のまま
+- [x] `LibraryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 上の3つの行、「フォルダ」の見出し、フォルダの行
+- [x] `SpaceDetailView`・`FolderOverviewContent` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 次の会議、見出し、タスク、決まったこと、ファイル
 - [ ] `DocumentDetailView`・`ProjectSourceDetailView` — 題名（1文字ずつ）: 題名 — `.memoraEnter()` を付けるもの: 補足、本文のまとまり
-- [ ] `TasksView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
+- [x] `TasksView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
 - [ ] `AddTaskView`・`TaskEditView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: まとまり3つ
 - [ ] `DocumentsView`・`AllMeetingsView`・`ToolsView`・`FavoriteFoldersView`・`GlossaryView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 見出し、行
-- [ ] `FolderCreationSheet`・`FolderIconPickerSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 大きい図柄、名前、図柄の一覧
+- [x] `FolderCreationSheet`・`FolderIconPickerSheet` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 大きい図柄、名前、図柄の一覧
 - [ ] `PeopleManagerSheet`・`PeopleView` — 題名（1文字ずつ）: なし — `.memoraEnter()` を付けるもの: 行
-- [ ] `PersonDetailView` — 題名（1文字ずつ）: 名前 — `.memoraEnter()` を付けるもの: 補足、概要、記録、開閉の行
+- [x] `PersonDetailView` — 題名（1文字ずつ）: 名前 — `.memoraEnter()` を付けるもの: 補足、概要、記録、開閉の行
 - [ ] フォルダの絵柄 — 場所: `FolderIconTile` を使う一覧 — 変えること: 行の `.memoraEnter()` だけ。絵柄は別に動かさない
-- [ ] 大きく見せる絵柄 — 場所: `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: `.memoraDrawIn(on: 選んだ絵柄)`。選ぶたびに書き直す
-- [ ] お気に入り — 使うもの: 絵柄を `MemoraFavoriteMoment(isFavorite:) { FolderIconTile(…) }` で包む — 場所: `LibraryFolderRow`、フォルダのカード
+- [x] 大きく見せる絵柄 — 場所: `FolderCreationSheet`・`FolderIconPickerSheet` — 変えること: `.memoraDrawIn(on: 選んだ絵柄)`。選ぶたびに書き直す
+- [x] お気に入り — 使うもの: 絵柄を `MemoraFavoriteMoment(isFavorite:) { FolderIconTile(…) }` で包む — 場所: `LibraryFolderRow`、フォルダのカード
 - [ ] しぼり込む — 使うもの: `.memoraChipPop(isOn:)`、件数に `.memoraCount(件数)` — 場所: `SearchView`、`LibraryView`、`TasksView`
 - [ ] `CompanyTemplatesView`・`CompanyTemplateDetailView` — 変えたあと: `template.fileReference`、28
 - [ ] `ProjectSourceThumbnail` — 変えたあと: 種類が `.document`・`.pdf` で、縮小画像も取り込み元のロゴもない時に `localFileReference` を渡す

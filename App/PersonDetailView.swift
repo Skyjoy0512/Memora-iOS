@@ -4,70 +4,128 @@ import SwiftUI
 /// on, what was decided together, and the meetings and journal entries.
 struct PersonDetailView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var typeSize
   var personID: UUID
   @State private var isEditing = false
   @State private var isPrivacyPresented = false
+  @State private var isFacePickerPresented = false
   @State private var editingTask: MemoraTask?
   @State private var selectedJournal: LifeLogEntry?
 
   var body: some View {
+    let memory = model.personMemory(of: personID)
     Group {
-      if let memory = model.personMemory(of: personID) {
+      if let memory {
         content(memory)
       } else {
-        MemoraEmptyState(
-          illustration: .search,
-          title: "見つかりません",
-          message: "削除された可能性があります。"
-        )
+        ZStack {
+          MemoraPalette.background.ignoresSafeArea()
+          MemoraEmptyState(
+            illustration: .search,
+            title: "見つかりません",
+            message: "削除された可能性があります。"
+          )
+        }
       }
     }
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar(.hidden, for: .navigationBar)
+    .navigationBarBackButtonHidden(true)
+    .safeAreaInset(edge: .top, spacing: 0) {
+      topBar(memory)
+    }
   }
 
   private func content(_ memory: PersonMemory) -> some View {
     let summary = memory.conversationSummary
-    return MemoraList {
-      Section { header(memory) }
-      if let latest = summary.latestSubstantiveTopic {
-        Section("概要") {
-          NavigationLink(value: LibraryRoute.meeting(latest.id)) {
-            Text(latest.summary)
-              .font(MemoraTypography.secondary)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-        }
-      }
-      Section("関連する記録") {
-        if memory.meetings.isEmpty {
-          MemoraEmptyNote("関連する記録はありません。記録を開いて参加者に追加できます。")
-        } else {
-          ForEach(memory.meetings) { meeting in
-            NavigationLink(value: LibraryRoute.meeting(meeting.id)) {
-              MeetingRow(meeting: meeting, showsDisclosure: false)
+    return ZStack {
+      MemoraPalette.background.ignoresSafeArea()
+      ScrollView {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+          header(memory)
+          if let latest = summary.latestSubstantiveTopic {
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              Text("概要")
+                .font(MemoraTypography.secondary.weight(.semibold))
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .memoraEnter()
+              NavigationLink(value: LibraryRoute.meeting(latest.id)) {
+                Text(latest.summary)
+                  .font(MemoraTypography.readingBody)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .multilineTextAlignment(.leading)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .padding(MemoraSpacing.lg)
+                  .background(MemoraPalette.card,
+                              in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+              }
+              .buttonStyle(.plain)
+              .memoraEnter()
             }
           }
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text("関連する記録")
+              .font(MemoraTypography.secondary.weight(.semibold))
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+              .memoraEnter()
+            if memory.meetings.isEmpty {
+              MemoraEmptyNote("関連する記録はありません。記録を開いて参加者に追加できます。")
+            } else {
+              VStack(spacing: 0) {
+                ForEach(Array(memory.meetings.enumerated()), id: \.element.id) { index, meeting in
+                  NavigationLink(value: LibraryRoute.meeting(meeting.id)) {
+                    HStack(alignment: .center, spacing: MemoraSpacing.md) {
+                      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                        Text(meeting.displayTitle)
+                          .font(MemoraTypography.rowTitle)
+                          .foregroundStyle(MemoraPalette.textPrimary)
+                          .lineLimit(2)
+                          .multilineTextAlignment(.leading)
+                        Text(meetingMeta(meeting))
+                          .font(MemoraTypography.metadata)
+                          .foregroundStyle(MemoraPalette.textSecondary)
+                      }
+                      Spacer(minLength: 0)
+                      MemoraDisclosureArrow()
+                    }
+                    .padding(.horizontal, MemoraSpacing.lg)
+                    .padding(.vertical, MemoraSpacing.md)
+                    .frame(minHeight: 68, alignment: .leading)
+                    .contentShape(Rectangle())
+                  }
+                  .buttonStyle(MemoraRowButtonStyle())
+                  .navigationLinkIndicatorVisibility(.hidden)
+                  .memoraEnter()
+                  if index < memory.meetings.count - 1 {
+                    MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
+                  }
+                }
+              }
+              .background(MemoraPalette.card,
+                          in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+            }
+          }
+          PersonSupplementarySections(memory: memory,
+            editTask: { editingTask = $0 }, openJournal: { selectedJournal = $0 })
         }
+        .padding(.horizontal, MemoraSpacing.screen)
+        .padding(.top, MemoraSpacing.sm)
+        .padding(.bottom, model.bottomContentClearance)
+        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+        .frame(maxWidth: .infinity)
       }
-      PersonSupplementarySections(memory: memory,
-        editTask: { editingTask = $0 }, openJournal: { selectedJournal = $0 })
+      .tracksRootTabScroll()
     }
-    .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    .navigationTitle("人物")
-    .toolbar {
-      ToolbarActionItem {
-        Menu {
-          Button("この人物についてAIに聞く", icon: .sparkles) { askAgent(about: memory.person) }
-          Button("編集", icon: .pencil) { isEditing = true }
-          Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
-        } label: {
-          ToolbarActionLabel("その他", icon: .ellipsis)
-        }
-      }
-    }
+    .memoraScreenEntrance()
     .sheet(isPresented: $isEditing) {
       PersonEditSheet(personID: memory.person.id)
+    }
+    .sheet(isPresented: $isFacePickerPresented) {
+      PersonFacePickerSheet(person: memory.person)
     }
     .sheet(isPresented: $isPrivacyPresented) {
       RecordPrivacySettingsView(target: .person(personID))
@@ -80,30 +138,84 @@ struct PersonDetailView: View {
     }
   }
 
-  private func header(_ memory: PersonMemory) -> some View {
-    let layout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.md))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.lg))
-    return layout {
-      PersonAvatar(name: memory.person.name, size: 48, photoData: memory.person.photoData)
-      VStack(alignment: .leading, spacing: 4) {
-        Text(memory.person.name)
-          .font(MemoraTypography.screenTitle)
-        if let note = memory.person.note, !note.isEmpty {
-          Text(note)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
-        if let date = memory.lastMet {
-          Text("記録\(memory.meetings.count)件、最新 \(MemoraFormat.documentDate(date))")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-        }
+  private func topBar(_ memory: PersonMemory?) -> some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        dismiss()
+      } label: {
+        Image(icon: .chevronLeft, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Circle())
+          .memoraGlass(in: Circle(), interactive: true, backed: false)
       }
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .buttonStyle(.plain)
+      .accessibilityLabel("戻る")
+      Spacer(minLength: 0)
+      if let memory {
+        Menu {
+          Button("この人物についてAIに聞く", icon: .sparkles) { askAgent(about: memory.person) }
+          Button("編集", icon: .pencil) { isEditing = true }
+          Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
+        } label: {
+          Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Circle())
+            .memoraGlass(in: Circle(), interactive: true, backed: false)
+        }
+        .accessibilityLabel("その他")
+      }
     }
-    .accessibilityElement(children: .combine)
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.xs)
+    .background(MemoraPalette.background)
+  }
+
+  private func header(_ memory: PersonMemory) -> some View {
+    VStack(spacing: MemoraSpacing.sm) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        isFacePickerPresented = true
+      } label: {
+        PersonAvatar(name: memory.person.name, size: 96, photoData: memory.person.photoData, isIdle: true)
+          .contentShape(Circle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("\(memory.person.name)の顔を選ぶ")
+      Text(memory.person.name)
+        .memoraDrawingTitle()
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .multilineTextAlignment(.center)
+        .accessibilityAddTraits(.isHeader)
+      Text(headerCaption(memory))
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .multilineTextAlignment(.center)
+      if let note = memory.person.note, !note.isEmpty {
+        Text(note)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .multilineTextAlignment(.center)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .contain)
+    .memoraEnter()
+  }
+
+  private func headerCaption(_ memory: PersonMemory) -> String {
+    guard let date = memory.lastMet else {
+      return "記録\(memory.meetings.count)件"
+    }
+    return "記録\(memory.meetings.count)件 · 最新 \(MemoraFormat.dueDate(date))"
+  }
+
+  private func meetingMeta(_ meeting: Meeting) -> String {
+    var parts = [MemoraFormat.dueDate(meeting.createdAt) + " " + MemoraFormat.meetingTime(meeting.createdAt)]
+    if meeting.duration > 0 { parts.append(MemoraFormat.durationLabel(meeting.duration)) }
+    return parts.joined(separator: " · ")
   }
 
   /// Hands the question to the agent, which can read the person's records.

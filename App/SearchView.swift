@@ -11,20 +11,28 @@ struct SearchView: View {
   var onOpenSidebar: () -> Void
   var intelligenceMotion: IntelligenceMotionController
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @AppStorage("memora.askAI.workMode") private var isWorkMode = false
+  @State private var handoff = AskAIHandoffCard.Store.shared
+  @State private var historyEntry: AIConversationEntry?
+  @State private var isWorkFinishedPresented = false
+  @State private var workDestination: AskAIWorkView.Destination?
+  @State private var activeReport: ResearchPlan.ReportOpen?
+  @State private var refusal: String?
 
   var body: some View {
     @Bindable var model = model
 
     return NavigationStack {
-      // One assistant, one conversation: Memora's mark at the top, the
-      // messages below it.
-      Group {
-        if model.aiMessages.isEmpty {
-          chatEmptyState
+      ZStack(alignment: .top) {
+        if isWorkMode {
+          AskAIWorkView(onOpenReport: { activeReport = $0 })
+            .transition(branchTransition(isWork: true))
         } else {
-          chatTranscript
+          chatContent
+            .transition(branchTransition(isWork: false))
         }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .memoraTabContent(isSelected: model.selectedTab == .askAI)
       .background {
         if FeatureFlags.isIntelligenceMotionEnabled {
@@ -38,21 +46,51 @@ struct SearchView: View {
         }
       }
       .safeAreaInset(edge: .top, spacing: 0) {
-        VStack(spacing: MemoraSpacing.md) {
+        VStack(spacing: MemoraSpacing.sm) {
           assistantHeader
+            .memoraEnter()
           if model.isRecording {
             ActiveRecordingStrip()
               .padding(.horizontal, MemoraSpacing.lg)
           }
+          MemoraSectionPicker(items: [false, true], selection: $isWorkMode,
+            title: { $0 ? "ワーク" : "チャット" }, compact: true, showsTrack: true,
+            horizontalPadding: MemoraSpacing.screen)
+            .memoraEnter()
         }
-        .padding(.bottom, MemoraSpacing.sm)
         // Keep the header transparent so the motion field finishes behind it
         // without an opaque white band floating over the gradient.
       }
-      // Tapping the conversation puts the keyboard away.
       .contentShape(Rectangle())
-      .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
+      .simultaneousGesture(TapGesture().onEnded {
+        if !isWorkMode { dismissKeyboard() }
+      })
       .toolbar(.hidden, for: .navigationBar)
+      .navigationDestination(item: $historyEntry) { entry in
+        AIHistoryDetailView(
+          entry: entry,
+          ask: { question in
+            historyEntry = nil
+            model.sendAIChat(question)
+          },
+          openProjectAction: { id in
+            historyEntry = nil
+            model.openProject(id)
+          }
+        )
+      }
+      .onChange(of: historyEntry?.id) { _, _ in
+        AskAIHandoffCard.Store.shared.viewedHistoryEntry = historyEntry
+      }
+      .onChange(of: model.aiConversationID) { _, _ in
+        if historyEntry != nil { historyEntry = nil }
+        AskAIHandoffCard.Store.shared.viewedHistoryEntry = nil
+      }
+      .onChange(of: model.aiMessages.last?.id) { _, _ in
+        if model.isAIChatResponding || model.aiMessages.last?.role == .user {
+          isWorkMode = false
+        }
+      }
       .onChange(of: model.sidebarSearchRequest) { _, request in
         guard request != nil, model.selectedTab == .askAI, !model.isToolsPresented else { return }
         isSearchSheetPresented = true
@@ -72,19 +110,60 @@ struct SearchView: View {
           },
           continueConversation: { entry in
             isHistoryPresented = false
-            model.continueAIConversation(from: entry)
+            isWorkMode = false
+            historyEntry = entry
           },
           delete: { model.deleteAIHistoryEntry($0) }
         )
       }
-      // iOS tells the app after a screenshot is taken; the answer on screen
-      // can then be offered as a card instead of the raw capture.
+      .sheet(item: Binding(get: { handoff.workPlan }, set: { handoff.workPlan = $0 }),
+             onDismiss: openReportAfterPlan) {
+        ResearchPlanSheet(plan: $0)
+      }
+      .sheet(item: $workDestination) { destination in
+        NavigationStack {
+          Group {
+            switch destination {
+            case .residents: ResidentAgentsView()
+            case .jobs: JobsStatusView()
+            case .mailDrafts: MailDraftsView()
+            case .webResearch: WebResearchSettingsView()
+            }
+          }
+          .toolbar {
+            ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+              ToolbarIconButton("閉じる", icon: .xmark) { workDestination = nil }
+            }
+          }
+        }
+      }
+      .sheet(isPresented: $isWorkFinishedPresented) {
+        AskAIWorkView.FinishedSheet { id in
+          isWorkFinishedPresented = false
+          activeReport = ResearchPlan.ReportOpen(reportID: id, opensProgress: false)
+        }
+      }
+      .fullScreenCover(item: $activeReport) { open in
+        if open.opensProgress {
+          ResearchProgressView(reportID: open.reportID)
+        } else {
+          NavigationStack {
+            WebResearchDetailView(reportID: open.reportID)
+          }
+        }
+      }
+      .alert("送信できませんでした", isPresented: Binding(get: { refusal != nil }, set: { if !$0 { refusal = nil } })) {
+        Button("閉じる", role: .cancel) { refusal = nil }
+      } message: {
+        Text(refusal ?? "")
+      }
       .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
         presentScreenshotShare()
       }
       .sheet(item: $screenshotShare) { content in
         AIAnswerShareSheet(content: content)
       }
+      .memoraScreenEntrance()
     }
   }
 
@@ -92,7 +171,7 @@ struct SearchView: View {
   /// another surface, not only when the tab itself is switched.
   private var isIntelligenceMotionVisible: Bool {
     model.selectedTab == .askAI && !model.hasBlockingRootPresentation
-      && !isSearchSheetPresented && !isHistoryPresented
+      && !isSearchSheetPresented && !isHistoryPresented && historyEntry == nil
   }
 
   private func presentScreenshotShare() {
@@ -108,6 +187,16 @@ struct SearchView: View {
     screenshotShare = model.answerShareContent(for: answer)
   }
 
+  private var chatContent: some View {
+    Group {
+      if model.aiMessages.isEmpty && handoff.pending == nil {
+        chatEmptyState
+      } else {
+        chatTranscript
+      }
+    }
+  }
+
   private var chatTranscript: some View {
     ScrollViewReader { proxy in
       ScrollView {
@@ -119,27 +208,41 @@ struct SearchView: View {
               .frame(maxWidth: .infinity)
           }
           ForEach(model.aiMessages) { message in
-            AIMessageView(message: message, animates: message.id == model.aiMessages.last?.id)
-              .id(message.id)
+            AIMessageView(
+              message: message,
+              animates: message.id == model.aiMessages.last?.id,
+              isNewlySent: message.role == .user
+                && message.id == model.aiMessages.last(where: { $0.role == .user })?.id
+                && model.isAIChatResponding
+            )
+            .id(message.id)
+          }
+          if let pending = handoff.pending {
+            handoffExchange(pending)
+              .id(pending.id)
           }
           Color.clear.frame(height: 1).id(ConversationScrollFollowing.bottomID)
         }
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
         .padding(.horizontal, MemoraSpacing.screen)
-        .padding(.vertical, MemoraSpacing.xxl)
+        .padding(.top, MemoraSpacing.xl)
+        .padding(.bottom, MemoraSpacing.xxl)
         .frame(maxWidth: .infinity)
       }
       .scrollDismissesKeyboard(.interactively)
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .tracksRootTabScroll()
-      // The pull that starts a new chat needs the rubber band even when the
-      // conversation is shorter than the screen.
       .scrollBounceBehavior(.always)
-      .modifier(ConversationScrollFollowing(proxy: proxy, latestMessageID: model.aiMessages.last?.id,
+      .modifier(ConversationScrollFollowing(proxy: proxy, latestMessageID: model.aiMessages.last?.id ?? handoff.pending?.id,
         isBusy: model.isAIChatResponding, bottomInset: model.bottomContentClearance))
       .modifier(ConversationPullToNewChat {
+        handoff.pending = nil
         model.startNewAIChat()
       })
+      .onChange(of: handoff.pending?.id) { _, id in
+        guard id != nil else { return }
+        scrollToLatest(proxy)
+      }
       // An approval card needs to be seen to be answered, so the keyboard
       // steps aside and the card scrolls into view.
       .onChange(of: model.pendingAgentApproval?.id) { _, id in
@@ -148,6 +251,44 @@ struct SearchView: View {
         scrollToLatest(proxy)
       }
     }
+  }
+
+  @ViewBuilder
+  private func handoffExchange(_ pending: AskAIHandoffCard.Pending) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+      AIUserMessageView(text: pending.question, attachmentName: nil, isNew: true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+        Text("調べる所が多いので、ワークで進めるのがよさそうです。")
+          .font(MemoraTypography.readingBody)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineSpacing(MemoraTypography.readingLineSpacing)
+          .fixedSize(horizontal: false, vertical: true)
+        AskAIHandoffCard(plan: pending.plan, onAnswerHere: {
+          answerHandoffHere(pending)
+        }, onMoveToWork: {
+          moveHandoffToWork(pending)
+        })
+      }
+    }
+  }
+
+  private func answerHandoffHere(_ pending: AskAIHandoffCard.Pending) {
+    handoff.pending = nil
+    if !model.sendAIChat(pending.question) {
+      refusal = model.aiRequestRefusalMessage ?? "送信できませんでした。もう一度お試しください。"
+    }
+  }
+
+  private func moveHandoffToWork(_ pending: AskAIHandoffCard.Pending) {
+    handoff.pending = nil
+    handoff.workPlan = pending.plan
+    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { isWorkMode = true }
+  }
+
+  private func openReportAfterPlan() {
+    guard let open = handoff.reportToOpen else { return }
+    handoff.reportToOpen = nil
+    activeReport = open
   }
 
   private func dismissKeyboard() {
@@ -167,9 +308,23 @@ struct SearchView: View {
   private var assistantHeader: some View {
     AskAIHeader(
       onOpenSidebar: onOpenSidebar,
-      onNewChat: { model.startNewAIChat() },
-      onHistory: { isHistoryPresented = true },
-      onSearch: { isSearchSheetPresented = true }
+      onNewChat: {
+        handoff.pending = nil
+        historyEntry = nil
+        model.startNewAIChat()
+      },
+      onHistory: {
+        if isWorkMode { isWorkFinishedPresented = true } else { isHistoryPresented = true }
+      },
+      onSearch: { isSearchSheetPresented = true },
+      isWorkMode: isWorkMode,
+      onWorkFinished: { isWorkFinishedPresented = true },
+      workMenuActions: [
+        .init(title: "常駐エージェント", icon: .clock) { workDestination = .residents },
+        .init(title: "処理の状況", icon: .listOrdered) { workDestination = .jobs },
+        .init(title: "メール下書き", icon: .envelope) { workDestination = .mailDrafts },
+        .init(title: "Web検索・調査", icon: .gCircle) { workDestination = .webResearch }
+      ]
     )
   }
 
@@ -180,5 +335,21 @@ struct SearchView: View {
         model.sendAIChat(question)
       }
     }
+  }
+
+  /// Chat and work move with the thumb: right when work is chosen, left when
+  /// chat is chosen. Leaving content clears faster than the arriving content.
+  private func branchTransition(isWork: Bool) -> AnyTransition {
+    guard !reduceMotion else {
+      return .opacity.animation(reduceMotion ? nil : .linear(duration: 0.12))
+    }
+    let incoming: CGFloat = isWork ? -44 : 44
+    let outgoing: CGFloat = isWork ? -40 : 40
+    let reduceMotionArrive = reduceMotion ? nil : Animation.timingCurve(0.16, 0.84, 0.3, 1, duration: 0.35)
+    let reduceMotionLeave = reduceMotion ? nil : Animation.easeOut(duration: 0.20)
+    return .asymmetric(
+      insertion: .offset(x: incoming).combined(with: .opacity).animation(reduceMotionArrive),
+      removal: .offset(x: outgoing).combined(with: .opacity).animation(reduceMotionLeave)
+    )
   }
 }

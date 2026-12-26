@@ -38,6 +38,10 @@ struct ThinkingTraceView: View {
   }
 
   private var label: String {
+    Self.statusLabel(for: message, model: model)
+  }
+
+  static func statusLabel(for message: AIChatMessage, model: MemoraModel) -> String {
     if let id = message.webResearchReportIDs.last, model.webResearchBusyIDs.contains(id) {
       return model.webResearch(id: id)?.status == .writing ? "回答を書いています" : "Webを検索しています"
     }

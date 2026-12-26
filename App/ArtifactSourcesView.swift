@@ -15,18 +15,39 @@ struct ArtifactSourcesView: View {
     let isUnavailable = model.isRestoring || model.isStoreProtected || model.currentTeamID != nil
       || (provenance?.workspaceID ?? legacyWorkspaceID) != model.currentTeamID || !(provenance?.isValid ?? true)
     if !rows.isEmpty {
-      VStack(alignment: .leading, spacing: 12) {
-        if showsTitle { Text("参照した情報").font(MemoraTypography.rowTitle) }
-        ForEach(rows) { row in
-          ArtifactSourceLink(row: row) { selectedSource = row }
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+        if showsTitle {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            Text("もとにした記録")
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+            Text("\(rows.count)件")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .memoraCount(rows.count)
+            Spacer(minLength: 0)
+          }
         }
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+            ArtifactSourceLink(row: row) { selectedSource = row }
+              .padding(.horizontal, MemoraSpacing.lg)
+            if index < rows.count - 1 {
+              MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
+            }
+          }
+        }
+        .padding(.vertical, MemoraSpacing.xs)
+        .background(MemoraPalette.card,
+                    in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
         if let date = provenance?.capturedAt {
-          Text("参照日時: " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+          Text("参照日時: " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         }
         Text(provenance?.isComplete == true
           ? "参照した情報です。本文の各記述との一致は未検証です。"
           : "出典は一部のみ記録されています。本文の各記述との一致は未検証です。")
-          .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+          .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .sheet(item: $selectedSource) { row in

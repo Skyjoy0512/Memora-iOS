@@ -6,6 +6,20 @@ struct AskAIHeader: View {
   var onNewChat: () -> Void
   var onHistory: () -> Void
   var onSearch: () -> Void
+  /// The work side swaps history and new-chat for finished work and more.
+  var isWorkMode = false
+  var onWorkMore: (() -> Void)? = nil
+  var onWorkFinished: (() -> Void)? = nil
+  var workMenuActions: [WorkAction] = []
+
+  struct WorkAction: Identifiable {
+    var title: String
+    var icon: MemoraIcon
+    var action: () -> Void
+    var id: String { title }
+  }
+
+  private var titleInset: CGFloat { MemoraSpacing.touchTarget * 2 }
 
   /// The scope name stays in the search menu's accessibility label, but the
   /// header itself uses the same compact controls on every scope.
@@ -16,26 +30,84 @@ struct AskAIHeader: View {
   }
 
   var body: some View {
-    HStack(spacing: MemoraSpacing.sm) {
-      headerButton("メニュー", icon: .line3Horizontal, action: onOpenSidebar)
-      Spacer(minLength: MemoraSpacing.sm)
-      Menu {
-        if model.aiPersonScopeID != nil {
-          Button("すべての記録の新しいチャット", icon: .squareAndPencil) { model.startNewAIChat() }
+    ZStack {
+      Text("Ask AI")
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .padding(.horizontal, titleInset)
+        .accessibilityAddTraits(.isHeader)
+
+      HStack(spacing: MemoraSpacing.sm) {
+        glassSurface {
+          Button {
+            InteractionFeedback.shared.send(.tap)
+            onOpenSidebar()
+          } label: {
+            glyph(.line3Horizontal)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("メニュー")
         }
-        Button("検索", icon: .magnifyingglass, action: onSearch)
-      } label: {
-        headerGlyph(.magnifyingglass)
+        Spacer(minLength: MemoraSpacing.touchTarget)
+        glassSurface {
+          if isWorkMode {
+            headerButton("終わったワーク", icon: .clockArrowCirclepath) {
+              if let onWorkFinished { onWorkFinished() } else { onHistory() }
+            }
+            if workMenuActions.isEmpty {
+              headerButton("その他", icon: .ellipsis) {
+                onWorkMore?()
+              }
+            } else {
+              Menu {
+                ForEach(workMenuActions) { item in
+                  Button(item.title, icon: item.icon) {
+                    InteractionFeedback.shared.send(.tap)
+                    item.action()
+                  }
+                }
+              } label: {
+                headerGlyph(.ellipsis)
+              }
+              .buttonStyle(.plain)
+              .accessibilityLabel("その他")
+            }
+          } else {
+            if model.aiPersonScopeID != nil {
+              personSearchButton
+            }
+            historyButton
+            newChatButton
+              .disabled(model.aiMessages.isEmpty)
+          }
+        }
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(searchLabel)
-      .accessibilityIdentifier("ai.header.scope")
-      headerButton("新しいチャット", icon: .squareAndPencil, action: onNewChat)
-        .disabled(model.aiMessages.isEmpty)
-      headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(minHeight: MemoraSpacing.touchTarget)
+  }
+
+  /// A person-scoped conversation keeps its search and scope reset reachable.
+  private var personSearchButton: some View {
+    Menu {
+      Button("すべての記録の新しいチャット", icon: .squareAndPencil) { model.startNewAIChat() }
+      Button("検索", icon: .magnifyingglass, action: onSearch)
+    } label: {
+      headerGlyph(.magnifyingglass)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(searchLabel)
+    .accessibilityIdentifier("ai.header.scope")
+  }
+
+  private var newChatButton: some View {
+    headerButton("新しいチャット", icon: .squareAndPencil, action: onNewChat)
+  }
+
+  private var historyButton: some View {
+    headerButton("履歴", icon: .clockArrowCirclepath, action: onHistory)
   }
 
   private func headerButton(_ title: String, icon: MemoraIcon, action: @escaping () -> Void) -> some View {
@@ -53,6 +125,17 @@ struct AskAIHeader: View {
     ToolbarIconGlyph(icon: icon)
       .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       .contentShape(Circle())
-      .memoraGlass(in: Circle(), interactive: true, backed: false)
+  }
+
+  private func glyph(_ icon: MemoraIcon) -> some View {
+    headerGlyph(icon)
+  }
+
+  /// One glass capsule draws both the round menu control and the right pill.
+  private func glassSurface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    HStack(spacing: 0) {
+      content()
+    }
+    .memoraGlass(in: Capsule(), interactive: true, backed: false)
   }
 }

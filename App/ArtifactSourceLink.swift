@@ -6,15 +6,23 @@ struct ArtifactSourceLink: View {
 
   var body: some View {
     Button(action: open) {
-      HStack(alignment: .top, spacing: 10) {
-        Image(icon: row.target.icon).frame(width: 20).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 3) {
-          Text(row.title).frame(maxWidth: .infinity, alignment: .leading)
-          Text(row.target.label + " · " + row.status).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+      HStack(alignment: .center, spacing: MemoraSpacing.md) {
+        Image(icon: row.target.icon, size: 20)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text(row.title)
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(row.target.label + " · " + row.status)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
-        if row.canOpen { Image(icon: .chevronRight, size: 12).accessibilityHidden(true) }
+        if row.canOpen { MemoraDisclosureArrow() }
       }
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .padding(.vertical, MemoraSpacing.md)
+      .frame(maxWidth: .infinity, minHeight: 68, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

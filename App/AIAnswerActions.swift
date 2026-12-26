@@ -2,9 +2,14 @@ import SwiftUI
 
 /// Copy, share and ask-again for a finished answer, as small icon buttons
 /// under it so they never compete with the text.
+extension EnvironmentValues {
+  @Entry var memoraClosingMarkWrites = false
+}
+
 struct AIAnswerActions: View {
   @Environment(MemoraModel.self) private var model
   var message: AIChatMessage
+  @Environment(\.memoraClosingMarkWrites) private var writesClosingMark
   @State private var savedDocument: MemoraDocument?
   @State private var saveError = false
   @State private var skillDraft: MemoraSkill?
@@ -22,7 +27,8 @@ struct AIAnswerActions: View {
       }, saveSkill: { skillDraft = .draft(instructions: AnswerCitations.stripped(model.answerExportMarkdown(message))) },
       saveTitle: model.savedAnswerDocument(for: message) == nil ? "回答を成果物に保存" : "保存した成果物を開く",
       currentText: { AnswerCitations.stripped(model.answerExportMarkdown(message)) },
-      configureAI: { isAISettingsPresented = true })
+      configureAI: { isAISettingsPresented = true },
+      writes: writesClosingMark)
     .sheet(isPresented: $isAISettingsPresented) {
       NavigationStack {
         AISettingsView().toolbar {

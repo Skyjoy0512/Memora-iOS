@@ -23,7 +23,7 @@ struct TaskRow: View {
         let updated = model.tasks.first { $0.id == task.id }
         InteractionFeedback.shared.send(updated?.isCompleted == !task.isCompleted ? .selection : .error)
       } label: {
-        MemoraCheckCircle(isOn: task.isCompleted, size: MemoraIconMetrics.glyph)
+        MemoraCheckCircle(isOn: task.isCompleted, size: 23)
           .contentTransition(.opacity)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
@@ -57,7 +57,7 @@ struct TaskRow: View {
       : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
     return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       MemoraSearchHighlight.text(task.title, query: highlightQuery)
-        .font(MemoraTypography.body.weight(.medium))
+        .font(MemoraTypography.rowTitle)
         .memoraStruck(task.isCompleted)
         .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)

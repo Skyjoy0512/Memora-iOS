@@ -41,6 +41,7 @@ struct FavoriteFoldersView: View {
               .frame(minHeight: 56, alignment: .leading)
               .contentShape(Rectangle())
               .matchedTransitionSourceIfAvailable(id: AnyHashable(folder.id), in: zoomNamespace)
+              .memoraEnter()
             }
             .buttonStyle(.plain)
             .contextMenu {
@@ -59,6 +60,7 @@ struct FavoriteFoldersView: View {
     }
     .tracksRootTabScroll()
     .background(MemoraPalette.background)
+    .memoraScreenEntrance()
     .navigationTitle("お気に入り")
     .navigationBarTitleDisplayMode(.inline)
   }

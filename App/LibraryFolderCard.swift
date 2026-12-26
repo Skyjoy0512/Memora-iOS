@@ -12,8 +12,10 @@ struct LibraryFolderCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .top, spacing: MemoraSpacing.xs) {
-        FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
+        MemoraFavoriteMoment(isFavorite: folder.isFavorite == true) {
+          FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
           .accessibilityHidden(true)
+        }
 
         Spacer(minLength: 0)
 
@@ -31,7 +33,7 @@ struct LibraryFolderCard: View {
       }
 
       Text(folder.name)
-        .font(MemoraTypography.body.weight(.medium))
+        .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
         .multilineTextAlignment(.leading)

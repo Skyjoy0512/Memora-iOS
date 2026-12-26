@@ -22,8 +22,8 @@ enum AIComposerAttachmentAction: String, CaseIterable, Identifiable {
     case .integrations: .plugsConnected
     case .camera: .camera
     case .photo: .photo
-    case .audio: .waveform
-    case .file: .paperclip
+    case .audio: .mic
+    case .file: .doc
     }
   }
 

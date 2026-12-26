@@ -47,6 +47,7 @@ struct DocumentDetailView: View {
       }
     }
     .navigationBarTitleDisplayMode(.inline)
+    .memoraScreenEntrance()
     .onAppear { model.markDocumentOpened(documentID) }
     .onDisappear { pdfExport.cancel() }
   }
@@ -105,7 +106,7 @@ struct DocumentDetailView: View {
     }
     .contentMargins(.bottom, showsCloseButton ? 0 : model.bottomContentClearance, for: .scrollContent)
     .background(MemoraPalette.background)
-    .navigationTitle("成果物")
+    .navigationTitle(document.kind == .slides ? "スライド" : "文書")
     .toolbar {
       if showsCloseButton {
         ToolbarItem(placement: .cancellationAction) {
@@ -207,16 +208,69 @@ struct DocumentDetailView: View {
   private func header(_ document: MemoraDocument) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text(document.displayTitle)
-        .font(MemoraTypography.screenTitle)
+        .memoraDrawingTitle()
+        .foregroundStyle(MemoraPalette.textPrimary)
         .memoraTextReveal()
+        .accessibilityAddTraits(.isHeader)
       Text(caption(document))
-        .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: MemoraSpacing.sm) {
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          if document.kind == .slides {
+            presentationEditRequest = PresentationEditRequest(document: document)
+          } else {
+            isEditing = true
+          }
+        } label: {
+          HStack(spacing: MemoraSpacing.xs) {
+            Image(icon: .pencil, size: 17)
+            Text("直す")
+          }
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .padding(.horizontal, MemoraSpacing.lg)
+          .frame(minHeight: 38)
+          .background(MemoraPalette.card, in: Capsule())
+          .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("直す")
+        let revisionCount = (document.pageRevisions?.count ?? 0) + (document.artifactHistory?.count ?? 0)
+        if revisionCount > 0 {
+          Button {
+            InteractionFeedback.shared.send(.tap)
+            isShowingHistory = true
+          } label: {
+            HStack(spacing: MemoraSpacing.xs) {
+              Image(icon: .clockArrowCirclepath, size: 17)
+              Text("前の版 \(revisionCount)")
+            }
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .padding(.horizontal, MemoraSpacing.lg)
+            .frame(minHeight: 38)
+            .background(MemoraPalette.card, in: Capsule())
+            .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("前の版 \(revisionCount)")
+        }
+      }
+      .memoraEnter()
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraEnter()
   }
 
   private func caption(_ document: MemoraDocument) -> String {
-    var parts = [document.weekStart == nil ? document.kind.label : "週報", document.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))]
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "M/d(E) H:mm"
+    var parts = ["\(formatter.string(from: document.updatedAt)) に作成"]
     if let spaceID = document.spaceID, let space = model.space(id: spaceID) {
       parts.append(space.name)
     }

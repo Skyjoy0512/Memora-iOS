@@ -1,13 +1,25 @@
 import SwiftUI
 
-/// Quiet prompt candidates shown in an empty folder chat. Choosing one only
-/// stages the text in the shared composer; sending creates the first chat.
+/// Quiet prompt candidates shown in a folder chat. Choosing one only stages the
+/// text in the shared composer; sending creates the first chat.
 struct FolderChatSuggestionsView: View {
   var suggestions: [FolderChatSuggestion]
+  var scopeNote = "このフォルダの中だけを見て答えます"
   var onSelect: (FolderChatSuggestion) -> Void
 
   var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text("聞いてみる")
+          .font(MemoraTypography.sectionHeading)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityAddTraits(.isHeader)
+        Text(scopeNote)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .memoraEnter()
       if suggestions.isEmpty {
         Text("このフォルダにはまだ記録がありません。録音や資料を追加すると、内容に合わせた質問の候補がここに表示されます。")
           .font(MemoraTypography.secondary)
@@ -15,33 +27,31 @@ struct FolderChatSuggestionsView: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("folder.chat.empty")
       } else {
-        Text("質問の候補")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
         VStack(alignment: .leading, spacing: 0) {
           ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
             Button {
               InteractionFeedback.shared.send(.selection)
               onSelect(suggestion)
             } label: {
-              HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+              HStack(alignment: .center, spacing: MemoraSpacing.md) {
                 Text(suggestion.text)
-                  .font(MemoraTypography.secondary)
+                  .font(MemoraTypography.body)
                   .foregroundStyle(MemoraPalette.textPrimary)
                   .multilineTextAlignment(.leading)
                   .fixedSize(horizontal: false, vertical: true)
                   .frame(maxWidth: .infinity, alignment: .leading)
-                Image(icon: .arrowUpRight, size: MemoraIconMetrics.accessory)
-                  .foregroundStyle(MemoraPalette.textSecondary)
+                Image(icon: .arrowUpRight, size: 17)
+                  .foregroundStyle(MemoraPalette.textPrimary)
                   .accessibilityHidden(true)
               }
-              .padding(.vertical, MemoraSpacing.sm)
+              .padding(.vertical, MemoraSpacing.md)
               .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
               .contentShape(Rectangle())
             }
-            .buttonStyle(MemoraQuietButtonStyle())
+            .buttonStyle(MemoraRowButtonStyle())
             .accessibilityHint("入力欄に提案を入れます。自動では送信しません。")
             .accessibilityIdentifier("folder.chat.suggestion.\(index)")
+            .memoraEnter()
             if index < suggestions.count - 1 { MemoraRowDivider() }
           }
         }
@@ -50,6 +60,6 @@ struct FolderChatSuggestionsView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.top, MemoraSpacing.lg)
+    .padding(.bottom, MemoraSpacing.sm)
   }
 }

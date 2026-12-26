@@ -42,6 +42,7 @@ struct FolderOverview: Equatable, Sendable {
     var ref: LibraryEntryRef
     var title: String
     var kindLabel: String
+    var detailLabel: String? = nil
     var icon: MemoraIcon
     var sourceThumbnail: SourceThumbnail? = nil
     var id: String { ref.sortID }

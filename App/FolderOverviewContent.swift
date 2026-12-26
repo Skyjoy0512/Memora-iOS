@@ -40,12 +40,14 @@ struct FolderOverviewContent: View {
         if !overview.openQuestions.isEmpty {
           knowledgeSection(title: "まだ決まっていないこと",
                            detail: "\(overview.openQuestionCount)件",
-                           items: overview.openQuestions)
+                           items: overview.openQuestions,
+                           accessibilityAction: "決定事項と未解決を開く")
         }
         if !overview.decisions.isEmpty {
           knowledgeSection(title: "最近決まったこと",
                            detail: "\(overview.decisionCount)件",
-                           items: overview.decisions)
+                           items: overview.decisions,
+                           accessibilityAction: "決定事項と未解決を開く")
         }
         if !overview.subfolders.isEmpty {
           subfoldersSection
@@ -57,7 +59,7 @@ struct FolderOverviewContent: View {
           KnowledgeOverviewRow(projection: nil, action: onOpenKnowledge)
         }
       }
-      .padding(.top, MemoraSpacing.md)
+      .padding(.top, MemoraSpacing.sm)
       .padding(.bottom, MemoraSpacing.lg)
     }
   }
@@ -68,29 +70,41 @@ struct FolderOverviewContent: View {
     detail: String? = nil,
     trailingTitle: String? = nil,
     accessibilityAction: String? = nil,
-    action: (() -> Void)? = nil
+    action: (() -> Void)? = nil,
+    rowAction: (() -> Void)? = nil
   ) -> some View {
-    if typeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        sectionTitle(title, detail: detail)
-        if let trailingTitle, let action {
-          HStack(spacing: 0) {
-            Spacer(minLength: 0)
+    let base = Group {
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          sectionTitle(title, detail: detail)
+          if let trailingTitle, let action {
+            HStack(spacing: 0) {
+              Spacer(minLength: 0)
+              sectionAction(trailingTitle, accessibilityAction: accessibilityAction, action: action)
+            }
+          }
+        }
+      } else {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          sectionTitle(title, detail: detail)
+          Spacer(minLength: MemoraSpacing.sm)
+          if let trailingTitle, let action {
             sectionAction(trailingTitle, accessibilityAction: accessibilityAction, action: action)
           }
         }
       }
+    }
+    .memoraEnter()
+    if let rowAction {
+      base
+        .contentShape(Rectangle())
+        .onTapGesture(perform: rowAction)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text(accessibilityAction ?? title)) { action?() }
+    } else if let accessibilityAction, let action, trailingTitle == nil {
+      base.accessibilityAction(named: Text(accessibilityAction)) { action() }
     } else {
-      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
-        sectionTitle(title, detail: detail)
-        Spacer(minLength: MemoraSpacing.sm)
-      }
-      .frame(minHeight: 28)
-      .overlay(alignment: .trailing) {
-        if let trailingTitle, let action {
-          sectionAction(trailingTitle, accessibilityAction: accessibilityAction, action: action)
-        }
-      }
+      base
     }
   }
 
@@ -119,7 +133,7 @@ struct FolderOverviewContent: View {
 
   private func sectionTitleText(_ title: String) -> some View {
     Text(title)
-      .font(MemoraTypography.body.weight(.semibold))
+      .font(MemoraTypography.sectionHeading)
       .foregroundStyle(MemoraPalette.textPrimary)
   }
 
@@ -135,40 +149,70 @@ struct FolderOverviewContent: View {
     action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      HStack(spacing: MemoraSpacing.xxs) {
-        Text(title)
-          .font(MemoraTypography.metadata.weight(.medium))
-        MemoraDisclosureArrow()
-      }
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .contentShape(Rectangle())
+      Text(title)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(accessibilityAction ?? title)
   }
 
   private func nextMeetingSection(_ meeting: FolderOverview.NextMeeting) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      Text("次の会議")
-        .font(MemoraTypography.body.weight(.semibold))
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-      Text(MemoraFormat.meetingDate(meeting.start))
-        .font(MemoraTypography.metadata)
+    let parts = monthDay(meeting.start)
+    return HStack(spacing: MemoraSpacing.md) {
+      VStack(spacing: 0) {
+        Text(parts.month)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.danger)
+        Text(parts.day)
+          .font(MemoraTypography.sectionHeading)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .monospacedDigit()
+      }
+      .frame(width: 44, height: 48)
+      .background(MemoraPalette.calendarTile,
+                  in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+      .accessibilityHidden(true)
+
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text("次の会議")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        Text(meeting.title)
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(2)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      Text(MemoraFormat.meetingTime(meeting.start))
+        .font(MemoraTypography.secondary)
         .foregroundStyle(MemoraPalette.textSecondary)
-      Text(meeting.title)
-        .font(MemoraTypography.body.weight(.medium))
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
-      Text("前回から 未完了 \(meeting.openTaskCount)件 · 未解決 \(meeting.openQuestionCount)件")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
+        .monospacedDigit()
     }
-    .accessibilityElement(children: .combine)
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.vertical, MemoraSpacing.md)
+    .frame(maxWidth: .infinity, minHeight: 76, alignment: .leading)
+    .background(MemoraPalette.card,
+                in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("次の会議、\(parts.month) \(parts.day)、\(meeting.title)、\(MemoraFormat.meetingTime(meeting.start))")
+    .accessibilityValue("前回から 未完了 \(meeting.openTaskCount)件 · 未解決 \(meeting.openQuestionCount)件")
     .accessibilityIdentifier("folder.overview.nextMeeting")
+    .memoraEnter()
+  }
+
+  private func monthDay(_ date: Date) -> (month: String, day: String) {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "MMM"
+    let month = formatter.string(from: date).uppercased()
+    let day = String(Calendar(identifier: .gregorian).component(.day, from: date))
+    return (month, day)
   }
 
   private var tasksSection: some View {
@@ -176,19 +220,19 @@ struct FolderOverviewContent: View {
       sectionHeader(
         "残っているタスク",
         detail: "\(overview.remainingTaskCount)件",
-        trailingTitle: "すべて",
         accessibilityAction: "すべてのタスクを開く",
-        action: onOpenTasks
+        action: onOpenTasks,
+        rowAction: onOpenTasks
       )
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         ForEach(overview.remainingTasks) { task in
-          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          HStack(alignment: .top, spacing: MemoraSpacing.md) {
             Button {
               InteractionFeedback.shared.send(.success)
               onCompleteTask(task.id)
             } label: {
-              Image(icon: .circle, size: MemoraIconMetrics.glyph)
-                .foregroundStyle(MemoraPalette.textSecondary)
+              Image(icon: .circle, size: 22)
+                .foregroundStyle(MemoraPalette.textPrimary)
                 .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget,
                        alignment: .leading)
                 .contentShape(Rectangle())
@@ -212,44 +256,53 @@ struct FolderOverviewContent: View {
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, MemoraSpacing.md)
+            .padding(.top, MemoraSpacing.sm)
           }
           .frame(minHeight: MemoraSpacing.rowMinHeight, alignment: .top)
           .accessibilityIdentifier("folder.overview.task.\(task.id.uuidString)")
+          .memoraEnter()
         }
       }
     }
+    .memoraEnter()
   }
 
   private func knowledgeSection(
     title: String,
     detail: String,
-    items: [FolderOverview.Knowledge]
+    items: [FolderOverview.Knowledge],
+    accessibilityAction: String
   ) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       sectionHeader(
         title,
         detail: detail,
-        trailingTitle: "すべて",
-        accessibilityAction: "決定事項と未解決を開く",
+        accessibilityAction: accessibilityAction,
         action: onOpenKnowledge
       )
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         ForEach(items) { item in
           Button(action: onOpenKnowledge) {
-            VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-              Text(item.text)
-                .font(MemoraTypography.body)
-                .foregroundStyle(MemoraPalette.textPrimary)
-                .lineLimit(3)
-                .fixedSize(horizontal: false, vertical: true)
-              if let sourceTitle = item.sourceTitle {
-                Text("出どころ: \(sourceTitle)")
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-                  .lineLimit(2)
+            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+              Text("·")
+                .font(MemoraTypography.readingBody)
+                .foregroundStyle(MemoraPalette.textSecondary)
+              VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+                Text(item.text)
+                  .font(MemoraTypography.readingBody)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .lineLimit(3)
+                  .multilineTextAlignment(.leading)
                   .fixedSize(horizontal: false, vertical: true)
+                if let sourceTitle = item.sourceTitle {
+                  Text("出どころ: \(sourceTitle)")
+                    .font(MemoraTypography.metadata)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
               }
+              .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowMinHeight, alignment: .leading)
             .contentShape(Rectangle())
@@ -258,13 +311,14 @@ struct FolderOverviewContent: View {
           .accessibilityElement(children: .combine)
           .accessibilityHint("決定事項と未解決の画面を開きます")
           .accessibilityIdentifier("folder.overview.knowledge.\(item.id.uuidString)")
+          .memoraEnter()
         }
       }
     }
   }
 
   private var subfoldersSection: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       sectionHeader(
         "サブフォルダ",
         trailingTitle: "すべて",
@@ -279,7 +333,7 @@ struct FolderOverviewContent: View {
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(folder.name)
-                  .font(MemoraTypography.body.weight(.medium))
+                  .font(MemoraTypography.rowTitle)
                   .foregroundStyle(MemoraPalette.textPrimary)
                   .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                   .fixedSize(horizontal: false, vertical: true)
@@ -294,13 +348,15 @@ struct FolderOverviewContent: View {
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(MemoraRowButtonStyle())
           .accessibilityElement(children: .combine)
           .accessibilityHint("フォルダを開きます")
           .accessibilityIdentifier("folder.overview.subfolder.\(folder.id.uuidString)")
+          .memoraEnter()
         }
       }
     }
+    .memoraEnter()
   }
 
   private var filesSection: some View {
@@ -311,48 +367,35 @@ struct FolderOverviewContent: View {
         accessibilityAction: "ファイルを開く",
         action: onOpenFiles
       )
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        ForEach(overview.recentFiles) { file in
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(overview.recentFiles.enumerated()), id: \.element.id) { index, file in
           Button { onOpenFile(file) } label: {
-            HStack(alignment: .top, spacing: MemoraSpacing.md) {
-              Group {
-                if let thumbnail = file.sourceThumbnail {
-                  ProjectSourceThumbnail(
-                    thumbnailReference: thumbnail.reference,
-                    icon: thumbnail.icon,
-                    serviceAssetName: thumbnail.serviceAssetName,
-                    size: MemoraIconMetrics.slot,
-                    iconSize: MemoraIconMetrics.glyph)
-                } else {
-                  Image(icon: file.icon, size: MemoraIconMetrics.glyph)
-                    .foregroundStyle(MemoraPalette.textSecondary)
-                    .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.slot)
-                }
-              }
-              .padding(.top, MemoraSpacing.xxs)
-              .accessibilityHidden(true)
-              VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-                Text(file.title)
-                  .font(MemoraTypography.body.weight(.medium))
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .lineLimit(2)
-                  .fixedSize(horizontal: false, vertical: true)
-                Text("\(file.kindLabel) · \(MemoraFormat.shortDate(file.ref.date))")
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-              }
-              .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text(file.title)
+                .font(MemoraTypography.rowTitle)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+              Text(file.detailLabel ?? "\(file.kindLabel) · \(MemoraFormat.shortDate(file.ref.date))")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
             }
-            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
             .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
+          .buttonStyle(MemoraRowButtonStyle())
           .accessibilityElement(children: .combine)
           .accessibilityHint("開きます")
           .accessibilityIdentifier("folder.overview.file.\(file.id)")
+          .memoraEnter()
+          if index < overview.recentFiles.count - 1 {
+            MemoraRowDivider()
+          }
         }
       }
     }
+    .memoraEnter()
   }
 
   private func taskMetadata(_ task: FolderOverview.Task) -> String? {

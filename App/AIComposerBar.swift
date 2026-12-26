@@ -11,6 +11,7 @@ struct AIComposerBar: View {
   var contextHint = ""
   var isConversation = false
   var offersIdleVoiceInput = true
+  var allowsAttachments = true
   var isBusy = false
   var onStop: (() -> Void)?
   /// Keeps the keyboard up after sending, so a chat can continue.
@@ -182,12 +183,13 @@ struct AIComposerBar: View {
           textField
 
           if !usesStackedLayout {
-            if isConversation && offersIdleVoiceInput {
-              dictationButton
-            }
-            if !isConversation && onResearch != nil {
+            if !isConversation, onResearch != nil {
               researchButton
                 .matchedGeometryEffect(id: "research", in: controlsNamespace)
+            } else if isConversation, onResearch != nil, researchSelected {
+              researchButton
+                .transition(.scale(scale: 0.2, anchor: .leading).combined(with: .opacity)
+                  .animation(reduceMotion ? nil : .easeOut(duration: 0.25)))
             }
             if offersCollapsedAction {
               actionButton
@@ -218,9 +220,11 @@ struct AIComposerBar: View {
             }
             // The spacer owns the row's spare width, so the model chip keeps its natural size.
             Spacer(minLength: MemoraSpacing.sm)
-            if !isConversation && onResearch != nil {
+            if !isConversation, onResearch != nil {
               researchButton
                 .matchedGeometryEffect(id: "research", in: controlsNamespace)
+            } else if isConversation, onResearch != nil {
+              researchButton
             }
             if isConversation { dictationButton }
             if offersStackedAction {
@@ -242,26 +246,27 @@ struct AIComposerBar: View {
         )
       }
       .overlay(alignment: usesStackedLayout ? .bottomLeading : .leading) {
-        leadingControl
-          .padding(.leading, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
-          .padding(.bottom, usesStackedLayout ? MemoraSpacing.sm : 0)
+        if allowsAttachments {
+          leadingControl
+            .padding(.leading, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
+            .padding(.bottom, usesStackedLayout ? MemoraSpacing.sm : 0)
+        }
       }
       .opacity(isDictating || isVoiceConversation ? 0 : 1)
       .frame(height: isDictating || isVoiceConversation ? 0 : nil)
       .accessibilityHidden(isDictating || isVoiceConversation)
       .allowsHitTesting(!isDictating && !isVoiceConversation)
-      if isDictating && !isVoiceConversation {
+      if showsDictationBar {
         dictationBar
       }
     }
     .preservesComposerFocus()
     .animation(reduceMotion ? nil : MemoraMotion.control, value: attachment)
     .animation(reduceMotion ? nil : MemoraMotion.control, value: hasContent)
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: speechInput.isListening)
+    .animation(reduceMotion ? nil : MemoraMotion.control, value: isEditorTall)
     // Keyboard movement owns this transition on every tab.
     .animation(nil, value: isExpanded)
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: isEditorTall)
-    .interactionFeedback(.tap, trigger: speechInput.isListening)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.40), value: showsDictationBar)
     .onChange(of: hasContent) { _, hasContent in
       if !hasContent { isEditorTall = false }
     }
@@ -454,7 +459,7 @@ struct AIComposerBar: View {
       .buttonStyle(.plain)
       .accessibilityLabel("AI編集を閉じる")
       .accessibilityIdentifier("record.aiEdit.close")
-    } else {
+    } else if allowsAttachments {
       attachmentMenu
     }
   }
@@ -591,32 +596,27 @@ struct AIComposerBar: View {
     if attachment == nil { attachment = created } else { attachment?.append(created) }
   }
 
+  @ViewBuilder
   private var researchButton: some View {
-    Toggle(isOn: Binding(get: { researchSelected }, set: { _ in
-      InteractionFeedback.shared.send(.tap)
-      onResearch?()
-    })) {
-      HStack(spacing: MemoraSpacing.xs) {
-        ToolbarIconGlyph(icon: .magnifyingglass)
-        if researchSelected { Text("Web").font(MemoraTypography.metadata.weight(.medium)) }
-      }
-      .padding(.horizontal, researchSelected ? MemoraSpacing.sm : 0)
-      .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
-      .background(researchSelected ? MemoraPalette.selection : Color.clear, in: Capsule())
-      .contentShape(Capsule())
+    if let onResearch {
+      WebSearchPill(isOn: researchSelected, action: {
+        InteractionFeedback.shared.send(.selection)
+        onResearch()
+      })
+      .disabled(isBusy || speechInput.isListening)
+      .accessibilityLabel("Webで検索")
+      .accessibilityValue(researchSelected ? "オン" : "オフ")
+      .accessibilityHint("オンにすると、次の質問をWebで検索します。")
     }
-    .toggleStyle(.button)
-    .buttonStyle(.plain)
-    .accessibilityLabel("Webで検索")
-    .accessibilityValue(researchSelected ? "オン" : "オフ")
-    .accessibilityHint("オンにすると、次の質問をWebで検索します。")
-    .disabled(isBusy || speechInput.isListening)
   }
 
   private var actionButton: some View {
     let showsFilledAction = recordEditControls != nil || isConversation || onStop != nil || canSend || isBusy || speechInput.isListening
     return Button {
-      if let onStop { onStop() }
+      if let onStop {
+        InteractionFeedback.shared.send(.tap)
+        onStop()
+      }
       else if canSend {
         submit()
       } else if recordEditControls == nil && !isBusy {
@@ -628,7 +628,7 @@ struct AIComposerBar: View {
         if recordEditControls == nil, onStop == nil, !canSend, !isBusy, !speechInput.isListening {
           Image(icon: isConversation ? .waveform : .mic, size: MemoraIconMetrics.glyph)
         } else {
-          Image(icon: actionSymbol)
+          MemoraSendGlyph(icon: actionSymbol)
         }
       }
         .foregroundStyle(showsFilledAction ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
@@ -827,12 +827,12 @@ struct AIComposerBar: View {
 
   private var dictationBar: some View {
     HStack(spacing: MemoraSpacing.xs) {
-      MemoraIconButton("音声入力をやめる", icon: .xmark) {
+      dictationButton("音声入力をやめる", icon: .xmark) {
         speechTask?.cancel()
         speechInput.stop(); text = dictationOriginalText; isDictating = false
       }
-      AIInputWaveform(speechInput: speechInput)
-      MemoraIconButton(speechInput.isListening ? "音声入力を停止" : "音声入力を再開",
+      AIInputWaveform(speechInput: speechInput, color: MemoraPalette.actionLabel)
+      dictationButton(speechInput.isListening ? "音声入力を停止" : "音声入力を再開",
         icon: speechInput.isListening ? .stopFill : .mic) {
         if speechInput.isListening { speechInput.stop() }
         else { toggleSpeechInput() }
@@ -841,15 +841,31 @@ struct AIComposerBar: View {
         speechInput.stop(); isDictating = false
         submit()
       } label: {
-        Image(icon: .arrowUp, size: MemoraIconMetrics.glyph)
+        MemoraSendGlyph(icon: .arrowUp)
           .foregroundStyle(MemoraPalette.actionLabel)
-          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-          .background(MemoraPalette.action, in: Circle())
           .contentShape(Circle())
       }.buttonStyle(.plain).disabled(!canSend).accessibilityLabel("音声入力を送信")
     }
     .padding(MemoraSpacing.sm)
-    .memoraGlass(in: Capsule(), interactive: true, backed: false)
+    .memoraGlass(in: Capsule(), tint: MemoraPalette.action, interactive: true, backed: false)
+    .transition(reduceMotion ? .opacity
+      : .scale(scale: 0.15, anchor: .trailing).combined(with: .opacity))
+  }
+
+  private var showsDictationBar: Bool {
+    isDictating && !isVoiceConversation
+  }
+
+  private func dictationButton(_ title: LocalizedStringKey, icon: MemoraIcon,
+                               action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Image(icon: icon, size: MemoraIconMetrics.glyph)
+        .foregroundStyle(MemoraPalette.actionLabel)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
   }
 
   private func submit() {
@@ -916,6 +932,51 @@ struct AIComposerBar: View {
     photoItem = nil
     // Crop and adjust before attaching.
     editingPhoto = PhotoEditRequest(data: data)
+  }
+}
+
+/// Ask AI's Web search control. The globe turns once and a half when the
+/// switch changes, and the black pill opens from the globe while it is on.
+private struct WebSearchPill: View {
+  var isOn: Bool
+  var action: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var turns: Double = 0
+
+  var body: some View {
+    Button(action: action) {
+      HStack(spacing: MemoraSpacing.xs) {
+        Image(icon: .gCircle, size: MemoraIconMetrics.glyph)
+          .rotationEffect(.degrees(turns))
+        if isOn {
+          Text("Web")
+            .font(MemoraTypography.secondary)
+            .fixedSize()
+            .transition(.opacity)
+        }
+      }
+      .foregroundStyle(isOn ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
+      .padding(.horizontal, isOn ? MemoraSpacing.sm : 0)
+      .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+      .background {
+        if isOn {
+          Capsule()
+            .fill(MemoraPalette.action)
+            .transition(.scale(scale: 0.2, anchor: .leading).combined(with: .opacity))
+        }
+      }
+      .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .animation(reduceMotion ? nil : .easeOut(duration: isOn ? 0.35 : 0.25), value: isOn)
+    .onAppear {
+      guard isOn, !reduceMotion else { return }
+      withAnimation(.easeOut(duration: 0.7)) { turns += 540 }
+    }
+    .onChange(of: isOn) { _, _ in
+      guard !reduceMotion else { return }
+      withAnimation(.easeOut(duration: 0.7)) { turns += 540 }
+    }
   }
 }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The always-available way to ask about whatever is on screen. It sits on the
 /// floating control layer with the bottom bar, so it uses the same glass.
@@ -33,6 +34,10 @@ struct QuickAIComposer: View {
   @State private var selectedSetup: AIPlugin?
   @State private var composerTop: CGFloat = 360
   @State private var requestsMentionMenu = false
+  @AppStorage("memora.askAI.workMode") private var isWorkMode = false
+  @State private var isAddMenuPresented = false
+  @State private var pendingAddAction: CaptureSheetAction?
+  @State private var isAudioImporterPresented = false
 
   @ScaledMetric(relativeTo: .headline) private var menuTopClearance = MemoraSpacing.touchTarget
 
@@ -56,34 +61,42 @@ struct QuickAIComposer: View {
           maximumHeight: min(360, max(100, composerTop - WindowSafeArea.insets.top - menuTopClearance - MemoraSpacing.md)),
           select: { selectPlugin($0, token: token) }, cancel: { dismissedMention = token })
       }
-      AIComposerBar(
-        text: $model.composerDraft,
-        attachment: Binding(get: { model.composerAttachment }, set: { model.composerAttachment = $0 }),
-        placeholder: placeholder,
-        contextHint: contextHint,
-        isConversation: model.selectedTab == .askAI && scope == .global,
-        offersIdleVoiceInput: !compactIdle || model.selectedTab == .askAI,
-        isBusy: isPreparingAttachment || model.activeProjectChatID.map { model.projectChatBusyIDs.contains($0) } == true,
-        onStop: scope == .global && model.isAIChatResponding ? { model.stopAIChat() } : nil,
-        keepsFocusAfterSubmit: keepsFocusAfterSubmit,
-        autofocus: autofocus,
-        acceptsExternalFocusRequest: model.selectedTab == .askAI && scope == .global,
-        onSubmit: submit(attachment:),
-        interactionChanged: { interacting in
-          isComposing = interacting
-        },
-        onResearch: model.selectedTab == .askAI && scope == .global ? { usesWebSearch.toggle() } : nil,
-        researchSelected: usesWebSearch,
-        mentionInput: supportsMentions ? mentionInput : nil,
-        onMentionMenu: supportsMentions ? { requestsMentionMenu = true; openMentionMenuIfReady() } : nil,
-        removeMention: removeMention,
-        mentionScope: scope,
-        dismissMentionMenu: { dismissedMention = activeMention },
-        collapseState: collapseState,
-        collapseBackgroundExtension: collapseBackgroundExtension
-      )
-      .disabled(model.composerDraftFailure != nil)
-      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composerTop = $0 }
+      if isAskAIGlobal && isWorkMode {
+        workQuickActions
+      }
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
+        AIComposerBar(
+          text: $model.composerDraft,
+          attachment: Binding(get: { model.composerAttachment }, set: { model.composerAttachment = $0 }),
+          placeholder: placeholder,
+          contextHint: contextHint,
+          isConversation: model.selectedTab == .askAI && scope == .global,
+          offersIdleVoiceInput: !compactIdle || model.selectedTab == .askAI,
+          isBusy: isPreparingAttachment || model.activeProjectChatID.map { model.projectChatBusyIDs.contains($0) } == true,
+          onStop: scope == .global && model.isAIChatResponding ? { model.stopAIChat() } : nil,
+          keepsFocusAfterSubmit: keepsFocusAfterSubmit,
+          autofocus: autofocus,
+          acceptsExternalFocusRequest: model.selectedTab == .askAI && scope == .global,
+          onSubmit: submit(attachment:),
+          interactionChanged: { interacting in
+            isComposing = interacting
+          },
+          onResearch: model.selectedTab == .askAI && scope == .global ? { usesWebSearch.toggle() } : nil,
+          researchSelected: usesWebSearch,
+          mentionInput: supportsMentions ? mentionInput : nil,
+          onMentionMenu: supportsMentions ? { requestsMentionMenu = true; openMentionMenuIfReady() } : nil,
+          removeMention: removeMention,
+          mentionScope: scope,
+          dismissMentionMenu: { dismissedMention = activeMention },
+          collapseState: collapseState,
+          collapseBackgroundExtension: collapseBackgroundExtension
+        )
+        .disabled(model.composerDraftFailure != nil)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composerTop = $0 }
+        if isAskAIGlobal {
+          askAIAddButton
+        }
+      }
     }
     .sheet(item: $selectedSetup) { plugin in
       NavigationStack {
@@ -91,6 +104,22 @@ struct QuickAIComposer: View {
           .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { selectedSetup = nil }
           } }
+      }
+    }
+    .sheet(isPresented: $isAddMenuPresented, onDismiss: completeAddAction) {
+      CaptureMenuSheet { action in
+        pendingAddAction = action
+        isAddMenuPresented = false
+      }
+    }
+    .fileImporter(isPresented: $isAudioImporterPresented, allowedContentTypes: [.audio]) { result in
+      let context = LocalImportContext(in: model)
+      switch result {
+      case .success(let url):
+        Task { await model.importInformationFile(url, context: context) }
+      case .failure(let error):
+        guard (error as NSError).code != NSUserCancelledError else { return }
+        model.importErrorMessage = "ファイルを選択できませんでした。もう一度お試しください。"
       }
     }
     .onChange(of: model.composerDraft) { _, _ in
@@ -207,10 +236,102 @@ struct QuickAIComposer: View {
     case .global:
       // On Ask AI itself the hint follows the mode the switch is set to.
       if model.selectedTab == .askAI {
-        usesWebSearch ? "Webで調べたいこと" : "Memoraに話しかける"
+        if isWorkMode { "任せたいことを書く" }
+        else if model.aiMessages.isEmpty { "Memoraに質問" }
+        else { "続けて質問" }
+      } else if model.selectedTab == .library {
+        switch model.activeNavigationPath.last {
+        case .tasks: "タスクについて質問"
+        case .projectSource(let id) where model.source(id: id) != nil && model.source(id: id)?.projectID == nil:
+          "この資料に質問"
+        case .projectPDF(let id, _) where model.source(id: id) != nil && model.source(id: id)?.projectID == nil:
+          "この資料に質問"
+        case .person, .people: "Memoraに質問"
+        default: "ライブラリに質問"
+        }
       } else {
         "Memoraに質問"
       }
+    }
+  }
+
+  private var isAskAIGlobal: Bool {
+    model.selectedTab == .askAI && scope == .global
+  }
+
+  private var workQuickActions: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: MemoraSpacing.sm) {
+        workQuickAction("くわしく調べる", icon: .gCircle) {
+          if model.canPrepareDeepResearchInComposer {
+            model.prepareDeepResearchInComposer()
+          } else {
+            model.composerFocusRequest = UUID()
+          }
+        }
+        workQuickAction("文書を作る", icon: .docRichtext) {
+          model.appendComposerMention(pluginID: "skill:word-document", label: "Word文書作成")
+          model.composerFocusRequest = UUID()
+        }
+        workQuickAction("スライドを作る", icon: .play) {
+          model.appendComposerMention(pluginID: "skill:powerpoint", label: "PowerPoint作成")
+          model.composerFocusRequest = UUID()
+        }
+      }
+    }
+    .scrollIndicators(.hidden)
+  }
+
+  private func workQuickAction(_ title: String, icon: MemoraIcon, action: @escaping () -> Void) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      HStack(spacing: MemoraSpacing.xs) {
+        Image(icon: icon, size: 18)
+        Text(title).font(MemoraTypography.secondary)
+      }
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: 42)
+      .background(MemoraPalette.card, in: Capsule())
+      .contentShape(Capsule())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .clipShape(Capsule())
+    .accessibilityLabel(title)
+  }
+
+  private var askAIAddButton: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      isAddMenuPresented = true
+    } label: {
+      Image(icon: .plus, size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .contentShape(Circle())
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("追加")
+    .accessibilityIdentifier("ai.composer.addMenu")
+  }
+
+  private func completeAddAction() {
+    guard let action = pendingAddAction else { return }
+    pendingAddAction = nil
+    switch action {
+    case .recording:
+      Task { await model.startCapture(spaceID: model.visibleProjectID) }
+    case .importAudio:
+      isAudioImporterPresented = true
+    case .onlineMeeting:
+      Task { await model.performCaptureMenuAction(.onlineMeeting, projectID: model.visibleProjectID) }
+    case .newNote:
+      Task { await model.performCaptureMenuAction(.newMemo, projectID: model.visibleProjectID) }
+    default:
+      break
     }
   }
 
@@ -241,10 +362,43 @@ struct QuickAIComposer: View {
         projectError = "この資料は所属フォルダ内のAsk AIで指定してください。入力と指定は残っています。"
         return false
       }
+      let viewedEntry = AskAIHandoffCard.Store.shared.viewedHistoryEntry
+      if viewedEntry != nil, model.isAIChatResponding {
+        projectError = "回答中です。終わってから続けて質問してください。"
+        return false
+      }
+      let isAskAIWork = model.selectedTab == .askAI && isWorkMode && viewedEntry == nil
+      let deepResearchID = "tool:memora:" + AgentTool.deepResearch.rawValue
+      if isAskAIWork, pluginIDs.isEmpty || pluginIDs.contains(deepResearchID) {
+        guard submitted == nil else {
+          projectError = "ワークでは添付を使えません。チャットで質問するか、添付を外してください。"
+          return false
+        }
+        model.selectedTab = .askAI
+        var plan = ResearchPlan.draft(for: trimmed)
+        plan.originConversationID = model.aiConversationID
+        let visible = ResearchPlan.cleanedTopic(trimmed)
+        plan.originQuestion = visible.isEmpty ? trimmed : visible
+        AskAIHandoffCard.Store.shared.workPlan = plan
+        usesWebSearch = false
+        return true
+      }
       model.selectedTab = .askAI
+      model.showChatSide()
+      if viewedEntry == nil, submitted == nil, pluginIDs.isEmpty, !usesWebSearch,
+         AskAIHandoffCard.Store.shared.offer(question: trimmed, model: model) {
+        usesWebSearch = false
+        return true
+      }
       if usesWebSearch && submitted != nil {
         projectError = "Web検索へ添付は自動送信しません。添付を外して、検索したい内容を入力してください。"
         return false
+      }
+      if let viewedEntry {
+        AskAIHandoffCard.Store.shared.viewedHistoryEntry = nil
+        model.continueAIConversation(from: viewedEntry)
+        usesWebSearch = false
+        AskAIHandoffCard.Store.shared.continuedHistoryEntryID = viewedEntry.id
       }
       if let submitted, AIEngineService.effectiveEngine(model.askAIConfiguration.engine) == .cloud,
          model.askAIConfiguration.llm.supportsToolCalling, !model.askAIConfiguration.llm.isMemoraIntelligence {

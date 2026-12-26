@@ -117,6 +117,7 @@ struct AIQuestionView: View {
         .font(.subheadline)
         .foregroundStyle(.secondary)
     }
+    .memoraEnter()
   }
 
   private func askedQuestion(_ request: AIQuestionRequest) -> some View {
@@ -279,6 +280,7 @@ struct AIQuestionView: View {
           question = suggestion
           ask()
         }
+        .memoraEnter()
       }
     }
   }

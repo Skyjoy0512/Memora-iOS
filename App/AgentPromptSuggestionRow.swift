@@ -4,32 +4,21 @@ struct AgentPromptSuggestionRow: View {
   var suggestion: AgentPromptSuggestion
   var onSelect: () -> Void
 
-  private var icon: MemoraIcon {
-    switch suggestion.kind {
-    case .tasks, .priorities: .checkmarkSquare
-    case .mail: .envelope
-    case .document: .docRichtext
-    case .knowledge: .clockArrowCirclepath
-    }
-  }
-
   var body: some View {
     Button(action: onSelect) {
-      HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: 18)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
-        Text(suggestion.title).font(MemoraTypography.secondary)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .padding(.vertical, MemoraSpacing.sm)
-      .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
-      .contentShape(Rectangle())
+      Text(suggestion.title)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.vertical, MemoraSpacing.xs)
+        .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.bubble, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.bubble, style: .continuous))
     }
-    .buttonStyle(MemoraQuietButtonStyle())
+    .buttonStyle(MemoraRowButtonStyle())
+    .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.bubble, style: .continuous))
     .accessibilityValue(suggestion.sourceTitle ?? "")
     .accessibilityHint(suggestion.sendsOnSelection ? "この依頼を送信します。" : "入力欄に提案を入れます。自動では送信しません。")
     .accessibilityIdentifier("ai.suggestion.\(suggestion.id)")
