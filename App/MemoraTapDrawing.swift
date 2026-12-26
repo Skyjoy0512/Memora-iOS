@@ -12,6 +12,7 @@ struct MemoraTapDrawing<Rest: View>: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var start: Date?
+  @State private var playTask: Task<Void, Never>?
 
   var body: some View {
     ZStack {
@@ -32,12 +33,26 @@ struct MemoraTapDrawing<Rest: View>: View {
       }
     }
     .frame(width: size, height: size)
-    .task(id: trigger) {
-      guard trigger > 0, !reduceMotion, let drawing = MemoraLiveDrawing.named(name) else { return }
-      start = .now.addingTimeInterval(delay)
-      try? await Task.sleep(for: .seconds(delay + drawing.period))
-      if !Task.isCancelled { start = nil }
+    .onChange(of: trigger) { _, _ in
+      play()
+    }
+    .onDisappear {
+      playTask?.cancel()
+      playTask = nil
+      start = nil
     }
     .accessibilityHidden(true)
+  }
+
+  private func play() {
+    guard !reduceMotion, let drawing = MemoraLiveDrawing.named(name) else { return }
+    playTask?.cancel()
+    start = .now.addingTimeInterval(delay)
+    playTask = Task { @MainActor in
+      try? await Task.sleep(for: .seconds(delay + drawing.period))
+      guard !Task.isCancelled else { return }
+      start = nil
+      playTask = nil
+    }
   }
 }

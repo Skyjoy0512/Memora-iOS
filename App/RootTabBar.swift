@@ -9,7 +9,6 @@ struct RootTabBar: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @Environment(\.scenePhase) private var scenePhase
-  @State private var frame = CGRect.zero
 
   private static let preferredPitch: CGFloat = 82
   private static let height: CGFloat = 50
@@ -37,7 +36,6 @@ struct RootTabBar: View {
     .frame(maxWidth: Self.preferredPitch * CGFloat(RootTab.allCases.count))
     .overlay {
       RootTabTouchSurface(
-        frame: frame,
         onBegin: { point, frame, timestamp in
           interaction.begin(at: point, in: frame, timestamp: timestamp, reduceMotion: reduceMotion)
         },
@@ -50,7 +48,6 @@ struct RootTabBar: View {
       .allowsHitTesting(!voiceOver)
       .accessibilityHidden(true)
     }
-    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
     .anchorPreference(key: RootTabBarAnchor.self, value: .bounds) { $0 }
     .padding(.horizontal, MemoraSpacing.screen)
     .padding(.vertical, MemoraSpacing.xs)

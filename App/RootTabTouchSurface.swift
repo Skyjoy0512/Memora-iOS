@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 
 struct RootTabTouchSurface: UIViewRepresentable {
-  var frame: CGRect
   var onBegin: (CGPoint, CGRect, TimeInterval) -> Void
   var onMove: (CGPoint, TimeInterval) -> Void
   var onEnd: (CGPoint) -> Void
@@ -37,19 +36,19 @@ struct RootTabTouchSurface: UIViewRepresentable {
         return
       }
       primary = ObjectIdentifier(touch)
-      surface.onBegin(location(of: touch, in: surface.frame), surface.frame, touch.timestamp)
+      surface.onBegin(location(of: touch), bounds, touch.timestamp)
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
       guard let touch = trackedTouch(in: touches), let surface else { return }
-      surface.onMove(location(of: touch, in: surface.frame), touch.timestamp)
+      surface.onMove(location(of: touch), touch.timestamp)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
       touchesDown.subtract(touches.map(ObjectIdentifier.init))
       guard let touch = trackedTouch(in: touches), let surface else { return }
       primary = nil
-      surface.onEnd(location(of: touch, in: surface.frame))
+      surface.onEnd(location(of: touch))
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -69,9 +68,8 @@ struct RootTabTouchSurface: UIViewRepresentable {
       touches.first { ObjectIdentifier($0) == primary }
     }
 
-    private func location(of touch: UITouch, in frame: CGRect) -> CGPoint {
-      let point = touch.location(in: self)
-      return CGPoint(x: point.x + frame.minX, y: point.y + frame.minY)
+    private func location(of touch: UITouch) -> CGPoint {
+      touch.location(in: self)
     }
 
     private func reset() {
