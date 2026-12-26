@@ -56,7 +56,9 @@ struct NotionSettingsView: View {
       }
     }
     .navigationTitle("Notion")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
     .alert("保存できませんでした", isPresented: $failure) { Button("閉じる", role: .cancel) {} }
     .onAppear {
       hasToken = KeychainStore.has("integration.notion")

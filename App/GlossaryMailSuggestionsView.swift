@@ -19,6 +19,8 @@ struct GlossaryMailSuggestionsView: View {
               title: "新しい候補はありません",
               message: "よく出てくる名前や用語は、すでに登録されています。"
             )
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
           } else {
             list(candidates)
           }
@@ -30,6 +32,8 @@ struct GlossaryMailSuggestionsView: View {
             actionTitle: "もう一度試す",
             actionIcon: .arrowClockwise
           ) { Task { await load() } }
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
         } else {
           VStack(spacing: 12) {
             MemoraSpinner(color: MemoraPalette.textSecondary)

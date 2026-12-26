@@ -5,36 +5,71 @@ struct WorkspaceSettingsView: View {
   @State private var isCreatingTeam = false
   @State private var isJoiningTeam = false
   @State private var isPlanPresented = false
+  @State private var showsReceivedShares = false
+  @State private var showsSentNotice = false
 
   var body: some View {
     MemoraForm {
       WorkspaceSwitcher(onCreateTeam: { isCreatingTeam = true }, onJoinTeam: { isJoiningTeam = true })
 
       Section {
-        if model.hasTeamPlan {
-          NavigationLink {
-            TeamSharesView()
-          } label: {
-            SettingsValue(
-              title: "チーム共有",
-              value: model.cloudSharing.receivedItems.isEmpty ? "なし" : "\(model.cloudSharing.receivedItems.count)件",
-              icon: .person3Fill
-            )
-          }
-        } else {
-          Button {
+        Button {
+          if model.hasTeamPlan {
+            showsReceivedShares = true
+          } else {
             isPlanPresented = true
-          } label: {
-            SettingsValue(title: "チーム共有", value: "プラン条件あり・共有にはiCloud設定が必要", icon: .person3Fill)
+          }
+        } label: {
+          MemoraMenuRowContent {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("届いた共有")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text(model.cloudSharing.receivedItems.isEmpty ? "なし" : "\(model.cloudSharing.receivedItems.count)件")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
           }
         }
+        .buttonStyle(MemoraRowButtonStyle())
+        .memoraEnter()
+
+        Button {
+          showsSentNotice = true
+        } label: {
+          MemoraMenuRowContent {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("自分が共有したもの")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text("なし")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+          }
+        }
+        .buttonStyle(MemoraRowButtonStyle())
+        .memoraEnter()
       } header: {
         SettingsSectionTitle("共有")
       }
     }
-    .memoraSettingsPage("ワークスペースと共有")
+    .navigationTitle("ワークスペースと共有")
+    .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
+    .navigationDestination(isPresented: $showsReceivedShares) {
+      TeamSharesView()
+    }
     .sheet(isPresented: $isCreatingTeam) { TeamCreateSheet() }
     .sheet(isPresented: $isJoiningTeam) { TeamJoinSheet() }
     .sheet(isPresented: $isPlanPresented) { PaywallView() }
+    .alert("自分が共有したもの", isPresented: $showsSentNotice) {
+      Button("閉じる", role: .cancel) {}
+    } message: {
+      Text("チームの共有はまだ接続されていません。共有したフォルダや記録は、ここに表示されます。")
+    }
   }
 }

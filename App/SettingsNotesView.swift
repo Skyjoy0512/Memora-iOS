@@ -11,7 +11,7 @@ struct SettingsNotesView: View {
         Text("チームの作成には、サービスへの接続とチームプランまたは法人ライセンスが必要です。")
       } header: { SettingsSectionTitle("プラン") }
       Section {
-        Text("「表示と触覚」の外観で「システムに合わせる」「ライト」「ダーク」を選べます。")
+        Text("「表示と触覚」の明るさで「自動」「ライト」「ダーク」を選べます。")
       } header: { SettingsSectionTitle("表示") }
       Section {
         Text("ライブラリの＋から録音や音声の取り込みを始められます。録音は端末に保存し、ライブラリから開けます。")
@@ -25,6 +25,8 @@ struct SettingsNotesView: View {
       } header: { SettingsSectionTitle("データ") }
     }
     .navigationTitle("ヘルプ")
+    .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
   }
 }

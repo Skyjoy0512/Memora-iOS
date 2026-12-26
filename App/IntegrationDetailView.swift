@@ -11,49 +11,42 @@ struct IntegrationDetailView: View {
     let state = model.pluginCatalog().first { $0.id == "service:" + service.id }?.state ?? model.integrationState(service)
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.section) {
-        MarketplaceDetailHero(item: .service(service), subtitle: "連携") { EmptyView() }
-        MarketplaceDescription(text: service.summary)
-        MarketplaceDetailFacts(fields: [
-          ("接続", service.connectionLabel(isConnected: connected)),
-          ("Ask AI", askAILabel(state)),
-          ("アクセス", accessLabel)
-        ])
+        header
 
-        if service.isImplemented {
-          VStack(alignment: .leading, spacing: 16) {
-            Text("この連携でできること").font(MemoraTypography.rowTitle)
-            ForEach(service.capabilities, id: \.self) { capability in
-              Label(capability, icon: .checkmark).font(.subheadline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          // The switch reflects the preference whether or not the service is
-          // connected, so opting in can always be undone.
-          Toggle("Ask AIで使う", isOn: Binding(
-            get: { model.integrationIsEnabled(service.id) },
-            set: { model.setIntegrationEnabled(service.id, enabled: $0) }))
-          DisclosureGroup("アクセスと利用設定") {
-            VStack(alignment: .leading, spacing: 12) {
-              Text(service.permissions)
-            }.font(.subheadline).padding(.top, 12)
-          }
+        if !service.isImplemented {
+          Text(service.summary)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .memoraEnter()
+        } else {
+          capabilitiesSection
+          notAllowedSection
+          askAICard
+          Text(permissionNote)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .memoraEnter()
         }
       }
+      .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
       .padding(.horizontal, MemoraSpacing.screen)
       .padding(.top, MemoraSpacing.xl)
       .padding(.bottom, MemoraSpacing.section)
-      .frame(maxWidth: MemoraSpacing.readingWidth)
-      .frame(maxWidth: .infinity)
+      .frame(maxWidth: .infinity, alignment: .center)
     }
     .onAppear { connected = model.integrationHasConnection(service.id) }
-    .onChange(of: scenePhase) { _, phase in if phase == .active { connected = model.integrationHasConnection(service.id) } }
+    .onChange(of: scenePhase) { _, phase in
+      if phase == .active { connected = model.integrationHasConnection(service.id) }
+    }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if service.isImplemented {
         MarketplaceDetailFooter {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             if let reason = state.reason {
-              Text(reason).font(MemoraTypography.metadata)
+              Text(reason)
+                .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("connector.requirement")
@@ -65,37 +58,184 @@ struct IntegrationDetailView: View {
     }
     .background(MemoraPalette.background)
     .tint(MemoraPalette.textPrimary)
-    .navigationTitle("連携")
+    .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraScreenEntrance()
     .toolbar {
       ToolbarActionItem(usesSystemBackground: true) {
-        ShareLink(item: "\(service.name)\n\(service.summary)") {
-          ToolbarActionLabel("連携を共有", icon: .squareAndArrowUp)
+        Menu {
+          ShareLink(item: "\(service.name)\n\(service.summary)") {
+            Label("連携を共有", icon: .squareAndArrowUp)
+          }
+        } label: {
+          ToolbarActionLabel("その他", icon: .ellipsis)
         }
+        .accessibilityLabel("その他")
       }
     }
     .alert("アクセスを許可できませんでした", isPresented: $permissionFailure) {
       Button("閉じる", role: .cancel) {}
-    } message: { Text("設定アプリでカレンダーへのアクセスを確認してください。") }
+    } message: {
+      Text("設定アプリでカレンダーへのアクセスを確認してください。")
+    }
   }
 
-  private func askAILabel(_ state: AIPlugin.Connection) -> String {
-    guard service.isImplemented else { return "利用できません" }
-    guard model.integrationIsEnabled(service.id) else { return "オフ" }
-    switch state {
-    case .ready: return "利用可能"
-    case .setup: return "設定が必要"
-    case .unavailable: return "利用できません"
+  private var header: some View {
+    HStack(alignment: .center, spacing: MemoraSpacing.xl) {
+      Image(icon: serviceIcon, size: 44)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: 80, height: 80)
+        .background(MemoraPalette.selection,
+                    in: RoundedRectangle(cornerRadius: MemoraSpacing.xl + MemoraSpacing.xxs, style: .continuous))
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(service.name)
+          .memoraDrawingTitle()
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .memoraTitleReveal()
+          .accessibilityAddTraits(.isHeader)
+        Text(statusSubtitle)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      Spacer(minLength: 0)
+    }
+    .memoraEnter()
+  }
+
+  private var statusSubtitle: String {
+    if !service.isImplemented { return "準備中" }
+    return connected ? "つながっています" : "まだつながっていません"
+  }
+
+  private var serviceIcon: MemoraIcon {
+    switch service.id {
+    case "gmail": .envelope
+    case "calendar": .calendar
+    case "notion": .journal
+    case "github": .chevronLeftForwardslashChevronRight
+    case "linear": .checklist
+    case "drive": .externaldrive
+    case "mcp": .plugsConnected
+    default: .plugsConnected
+    }
+  }
+
+  private var capabilitiesSection: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      SettingsSectionTitle("できること")
+      VStack(spacing: 0) {
+        ForEach(Array(service.capabilities.enumerated()), id: \.offset) { index, capability in
+          HStack(alignment: .center, spacing: MemoraSpacing.md) {
+            Image(icon: capabilityIcon(index), size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text(capability)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+          }
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.vertical, MemoraSpacing.md)
+          .frame(minHeight: 52)
+          if index < service.capabilities.count - 1 {
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+          }
+        }
+      }
+      .memoraCard()
+    }
+    .memoraEnter()
+  }
+
+  private func capabilityIcon(_ index: Int) -> MemoraIcon {
+    switch service.id {
+    case "gmail": index == 0 ? .magnifyingglass : .envelopeOpen
+    case "calendar": index == 0 ? .calendar : .plus
+    case "notion": .docText
+    case "github", "linear": .checklist
+    case "mcp": .plugsConnected
+    default: .checkmark
+    }
+  }
+
+  private var notAllowedSection: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      SettingsSectionTitle("しないこと")
+      VStack(spacing: 0) {
+        ForEach(Array(notAllowed.enumerated()), id: \.offset) { index, line in
+          HStack(alignment: .center, spacing: MemoraSpacing.md) {
+            Image(icon: .xmark, size: 22)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: MemoraIconMetrics.slot)
+              .accessibilityHidden(true)
+            Text(line)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+          }
+          .padding(.horizontal, MemoraSpacing.lg)
+          .padding(.vertical, MemoraSpacing.md)
+          .frame(minHeight: 52)
+          if index < notAllowed.count - 1 {
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+          }
+        }
+      }
+      .memoraCard()
+    }
+    .memoraEnter()
+  }
+
+  private var notAllowed: [String] {
+    switch service.id {
+    case "gmail": ["メールを送る、消す、書きかえる"]
+    case "github", "linear": ["IssueやPull Requestを書きかえる"]
+    case "notion": ["ページを検索・閲覧する"]
+    case "calendar": ["確認せずに予定を追加する"]
+    default: ["読み取り以外の操作"]
+    }
+  }
+
+  private var askAICard: some View {
+    HStack(spacing: MemoraSpacing.md) {
+      Text("Ask AIで使う")
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Spacer(minLength: MemoraSpacing.sm)
+      Toggle("Ask AIで使う", isOn: Binding(
+        get: { model.integrationIsEnabled(service.id) },
+        set: { model.setIntegrationEnabled(service.id, enabled: $0) }))
+      .labelsHidden()
+      .tint(MemoraPalette.action)
+      .accessibilityLabel("Ask AIで使う")
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .frame(minHeight: 52)
+    .memoraCard()
+    .memoraEnter()
+  }
+
+  private var permissionNote: String {
+    switch service.id {
+    case "gmail":
+      "読んだメールの内容は、「使うAI」で選んだAIに渡ります。つなぐのをやめると、すぐに読めなくなります。"
+    default:
+      service.permissions
     }
   }
 
   @ViewBuilder private func connectionAction(ready: Bool) -> some View {
     switch service.id {
     case "gmail":
-      NavigationLink { GmailSettingsView() } label: { actionLabel(ready ? "接続を管理" : "接続") }
+      NavigationLink { GmailSettingsView() } label: { actionLabel(ready ? "接続を管理" : "Gmailにつなぐ") }
         .buttonStyle(.plain)
     case "notion":
-      NavigationLink { NotionSettingsView() } label: { actionLabel(ready ? "接続を管理" : "接続") }
+      NavigationLink { NotionSettingsView() } label: { actionLabel(ready ? "接続を管理" : "Notionにつなぐ") }
         .buttonStyle(.plain)
     case "mcp":
       NavigationLink { MCPServersView() } label: { actionLabel("連携を追加・管理") }
@@ -118,7 +258,8 @@ struct IntegrationDetailView: View {
         MarketplaceDetailActionLabel(title: "接続済み", icon: .checkmark)
           .accessibilityLabel("カレンダーは接続済みです")
       }
-    default: EmptyView()
+    default:
+      EmptyView()
     }
   }
 

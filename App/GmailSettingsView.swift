@@ -52,6 +52,8 @@ struct GmailSettingsView: View {
     }
     .navigationTitle("Gmail")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .memoraScreenEntrance()
     .confirmationDialog("Gmailとの連携を解除しますか？", isPresented: $isConfirmingDisconnect, titleVisibility: .visible) {
       Button("連携を解除", role: .destructive) {
         Task { await gmail.disconnect() }

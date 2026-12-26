@@ -10,6 +10,8 @@ struct MCPServersView: View {
       Section {
         if model.mcpServers.isEmpty {
           MemoraEmptyState(illustration: .link, title: "まだ接続先がありません")
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
         ForEach(model.mcpServers) { server in
           Button {
@@ -68,6 +70,7 @@ struct MCPServersView: View {
     .navigationTitle("MCP")
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
+    .memoraScreenEntrance()
     .sheet(item: $editing) { server in
       MCPServerEditor(server: server)
     }
