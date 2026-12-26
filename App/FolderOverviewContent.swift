@@ -70,9 +70,10 @@ struct FolderOverviewContent: View {
     detail: String? = nil,
     trailingTitle: String? = nil,
     accessibilityAction: String? = nil,
-    action: (() -> Void)? = nil
+    action: (() -> Void)? = nil,
+    rowAction: (() -> Void)? = nil
   ) -> some View {
-    let heading = Group {
+    let base = Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           sectionTitle(title, detail: detail)
@@ -94,10 +95,16 @@ struct FolderOverviewContent: View {
       }
     }
     .memoraEnter()
-    if let accessibilityAction, let action, trailingTitle == nil {
-      heading.accessibilityAction(named: Text(accessibilityAction)) { action() }
+    if let rowAction {
+      base
+        .contentShape(Rectangle())
+        .onTapGesture(perform: rowAction)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text(accessibilityAction ?? title)) { action?() }
+    } else if let accessibilityAction, let action, trailingTitle == nil {
+      base.accessibilityAction(named: Text(accessibilityAction)) { action() }
     } else {
-      heading
+      base
     }
   }
 
@@ -214,7 +221,8 @@ struct FolderOverviewContent: View {
         "残っているタスク",
         detail: "\(overview.remainingTaskCount)件",
         accessibilityAction: "すべてのタスクを開く",
-        action: onOpenTasks
+        action: onOpenTasks,
+        rowAction: onOpenTasks
       )
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         ForEach(overview.remainingTasks) { task in

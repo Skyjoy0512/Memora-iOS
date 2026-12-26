@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UIKit
 
 /// Picks the drawn face (or a photo) for one person. The large face answers a
 /// pick with a short nod and open mouth; Reduce Motion keeps it still.
@@ -8,7 +9,8 @@ struct PersonFacePickerSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var person: Person
-  @State private var selectedFace: MemoraFace
+  @State private var selectedFace: MemoraFace?
+  @State private var originalFace: MemoraFace
   @State private var isSpeaking = false
   @State private var tilt: Double = 0
   @State private var faceScale: Double = 1
@@ -18,7 +20,9 @@ struct PersonFacePickerSheet: View {
 
   init(person: Person) {
     self.person = person
-    _selectedFace = State(initialValue: MemoraFaceBook.shared.face(for: person.name))
+    let current = MemoraFaceBook.shared.face(for: person.name)
+    _originalFace = State(initialValue: current)
+    _selectedFace = State(initialValue: person.photoData == nil ? current : nil)
   }
 
   private var faces: [MemoraFace] { MemoraFace.allCases }
@@ -30,7 +34,19 @@ struct PersonFacePickerSheet: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           header
           VStack(spacing: MemoraSpacing.md) {
-            MemoraFaceView(face: selectedFace, size: 124, isSpeaking: isSpeaking, isIdle: true)
+            Group {
+              if let face = selectedFace {
+                MemoraFaceView(face: face, size: 124, isSpeaking: isSpeaking, isIdle: true)
+              } else if let data = person.photoData, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                  .resizable()
+                  .scaledToFill()
+                  .frame(width: 124, height: 124)
+                  .clipShape(Circle())
+              } else {
+                MemoraFaceView(face: originalFace, size: 124, isSpeaking: isSpeaking, isIdle: true)
+              }
+            }
               .rotationEffect(.degrees(tilt))
               .scaleEffect(faceScale)
               .accessibilityHidden(true)
@@ -45,7 +61,7 @@ struct PersonFacePickerSheet: View {
           LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MemoraSpacing.sm), count: 4),
                     spacing: MemoraSpacing.md) {
             ForEach(faces, id: \.self) { face in
-              let isSelected = face == selectedFace
+              let isSelected = selectedFace == face
               Button {
                 choose(face)
               } label: {
@@ -163,8 +179,7 @@ struct PersonFacePickerSheet: View {
         Spacer(minLength: MemoraSpacing.touchTarget)
         Button {
           InteractionFeedback.shared.send(.tap)
-          model.setPersonPhoto(person.id, data: nil)
-          dismiss()
+          commitAndDismiss()
         } label: {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.actionLabel)
@@ -178,10 +193,18 @@ struct PersonFacePickerSheet: View {
     }
   }
 
+  private func commitAndDismiss() {
+    if let face = selectedFace,
+       person.photoData != nil || face != originalFace {
+      MemoraFaceBook.shared.choose(face, for: person.name)
+      if person.photoData != nil { _ = model.setPersonPhoto(person.id, data: nil) }
+    }
+    dismiss()
+  }
+
   private func choose(_ face: MemoraFace) {
     guard face != selectedFace else { return }
     InteractionFeedback.shared.send(.selection)
-    MemoraFaceBook.shared.choose(face, for: person.name)
     withAnimation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.72)) {
       selectedFace = face
       faceScale = reduceMotion ? 1 : 0.88

@@ -4,6 +4,7 @@ import SwiftUI
 /// on, what was decided together, and the meetings and journal entries.
 struct PersonDetailView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var typeSize
   var personID: UUID
   @State private var isEditing = false
@@ -13,19 +14,27 @@ struct PersonDetailView: View {
   @State private var selectedJournal: LifeLogEntry?
 
   var body: some View {
+    let memory = model.personMemory(of: personID)
     Group {
-      if let memory = model.personMemory(of: personID) {
+      if let memory {
         content(memory)
       } else {
-        MemoraEmptyState(
-          illustration: .search,
-          title: "見つかりません",
-          message: "削除された可能性があります。"
-        )
+        ZStack {
+          MemoraPalette.background.ignoresSafeArea()
+          MemoraEmptyState(
+            illustration: .search,
+            title: "見つかりません",
+            message: "削除された可能性があります。"
+          )
+        }
       }
     }
     .navigationBarTitleDisplayMode(.inline)
     .toolbar(.hidden, for: .navigationBar)
+    .navigationBarBackButtonHidden(true)
+    .safeAreaInset(edge: .top, spacing: 0) {
+      topBar(memory)
+    }
   }
 
   private func content(_ memory: PersonMemory) -> some View {
@@ -34,7 +43,6 @@ struct PersonDetailView: View {
       MemoraPalette.background.ignoresSafeArea()
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-          topBar(memory)
           header(memory)
           if let latest = summary.latestSubstantiveTopic {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
@@ -130,22 +138,39 @@ struct PersonDetailView: View {
     }
   }
 
-  private func topBar(_ memory: PersonMemory) -> some View {
-    HStack {
-      Spacer(minLength: 0)
-      Menu {
-        Button("この人物についてAIに聞く", icon: .sparkles) { askAgent(about: memory.person) }
-        Button("編集", icon: .pencil) { isEditing = true }
-        Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
+  private func topBar(_ memory: PersonMemory?) -> some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        dismiss()
       } label: {
-        Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
+        Image(icon: .chevronLeft, size: MemoraIconMetrics.glyph)
           .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Circle())
           .memoraGlass(in: Circle(), interactive: true, backed: false)
       }
-      .accessibilityLabel("その他")
+      .buttonStyle(.plain)
+      .accessibilityLabel("戻る")
+      Spacer(minLength: 0)
+      if let memory {
+        Menu {
+          Button("この人物についてAIに聞く", icon: .sparkles) { askAgent(about: memory.person) }
+          Button("編集", icon: .pencil) { isEditing = true }
+          Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
+        } label: {
+          Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Circle())
+            .memoraGlass(in: Circle(), interactive: true, backed: false)
+        }
+        .accessibilityLabel("その他")
+      }
     }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.xs)
+    .background(MemoraPalette.background)
   }
 
   private func header(_ memory: PersonMemory) -> some View {

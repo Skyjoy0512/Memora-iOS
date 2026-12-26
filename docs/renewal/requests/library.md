@@ -2,7 +2,8 @@
 
 ## 共通への要望
 
-- `QuickAIComposer`（ask 所有）の入力欄の案内文を、タブ・画面に合わせて「ライブラリに質問」「このフォルダに質問」「タスクについて質問」「この資料に質問」「人物について質問」などに切り替えてください。現状は Ask AI 以外すべて「Memoraに質問」です。
+- `QuickAIComposer`（ask 所有）の入力欄の案内文切り替えは、ask 側の追修正で対応済みです（ライブラリ・タスク・単一資料・人物）。
+- `PersonFacePickerSheet.swift` は renewal の library で新しく作ったファイルですが `owners.json` に未登録のため、追修正の `check_owner.py --lane library --base 30ec4168` では「受け持ちなし」と表示されます。
 - `FolderCreationSheet` / `PersonFacePickerSheet` の「自動に戻す」と「図柄を元に戻す」に、共有 `MemoraFaceBook` の選択解除 API（顔の割り当てを消して名前から自動に戻す）が必要です。現状は写真だけ外しています。
 - `TaskEditView`・`PeopleManagerSheet`・`SkillDetailView`・`SummaryTemplateDetailView`・`IntegrationDetailView`（settings / 他受け持ち）は触れていません。タスク編集の3まとまり化、人物管理の行、マーケットプレイス詳細の「こう頼めます」「追加する」ボタンは、共有の `MarketplaceDetailHero` / `Facts` / `Footer` と `TaskRow` を更新したので各持ち主で仕上げてください。
 - マイツール（`MarketplaceInstalledStrip`）は項目がない時は見出しごと隠しました。項目がある時だけ表示されます。

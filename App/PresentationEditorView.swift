@@ -203,9 +203,16 @@ struct PresentationEditorView: View {
           .accessibilityLabel("\(index + 1)枚目、\(slide.title.isEmpty ? "無題のスライド" : slide.title)")
           .accessibilityAddTraits(isSelected ? .isSelected : [])
           .contextMenu {
+            Button("前へ", icon: .arrowUp) { moveSlide(slide.id, by: -1) }
+              .disabled(index == 0)
+            Button("後ろへ", icon: .arrowDown) { moveSlide(slide.id, by: 1) }
+              .disabled(index >= draft.slides.count - 1)
+            Divider()
             Button("複製", icon: .docOnDoc) { duplicate(slide.id) }
             Button("削除", icon: .trash, role: .destructive) { delete(slide.id) }
           }
+          .accessibilityAction(named: Text("前へ")) { moveSlide(slide.id, by: -1) }
+          .accessibilityAction(named: Text("後ろへ")) { moveSlide(slide.id, by: 1) }
         }
       }
     }
@@ -296,6 +303,17 @@ struct PresentationEditorView: View {
       return
     }
     DraftStore.clear(draftKey); dismiss()
+  }
+
+  private func moveSlide(_ id: UUID, by offset: Int) {
+    guard let index = draft.slides.firstIndex(where: { $0.id == id }) else { return }
+    let target = index + offset
+    guard draft.slides.indices.contains(target) else { return }
+    InteractionFeedback.shared.send(.selection)
+    withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+      draft.slides.swapAt(index, target)
+    }
+    if selectedSlideID == id { selectedSlideID = id }
   }
 
   private func duplicate(_ id: UUID) {
