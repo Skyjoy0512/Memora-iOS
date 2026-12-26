@@ -60,12 +60,15 @@ enum CalendarService {
     try store.save(event, span: .thisEvent)
   }
 
-  static func upcoming(limit: Int = 3, withinDays days: Int = 7) async -> [UpcomingMeeting] {
+  static func upcoming(limit: Int = 3, withinDays days: Int = 7,
+                       calendarIdentifiers: [String]? = nil) async -> [UpcomingMeeting] {
     let store = EKEventStore()
     let now = Date()
     guard let end = Calendar.current.date(byAdding: .day, value: days, to: now) else { return [] }
-
-    let predicate = store.predicateForEvents(withStart: now, end: end, calendars: nil)
+    let calendars: [EKCalendar]? = calendarIdentifiers.map { ids in
+      store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+    }
+    let predicate = store.predicateForEvents(withStart: now, end: end, calendars: calendars)
     let events = store.events(matching: predicate)
       .filter { !$0.isAllDay }
       .sorted { $0.startDate < $1.startDate }

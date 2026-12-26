@@ -23,7 +23,7 @@ struct HomeView: View {
   @State private var visiblePastCount = HomeMinutes.pageSize
   @State private var calendarAccess = CalendarService.access
   @State private var isCalendarConnectionPresented = false
-  @State private var calendarSheetHeight: CGFloat = 535
+  @State private var calendarSheetHeight: CGFloat = 594
   @State private var reminderNow = Date.now
   @State private var sampleUnavailable = false
   @AppStorage(BackupPreferences.lastExportedAtKey) private var lastExportedAt = 0.0
@@ -311,6 +311,9 @@ struct HomeView: View {
     .sheet(isPresented: $isCalendarConnectionPresented) {
       CalendarConnectionSheet(
         onDismiss: { isCalendarConnectionPresented = false },
+        onFinish: {
+          Task { await upcoming.refresh() }
+        },
         onOpenSettings: {
           isCalendarConnectionPresented = false
           if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -320,12 +323,12 @@ struct HomeView: View {
         onIOSCalendar: {
           let granted = await CalendarService.requestAccess()
           calendarAccess = CalendarService.access
-          guard granted else { return false }
-          await upcoming.refresh()
-          isCalendarConnectionPresented = false
-          return true
+          if granted { await upcoming.refresh() }
+          return granted
         },
-        onContentHeight: { calendarSheetHeight = $0 }
+        onContentHeight: { height in
+          calendarSheetHeight = min(max(height, 320), 720)
+        }
       )
       .memoraSheet(MemoraSheetConfiguration(
         detents: typeSize.isAccessibilitySize ? [.large] : [.height(calendarSheetHeight)]))
