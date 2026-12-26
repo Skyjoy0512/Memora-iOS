@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces (empty Library/Ask AI/Settings; sample-backed Home, sidebar, Library grid/list/selection, folder overview/chat, summary, transcript, notes, search, tasks, documents, people, marketplace, auth/sign-in, Ask history, capture menu, folder-review and scroll-collapsed footer) plus 8 added states (empty Home, empty Tasks, transcribing, summarizing, error, recording normal/paused/large) across 375/393/440 pt Light/Dark (sign-in remains qa-auth-*). Reviewed and updated 2026-12-26 for the brand renewal (stage F). Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update.",
+  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces (empty Library/Ask AI/Settings; sample-backed Home, sidebar, Library grid/list/selection, folder overview/chat, summary, transcript, notes, search, tasks, documents, people, marketplace, auth/sign-in, Ask history, capture menu, folder-review and scroll-collapsed footer) plus 8 added states (empty Home, empty Tasks, transcribing, summarizing, error, recording normal/paused/large) across 375/393/440 pt Light/Dark (sign-in remains qa-auth-*), and 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker) = 232 PNGs. Reviewed and updated 2026-12-27 for the journal/AI-history/toolbar/sidebar polish. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update.",
   "baselines": [
     {
       "name": "qa-library-empty-light-440",
@@ -6296,6 +6296,1038 @@
           0,
           120,
           54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-dark-393",
+      "baseline": "baselines/qa-ai-settings-dark-393.png",
+      "candidateGlob": "**/*qa-ai-settings-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-light-393",
+      "baseline": "baselines/qa-ai-settings-light-393.png",
+      "candidateGlob": "**/*qa-ai-settings-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-dark-393",
+      "baseline": "baselines/qa-ask-work-dark-393.png",
+      "candidateGlob": "**/*qa-ask-work-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-light-393",
+      "baseline": "baselines/qa-ask-work-light-393.png",
+      "candidateGlob": "**/*qa-ask-work-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-dark-393",
+      "baseline": "baselines/qa-calendar-connection-dark-393.png",
+      "candidateGlob": "**/*qa-calendar-connection-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-light-393",
+      "baseline": "baselines/qa-calendar-connection-light-393.png",
+      "candidateGlob": "**/*qa-calendar-connection-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-dark-393",
+      "baseline": "baselines/qa-face-picker-dark-393.png",
+      "candidateGlob": "**/*qa-face-picker-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-light-393",
+      "baseline": "baselines/qa-face-picker-light-393.png",
+      "candidateGlob": "**/*qa-face-picker-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-dark-393",
+      "baseline": "baselines/qa-home-calendar-connected-dark-393.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ],
+        [
+          20,
+          164,
+          52,
+          60
+        ],
+        [
+          78,
+          196,
+          120,
+          22
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-light-393",
+      "baseline": "baselines/qa-home-calendar-connected-light-393.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ],
+        [
+          20,
+          164,
+          52,
+          60
+        ],
+        [
+          78,
+          196,
+          120,
+          22
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-dark-393",
+      "baseline": "baselines/qa-integrations-dark-393.png",
+      "candidateGlob": "**/*qa-integrations-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-light-393",
+      "baseline": "baselines/qa-integrations-light-393.png",
+      "candidateGlob": "**/*qa-integrations-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-dark-393",
+      "baseline": "baselines/qa-journal-day-dark-393.png",
+      "candidateGlob": "**/*qa-journal-day-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-light-393",
+      "baseline": "baselines/qa-journal-day-light-393.png",
+      "candidateGlob": "**/*qa-journal-day-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-dark-393",
+      "baseline": "baselines/qa-journal-month-dark-393.png",
+      "candidateGlob": "**/*qa-journal-month-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-light-393",
+      "baseline": "baselines/qa-journal-month-light-393.png",
+      "candidateGlob": "**/*qa-journal-month-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-dark-393",
+      "baseline": "baselines/qa-journal-recap-dark-393.png",
+      "candidateGlob": "**/*qa-journal-recap-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-light-393",
+      "baseline": "baselines/qa-journal-recap-light-393.png",
+      "candidateGlob": "**/*qa-journal-recap-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-dark-393",
+      "baseline": "baselines/qa-journal-settings-dark-393.png",
+      "candidateGlob": "**/*qa-journal-settings-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-light-393",
+      "baseline": "baselines/qa-journal-settings-light-393.png",
+      "candidateGlob": "**/*qa-journal-settings-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-dark-393",
+      "baseline": "baselines/qa-journal-week-dark-393.png",
+      "candidateGlob": "**/*qa-journal-week-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-light-393",
+      "baseline": "baselines/qa-journal-week-light-393.png",
+      "candidateGlob": "**/*qa-journal-week-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-dark-393",
+      "baseline": "baselines/qa-person-detail-dark-393.png",
+      "candidateGlob": "**/*qa-person-detail-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-light-393",
+      "baseline": "baselines/qa-person-detail-light-393.png",
+      "candidateGlob": "**/*qa-person-detail-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-dark-393",
+      "baseline": "baselines/qa-research-completed-dark-393.png",
+      "candidateGlob": "**/*qa-research-completed-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-light-393",
+      "baseline": "baselines/qa-research-completed-light-393.png",
+      "candidateGlob": "**/*qa-research-completed-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-dark-393",
+      "baseline": "baselines/qa-research-progress-dark-393.png",
+      "candidateGlob": "**/*qa-research-progress-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-light-393",
+      "baseline": "baselines/qa-research-progress-light-393.png",
+      "candidateGlob": "**/*qa-research-progress-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
         ]
       ],
       "pixelThreshold": 12,

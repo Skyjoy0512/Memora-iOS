@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// The circular glass label of a toolbar Menu. The label carries the spoken
-/// title (the Menu inherits it) while the glyph only supplies the 20pt icon
-/// inside a 44pt circle.
+/// The label of a toolbar Menu. It carries the spoken title (the Menu inherits
+/// it) while the glyph supplies the 20pt icon inside the 44pt glass control.
 struct ToolbarMenuGlyph: View {
   var title: LocalizedStringKey
   var icon: MemoraIcon
@@ -22,7 +21,6 @@ struct ToolbarMenuGlyph: View {
     .labelStyle(.iconOnly)
     .frame(width: controlSize, height: controlSize)
     .contentShape(Circle())
-    .memoraGlass(in: Circle(), interactive: true, backed: false)
     .accessibilityLabel(title)
   }
 }

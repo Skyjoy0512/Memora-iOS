@@ -189,7 +189,10 @@ struct RootTabView: View {
       """)
       #endif
     }
-    .task { await model.refreshShareInbox() }
+    .task {
+      Task.detached(priority: .utility) { MemoraLiveDrawing.preload() }
+      await model.refreshShareInbox()
+    }
     .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
       model.refreshRecordingResources()
     }

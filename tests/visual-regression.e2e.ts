@@ -1,6 +1,8 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { join } from 'node:path';
+import { launchMemora, requireRootMenu, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { appDataContainer, sql } from './sqlite-fixture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -327,4 +329,221 @@ test('visual regression: empty and populated review surfaces in light and dark',
   await expect(homeTabRole).toHaveCount(0);
   await expect(screen.getByRole('button', { name: '追加メニュー', exact: true })).toHaveCount(0);
   await app.screenshot('qa-scroll-collapsed-dark');
+});
+
+
+async function captureBothSurfaces(app: any, device: any, name: string) {
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+    await settle(650);
+    await app.screenshot(`${name}-${appearance}`);
+  }
+  await device.setAppearance('light');
+}
+
+async function openSettingsCategory(screen: any, id: string) {
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByTestId('sidebar.settings'));
+  await expect(screen.getByTestId('settings.profile').first()).toBeVisible();
+  const row = screen.getByTestId(`settings.category.${id}`).first();
+  await scrollToControl(screen, row);
+  await tapControl(row);
+}
+
+function reportSeedJSON() {
+  const ref = (iso: string) => Date.parse(iso) / 1000 - 978307200;
+  const activeSourceID = 'a8e50000-0000-4000-8000-00000000b011';
+  const active = {
+    id: 'a8e50000-0000-4000-8000-00000000b001',
+    query: '箱根の日帰り温泉と交通アクセス',
+    mode: 'deepResearch',
+    queries: ['箱根 日帰り温泉 公式 アクセス', '箱根 日帰り温泉 料金 営業時間', '箱根 周辺 交通 渋滞 駐車場'],
+    sources: [],
+    completedQueries: ['箱根 日帰り温泉 公式 アクセス'],
+    answer: '',
+    citedSourceIDs: [],
+    savedSourceIDs: [],
+    status: 'searching',
+    createdAt: ref('2026-11-20T10:05:00+09:00'),
+    progressEvents: ['手順: 全体像と基本の情報', '手順: くわしい中身と例', '手順: 進め方と日程',
+      '検索を開始: 箱根 日帰り温泉 公式 アクセス', '検索完了: 箱根 日帰り温泉 公式 アクセス → 3件'],
+    engineLabel: 'Brave Search',
+    modelLabel: 'DeepSeek',
+    modelCalls: 1,
+  };
+  const sourceIDs = [
+    'a8e50000-0000-4000-8000-00000000b101',
+    'a8e50000-0000-4000-8000-00000000b102',
+    'a8e50000-0000-4000-8000-00000000b103',
+  ];
+  const completed = {
+    id: 'a8e50000-0000-4000-8000-00000000b002',
+    query: '京都の会議向けホテルを比べる',
+    mode: 'deepResearch',
+    queries: ['京都 会議 ホテル 会議室 公式', '京都 駅近 ホテル 会議室 料金', '京都 ホテル 会議 実績 口コミ'],
+    sources: [
+      {
+        id: sourceIDs[0], title: '京都駅周辺の会議室を備えるホテル｜公式',
+        url: 'https://hotel.example.jp/kyoto/meeting',
+        text: '京都駅から徒歩5分。最大80名の会議室とプロジェクターを備える。',
+        kind: 'extractedPassage', retrievedAt: ref('2026-11-20T11:20:00+09:00'),
+      },
+      {
+        id: sourceIDs[1], title: '京都 会議 ホテル 比較ガイド',
+        url: 'https://travel.example.com/kyoto-meeting-hotels',
+        text: '駅近ホテル3件を比較。1泊あたりの目安と会議室の収容人数を掲載。',
+        kind: 'searchExcerpt', retrievedAt: ref('2026-11-20T11:21:00+09:00'),
+      },
+      {
+        id: sourceIDs[2], title: '京都市の観光統計（参考）',
+        url: 'https://www.city.kyoto.lg.jp/kanko/toukei',
+        text: '2025年の宿泊客数と外国人旅行者数の推移。',
+        kind: 'searchExcerpt', retrievedAt: ref('2026-11-20T11:22:00+09:00'),
+      },
+    ],
+    completedQueries: ['京都 会議 ホテル 会議室 公式', '京都 駅近 ホテル 会議室 料金', '京都 ホテル 会議 実績 口コミ'],
+    answer: '## 結論\n\n京都駅から徒歩圏で会議室を備えるホテルは3件に絞れました。【Web1】【Web2】\n\n- 会議室の収容人数と料金は、予約日と利用時間で変わります。\n- 公式サイトで空き状況とプロジェクター設備を確認してください。\n\n## 確認したいこと\n\n- 参加人数と開始時刻が決まれば、候補を2件に絞れます。',
+    citedSourceIDs: sourceIDs,
+    sentSourceIDs: sourceIDs,
+    savedSourceIDs: [],
+    status: 'complete',
+    createdAt: ref('2026-11-20T11:30:00+09:00'),
+    progressEvents: ['手順: 全体像と基本の情報', '手順: くわしい中身と例', '手順: 進め方と日程'],
+    coverageGaps: ['公開・更新日時が未確認の資料がある', '一次資料の候補が未確認'],
+    engineLabel: 'Brave Search',
+    modelLabel: 'DeepSeek',
+    modelCalls: 1,
+  };
+  return JSON.stringify([active, completed]);
+}
+
+
+function journalFixtureJSON() {
+  const ref = (iso: string) => Date.parse(iso) / 1000 - 978307200;
+  const entries = [
+    {
+      id: 'a8e50000-0000-4000-8000-00000000c101',
+      createdAt: ref('2026-11-20T08:30:00+09:00'),
+      title: '朝の散歩メモ', summary: '朝の風が気持ちよく、公園を20分歩いた。',
+      source: 'iphone', kind: 'memo', origin: 'manual',
+    },
+    {
+      id: 'a8e50000-0000-4000-8000-00000000c102',
+      createdAt: ref('2026-11-20T12:30:00+09:00'),
+      title: 'ランチの相談', summary: '新しい定食屋の話で盛り上がった。',
+      source: 'iphone', kind: 'memo', origin: 'manual',
+    },
+  ];
+  const tasks = [
+    {
+      id: 'a8e50000-0000-4000-8000-00000000c201',
+      title: '議事録の共有を確認する', isCompleted: true,
+      completedAt: ref('2026-11-20T16:00:00+09:00'), ownedByMe: true,
+    },
+  ];
+  return { entries, tasks };
+}
+
+test('visual regression: journal, work, research and settings references', { timeout: 900_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen, { calendar: 'deny' });
+  const monthButton = () => screen.getByRole('button', { name: '月', exact: true }).first();
+  const weekButton = () => screen.getByRole('button', { name: '週', exact: true }).first();
+  const dayButton = () => screen.getByRole('button', { name: '日', exact: true }).first();
+
+  // Calendar connection guide from the fresh Home connect card.
+  await expect(screen.getByRole('button', { name: /^予定から、すぐ録音/ })).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: /^予定から、すぐ録音/ }));
+  await expect(screen.getByText('予定と議事録を、ひとつに', { exact: true })).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-calendar-connection');
+  await tapControl(screen.getByRole('button', { name: 'あとで', exact: true }).last());
+
+  // Deterministic journal samples on the fixed reference date, plus two
+  // non-sample notes and a completed task so week and recap have content.
+  const identity = await device.foregroundApp();
+  const bundleId = identity.bundleId!;
+  await device.closeApp();
+  const database = join(appDataContainer(bundleId), 'Library', 'Application Support', 'Memora', 'memora.sqlite');
+  const journalFixture = journalFixtureJSON();
+  const entryHex = Buffer.from(JSON.stringify(journalFixture.entries)).toString('hex');
+  const taskHex = Buffer.from(JSON.stringify(journalFixture.tasks)).toString('hex');
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraLifeLogEntries',X'${entryHex}',0), ('memoraTasks',X'${taskHex}',0);`);
+  await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'journal-samples'] });
+  await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
+  await expect(screen.getByText('08 要約失敗（サンプル）', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await captureBothSurfaces(app, device, 'qa-journal-day');
+
+  await tapControl(weekButton());
+  await expect(screen.getByText('この週のこと', { exact: true })).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-journal-week');
+
+  await tapControl(monthButton());
+  await expect(screen.getByText('11月', { exact: true }).first()).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-journal-month');
+
+  await tapControl(dayButton());
+  await expect(screen.getByText('08 要約失敗（サンプル）', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ふりかえりを開く', exact: true }));
+  await expect(screen.getByText('11月20日(金)', { exact: true })).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-journal-recap');
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
+
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ジャーナルに残すもの', exact: true }));
+  await expect(screen.getByText('ジャーナルに残すもの', { exact: true }).last()).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-journal-settings');
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
+
+  // Seed deterministic research reports while the app is closed.
+  await device.closeApp();
+  const reportHex = Buffer.from(reportSeedJSON()).toString('hex');
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memora.webResearch.v1',X'${reportHex}',0);`);
+  await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'calendar-event'] });
+  await expect(screen.getByRole('button', { name: /^memoraアプリ開発定例会/ }).first()).toBeVisible({ timeout: 30_000 });
+  await captureBothSurfaces(app, device, 'qa-home-calendar-connected');
+
+  // Connected settings screens.
+  await openSettingsCategory(screen, 'integrations');
+  await expect(screen.getByText('Gmail', { exact: true }).first()).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-integrations');
+  await tapControl(screen.getByTestId('BackButton').first());
+  const aiRow = screen.getByTestId('settings.category.aiModel').first();
+  await scrollToControl(screen, aiRow);
+  await tapControl(aiRow);
+  await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-ai-settings');
+  await tapControl(screen.getByTestId('BackButton').first());
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
+
+  // Ask AI Work and stored research states. The DEBUG hook clears the default
+  // scheduled agents so their relative dates cannot drift the baseline.
+  await device.closeApp();
+  await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'askai-work'] });
+  const activeCard = screen.getByRole('button', { name: /^箱根の日帰り温泉と交通アクセス/ }).first();
+  await expect(activeCard).toBeVisible({ timeout: 30_000 });
+  await captureBothSurfaces(app, device, 'qa-ask-work');
+  await tapControl(activeCard);
+  await expect(screen.getByText('箱根の日帰り温泉と交通アクセス', { exact: true }).last()).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-research-progress');
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
+
+  await tapControl(screen.getByRole('button', { name: '終わったワーク', exact: true }));
+  const finished = screen.getByRole('button', { name: /^京都の会議向けホテルを比べる/ }).first();
+  await expect(finished).toBeVisible();
+  await tapControl(finished);
+  await expect(screen.getByText('調べたこと', { exact: true })).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-research-completed');
+  await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
+
+  // Person detail and face picker from the sample person.
+  await openSidebarDestination(screen, '人物');
+  const personRow = screen.getByRole('button', { name: /^田中（サンプル）/ }).first();
+  await expect(personRow).toBeVisible();
+  await tapControl(personRow);
+  const faceButton = screen.getByRole('button', { name: '田中（サンプル）の顔を選ぶ', exact: true });
+  await expect(faceButton).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-person-detail');
+  await tapControl(faceButton);
+  await expect(screen.getByText('顔を選ぶ', { exact: true })).toBeVisible();
+  await captureBothSurfaces(app, device, 'qa-face-picker');
 });

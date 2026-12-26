@@ -29,3 +29,4 @@ swiftc Shared/MemoraIcon.swift App/RootTab.swift App/RootNavigation.swift App/Li
 swiftc App/RecordPrivacy.swift App/RecordAccessPolicy.swift App/SummarySensitivity.swift \
   tools/checks/RecordPrivacyChecks.swift -o "$check_dir/record-privacy"
 "$check_dir/record-privacy"
+bash tools/checks/run-journal-answer-checks.sh

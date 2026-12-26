@@ -15,6 +15,7 @@ struct MemoraTalkMap<Face: View>: View {
   @State private var dragTime: TimeInterval?
   @State private var snappedStart: TimeInterval?
   @State private var tagX: CGFloat = 0
+  @State private var isHorizontalDrag = false
 
   private static var faceSize: CGFloat { 28 }
 
@@ -45,7 +46,8 @@ struct MemoraTalkMap<Face: View>: View {
                 ZStack(alignment: .topLeading) {
                   Color.clear
                     .contentShape(Rectangle())
-                    .gesture(dragGesture(width: width, onSeek: onSeek))
+                    .gesture(tapGesture(width: width, onSeek: onSeek))
+                    .simultaneousGesture(horizontalDrag(width: width, onSeek: onSeek))
                   if let dragTime {
                     timingTag(dragTime, width: width)
                   }
@@ -84,10 +86,27 @@ struct MemoraTalkMap<Face: View>: View {
       .allowsHitTesting(false)
   }
 
-  private func dragGesture(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
-    DragGesture(minimumDistance: 0)
+  private func tapGesture(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
+    SpatialTapGesture(coordinateSpace: .local)
+      .onEnded { value in
+        guard duration > 0 else { return }
+        let x = min(max(0, value.location.x), width)
+        let raw = TimeInterval(x / width) * duration
+        onSeek(nearestSpeechStart(to: raw, width: width) ?? raw)
+      }
+  }
+
+  private func horizontalDrag(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
+    DragGesture(minimumDistance: 8, coordinateSpace: .local)
       .onChanged { value in
         guard duration > 0 else { return }
+        let dx = value.translation.width
+        let dy = value.translation.height
+        if !isHorizontalDrag {
+          // A vertical swipe belongs to the page's scroll view.
+          guard abs(dx) > abs(dy) * 1.4, abs(dx) >= 8 else { return }
+          isHorizontalDrag = true
+        }
         let x = min(max(0, value.location.x), width)
         let raw = TimeInterval(x / width) * duration
         tagX = x
@@ -109,10 +128,13 @@ struct MemoraTalkMap<Face: View>: View {
         }
       }
       .onEnded { _ in
-        guard duration > 0 else { return }
-        if let time = dragTime { onSeek(time) }
-        dragTime = nil
-        snappedStart = nil
+        defer {
+          isHorizontalDrag = false
+          dragTime = nil
+          snappedStart = nil
+        }
+        guard duration > 0, isHorizontalDrag, let time = dragTime else { return }
+        onSeek(time)
       }
   }
 

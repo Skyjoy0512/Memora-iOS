@@ -3,15 +3,15 @@ import SwiftUI
 /// Reads the drawings once and keeps the parsed paths, so a list of empty
 /// states or the tab bar never parses the same numbers twice.
 extension MemoraLiveDrawing {
-  private struct File: Decodable {
-    struct Part: Decodable {
+  private struct File: Decodable, Sendable {
+    struct Part: Decodable, Sendable {
       var f: Int
       var s: Int
       var w: CGFloat
       var d: String
     }
 
-    struct Motion: Decodable {
+    struct Motion: Decodable, Sendable {
       var k: Kind
       var o: [CGFloat]?
       var s: [[Double]]
@@ -21,7 +21,7 @@ extension MemoraLiveDrawing {
       var after: Double?
     }
 
-    struct Layer: Decodable {
+    struct Layer: Decodable, Sendable {
       var p: [Part]
       var m: [Motion]
     }
@@ -40,6 +40,12 @@ extension MemoraLiveDrawing {
   }()
 
   @MainActor private static var cache: [String: MemoraLiveDrawing] = [:]
+
+  /// Parses the bundled drawings off the main actor, so the first empty state
+  /// does not pay for the JSON decode inside a frame.
+  nonisolated static func preload() {
+    _ = files
+  }
 
   @MainActor
   static func named(_ name: String) -> MemoraLiveDrawing? {

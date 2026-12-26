@@ -11,11 +11,7 @@ struct SidebarHeaderView: View {
     HStack(spacing: 0) {
       HStack(spacing: MemoraSpacing.xs) {
         MemoraSymbol(width: 40, variant: .compact)
-        Text("Memora")
-          .font(MemoraTypography.screenTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
+        MemoraWordmark(width: 28 / MemoraBrandTokens.wordmarkAspectRatio)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("Memora")

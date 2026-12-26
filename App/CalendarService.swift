@@ -149,23 +149,49 @@ enum CalendarService {
     }.value
   }
 
+  /// Events overlapping a range, used by a journal period question. Only the
+  /// calendar lookup happens off the main actor; the range is clamped the same
+  /// way as a single day.
+  static func events(in interval: DateInterval, calendarIdentifiers: [String]? = nil) async -> [JournalCalendarEvent] {
+    guard access == .granted, interval.end > interval.start else { return [] }
+    return await Task.detached(priority: .userInitiated) { () -> [JournalCalendarEvent] in
+      readEvents(from: interval.start, to: interval.end, calendarIdentifiers: calendarIdentifiers)
+    }.value
+  }
+
   private static func readEvents(on day: Date, calendarIdentifiers: [String]?) -> [JournalCalendarEvent] {
     let calendar = Calendar.current
     let dayStart = calendar.startOfDay(for: day)
     guard let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) else { return [] }
-
-    let store = EKEventStore()
-    let calendars: [EKCalendar]? = calendarIdentifiers.map { ids in
-      store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
-    }
     // Start the lookup a day early so an event that began before midnight but
     // reaches into this day is found.
     let lookupStart = calendar.date(byAdding: .day, value: -1, to: dayStart) ?? dayStart
     let lookupEnd = calendar.date(byAdding: .day, value: 1, to: dayEnd) ?? dayEnd
+    return readEvents(lookupStart: lookupStart, lookupEnd: lookupEnd,
+                      visibleStart: dayStart, visibleEnd: dayEnd,
+                      calendarIdentifiers: calendarIdentifiers)
+  }
+
+  private static func readEvents(from start: Date, to end: Date, calendarIdentifiers: [String]?) -> [JournalCalendarEvent] {
+    let calendar = Calendar.current
+    guard let lookupStart = calendar.date(byAdding: .day, value: -1, to: start),
+          let lookupEnd = calendar.date(byAdding: .day, value: 1, to: end) else { return [] }
+    return readEvents(lookupStart: lookupStart, lookupEnd: lookupEnd,
+                      visibleStart: start, visibleEnd: end,
+                      calendarIdentifiers: calendarIdentifiers)
+  }
+
+  private static func readEvents(lookupStart: Date, lookupEnd: Date,
+                                 visibleStart: Date, visibleEnd: Date,
+                                 calendarIdentifiers: [String]?) -> [JournalCalendarEvent] {
+    let store = EKEventStore()
+    let calendars: [EKCalendar]? = calendarIdentifiers.map { ids in
+      store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+    }
     let predicate = store.predicateForEvents(withStart: lookupStart, end: lookupEnd, calendars: calendars)
 
     return store.events(matching: predicate)
-      .filter { $0.startDate < dayEnd && $0.endDate > dayStart }
+      .filter { $0.startDate < visibleEnd && $0.endDate > visibleStart }
       .sorted { $0.startDate < $1.startDate }
       .compactMap { event in
         guard let identifier = event.eventIdentifier, let sourceCalendar = event.calendar else { return nil }

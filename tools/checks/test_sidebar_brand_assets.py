@@ -151,8 +151,9 @@ class BrandAssetChecks(unittest.TestCase):
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
         self.assertIn("MemoraSymbol(width: 40, variant: .compact)", sidebar)
-        self.assertIn('Text("Memora")', sidebar)
-        self.assertIn("MemoraTypography.screenTitle", sidebar)
+        self.assertIn("MemoraWordmark(width: 28 / MemoraBrandTokens.wordmarkAspectRatio)", sidebar)
+        self.assertNotIn('Text("Memora")', sidebar)
+        self.assertNotIn("MemoraTypography.screenTitle", sidebar)
         self.assertIn("sidebar.logo", sidebar)
 
         thinking = read("App/ThinkingTraceView.swift")

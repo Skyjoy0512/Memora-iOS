@@ -79,11 +79,14 @@ struct AIHistoryDetailView: View {
   }
 
   private func topBar(_ exchanges: [AIConversationEntry]) -> some View {
-    ZStack {
+    let titleInset = MemoraSpacing.touchTarget * 2 + MemoraSpacing.sm
+    return ZStack {
       Text(conversationTitle)
         .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(1)
+        .truncationMode(.tail)
+        .padding(.horizontal, titleInset)
         .accessibilityAddTraits(.isHeader)
       HStack(spacing: MemoraSpacing.sm) {
         glassSurface {

@@ -136,7 +136,8 @@ extension MemoraModel {
     }
 
     if attachment == nil {
-      switch AIWebSearchIntent.route(trimmed, requested: webSearchRequested, previousQuery: latestChatWebQuery) {
+      switch AIWebSearchIntent.route(trimmed, requested: webSearchRequested, previousQuery: latestChatWebQuery,
+                                     hasBackgroundContext: !backgroundContext.isEmpty) {
       case .search(let query): return sendWebSearchChat(trimmed, query: query)
       case .needsTopic: return sendWebSearchChat(trimmed, query: nil)
       case .none: break
@@ -368,12 +369,44 @@ extension MemoraModel {
     let effectiveEngine = AIEngineService.effectiveEngine(engine)
     let cloud = effectiveEngine == .cloud
     let memoryFingerprint = request.scope == .global ? cloudMemoryFingerprint : nil
-    let scopedMeetings = request.sourceID == nil ? Self.meetings(in: request.scope, from: allowedMeetings) : []
+    var journalContext: JournalAnswerContext?
+    if case .journal(let period) = request.scope, request.sourceID == nil {
+      func journalFailure(_ failure: AIAnswerFailure) -> AIAnswerOutcome {
+        AIAnswerOutcome(question: request.effectiveQuestion, scopeLabel: scopeLabel,
+          result: .failure(failure), sources: [],
+          details: AIAnswerDetails(scopeLabel: scopeLabel, engineLabel: "未実行", modelLabel: nil, sourceCount: 0, generatedAt: .now))
+      }
+      do {
+        journalContext = try await prepareJournalAnswerContext(for: period, cloud: cloud,
+          allowedMeetings: allowedMeetings, taskPool: scopedTasks)
+      } catch is CancellationError {
+        return journalFailure(.cancelled)
+      } catch {
+        return journalFailure(.contextChanged)
+      }
+      guard !Task.isCancelled else { return journalFailure(.cancelled) }
+      if let snapshot = journalContext, snapshot.isEmpty {
+        return AIAnswerOutcome(question: request.effectiveQuestion, scopeLabel: scopeLabel,
+          result: .answer("この日の記録はまだありません"), sources: [],
+          details: AIAnswerDetails(scopeLabel: scopeLabel, engineLabel: "AI未使用", modelLabel: nil, sourceCount: 0, generatedAt: .now))
+      }
+    }
+    let scopedMeetings: [Meeting]
+    if let journalContext {
+      scopedMeetings = journalContext.meetings
+    } else {
+      scopedMeetings = request.sourceID == nil ? Self.meetings(in: request.scope, from: allowedMeetings) : []
+    }
     let permitted = scopedMeetings.filter { !cloud || allowsRecordAccess($0.id, purpose: .cloudAI) }
     let recordIDs = Set(permitted.map(\.id))
-    let permittedTasks = scopedTasks.filter {
-      request.sourceID == nil && request.scope.includesTask(parentRecordID: $0.meetingID, recordIDs: recordIDs)
-        && (!cloud || allowsTaskAccess($0, purpose: .cloudAI))
+    let permittedTasks: [MemoraTask]
+    if let journalContext {
+      permittedTasks = journalContext.tasks
+    } else {
+      permittedTasks = scopedTasks.filter {
+        request.sourceID == nil && request.scope.includesTask(parentRecordID: $0.meetingID, recordIDs: recordIDs)
+          && (!cloud || allowsTaskAccess($0, purpose: .cloudAI))
+      }
     }
     var effectiveRequest = request
     var attachmentPreparationFailure: String?
@@ -428,6 +461,7 @@ extension MemoraModel {
           self.task(id: task.id) == task && (!cloud || allowsTaskAccess(task, purpose: .cloudAI))
         }
         && (knowledgeItemIDs.isEmpty || knowledgeContentRevision == knowledgeRevisionUsed)
+        && (journalContext.map { journalAnswerContextIsCurrent($0, cloud: cloud) } ?? true)
     }
 
     var knowledgeScopeUsed: KnowledgeScope = .none
@@ -446,7 +480,8 @@ extension MemoraModel {
         history: request.scope == .global && request.sourceID == nil && !cloud ? history : "",
         personal: request.scope == .global && request.sourceID == nil ? (cloud ? personalContext(for: request.effectiveQuestion,
           budget: max(0, limit / 6 - backgroundBlock.count), includesHistory: false) : personal) : "",
-        characterLimit: max(300, limit - sourcePack.text.count - photoContext.count - backgroundBlock.count), attachmentContent: attachmentContent)
+        characterLimit: max(300, limit - sourcePack.text.count - photoContext.count - backgroundBlock.count),
+        attachmentContent: attachmentContent, journalContext: journalContext)
       if !backgroundBlock.isEmpty {
         built.context = backgroundBlock + built.context
       }
@@ -454,13 +489,18 @@ extension MemoraModel {
         built.context += "\n資料（原文から検索した抜粋）:\n" + sourcePack.text
       }
       built.context += photoContext
-      let knowledge = appendKnowledgeContext(
-        to: &built, question: effectiveRequest.effectiveQuestion,
-        queryScope: effectiveRequest.scope, allowedMeetings: permitted,
-        purpose: cloud ? .cloudAI : .onDeviceAI,
-        characterLimit: max(0, limit - built.context.count))
-      knowledgeScopeUsed = knowledge.scope
-      knowledgeItemIDs = knowledge.itemIDs
+      if journalContext == nil {
+        let knowledge = appendKnowledgeContext(
+          to: &built, question: effectiveRequest.effectiveQuestion,
+          queryScope: effectiveRequest.scope, allowedMeetings: permitted,
+          purpose: cloud ? .cloudAI : .onDeviceAI,
+          characterLimit: max(0, limit - built.context.count))
+        knowledgeScopeUsed = knowledge.scope
+        knowledgeItemIDs = knowledge.itemIDs
+      } else {
+        knowledgeScopeUsed = .none
+        knowledgeItemIDs = []
+      }
       return built
     }
 
@@ -572,10 +612,12 @@ extension MemoraModel {
     personal: String = "",
     characterLimit: Int = AIEngineService.defaultContextCharacterLimit,
     attachmentContent: PreparedAIAttachment? = nil,
-    prioritizesPassages: Bool = false
+    prioritizesPassages: Bool = false,
+    journalContext: JournalAnswerContext? = nil
   ) -> AIRequestContent {
     let question = request.effectiveQuestion
     let words = questionWords(in: question)
+    let isJournal = journalContext != nil || { if case .journal = request.scope { return true }; return false }()
 
     // After the question, the budget is shared: the attachment may take at most
     // 40%, the recent exchanges at most 20%, and the records are guaranteed the
@@ -589,7 +631,7 @@ extension MemoraModel {
 
     // What Ask AI knows about the person comes first and takes at most a
     // sixth, so the records still get most of the room.
-    let personalText = String(personal.prefix(budgetAfterQuestion / 6))
+    let personalText = isJournal ? "" : String(personal.prefix(budgetAfterQuestion / 6))
     remaining = max(0, remaining - personalText.count)
 
     var attachmentText = ""
@@ -614,7 +656,7 @@ extension MemoraModel {
     }
 
     var historyText = ""
-    if !history.isEmpty, remaining > 0 {
+    if !isJournal, !history.isEmpty, remaining > 0 {
       let allowance = min(remaining, historyCap)
       let kept = Self.trailingHistory(history, budget: allowance)
       if kept.count < history.count {
@@ -627,18 +669,35 @@ extension MemoraModel {
     let built: (context: String, sources: [AIChatSource])
     let scopedMeetings = meetings(in: request.scope, from: allowedMeetings)
     let recordIDs = Set(scopedMeetings.map(\.id))
-    let scopedTasks = tasks.filter { request.scope.includesTask(parentRecordID: $0.meetingID, recordIDs: recordIDs) }
+    let scopedTasks = isJournal ? [] : tasks.filter {
+      request.scope.includesTask(parentRecordID: $0.meetingID, recordIDs: recordIDs)
+    }
     switch request.scope {
     case .file:
       built = fileContext(meeting: scopedMeetings.first, words: words, characterLimit: remaining)
     case .space, .journal, .global:
-      built = libraryContext(
-        meetings: scopedMeetings,
-        tasks: scopedTasks,
-        words: words,
-        characterLimit: remaining,
-        prioritizesPassages: prioritizesPassages
-      )
+      if let journalContext, !journalContext.isEmpty {
+        let journalBudget = scopedMeetings.isEmpty ? remaining : remaining / 2
+        let journalText = journalContext.rendered(budget: journalBudget)
+        let recordBudget = max(0, remaining - journalText.count - (journalText.isEmpty ? 0 : 2))
+        let records = libraryContext(
+          meetings: scopedMeetings,
+          tasks: scopedTasks,
+          words: words,
+          characterLimit: recordBudget,
+          prioritizesPassages: prioritizesPassages
+        )
+        let context = [journalText, records.0].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        built = (context, records.1)
+      } else {
+        built = libraryContext(
+          meetings: scopedMeetings,
+          tasks: scopedTasks,
+          words: words,
+          characterLimit: remaining,
+          prioritizesPassages: prioritizesPassages
+        )
+      }
     }
 
     var context = built.context

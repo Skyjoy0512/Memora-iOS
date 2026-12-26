@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Toolbar menu items keep a native Menu interaction; the circular glass is
-/// drawn inside its label so the pop-up button remains directly tappable.
+/// Toolbar menu items keep a native Menu interaction and leave the glass to
+/// the toolbar's shared background, so the 44pt circle matches other actions.
 struct ToolbarMenuActionItem<Content: View>: ToolbarContent {
   var placement: ToolbarItemPlacement = .topBarTrailing
   @ViewBuilder var content: () -> Content
@@ -12,8 +12,8 @@ struct ToolbarMenuActionItem<Content: View>: ToolbarContent {
         content()
           .buttonStyle(.plain)
           .environment(\.memoraToolbarControlSize, MemoraIconMetrics.touchTarget)
+          .frame(width: MemoraIconMetrics.touchTarget, height: MemoraIconMetrics.touchTarget)
       }
-      .sharedBackgroundVisibility(.hidden)
     } else {
       ToolbarItem(placement: placement) {
         content()

@@ -83,6 +83,15 @@ struct ContentView: View {
         previewAskAIMotion(streaming: true)
       case "auth":
         model.isAuthPresented = true
+      case "journal-samples":
+        _ = model.addScreenReviewSamples()
+        model.journalSelectedDate = ScreenReviewSamples.referenceDate
+        model.journalMode = .day
+        model.selectedTab = .journal
+      case "askai-work":
+        model.residentAgents = []
+        UserDefaults.standard.set(true, forKey: "memora.askAI.workMode")
+        model.selectedTab = .askAI
       case "bridge":
         previewBridge = true
       case "bridge-share":

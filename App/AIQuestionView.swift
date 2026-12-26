@@ -47,6 +47,11 @@ struct AIQuestionView: View {
               intro
             }
 
+            if let approval = model.pendingAgentApproval {
+              AgentApprovalCard(approval: approval)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+
             if let failureMessage {
               failureContent(failureMessage)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))

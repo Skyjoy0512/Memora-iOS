@@ -3,7 +3,11 @@ import Foundation
 enum AIWebSearchIntent {
   enum Route: Equatable { case none, needsTopic, search(String) }
 
-  static func route(_ question: String, requested: Bool = false, previousQuery: String? = nil) -> Route {
+  static func route(_ question: String, requested: Bool = false, previousQuery: String? = nil,
+                    hasBackgroundContext: Bool = false) -> Route {
+    // A follow-up on a researched report keeps that report unless the person
+    // explicitly turns web search on; "検索して" alone must not drop it.
+    guard !hasBackgroundContext || requested else { return .none }
     let text = question.trimmingCharacters(in: .whitespacesAndNewlines)
     let lowered = text.lowercased()
     let negations = ["検索しない", "検索しなく", "検索せず", "検索不要", "検索してはいけない", "調べない", "don't search", "do not search"]

@@ -19,9 +19,9 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     const row = await marketplace.boundingBox();
     expect(mark).not.toBeNull();
     expect(row).not.toBeNull();
-    // The compact 40pt mark plus the 88pt wordmark share the drawer header.
-    expect(mark!.width).toBeGreaterThan(130);
-    expect(mark!.width).toBeLessThan(155);
+    // The compact 40pt mark plus the wordmark at about 28pt height share the drawer header.
+    expect(mark!.width).toBeGreaterThan(180);
+    expect(mark!.width).toBeLessThan(205);
     expect(mark!.height).toBeGreaterThan(25);
     expect(mark!.height).toBeLessThan(40);
     expect(mark!.y + mark!.height).toBeLessThan(row!.y);

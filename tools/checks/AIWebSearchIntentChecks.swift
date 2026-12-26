@@ -16,6 +16,12 @@ struct AIWebSearchIntentChecks {
     precondition(AIWebSearchIntent.route("京都のホテル", requested: true) == .search("京都のホテル"))
     precondition(AIWebSearchIntent.route("検索しないで", requested: true) == .none)
     precondition(AIWebSearchIntent.route("会議用のホテルをWebで検索して") == .search("会議用のホテルをWebで検索して"))
-    print("AIWebSearchIntentChecks: passed (natural search, internal scope, negation, missing topic, follow-ups, explicit toggle)")
+    // A question about a researched report keeps the report unless web search is explicit.
+    precondition(AIWebSearchIntent.route("検索して", hasBackgroundContext: true) == .none)
+    precondition(AIWebSearchIntent.route("もっと詳しく", previousQuery: "箱根の観光情報", hasBackgroundContext: true) == .none)
+    precondition(AIWebSearchIntent.route("最新の情報を検索して", hasBackgroundContext: true) == .none)
+    precondition(AIWebSearchIntent.route("検索して", requested: true, hasBackgroundContext: true) == .needsTopic)
+    precondition(AIWebSearchIntent.route("京都のホテル", requested: true, hasBackgroundContext: true) == .search("京都のホテル"))
+    print("AIWebSearchIntentChecks: passed (natural search, internal scope, negation, missing topic, follow-ups, explicit toggle, report context)")
   }
 }

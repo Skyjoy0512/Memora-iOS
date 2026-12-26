@@ -38,26 +38,18 @@ struct JournalRootView: View {
           ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
         }
         if !showsEmptyState {
-          ToolbarItemGroup(placement: .topBarTrailing) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
             ToolbarIconButton("ジャーナルを検索", icon: .magnifyingglass) {
               InteractionFeedback.shared.send(.tap)
               isSearchPresented = true
             }
-            Menu {
-              journalOptionsMenu
-            } label: {
-              Label("その他", icon: .ellipsis)
-                .labelStyle(.iconOnly)
-            }
-            .accessibilityLabel("その他")
           }
-        } else {
-          ToolbarMenuActionItem {
-            Menu {
-              journalOptionsMenu
-            } label: {
-              ToolbarMenuGlyph("その他", icon: .ellipsis)
-            }
+        }
+        ToolbarMenuActionItem {
+          Menu {
+            journalOptionsMenu
+          } label: {
+            ToolbarMenuGlyph("その他", icon: .ellipsis)
           }
         }
       }
