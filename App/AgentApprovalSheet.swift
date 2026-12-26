@@ -14,6 +14,7 @@ struct AgentApprovalSheet: View {
   @State private var isWorking = false
   @State private var didInitialize = false
   @State private var showsFinish = false
+  @State private var watchdogTask: Task<Void, Never>?
 
   private var calendarItems: [AgentApproval.CalendarItem] {
     approval.calendarItems ?? []
@@ -73,6 +74,8 @@ struct AgentApprovalSheet: View {
       guard new.count > old.count else { return }
       InteractionFeedback.shared.send(.selection)
       if allSelectedCompleted {
+        watchdogTask?.cancel()
+        isWorking = false
         showsFinish = true
         Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(900))
@@ -80,6 +83,17 @@ struct AgentApprovalSheet: View {
         }
       }
     }
+    .onChange(of: failure) { _, message in
+      if message != nil {
+        watchdogTask?.cancel()
+        isWorking = false
+      }
+    }
+    .onChange(of: model.isAIChatResponding) { _, responding in
+      guard !responding, isWorking, !allSelectedCompleted else { return }
+      failPendingWork()
+    }
+    .onDisappear { watchdogTask?.cancel() }
   }
 
   private var header: some View {
@@ -218,15 +232,25 @@ struct AgentApprovalSheet: View {
         }
         .buttonStyle(MemoraButtonStyle(height: 52))
         .disabled(isWorking || failure != nil || (isCalendar && selectedItems.isEmpty))
-        Button(isCalendar ? "入れない" : "やめる") {
-          InteractionFeedback.shared.send(.selection)
-          model.resolveAgentApproval(false, approvalID: approval.id)
-          dismiss()
+        if failure != nil {
+          Button("閉じる") {
+            InteractionFeedback.shared.send(.tap)
+            dismiss()
+          }
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(minHeight: MemoraSpacing.touchTarget)
+        } else {
+          Button(isCalendar ? "入れない" : "やめる") {
+            InteractionFeedback.shared.send(.selection)
+            model.resolveAgentApproval(false, approvalID: approval.id)
+            dismiss()
+          }
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(minHeight: MemoraSpacing.touchTarget)
+          .disabled(isWorking)
         }
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(minHeight: MemoraSpacing.touchTarget)
-        .disabled(isWorking)
       }
     }
   }
@@ -252,13 +276,30 @@ struct AgentApprovalSheet: View {
     guard !isWorking else { return }
     InteractionFeedback.shared.send(.tap)
     if isCalendar {
+      guard model.pendingAgentApproval?.id == approval.id else {
+        store.markFailed(approvalID: approval.id, message: "入れられませんでした。閉じて、もう一度頼んでください。")
+        return
+      }
       store.setSelection(selectedIDs, for: approval.id)
       isWorking = true
       model.resolveAgentApproval(true, approvalID: approval.id)
+      watchdogTask?.cancel()
+      watchdogTask = Task { @MainActor in
+        try? await Task.sleep(for: .seconds(20))
+        guard !Task.isCancelled, isWorking, !allSelectedCompleted else { return }
+        failPendingWork()
+      }
     } else {
       model.resolveAgentApproval(true, approvalID: approval.id)
       dismiss()
     }
+  }
+
+  private func failPendingWork() {
+    guard isWorking else { return }
+    watchdogTask?.cancel()
+    isWorking = false
+    store.markFailed(approvalID: approval.id, message: "入れられませんでした。閉じて、もう一度頼んでください。")
   }
 }
 

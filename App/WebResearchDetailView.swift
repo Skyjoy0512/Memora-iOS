@@ -19,6 +19,7 @@ struct WebResearchDetailView: View {
   @State private var showsDetails = false
   @State private var followUp = ""
   @State private var followUpAttachment: AIAttachment?
+  @State private var followUpError: String?
 
   var body: some View {
     if let report = model.webResearch(id: reportID) {
@@ -32,7 +33,7 @@ struct WebResearchDetailView: View {
               HStack(spacing: MemoraSpacing.md) {
                 MemoraLoadingLabel(label: report.status == .writing ? "結果をまとめています" : "Webを検索しています")
                 Spacer(minLength: MemoraSpacing.sm)
-                Button("停止") { model.cancelWebResearch(reportID) }
+                Button("停止") { model.stopResearch(reportID) }
                   .font(MemoraTypography.secondary)
                   .frame(minHeight: MemoraSpacing.touchTarget)
               }
@@ -64,7 +65,9 @@ struct WebResearchDetailView: View {
         topBar(report)
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        followUpBar(report)
+        if canFollowUp(report) {
+          followUpBar(report)
+        }
       }
       .toolbar(.hidden, for: .navigationBar)
       .navigationBarBackButtonHidden(true)
@@ -323,12 +326,23 @@ struct WebResearchDetailView: View {
 
   @ViewBuilder
   private func optionalSections(_ report: WebResearchReport) -> some View {
+    let sent = sentSources(report)
+    let sentIDs = Set(sent.map(\.id))
+    let orderedSources = sent + report.sources.filter { !sentIDs.contains($0.id) }
+    let answerHasCheckHeading = report.answer.contains("たしかめた方がよいこと") || report.answer.contains("確かめた方がよいこと")
     if let gaps = report.coverageGaps, !gaps.isEmpty {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        Text("根拠の確認事項")
-          .font(MemoraTypography.sectionHeading)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .accessibilityAddTraits(.isHeader)
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          Text(answerHasCheckHeading ? "根拠の確認事項" : "たしかめた方がよいこと")
+            .font(MemoraTypography.sectionHeading)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          Text("\(gaps.count)件")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           ForEach(gaps, id: \.self) { gap in
             Text("・" + gap)
@@ -346,7 +360,7 @@ struct WebResearchDetailView: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .accessibilityAddTraits(.isHeader)
         AIAnswerSourceViews.SourceCard {
-          ForEach(Array(report.sources.enumerated()), id: \.element.id) { index, source in
+          ForEach(Array(orderedSources.enumerated()), id: \.element.id) { index, source in
             DisclosureGroup {
               VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
                 Text(source.text)
@@ -365,10 +379,10 @@ struct WebResearchDetailView: View {
               .padding(.leading, MemoraSpacing.xl)
               .padding(.bottom, MemoraSpacing.md)
             } label: {
-              AIAnswerSourceViews.WebRow(source: source, number: index + 1)
+              AIAnswerSourceViews.WebRow(source: source, number: index < sent.count ? index + 1 : nil)
             }
             .tint(MemoraPalette.textPrimary)
-            if index < report.sources.count - 1 { MemoraRowDivider() }
+            if index < orderedSources.count - 1 { MemoraRowDivider() }
           }
         }
       }
@@ -409,28 +423,69 @@ struct WebResearchDetailView: View {
     .foregroundStyle(MemoraPalette.textPrimary)
   }
 
-  private func followUpBar(_ report: WebResearchReport) -> some View {
-    AIComposerBar(
-      text: $followUp,
-      attachment: $followUpAttachment,
-      placeholder: "この内容に質問",
-      isConversation: false,
-      offersIdleVoiceInput: false,
-      onSubmit: { submitted in
-        let trimmed = followUp.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty || submitted != nil else { return false }
-        let question = trimmed.isEmpty
-          ? "「\(report.query)」の内容を確認して"
-          : "「\(report.query)」について：\(trimmed)"
-        isWorkMode = false
-        dismiss()
-        Task { @MainActor in
-          _ = model.sendAIChat(question, attachment: submitted)
-        }
-        return true
+  private func canFollowUp(_ report: WebResearchReport) -> Bool {
+    !isBusy(report) && followUpContext(report) != nil
+  }
+
+  /// A capped snapshot of the finished report and its sent sources, so a
+  /// follow-up answer rests on the same material the person is reading.
+  private func followUpContext(_ report: WebResearchReport) -> String? {
+    let answer = report.answer.trimmingCharacters(in: .whitespacesAndNewlines)
+    let sent = sentSources(report)
+    guard !answer.isEmpty || !sent.isEmpty else { return nil }
+    let cap = 6_000
+    var text = "調べたレポート「\(report.query)」\n"
+    if !answer.isEmpty {
+      let bodyLimit = sent.isEmpty ? max(400, cap - text.count - 20) : 3_600
+      text += "本文:\n" + String(answer.prefix(bodyLimit)) + "\n"
+    }
+    if !sent.isEmpty, text.count < cap - 180 {
+      text += "出典:\n"
+      for (index, source) in sent.enumerated() {
+        let remaining = cap - text.count
+        guard remaining > 140 else { break }
+        let header = "【Web\(index + 1)】\(source.title.prefix(120))（\(source.url.host ?? "Web")）\n"
+        let allowance = max(40, remaining - header.count - 2)
+        text += header + String(source.text.prefix(allowance)) + "\n\n"
       }
-    )
-    .padding(.horizontal, MemoraSpacing.screen)
+    }
+    return String(text.prefix(cap))
+  }
+
+  private func followUpBar(_ report: WebResearchReport) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      if let followUpError {
+        Text(followUpError)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.danger)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, MemoraSpacing.screen)
+      }
+      AIComposerBar(
+        text: $followUp,
+        attachment: $followUpAttachment,
+        placeholder: "この内容に質問",
+        isConversation: false,
+        offersIdleVoiceInput: false,
+        allowsAttachments: false,
+        onSubmit: { _ in
+          let trimmed = followUp.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !trimmed.isEmpty else { return false }
+          guard let context = followUpContext(report) else {
+            followUpError = "この調査の内容を質問に渡せませんでした。"
+            return false
+          }
+          guard model.sendAIChat(trimmed, backgroundContext: context) else {
+            followUpError = model.aiRequestRefusalMessage ?? "送信できませんでした。入力は残っています。"
+            return false
+          }
+          followUpError = nil
+          isWorkMode = false
+          dismiss()
+          return true
+        }
+      )
+    }
     .padding(.top, MemoraSpacing.xs)
     .padding(.bottom, MemoraSpacing.sm)
     .background(MemoraPalette.background)

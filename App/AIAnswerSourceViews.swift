@@ -85,15 +85,17 @@ extension AIAnswerSourceViews {
   /// A web result row, numbered to match the inline citation markers.
   struct WebRow: View {
     var source: WebResearchSource
-    var number: Int
+    var number: Int?
 
     var body: some View {
       HStack(spacing: MemoraSpacing.md) {
-        Text("\(number)")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .monospacedDigit()
-          .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+        if let number {
+          Text("\(number)")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .monospacedDigit()
+            .frame(minWidth: MemoraSpacing.md, alignment: .leading)
+        }
         Image(icon: .gCircle, size: MemoraIconMetrics.glyph)
           .foregroundStyle(MemoraPalette.textPrimary)
           .accessibilityHidden(true)

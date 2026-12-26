@@ -11,6 +11,7 @@ struct AIComposerBar: View {
   var contextHint = ""
   var isConversation = false
   var offersIdleVoiceInput = true
+  var allowsAttachments = true
   var isBusy = false
   var onStop: (() -> Void)?
   /// Keeps the keyboard up after sending, so a chat can continue.
@@ -245,9 +246,11 @@ struct AIComposerBar: View {
         )
       }
       .overlay(alignment: usesStackedLayout ? .bottomLeading : .leading) {
-        leadingControl
-          .padding(.leading, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
-          .padding(.bottom, usesStackedLayout ? MemoraSpacing.sm : 0)
+        if allowsAttachments {
+          leadingControl
+            .padding(.leading, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
+            .padding(.bottom, usesStackedLayout ? MemoraSpacing.sm : 0)
+        }
       }
       .opacity(isDictating || isVoiceConversation ? 0 : 1)
       .frame(height: isDictating || isVoiceConversation ? 0 : nil)
@@ -456,7 +459,7 @@ struct AIComposerBar: View {
       .buttonStyle(.plain)
       .accessibilityLabel("AI編集を閉じる")
       .accessibilityIdentifier("record.aiEdit.close")
-    } else {
+    } else if allowsAttachments {
       attachmentMenu
     }
   }

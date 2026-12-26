@@ -44,7 +44,7 @@ struct ResearchProgressView: View {
     }
     .onAppear {
       didWatchBusy = isBusy
-      if isFinished, let report, report.status == .complete || report.status == .interrupted {
+      if isFinished, let report, report.status == .complete {
         showsDoneMessage = true
       }
     }
@@ -82,10 +82,12 @@ struct ResearchProgressView: View {
               .multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)
               .accessibilityAddTraits(.isHeader)
-            Text(subtitle(report))
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .multilineTextAlignment(.center)
+            TimelineView(.periodic(from: .now, by: 30)) { context in
+              Text(subtitle(report, now: context.date))
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .multilineTextAlignment(.center)
+            }
           }
         }
         .padding(.top, MemoraSpacing.xl)
@@ -108,12 +110,15 @@ struct ResearchProgressView: View {
   }
 
   private func showsFlower(_ report: WebResearchReport) -> Bool {
-    report.status == .complete || report.status == .interrupted
+    report.status == .complete
   }
 
   private func titleText(_ report: WebResearchReport, steps: [ResearchPlan.ProgressStep]) -> String {
-    if showsFlower(report) {
+    if report.status == .complete {
       return showsDoneMessage ? "調べ終わりました" : "まとめています"
+    }
+    if report.status == .interrupted {
+      return report.interruptionReason == .timedOut ? "時間内に終わりませんでした" : "ここで止めました"
     }
     if report.status == .writing { return "根拠をまとめています" }
     if report.status == .failed { return "調べられませんでした" }
@@ -122,13 +127,14 @@ struct ResearchProgressView: View {
     return "\(title)を調べています"
   }
 
-  private func subtitle(_ report: WebResearchReport) -> String {
+  private func subtitle(_ report: WebResearchReport, now: Date) -> String {
     if report.status == .failed { return report.error ?? "取得できた内容は残っています。" }
-    if showsFlower(report) {
+    if report.status == .complete || report.status == .interrupted {
       let records = ResearchPlan.recordCount(in: report) ?? 0
+      if report.sources.isEmpty && records == 0 { return "取得できた資料はありません" }
       return "Web \(report.sources.count)件" + (records > 0 ? " · 記録 \(records)件" : "")
     }
-    let elapsed = Date.now.timeIntervalSince(report.createdAt)
+    let elapsed = now.timeIntervalSince(report.createdAt)
     let left = max(0, ResearchPlan.maximumSeconds - elapsed)
     let minutes = max(1, Int(ceil(left / 60)))
     if report.status == .writing { return "\(report.sources.count)件を読みました · まとめています" }
@@ -184,15 +190,22 @@ struct ResearchProgressView: View {
         .minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity, alignment: .center)
         .accessibilityAddTraits(.isHeader)
-      glassButton("やめる", icon: .xmark) {
-        InteractionFeedback.shared.send(.tap)
-        model.cancelWebResearch(reportID)
-        dismiss()
+      glassButton(stopButtonTitle(report), icon: .xmark) {
+        if let report, report.status == .searching || report.status == .writing {
+          model.stopResearch(reportID)
+        } else {
+          dismiss()
+        }
       }
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .padding(.top, MemoraSpacing.xs)
     .padding(.bottom, MemoraSpacing.sm)
+  }
+
+  private func stopButtonTitle(_ report: WebResearchReport?) -> String {
+    guard let report, report.status == .searching || report.status == .writing else { return "閉じる" }
+    return "やめる"
   }
 
   private func glassButton(_ title: String, icon: MemoraIcon, action: @escaping () -> Void) -> some View {
@@ -213,18 +226,18 @@ struct ResearchProgressView: View {
   private func bottomArea(_ report: WebResearchReport?) -> some View {
     VStack(spacing: MemoraSpacing.md) {
       if canShowLeavingNote(report) {
-        Text("ほかの画面を見ていても続きます。できたらお知らせします")
+        Text("ほかの画面を見ていても続きます")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if isFinished, let report, report.status == .complete || report.status == .interrupted {
+      if isFinished, let report, canOpenReport(report) {
         Button {
           InteractionFeedback.shared.send(.tap)
           showsReport = true
         } label: {
-          Text("調べたことを見る")
+          Text(report.status == .complete ? "調べたことを見る" : "取れた分を見る")
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MemoraButtonStyle(height: 52))
@@ -246,6 +259,11 @@ struct ResearchProgressView: View {
     .background(MemoraPalette.background)
   }
 
+  private func canOpenReport(_ report: WebResearchReport) -> Bool {
+    if report.status == .complete { return true }
+    return (report.status == .interrupted || report.status == .failed) && !report.sources.isEmpty
+  }
+
   private func canShowLeavingNote(_ report: WebResearchReport?) -> Bool {
     guard let report, isBusy, scenePhase == .active,
           report.status == .searching || report.status == .writing else { return false }
@@ -255,7 +273,7 @@ struct ResearchProgressView: View {
 
   private func celebrateIfFinished() {
     guard let report else { return }
-    guard report.status == .complete || report.status == .interrupted else { return }
+    guard report.status == .complete else { return }
     InteractionFeedback.shared.send(.success)
     finishTask?.cancel()
     finishTask = Task { @MainActor in

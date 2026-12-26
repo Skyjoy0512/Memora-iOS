@@ -143,6 +143,7 @@ struct ResearchPlanSheet: View {
           set: { value in
             guard draft.steps.indices.contains(index) else { return }
             draft.steps[index].title = value
+            rebuildQuery(at: index)
           }
         ))
         .font(MemoraTypography.rowTitle)
@@ -154,7 +155,7 @@ struct ResearchPlanSheet: View {
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
         }
         .buttonStyle(.plain)
-        .disabled(index == 0)
+        .disabled(index == 0 || index == draft.steps.count - 1)
         .accessibilityLabel("手順\(index + 1)を上へ")
         Button {
           moveStep(index, by: 1)
@@ -163,7 +164,7 @@ struct ResearchPlanSheet: View {
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
         }
         .buttonStyle(.plain)
-        .disabled(index == draft.steps.count - 1)
+        .disabled(index >= draft.steps.count - 2)
         .accessibilityLabel("手順\(index + 1)を下へ")
       }
       TextField("説明", text: Binding(
@@ -171,6 +172,7 @@ struct ResearchPlanSheet: View {
         set: { value in
           guard draft.steps.indices.contains(index) else { return }
           draft.steps[index].detail = value
+          rebuildQuery(at: index)
         }
       ))
       .font(MemoraTypography.metadata)
@@ -184,11 +186,20 @@ struct ResearchPlanSheet: View {
 
   private func moveStep(_ index: Int, by offset: Int) {
     let target = index + offset
-    guard draft.steps.indices.contains(index), draft.steps.indices.contains(target) else { return }
+    guard draft.steps.indices.contains(index), draft.steps.indices.contains(target),
+          index < draft.steps.count - 1, target < draft.steps.count - 1 else { return }
     InteractionFeedback.shared.send(.selection)
     withAnimation(reduceMotion ? nil : MemoraMotion.control) {
       draft.steps.swapAt(index, target)
     }
+  }
+
+  private func rebuildQuery(at index: Int) {
+    guard draft.steps.indices.contains(index) else { return }
+    let parts = [draft.query, draft.steps[index].title, draft.steps[index].detail]
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+    draft.steps[index].query = String(parts.joined(separator: " ").prefix(300))
   }
 
   private var adjustSection: some View {
@@ -225,9 +236,9 @@ struct ResearchPlanSheet: View {
         MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
 
         infoRow(icon: .clock, title: "目安の時間", value: draft.estimateLabel)
-        if FeatureFlags.isFreeResearchAllowanceEnabled {
+        if FeatureFlags.isFreeResearchAllowanceEnabled, let remaining = draft.allowanceRemaining {
           MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
-          infoRow(icon: .rectangleOnRectangleAngled, title: "今月の無料分", value: "あと2回")
+          infoRow(icon: .rectangleOnRectangleAngled, title: "今月の無料分", value: "あと\(remaining)回")
         }
       }
       .background(MemoraPalette.card)

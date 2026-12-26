@@ -11,6 +11,8 @@ struct AIQuestionRequest: Identifiable, Equatable {
   var pluginIDs: [String] = []
   var sourceID: UUID?
   var usesConversationSources = false
+  /// Extra grounded material passed alongside the visible question.
+  var backgroundContext: String?
 
   /// The question as it is sent: an attachment on its own still needs asking.
   var effectiveQuestion: String {

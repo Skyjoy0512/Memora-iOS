@@ -119,22 +119,35 @@ extension AskAIHandoffCard {
     var pending: Pending?
     var workPlan: ResearchPlan.Draft?
     var reportToOpen: ResearchPlan.ReportOpen?
+    /// A stored exchange the person is reading, not yet continued.
+    var viewedHistoryEntry: AIConversationEntry?
+    /// The stored exchange whose follow-up was just sent, so its reading screen closes.
+    var continuedHistoryEntryID: UUID?
 
-    /// Only a plain question that asks for real looking-up offers the card.
+    /// Only a question that clearly asks for research, about something other
+    /// than the person's own records or people, offers the handoff card.
     func offeredPlan(for question: String, model: MemoraModel) -> ResearchPlan.Draft? {
       guard model.currentTeamID == nil, model.aiPersonScopeID == nil,
             !model.isRestoring, !model.isStoreProtected,
-            model.composerDraftFailure == nil else { return nil }
+            model.composerDraftFailure == nil,
+            KeychainStore.has(WebResearchClient.keyName) else { return nil }
       let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
-      guard trimmed.count >= 14, trimmed.count <= 300 else { return nil }
-      let cues = ["調べ", "費用", "料金", "方法", "出し方", "選び方", "比べ", "違い", "原因", "対策", "どうすれば", "かかる", "必要", "検討"]
-      guard cues.contains(where: trimmed.contains) else { return nil }
+      guard trimmed.count >= 6, trimmed.count <= 300 else { return nil }
+      let explicitCues = ["調べて", "調べたい", "調べる", "比べて", "比べたい", "比べる", "リサーチ", "比較して", "調査して"]
+      guard explicitCues.contains(where: trimmed.contains) else { return nil }
+      let recordCues = ["会議", "記録", "議事録", "タスク", "予定", "決まったこと", "決定", "未決", "担当", "さん"]
+      if recordCues.contains(where: trimmed.contains) { return nil }
+      if model.people.contains(where: { !$0.name.isEmpty && trimmed.contains($0.name) }) { return nil }
       return ResearchPlan.draft(for: trimmed)
     }
 
     func offer(question: String, model: MemoraModel) -> Bool {
-      guard pending == nil, let plan = offeredPlan(for: question, model: model) else { return false }
-      pending = Pending(question: question.trimmingCharacters(in: .whitespacesAndNewlines), plan: plan)
+      guard pending == nil, var plan = offeredPlan(for: question, model: model) else { return false }
+      let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+      plan.originConversationID = model.aiConversationID
+      let visible = ResearchPlan.cleanedTopic(trimmed)
+      plan.originQuestion = visible.isEmpty ? trimmed : visible
+      pending = Pending(question: trimmed, plan: plan)
       return true
     }
 

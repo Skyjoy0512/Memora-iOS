@@ -63,6 +63,7 @@ struct AIConversationSnapshot: Codable, Sendable {
     var createdAt: Date
     var finishedAt: Date?
     var wasInterrupted: Bool
+    var wasStopped: Bool?
     var didChangeData: Bool
     var hasUnconfirmedDataChange: Bool?
     var pluginIDs: [String]
@@ -109,6 +110,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       createdAt = message.createdAt
       finishedAt = message.finishedAt
       wasInterrupted = message.isThinking
+      wasStopped = message.wasStopped ? true : nil
       didChangeData = message.didChangeData
       hasUnconfirmedDataChange = message.hasUnconfirmedDataChange
       pluginIDs = message.pluginIDs
@@ -152,6 +154,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       // Nothing here restores tool policies, UI mutation IDs, continuations or tasks.
       message.didChangeData = didChangeData
       message.hasUnconfirmedDataChange = (hasUnconfirmedDataChange ?? false) || wasInterrupted
+      message.wasStopped = wasStopped ?? false
       if wasInterrupted {
         message.text = NativeAIInterface.response(text).markdown
           + (text.isEmpty ? "" : "\n\n")

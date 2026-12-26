@@ -73,14 +73,23 @@ struct SearchView: View {
             historyEntry = nil
             model.sendAIChat(question)
           },
-          continueConversation: { entry in
-            model.continueAIConversation(from: entry)
-          },
           openProjectAction: { id in
             historyEntry = nil
             model.openProject(id)
           }
         )
+      }
+      .onChange(of: historyEntry?.id) { _, _ in
+        AskAIHandoffCard.Store.shared.viewedHistoryEntry = historyEntry
+      }
+      .onChange(of: model.aiConversationID) { _, _ in
+        if historyEntry != nil { historyEntry = nil }
+        AskAIHandoffCard.Store.shared.viewedHistoryEntry = nil
+      }
+      .onChange(of: model.aiMessages.last?.id) { _, _ in
+        if model.isAIChatResponding || model.aiMessages.last?.role == .user {
+          isWorkMode = false
+        }
       }
       .onChange(of: model.sidebarSearchRequest) { _, request in
         guard request != nil, model.selectedTab == .askAI, !model.isToolsPresented else { return }
@@ -102,7 +111,6 @@ struct SearchView: View {
           continueConversation: { entry in
             isHistoryPresented = false
             isWorkMode = false
-            model.continueAIConversation(from: entry)
             historyEntry = entry
           },
           delete: { model.deleteAIHistoryEntry($0) }
@@ -250,7 +258,7 @@ struct SearchView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       AIUserMessageView(text: pending.question, attachmentName: nil, isNew: true)
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        Text("調べる所が多いので、ワークで進めるのがよさそうです。終わったら、ここにもお知らせします。")
+        Text("調べる所が多いので、ワークで進めるのがよさそうです。")
           .font(MemoraTypography.readingBody)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineSpacing(MemoraTypography.readingLineSpacing)

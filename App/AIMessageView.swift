@@ -19,7 +19,7 @@ struct AIMessageView: View {
   @State private var isSourcesOpen = false
   @State private var savingWebReportID: UUID?
   @State private var attachmentFile: AIAttachment.File?
-  @State private var reactingWebGroup = false
+  @State private var reactingWebSourceID: UUID?
   @State private var reactionTask: Task<Void, Never>?
 
   var body: some View {
@@ -93,11 +93,15 @@ struct AIMessageView: View {
       }
 
       if !message.isThinking {
-        answerSources
+        if let report = researchCompletionReport {
+          researchCompletionRow(report)
+        } else {
+          answerSources
+        }
       }
 
       ForEach(message.webResearchReportIDs, id: \.self) { id in
-        if let report = model.webResearch(id: id), !report.sources.isEmpty {
+        if researchCompletionReport == nil, let report = model.webResearch(id: id), !report.sources.isEmpty {
           if message.text.isEmpty || sentWebSources(report).isEmpty {
             NavigationLink("出典 \(report.sources.count)件") { WebResearchDetailView(reportID: id) }
               .frame(minHeight: MemoraSpacing.touchTarget)
@@ -122,7 +126,7 @@ struct AIMessageView: View {
         }
       }
 
-      if !message.isThinking, !message.text.isEmpty {
+      if !message.isThinking, !message.text.isEmpty, researchCompletionReport == nil {
         AIReplyActionsRow(message: message,
           excerptCount: spokenSources.reduce(0) { $0 + $1.excerpts.count },
           isSourcesOpen: isSourcesOpen,
@@ -231,11 +235,38 @@ struct AIMessageView: View {
   private func reactToWebSource(_ source: WebResearchSource) {
     reactionTask?.cancel()
     InteractionFeedback.shared.send(.tap)
-    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { reactingWebGroup = true }
+    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { reactingWebSourceID = source.id }
     reactionTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(250))
       guard !Task.isCancelled else { return }
-      withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) { reactingWebGroup = false }
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.25)) {
+        if reactingWebSourceID == source.id { reactingWebSourceID = nil }
+      }
+    }
+  }
+
+  /// A finished planned research left by the assistant in the asking chat.
+  private var researchCompletionReport: WebResearchReport? {
+    guard message.role == .assistant, message.text == "調べ終わりました",
+          let id = message.webResearchReportIDs.last, let report = model.webResearch(id: id),
+          report.mode == .deepResearch, report.isChatSearch != true else { return nil }
+    return report
+  }
+
+  private func researchCompletionRow(_ report: WebResearchReport) -> some View {
+    AIAnswerSourceViews.SourceCard {
+      NavigationLink {
+        WebResearchDetailView(reportID: report.id)
+      } label: {
+        AIAnswerSourceViews.RecordRow(
+          title: report.query.isEmpty ? "調べたこと" : report.query,
+          dateText: "Web \(report.sources.count)件 · \(AIAnswerSourceViews.stamp(report.createdAt))",
+          icon: .gCircle
+        )
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityLabel("\(report.query)、調べ終わりました、Web \(report.sources.count)件")
+      .accessibilityHint("調べたことを開きます")
     }
   }
 
@@ -273,6 +304,7 @@ struct AIMessageView: View {
             AIAnswerSourceViews.SectionTitle(title: "Webで見つけたもの")
             AIAnswerSourceViews.SourceCard {
               ForEach(Array(web.enumerated()), id: \.element.id) { index, source in
+                let isReacting = reactingWebSourceID == source.id
                 Button {
                   InteractionFeedback.shared.send(.tap)
                   openURL(source.url)
@@ -280,19 +312,20 @@ struct AIMessageView: View {
                   AIAnswerSourceViews.WebRow(source: source, number: index + 1)
                 }
                 .buttonStyle(MemoraRowButtonStyle())
+                .offset(y: isReacting && !reduceMotion ? -7 : 0)
+                .overlay {
+                  RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
+                    .strokeBorder(MemoraPalette.textPrimary, lineWidth: 2)
+                    .opacity(isReacting ? 1 : 0)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+                .animation(reduceMotion ? nil : MemoraMotion.control, value: isReacting)
                 .accessibilityLabel("\(index + 1)、\(source.title)、\(source.url.host ?? "Web")、\(AIAnswerSourceViews.seen(source.retrievedAt))")
                 .accessibilityHint("元のページを開きます")
                 if index < web.count - 1 { MemoraRowDivider() }
               }
             }
-            .offset(y: reactingWebGroup && !reduceMotion ? -7 : 0)
-            .overlay {
-              RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
-                .strokeBorder(MemoraPalette.textPrimary, lineWidth: 2)
-                .opacity(reactingWebGroup ? 1 : 0)
-                .accessibilityHidden(true)
-            }
-            .animation(reduceMotion ? nil : MemoraMotion.control, value: reactingWebGroup)
           }
           .memoraEnter()
         }

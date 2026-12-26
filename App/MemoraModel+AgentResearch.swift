@@ -126,6 +126,37 @@ extension MemoraModel {
 // MARK: - Planned deep research from Ask AI's work side
 
 extension MemoraModel {
+  /// Marks an active research run's stop reason before cancelling it, so a
+  /// person's stop and the time limit never read the same.
+  func markResearchInterruption(_ id: UUID, reason: WebResearchReport.InterruptionReason) {
+    guard var report = webResearch(id: id), report.status == .searching || report.status == .writing else { return }
+    report.interruptionReason = reason
+    _ = storeWebResearch(report)
+  }
+
+  func stopResearch(_ id: UUID) {
+    guard let report = webResearch(id: id), report.status == .searching || report.status == .writing else { return }
+    markResearchInterruption(id, reason: .stopped)
+    let running = webResearchJobs[id] != nil
+      || aiMessages.contains(where: { $0.webResearchReportIDs.contains(id) && $0.isThinking })
+    if running {
+      cancelWebResearch(id)
+    } else if var stopped = webResearch(id: id) {
+      stopped.status = .interrupted
+      stopped.error = interruptedResearchMessage(.stopped)
+      _ = storeWebResearch(stopped)
+      webResearchBusyIDs.remove(id)
+    }
+  }
+
+  private func interruptedResearchMessage(_ reason: WebResearchReport.InterruptionReason?) -> String {
+    switch reason {
+    case .timedOut?: "時間内に終わりませんでした。取得済みの根拠は残っています。"
+    case .stopped?: "ここで止めました。取得済みの根拠は残っています。"
+    case nil: "時間や許可などの条件で、調査を途中で止めました。集めた根拠は残っています。"
+    }
+  }
+
   /// Starts the same finite `ResearchLoop` the chat tool uses, with an optional
   /// section from the person's own permitted records. Returns the stored report.
   @discardableResult
@@ -141,6 +172,8 @@ extension MemoraModel {
       events.append("自分の記録: 使わない")
     }
     report.progressEvents = events
+    report.originConversationID = draft.originConversationID ?? aiConversationID
+    report.originQuestion = draft.originQuestion ?? draft.query
     guard storeWebResearch(report) else { return nil }
     webResearchJobs[id] = Task { @MainActor [weak self] in
       await self?.executePlannedResearch(id: id, plan: draft)
@@ -158,6 +191,7 @@ extension MemoraModel {
     let timeout = Task { @MainActor [weak self] in
       try? await Task.sleep(for: .seconds(ResearchPlan.maximumSeconds))
       guard !Task.isCancelled, let self else { return }
+      self.markResearchInterruption(id, reason: .timedOut)
       self.cancelWebResearch(id)
     }
     defer { timeout.cancel() }
@@ -169,6 +203,12 @@ extension MemoraModel {
       }, search: { query in
         try await WebResearchClient.search(query: query, mode: report.mode, key: key)
       }, publish: storeWebResearch)
+      if report.status == .interrupted {
+        report.interruptionReason = webResearch(id: id)?.interruptionReason ?? report.interruptionReason
+        report.error = interruptedResearchMessage(report.interruptionReason)
+        _ = storeWebResearch(report)
+        return
+      }
       guard report.status == .searching else { _ = storeWebResearch(report); return }
       guard !report.sources.isEmpty else { throw WebResearchClient.Failure.empty }
       report.status = .writing
@@ -227,23 +267,53 @@ extension MemoraModel {
           return
         }
       case .failure(let reason):
-        report.status = .failed
-        report.error = reason.message
+        if Task.isCancelled || reason == .cancelled {
+          report.status = .interrupted
+          report.interruptionReason = webResearch(id: id)?.interruptionReason ?? report.interruptionReason
+          report.error = interruptedResearchMessage(report.interruptionReason)
+        } else {
+          report.status = .failed
+          report.error = reason.message
+        }
         _ = storeWebResearch(report)
         return
       }
-      report.status = report.mode == .deepResearch && !(report.coverageGaps ?? []).isEmpty ? .interrupted : .complete
-      if report.status == .interrupted {
-        report.error = "有限の調査を終了しました。未確認の項目が残っています。取得済み根拠とレポートを確認してください。"
-      }
+      report.status = .complete
+      report.error = nil
+      report.interruptionReason = nil
       report.progressEvents = (report.progressEvents ?? []) + ["検索の取得を終了"]
       _ = storeWebResearch(report)
+      announcePlannedResearchIfNeeded(report)
     } catch {
-      report.status = Task.isCancelled ? .interrupted : .failed
-      report.error = Task.isCancelled ? "調査を停止しました。取得済みの結果は残っています。" :
-        (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・インターネット接続を確認してください。自動では送り直しません。"
+      if Task.isCancelled {
+        report.status = .interrupted
+        report.interruptionReason = webResearch(id: id)?.interruptionReason ?? report.interruptionReason
+        report.error = interruptedResearchMessage(report.interruptionReason)
+      } else {
+        report.status = .failed
+        report.error = (error as? WebResearchClient.Failure)?.errorDescription ?? "検索サービスへ接続できませんでした。APIキー・利用上限・インターネット接続を確認してください。自動では送り直しません。"
+      }
       _ = storeWebResearch(report)
     }
+  }
+
+  /// Puts one finished-research row into the conversation that asked for it.
+  private func announcePlannedResearchIfNeeded(_ report: WebResearchReport) {
+    guard let origin = report.originConversationID, origin == aiConversationID else { return }
+    let reportID = report.id
+    guard !aiMessages.contains(where: { $0.role == .assistant && $0.webResearchReportIDs.contains(reportID) }) else { return }
+    let question = (report.originQuestion ?? report.query).trimmingCharacters(in: .whitespacesAndNewlines)
+    if !question.isEmpty, aiMessages.last?.role != .user || aiMessages.last?.text != question {
+      if !aiMessages.contains(where: { $0.role == .user && $0.text == question }) {
+        aiMessages.append(AIChatMessage(role: .user, text: question))
+      }
+    }
+    var completion = AIChatMessage(role: .assistant, text: "調べ終わりました")
+    completion.webResearchReportIDs = [reportID]
+    completion.finishedAt = .now
+    completion.details = AIAnswerDetails(scopeLabel: "くわしく調べる", engineLabel: report.engineLabel ?? "Web調査",
+      modelLabel: report.modelLabel, sourceCount: report.sentSourceIDs?.count ?? report.sources.count, generatedAt: .now)
+    aiMessages.append(completion)
   }
 
   private func researchOwnRecordPack(query: String, budget: Int) -> (text: String, count: Int) {

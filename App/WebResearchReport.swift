@@ -24,6 +24,12 @@ struct WebResearchReport: Identifiable, Codable, Hashable, Sendable {
   var savedProjectID: UUID?
   var savedNoteID: UUID?
   var savedSourceIDs: [UUID] = []
+  /// The chat this planned research was started from, for the in-app result.
+  var originConversationID: UUID?
+  var originQuestion: String?
+  /// Why an unfinished run stopped, so user stop and timeout read differently.
+  var interruptionReason: InterruptionReason?
+  enum InterruptionReason: String, Codable, Sendable { case stopped, timedOut }
   enum Mode: String, Codable, CaseIterable, Sendable {
     case search, deepResearch
     var label: String { self == .search ? "Web検索" : "Deep Research" }

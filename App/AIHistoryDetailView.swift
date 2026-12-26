@@ -10,13 +10,11 @@ struct AIHistoryDetailView: View {
   @Environment(\.openURL) private var openURL
   var entry: AIConversationEntry
   var ask: (String) -> Void
-  /// Opens this exchange as the conversation, to follow up on it.
-  var continueConversation: ((AIConversationEntry) -> Void)?
   var openProjectAction: ((UUID) -> Void)?
-  @State private var initialMessageCount: Int?
   @State private var showsInfo = false
   @State private var sharingText: AIAnswerTextPresentation?
   @State private var reportToOpen: UUID?
+  @State private var handoff = AskAIHandoffCard.Store.shared
 
   var body: some View {
     let live = model.aiHistory.first { $0.id == self.entry.id } ?? self.entry
@@ -52,13 +50,10 @@ struct AIHistoryDetailView: View {
     }
     .toolbar(.hidden, for: .navigationBar)
     .navigationBarBackButtonHidden(true)
-    .onAppear {
-      if initialMessageCount == nil { initialMessageCount = model.aiMessages.count }
-    }
-    .onChange(of: model.aiMessages.count) { _, count in
-      if let initialMessageCount, count > initialMessageCount {
-        dismiss()
-      }
+    .onChange(of: handoff.continuedHistoryEntryID) { _, id in
+      guard id == entry.id else { return }
+      handoff.continuedHistoryEntryID = nil
+      dismiss()
     }
     .alert("この会話について", isPresented: $showsInfo) {
       Button("閉じる", role: .cancel) {}
@@ -182,6 +177,12 @@ struct AIHistoryDetailView: View {
         text: exchange.question,
         attachmentName: exchange.attachment?.resolve()?.displayName
       )
+      if exchange.wasStopped == true, exchange.answer != "ここで止めました" {
+        Text("ここで止めました")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
       if !exchange.answer.isEmpty {
         AIResponseText(text: exchange.answer, animates: false,
           markdownTransform: { markdown in

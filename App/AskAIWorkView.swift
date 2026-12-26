@@ -55,7 +55,9 @@ struct AskAIWorkView: View {
         if !activeReports.isEmpty {
           VStack(spacing: MemoraSpacing.md) {
             ForEach(activeReports) { report in
-              activeCard(report)
+              TimelineView(.periodic(from: .now, by: 30)) { context in
+                activeCard(report, now: context.date)
+              }
             }
           }
         }
@@ -106,7 +108,7 @@ struct AskAIWorkView: View {
     .memoraScreenEntrance()
   }
 
-  private func activeCard(_ report: WebResearchReport) -> some View {
+  private func activeCard(_ report: WebResearchReport, now: Date) -> some View {
     let steps = ResearchPlan.progress(for: report, isBusy: model.webResearchBusyIDs.contains(report.id))
     let completed = steps.filter { $0.state == .done }.count
     let segments = steps.map { step -> MemoraDayLine.Segment in
@@ -123,7 +125,7 @@ struct AskAIWorkView: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
-        Text("\(report.sources.count)件を読みました · \(remainingLabel(report))")
+        Text("\(report.sources.count)件を読みました · \(remainingLabel(report, now: now))")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
         HStack(spacing: MemoraSpacing.md) {
@@ -144,13 +146,13 @@ struct AskAIWorkView: View {
     }
     .buttonStyle(MemoraRowButtonStyle())
     .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-    .accessibilityLabel("\(report.query)、\(completed) / \(steps.count)、\(remainingLabel(report))")
+    .accessibilityLabel("\(report.query)、\(completed) / \(steps.count)、\(remainingLabel(report, now: now))")
     .accessibilityHint("調査の進み具合を開きます")
   }
 
-  private func remainingLabel(_ report: WebResearchReport) -> String {
+  private func remainingLabel(_ report: WebResearchReport, now: Date) -> String {
     if report.status == .writing { return "まとめています" }
-    let elapsed = Date.now.timeIntervalSince(report.createdAt)
+    let elapsed = now.timeIntervalSince(report.createdAt)
     let left = max(0, ResearchPlan.maximumSeconds - elapsed)
     let minutes = max(1, Int(ceil(left / 60)))
     return "あと\(minutes)分くらい"

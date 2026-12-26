@@ -58,6 +58,9 @@ extension ResearchPlan {
     var query: String
     var steps: [Step]
     var usesRecords = true
+    var originConversationID: UUID?
+    var originQuestion: String?
+    var allowanceRemaining: Int? = nil
 
     /// A finite plan starts with at most three web searches.
     var queries: [String] {
@@ -72,12 +75,23 @@ extension ResearchPlan {
     var estimateLabel: String { "2分まで" }
   }
 
+  /// Drops composer tokens like `[@Deep Research]` and extra whitespace so
+  /// the visible topic and the search words never contain them.
+  static func cleanedTopic(_ topic: String) -> String {
+    topic.replacingOccurrences(of: #"\[@[^\]]*\]"#, with: " ", options: .regularExpression)
+      .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+  }
+
   static func draft(for topic: String) -> Draft {
-    let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-    let base = trimmed.isEmpty ? "調べたいこと" : String(trimmed.prefix(120))
+    let cleaned = cleanedTopic(topic)
+    let base = cleaned.isEmpty ? "調べたいこと" : String(cleaned.prefix(120))
+    let asksCost = ["費用", "料金", "予算", "値段"].contains(where: base.contains)
+    let second = asksCost
+      ? Step(title: "費用と条件", detail: "かかる費用と前提", query: "\(base) 費用 料金 条件")
+      : Step(title: "くわしい中身と例", detail: "具体的な中身や例", query: "\(base) 内容 例 具体例")
     return Draft(query: base, steps: [
       Step(title: "全体像と基本の情報", detail: "公開されている案内と条件", query: "\(base) 基本 概要 公式"),
-      Step(title: "費用と条件", detail: "かかる費用と前提", query: "\(base) 費用 料金 条件"),
+      second,
       Step(title: "進め方と日程", detail: "いつまでに何をするか", query: "\(base) 手順 スケジュール 注意点"),
       Step(title: "自分の記録と合わせる", detail: "決まっていることと照らし合わせる", query: "\(base) まとめ")
     ])
@@ -159,9 +173,12 @@ extension ResearchPlan {
       : ((plannedFourth?.contains("記録") ?? false) ? "根拠をまとめる" : (plannedFourth ?? "根拠をまとめる"))
     let fourthState: ProgressStep.State
     let fourthDetail: String
-    if report.status == .complete || report.status == .interrupted {
+    if report.status == .complete {
       fourthState = .done
       fourthDetail = usedRecords && recordCount > 0 ? "自分の記録 \(recordCount)件" : "まとめました"
+    } else if report.status == .interrupted {
+      fourthState = .pending
+      fourthDetail = report.interruptionReason == .timedOut ? "時間内に終わりませんでした" : "ここで止めました"
     } else if report.status == .failed {
       fourthState = .pending
       fourthDetail = report.error ?? "このあと"

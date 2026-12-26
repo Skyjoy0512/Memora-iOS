@@ -683,12 +683,12 @@ extension MemoraModel {
       finishAgentStep(stepID, on: messageID, state: .done, detail: title)
       return AgentToolOutcome(text: "カレンダーに\(items.count)件追加しました。", dataChange: .committed)
     } catch CalendarService.AddEventError.accessDenied {
-      let message = "カレンダーへのアクセスが許可されていません。設定アプリで許可してください。"
+      let message = "入れられませんでした。閉じて、もう一度頼んでください。カレンダーへのアクセスが許可されていません。"
       AgentApprovalSheet.Store.shared.markFailed(approvalID: approval.id, message: message)
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "カレンダーへのアクセスが許可されていません")
       return AgentToolOutcome(text: "カレンダーへのアクセスが許可されていないため追加できませんでした。設定アプリで許可するよう伝えてください。", isError: true)
     } catch {
-      let message = "カレンダーに追加できませんでした。もう一度お試しください。"
+      let message = "入れられませんでした。閉じて、もう一度頼んでください。"
       AgentApprovalSheet.Store.shared.markFailed(approvalID: approval.id, message: message)
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "追加できませんでした")
       return AgentToolOutcome(text: "カレンダーに追加できませんでした。", isError: true)
