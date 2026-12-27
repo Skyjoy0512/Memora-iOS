@@ -40,7 +40,9 @@ struct PersonEditSheet: View {
           TextField("メモ", text: $note, axis: .vertical)
             .lineLimit(1...5)
         } header: {
-          Text("メモ")
+          MemoraFormHeader {
+            Text("メモ")
+          }
         } footer: {
           Text("会社や関係など、思い出せることを書いておけます。")
         }

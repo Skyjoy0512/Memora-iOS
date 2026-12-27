@@ -64,17 +64,19 @@ struct OccupationSelectionView: View {
                 .memoraEnter()
               }
             } header: {
-              HStack(spacing: MemoraSpacing.sm) {
-                MemoraOccupationIcon(categoryID: category.id, fallback: category.icon, size: 24)
-                  .memoraDrawIn()
-                Text(category.title)
-                  .font(MemoraTypography.secondary.weight(.semibold))
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: MemoraSpacing.sm)
+              MemoraFormHeader {
+                HStack(spacing: MemoraSpacing.sm) {
+                  MemoraOccupationIcon(categoryID: category.id, fallback: category.icon, size: 24)
+                    .memoraDrawIn()
+                  Text(category.title)
+                    .font(MemoraTypography.secondary.weight(.semibold))
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                  Spacer(minLength: MemoraSpacing.sm)
+                }
+                .accessibilityAddTraits(.isHeader)
+                .memoraEnter()
               }
-              .accessibilityAddTraits(.isHeader)
-              .memoraEnter()
             }
           }
         }
@@ -125,7 +127,9 @@ struct OccupationSelectionView: View {
               .foregroundStyle(MemoraPalette.textPrimary)
           }
         } header: {
-          SettingsSectionTitle("選んだ仕事・活動")
+          MemoraFormHeader {
+            SettingsSectionTitle("選んだ仕事・活動")
+          }
         }
       }
 
@@ -136,7 +140,9 @@ struct OccupationSelectionView: View {
             model.occupationProfile.updatedAt = .now
           }
       } header: {
-        SettingsSectionTitle("その他")
+        MemoraFormHeader {
+          SettingsSectionTitle("その他")
+        }
       } footer: {
         Text(model.followsOccupationSummaryTemplates
           ? "職業を選ぶだけで基本の形式が変わります。用途・記録内容を優先し、過去の要約は変更しません。"

@@ -25,7 +25,7 @@ struct LLMProviderPickerView: View {
                 Text(savedKeys.contains(provider) ? "\(provider.company) · キー保存済み" : provider.company)
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               Spacer(minLength: MemoraSpacing.sm)
               if provider == (selectedProvider ?? model.aiProvider) {
                 Image(icon: .checkmark, size: MemoraIconMetrics.glyph)

@@ -131,11 +131,10 @@ struct TasksView: View {
       .memoraScreenEntrance()
       .accessibilityAddTraits(.isHeader)
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false) {
           ToolbarIconButton("タスクを検索", icon: .magnifyingglass) { isSearching = true }
         }
-        ToolbarActionGap()
-        ToolbarActionItem {
+        ToolbarActionItem(usesSystemBackground: false) {
           ToolbarIconButton("タスクを追加", icon: .plus) {
             model.isAddTaskPresented = true
           }

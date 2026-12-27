@@ -50,8 +50,9 @@ private struct MemoraBackButtonModifier: ViewModifier {
 }
 
 /// SwiftUI hides the interactive pop gesture when it hides the system back
-/// button. Reconnect the gesture and add a narrow left-edge pan fallback that
-/// pops only when the drag starts at the edge and moves right.
+/// button. Reconnect the system edge gesture without replacing its recognizer:
+/// a custom edge-pan would compete with the native pop, so the standard
+/// gesture alone is enabled and gated to the top, settled screen.
 private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -61,11 +62,15 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
     controller.connect()
   }
 
+  static func dismantleUIViewController(_ controller: Coordinator, coordinator: Coordinator) {
+    coordinator.restore()
+  }
+
   final class Coordinator: UIViewController, UIGestureRecognizerDelegate {
     private weak var navigation: UINavigationController?
     private weak var host: UIViewController?
-    private var edgePan: UIPanGestureRecognizer?
-    private var startedAtEdge = false
+    private weak var popGesture: UIGestureRecognizer?
+    private weak var originalPopDelegate: UIGestureRecognizerDelegate?
 
     override func loadView() {
       let view = UIView()
@@ -77,75 +82,59 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
     override func didMove(toParent parent: UIViewController?) {
       super.didMove(toParent: parent)
       host = parent
-      connect()
+      if parent == nil { restore() } else { connect() }
     }
 
     override func viewDidAppear(_ animated: Bool) {
       super.viewDidAppear(animated)
       connect()
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
-        self?.connect()
-      }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+      super.viewDidDisappear(animated)
+      restore()
     }
 
     func connect() {
       guard let navigation = parent?.navigationController ?? navigationController else { return }
-      self.navigation = navigation
-      if let gesture = navigation.interactivePopGestureRecognizer {
-        gesture.isEnabled = true
+      if self.navigation !== navigation {
+        restore()
+        self.navigation = navigation
+      }
+      guard let gesture = navigation.interactivePopGestureRecognizer else { return }
+      popGesture = gesture
+      if gesture.delegate !== self {
+        originalPopDelegate = Self.underlyingDelegate(of: gesture.delegate)
         gesture.delegate = self
       }
-      if edgePan == nil {
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(handleEdgePan(_:)))
-        pan.maximumNumberOfTouches = 1
-        pan.cancelsTouchesInView = false
-        pan.delegate = self
-        navigation.view.addGestureRecognizer(pan)
-        edgePan = pan
-      }
+      gesture.isEnabled = true
     }
 
-    @objc private func handleEdgePan(_ recognizer: UIPanGestureRecognizer) {
-      guard let navigation, navigation.topViewController === host,
-            navigation.viewControllers.count > 1 else { return }
-      switch recognizer.state {
-      case .began:
-        let location = recognizer.location(in: navigation.view)
-        let velocity = recognizer.velocity(in: navigation.view)
-        startedAtEdge = location.x <= 30 && velocity.x >= -abs(velocity.y) * 0.5
-      case .ended:
-        guard startedAtEdge else { return }
-        let translation = recognizer.translation(in: navigation.view)
-        let velocity = recognizer.velocity(in: navigation.view)
-        let horizontal = abs(translation.x) > abs(translation.y) * 1.4
-        if horizontal, translation.x > 48 || velocity.x > 350 {
-          navigation.popViewController(animated: true)
-        }
-      case .cancelled, .failed:
-        startedAtEdge = false
-      default:
-        break
-      }
+    /// Pops back to the system delegate behind any nested screen coordinators.
+    private static func underlyingDelegate(of delegate: UIGestureRecognizerDelegate?) -> UIGestureRecognizerDelegate? {
+      guard let coordinator = delegate as? Coordinator else { return delegate }
+      return coordinator.originalPopDelegate
+    }
+
+    /// Restores only what this coordinator still owns; a newer screen keeps its
+    /// own delegate when it has already taken over.
+    func restore() {
+      guard let gesture = popGesture ?? navigation?.interactivePopGestureRecognizer,
+            gesture.delegate === self else { return }
+      gesture.delegate = originalPopDelegate
+      originalPopDelegate = nil
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-      guard let navigation else { return false }
-      if gestureRecognizer === edgePan {
-        let location = gestureRecognizer.location(in: navigation.view)
-        return navigation.viewControllers.count > 1 && location.x <= 30
-      }
-      return navigation.viewControllers.count > 1
-    }
-
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
-      gestureRecognizer === edgePan || otherGestureRecognizer === edgePan
+      guard let navigation, let host,
+            navigation.viewControllers.count > 1,
+            navigation.topViewController === host,
+            navigation.transitionCoordinator == nil else { return false }
+      return true
     }
 
     deinit {
-      if let edgePan, let view = edgePan.view {
-        view.removeGestureRecognizer(edgePan)
-      }
+      restore()
     }
   }
 }

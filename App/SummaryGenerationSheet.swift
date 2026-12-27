@@ -140,7 +140,7 @@ struct SummaryGenerationSheet: View {
       .accessibilityIdentifier("summary.engineChoice")
       .accessibilityLabel("AI、\(engineLabel)")
 
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
 
       Button {
         InteractionFeedback.shared.send(.tap)
@@ -164,7 +164,7 @@ struct SummaryGenerationSheet: View {
       .accessibilityValue(showsAdvanced ? "展開" : "折りたたみ")
 
       if showsAdvanced {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
           let useCaseOptions = [MemoraMenuPickerOption(value: "", title: "指定しない")]
             + OccupationCatalog.useCases.map { MemoraMenuPickerOption(value: $0.id, title: $0.title) }
@@ -200,7 +200,10 @@ struct SummaryGenerationSheet: View {
 
   private var templateDescription: String {
     if let template { return template.detail }
-    return "今回は\(resolvedChoice.title)になりそうです"
+    if resolvedChoice.id == SummaryTemplateChoice.adaptive.id {
+      return "今回は、内容に合わせてまとめます"
+    }
+    return "今回は、\(resolvedChoice.title)でまとめます"
   }
 
   private var engineLabel: String {

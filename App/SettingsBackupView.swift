@@ -70,7 +70,7 @@ struct SettingsBackupView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -128,7 +128,9 @@ struct SettingsBackupView: View {
         .buttonStyle(MemoraRowButtonStyle())
         .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
       } header: {
-        SettingsSectionTitle("バックアップ")
+        MemoraFormHeader {
+          SettingsSectionTitle("バックアップ")
+        }
       } footer: {
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
@@ -168,7 +170,7 @@ struct SettingsBackupView: View {
               Text("記録が空の時だけできます")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             MemoraDisclosureArrow()
           }
@@ -210,7 +212,9 @@ struct SettingsBackupView: View {
           .disabled(isWorking)
           .accessibilityIdentifier("backup.archive.recover")
         } header: {
-          SettingsSectionTitle("保護された保存データ")
+          MemoraFormHeader {
+            SettingsSectionTitle("保護された保存データ")
+          }
         } footer: {
           Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
             .font(MemoraTypography.metadata)
@@ -228,7 +232,9 @@ struct SettingsBackupView: View {
           SettingsValue(title: "成果物", value: "\(model.documents.count)件", icon: .docText)
           SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
         } header: {
-          SettingsSectionTitle("含まれるもの")
+          MemoraFormHeader {
+            SettingsSectionTitle("含まれるもの")
+          }
         } footer: {
           Text("フォルダの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
             .font(MemoraTypography.metadata)
@@ -275,7 +281,9 @@ struct SettingsBackupView: View {
           .accessibilityIdentifier("settings.journalArchive")
         }
       } header: {
-        SettingsSectionTitle("その他")
+        MemoraFormHeader {
+          SettingsSectionTitle("その他")
+        }
       }
     }
     .navigationTitle("容量とバックアップ")

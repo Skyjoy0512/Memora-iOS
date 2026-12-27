@@ -32,7 +32,7 @@ struct LifeLogEntryDetailView: View {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Menu {
             Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
             Button("編集", icon: .pencil) { isEditing = true }

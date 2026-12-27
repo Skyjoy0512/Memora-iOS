@@ -72,12 +72,11 @@ struct ProjectChatView: View {
       .memoraBackButton()
       .toolbar {
         if model.projectChatBusyIDs.contains(threadID) {
-          ToolbarActionItem(usesSystemBackground: true) {
+          ToolbarActionItem(usesSystemBackground: false) {
             ToolbarIconButton("回答を停止", icon: .stopFill) { model.cancelProjectChat(threadID) }
           }
-          ToolbarActionGap()
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Menu {
             if let projectID = thread.projectID, model.space(id: projectID) != nil {
               Button("新しいチャット", icon: .squareAndPencil) {

@@ -59,7 +59,9 @@ struct ResidentAgentEditor: View {
             }
           }
         } header: {
-          Text("対象フォルダ")
+          MemoraFormHeader {
+            Text("対象フォルダ")
+          }
         } footer: {
           Text(isFolderSentinel
             ? "このひな形は対象フォルダが必須です。そのフォルダ（サブフォルダを含む）の記録と知識だけを読みます。"
@@ -70,7 +72,9 @@ struct ResidentAgentEditor: View {
           TextField("何を調べて、何を伝えるか", text: $agent.instructions, axis: .vertical)
             .lineLimit(4...10)
         } header: {
-          Text("指示")
+          MemoraFormHeader {
+            Text("指示")
+          }
         } footer: {
           Text("利用できる読み取りツールで確認し、変更は提案として表示します。")
         }

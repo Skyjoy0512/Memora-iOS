@@ -173,10 +173,10 @@ struct PeopleManagerSheet: View {
     VStack(spacing: 0) {
       if canCreateFromQuery {
         newPersonRow
-        if !filteredPeople.isEmpty { MemoraRowDivider(leadingInset: 62) }
+        if !filteredPeople.isEmpty { MemoraRowDivider(leadingInset: 62, trailingInset: MemoraSpacing.lg) }
       }
       ForEach(Array(filteredPeople.enumerated()), id: \.element.id) { index, person in
-        if index > 0 { MemoraRowDivider(leadingInset: 62) }
+        if index > 0 { MemoraRowDivider(leadingInset: 62, trailingInset: MemoraSpacing.lg) }
         personRow(person, canDeletePerson: canDeletePerson)
       }
     }

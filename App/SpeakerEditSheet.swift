@@ -132,12 +132,12 @@ struct SpeakerEditSheet: View {
   private var peopleCard: some View {
     VStack(spacing: 0) {
       ForEach(Array(model.people.enumerated()), id: \.element.id) { index, person in
-        if index > 0 { MemoraRowDivider(leadingInset: 48) }
+        if index > 0 { MemoraRowDivider(leadingInset: 48, trailingInset: MemoraSpacing.lg) }
         personRow(person)
       }
-      if !model.people.isEmpty { MemoraRowDivider(leadingInset: 48) }
+      if !model.people.isEmpty { MemoraRowDivider(leadingInset: 48, trailingInset: MemoraSpacing.lg) }
       selfRow
-      MemoraRowDivider(leadingInset: 48)
+      MemoraRowDivider(leadingInset: 48, trailingInset: MemoraSpacing.lg)
       newNameRow
     }
     .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))

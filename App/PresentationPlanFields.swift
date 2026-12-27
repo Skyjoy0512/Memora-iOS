@@ -32,6 +32,7 @@ struct PresentationPlanFields: View {
     }
     .navigationTitle("目的と構成")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
   }
 }
 

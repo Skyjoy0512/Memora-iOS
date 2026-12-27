@@ -180,6 +180,8 @@ FULL_E2E_FILES = [
     "tests/folder-overview.e2e.ts",
     "tests/folder-icons-and-source-logos.e2e.ts",
     "tests/step5-accessibility.e2e.ts",
+    "tests/edge-back-gesture.e2e.ts",
+    "tests/video-transcript-youtube.e2e.ts",
 ]
 
 

@@ -14,12 +14,12 @@ struct SummaryEnginePickerView: View {
           row(title: "設定に従う（\(model.aiEngine.shortLabel)）", choice: .settings)
           row(title: "端末内AI", choice: .onDevice)
           if !model.registeredLLMs.models.isEmpty {
-            MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
           }
           ForEach(Array(model.registeredLLMs.models.enumerated()), id: \.element.id) { index, registered in
             row(title: registered.name, choice: .registered(registered.id))
             if index < model.registeredLLMs.models.count - 1 {
-              MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+              MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
             }
           }
         }

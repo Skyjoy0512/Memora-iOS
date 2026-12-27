@@ -59,11 +59,10 @@ struct ProjectSourcesView: View {
       }
     }
     .toolbar {
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarActionGap()
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("資料を追加", icon: .paperclip) {
           model.sourceAddProjectID = projectID
           model.isSourceAddPresented = true

@@ -36,7 +36,9 @@ struct WebhookEditor: View {
             .autocorrectionDisabled()
             .keyboardType(.URL)
         } header: {
-          Text("URL")
+          MemoraFormHeader {
+            Text("URL")
+          }
         } footer: {
           Text(isNew ? "送り先のサービスで発行したWebhook URLを貼り付けます。" : "保存済みのURLは表示しません。")
         }

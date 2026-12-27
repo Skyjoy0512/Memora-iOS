@@ -16,12 +16,11 @@ struct ProjectChatsView: View {
       .memoraBackButton()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "チャット名を検索")
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false) {
           ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
         }
         if let projectID {
-          ToolbarActionGap()
-          ToolbarActionItem(usesSystemBackground: true) {
+          ToolbarActionItem(usesSystemBackground: false) {
             ToolbarIconButton("新しいチャット", icon: .squareAndPencil) {
               if let id = model.createProjectChat(projectID: projectID) { model.openProjectChat(id) }
             }

@@ -16,7 +16,7 @@ struct StorageUsageView: View {
         usageRow("写真", breakdown.photos)
         usageRow("その他", breakdown.other)
         usageRow("合計", breakdown.total)
-      } header: { SettingsSectionTitle("使用量") }
+      } header: { MemoraFormHeader { SettingsSectionTitle("使用量") } }
 
       if !audio.largestFirst.isEmpty {
         Section {
@@ -29,7 +29,7 @@ struct StorageUsageView: View {
                 Text(StorageUsage.text(item.bytes))
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               Spacer(minLength: 8)
               Button("音声を削除") {
                 model.removeMeetingAudio(meeting.id)
@@ -39,7 +39,9 @@ struct StorageUsageView: View {
             }
           }
         } header: {
-          SettingsSectionTitle("記録ごとの音声")
+          MemoraFormHeader {
+            SettingsSectionTitle("記録ごとの音声")
+          }
         } footer: {
           Text("音声だけを削除します。文字起こし・要約・ノート・タスクは残ります。")
         }

@@ -64,7 +64,9 @@ struct SpeechRecognitionSettingsView: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .memoraEnter()
       } header: {
-        SettingsSectionTitle("録音中")
+        MemoraFormHeader {
+          SettingsSectionTitle("録音中")
+        }
       } footer: {
         Text("電池を長持ちさせる間は、文字と声の線の動きを止めます。録音の音はそのままです。")
           .font(MemoraTypography.metadata)
@@ -75,7 +77,9 @@ struct SpeechRecognitionSettingsView: View {
         statusRow("\(language.label)のモデル", value: modelAvailability.isReady ? "準備できています" : modelAvailability.summary)
         statusRow("クラウドのキー", value: cloudKeySaved ? "保存済み" : "まだありません")
       } header: {
-        SettingsSectionTitle("今の状態")
+        MemoraFormHeader {
+          SettingsSectionTitle("今の状態")
+        }
       } footer: {
         if let message = availability.isReady ? modelAvailability.message : availability.message {
           Text(message)
@@ -101,7 +105,9 @@ struct SpeechRecognitionSettingsView: View {
             isKeySheetPresented = true
           }
         } header: {
-          SettingsSectionTitle("クラウド")
+          MemoraFormHeader {
+            SettingsSectionTitle("クラウド")
+          }
         } footer: {
           Text("キーはKeychainに保存し、設定画面にも再表示しません。")
             .font(MemoraTypography.metadata)
@@ -148,7 +154,7 @@ struct SpeechRecognitionSettingsView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)

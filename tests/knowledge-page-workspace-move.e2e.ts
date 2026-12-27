@@ -10,12 +10,9 @@ async function backToLibraryRoot(screen: any) {
       await expect(options).toBeVisible();
       return;
     }
-    let back: any = null;
-    for (const candidate of await screen.getByTestId('BackButton').all()) {
-      if (await candidate.isVisible().catch(() => false)) { back = candidate; break; }
-    }
-    if (!back) break;
-    await tapControl(back);
+    const back = screen.getByTestId('BackButton').first();
+    await expect(back).toBeVisible();
+    await tapControl(screen, back);
     await expect.poll(async () => await options.count(), { timeout: 5_000 }).toBeGreaterThan(0);
   }
   await expect(options).toBeVisible();

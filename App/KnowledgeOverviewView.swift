@@ -67,7 +67,10 @@ struct KnowledgeOverviewView: View {
       .navigationTitle("決定事項と未解決")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+          ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+        }
+        ToolbarMenuActionItem {
           Menu {
             Button("決定の履歴", icon: .clockArrowCirclepath) {
               ledgerRequest = LedgerRequest(kind: .decision)
@@ -110,10 +113,6 @@ struct KnowledgeOverviewView: View {
               .contentShape(Rectangle())
           }
           .accessibilityLabel("決定の履歴")
-        }
-        ToolbarActionGap()
-        ToolbarActionItem(usesSystemBackground: true) {
-          ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
       .sheet(item: $selectedItem) { item in

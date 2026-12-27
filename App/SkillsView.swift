@@ -21,7 +21,7 @@ struct SkillsView: View {
               Text(skill.name)
               Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
               Text(model.disabledSkillIDs.contains(skill.id) ? "無効" : "有効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
-            }.padding(.vertical, MemoraSpacing.xs)
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight).padding(.vertical, MemoraSpacing.xs)
           }
         }
       } footer: {
@@ -32,7 +32,7 @@ struct SkillsView: View {
     .navigationTitle("スキル").navigationBarTitleDisplayMode(.inline)
     .memoraBackButton(!isSheetRoot)
     .toolbar {
-      ToolbarItem(placement: .primaryAction) {
+      ToolbarMenuActionItem {
         Menu {
           Button("手動で作成", icon: .squareAndPencil) {
             editing = .draft()

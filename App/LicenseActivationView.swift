@@ -8,6 +8,7 @@ struct LicenseActivationView: View {
   @State private var errorMessage: String?
   @State private var isConfirmingRemoval = false
   @FocusState private var isFieldFocused: Bool
+  var isSheetRoot = false
 
   var body: some View {
     MemoraForm {
@@ -18,7 +19,9 @@ struct LicenseActivationView: View {
           LabeledContent("席数", value: "\(license.seats)")
           LabeledContent("有効期限", value: license.expiresAt.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(Locale(identifier: "ja_JP"))))
         } header: {
-          Text("有効なライセンス")
+          MemoraFormHeader {
+            Text("有効なライセンス")
+          }
         } footer: {
           Text("このライセンスのプランが、このiPhoneのプラン設定より優先されます。")
         }
@@ -41,7 +44,9 @@ struct LicenseActivationView: View {
           Button("有効にする", action: activate)
             .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         } header: {
-          Text("ライセンスコード")
+          MemoraFormHeader {
+            Text("ライセンスコード")
+          }
         } footer: {
           Text("会社の管理者から受け取ったコードを貼り付けます。コードはこのiPhoneで確認し、外部には送りません。")
         }
@@ -55,6 +60,7 @@ struct LicenseActivationView: View {
     }
     .navigationTitle("法人ライセンス")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .confirmationDialog("ライセンスを外しますか？", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
       Button("外す", role: .destructive, action: remove)
       Button("やめる", role: .cancel) {}

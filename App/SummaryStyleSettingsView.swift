@@ -45,31 +45,33 @@ struct SummaryStyleSettingsView: View {
         }
         .memoraEnter()
       } header: {
-        VStack(alignment: .leading, spacing: 0) {
-          ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: MemoraSpacing.sm) {
-              ForEach(Array(styleChoices.enumerated()), id: \.element) { index, item in
-                styleChoiceCell(item, delay: Double(index) * 0.12)
+        MemoraFormHeader {
+          VStack(alignment: .leading, spacing: 0) {
+            ScrollView(.horizontal) {
+              HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+                ForEach(Array(styleChoices.enumerated()), id: \.element) { index, item in
+                  styleChoiceCell(item, delay: Double(index) * 0.12)
+                }
               }
+              .padding(.horizontal, MemoraSpacing.xxs)
             }
-            .padding(.horizontal, MemoraSpacing.xxs)
-          }
-          .scrollIndicators(.hidden)
-          .padding(.bottom, MemoraSpacing.md)
-
-          SettingsSectionTitle("詳しさ")
+            .scrollIndicators(.hidden)
             .padding(.bottom, MemoraSpacing.md)
 
-          MemoraSectionPicker(
-            items: SummaryLength.allCases,
-            selection: $model.summaryPreferences.length,
-            title: \.title,
-            compact: true,
-            showsTrack: true
-          )
-          .padding(.bottom, MemoraSpacing.xs)
+            SettingsSectionTitle("詳しさ")
+              .padding(.bottom, MemoraSpacing.md)
+
+            MemoraSectionPicker(
+              items: SummaryLength.allCases,
+              selection: $model.summaryPreferences.length,
+              title: \.title,
+              compact: true,
+              showsTrack: true
+            )
+            .padding(.bottom, MemoraSpacing.xs)
+          }
+          .memoraEnter()
         }
-        .memoraEnter()
       }
 
       Section {
@@ -103,7 +105,9 @@ struct SummaryStyleSettingsView: View {
           sectionOrderRaw = normalized.map(\.rawValue).joined(separator: ",")
         }
       } header: {
-        SettingsSectionTitle("出す順番")
+        MemoraFormHeader {
+          SettingsSectionTitle("出す順番")
+        }
       } footer: {
         Text("変えても、前の要約はそのままです。")
           .font(MemoraTypography.metadata)
@@ -136,7 +140,9 @@ struct SummaryStyleSettingsView: View {
         }
         .accessibilityIdentifier("settings.summary.jobs")
       } header: {
-        SettingsSectionTitle("詳細設定")
+        MemoraFormHeader {
+          SettingsSectionTitle("詳細設定")
+        }
       }
     }
     .navigationTitle("要約のしかた")

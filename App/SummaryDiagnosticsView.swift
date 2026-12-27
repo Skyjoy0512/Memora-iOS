@@ -24,6 +24,7 @@ struct SummaryDiagnosticsView: View {
     }
     .navigationTitle("要約の診断")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .onAppear { reports = SummaryDiagnostics.reports }
   }
 }

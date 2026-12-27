@@ -190,7 +190,6 @@ struct AIChatAttachmentSheet: View {
           .frame(minHeight: MemoraSpacing.touchTarget)
           .accessibilityLabel("スキルをすべて見る")
         }
-        .padding(.horizontal, MemoraSpacing.xs)
         VStack(spacing: 0) {
           ForEach(Array(skills.enumerated()), id: \.element.id) { index, skill in
             Button {
@@ -255,9 +254,7 @@ struct AIChatAttachmentSheet: View {
 
   private var calendarRow: some View {
     HStack(spacing: MemoraSpacing.md) {
-      Image(icon: .calendar, size: 22)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityHidden(true)
+      AIPluginIconView(icon: .resolve(pluginID: "service:calendar", name: "カレンダー"), size: 22)
       Text("カレンダー")
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)
@@ -287,9 +284,7 @@ struct AIChatAttachmentSheet: View {
 
   private var gmailRow: some View {
     HStack(spacing: MemoraSpacing.md) {
-      Image(icon: .envelope, size: 22)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityHidden(true)
+      AIPluginIconView(icon: .resolve(pluginID: "service:gmail", name: "Gmail"), size: 22)
       Text("Gmail")
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)

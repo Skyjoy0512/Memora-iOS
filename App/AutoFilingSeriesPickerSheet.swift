@@ -137,7 +137,7 @@ struct AutoFilingSeriesPickerSheet: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(2)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       .frame(maxWidth: .infinity, alignment: .leading)
       MemoraDisclosureArrow()
     }

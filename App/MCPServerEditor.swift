@@ -116,7 +116,7 @@ struct MCPServerEditor: View {
                 Text(tool.isReadOnly ? "読み取り" : "実行前に確認")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             }
           }
           Text("1接続先から最大40ツール・4ページを確認し、1回の回答には最大4接続先・16ツールを選びます。")

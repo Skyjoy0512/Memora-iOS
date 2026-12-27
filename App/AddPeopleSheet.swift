@@ -169,10 +169,10 @@ struct AddPeopleSheet: View {
         }
         .buttonStyle(MemoraRowButtonStyle())
         .accessibilityLabel("\(query)を追加して参加者にする")
-        if !matchingPeople.isEmpty { MemoraRowDivider(leadingInset: 62) }
+        if !matchingPeople.isEmpty { MemoraRowDivider(leadingInset: 62, trailingInset: MemoraSpacing.lg) }
       }
       ForEach(Array(matchingPeople.enumerated()), id: \.element.id) { index, person in
-        if index > 0 { MemoraRowDivider(leadingInset: 62) }
+        if index > 0 { MemoraRowDivider(leadingInset: 62, trailingInset: MemoraSpacing.lg) }
         personRow(person)
       }
     }
@@ -261,7 +261,7 @@ struct AddPeopleSheet: View {
               .padding(MemoraSpacing.lg)
           } else {
             ForEach(Array(contacts.enumerated()), id: \.element.id) { index, contact in
-              if index > 0 { MemoraRowDivider(leadingInset: 62) }
+              if index > 0 { MemoraRowDivider(leadingInset: 62, trailingInset: MemoraSpacing.lg) }
               contactRow(contact)
             }
           }

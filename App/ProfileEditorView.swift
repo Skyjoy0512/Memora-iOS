@@ -103,7 +103,9 @@ struct ProfileEditorView: View {
         Section {
           backgroundPicker(selection: $profile.background)
         } header: {
-          SettingsSectionTitle("背景")
+          MemoraFormHeader {
+            SettingsSectionTitle("背景")
+          }
         }
       }
 
@@ -202,7 +204,7 @@ struct ProfileEditorView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Text(account.provider.label)
             .font(MemoraTypography.body)
@@ -250,7 +252,9 @@ struct ProfileEditorView: View {
         .memoraEnter()
       }
     } header: {
-      SettingsSectionTitle("アカウント")
+      MemoraFormHeader {
+        SettingsSectionTitle("アカウント")
+      }
     } footer: {
       if let failure = model.chatGPTSignInFailureMessage {
         Text(failure)
@@ -312,7 +316,9 @@ struct ProfileEditorView: View {
         .buttonStyle(MemoraRowButtonStyle())
       }
     } header: {
-      SettingsSectionTitle("プランと利用状況")
+      MemoraFormHeader {
+        SettingsSectionTitle("プランと利用状況")
+      }
     } footer: {
       Text("購入は未接続です。プランの変更は端末の設定のみで、課金されません。")
         .font(MemoraTypography.metadata)

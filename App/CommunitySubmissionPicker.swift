@@ -21,6 +21,7 @@ struct CommunitySubmissionPicker: View {
       }
     }
     .navigationTitle("投稿する項目").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .sheet(item: $selectedSkill) { CommunityPublishSheet(definition: .init(skill: $0)) }
     .sheet(item: $selectedTemplate) { CommunityPublishSheet(definition: .init(template: $0)) }
   }

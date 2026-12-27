@@ -29,7 +29,7 @@ struct SpeakerIdentificationSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             Text(voiceStatus)
               .font(MemoraTypography.body)
@@ -40,16 +40,18 @@ struct SpeakerIdentificationSettingsView: View {
         .accessibilityIdentifier("settings.voiceProfile")
         .memoraEnter()
       } header: {
-        VStack(spacing: MemoraSpacing.md) {
-          MemoraLivingIllustration(illustration: .voice, width: 200)
-          if showsModelSetup && !SpeakerModelAssets.isInstalled && !isInstalling {
-            MemoraSetupHeader(illustration: .download, title: "音声モデルを準備",
-                              message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
+        MemoraFormHeader {
+          VStack(spacing: MemoraSpacing.md) {
+            MemoraLivingIllustration(illustration: .voice, width: 200)
+            if showsModelSetup && !SpeakerModelAssets.isInstalled && !isInstalling {
+              MemoraSetupHeader(illustration: .download, title: "音声モデルを準備",
+                                message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
+            }
           }
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, MemoraSpacing.sm)
+          .memoraEnter()
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, MemoraSpacing.sm)
-        .memoraEnter()
       }
 
       Section {
@@ -60,7 +62,9 @@ struct SpeakerIdentificationSettingsView: View {
 
         modelRow
       } header: {
-        SettingsSectionTitle("だれが話したか")
+        MemoraFormHeader {
+          SettingsSectionTitle("だれが話したか")
+        }
       } footer: {
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
           Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。")
@@ -117,7 +121,7 @@ struct SpeakerIdentificationSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           if SpeakerModelAssets.isInstalled {
             Image(icon: .checkmarkCircle, size: 22)

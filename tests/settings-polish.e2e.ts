@@ -24,6 +24,21 @@ async function back(screen: any) {
   await tapControl(screen, screen.getByTestId('BackButton').first());
 }
 
+async function revealSettingRow(screen: any, row: any) {
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const box = await row.boundingBox().catch(() => null);
+    if (box && box.height >= 43.5 && box.y >= 100 && box.y <= 900) return box;
+    // Form exposes off-screen rows with a clipped frame, so nudge in the
+    // direction that reveals the row until its full height is measurable.
+    if (box && box.y < 100) {
+      await screen.swipe({ from: { x: 215, y: 300 }, to: { x: 215, y: 460 }, duration: 500 });
+    } else {
+      await screen.swipe({ from: { x: 215, y: 760 }, to: { x: 215, y: 600 }, duration: 500 });
+    }
+  }
+  return await row.boundingBox();
+}
+
 test('settings polish: topic hierarchy, profile editing and shared sidebar icons', { timeout: 240_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
@@ -45,8 +60,7 @@ test('settings polish: topic hierarchy, profile editing and shared sidebar icons
     await app.screenshot(`settings-topics-${appearance}`);
     for (const id of ['transcription', 'voice', 'recorderDevice', 'aiModel', 'summaryStyle', 'askAIMemory', 'integrations', 'workspace', 'appearance', 'privacy', 'data', 'recentlyDeleted', 'about', 'diagnostics']) {
       const row = screen.getByTestId(`settings.category.${id}`).first();
-      await scrollToControl(screen, row);
-      const box = await row.boundingBox();
+      const box = await revealSettingRow(screen, row);
       expect(box?.height).toBeGreaterThanOrEqual(43.5);
     }
     await app.screenshot(`settings-topics-bottom-${appearance}`);

@@ -323,7 +323,7 @@ struct AIMessageView: View {
                 .animation(reduceMotion ? nil : MemoraMotion.control, value: isReacting)
                 .accessibilityLabel("\(index + 1)、\(source.title)、\(source.url.host ?? "Web")、\(AIAnswerSourceViews.seen(source.retrievedAt))")
                 .accessibilityHint("元のページを開きます")
-                if index < web.count - 1 { MemoraRowDivider() }
+                if index < web.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
               }
             }
           }
@@ -353,7 +353,7 @@ struct AIMessageView: View {
                 .accessibilityHint("記録を開きます")
                 if isSourcesOpen {
                   ForEach(Array(source.excerpts.enumerated()), id: \.offset) { _, excerpt in
-                    MemoraRowDivider()
+                    MemoraRowDivider(trailingInset: MemoraSpacing.lg)
                     NavigationLink {
                       MeetingDetailView(meetingID: source.meetingID, initialPlaybackStart: excerpt.start)
                     } label: {
@@ -367,7 +367,7 @@ struct AIMessageView: View {
                     .accessibilityHint("この位置から再生します")
                   }
                 }
-                if index < records.count - 1 { MemoraRowDivider() }
+                if index < records.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
               }
             }
           }

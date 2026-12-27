@@ -5,6 +5,7 @@ struct LocalSourceMediaPlayerView: View {
   var url: URL
   var title: String
   var start: TimeInterval?
+  var isSheetRoot = false
   @State private var video = SourceVideoPlayback()
   @State private var scopedURL: URL?
 
@@ -29,6 +30,7 @@ struct LocalSourceMediaPlayerView: View {
       }
     }
     .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .onAppear {
       if scopedURL == nil, url.startAccessingSecurityScopedResource() { scopedURL = url }
     }

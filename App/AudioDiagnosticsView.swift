@@ -59,6 +59,7 @@ struct AudioDiagnosticsView: View {
     }
     .navigationTitle("音声処理の計測")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .task { await refresh() }
     .onChange(of: isEnabled) { _, _ in AudioProcessingDiagnostics.invalidateSessions() }
   }

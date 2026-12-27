@@ -21,7 +21,9 @@ struct FileCreationSheet: View {
         Section {
           FolderIconPicker(selection: $symbol)
         } header: {
-          Text("図柄")
+          MemoraFormHeader {
+            Text("図柄")
+          }
         }
 
         Section {

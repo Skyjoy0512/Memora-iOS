@@ -44,7 +44,7 @@ struct JobsStatusView: View {
         retryTarget = RetryTarget(id: row.meetingID)
       }
       .font(MemoraTypography.body)
-    }
+    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 

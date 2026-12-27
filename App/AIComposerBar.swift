@@ -14,6 +14,8 @@ struct AIComposerBar: View {
   var allowsAttachments = true
   /// Keeps the field centered under the tabs when Ask AI has no trailing FAB.
   var balancesLeadingControl = false
+  /// Leaves room inside the leading capsule edge when no paperclip sits there.
+  var fieldLeadingInset: CGFloat? = nil
   var isBusy = false
   var onStop: (() -> Void)?
   /// Keeps the keyboard up after sending, so a chat can continue.
@@ -216,7 +218,8 @@ struct AIComposerBar: View {
             }
           }
         }
-        .padding(.horizontal, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
+        .padding(.leading, fieldLeadingInset ?? (usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm))
+        .padding(.trailing, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
         .padding(.top, usesStackedLayout ? MemoraSpacing.sm : 0)
         .frame(minHeight: usesStackedLayout ? stackedFieldHeight : collapsedHeight)
 

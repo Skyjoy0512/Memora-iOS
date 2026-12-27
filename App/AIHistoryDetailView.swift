@@ -114,6 +114,8 @@ struct AIHistoryDetailView: View {
           }
           .buttonStyle(.plain)
           .accessibilityLabel("新しいチャット")
+        }
+        glassSurface {
           Menu {
             Button("もう一度聞く", icon: .arrowClockwise) {
               dismiss()
@@ -145,14 +147,14 @@ struct AIHistoryDetailView: View {
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(minHeight: MemoraSpacing.touchTarget)
     .padding(.bottom, MemoraSpacing.xs)
   }
 
   private func glassSurface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-    HStack(spacing: 0) { content() }
-      .memoraGlass(in: Capsule(), interactive: true, backed: false)
+    content()
+      .memoraGlass(in: Circle(), interactive: true, backed: false)
   }
 
   private var continueHint: some View {
@@ -217,7 +219,7 @@ struct AIHistoryDetailView: View {
             .buttonStyle(MemoraRowButtonStyle())
             .accessibilityLabel("\(source.title)、\(source.url.host ?? "Web")")
             .accessibilityHint("元のページを開きます")
-            if index < sent.count - 1 || !records.isEmpty { MemoraRowDivider() }
+            if index < sent.count - 1 || !records.isEmpty { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
           ForEach(Array(records.enumerated()), id: \.element.id) { index, meeting in
             NavigationLink {
@@ -232,7 +234,7 @@ struct AIHistoryDetailView: View {
             .buttonStyle(MemoraRowButtonStyle())
             .accessibilityLabel("\(meeting.displayTitle)、\(AIAnswerSourceViews.stamp(meeting.createdAt)) の発言")
             .accessibilityHint("記録を開きます")
-            if index < records.count - 1 { MemoraRowDivider() }
+            if index < records.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
         }
         .memoraEnter()
@@ -246,7 +248,7 @@ struct AIHistoryDetailView: View {
       }
       if let attachment = exchange.attachment?.resolve() {
         ForEach(attachment.files) { file in
-          NavigationLink(file.name) { ConversationAttachmentView(file: file) }
+          NavigationLink(file.name) { ConversationAttachmentView(file: file, isSheetRoot: false) }
             .font(MemoraTypography.secondary)
             .frame(minHeight: MemoraSpacing.touchTarget)
         }

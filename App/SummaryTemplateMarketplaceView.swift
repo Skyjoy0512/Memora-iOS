@@ -57,10 +57,12 @@ struct SummaryTemplateMarketplaceView: View {
               templateRow(choice: choice)
             }
           } header: {
-            Text("仕事に合うもの")
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
+            MemoraFormHeader {
+              Text("仕事に合うもの")
+                .font(MemoraTypography.sectionHeading)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            }
           }
         }
 
@@ -70,7 +72,9 @@ struct SummaryTemplateMarketplaceView: View {
               templateRow(choice: .market(template))
             }
           } header: {
-            sectionHeader("自分で作ったもの", count: custom.count)
+            MemoraFormHeader {
+              sectionHeader("自分で作ったもの", count: custom.count)
+            }
           }
         }
 
@@ -80,7 +84,9 @@ struct SummaryTemplateMarketplaceView: View {
               templateRow(choice: .market(template))
             }
           } header: {
-            sectionHeader("すべて", count: allTemplates.count)
+            MemoraFormHeader {
+              sectionHeader("すべて", count: allTemplates.count)
+            }
           }
         }
       }
@@ -135,7 +141,7 @@ struct SummaryTemplateMarketplaceView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if isCurrent {
           Text("使用中")

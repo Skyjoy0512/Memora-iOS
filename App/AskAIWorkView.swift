@@ -179,7 +179,7 @@ struct AskAIWorkView: View {
             ) {
               if approval.taskDrafts != nil { taskApprovalToShow = approval } else { approvalToShow = approval }
             }
-            if checkCount > 1 || model.pendingAgentQuestions != nil || !drafts.isEmpty { MemoraRowDivider() }
+            if checkCount > 1 || model.pendingAgentQuestions != nil || !drafts.isEmpty { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
           if let questions = model.pendingAgentQuestions {
             AskAIWorkRow(
@@ -189,7 +189,7 @@ struct AskAIWorkView: View {
             ) {
               questionRequest = questions
             }
-            if !drafts.isEmpty { MemoraRowDivider() }
+            if !drafts.isEmpty { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
           ForEach(Array(drafts.enumerated()), id: \.element.id) { index, draft in
             AskAIWorkRow(
@@ -199,7 +199,7 @@ struct AskAIWorkView: View {
             ) {
               editingMailDraft = draft
             }
-            if index < drafts.count - 1 { MemoraRowDivider() }
+            if index < drafts.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
         }
       }
@@ -215,7 +215,7 @@ struct AskAIWorkView: View {
         AIAnswerSourceViews.SourceCard {
           ForEach(Array(scheduledAgents.enumerated()), id: \.element.id) { index, agent in
             scheduledRow(agent)
-            if index < scheduledAgents.count - 1 { MemoraRowDivider() }
+            if index < scheduledAgents.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
         }
       }

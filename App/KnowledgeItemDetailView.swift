@@ -137,7 +137,9 @@ struct KnowledgeItemDetailView: View {
           }
         }
       } header: {
-        Text("根拠 \(evidence.count)件")
+        MemoraFormHeader {
+          Text("根拠 \(evidence.count)件")
+        }
       }
 
       if !events.isEmpty {
@@ -156,7 +158,7 @@ struct KnowledgeItemDetailView: View {
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .lineLimit(2)
               }
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             .accessibilityElement(children: .combine)
           }
         }

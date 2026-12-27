@@ -363,7 +363,9 @@ struct BridgeSettingsView: View {
         }
         .disabled(store.isWorking)
       } header: {
-        Text("外部AI")
+        MemoraFormHeader {
+          Text("外部AI")
+        }
       } footer: {
         Text("登録したモデルは「使うAI」の登録済みモデル、Ask AI、要約のモデル選択に表示されます。Bridgeが停止していると実行できません。")
       }
@@ -503,10 +505,12 @@ private struct BridgeAgentListView: View {
             modelRow(agent: agent, modelID: modelID)
           }
         } header: {
-          HStack {
-            Text(agent.name)
-            Spacer()
-            Text("\(agent.models.count)モデル").font(MemoraTypography.metadata).foregroundStyle(.secondary)
+          MemoraFormHeader {
+            HStack {
+              Text(agent.name)
+              Spacer()
+              Text("\(agent.models.count)モデル").font(MemoraTypography.metadata).foregroundStyle(.secondary)
+            }
           }
         } footer: {
           if agent.id == "claude-code" {
@@ -525,11 +529,13 @@ private struct BridgeAgentListView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             .accessibilityElement(children: .combine)
           }
         } header: {
-          Text("利用できないAI")
+          MemoraFormHeader {
+            Text("利用できないAI")
+          }
         } footer: {
           Text("表示された準備をMacで済ませ、Bridgeを起動したままこの画面を開き直してください。")
         }
@@ -565,7 +571,7 @@ private struct BridgeAgentListView: View {
           if selected {
             Text("使用中").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: 0)
         Image(icon: selected ? .checkmark : .plus, size: 16)
           .foregroundStyle(MemoraPalette.textPrimary)

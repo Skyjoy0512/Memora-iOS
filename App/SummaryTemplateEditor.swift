@@ -69,7 +69,9 @@ struct SummaryTemplateEditor: View {
             Label("例から始める", icon: .sparkles)
           }
         } header: {
-          Text("プロンプト")
+          MemoraFormHeader {
+            Text("プロンプト")
+          }
         } footer: {
           Text("どんな形で、何を中心に、どのくらいの長さでまとめるかを書きます。この指示をもとに要約します。生成後に内容と文字起こしを確認してください。")
         }

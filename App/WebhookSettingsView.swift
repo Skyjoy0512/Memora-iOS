@@ -62,7 +62,7 @@ struct WebhookSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(result.succeeded ? AnyShapeStyle(.green) : AnyShapeStyle(.orange))
       }
-    }
+    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
     .frame(maxWidth: .infinity, alignment: .leading)
     .contentShape(Rectangle())
   }

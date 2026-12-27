@@ -97,13 +97,12 @@ struct SummaryTemplateDetailView: View {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false) {
           ShareLink(item: MarketplaceDefinition(template: template).shareText) {
             ToolbarActionLabel("テンプレートを共有", icon: .squareAndArrowUp)
           }
         }
-        ToolbarActionGap()
-        ToolbarActionItem { templateActions(template: template, isAdded: isAdded, isBuiltIn: isBuiltIn) }
+        ToolbarMenuActionItem { templateActions(template: template, isAdded: isAdded, isBuiltIn: isBuiltIn) }
       }
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(template: template)) }
       .sheet(item: $editing) { SummaryTemplateEditor(template: $0) }

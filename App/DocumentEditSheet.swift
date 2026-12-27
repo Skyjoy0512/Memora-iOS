@@ -74,7 +74,9 @@ struct DocumentEditSheet: View {
               .frame(minHeight: 360)
           }
         } header: {
-          Text(document.kind == .slides ? "スライド" : "本文（Markdown）")
+          MemoraFormHeader {
+            Text(document.kind == .slides ? "スライド" : "本文（Markdown）")
+          }
         } footer: {
           if !isPage {
             if document.companyTemplateID != nil {

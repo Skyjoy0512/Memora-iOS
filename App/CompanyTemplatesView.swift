@@ -17,7 +17,7 @@ struct CompanyTemplatesView: View {
               Label(template.name, icon: template.format == .docx ? .docRichtext : .rectangleOnRectangleAngled)
               Text(template.format.rawValue.uppercased() + " · " + (template.analysis.isAvailable ? "差し込み可能" : "差し込み未対応"))
                 .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           }
         }
         Button("DOCX・PPTXを登録", icon: .plus) { importing = true }.disabled(busy)

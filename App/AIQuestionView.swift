@@ -82,7 +82,7 @@ struct AIQuestionView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         if isAnswering {
-          ToolbarItem(placement: .primaryAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
             ToolbarIconButton("回答を停止", icon: .stopFill) {
               askTask?.cancel()
               isAnswering = false
@@ -93,7 +93,7 @@ struct AIQuestionView: View {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Picker(selection: $selectedScope) {
             ForEach(scopeOptions, id: \.self) { scope in
               Text(label(for: scope)).tag(scope)

@@ -45,11 +45,11 @@ struct ToolsView: View {
         prompt: "\(section?.title ?? "マーケットプレイス")を検索")
     }
     .toolbar {
-      ToolbarItemGroup(placement: .topBarLeading) {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
         ToolbarIconButton("マーケットプレイスを閉じる", icon: .xmark, action: onClose)
           .accessibilityIdentifier("marketplace.close")
       }
-      ToolbarActionItem(usesSystemBackground: true) { MarketplaceCreationMenu(section: section) }
+      ToolbarMenuActionItem { MarketplaceCreationMenu(section: section) }
     }
     .onChange(of: isSearching) { _, active in model.isSearchActive = active }
     .onChange(of: model.isSearchActive) { _, active in

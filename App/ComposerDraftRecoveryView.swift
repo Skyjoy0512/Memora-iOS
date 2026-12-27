@@ -9,6 +9,7 @@ struct ComposerDraftRecoveryView: View {
   @State private var archiveError: String?
   @State private var exportDocument: ComposerDraftArchiveDocument?
   @State private var isExporting = false
+  var isSheetRoot = false
 
   var body: some View {
     MemoraForm {
@@ -26,6 +27,7 @@ struct ComposerDraftRecoveryView: View {
     }
     .navigationTitle("Ask AIの下書き")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .task { reload() }
     .onChange(of: model.composerDraftFailure) { _, _ in reload() }
     .onChange(of: model.aiWorkspaceGeneration) { _, _ in
@@ -101,7 +103,7 @@ private struct ComposerDraftRecoveryStatusSection: View {
         Text(errorMessage).foregroundStyle(MemoraPalette.danger)
           .accessibilityIdentifier("composer.recovery.failure")
       }
-    } header: { Text("入力欄の状態") }
+    } header: { MemoraFormHeader { Text("入力欄の状態") } }
   }
 }
 
@@ -126,12 +128,12 @@ private struct ComposerDraftRecoveryArchivesSection: View {
             Text("元データを書き出す")
             Text(archive.createdAt, format: .dateTime.year().month().day().hour().minute())
               .font(.footnote).foregroundStyle(.secondary)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .disabled(!canExport)
       }
-    } header: { Text("退避した元データ") } footer: {
+    } header: { MemoraFormHeader { Text("退避した元データ") } } footer: {
       Text("元の入力内容と添付の参照情報を、調査用のファイルとして書き出せます。添付ファイル本体は含みません。退避データはこのiPhoneに保存し、Memoraのバックアップ書き出しには含めません。")
     }
   }

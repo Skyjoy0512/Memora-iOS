@@ -49,7 +49,7 @@ struct WorkspaceSwitcher: View {
 
     Section {
       teamActionRow("チームを作る", enabled: teamsAvailable, action: onCreateTeam)
-      MemoraRowDivider(leadingInset: 0)
+      MemoraRowDivider(leadingInset: 0, trailingInset: MemoraSpacing.lg)
       teamActionRow("招待コードで参加する", enabled: teamsAvailable, action: onJoinTeam)
     }
     .task { await model.refreshTeams() }

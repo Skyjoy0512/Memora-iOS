@@ -117,7 +117,7 @@ struct AIMemoryListView: View {
         Text("\(memory.status.label) · \(memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }

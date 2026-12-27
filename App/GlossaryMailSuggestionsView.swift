@@ -81,7 +81,7 @@ struct GlossaryMailSuggestionsView: View {
                 Text("\(candidate.kind.rawValue) · \(candidate.count)件のメール")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               Spacer(minLength: 0)
               if selected.contains(candidate.term) {
                 Image(icon: .checkmark, size: 20)
@@ -96,14 +96,16 @@ struct GlossaryMailSuggestionsView: View {
           .accessibilityAddTraits(selected.contains(candidate.term) ? .isSelected : [])
         }
       } header: {
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          SettingsSectionTitle("候補")
-          Spacer(minLength: MemoraSpacing.sm)
-          Text("\(selected.count)件")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraFormHeader {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            SettingsSectionTitle("候補")
+            Spacer(minLength: MemoraSpacing.sm)
+            Text("\(selected.count)件")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .textCase(nil)
         }
-        .textCase(nil)
       } footer: {
         Text("最近送ったメールの宛先と、送受信したメールの件名・冒頭から集めました。端末内で調べ、AIには送っていません。")
       }

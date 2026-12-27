@@ -171,8 +171,7 @@ struct WebResearchDetailView: View {
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
-    .padding(.top, MemoraSpacing.xs)
+    .padding(.horizontal, MemoraSpacing.lg)
     .padding(.bottom, MemoraSpacing.sm)
   }
 
@@ -383,7 +382,7 @@ struct WebResearchDetailView: View {
             }
             .disclosureGroupStyle(MemoraDisclosureGroupStyle(trailingPadding: MemoraSpacing.lg))
             .tint(MemoraPalette.textPrimary)
-            if index < orderedSources.count - 1 { MemoraRowDivider() }
+            if index < orderedSources.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
           }
         }
       }
@@ -469,6 +468,7 @@ struct WebResearchDetailView: View {
         isConversation: false,
         offersIdleVoiceInput: false,
         allowsAttachments: false,
+        fieldLeadingInset: MemoraSpacing.xl,
         onSubmit: { _ in
           let trimmed = followUp.trimmingCharacters(in: .whitespacesAndNewlines)
           guard !trimmed.isEmpty else { return false }

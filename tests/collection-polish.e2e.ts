@@ -115,11 +115,11 @@ test('collection polish: compact document menu opens mail drafts and company tem
   await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: 'メール下書き', exact: true }));
   await expect(screen.getByText('下書きはありません', { exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '戻る', exact: true }).first());
   await tapControl(screen, screen.getByLabel('新しく作る'));
   await tapControl(screen, screen.getByRole('button', { name: '会社テンプレート', exact: true }));
   await expect(screen.getByRole('button', { name: 'DOCX・PPTXを登録', exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: '戻る', exact: true }).first());
   await expect(screen.getByLabel('新しく作る')).toBeVisible();
 });
 

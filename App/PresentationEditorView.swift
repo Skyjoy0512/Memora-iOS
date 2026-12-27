@@ -114,7 +114,7 @@ struct PresentationEditorView: View {
         .lineLimit(1)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 0)
-      HStack(spacing: 0) {
+      HStack(spacing: MemoraSpacing.sm) {
         Button {
           InteractionFeedback.shared.send(.tap)
           withAnimation(reduceMotion ? nil : MemoraMotion.control) { draft = document }
@@ -127,6 +127,7 @@ struct PresentationEditorView: View {
         .buttonStyle(.plain)
         .disabled(draft == document)
         .accessibilityLabel("戻す")
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
         ShareLink(item: draft.plainText) {
           Image(icon: .squareAndArrowUp, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textPrimary)
@@ -134,6 +135,7 @@ struct PresentationEditorView: View {
             .contentShape(Circle())
         }
         .accessibilityLabel("共有")
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
         Menu {
           Button("保存", icon: .checkmark, action: save)
             .disabled(!isDraftReady || draft.slides.isEmpty)
@@ -167,8 +169,8 @@ struct PresentationEditorView: View {
             .contentShape(Circle())
         }
         .accessibilityLabel("その他")
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
       }
-      .memoraGlass(in: Capsule(), interactive: true, backed: false)
     }
     .memoraEnter()
   }

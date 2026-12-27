@@ -57,7 +57,7 @@ struct AgentTaskDraftEditor: View {
               }, onEdit: { editingDraft = item })
                 .padding(.vertical, MemoraSpacing.xs)
               if index < drafts.count - 1 {
-                MemoraRowDivider()
+                MemoraRowDivider(trailingInset: MemoraSpacing.lg)
               }
             }
           }

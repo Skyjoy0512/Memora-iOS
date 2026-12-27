@@ -113,6 +113,7 @@ struct PresentationSlideEditor: View {
     }
     .navigationTitle("スライドを編集")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .onChange(of: showsData) { _, open in if open { refreshData() } }
   }
 

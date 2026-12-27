@@ -171,9 +171,9 @@ struct JournalItemSheet: View {
     VStack(spacing: 0) {
       ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
         if index > 0 {
-          MemoraRowDivider(leadingInset: MemoraSpacing.touchTarget + MemoraSpacing.sm)
+          MemoraRowDivider(leadingInset: MemoraSpacing.touchTarget + MemoraSpacing.sm,
+                           trailingInset: MemoraSpacing.lg)
             .padding(.leading, MemoraSpacing.md)
-            .padding(.trailing, MemoraSpacing.md)
         }
         taskRow(task)
       }

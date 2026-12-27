@@ -22,7 +22,9 @@ struct IntegrationsView: View {
             connectedRow(service)
           }
         } header: {
-          SettingsSectionTitle("つながっているもの")
+          MemoraFormHeader {
+            SettingsSectionTitle("つながっているもの")
+          }
         }
       }
 
@@ -32,7 +34,9 @@ struct IntegrationsView: View {
             connectableRow(service)
           }
         } header: {
-          SettingsSectionTitle("つなげるもの")
+          MemoraFormHeader {
+            SettingsSectionTitle("つなげるもの")
+          }
         }
       }
 
@@ -43,7 +47,9 @@ struct IntegrationsView: View {
           }
           plannedGoogleCalendarRow
         } header: {
-          SettingsSectionTitle("これから")
+          MemoraFormHeader {
+            SettingsSectionTitle("これから")
+          }
         }
       }
 
@@ -168,7 +174,7 @@ struct IntegrationsView: View {
         Text("Googleに直接つなぐ")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer(minLength: MemoraSpacing.sm)
       Text("準備中")
         .font(MemoraTypography.metadata)
@@ -219,7 +225,7 @@ struct IntegrationsView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-    }
+    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
   }
 
   private func displayName(_ service: IntegrationCatalog) -> String {

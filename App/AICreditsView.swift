@@ -17,8 +17,10 @@ struct AICreditsView: View {
         LabeledContent("利用状況", value: model.memoraCreditStatus)
         LabeledContent("文字起こし", value: "端末内（無制限）")
       } header: {
-        SettingsSectionTitle("利用状況")
-          .accessibilityAddTraits(.isHeader)
+        MemoraFormHeader {
+          SettingsSectionTitle("利用状況")
+            .accessibilityAddTraits(.isHeader)
+        }
       } footer: {
         if let blocker = model.memoraIntelligenceBlocker {
           Text(blocker)
@@ -32,7 +34,9 @@ struct AICreditsView: View {
           LabeledContent(cost.action, value: "\(cost.credits)クレジット")
         }
       } header: {
-        Text(MemoraIntelligence.isConfigured ? "使うクレジットの目安" : "提供予定のクレジットの目安")
+        MemoraFormHeader {
+          Text(MemoraIntelligence.isConfigured ? "使うクレジットの目安" : "提供予定のクレジットの目安")
+        }
       } footer: {
         Text("端末内AIと自分のAPIキーではMemoraのクレジットを使いません。API利用料は提供元の条件に従います。")
       }
@@ -43,5 +47,6 @@ struct AICreditsView: View {
     }
     .navigationTitle("AIクレジット")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
   }
 }

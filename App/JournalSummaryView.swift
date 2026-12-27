@@ -134,7 +134,7 @@ struct JournalSummaryView: View {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Menu {
             Button("背景を変更", icon: .arrowClockwise) {
               backdrops.shuffle(date)

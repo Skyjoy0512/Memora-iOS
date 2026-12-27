@@ -43,7 +43,7 @@ struct AIMemoryEditor: View {
                   Text(revision.text)
                   Text("\(revision.semantic?.status.label ?? AIMemory.Status.current.label) · \(revision.supersededAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))")
                     .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-                }
+                }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               }
             }
           }

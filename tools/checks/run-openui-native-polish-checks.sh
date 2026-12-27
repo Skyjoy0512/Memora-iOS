@@ -41,6 +41,11 @@ extension Label where Title == Text, Icon == Image {
   }
 }
 
+// Stand-in for the shared trailing arrow used by source rows.
+struct MemoraDisclosureArrow: View {
+  var body: some View { EmptyView() }
+}
+
 // Stand-in for the destination in NativeAIInterfaceView.swift.
 struct AIInterfaceReferenceDestination: View {
   var messageID: UUID

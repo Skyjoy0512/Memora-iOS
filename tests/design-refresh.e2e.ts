@@ -37,6 +37,8 @@ async function review(screen: any, device: any) {
   await expect(screen.getByText('録音').first()).toBeVisible();
   await openSettingsGallery(screen);
   await tap(screen, screen.getByText('デザインと保存の検証'));
+  await expect(screen.getByText('予定の表示例・保存しません', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('BackButton')).toHaveCount(1);
 }
 
 afterEach(async ({ device }) => {

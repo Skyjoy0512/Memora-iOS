@@ -43,7 +43,7 @@ struct APIKeySheet: View {
                 Text(llmProvider.company)
                   .font(.subheadline)
                   .foregroundStyle(.secondary)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             }
             .padding(.vertical, MemoraSpacing.xs)
           }
@@ -60,7 +60,9 @@ struct APIKeySheet: View {
               .foregroundStyle(.secondary)
           }
         } header: {
-          Text("\(provider) のAPIキー")
+          MemoraFormHeader {
+            Text("\(provider) のAPIキー")
+          }
         } footer: {
           Text("キーチェーンに保存し、設定画面にも再表示しません。新しいキーを入れると置き換わります。")
         }

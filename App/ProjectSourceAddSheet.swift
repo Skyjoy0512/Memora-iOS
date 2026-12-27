@@ -69,12 +69,15 @@ struct ProjectSourceAddSheet: View {
             .accessibilityIdentifier("source.add")
         }
         if availableDraftKeys.count > 1 {
-          ToolbarItem(placement: .topBarTrailing) {
-            Menu("下書き", icon: .clockArrowCirclepath) {
+          ToolbarMenuActionItem {
+            Menu {
               ForEach(availableDraftKeys, id: \.self) { key in
                 Button(key.contains("newMemo") ? "メモの下書き" : "資料の下書き") { switchDraft(to: key) }
               }
+            } label: {
+              ToolbarMenuGlyph("下書き", icon: .clockArrowCirclepath)
             }
+            .accessibilityLabel("下書き")
           }
         }
       }

@@ -322,7 +322,7 @@ struct JournalRecapView: View {
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(minHeight: MemoraSpacing.touchTarget)
     .padding(.bottom, MemoraSpacing.xs)
   }

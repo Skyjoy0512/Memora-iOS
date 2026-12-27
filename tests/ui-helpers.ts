@@ -170,6 +170,8 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   await expect(search).toBeVisible();
   await stableBounds(search);
   await search.fill(title);
+  await search.press('Enter');
+  await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false)).toBe(false);
   const row = screen.getByRole('button', { name: new RegExp('^' + escaped(title) + '、') }).first();
   await expect(row).toBeVisible({ timeout: 15_000 });
   await row.longPress({ duration: 800 });
@@ -217,6 +219,8 @@ export async function focusComposer(screen: any) {
     await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
   }
   await expect(input).toBeFocused();
+  // The composer expands above the keyboard; let its frame settle before fill.
+  await stableBounds(input);
   return input;
 }
 
@@ -331,11 +335,14 @@ export async function scrollToControl(screen: any, control: any, frame?: { minim
     const { bottom, travel } = await band();
     await screen.swipe({ from: { x: 215, y: bottom }, to: { x: 215, y: bottom - travel }, duration: 500 });
   }
-  // Coming back only in short steps, so the page is never dragged past its top.
+  // Coming back only in short steps inside the content band, so a sheet is
+  // never dragged down from its top bar and a clipped top row can be revealed.
   for (let attempt = 0; attempt < 12; attempt++) {
     if (await settles()) return;
-    const { top, travel } = await band();
-    await screen.swipe({ from: { x: 215, y: top }, to: { x: 215, y: top + Math.max(60, travel / 3) }, duration: 500 });
+    const { top, bottom, travel } = await band();
+    const start = frame ? Math.min(top + 80, bottom - 60) : top;
+    const end = Math.min(bottom, start + Math.max(60, travel / 3));
+    await screen.swipe({ from: { x: 215, y: start }, to: { x: 215, y: end }, duration: 500 });
   }
   await expect(control).toBeVisible();
 }

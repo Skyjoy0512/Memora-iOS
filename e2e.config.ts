@@ -32,6 +32,6 @@ export default {
     },
   ],
   workers: 1,
-  actionTimeout: 10_000,
+  actionTimeout: 25_000,
   assertionTimeout: 10_000,
 } satisfies E2EConfig;

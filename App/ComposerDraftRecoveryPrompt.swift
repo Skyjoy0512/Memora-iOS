@@ -17,7 +17,7 @@ struct ComposerDraftRecoveryPrompt: View {
     .accessibilityIdentifier("composer.recovery.open")
     .sheet(isPresented: $isPresented) {
       NavigationStack {
-        ComposerDraftRecoveryView()
+        ComposerDraftRecoveryView(isSheetRoot: true)
           .toolbar {
             ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
               ToolbarIconButton("閉じる", icon: .xmark) { isPresented = false }

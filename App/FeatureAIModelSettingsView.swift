@@ -24,7 +24,9 @@ struct FeatureAIModelSettingsView: View {
             identifier: "settings.featureAI.\(function.rawValue)")
         }
       } header: {
-        SettingsSectionTitle("機能別AI")
+        MemoraFormHeader {
+          SettingsSectionTitle("機能別AI")
+        }
       } footer: {
         Text("指定しない機能は「標準のAI」と登録済みモデルの選択に従います。モデルを削除すると、その機能は標準設定へ戻ります。")
       }

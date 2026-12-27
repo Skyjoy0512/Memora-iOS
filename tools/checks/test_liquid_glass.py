@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASE = Path(__file__).with_name("liquid_glass_baseline.json")
 SKIP = re.compile(r"(BrandLab|DesignGallery|StateGallery|Example|Reference/|MotionLab)")
-GLASS = re.compile(r"\.memoraGlass\(|\.glassEffect\(|GlassEffectContainer|MemoraGlassContainer|ToolbarActionItem\(|ToolbarMenuGlyph\(")
+GLASS = re.compile(r"\.memoraGlass\(|\.glassEffect\(|GlassEffectContainer|MemoraGlassContainer|ToolbarActionItem\(|ToolbarMenuActionItem|ToolbarMenuGlyph\(")
 # ガラスを消してしまう書き方
 BLOCKERS = {
     "UINavigationBarAppearance": "ナビゲーションの背景を上書きすると、上のガラスが効かなくなる",

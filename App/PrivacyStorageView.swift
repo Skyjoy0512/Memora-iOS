@@ -55,7 +55,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Toggle("Face IDでロック", isOn: Binding {
             appLockEnabled
@@ -91,7 +91,7 @@ struct PrivacyStorageView: View {
             Text("録音、文字起こし、議事録")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)
@@ -115,7 +115,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -130,7 +130,9 @@ struct PrivacyStorageView: View {
         .accessibilityLabel("クラウドに保管、準備中")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("記録の置き場所")
+        MemoraFormHeader {
+          SettingsSectionTitle("記録の置き場所")
+        }
       } footer: {
         Text("機種変更や紛失に備えて、バックアップを書き出してください。")
           .font(MemoraTypography.metadata)
@@ -167,7 +169,7 @@ struct PrivacyStorageView: View {
               Text("つないだ先で使う内容")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(connectedServiceCount)件")
               .font(MemoraTypography.secondary)
@@ -176,7 +178,9 @@ struct PrivacyStorageView: View {
         }
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("iPhoneの外へ送るもの")
+        MemoraFormHeader {
+          SettingsSectionTitle("iPhoneの外へ送るもの")
+        }
       } footer: {
         Text("自分でメモに書いた場所の名前は、本文として送ることがあります。")
           .font(MemoraTypography.metadata)
@@ -197,7 +201,9 @@ struct PrivacyStorageView: View {
         .accessibilityElement(children: .combine)
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("はじめから送らないもの")
+        MemoraFormHeader {
+          SettingsSectionTitle("はじめから送らないもの")
+        }
       } footer: {
         Text("記録ごとに送ってよいかを変える時は、議事録の右上の「…」から。")
           .font(MemoraTypography.metadata)
@@ -233,7 +239,7 @@ struct PrivacyStorageView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer(minLength: MemoraSpacing.sm)
       Text(value)
         .font(MemoraTypography.secondary)

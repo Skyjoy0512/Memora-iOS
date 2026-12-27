@@ -51,16 +51,20 @@ struct AskAIHeader: View {
           .accessibilityLabel("メニュー")
         }
         Spacer(minLength: MemoraSpacing.touchTarget)
-        glassSurface {
-          if isWorkMode {
+        if isWorkMode {
+          glassSurface {
             headerButton("終わったワーク", icon: .clockArrowCirclepath) {
               if let onWorkFinished { onWorkFinished() } else { onHistory() }
             }
-            if workMenuActions.isEmpty {
+          }
+          if workMenuActions.isEmpty {
+            glassSurface {
               headerButton("その他", icon: .ellipsis) {
                 onWorkMore?()
               }
-            } else {
+            }
+          } else {
+            glassSurface {
               Menu {
                 ForEach(workMenuActions) { item in
                   Button(item.title, icon: item.icon) {
@@ -74,18 +78,20 @@ struct AskAIHeader: View {
               .buttonStyle(.plain)
               .accessibilityLabel("その他")
             }
-          } else {
-            if model.aiPersonScopeID != nil {
-              personSearchButton
-            }
-            historyButton
+          }
+        } else {
+          if model.aiPersonScopeID != nil {
+            glassSurface { personSearchButton }
+          }
+          glassSurface { historyButton }
+          glassSurface {
             newChatButton
               .disabled(model.aiMessages.isEmpty)
           }
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(minHeight: MemoraSpacing.touchTarget)
   }
 
@@ -131,11 +137,9 @@ struct AskAIHeader: View {
     headerGlyph(icon)
   }
 
-  /// One glass capsule draws both the round menu control and the right pill.
+  /// Every toolbar control owns one 44pt glass circle instead of a long pill.
   private func glassSurface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-    HStack(spacing: 0) {
-      content()
-    }
-    .memoraGlass(in: Capsule(), interactive: true, backed: false)
+    content()
+      .memoraGlass(in: Circle(), interactive: true, backed: false)
   }
 }

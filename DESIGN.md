@@ -150,7 +150,7 @@ Home の日付タイルの赤と `DEC`、写真・カレンダー分類・人物
 ## 余白・形・部品
 
 4pt グリッド（`MemoraSpacing`）と `MemoraRadius`。左右の余白は、設定・フォームのカードが16pt、
-読む画面と一覧が20pt。カードの角は24pt、ボタンは画面の下が52pt・絵の下が48pt・カードの中が44pt。
+そのセクション見出しと読む画面・一覧が20pt。カードの角は24pt、ボタンは画面の下が52pt・絵の下が48pt・カードの中が44pt。`MemoraForm` の1行の行は52pt、説明付きの行は約68pt。
 設定・フォームは `MemoraForm`（白いカードのまとまり、見出しは外）、一覧は `MemoraList`（線だけ）。
 読み物は最大 680pt、
 短い説明は最大 420pt。タップ領域は 44pt 以上で、背景はラベルの中に含めます。
@@ -174,13 +174,15 @@ Home の日付タイルの赤と `DEC`、写真・カレンダー分類・人物
 ### シート・行・矢印
 
 - **シートの上のボタン**: 閉じる・やめるは左端の丸い `×`（`ToolbarIconButton("閉じる"/"やめる", icon: .xmark)` を `.cancellationAction` に置く）、決める・保存は右端の黒い丸 `✓`（`MinutesConfirmButton`）。文字だけのボタンや `＋` で決めるボタンは置かない。マーケットプレイスと連携の詳細、`KnowledgeItemDetailView`、`JournalSummaryView` もシートで開いた時は左の `×`、`MeetingSummaryPosterSheet` は左 `×`・右共有にする。読み上げ名は「閉じる」「やめる」「保存」などを保つ。
-- **シートの中身はカード**: 設定・選ぶ・入力・確認のシートは `MemoraForm` にし、カードの外に見出し、カードの中に行を置く。平らな行の一覧は議事録・タスク・人物・フォルダの一覧だけ。行は題名が `MemoraTypography.body`、説明が `metadata`、選んだ印は `.checkmark` の20ptを右端、開く行は `MemoraDisclosureArrow` を右端に1つ置く。
-- **戻るは手描きの1種類**: 押して戻る画面は `memoraBackButton()` の手描き `chevronLeft`（20pt）を左の丸に置く。標準の太い戻る矢印、`UINavigationBarAppearance.setBackIndicatorImage`、シートのルートに重ねる戻る矢印は使わない。戻る矢印を隠しても左端からのスワイプで戻れること（`MemoraInteractivePopEnabler`）を保つ。閉じる・決めるボタンを持つシートのルートは、上の `×` で閉じる。
-- **右上は44ptの丸を1つずつ**: つながった長い丸にせず、`ToolbarActionGap()` または別々の `memoraGlass(in: Circle())` で区切る。録音デバイスは Home の右上に残し、Library では `…` メニューの中に置く。タスクの絞り込み・チーム表示は「未完了・完了」の行の右端に置き、題名を中央に保つ。
+- **シートの中身はカード**: 設定・選ぶ・入力・確認のシートは `MemoraForm` にし、カードの外に見出し、カードの中に行を置く。平らな行の一覧は議事録・タスク・人物・フォルダの一覧だけ。行は題名が `MemoraTypography.body`、説明が `metadata`、選んだ印は `.checkmark` の20ptを右端、開く行は `MemoraDisclosureArrow` を右端に1つ置く。`MemoraForm` の1行だけの行は52pt、説明付きの行は約68pt（`formDetailContentHeight`）にし、行全体の44pt以上のタップ領域と Dynamic Type の伸びを保つ。セクション見出しは左20pt（`MemoraFormHeader`）、カードは左右16ptに置く。カード内の `MemoraRowDivider` は右16pt内側で、`MemoraForm` の区切り線と同じ `MemoraPalette.border` の1pt線にする。
+- **戻るは手描きの1種類**: 押して戻る画面は `memoraBackButton()` の手描き `chevronLeft`（20pt）を左の丸に置く。標準の太い戻る矢印、`UINavigationBarAppearance.setBackIndicatorImage`、シートのルートに重ねる戻る矢印は使わない。戻る矢印を隠しても、`MemoraInteractivePopEnabler` が元の delegate を保存して標準の `interactivePopGestureRecognizer` を最上位の画面で遷移中でない時だけ有効にし、左端からのスワイプで戻れることを保つ。独自の edge-pan は置かない。閉じる・決めるボタンを持つシートのルート（`isSheetRoot`）は、上の `×` で閉じる。
+- **右上は44ptの丸を1つずつ**: つながった長い丸やシステムの共有背景にせず、ボタンは `ToolbarActionItem(usesSystemBackground: false)` の `memoraGlass(in: Circle())`、メニューは `ToolbarMenuActionItem` の独立した44ptの丸を並べ、`ToolbarActionGap()` は使わない。手書きのヘッダー（Ask AI、履歴詳細、調べたこと、人物詳細、ジャーナルのふりかえり・設定）も左右16ptの位置に同じ44ptの丸を置き、Home の左上と中心をそろえる。録音デバイスは Home の右上に残し、Library では `…` メニューの中に置く。タスクの絞り込み・チーム表示は「未完了・完了」の行の右端に置き、題名を中央に保つ。
 - **選ぶ行**: 設定・シートの選ぶ行は `MemoraMenuPicker`（左に題名と説明、右に今の値を `textSecondary` と `chevronUpChevronDown`）にそろえ、押すと標準の `Menu` を開く。標準の `Picker` 行を混ぜない。
-- **開け閉めの矢印**: `DisclosureGroup` は全画面で共通の `MemoraDisclosureGroupStyle` を使い、手描きの `MemoraDisclosureArrow` を1つだけ回す。標準の開け閉め矢印を併記しない。
+- **開け閉めの矢印**: `DisclosureGroup` は全画面で共通の `MemoraDisclosureGroupStyle` を使い、手描きの `MemoraDisclosureArrow` を1つだけ回す。標準の開け閉め矢印を併記しない。展開した中身は行間12ptで並べ、`.buttonStyle(.borderless)` にして中の各ボタンだけが反応するようにする。
 - **複数選択**: 選択式の一覧は選んだ印を右端の `.checkmark` 20pt にし、一覧の見出しの右に選択中の「N件」を出す。
-- **質問欄**: 添付や録音編集の先頭操作がない時は、質問欄の左に44ptの空きを取らない。
+- **質問欄**: 添付や録音編集の先頭操作がない時は、質問欄の左に44ptの空きを取らない。調べたことの追加入力欄は先頭の余白を20pt（`fieldLeadingInset`）取る。
+- **添付シート**: カレンダーと Gmail は線画アイコンではなく公式ロゴ（`AIPluginIconView`）を22ptで置き、見出し「スキル」は「ライブラリから」「連携」と同じ左位置にそろえる。
+- **要約の説明**: まとめ方の初期表示は「今回は、内容に合わせてまとめます」、ほかのテンプレートを自動で選んだ時は「今回は、〈テンプレート名〉でまとめます」と書く。
 
 ## 画面
 

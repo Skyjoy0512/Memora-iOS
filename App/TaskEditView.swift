@@ -160,7 +160,7 @@ struct TaskEditView: View {
         .accessibilityLabel("タイトル")
         .padding(.horizontal, MemoraSpacing.lg)
         .padding(.vertical, MemoraSpacing.md)
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       TextField("メモ・完了条件", text: $detail, axis: .vertical)
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)
@@ -219,7 +219,7 @@ struct TaskEditView: View {
       .padding(.horizontal, MemoraSpacing.lg)
       .frame(minHeight: MinutesLayout.cardRowMinHeight)
 
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
 
       Button {
         InteractionFeedback.shared.send(.tap)
@@ -313,7 +313,7 @@ struct TaskEditView: View {
       .frame(minHeight: MinutesLayout.cardRowMinHeight)
 
       if hasDueDate, showsDuePicker {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         DatePicker("期限", selection: $dueDate, displayedComponents: .date)
           .datePickerStyle(.graphical)
           .tint(MemoraPalette.action)
@@ -344,7 +344,7 @@ struct TaskEditView: View {
       }
 
       if hasDueDate {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         HStack(spacing: MemoraSpacing.md) {
           Text("期限に通知")
             .font(MemoraTypography.body)
@@ -373,7 +373,7 @@ struct TaskEditView: View {
       }
 
       if hasDueDate, remindsAtDue, showsReminderPicker {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         DatePicker("通知の時刻", selection: $reminderTime, displayedComponents: .hourAndMinute)
           .datePickerStyle(.wheel)
           .frame(maxWidth: .infinity)
@@ -409,7 +409,7 @@ struct TaskEditView: View {
         .padding(.bottom, MemoraSpacing.sm)
       }
 
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       HStack(spacing: MemoraSpacing.md) {
         Text("取り組む日")
           .font(MemoraTypography.body)
@@ -437,7 +437,7 @@ struct TaskEditView: View {
       .frame(minHeight: MinutesLayout.cardRowMinHeight)
 
       if hasWorkDate, showsWorkPicker {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         DatePicker("取り組む日", selection: $workDate, displayedComponents: .date)
           .datePickerStyle(.graphical)
           .tint(MemoraPalette.action)
@@ -454,13 +454,13 @@ struct TaskEditView: View {
       linkRow(icon: .waveform, title: "元の会議", value: meetingID.map { model.meeting(id: $0)?.displayTitle ?? "削除された会議" } ?? "なし") {
         isPickingMeeting = true
       }
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       linkRow(icon: .paperclip, title: "資料をつける", value: nil) {
         isPickingDocuments = true
       }
       ForEach(documentIDs, id: \.self) { identifier in
         let document = model.document(id: identifier)
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         HStack(spacing: MemoraSpacing.md) {
           Button {
             openedDocument = document
@@ -494,11 +494,11 @@ struct TaskEditView: View {
         }
         .padding(.horizontal, MemoraSpacing.lg)
       }
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       linkRow(icon: .arrowTurnDownRight, title: "子のタスクを追加", value: nil) {
         isAddingChild = true
       }
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       linkRow(
         icon: .lockShield,
         title: "AIに送ってよいか",
@@ -508,10 +508,10 @@ struct TaskEditView: View {
       ) {
         isPrivacyPresented = true
       }
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       parentRow(parents: parents)
       ForEach(children) { child in
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         Button {
           editingChild = child
         } label: {

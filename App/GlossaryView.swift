@@ -64,13 +64,15 @@ struct GlossaryView: View {
           }
         }
       } header: {
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          SettingsSectionTitle("用語")
-          Spacer(minLength: MemoraSpacing.sm)
-          Text("\(model.glossaryTerms.count)語")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .accessibilityLabel("\(model.glossaryTerms.count)語")
+        MemoraFormHeader {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            SettingsSectionTitle("用語")
+            Spacer(minLength: MemoraSpacing.sm)
+            Text("\(model.glossaryTerms.count)語")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityLabel("\(model.glossaryTerms.count)語")
+          }
         }
       }
 
@@ -89,7 +91,9 @@ struct GlossaryView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         } header: {
-          SettingsSectionTitle("自動で使う名前")
+          MemoraFormHeader {
+            SettingsSectionTitle("自動で使う名前")
+          }
         } footer: {
           Text("「人物」と「フォルダ」に登録した名前も一緒に使います。")
             .font(MemoraTypography.metadata)
@@ -128,7 +132,7 @@ struct GlossaryView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer(minLength: MemoraSpacing.sm)
     }
     .memoraEnter()

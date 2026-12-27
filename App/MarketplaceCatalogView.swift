@@ -25,7 +25,7 @@ struct MarketplaceCatalogView: View {
       MarketplaceSearchBar(query: $query, isSearching: $isSearching, prompt: "\(section.title)を検索")
     }
     .toolbar {
-      ToolbarActionItem(usesSystemBackground: true) { MarketplaceCreationMenu(section: section) }
+      ToolbarMenuActionItem { MarketplaceCreationMenu(section: section) }
     }
   }
 }

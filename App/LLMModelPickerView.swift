@@ -31,9 +31,11 @@ struct LLMModelPickerView: View {
           row(id: option.id, title: option.name, detail: option.detail.map { "\($0) · \(option.id)" } ?? option.id)
         }
       } header: {
-        HStack(spacing: MemoraSpacing.sm) {
-          ProviderLogo(provider: provider, size: 20)
-          Text("おすすめ")
+        MemoraFormHeader {
+          HStack(spacing: MemoraSpacing.sm) {
+            ProviderLogo(provider: provider, size: 20)
+            Text("おすすめ")
+          }
         }
       } footer: {
         if !available.isEmpty,
@@ -68,7 +70,9 @@ struct LLMModelPickerView: View {
           .disabled(isLoading)
         }
       } header: {
-        Text("このキーで使えるモデル")
+        MemoraFormHeader {
+          Text("このキーで使えるモデル")
+        }
       }
 
       Section {
@@ -81,7 +85,9 @@ struct LLMModelPickerView: View {
             .disabled(customID.trimmingCharacters(in: .whitespaces).isEmpty)
         }
       } header: {
-        Text("IDを直接入力")
+        MemoraFormHeader {
+          Text("IDを直接入力")
+        }
       } footer: {
         Text("新しいモデルが出たときは、各社のドキュメントにあるモデルIDをそのまま入力できます。")
       }
@@ -106,7 +112,7 @@ struct LLMModelPickerView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if id == model.aiModelID {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)

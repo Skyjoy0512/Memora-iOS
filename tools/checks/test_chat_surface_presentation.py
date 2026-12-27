@@ -24,6 +24,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_header_reserves_glass_for_controls_without_removing_actions(self):
         header = (APP / "AskAIHeader.swift").read_text()
         self.assertEqual(header.count(".memoraGlass("), 1)
+        self.assertIn(".memoraGlass(in: Circle(), interactive: true, backed: false)", header)
+        self.assertNotIn("in: Capsule()", header)
         self.assertIn(".buttonStyle(.plain)", header)
         for action in ("onOpenSidebar", "onNewChat", "onHistory", "onSearch"):
             self.assertIn(action, header)

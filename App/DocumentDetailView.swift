@@ -115,7 +115,7 @@ struct DocumentDetailView: View {
         }
       }
 
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarMenuActionItem {
         Menu {
           if document.kind == .document {
             Button(document.companyTemplateID != nil && document.hasOutdatedArtifact ? "編集前のWordを共有" : "Wordで共有", icon: .docRichtext) { share(document, as: .word) }
@@ -135,8 +135,7 @@ struct DocumentDetailView: View {
         }
       }
 
-      ToolbarActionGap()
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarMenuActionItem {
         Menu {
           Button("編集", icon: .pencil) {
             if document.kind == .slides { presentationEditRequest = PresentationEditRequest(document: document) }

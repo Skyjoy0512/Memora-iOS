@@ -51,7 +51,7 @@ struct FolderRulesView: View {
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .toolbar {
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("定例会を追加", icon: .calendarBadgePlus) {
           isAddingSeries = true
         }

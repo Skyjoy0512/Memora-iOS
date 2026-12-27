@@ -72,7 +72,7 @@ private struct ResidentAgentRow: View {
         Text(subtitle)
           .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer()
       if isRunning {
         MemoraSpinner(size: 16)

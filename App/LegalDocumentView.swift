@@ -6,7 +6,6 @@ import SwiftUI
 struct LegalDocumentView: View {
   var document: LegalDocument
 
-  @Environment(\.dismiss) private var dismiss
   @Environment(\.colorScheme) private var colorScheme
   @ScaledMetric(relativeTo: .caption) private var eyebrowSize: CGFloat = 11
   @ScaledMetric(relativeTo: .caption) private var eyebrowLine: CGFloat = 19
@@ -46,14 +45,11 @@ struct LegalDocumentView: View {
     }
     .background(MemoraPalette.card)
     .navigationBarTitleDisplayMode(.inline)
-    .navigationBarBackButtonHidden(true)
+    .memoraBackButton()
     .toolbar {
       ToolbarItem(placement: .principal) {
         Text(document.kind.navigationTitle)
           .memoraFont(18, weight: .medium)
-      }
-      ToolbarItem(placement: .topBarLeading) {
-        ToolbarIconButton("戻る", icon: .chevronLeft) { dismiss() }
       }
     }
   }

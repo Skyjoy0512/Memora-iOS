@@ -81,7 +81,9 @@ struct JournalSettingsView: View {
         .navigationLinkIndicatorVisibility(.hidden)
         .accessibilityLabel("残さない場所と時間、\(excludedCount)件")
       } header: {
-        SettingsSectionTitle("生活の記録")
+        MemoraFormHeader {
+          SettingsSectionTitle("生活の記録")
+        }
       }
 
       Section {
@@ -164,7 +166,7 @@ struct JournalSettingsView: View {
         Spacer(minLength: 0)
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.lg)
     .frame(minHeight: MemoraSpacing.touchTarget)
     .padding(.bottom, MemoraSpacing.xs)
   }
@@ -183,7 +185,7 @@ struct JournalSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
     }
   }
 
@@ -219,7 +221,7 @@ struct JournalSettingsView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-    }
+    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
   }
 
   private func comingSoonPlainToggle(title: String, detail: String) -> some View {

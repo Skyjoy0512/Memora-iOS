@@ -6,6 +6,7 @@ struct ConversationAttachmentView: View {
   @Environment(\.dismiss) private var dismiss
   var file: AIAttachment.File
   var initialExcerpt: String? = nil
+  var isSheetRoot = true
   @State private var content: ProjectSourceExtractionResult?
   @State private var readingFailure: String?
   @State private var readAttempt = 0
@@ -16,25 +17,40 @@ struct ConversationAttachmentView: View {
   @State private var failure: String?
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if let workspaceGeneration, workspaceGeneration != model.aiWorkspaceGeneration {
-          MemoraEmptyState(
-            illustration: .error,
-            title: "資料を開き直してください",
-            message: "保存先が変わりました。この会話からもう一度開いてください。"
-          )
-        } else {
-          attachmentContent
+    Group {
+      if isSheetRoot {
+        NavigationStack {
+          bodyContent
+            .toolbar {
+              ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+                ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+              }
+            }
         }
+      } else {
+        bodyContent
+          .memoraBackButton()
       }
-      .navigationTitle("添付資料").navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } } }
-      .quickLookPreview($previewURL)
-      .task(id: ReadRequest(file: file, attempt: readAttempt)) { await loadContent() }
-      .onChange(of: model.currentTeamID) { _, _ in dismiss() }
-      .onChange(of: model.isRestoring) { _, restoring in if restoring { dismiss() } }
     }
+  }
+
+  private var bodyContent: some View {
+    Group {
+      if let workspaceGeneration, workspaceGeneration != model.aiWorkspaceGeneration {
+        MemoraEmptyState(
+          illustration: .error,
+          title: "資料を開き直してください",
+          message: "保存先が変わりました。この会話からもう一度開いてください。"
+        )
+      } else {
+        attachmentContent
+      }
+    }
+    .navigationTitle("添付資料").navigationBarTitleDisplayMode(.inline)
+    .quickLookPreview($previewURL)
+    .task(id: ReadRequest(file: file, attempt: readAttempt)) { await loadContent() }
+    .onChange(of: model.currentTeamID) { _, _ in dismiss() }
+    .onChange(of: model.isRestoring) { _, restoring in if restoring { dismiss() } }
   }
 
   private var attachmentContent: some View {
@@ -44,7 +60,10 @@ struct ConversationAttachmentView: View {
           Text(file.name).font(MemoraTypography.editorialTitle).textSelection(.enabled)
           if let url = file.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
           if kind == .pdf {
-            NavigationLink("PDFを開く") { LocalSourcePDFView(url: file.url).navigationTitle(file.name).navigationBarTitleDisplayMode(.inline) }
+            NavigationLink("PDFを開く") {
+              LocalSourcePDFView(url: file.url).navigationTitle(file.name).navigationBarTitleDisplayMode(.inline)
+                .memoraBackButton()
+            }
               .frame(minHeight: 44)
           } else if kind == .audio || kind == .video {
             NavigationLink("再生") { LocalSourceMediaPlayerView(url: file.url, title: file.name, start: nil) }
@@ -118,6 +137,7 @@ struct ConversationAttachmentView: View {
         if kind == .pdf {
           NavigationLink("ページ \(page)") {
             LocalSourcePDFView(url: file.url, page: page).navigationTitle(file.name).navigationBarTitleDisplayMode(.inline)
+              .memoraBackButton()
           }.font(.footnote).frame(minHeight: 44)
         } else {
           Text("ページ \(page)").font(.footnote).foregroundStyle(.secondary)

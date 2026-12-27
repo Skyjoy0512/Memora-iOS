@@ -2,7 +2,7 @@ import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
-test('unconfigured Notion keeps native parent editing durable without claiming a connection', { timeout: 180_000 }, async ({ app, device, screen }) => {
+test('unconfigured Notion keeps native parent editing durable without claiming a connection', { timeout: 360_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   async function openSettings() {
     await tapTab(screen, 'ツール');

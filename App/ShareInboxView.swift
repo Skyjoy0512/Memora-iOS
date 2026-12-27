@@ -30,7 +30,7 @@ struct ShareInboxView: View {
               ForEach(request.items) { item in Text(item.title.isEmpty ? "共有された内容" : item.title).lineLimit(2) }
               Button("もう一度取り込む") { Task { await model.importShareInbox(requestID: request.id, projectID: projectID) } }
               Button("未取り込みの共有を削除", role: .destructive) { deleting = request.id }
-            } header: { Text(request.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) }
+            } header: { MemoraFormHeader { Text(request.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) } }
           }
           .disabled(model.isImportingShareInbox || model.currentTeamID != nil)
         }
@@ -47,6 +47,7 @@ struct ShareInboxView: View {
       }
     }
     .navigationTitle("共有からの取り込み").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .task { await model.refreshShareInbox() }
     .confirmationDialog("未取り込みの共有を削除しますか？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("削除", role: .destructive) { if let id = deleting { Task { await model.discardShareRequest(id) } }; deleting = nil }

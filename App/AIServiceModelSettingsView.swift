@@ -51,7 +51,7 @@ struct AIServiceModelSettingsView: View {
             Text("同じ形式で動くもの")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         }
         .memoraEnter()
       }
@@ -59,7 +59,9 @@ struct AIServiceModelSettingsView: View {
       Section {
         keyRow
       } header: {
-        SettingsSectionTitle("\(serviceName(provider))のキー")
+        MemoraFormHeader {
+          SettingsSectionTitle("\(serviceName(provider))のキー")
+        }
       } footer: {
         Text("キーはiPhoneの安全な場所に置きます。料金は、\(provider.company)からキーの持ち主に請求されます。")
           .font(MemoraTypography.metadata)
@@ -78,7 +80,7 @@ struct AIServiceModelSettingsView: View {
               Text("日本語の要約に合うもの")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             if let recommendedModel, model.aiModelID == recommendedModel.id {
               Image(icon: .checkmark, size: 20)
@@ -101,7 +103,7 @@ struct AIServiceModelSettingsView: View {
             Text(availableCountText)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         }
         .memoraEnter()
 
@@ -117,14 +119,16 @@ struct AIServiceModelSettingsView: View {
               Text("新しく出たモデルなど")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
         .disabled(!hasKey)
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("使うモデル")
+        MemoraFormHeader {
+          SettingsSectionTitle("使うモデル")
+        }
       }
 
       Section {
@@ -142,7 +146,7 @@ struct AIServiceModelSettingsView: View {
               Text("キーなしで使えます（準備中）")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             if model.aiEngine == .memora {
               Image(icon: .checkmark, size: 20)
@@ -163,7 +167,7 @@ struct AIServiceModelSettingsView: View {
             Text("通常のAsk AIでは準備中です")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -183,7 +187,9 @@ struct AIServiceModelSettingsView: View {
             .foregroundStyle(MemoraPalette.textPrimary)
         }
       } header: {
-        SettingsSectionTitle("その他のAI")
+        MemoraFormHeader {
+          SettingsSectionTitle("その他のAI")
+        }
       }
     }
     .navigationTitle("AIサービスとモデル")
@@ -243,7 +249,7 @@ struct AIServiceModelSettingsView: View {
           Text(optionHasKey ? "キーを保存しています" : "キーを入れると使えます")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if active {
           Text("使用中")

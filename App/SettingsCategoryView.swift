@@ -120,7 +120,9 @@ struct SettingsCategoryView: View {
       .padding(.vertical, MemoraSpacing.xs)
       .memoraEnter()
     } header: {
-      SettingsSectionTitle("明るさ")
+      MemoraFormHeader {
+        SettingsSectionTitle("明るさ")
+      }
     }
 
     Section {
@@ -133,7 +135,7 @@ struct SettingsCategoryView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       }
       .tint(MemoraPalette.action)
       .memoraEnter()
@@ -151,7 +153,9 @@ struct SettingsCategoryView: View {
       upcomingSettingRow("確認が必要な時")
       upcomingSettingRow("タスクの期限")
     } header: {
-      SettingsSectionTitle("お知らせ")
+      MemoraFormHeader {
+        SettingsSectionTitle("お知らせ")
+      }
     } footer: {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
@@ -282,7 +286,9 @@ struct SettingsCategoryView: View {
         }
         .accessibilityIdentifier("settings.journalArchive")
       } header: {
-        SettingsSectionTitle("ジャーナル")
+        MemoraFormHeader {
+          SettingsSectionTitle("ジャーナル")
+        }
       }
     }
   }
@@ -338,11 +344,13 @@ struct SettingsCategoryView: View {
       .buttonStyle(MemoraRowButtonStyle())
       .memoraEnter()
     } header: {
-      MemoraLivingIllustration(illustration: .letter, width: 150)
-        .frame(maxWidth: .infinity)
-        .padding(.top, MemoraSpacing.sm)
-        .padding(.bottom, MemoraSpacing.sm)
-        .memoraEnter()
+      MemoraFormHeader {
+        MemoraLivingIllustration(illustration: .letter, width: 150)
+          .frame(maxWidth: .infinity)
+          .padding(.top, MemoraSpacing.sm)
+          .padding(.bottom, MemoraSpacing.sm)
+          .memoraEnter()
+      }
     }
 
     Section {
@@ -374,7 +382,9 @@ struct SettingsCategoryView: View {
       .accessibilityIdentifier("settings.openSourceLicenses.open")
       .memoraEnter()
     } header: {
-      SettingsSectionTitle("規約")
+      MemoraFormHeader {
+        SettingsSectionTitle("規約")
+      }
     }
 
     Section {
@@ -450,7 +460,7 @@ struct SettingsCategoryView: View {
       } label: {
         SettingsLabel("音声処理の計測", icon: .stopwatchFill)
       }
-    } header: { SettingsSectionTitle("音声の計測") }
+    } header: { MemoraFormHeader { SettingsSectionTitle("音声の計測") } }
     #if DEBUG
     Section {
       Picker("描画エンジン", selection: $navigationEngine) {
@@ -483,7 +493,7 @@ struct SettingsCategoryView: View {
       Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
-    } header: { SettingsSectionTitle("ナビゲーション") }
+    } header: { MemoraFormHeader { SettingsSectionTitle("ナビゲーション") } }
     #endif
     Section {
       #if DEBUG
@@ -556,7 +566,7 @@ struct SettingsCategoryView: View {
         SettingsLabel("計測と自己チェック（ビルド比較用）", icon: .stopwatchFill)
       }
       #endif
-    } header: { SettingsSectionTitle("表示と動作") }
+    } header: { MemoraFormHeader { SettingsSectionTitle("表示と動作") } }
     #if DEBUG
     Section {
       Button("デモデータに置き換える", icon: .arrowClockwise, role: .destructive) {
@@ -567,7 +577,7 @@ struct SettingsCategoryView: View {
       Button("表示用サンプルを削除", icon: .tray, role: .destructive) {
         isDeleteConfirmationPresented = true
       }
-    } header: { SettingsSectionTitle("開発用のデータ操作") }
+    } header: { MemoraFormHeader { SettingsSectionTitle("開発用のデータ操作") } }
     #endif
   }
 }

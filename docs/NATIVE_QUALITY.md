@@ -47,9 +47,15 @@ instruction file.
   content. Do not put glass on non-interactive content, cards, lists, reading
   surfaces, settings rows or static branding. If there is nothing behind a
   control to refract, simpler is better.
-- Keep text and icon toolbar items in separate groups with stable identifiers;
-  use `ToolbarItemGroup` / `ToolbarSpacer` and the shared `ToolbarActionItem`,
-  `ToolbarIconButton`, `ToolbarActionLabel` and `ToolbarIconGlyph` components.
+- Keep every toolbar button and menu in its own 44 pt circle with stable
+  identifiers: buttons use `ToolbarActionItem(usesSystemBackground: false)` and
+  menus use `ToolbarMenuActionItem`, never a joined system capsule or
+  `ToolbarActionGap()`. Use the shared `ToolbarIconButton`, `ToolbarActionLabel`,
+  `ToolbarIconGlyph` and `ToolbarMenuGlyph` components. Custom top bars use the
+  same 16 pt horizontal inset and 44 pt circles as Home, and form rows keep
+  one-line rows at 52 pt, detail rows near 68 pt, and section headings at 20 pt.
+  Card dividers end 16 pt before the trailing card edge and use the same
+  `MemoraPalette.border` hairline as `MemoraForm`.
   Do not wrap a bottom sheet in a full-screen cover, add a custom dim/grabber
   layer or a `move(edge: .bottom)` transition for the sheet surface.
 - A control's background belongs inside its button label so the whole target is
@@ -73,6 +79,12 @@ instruction file.
     and avoid overshoot/bounce for non-momentum taps;
   - lock axis early (horizontal drawer vs vertical scroll), avoid premature
     gesture claims and preserve system edge-swipe-back.
+- `MemoraBackToolbarButton`'s `MemoraInteractivePopEnabler` saves the original
+  `interactivePopGestureRecognizer.delegate`, re-enables the system edge
+  gesture, and allows it only for the settled top screen; it restores the saved
+  delegate on disappear only while it still owns the gesture. Do not add a
+  competing edge-pan recognizer. On iOS 26 the native mid-screen content pop
+  gesture also pops pushed screens in the simulator.
 - The edge drawer uses `SidebarDrawerMotion`: axis lock, clamping, distance +
   projected endpoint settle, reversal, normalized spring velocity and a semantic
   `.selection` haptic only when state changes. It keeps the sidebar mounted but

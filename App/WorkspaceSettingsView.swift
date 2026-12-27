@@ -57,7 +57,9 @@ struct WorkspaceSettingsView: View {
         .buttonStyle(MemoraRowButtonStyle())
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("共有")
+        MemoraFormHeader {
+          SettingsSectionTitle("共有")
+        }
       }
     }
     .navigationTitle("ワークスペースと共有")

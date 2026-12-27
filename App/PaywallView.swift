@@ -72,7 +72,14 @@ struct PaywallView: View {
       }
       .onAppear { selectedPlan = model.plan }
       .sheet(isPresented: $isLicensePresented) {
-        NavigationStack { LicenseActivationView() }
+        NavigationStack {
+          LicenseActivationView(isSheetRoot: true)
+            .toolbar {
+              ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+                ToolbarIconButton("閉じる", icon: .xmark) { isLicensePresented = false }
+              }
+            }
+        }
       }
     }
     .memoraScreenEntrance()
@@ -225,7 +232,7 @@ struct PaywallView: View {
       .accessibilityIdentifier("plan.saved")
 
       if let license = model.activeLicense {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
           Text("適用中の法人ライセンス")
             .font(MemoraTypography.body)
@@ -240,7 +247,7 @@ struct PaywallView: View {
         .frame(minHeight: 52)
       }
 
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
 
       Button("このiPhoneの設定に保存") {
         guard let selectedPlan else { return }
@@ -265,7 +272,7 @@ struct PaywallView: View {
       }
 
       #if DEBUG
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       Button("無料プランに戻す", role: .destructive) {
         model.choosePlan(nil)
         selectedPlan = nil

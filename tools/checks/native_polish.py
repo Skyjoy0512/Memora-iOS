@@ -170,10 +170,12 @@ def classify_finding(item: dict) -> tuple[str, str]:
             "navigationBarBackButtonHidden(true)",
             "interactivePopGestureRecognizer",
             "isEnabled = true",
-            "UIPanGestureRecognizer",
-            "popViewController(animated: true)",
+            "gesture.delegate = self",
+            "gesture.delegate === self",
+            "navigation.topViewController === host",
+            "navigation.transitionCoordinator == nil",
         )):
-            return "allowed", "shared back chrome reconnects the edge-pop gesture and adds an edge-pan fallback"
+            return "allowed", "shared back chrome reconnects the system edge-pop gesture and gates it to the settled top screen"
         return "blocker", "hidden system back disables the edge-swipe gesture"
 
     if rule == "glass-everywhere":

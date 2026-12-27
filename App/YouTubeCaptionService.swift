@@ -17,10 +17,21 @@ final class YouTubeCaptionService {
 
   init(environment: YouTubeCaptionEnvironment) {
     self.environment = environment
+    #if DEBUG
+    if DebugUIPreview.isRequested("youtube-connected") {
+      isConnected = true
+      return
+    }
+    #endif
     isConnected = !environment.isDisconnected() && environment.refreshToken()?.isEmpty == false
   }
 
-  var isConfigured: Bool { environment.clientID()?.isEmpty == false }
+  var isConfigured: Bool {
+    #if DEBUG
+    if DebugUIPreview.isRequested("youtube-connected") { return true }
+    #endif
+    return environment.clientID()?.isEmpty == false
+  }
 
   func connect() async throws {
     guard !isWorking, let clientID = environment.clientID(), !clientID.isEmpty else { throw Failure.notConfigured }

@@ -58,7 +58,7 @@ struct CommunityPostDetailView: View {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarActionItem(usesSystemBackground: false) {
         ShareLink(item: post.definition.shareText) {
           ToolbarActionLabel("内容を共有", icon: .squareAndArrowUp)
         }

@@ -31,7 +31,7 @@ struct MCPServiceSettingsView: View {
         }
         Button(servers.isEmpty ? "トークンを登録" : "別の接続を追加", icon: .plus) { editing = preset.server() }
           .accessibilityIdentifier("connector.preset.add")
-      } header: { SettingsSectionTitle("接続先") }
+      } header: { MemoraFormHeader { SettingsSectionTitle("接続先") } }
     }
     .navigationTitle(preset.name)
     .navigationBarTitleDisplayMode(.inline)

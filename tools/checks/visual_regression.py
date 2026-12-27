@@ -24,6 +24,11 @@ except ImportError:  # pragma: no cover - host fallback without skimage
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_MANIFEST = ROOT / "tools/checks/fixtures/visual-baselines/manifest.json"
 
+# Small toolbar or leading-icon substitutions can hide inside the whole-image
+# ratio. Compare those two crops on their own as well as the full screen.
+REGION_MAX_DIFFERING_RATIO = 0.0015
+REGION_MIN_SSIM = 0.995
+
 
 def load_rgb(path: Path) -> Image.Image:
     return Image.open(path).convert("RGB")
@@ -44,6 +49,72 @@ def mask_rectangles(manifest_entry: dict, image: Image.Image) -> list[tuple[int,
         lower = max(upper, min(image.height, round((y + h) * scale)))
         rectangles.append((left, upper, right, lower))
     return rectangles
+
+
+def region_boxes(entry: dict, image: Image.Image) -> dict[str, tuple[float, float, float, float]]:
+    width_points = float(entry.get("widthPoints") or image.width)
+    height_points = image.height * width_points / image.width
+    if width_points <= 380:
+        top_y, top_height = 22.0, 68.0
+    elif width_points <= 410:
+        top_y, top_height = 48.0, 88.0
+    else:
+        top_y, top_height = 60.0, 82.0
+    body_top = top_y + top_height
+    return {
+        "topBar": (0.0, top_y, width_points, top_height),
+        "leadingIcons": (16.0, body_top, 48.0, max(0.0, height_points - body_top - 96.0)),
+    }
+
+
+def compare_region(
+    name: str,
+    box_points: tuple[float, float, float, float],
+    baseline: np.ndarray,
+    candidate: np.ndarray,
+    ignored: np.ndarray,
+    scale: float,
+    entry: dict,
+) -> dict:
+    x, y, width, height = box_points
+    left = max(0, min(baseline.shape[1], round(x * scale)))
+    upper = max(0, min(baseline.shape[0], round(y * scale)))
+    right = max(left, min(baseline.shape[1], round((x + width) * scale)))
+    lower = max(upper, min(baseline.shape[0], round((y + height) * scale)))
+    thresholds = entry.get("regionThresholds", {}).get(name, {})
+    max_ratio = float(thresholds.get("maxDifferingRatio", REGION_MAX_DIFFERING_RATIO))
+    min_ssim = float(thresholds.get("minSSIM", REGION_MIN_SSIM))
+    pixel_threshold = int(entry.get("pixelThreshold", 12))
+    region_ignored = ignored[upper:lower, left:right]
+    base_region = baseline[upper:lower, left:right]
+    cand_region = candidate[upper:lower, left:right]
+    delta = np.abs(base_region - cand_region)
+    changed = (np.max(delta, axis=2) > pixel_threshold) & ~region_ignored
+    compared = int((~region_ignored).sum())
+    differing = int(changed.sum())
+    ratio = differing / compared if compared else 0.0
+    if structural_similarity is None:
+        score = None
+    else:
+        gray_base = base_region.mean(axis=2).copy()
+        gray_cand = cand_region.mean(axis=2).copy()
+        if region_ignored.any():
+            fill = float(gray_base[~region_ignored].mean()) if (~region_ignored).any() else 0.0
+            gray_base[region_ignored] = fill
+            gray_cand[region_ignored] = fill
+        score = round(float(structural_similarity(gray_base, gray_cand, data_range=255.0)), 6)
+    ratio_ok = ratio <= max_ratio
+    ssim_ok = score is None or score >= min_ssim
+    return {
+        "boxPoints": [x, y, width, height],
+        "comparedPixels": compared,
+        "differentPixels": differing,
+        "differingRatio": round(ratio, 6),
+        "maxDifferingRatio": max_ratio,
+        "ssim": score,
+        "minSSIM": min_ssim,
+        "passed": bool(ratio_ok and ssim_ok),
+    }
 
 
 def compare_pair(baseline_path: Path, candidate_path: Path, entry: dict, report_dir: Path) -> dict:
@@ -73,6 +144,7 @@ def compare_pair(baseline_path: Path, candidate_path: Path, entry: dict, report_
     mask = np.zeros(baseline.shape[:2], dtype=bool)
     for left, upper, right, lower in rectangles:
         mask[upper:lower, left:right] = True
+    scale = baseline_image.width / float(entry.get("widthPoints") or baseline_image.width)
 
     delta = np.abs(baseline - candidate)
     if mask.any():
@@ -121,7 +193,13 @@ def compare_pair(baseline_path: Path, candidate_path: Path, entry: dict, report_
 
     ratio_ok = ratio <= result["maxDifferingRatio"]
     ssim_ok = result["ssim"] is None or result["ssim"] >= result["minSSIM"]
-    result["passed"] = bool(ratio_ok and ssim_ok)
+    regions = {
+        name: compare_region(name, box, baseline, candidate, mask, scale, entry)
+        for name, box in region_boxes(entry, baseline_image).items()
+    }
+    result["regions"] = regions
+    regions_ok = all(region["passed"] for region in regions.values())
+    result["passed"] = bool(ratio_ok and ssim_ok and regions_ok)
     return result
 
 

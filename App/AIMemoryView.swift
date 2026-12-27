@@ -24,7 +24,7 @@ struct AIMemoryView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         }
         .tint(MemoraPalette.action)
         .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
@@ -42,19 +42,21 @@ struct AIMemoryView: View {
           }
         }
       } header: {
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          SettingsSectionTitle("覚えていること")
-          Spacer(minLength: MemoraSpacing.sm)
-          Text("\(memories.count)件")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-          if !memories.isEmpty {
-            Button("すべて") {
-              showsAllMemories = true
+        MemoraFormHeader {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            SettingsSectionTitle("覚えていること")
+            Spacer(minLength: MemoraSpacing.sm)
+            Text("\(memories.count)件")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+            if !memories.isEmpty {
+              Button("すべて") {
+                showsAllMemories = true
+              }
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(minHeight: MemoraSpacing.touchTarget)
             }
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(minHeight: MemoraSpacing.touchTarget)
           }
         }
       }
@@ -79,7 +81,9 @@ struct AIMemoryView: View {
         .accessibilityIdentifier("settings.memory.addSkill")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("スキル")
+        MemoraFormHeader {
+          SettingsSectionTitle("スキル")
+        }
       }
 
       Section {
@@ -102,7 +106,9 @@ struct AIMemoryView: View {
         .accessibilityIdentifier("settings.memory.addResident")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("決まった時間の依頼")
+        MemoraFormHeader {
+          SettingsSectionTitle("決まった時間の依頼")
+        }
       } footer: {
         Text("質問に合うものだけを、選んだAIに送ります。")
           .font(MemoraTypography.metadata)
@@ -141,7 +147,7 @@ struct AIMemoryView: View {
           Text(kindLabel(memory))
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if let badge = reviewBadge(memory) {
           Text(badge)
@@ -227,7 +233,7 @@ struct AIMemoryView: View {
         Text(agent.trigger.label)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer(minLength: MemoraSpacing.sm)
       Toggle("", isOn: Binding {
         agent.isEnabled

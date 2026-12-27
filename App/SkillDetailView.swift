@@ -77,13 +77,12 @@ struct SkillDetailView: View {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false) {
           ShareLink(item: MarketplaceDefinition(skill: skill).shareText) {
             ToolbarActionLabel("スキルを共有", icon: .squareAndArrowUp)
           }
         }
-        ToolbarActionGap()
-        ToolbarActionItem {
+        ToolbarMenuActionItem {
           Menu {
             Button("コミュニティに投稿", icon: .squareAndArrowUp) { publishes = true }
             ShareLink(item: skill.skillMarkdown) { Label("Markdownを共有", icon: .squareAndArrowUp) }

@@ -106,11 +106,10 @@ struct LibraryCollectionView: View {
     .memoraBackButton()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ファイルを検索")
     .toolbar {
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("ファイルを検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarActionGap()
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarMenuActionItem {
         Menu {
           Button("新しい順", icon: .arrowDown) { isNewestFirst = true }
           Button("古い順", icon: .arrowUp) { isNewestFirst = false }

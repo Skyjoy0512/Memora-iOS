@@ -42,7 +42,9 @@ struct LifeLogEditSheet: View {
         Section {
           DatePicker("日時", selection: $createdAt)
         } header: {
-          Text("日時")
+          MemoraFormHeader {
+            Text("日時")
+          }
         } footer: {
           Text("日時を変えると、ジャーナルのその日の位置へ移動します。")
         }

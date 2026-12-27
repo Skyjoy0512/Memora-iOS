@@ -52,7 +52,9 @@ struct AISettingsView: View {
         featureRow("Ask AIの回答", function: .askAI)
         featureRow("Web・PDF・動画の要約", function: .sourceSummary)
       } header: {
-        SettingsSectionTitle("することごとに選ぶ")
+        MemoraFormHeader {
+          SettingsSectionTitle("することごとに選ぶ")
+        }
       }
 
       Section {
@@ -74,14 +76,16 @@ struct AISettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
           }
         }
         .accessibilityValue(BridgeStore.shared.isConnected ? "接続済み" : "未接続")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("Macにつなぐ")
+        MemoraFormHeader {
+          SettingsSectionTitle("Macにつなぐ")
+        }
       }
 
       Section {
@@ -153,7 +157,9 @@ struct AISettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
       } header: {
-        SettingsSectionTitle("使用中のAI")
+        MemoraFormHeader {
+          SettingsSectionTitle("使用中のAI")
+        }
       }
     }
     .navigationTitle("使うAI")
@@ -193,7 +199,7 @@ struct AISettingsView: View {
           Text(subtitle)
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)
@@ -221,7 +227,7 @@ struct AISettingsView: View {
           Text("キーを入れて使います")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)

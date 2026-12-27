@@ -65,7 +65,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         for contract in ('Text("これから出るプラン")', 'Text("今のプラン")', 'Text("いま利用できること")',
                          "ForEach(MemoraPlan.allCases)", "plan.priceLabel", "plan.monthlyCredits",
                          "selectedPlan = model.plan", "model.choosePlan(selectedPlan)",
-                         "LicenseActivationView()", "if let license = model.activeLicense",
+                         "LicenseActivationView(isSheetRoot: true)", "if let license = model.activeLicense",
                          "購入・復元は準備中", "AIクレジットには月間上限があります",
                          'Button("このiPhoneの設定に保存")'):
             self.assertIn(contract, plan)

@@ -529,6 +529,7 @@ test('visual regression: journal, work, research and settings references', { tim
   await captureBothSurfaces(app, device, 'qa-integrations');
   await tapControl(screen.getByTestId('BackButton').first());
   const aiRow = screen.getByTestId('settings.category.aiModel').first();
+  await expect(aiRow).toBeVisible();
   await scrollToControl(screen, aiRow, { minimumY: 100, maximumY: 560 });
   await tapControl(aiRow);
   await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();

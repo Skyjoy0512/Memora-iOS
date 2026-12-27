@@ -16,7 +16,9 @@ struct MCPSettingsView: View {
       Section {
         SettingsValue(title: "状態", value: hasToken ? "設定済み" : "未設定", icon: .plugsConnected)
       } header: {
-        SettingsSectionTitle("接続")
+        MemoraFormHeader {
+          SettingsSectionTitle("接続")
+        }
       } footer: {
         Text("MCPサーバーの実装はこのアプリの範囲外です。ChatGPTなどから呼ぶには、公開したサーバーとトークンが必要です。")
       }
@@ -50,7 +52,9 @@ struct MCPSettingsView: View {
           }
         }
       } header: {
-        SettingsSectionTitle("サーバー")
+        MemoraFormHeader {
+          SettingsSectionTitle("サーバー")
+        }
       } footer: {
         Text("トークンはキーチェーンに保存し、画面には残しません。")
       }
@@ -66,7 +70,9 @@ struct MCPSettingsView: View {
           SettingsLabel("ジャーナル", icon: .calendar)
         }
       } header: {
-        SettingsSectionTitle("公開する内容")
+        MemoraFormHeader {
+          SettingsSectionTitle("公開する内容")
+        }
       } footer: {
         Text("オフにした内容はMCPの応答に含めません。")
       }

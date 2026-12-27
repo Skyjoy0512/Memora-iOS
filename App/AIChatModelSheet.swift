@@ -64,7 +64,7 @@ struct AIChatModelSheet: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(title).font(MemoraTypography.body).foregroundStyle(MemoraPalette.textPrimary)
           Text(detail).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(minHeight: MemoraSpacing.formDetailContentHeight).frame(maxWidth: .infinity, alignment: .leading)
         if model.registeredLLMs.selectedID == id {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textPrimary)

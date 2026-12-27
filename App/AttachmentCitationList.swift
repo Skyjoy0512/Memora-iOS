@@ -63,10 +63,11 @@ private struct AttachmentCitationDestination: View {
         if kind == .pdf {
           LocalSourcePDFView(url: file.url, page: citation.page ?? 1)
             .navigationTitle(file.name).navigationBarTitleDisplayMode(.inline)
+            .memoraBackButton()
         } else if kind == .audio || kind == .video {
           LocalSourceMediaPlayerView(url: file.url, title: file.name, start: citation.time)
         } else {
-          ConversationAttachmentView(file: file, initialExcerpt: citation.excerpt)
+          ConversationAttachmentView(file: file, initialExcerpt: citation.excerpt, isSheetRoot: false)
         }
       } else {
         MemoraEmptyState(

@@ -80,11 +80,10 @@ struct PeopleView: View {
     .memoraScreenEntrance()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "名前・メモを検索")
     .toolbar {
-      ToolbarActionItem {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("人物を検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarActionGap()
-      ToolbarActionItem {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("人を追加・編集", icon: .personBadgePlus) { isManaging = true }
           .labelStyle(.iconOnly)
       }

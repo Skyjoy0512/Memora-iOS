@@ -155,13 +155,12 @@ struct ProjectSourceDetailView: View {
       .navigationTitle(source.kind == .note ? "資料" : "資料").navigationBarTitleDisplayMode(.inline)
       .memoraBackButton(!isSheetRoot)
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false) {
           ShareLink(item: shareText(for: source)) {
             ToolbarActionLabel("共有", icon: .squareAndArrowUp)
           }
         }
-        ToolbarActionGap()
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Menu {
             if source.kind == .note {
               Button("メモを編集", icon: .pencil) { isEditing = true }.disabled(extracted.isEmpty)

@@ -42,8 +42,10 @@ struct SettingsView: View {
               .memoraEnter()
             }
           } header: {
-            SettingsSectionTitle(LocalizedStringKey(group))
-              .memoraEnter()
+            MemoraFormHeader {
+              SettingsSectionTitle(LocalizedStringKey(group))
+                .memoraEnter()
+            }
           }
         }
       }
@@ -89,7 +91,7 @@ struct SettingsView: View {
       Spacer(minLength: MemoraSpacing.sm)
     }
     .padding(.vertical, MemoraSpacing.xxs)
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.formDetailContentHeight, alignment: .leading)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("プロフィール、\(profileName)")
   }

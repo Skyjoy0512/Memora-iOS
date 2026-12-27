@@ -16,7 +16,7 @@ struct WebResearchSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }
+          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -31,11 +31,13 @@ struct WebResearchSettingsView: View {
         .accessibilityLabel("自分から調べる、準備中")
         .memoraEnter()
       } header: {
-        Text("質問する時に Web を押すと調べます")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .textCase(nil)
-          .fixedSize(horizontal: false, vertical: true)
+        MemoraFormHeader {
+          Text("質問する時に Web を押すと調べます")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .textCase(nil)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
 
       Section {
@@ -55,7 +57,7 @@ struct WebResearchSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }
+            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
             Spacer(minLength: MemoraSpacing.sm)
             Text(hasKey ? "設定済み" : "未登録")
               .font(MemoraTypography.metadata)
@@ -65,7 +67,9 @@ struct WebResearchSettingsView: View {
         .accessibilityIdentifier("settings.webResearch.key")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("足りない時")
+        MemoraFormHeader {
+          SettingsSectionTitle("足りない時")
+        }
       }
 
       Section {
@@ -101,7 +105,9 @@ struct WebResearchSettingsView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("見ないサイト、準備中")
       } header: {
-        SettingsSectionTitle("調べ方")
+        MemoraFormHeader {
+          SettingsSectionTitle("調べ方")
+        }
       }
 
       Section {

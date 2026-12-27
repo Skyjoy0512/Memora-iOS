@@ -4,11 +4,15 @@ import SwiftUI
 /// row separators stay hidden so this is the only separator implementation.
 struct MemoraRowDivider: View {
   var leadingInset: CGFloat = 0
+  /// Card dividers stop 16pt before the trailing card edge like MemoraForm.
+  var trailingInset: CGFloat = 0
 
   var body: some View {
-    Divider()
-      .overlay(MemoraPalette.border)
+    Rectangle()
+      .fill(MemoraPalette.border)
+      .frame(height: 1)
       .padding(.leading, leadingInset)
+      .padding(.trailing, trailingInset)
       .accessibilityHidden(true)
   }
 }

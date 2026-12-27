@@ -167,8 +167,8 @@ struct PersonDetailView: View {
         .accessibilityLabel("その他")
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
-    .padding(.vertical, MemoraSpacing.xs)
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.bottom, MemoraSpacing.xs)
     .background(MemoraPalette.background)
   }
 

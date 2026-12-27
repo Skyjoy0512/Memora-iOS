@@ -19,6 +19,8 @@ enum MemoraSpacing {
   /// Shared list-row contract: one-line rows and rows with supporting text.
   static let rowMinHeight: CGFloat = 52
   static let rowDetailedHeight: CGFloat = 64
+  /// Two-line MemoraForm rows keep a 68pt row with 4pt vertical insets.
+  static let formDetailContentHeight: CGFloat = 60
   static let readingWidth: CGFloat = 680
   static let messageWidth: CGFloat = 420
 }

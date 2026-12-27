@@ -37,7 +37,9 @@ struct ResearchWatchSettingsView: View {
           watchRow(watch)
         }
       } header: {
-        SettingsSectionTitle("監視中 \(model.researchWatches.count)件")
+        MemoraFormHeader {
+          SettingsSectionTitle("監視中 \(model.researchWatches.count)件")
+        }
       }
     }
     .navigationTitle("調査テーマ")
@@ -105,7 +107,7 @@ struct ResearchWatchSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.danger)
       }
-    }
+    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
     .padding(.vertical, MemoraSpacing.xxs)
   }
 

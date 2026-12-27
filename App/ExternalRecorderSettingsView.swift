@@ -28,7 +28,7 @@ struct ExternalRecorderSettingsView: View {
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .fixedSize(horizontal: false, vertical: true)
-              }
+              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               Spacer(minLength: MemoraSpacing.sm)
             }
           }
@@ -88,14 +88,18 @@ struct ExternalRecorderSettingsView: View {
         .accessibilityIdentifier("recorder.other")
         .memoraEnter()
       } header: {
-        SettingsSectionTitle("音声ファイルを取り込む")
+        MemoraFormHeader {
+          SettingsSectionTitle("音声ファイルを取り込む")
+        }
       }
 
       Section {
         upcomingRow("オフラインの録音をまとめて受け取る")
         upcomingRow("デバイスの更新")
       } header: {
-        SettingsSectionTitle("これから")
+        MemoraFormHeader {
+          SettingsSectionTitle("これから")
+        }
       }
     }
     .navigationTitle("録音デバイス")
@@ -156,7 +160,7 @@ struct ExternalRecorderSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }
+      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
       Spacer(minLength: MemoraSpacing.sm)
     }
   }

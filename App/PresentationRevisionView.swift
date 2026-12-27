@@ -69,11 +69,7 @@ struct PresentationRevisionView: View {
     }
     .navigationTitle("AIで一部を修正")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
-        Button("閉じる") { stop(); dismiss() }
-      }
-    }
+    .memoraBackButton()
     .onDisappear { stop() }
     .onChange(of: scenePhase) { _, value in if value != .active { stop() } }
     .onAppear {

@@ -67,7 +67,7 @@ struct IntegrationDetailView: View {
     .memoraScreenEntrance()
     .serviceConnectMoment(isPresented: $showsConnectMoment, serviceID: service.id, serviceName: service.name)
     .toolbar {
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarMenuActionItem {
         Menu {
           ShareLink(item: "\(service.name)\n\(service.summary)") {
             Label("連携を共有", icon: .squareAndArrowUp)
@@ -133,7 +133,7 @@ struct IntegrationDetailView: View {
           .padding(.vertical, MemoraSpacing.md)
           .frame(minHeight: 52)
           if index < service.capabilities.count - 1 {
-            MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
           }
         }
       }
@@ -173,7 +173,7 @@ struct IntegrationDetailView: View {
           .padding(.vertical, MemoraSpacing.md)
           .frame(minHeight: 52)
           if index < notAllowed.count - 1 {
-            MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
           }
         }
       }

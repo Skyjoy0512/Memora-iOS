@@ -121,7 +121,7 @@ struct RecordPrivacySettingsView: View {
         subtitle: "要約や質問の時に、文字だけ送る",
         isOn: $draft.allowsCloudAI
       )
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       permissionRow(
         title: "決まった依頼で使う",
         subtitle: "決めた時間に動くAIが読む",
@@ -129,7 +129,7 @@ struct RecordPrivacySettingsView: View {
       )
       .disabled(!draft.allowsCloudAI)
       if model.supportsWebhookPermission(target) {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         permissionRow(
           title: "ほかのサービスへ自動で送る",
           subtitle: "終わった時に、つないだ先へ",
@@ -137,7 +137,7 @@ struct RecordPrivacySettingsView: View {
         )
       }
       if model.supportsTeamPermission(target) {
-        MemoraRowDivider(leadingInset: MemoraSpacing.lg)
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         permissionRow(
           title: teamPermissionLabel,
           subtitle: nil,

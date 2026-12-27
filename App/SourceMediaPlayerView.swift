@@ -8,8 +8,9 @@ struct SourceMediaPlayerView: View {
   var body: some View {
     if let source = model.source(id: sourceID), let name = source.localFileReference,
        let url = ProjectSourceFiles.resolve(name) {
-      LocalSourceMediaPlayerView(url: url, title: source.title, start: start)
-      .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
+      LocalSourceMediaPlayerView(url: url, title: source.title, start: start, isSheetRoot: true)
+        .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
+        .memoraBackButton()
     } else { MemoraEmptyState(illustration: .search, title: "ファイルが見つかりません") }
   }
 }

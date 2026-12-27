@@ -120,11 +120,10 @@ struct DocumentsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タイトル・本文を検索")
     .toolbar {
-      ToolbarActionItem {
+      ToolbarActionItem(usesSystemBackground: false) {
         ToolbarIconButton("成果物を検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarActionGap()
-      ToolbarActionItem(usesSystemBackground: true) {
+      ToolbarMenuActionItem {
         Menu {
           if canCreatePage {
             Button("新しいページ", icon: .squareAndPencil) {

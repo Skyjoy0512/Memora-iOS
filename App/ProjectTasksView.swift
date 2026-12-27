@@ -31,7 +31,7 @@ struct ProjectTasksView: View {
       .navigationTitle("関連タスク").navigationBarTitleDisplayMode(.inline)
       .memoraBackButton()
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarMenuActionItem {
           Menu {
             Toggle("完了したタスクも表示", isOn: $includeCompleted)
           } label: {

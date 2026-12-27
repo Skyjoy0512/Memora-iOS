@@ -242,8 +242,8 @@ struct CalendarConnectionSheet: View {
       } else {
         ForEach(Array(calendars.enumerated()), id: \.element.id) { index, calendar in
           if index > 0 {
-            MemoraRowDivider()
-              .padding(.leading, MemoraSpacing.lg)
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg,
+                             trailingInset: MemoraSpacing.lg)
           }
           Toggle(isOn: selectionBinding(for: calendar)) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {

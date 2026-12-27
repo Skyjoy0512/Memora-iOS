@@ -32,7 +32,9 @@ struct MeetingInfographicGenerationSheet: View {
             }
           }
         } header: {
-          SettingsSectionTitle("内容に合わせて図解")
+          MemoraFormHeader {
+            SettingsSectionTitle("内容に合わせて図解")
+          }
         }
         Section {
           if isGenerating {

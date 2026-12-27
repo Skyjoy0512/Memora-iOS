@@ -26,7 +26,13 @@ struct MemoraDisclosureGroupStyle: DisclosureGroupStyle {
       }
       .buttonStyle(.plain)
       if configuration.isExpanded {
-        configuration.content
+        // Each expanded row keeps its own action: borderless prevents a tap
+        // inside the content from firing the disclosure row's button.
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          configuration.content
+        }
+        .buttonStyle(.borderless)
+        .padding(.top, MemoraSpacing.md)
       }
     }
   }

@@ -43,7 +43,9 @@ struct SkillEditorView: View {
               }
             }
         } header: {
-          Text("手順")
+          MemoraFormHeader {
+            Text("手順")
+          }
         } footer: {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             if reviewsAnswer {
@@ -59,7 +61,9 @@ struct SkillEditorView: View {
             .focused($focusedField, equals: .keywords)
             .submitLabel(.done).onSubmit { focusedField = nil }
         } header: {
-          Text("自動適用")
+          MemoraFormHeader {
+            Text("自動適用")
+          }
         } footer: {
           Text("依頼にスキル名やキーワードが含まれると自動で選択します。@で指定するか、詳細画面の「チャットで使用」からも選べます。")
             .font(.footnote).foregroundStyle(.secondary)
@@ -90,7 +94,7 @@ struct SkillEditorView: View {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(tool.name).font(.subheadline)
                   Text(tool.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-                }
+                }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
               }
             }
           }

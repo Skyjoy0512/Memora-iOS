@@ -32,7 +32,9 @@ struct NotionSettingsView: View {
           }
         }
       } header: {
-        Text("インテグレーション")
+        MemoraFormHeader {
+          Text("インテグレーション")
+        }
       } footer: {
         Text("Notionで作成したインテグレーションのトークンをキーチェーンに保存します。")
       }
@@ -49,7 +51,9 @@ struct NotionSettingsView: View {
             .autocorrectionDisabled()
         }
       } header: {
-        Text("保存先")
+        MemoraFormHeader {
+          Text("保存先")
+        }
       } footer: {
         Text("対象のページをインテグレーションに接続（共有）しておいてください。")
       }

@@ -17,7 +17,9 @@ struct BridgeSharingView: View {
           .font(.footnote)
           .foregroundStyle(.secondary)
       } header: {
-        Text("共有")
+        MemoraFormHeader {
+          Text("共有")
+        }
       }
 
       Section {
@@ -44,7 +46,9 @@ struct BridgeSharingView: View {
           Toggle("資料・文書", isOn: policyBinding(\.includeDocuments))
           Toggle("人物情報", isOn: policyBinding(\.includePeople))
         } header: {
-          Text("共有するデータ")
+          MemoraFormHeader {
+            Text("共有するデータ")
+          }
         } footer: {
           Text("人物情報とノートは初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
         }
@@ -82,7 +86,9 @@ struct BridgeSharingView: View {
             }
           }
         } header: {
-          Text("同期")
+          MemoraFormHeader {
+            Text("同期")
+          }
         } footer: {
           if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
           else { Text("同期した内容は、BridgeのMCP Serverから読み取り専用で参照できます。") }
@@ -113,7 +119,9 @@ struct BridgeSharingView: View {
             }
           }
         } header: {
-          Text("Bridge上の共有データ")
+          MemoraFormHeader {
+            Text("Bridge上の共有データ")
+          }
         } footer: {
           Text("共有を停止すると、Bridge上のコピーはMCPから参照できなくなります。SQLiteのWALやバックアップからの物理消去を保証するものではありません。")
         }
