@@ -119,7 +119,7 @@ struct SummaryBodyProjection {
 
   private static func sectionKey(_ heading: String) -> SummaryPreferences.SectionKey? {
     let text = heading.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "　", with: "")
-    let questionLabels = ["未決事項", "未決定事項", "未解決事項", "未解決の問い", "オープンクエスチョン",
+    let questionLabels = ["決まっていないこと", "まだ決まっていないこと", "未決事項", "未決定事項", "未解決事項", "未解決の問い", "オープンクエスチョン",
                           "確認が必要なこと", "まだ決まっていないこと", "未確定のこと"]
     if questionLabels.contains(where: { text.contains($0) }) { return .questions }
     let decisionLabels = ["決定事項", "主要な決定事項", "決まったこと", "約束したこと", "決定と合意"]

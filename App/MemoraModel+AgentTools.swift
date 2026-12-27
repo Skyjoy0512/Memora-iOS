@@ -413,7 +413,7 @@ extension MemoraModel {
           document.presentationPlan = try PresentationToolInput.plan(call.string("plan_json"), slides: document.slides)
         }
       } catch {
-        return AgentToolOutcome(text: "スライドを保存する前に修正してください: \(error.localizedDescription)", isError: true)
+        return AgentToolOutcome(text: "スライドを保存する前に修正してください: \(error.memoraUserMessage)", isError: true)
       }
       guard !document.slides.isEmpty else {
         return AgentToolOutcome(text: "slidesが空です。スライドを1枚以上書いてください。", isError: true)
@@ -479,7 +479,7 @@ extension MemoraModel {
       document = try await prepareDocumentArtifact(document, call: call)
     } catch {
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "ファイルを作成できませんでした")
-      return AgentToolOutcome(text: error.localizedDescription, isError: true)
+      return AgentToolOutcome(text: error.memoraUserMessage, isError: true)
     }
     guard artifactCreationIsCurrent(messageID: messageID, workspaceID: workspaceID, provenance: provenance),
           pluginCallIsPermitted(call, messageID: messageID), addDocument(document) else {

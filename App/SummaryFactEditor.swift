@@ -34,7 +34,10 @@ struct SummaryFactEditor: View {
             ForEach(SummaryKnowledge.Status.allCases, id: \.self) { Text($0.label).tag($0) }
           }
         } footer: {
+          MemoraFormFooter {
           Text("本人の編集として履歴に残します。本文・文字起こし・タスクは変更しません。生成時の引用は、この編集の根拠として引き継ぎません。")
+
+          }
         }
         if failure { Text("記録が更新されたか、保存できませんでした。書きかけは残っています。開き直して確認してください。") }
       }

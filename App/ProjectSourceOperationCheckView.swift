@@ -10,7 +10,7 @@ struct ProjectSourceOperationCheckView: View {
     let sources = model.projectSources.filter { check.sourceIDs.contains($0.id) }
     MemoraList {
       Section {
-        Text("モデル・外部APIは使いません。検証用プロジェクトにWord・PowerPoint・Excelを実際に取り込みます。閉じる際に今回の検証データだけを削除します。")
+        Text("モデル・外部APIは使いません。検証用フォルダにWord・PowerPoint・Excelを実際に取り込みます。閉じる際に今回の検証データだけを削除します。")
           .font(.footnote).foregroundStyle(.secondary)
         Button("Officeソースの取込を検証") { check.start(in: model) }
           .disabled(check.isRunning || model.currentTeamID != nil || model.isRestoring || model.isStoreProtected)

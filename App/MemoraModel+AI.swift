@@ -154,7 +154,7 @@ extension MemoraModel {
         return false
       }
     } else if attachment != nil, AgentAttachmentContext.requestsOperation(trimmed) {
-      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。入力と添付は残っています。"
+      aiRequestRefusalMessage = "添付からの操作にはツール対応のクラウドAI（自分のキー）が必要です。設定の「使うAI」で選んでください。入力と添付は残っています。"
       return false
     }
 
@@ -414,7 +414,7 @@ extension MemoraModel {
       do {
         effectiveRequest.attachment = try await prepareConversationSources(question: request.effectiveQuestion,
           attachment: request.attachment, includesHistory: request.usesConversationSources)
-      } catch { attachmentPreparationFailure = error.localizedDescription }
+      } catch { attachmentPreparationFailure = error.memoraUserMessage }
     }
     let attachmentContent: PreparedAIAttachment?
     if let attachment = effectiveRequest.attachment {

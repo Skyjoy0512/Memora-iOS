@@ -18,15 +18,15 @@ enum ResidentAgentCatalog {
       id: UUID(uuidString: "6F1D0C3E-2E5B-4C4E-9E0A-0D7A1B0F5A02")!,
       name: "会議フォロー",
       role: "会議が終わったら、後追いの漏れを防ぐ",
-      instructions: "終わった会議の決まったこと・タスク・未決事項を確認し、担当や期限が抜けているもの、次に連絡すべき相手を挙げる。フォローアップのメール下書きなど、次にすべきことを提案する。",
+      instructions: "終わった会議の決まったこと・タスク・決まっていないことを確認し、担当や期限が抜けているもの、次に連絡すべき相手を挙げる。フォローアップのメール下書きなど、次にすべきことを提案する。",
       symbol: .checkmarkSeal,
       trigger: .afterMeeting
     ),
     ResidentAgent(
       id: UUID(uuidString: "6F1D0C3E-2E5B-4C4E-9E0A-0D7A1B0F5A03")!,
       name: "週次レビュー",
-      role: "週の初めに、先週の振り返りと今週の注意点をまとめる",
-      instructions: "先週の会議で決まったこと、終わったタスクと残っているタスク、持ち越しになっている未決事項をまとめ、今週気をつけることを3点挙げる。",
+      role: "週の初めに、先週のふりかえりと今週の注意点をまとめる",
+      instructions: "先週の会議で決まったこと、終わったタスクと残っているタスク、持ち越しになっている決まっていないことをまとめ、今週気をつけることを3点挙げる。",
       symbol: .calendar,
       trigger: .weeklyMonday
     ),
@@ -42,7 +42,7 @@ enum ResidentAgentCatalog {
       id: folderPresetID,
       name: "フォルダの番人",
       role: "ひとつのフォルダの変化を見守る",
-      instructions: "対象フォルダの最近の会議と資料を読み、新しい決定、変わった方針、未解決のままの事項、止まっているタスクを確認する。前回から変化した点だけを短く伝え、次に確認すべきことを提案する。",
+      instructions: "対象フォルダの最近の会議と資料を読み、新しい決定、変わった方針、決まっていないままの事項、止まっているタスクを確認する。前回から変化した点だけを短く伝え、次に確認すべきことを提案する。",
       symbol: .folder,
       trigger: .dailyMorning
     )

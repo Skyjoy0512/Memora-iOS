@@ -48,7 +48,7 @@ final class DocumentPDFExportSession {
         guard requestID == id else { return }
         let wasCancelled = Task.isCancelled || error is CancellationError || !isCurrent()
         finish()
-        if !wasCancelled { failed(error.localizedDescription) }
+        if !wasCancelled { failed(error.memoraUserMessage) }
       }
     }
   }

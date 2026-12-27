@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// The compact meeting-note row from Home: the title and one quiet metadata
-/// line (time · length · folder) separated only by a hairline, with no leading
-/// source icon or trailing chevron. The whole row opens the record and keeps
-/// the existing swipe/context actions from `HomeView`.
+/// line (time · length · folder · status) separated only by a hairline, with
+/// no leading source icon or trailing chevron. The whole row opens the record
+/// and keeps the existing swipe/context actions from `HomeView`.
 struct HomeMeetingNoteRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,34 +21,33 @@ struct HomeMeetingNoteRow: View {
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
 
-      let metadataLayout = typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xxs))
-        : AnyLayout(HStackLayout(spacing: MemoraSpacing.xs))
-      metadataLayout {
-        Text(timeAndDuration)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
-        if let folderName, !folderName.isEmpty {
-          HStack(spacing: MemoraSpacing.xxs) {
-            Text("·")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-            Image(icon: .folder, size: MemoraIconMetrics.accessory)
-              .foregroundStyle(MemoraPalette.textSecondary)
-            Text(folderName).lineLimit(1)
-          }
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          metadataText(timeText)
+          if let durationText { metadataText(durationText) }
+          if let folderName, !folderName.isEmpty { folderLabel(folderName) }
+          if meeting.status != .ready { MeetingStatusLabel(status: meeting.status) }
         }
-        if meeting.status != .ready {
-          MeetingStatusLabel(status: meeting.status)
+      } else {
+        HStack(spacing: MemoraSpacing.xs) {
+          metadataText(timeText)
+          if let durationText {
+            metadataSeparator
+            metadataText(durationText)
+          }
+          if let folderName, !folderName.isEmpty {
+            metadataSeparator
+            folderLabel(folderName)
+          }
+          if meeting.status != .ready {
+            metadataSeparator
+            MeetingStatusLabel(status: meeting.status)
+          }
         }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, MemoraSpacing.md)
-    .padding(.horizontal, MemoraSpacing.sm)
     .background {
       if highlighted {
         RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
@@ -71,11 +70,38 @@ struct HomeMeetingNoteRow: View {
     }
   }
 
-  private var timeAndDuration: String {
-    var parts = [MemoraFormat.meetingTime(meeting.createdAt)]
-    if meeting.duration > 0 {
-      parts.append(MemoraFormat.durationLabel(meeting.duration))
+  private func metadataText(_ value: String) -> some View {
+    Text(value)
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private var metadataSeparator: some View {
+    Text("·")
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .accessibilityHidden(true)
+  }
+
+  private func folderLabel(_ name: String) -> some View {
+    HStack(spacing: MemoraSpacing.xs) {
+      Image(icon: .folder, size: MemoraIconMetrics.accessory)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .accessibilityHidden(true)
+      Text(name)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(1)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    return parts.joined(separator: " · ")
+  }
+
+  private var timeText: String {
+    MemoraFormat.meetingTime(meeting.createdAt)
+  }
+
+  private var durationText: String? {
+    meeting.duration > 0 ? MemoraFormat.durationLabel(meeting.duration) : nil
   }
 }

@@ -39,9 +39,12 @@ struct AIMemoryListView: View {
         .font(MemoraTypography.body)
         .frame(minHeight: MemoraSpacing.touchTarget)
       } footer: {
+        MemoraFormFooter {
         Text("このiPhoneに保存されます。「現在有効」で確認済みの通常の記憶だけを、質問に応じて選んだAIへ送ります。過去・未確認・矛盾・機微情報は自動利用しません。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
 
       if !memories.isEmpty {
@@ -117,7 +120,7 @@ struct AIMemoryListView: View {
         Text("\(memory.status.label) · \(memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }

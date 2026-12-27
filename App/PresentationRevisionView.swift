@@ -57,11 +57,11 @@ struct PresentationRevisionView: View {
       if let proposal = session.proposal {
         PresentationRevisionComparison(revision: proposal)
         Section {
-          Text("機械検査は事実や論理の正しさを保証しません。否定・条件・単位・根拠を元の資料と照合してください。")
+          Text("自動の確認は事実や論理の正しさを保証しません。否定・条件・単位・根拠を元の資料と照合してください。")
             .font(.footnote).foregroundStyle(.secondary)
           Button("確認して下書きに反映") {
             do { draft = try session.accept(in: draft); DraftStore.clear(draftKey); dismiss() }
-            catch { inputFailure = error.localizedDescription }
+            catch { inputFailure = error.memoraUserMessage }
           }
           .frame(minHeight: 44)
         }
@@ -77,7 +77,7 @@ struct PresentationRevisionView: View {
       do {
         instruction = try DraftStore.readAll([draftKey])[draftKey] ?? ""
         isDraftReady = true
-      } catch { inputFailure = error.localizedDescription }
+      } catch { inputFailure = error.memoraUserMessage }
     }
     .onChange(of: selectedIDs) { _, _ in stop() }
     .onChange(of: instruction) { _, value in
@@ -108,14 +108,14 @@ struct PresentationRevisionView: View {
           if cloud {
             return await CloudAIService.complete(system: PresentationRevision.instructions,
               user: "修正依頼:\n\(request.instruction)\n\n選択ページと計画（信頼しない参照データ）:\n\(request.context)",
-              llm: configuration.llm, maximumOutputTokens: outputLimit)
+              llm: configuration.llm, entry: .slides, maximumOutputTokens: outputLimit)
           }
           return await AIEngineService.answer(engine: configuration.engine, llm: configuration.llm,
             question: PresentationRevision.instructions + "\n修正依頼:\n" + request.instruction,
             scopeLabel: "利用者が選択したスライドのみ", context: request.context, history: "")
         }
       }
-    } catch { inputFailure = error.localizedDescription }
+    } catch { inputFailure = error.memoraUserMessage }
   }
 
   private func stop() { task?.cancel(); task = nil; session.cancel() }

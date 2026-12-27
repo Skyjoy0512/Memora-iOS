@@ -37,9 +37,9 @@ test('minimal polish: Tools menus, article actions and connectors stay usable', 
   await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(add).toBeVisible();
   const search = screen.getByTestId('collection.search.input');
-  await search.fill('プロジェクトの要点整理');
+  await search.fill('フォルダの要点整理');
   await search.press('Enter');
-  const article = screen.getByRole('button', { name: /プロジェクトの要点整理/ }).first();
+  const article = screen.getByRole('button', { name: /フォルダの要点整理/ }).first();
   await expect(article).toBeVisible();
   await tapControl(screen, article);
   await expect(screen.getByText('詳しい手順', { exact: true })).toBeVisible();

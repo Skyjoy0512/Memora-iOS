@@ -32,7 +32,7 @@ struct ToolsConnectorsList: View {
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }
         NavigationLink { WebhookSettingsView() } label: {
-          Label("Webhook", icon: .paperplane)
+          Label("ほかのサービスへ自動で送る", icon: .paperplane)
             .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
         }
       }

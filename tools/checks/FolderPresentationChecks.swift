@@ -195,7 +195,7 @@ struct FolderPresentationChecks {
       openTaskCount: 1, overdueTaskCount: 1, decisionCount: 1, openQuestionCount: 1)
     precondition(priority.count == 3)
     precondition(priority.map(\.text) == [
-      "未解決の課題を整理して",
+      "決まっていない課題を整理して",
       "期限を過ぎているタスクを確認して",
       "前回の会議から変わった点は？"
     ])
@@ -216,7 +216,7 @@ struct FolderPresentationChecks {
     precondition(FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 1, documentCount: 0,
       openTaskCount: 0, decisionCount: 0, openQuestionCount: 1).map(\.text)
-      == ["未解決の課題を整理して", "この資料の要点をまとめて"])
+      == ["決まっていない課題を整理して", "この資料の要点をまとめて"])
     precondition(FolderChatSuggestions.make(
       meetingCount: 0, sourceCount: 0, documentCount: 0,
       openTaskCount: 2, decisionCount: 0, openQuestionCount: 0).map(\.text)

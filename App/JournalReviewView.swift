@@ -88,7 +88,7 @@ struct JournalReviewView: View {
                 Text(question)
               }
             }
-            Button("\(weekly ? "週" : "日")の振り返りを資料に保存", icon: .docText) {
+            Button("\(weekly ? "週" : "日")のふりかえりを資料に保存", icon: .docText) {
               save(statistics)
             }
             .buttonStyle(.bordered)
@@ -102,7 +102,7 @@ struct JournalReviewView: View {
         .frame(maxWidth: .infinity, alignment: .center)
       }
       .background(MemoraPalette.background)
-      .navigationTitle("振り返り")
+      .navigationTitle("ふりかえり")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
@@ -124,8 +124,8 @@ struct JournalReviewView: View {
 
   private var healthSection: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Toggle("健康データを振り返りに使う", isOn: $healthEnabled)
-      Text("歩数・睡眠・ワークアウトを読み取り専用で、この画面だけに使います。AI・チーム・Webhook・バックアップには渡しません。")
+      Toggle("健康データをふりかえりに使う", isOn: $healthEnabled)
+      Text("歩数・睡眠・ワークアウトを読み取り専用で、この画面だけに使います。AI・チーム・自動送信・バックアップには渡しません。")
         .font(.footnote).foregroundStyle(.secondary)
       if healthEnabled {
         HealthReviewStatusView(loader: healthLoader, period: period) { healthRefreshID += 1 }
@@ -147,9 +147,9 @@ struct JournalReviewView: View {
   private func save(_ statistics: ReviewStatistics) {
     saveError = nil
     let document = MemoraDocument(
-      title: "\(weekly ? "週" : "日")の振り返り \(statistics.period.label)",
+      title: "\(weekly ? "週" : "日")のふりかえり \(statistics.period.label)",
       kind: .document,
-      markdown: statistics.markdown(includesLocation: false) + "\n\n## 自分の振り返り\n\n## 次に続けたいこと\n"
+      markdown: statistics.markdown(includesLocation: false) + "\n\n## 自分のふりかえり\n\n## 次に続けたいこと\n"
     )
     if model.addDocument(document) { savedDocument = document }
     else { saveError = "保存できませんでした。保存先を確認してください。" }

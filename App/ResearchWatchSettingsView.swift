@@ -18,7 +18,10 @@ struct ResearchWatchSettingsView: View {
         Button("追加") { add() }
           .disabled(topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       } footer: {
+        MemoraFormFooter {
         Text("登録したテーマは「更新を確認」を押したときだけWeb検索します。自動では検索せず、記録・添付・個人メモは送りません。検索はBraveの利用枠と料金の対象です。")
+
+        }
       }
 
       if !hasKey {
@@ -107,7 +110,7 @@ struct ResearchWatchSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.danger)
       }
-    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+    }.memoraFormRow()
     .padding(.vertical, MemoraSpacing.xxs)
   }
 

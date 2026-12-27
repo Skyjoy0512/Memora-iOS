@@ -174,7 +174,7 @@ struct IntegrationsView: View {
         Text("Googleに直接つなぐ")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer(minLength: MemoraSpacing.sm)
       Text("準備中")
         .font(MemoraTypography.metadata)
@@ -225,7 +225,7 @@ struct IntegrationsView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+    }.memoraFormRow()
   }
 
   private func displayName(_ service: IntegrationCatalog) -> String {

@@ -149,11 +149,11 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   // The same completion is reflected on the task screen; the task heading row opens it.
   await tapControl(screen.getByText('残っているタスク', { exact: true }));
   await expect(screen.getByRole('button', { name: '表示', exact: true })).toBeVisible();
-  await expect(screen.getByText(taskTitles[1], { exact: true })).toBeVisible();
+  await expect(screen.getByText(taskTitles[1], { exact: true }).first()).toBeVisible();
   await expect(screen.getByText(taskTitles[0], { exact: true })).toHaveCount(0);
   await tapControl(screen.getByRole('button', { name: '表示', exact: true }));
   await tapControl(screen.getByRole('button', { name: '完了したタスクも表示', exact: true }));
-  await expect(screen.getByText(taskTitles[0], { exact: true })).toBeVisible();
+  await expect(screen.getByText(taskTitles[0], { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByTestId('BackButton').first());
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
   await expect(screen.getByText('残っているタスク', { exact: true })).toBeVisible();

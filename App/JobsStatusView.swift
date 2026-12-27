@@ -11,7 +11,7 @@ struct JobsStatusView: View {
     MemoraForm {
       if rows.isEmpty {
         Section {
-          MemoraEmptyState(illustration: .tasks, title: "処理待ちのジョブはありません")
+          MemoraEmptyState(illustration: .tasks, title: "待っている処理はありません")
         }
       } else {
         ForEach(rows) { row in
@@ -44,7 +44,7 @@ struct JobsStatusView: View {
         retryTarget = RetryTarget(id: row.meetingID)
       }
       .font(MemoraTypography.body)
-    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+    }.memoraFormRow()
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 

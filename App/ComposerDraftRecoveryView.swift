@@ -128,13 +128,16 @@ private struct ComposerDraftRecoveryArchivesSection: View {
             Text("元データを書き出す")
             Text(archive.createdAt, format: .dateTime.year().month().day().hour().minute())
               .font(.footnote).foregroundStyle(.secondary)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .disabled(!canExport)
       }
     } header: { MemoraFormHeader { Text("退避した元データ") } } footer: {
+      MemoraFormFooter {
       Text("元の入力内容と添付の参照情報を、調査用のファイルとして書き出せます。添付ファイル本体は含みません。退避データはこのiPhoneに保存し、Memoraのバックアップ書き出しには含めません。")
+
+      }
     }
   }
 }

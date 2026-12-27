@@ -20,7 +20,10 @@ struct MCPSettingsView: View {
           SettingsSectionTitle("接続")
         }
       } footer: {
-        Text("MCPサーバーの実装はこのアプリの範囲外です。ChatGPTなどから呼ぶには、公開したサーバーとトークンが必要です。")
+        MemoraFormFooter {
+        Text("ほかのAIからMemoraの記録を読むには、公開用のサーバーとトークンが必要です。このアプリは接続先と公開範囲を保存します（MCP）。")
+
+        }
       }
 
       Section {
@@ -56,7 +59,10 @@ struct MCPSettingsView: View {
           SettingsSectionTitle("サーバー")
         }
       } footer: {
-        Text("トークンはキーチェーンに保存し、画面には残しません。")
+        MemoraFormFooter {
+        Text("トークンはiPhoneの安全な場所に保存し、画面には残しません。")
+
+        }
       }
 
       Section {
@@ -74,7 +80,10 @@ struct MCPSettingsView: View {
           SettingsSectionTitle("公開する内容")
         }
       } footer: {
-        Text("オフにした内容はMCPの応答に含めません。")
+        MemoraFormFooter {
+        Text("オフにした内容はほかのAIへの応答に含めません。")
+
+        }
       }
 
       Section {

@@ -80,7 +80,7 @@ struct BrandLabPaletteSection: View {
       }
 
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        Text("プロジェクト会議")
+        Text("商品会議")
           .font(MemoraTypography.rowTitle)
           .foregroundStyle(BrandLabColor(hex: swatches.ink).color)
         Text("決まったことと、次に動く人。")

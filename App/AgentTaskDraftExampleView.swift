@@ -4,7 +4,7 @@ import SwiftUI
 struct AgentTaskDraftExampleView: View {
   @State private var drafts: [AgentTaskDraft] = [
     AgentTaskDraft(title: "見積書の内容を確認する", detail: "表示検証用の例です。実際の記録ではありません。"),
-    AgentTaskDraft(title: "次回の打ち合わせに向けて未決事項を整理する")
+    AgentTaskDraft(title: "次回の打ち合わせに向けて決まっていないことを整理する")
   ]
 
   var body: some View {

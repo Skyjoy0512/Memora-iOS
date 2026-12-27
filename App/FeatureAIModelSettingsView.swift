@@ -25,10 +25,13 @@ struct FeatureAIModelSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("機能別AI")
+          SettingsSectionTitle("することごとに選ぶ")
         }
       } footer: {
+        MemoraFormFooter {
         Text("指定しない機能は「標準のAI」と登録済みモデルの選択に従います。モデルを削除すると、その機能は標準設定へ戻ります。")
+
+        }
       }
 
       Section {
@@ -39,7 +42,7 @@ struct FeatureAIModelSettingsView: View {
         }
       }
     }
-    .navigationTitle("機能別AI")
+    .navigationTitle("することごとに選ぶ")
     .memoraBackButton()
     .onReceive(NotificationCenter.default.publisher(for: .featureAIModelsChanged)) { _ in }
   }

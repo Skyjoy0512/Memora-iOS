@@ -9,7 +9,8 @@ struct MemoraMenuPickerOption<Value: Hashable>: Identifiable {
 }
 
 /// A settings/sheet picker row with the current value in secondary text and
-/// the shared up/down chevron. The native menu still opens on tap.
+/// the shared up/down chevron. The whole row opens the native menu and applies
+/// the shared form-row rhythm.
 struct MemoraMenuPicker<Value: Hashable>: View {
   var title: String
   var subtitle: String? = nil
@@ -18,19 +19,42 @@ struct MemoraMenuPicker<Value: Hashable>: View {
   var identifier: String? = nil
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: MemoraSpacing.md) {
-        label
-        Spacer(minLength: MemoraSpacing.sm)
-        valueMenu
+    Menu {
+      ForEach(options) { option in
+        Button {
+          guard option.value != selection else { return }
+          InteractionFeedback.shared.send(.selection)
+          selection = option.value
+        } label: {
+          if option.value == selection {
+            Label(option.title, icon: .checkmark)
+          } else {
+            Text(option.title)
+          }
+        }
+        .disabled(!option.isEnabled)
       }
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        label
-        valueMenu
-          .frame(maxWidth: .infinity, alignment: .leading)
+    } label: {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: MemoraSpacing.md) {
+          label
+          Spacer(minLength: MemoraSpacing.sm)
+          valueLabel
+        }
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          label
+          valueLabel
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())
     }
-    .frame(minHeight: MemoraSpacing.touchTarget)
+    .buttonStyle(.plain)
+    .memoraFormRow()
+    .accessibilityLabel(title)
+    .accessibilityValue(selectedTitle)
+    .accessibilityIdentifier(identifier ?? "memora.menuPicker.\(title)")
   }
 
   private var label: some View {
@@ -52,38 +76,15 @@ struct MemoraMenuPicker<Value: Hashable>: View {
     options.first { $0.value == selection }?.title ?? ""
   }
 
-  private var valueMenu: some View {
-    Menu {
-      ForEach(options) { option in
-        Button {
-          guard option.value != selection else { return }
-          InteractionFeedback.shared.send(.selection)
-          selection = option.value
-        } label: {
-          if option.value == selection {
-            Label(option.title, icon: .checkmark)
-          } else {
-            Text(option.title)
-          }
-        }
-        .disabled(!option.isEnabled)
-      }
-    } label: {
-      HStack(spacing: MemoraSpacing.xs) {
-        Text(selectedTitle)
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(1)
-        Image(icon: .chevronUpChevronDown, size: 16)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
-      }
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .contentShape(Rectangle())
+  private var valueLabel: some View {
+    HStack(spacing: MemoraSpacing.xs) {
+      Text(selectedTitle)
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(1)
+      Image(icon: .chevronUpChevronDown, size: 16)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .accessibilityHidden(true)
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(title)
-    .accessibilityValue(selectedTitle)
-    .accessibilityIdentifier(identifier ?? "memora.menuPicker.\(title)")
   }
 }

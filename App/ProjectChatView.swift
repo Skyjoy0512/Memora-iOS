@@ -86,7 +86,7 @@ struct ProjectChatView: View {
             }
             Button("名前を変更", icon: .pencil) { isRenaming = true }
             Button("チャットを削除", icon: .trash, role: .destructive) { isDeleting = true }
-          } label: { ToolbarActionLabel("その他", icon: .ellipsis) }
+          } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
         }
       }
       .sheet(isPresented: $isRenaming) { ProjectChatRenameSheet(thread: thread) }

@@ -41,13 +41,13 @@ struct FolderOverviewContent: View {
           knowledgeSection(title: "まだ決まっていないこと",
                            detail: "\(overview.openQuestionCount)件",
                            items: overview.openQuestions,
-                           accessibilityAction: "決定事項と未解決を開く")
+                           accessibilityAction: "決定事項と決まっていないことを開く")
         }
         if !overview.decisions.isEmpty {
           knowledgeSection(title: "最近決まったこと",
                            detail: "\(overview.decisionCount)件",
                            items: overview.decisions,
-                           accessibilityAction: "決定事項と未解決を開く")
+                           accessibilityAction: "決定事項と決まっていないことを開く")
         }
         if !overview.subfolders.isEmpty {
           subfoldersSection
@@ -200,7 +200,7 @@ struct FolderOverviewContent: View {
                 in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("次の会議、\(parts.month) \(parts.day)、\(meeting.title)、\(MemoraFormat.meetingTime(meeting.start))")
-    .accessibilityValue("前回から 未完了 \(meeting.openTaskCount)件 · 未解決 \(meeting.openQuestionCount)件")
+    .accessibilityValue("前回から 未完了 \(meeting.openTaskCount)件 · 決まっていないこと \(meeting.openQuestionCount)件")
     .accessibilityIdentifier("folder.overview.nextMeeting")
     .memoraEnter()
   }
@@ -226,7 +226,7 @@ struct FolderOverviewContent: View {
       )
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         ForEach(overview.remainingTasks) { task in
-          HStack(alignment: .top, spacing: MemoraSpacing.md) {
+          HStack(alignment: .top, spacing: 0) {
             Button {
               InteractionFeedback.shared.send(.success)
               onCompleteTask(task.id)
@@ -238,6 +238,7 @@ struct FolderOverviewContent: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .padding(.trailing, -MinutesLayout.checkTouchOverlap)
             .accessibilityLabel("\(task.title)を完了にする")
             .accessibilityHint("このタスクを完了にします")
 
@@ -309,7 +310,7 @@ struct FolderOverviewContent: View {
           }
           .buttonStyle(.plain)
           .accessibilityElement(children: .combine)
-          .accessibilityHint("決定事項と未解決の画面を開きます")
+          .accessibilityHint("決定事項と決まっていないことの画面を開きます")
           .accessibilityIdentifier("folder.overview.knowledge.\(item.id.uuidString)")
           .memoraEnter()
         }

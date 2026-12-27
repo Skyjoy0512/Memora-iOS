@@ -59,7 +59,7 @@ final class WebSourceEvidenceCheck {
               decoded.first(where: { $0.id == source.id }) == model.source(id: source.id) else { throw Failure.failed }
         result = "Web本文の抽出・検索・引用・引用リンク・SQLite一致を確認。外部通信はオフです。"
       } catch {
-        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.localizedDescription)"
+        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.memoraUserMessage)"
       }
     }
   }
@@ -79,7 +79,7 @@ final class WebSourceEvidenceCheck {
     if let projectID, model.space(id: projectID) != nil {
       guard !model.projectSources.contains(where: { $0.projectID == projectID }),
             model.deleteSpace(projectID) else {
-        result = "検証プロジェクトに別の内容があるか、削除できませんでした。"
+        result = "検証フォルダに別の内容があるか、削除できませんでした。"
         return false
       }
     }

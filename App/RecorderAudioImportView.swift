@@ -44,7 +44,10 @@ struct RecorderAudioImportView: View {
           .disabled(isWorking)
         }
       } footer: {
+        MemoraFormFooter {
         Text("元のファイルはそのまま残ります。外部AIへの送信には許可が必要です。")
+
+        }
       }
     }
     .navigationTitle(Text(title))
@@ -57,7 +60,7 @@ struct RecorderAudioImportView: View {
         importAudio(url)
       case .failure(let error):
         guard (error as NSError).code != NSUserCancelledError else { return }
-        failure = error.localizedDescription
+        failure = error.memoraUserMessage
         showsFailure = true
       }
     }
@@ -88,7 +91,7 @@ struct RecorderAudioImportView: View {
         }
       } catch {
         guard context.isCurrent(in: model) else { return }
-        failure = error.localizedDescription
+        failure = error.memoraUserMessage
         showsFailure = true
       }
     }

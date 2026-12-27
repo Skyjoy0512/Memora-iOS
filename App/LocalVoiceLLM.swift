@@ -8,7 +8,7 @@ actor LocalVoiceLLM {
 
   func prepare() async throws {
     guard FeatureFlags.isLiveConversationEnabled else {
-      throw LiveVoiceError.unavailable("Liveはこのビルドでは利用できません。")
+      throw LiveVoiceError.unavailable("Liveはこのバージョンでは利用できません。")
     }
     guard LocalVoiceModel.isInstalled else { throw LiveVoiceError.unavailable("会話モデルが未導入です。モデル画面からダウンロードしてください。") }
     guard context == nil else { return }

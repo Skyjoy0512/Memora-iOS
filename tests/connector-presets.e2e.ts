@@ -17,7 +17,7 @@ test('GitHub and Linear have read-only setup with no empty-token connection', { 
     await tapControl(screen.getByRole('button', { name: '接続', exact: true }));
     await tapControl(screen.getByTestId('connector.preset.add'));
     await expect(screen.getByTestId('connector.token')).toBeVisible();
-    await expect(screen.getByRole('switch', { name: 'ブラウザーでサインイン（OAuth）', exact: true })).not.toBeVisible();
+    await expect(screen.getByRole('switch', { name: 'ブラウザーでサインイン', exact: true })).not.toBeVisible();
     await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
     await expect(screen.getByTestId('connector.check')).toBeDisabled();
     await app.screenshot(id + '-read-only-token-setup');

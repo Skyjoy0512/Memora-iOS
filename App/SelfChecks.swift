@@ -191,7 +191,7 @@ enum SelfChecks {
     #endif
     group(speakerStorageCheckName) {
       do { try SpeakerProfileStorageChecks.run() }
-      catch { report("encrypted storage: \(error.localizedDescription)") }
+      catch { report("encrypted storage: \(error.memoraUserMessage)") }
     }
 
     group("Markdown round trip") {
@@ -434,7 +434,7 @@ enum SelfChecks {
     group("AI context limits", checkAIContextLimits)
     group("AI shared attachment extraction") {
       do { try AttachmentSelfChecks.run() }
-      catch { report(error.localizedDescription) }
+      catch { report(error.memoraUserMessage) }
     }
     group("Scope isolation", checkScopeIsolation)
     group("Project filing", checkProjectFiling)
@@ -1260,7 +1260,7 @@ enum SelfChecks {
         report("an old recording changed its library visibility")
       }
     } catch {
-      report("library visibility coding: \(error.localizedDescription)")
+      report("library visibility coding: \(error.memoraUserMessage)")
     }
     var source = ProjectSource(kind: .note, title: "Visibility note")
     source.projectID = UUID()
@@ -1271,7 +1271,7 @@ enum SelfChecks {
         report("project-only source did not survive coding")
       }
     } catch {
-      report("source visibility coding: \(error.localizedDescription)")
+      report("source visibility coding: \(error.memoraUserMessage)")
     }
     var page = MemoraDocument(title: "Visibility page", kind: .document, spaceID: UUID(), isPage: true)
     page.libraryVisibility = .projectOnly
@@ -1281,7 +1281,7 @@ enum SelfChecks {
         report("project-only page did not survive coding")
       }
     } catch {
-      report("page visibility coding: \(error.localizedDescription)")
+      report("page visibility coding: \(error.memoraUserMessage)")
     }
   }
 
@@ -1385,7 +1385,7 @@ enum SelfChecks {
         report("old recording draft assigned an invented project")
       }
     } catch {
-      report("project filing persistence or recovery: \(error.localizedDescription)")
+      report("project filing persistence or recovery: \(error.memoraUserMessage)")
     }
   }
 

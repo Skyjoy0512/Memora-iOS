@@ -21,8 +21,11 @@ struct PDFSourcePartitionSheet: View {
         Text("100ページを目安に、読み返しやすい複数のPDFとして保存します。大きなページがある場合は、さらに小さく分けます。")
           .font(.subheadline).foregroundStyle(.secondary)
       } footer: {
+        MemoraFormFooter {
         Text("元のファイルは変更しません。ページ範囲を付けたPDFを追加し、それぞれ要約・検索・Ask AIで使えます。引用のページ番号は分割後のPDF内の番号です。")
         Text("しおりやPDF内の添付ファイル、元PDF全体をまたぐリンクは引き継げない場合があります。元のPDFも手元に保管してください。")
+
+        }
       }
       Section {
         Text(request.context.projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
@@ -70,7 +73,7 @@ struct PDFSourcePartitionSheet: View {
       } catch is CancellationError {
         failure = "追加を停止しました。元のファイルは変更していません。"
       } catch {
-        failure = error.localizedDescription
+        failure = error.memoraUserMessage
       }
     }
   }

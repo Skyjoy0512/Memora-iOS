@@ -30,6 +30,15 @@ struct APIKeySheet: View {
     key.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
+  private var consentCompany: CloudAICompany? {
+    if let llmProvider { return .llm(llmProvider) }
+    if account.hasPrefix("transcription."),
+       let provider = CloudProvider(rawValue: String(account.dropFirst("transcription.".count))) {
+      return .transcription(provider)
+    }
+    return nil
+  }
+
   var body: some View {
     NavigationStack {
       MemoraForm {
@@ -43,7 +52,7 @@ struct APIKeySheet: View {
                 Text(llmProvider.company)
                   .font(.subheadline)
                   .foregroundStyle(.secondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
             }
             .padding(.vertical, MemoraSpacing.xs)
           }
@@ -64,7 +73,10 @@ struct APIKeySheet: View {
             Text("\(provider) のAPIキー")
           }
         } footer: {
-          Text("キーチェーンに保存し、設定画面にも再表示しません。新しいキーを入れると置き換わります。")
+          MemoraFormFooter {
+          Text("iPhoneの安全な場所に保存し、設定画面にも再表示しません。新しいキーを入れると置き換わります。")
+
+          }
         }
 
         if let llmProvider {
@@ -73,8 +85,11 @@ struct APIKeySheet: View {
               openURL(llmProvider.keyConsoleURL)
             }
           } footer: {
+            MemoraFormFooter {
             if let note = llmProvider.note {
               Text(note)
+            }
+
             }
           }
         }
@@ -98,10 +113,7 @@ struct APIKeySheet: View {
         }
         ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           MinutesConfirmButton("保存") {
-            KeychainStore.set(trimmedKey, forKey: account)
-            hasStoredKey = true
-            onChange()
-            dismiss()
+            saveKey()
           }
           .disabled(trimmedKey.isEmpty)
         }
@@ -111,5 +123,31 @@ struct APIKeySheet: View {
     .onAppear {
       hasStoredKey = KeychainStore.has(account)
     }
+  }
+
+  private func saveKey() {
+    let value = trimmedKey
+    guard let company = consentCompany else {
+      store(value)
+      return
+    }
+    let entry: CloudAIEntry = account.hasPrefix("transcription.") ? .transcription : .keyRegistration
+    let content = entry == .transcription
+      ? CloudAIConsentContent.audioTranscription
+      : CloudAIConsentContent.languageModel
+    Task { @MainActor in
+      guard await CloudAIConsentGate.ensureConsent(
+        entry: entry, company: company, content: content
+      ) else { return }
+      store(value)
+    }
+  }
+
+  @MainActor
+  private func store(_ value: String) {
+    KeychainStore.set(value, forKey: account)
+    hasStoredKey = true
+    onChange()
+    dismiss()
   }
 }

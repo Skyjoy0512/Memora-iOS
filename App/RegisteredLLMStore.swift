@@ -93,6 +93,20 @@ final class RegisteredLLMStore {
     persist()
   }
 
+  /// Puts a deleted registration back in its old place, including restoring it
+  /// as the selected model when it was selected before deletion.
+  @discardableResult
+  func restore(_ model: RegisteredLLM, at index: Int, selected: Bool) -> Bool {
+    if models.contains(where: { $0.id == model.id }) { return true }
+    models.insert(model, at: min(max(0, index), models.count))
+    if selected { selectedID = model.id }
+    revision = UUID()
+    selectedID.map { defaults.set($0.uuidString, forKey: Self.selectionKey) }
+    if selectedID == nil { defaults.removeObject(forKey: Self.selectionKey) }
+    persist()
+    return true
+  }
+
   private func persist() {
     guard let data = try? JSONEncoder().encode(models) else { return }
     defaults.set(data, forKey: Self.modelsKey)

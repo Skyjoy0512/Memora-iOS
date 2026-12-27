@@ -70,7 +70,7 @@ struct SettingsBackupView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -132,10 +132,13 @@ struct SettingsBackupView: View {
           SettingsSectionTitle("バックアップ")
         }
       } footer: {
+        MemoraFormFooter {
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+        }
+
         }
       }
 
@@ -170,7 +173,7 @@ struct SettingsBackupView: View {
               Text("記録が空の時だけできます")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             Spacer(minLength: MemoraSpacing.sm)
             MemoraDisclosureArrow()
           }
@@ -216,9 +219,12 @@ struct SettingsBackupView: View {
             SettingsSectionTitle("保護された保存データ")
           }
         } footer: {
+          MemoraFormFooter {
           Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
       } else {
         Section {
@@ -236,9 +242,12 @@ struct SettingsBackupView: View {
             SettingsSectionTitle("含まれるもの")
           }
         } footer: {
+          MemoraFormFooter {
           Text("フォルダの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
       }
 
@@ -566,7 +575,7 @@ struct SettingsBackupView: View {
     if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
       return "空き容量が足りません。不要なデータを削除してお試しください。"
     }
-    return error.localizedDescription
+    return error.memoraUserMessage
   }
 
   private func isCancellation(_ error: any Error) -> Bool {

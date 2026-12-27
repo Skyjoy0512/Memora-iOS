@@ -34,12 +34,15 @@ struct GmailSettingsView: View {
           .disabled(!GmailService.isConfigured || gmail.isWorking)
         }
       } footer: {
+        MemoraFormFooter {
         Text("読み取り専用で連携します。Ask AIのエージェントがメールを検索して読めるようになります。送信・削除・変更はしません。読んだメールは、質問に答えるため選んでいるAIへ送られます。")
+
+        }
       }
 
       if !GmailService.isConfigured {
         Section {
-          Label("このビルドにはGoogleのOAuthクライアントIDがまだ設定されていません。設定されるまで連携できません。", icon: .exclamationmarkTriangle)
+          Label("このバージョンにはGoogleの接続設定がまだ入っていません。設定されるまで連携できません。", icon: .exclamationmarkTriangle)
             .foregroundStyle(.secondary)
         }
       }
@@ -73,7 +76,7 @@ struct GmailSettingsView: View {
       } catch GmailError.cancelled {
         // Closing Google's sheet is not an error worth showing.
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
     }
   }

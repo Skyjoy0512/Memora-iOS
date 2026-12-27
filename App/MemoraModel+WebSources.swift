@@ -97,7 +97,7 @@ extension MemoraModel {
       guard var source = current(allowsCancellation: true) else { return false }
       let reason: String
       if error is CancellationError { reason = "本文の取得を停止しました。再取得は操作した場合だけ行います。" }
-      else { reason = (error as? WebSourceFailure)?.errorDescription ?? WebSourceFailure.network.localizedDescription }
+      else { reason = (error as? WebSourceFailure)?.errorDescription ?? WebSourceFailure.network.memoraUserMessage }
       if source.canProvideText {
         source.errorInformation = "以前に取得した本文を表示しています。" + reason
       } else {

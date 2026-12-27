@@ -18,7 +18,7 @@ struct InlineLinkSummaryView: View {
         Button("リンク先を資料に追加", icon: .link) {
           Task {
             do { savedID = try await model.addProjectLink(url.absoluteString, projectID: model.visibleProjectID) }
-            catch { failure = error.localizedDescription }
+            catch { failure = error.memoraUserMessage }
           }
         }
         .frame(minHeight: 44)

@@ -18,7 +18,7 @@ enum SummaryTemplateCategory: String, CaseIterable, Identifiable, Codable {
     case .meetings: "会議"
     case .customers: "営業・顧客"
     case .people: "マネジメント・人事"
-    case .projects: "企画・プロジェクト"
+    case .projects: "企画・フォルダ"
     case .learning: "学び・インタビュー"
     case .care: "医療・介護・申し送り"
     case .field: "現場・作業記録"

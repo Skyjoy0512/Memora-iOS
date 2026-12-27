@@ -14,7 +14,9 @@ struct PresentationPlanFields: View {
       Section {
         TextField("未確認の前提（1行に1件）", text: $plan.assumptionsText, axis: .vertical)
       } header: { Text("未確認事項") } footer: {
-        Text("安全に推定した条件も、確認済みの事実と分けて残します。")
+        MemoraFormFooter {
+          Text("安全に推定した条件も、確認済みの事実と分けて残します。")
+        }
       }
       Section {
         ForEach($plan.storyline) { $point in
@@ -27,7 +29,9 @@ struct PresentationPlanFields: View {
           }
         }
       } header: { Text("ページ間のストーリー") } footer: {
-        Text("結論→根拠→判断の順序と、1枚1メッセージを確認します。ここに書いた出典名だけで情報へのアクセス権限は増えません。")
+        MemoraFormFooter {
+          Text("結論→根拠→判断の順序と、1枚1メッセージを確認します。ここに書いた出典名だけで情報へのアクセス権限は増えません。")
+        }
       }
     }
     .navigationTitle("目的と構成")

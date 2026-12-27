@@ -20,10 +20,10 @@ extension MemoraModel {
     else { candidate.insert(thread, at: 0) }
     let startedAt = Date()
     let persisted = persistNow(candidate, forKey: StorageKey.projectChats,
-                               timingLabel: "保存（プロジェクトチャット）")
+                               timingLabel: "保存（フォルダチャット）")
     #if canImport(UIKit)
     PerformanceLog.shared.record(
-      "保存（プロジェクトチャット）",
+      "保存（フォルダチャット）",
       milliseconds: Date.now.timeIntervalSince(startedAt) * 1_000,
       count: candidate.count
     )

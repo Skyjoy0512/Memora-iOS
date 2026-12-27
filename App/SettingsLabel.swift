@@ -10,6 +10,18 @@ struct SettingsLabel: View {
   }
 
   var body: some View {
+    SettingsLabelContent(title: title, icon: icon)
+      .memoraFormRow()
+  }
+}
+
+/// The unmeasured title row used inside `SettingsValue` so the combined title
+/// and value row can apply the shared form-row rhythm once.
+struct SettingsLabelContent: View {
+  var title: String
+  var icon: MemoraIcon
+
+  var body: some View {
     HStack(spacing: MemoraSpacing.md) {
       SettingsIcon(icon: icon)
       Text(title)
@@ -17,7 +29,5 @@ struct SettingsLabel: View {
         .foregroundStyle(MemoraPalette.textPrimary)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(minHeight: MemoraIconMetrics.touchTarget)
-    .contentShape(Rectangle())
   }
 }

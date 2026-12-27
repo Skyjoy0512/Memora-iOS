@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='memora-recording-finalization-', dir=os
         'App/LifeLogEntry.swift', 'App/LifeLogKind.swift', 'App/LifeLogSource.swift', 'App/LifeLogOrigin.swift',
         'App/RecordingMarker.swift', 'App/RecordingAudioValidation.swift', 'App/ProjectFiling.swift',
         'App/RecordingDraftInspection.swift', 'App/MemoraModel+RecordingInspection.swift', 'App/MemoraModel+RecordingRecovery.swift', 'App/MemoraModel+RecordingCheckpoint.swift', 'App/MemoraModel+RecordingFinalization.swift',
-        'tools/checks/AudioImportFixtureServices.swift', 'tools/checks/RecordingRecoveryStoreFixture.swift',
+        'App/MemoraErrorMessage.swift', 'tools/checks/AudioImportFixtureServices.swift', 'tools/checks/RecordingRecoveryStoreFixture.swift',
         'tools/checks/RecordingRecoveryFixtureModel.swift', 'tools/checks/RecordingRecoveryGate.swift',
         'tools/checks/RecordingFinalizationChecks.swift', 'tools/checks/RecordingManifestChecks.swift', str(production),
     ]

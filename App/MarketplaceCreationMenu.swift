@@ -26,9 +26,9 @@ struct MarketplaceCreationMenu: View {
         }
       }
       if section == nil || section == .connectors {
-        NavigationLink { MCPServersView() } label: { Label("MCPサーバーを追加", icon: .plugsConnected) }
+        NavigationLink { MCPServersView() } label: { Label("外部ツールの接続を追加", icon: .plugsConnected) }
       }
-    } label: { ToolbarActionLabel("マーケットプレイスの操作", icon: .ellipsis) }
+    } label: { ToolbarMenuGlyph("マーケットプレイスの操作", icon: .ellipsis) }
     .sheet(item: $newSkill) { SkillEditorView(skill: $0) }
     .sheet(item: $newTemplate) { SummaryTemplateEditor(template: $0) }
     .fileImporter(isPresented: $importingSkill, allowedContentTypes: [.plainText, .text, .json], allowsMultipleSelection: false) { result in
@@ -48,7 +48,7 @@ struct MarketplaceCreationMenu: View {
     .alert("共有された項目を読み込めません", isPresented: $importFailure) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("共有されたJSONまたはスキルのMarkdownを選んでください（最大32KB）。")
+      Text("共有されたスキルや設定ファイルを選んでください（最大32KB）。")
     }
   }
 }

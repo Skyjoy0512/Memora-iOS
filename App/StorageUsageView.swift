@@ -29,7 +29,7 @@ struct StorageUsageView: View {
                 Text(StorageUsage.text(item.bytes))
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
               Spacer(minLength: 8)
               Button("音声を削除") {
                 model.removeMeetingAudio(meeting.id)
@@ -43,7 +43,10 @@ struct StorageUsageView: View {
             SettingsSectionTitle("記録ごとの音声")
           }
         } footer: {
+          MemoraFormFooter {
           Text("音声だけを削除します。文字起こし・要約・ノート・タスクは残ります。")
+
+          }
         }
       }
 
@@ -53,10 +56,13 @@ struct StorageUsageView: View {
         }
         .disabled(audio.oldCount == 0)
       } footer: {
+        MemoraFormFooter {
         if audio.oldCount == 0 {
           Text("90日より前の音声はありません。")
         } else {
           Text("\(audio.oldCount)件・\(StorageUsage.text(audio.oldBytes))を削除します。")
+        }
+
         }
       }
     }

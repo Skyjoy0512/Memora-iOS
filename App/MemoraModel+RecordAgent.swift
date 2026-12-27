@@ -30,7 +30,7 @@ extension MemoraModel {
     \(JSONRenderPrompt.instructions)
     この会話は読み取り専用。生成UIから記録やタスクを変更しない。入力欄やタブなど回答内の操作だけに使う。
     """
-    guard let session = CloudAgentSession(llm: llm, system: system, tools: tools, toolDescriptions: descriptions, authorize: isCurrent) else {
+    guard let session = CloudAgentSession(llm: llm, system: system, tools: tools, toolDescriptions: descriptions, entry: .work, authorize: isCurrent) else {
       return (.failure(.missingKey), [])
     }
     session.addUserMessage("今回の記録id: \(record.id.uuidString)\n" + AIAnswerPrompt.text(question: content.question,

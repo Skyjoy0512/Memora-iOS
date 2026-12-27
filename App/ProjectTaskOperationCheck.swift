@@ -13,7 +13,7 @@ final class ProjectTaskOperationCheck {
     guard model.currentTeamID == nil, !model.isRestoring, !model.isStoreProtected,
           cleanup(in: model), let project = model.addSpace(name: "QA 関連タスク検証") else { return }
     projectID = project
-    let record = Meeting(id: UUID(), title: "QA プロジェクトの資料と次回会議で確認する長い記録名の表示検証",
+    let record = Meeting(id: UUID(), title: "QA フォルダの資料と次回会議で確認する長い記録名の表示検証",
       createdAt: .now, duration: 0, source: .importFile, status: .ready,
       summary: "表示・操作検証用の架空の記録です。音声・モデル・外部APIは使用していません。",
       keyPoints: [], decisions: [], openQuestions: [], transcript: [], spaceID: project)
@@ -64,7 +64,7 @@ final class ProjectTaskOperationCheck {
           !model.projectSources.contains(where: { $0.projectID == projectID }),
           !model.projectChats.contains(where: { $0.projectID == projectID }),
           !model.documents.contains(where: { $0.spaceID == projectID }) else {
-      result = "追加された内容があるため削除していません。検証プロジェクトの内容を確認してください。"; return false
+      result = "追加された内容があるため削除していません。検証フォルダの内容を確認してください。"; return false
     }
     let tasks = model.tasks.filter { !taskIDs.contains($0.id) }
     let records = model.meetings.filter { !recordIDs.contains($0.id) }

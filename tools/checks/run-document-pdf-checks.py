@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory(prefix="memora-pdf-checks-") as temporary:
 with tempfile.TemporaryDirectory(prefix="memora-pdf-session-checks-") as temporary:
     executable = str(Path(temporary) / "session-checks")
     subprocess.run(["swiftc", "App/DocumentPDFProgress.swift", "App/ArtifactExportFile.swift",
-                    "App/DocumentPDFExportSession.swift", "tools/checks/DocumentPDFExportSessionChecks.swift",
+                    "App/MemoraErrorMessage.swift", "App/DocumentPDFExportSession.swift", "tools/checks/DocumentPDFExportSessionChecks.swift",
                     "-o", executable], cwd=root, check=True)
     subprocess.run([executable], cwd=root, check=True)
 

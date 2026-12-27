@@ -108,7 +108,7 @@ struct ProjectSourceAddSheet: View {
         case .success(let urls):
           importFiles(urls)
         case .failure(let error):
-          if (error as NSError).code != NSUserCancelledError { failure = error.localizedDescription }
+          if (error as NSError).code != NSUserCancelledError { failure = error.memoraUserMessage }
         }
       }
       .photosPicker(isPresented: $isSelectingPhotos, selection: $photos, maxSelectionCount: 6, matching: .images)
@@ -320,7 +320,7 @@ struct ProjectSourceAddSheet: View {
           }
           rememberSources(ids)
         }
-      } catch { failure = error.localizedDescription }
+      } catch { failure = error.memoraUserMessage }
     }
   }
 
@@ -378,7 +378,7 @@ struct ProjectSourceAddSheet: View {
           if dismissOnSuccess { dismiss() }
         }
         else { failure = localFailure ?? "保存できませんでした。保存先を確認して、もう一度お試しください。" }
-      } catch { failure = error.localizedDescription }
+      } catch { failure = error.memoraUserMessage }
     }
   }
 }

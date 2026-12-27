@@ -44,7 +44,10 @@ struct PersonEditSheet: View {
             Text("メモ")
           }
         } footer: {
+          MemoraFormFooter {
           Text("会社や関係など、思い出せることを書いておけます。")
+
+          }
         }
 
         Section {
@@ -60,10 +63,13 @@ struct PersonEditSheet: View {
           }
           .disabled(otherPeople.isEmpty)
         } footer: {
+          MemoraFormFooter {
           if otherPeople.isEmpty {
             Text("統合できる相手がいません。")
           } else {
             Text("参加している記録、人物を指定したタスクとジャーナルの関連は、選んだ相手へ移ります。名前だけの関連は変更しません。記録は削除されません。")
+          }
+
           }
         }
       }

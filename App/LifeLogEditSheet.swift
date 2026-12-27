@@ -46,7 +46,10 @@ struct LifeLogEditSheet: View {
             Text("日時")
           }
         } footer: {
+          MemoraFormFooter {
           Text("日時を変えると、ジャーナルのその日の位置へ移動します。")
+
+          }
         }
         if entry.kind == .location || entry.kind == .event {
           JournalPlaceField(name: $locationName, place: $place)

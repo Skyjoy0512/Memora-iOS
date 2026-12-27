@@ -60,7 +60,7 @@ final class ProjectSourceOperationCheck {
                 .contains(AnswerSourceCitation.url(for: .projectFile(id)).absoluteString) else { throw CheckFailure.failed }
         result = "3形式の取込・本文再読込・検索・引用・SQLite再読込一致: \(sourceIDs.count)件。外部送信はオフです。"
       } catch {
-        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.localizedDescription)"
+        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.memoraUserMessage)"
       }
     }
   }
@@ -78,7 +78,7 @@ final class ProjectSourceOperationCheck {
             !model.meetings.contains(where: { $0.spaceID == projectID }),
             !model.documents.contains(where: { $0.spaceID == projectID }),
             !model.projectChats.contains(where: { $0.projectID == projectID }),
-            model.deleteSpace(projectID) else { result = "検証プロジェクトに別の内容があるか、削除できませんでした。"; return false }
+            model.deleteSpace(projectID) else { result = "検証フォルダに別の内容があるか、削除できませんでした。"; return false }
     }
     projectID = nil
     result = "検証データを削除しました。"

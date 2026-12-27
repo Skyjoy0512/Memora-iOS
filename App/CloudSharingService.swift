@@ -128,7 +128,7 @@ final class CloudSharingService {
         availability = .unavailable("iCloudを利用できません。")
       }
     } catch {
-      availability = .unavailable("このビルドにはiCloudコンテナが設定されていません。")
+      availability = .unavailable("このバージョンにはiCloudコンテナが設定されていません。")
     }
   }
 

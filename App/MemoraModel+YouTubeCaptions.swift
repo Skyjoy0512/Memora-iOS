@@ -22,7 +22,7 @@ extension MemoraModel {
     } catch {
       guard snapshot.isCurrent(in: self, allowsCancellation: true) else { return }
       snapshot.source.processingStatus = snapshot.source.extractedTextReference == nil ? .unavailable : .ready
-      snapshot.source.errorInformation = error.localizedDescription
+      snapshot.source.errorInformation = error.memoraUserMessage
       _ = storeProjectSource(snapshot.source)
     }
   }

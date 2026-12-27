@@ -24,6 +24,7 @@ test('screen review samples persist without replacing existing content or duplic
   await scrollToControl(screen, sample);
   await tapControl(sample);
   await tapControl(screen.getByTestId('BackButton'));
+  await expect(screen.getByTestId('library.options')).toBeVisible();
   // Home is the record timeline after the Library became a folder browser.
   await tapTab(screen, 'ホーム');
   const original = screen.getByRole('button', { name: /^発売準備ミーティング（サンプル）、/ });

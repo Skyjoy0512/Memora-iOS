@@ -27,7 +27,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   }
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
-  await expect(screen.getByText('ライフログを追加', { exact: true })).not.toBeVisible();
+  await expect(screen.getByText('ジャーナルに足す', { exact: true })).not.toBeVisible();
   const identity = await device.foregroundApp();
   const database = isolatedDatabase(marker, identity.bundleId!, 'memoraProjectSources.v2');
   await app.restart();

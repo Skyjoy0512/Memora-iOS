@@ -29,5 +29,5 @@ with tempfile.TemporaryDirectory(prefix='memora-cloud-share-', dir=os.environ.ge
                     'App/MemoraSpace.swift', 'App/TeamShareSnapshot.swift', 'App/CloudSharePreparation.swift',
                     'App/CloudSharingError.swift', 'App/TeamShareError.swift', 'App/RecordPrivacy.swift',
                     'App/RecordAccessPolicy.swift', 'App/SummarySensitivity.swift', str(production),
-                    'tools/checks/CloudShareLifecycleChecks.swift', '-o', str(binary)], check=True)
+                    'App/MemoraErrorMessage.swift', 'tools/checks/CloudShareLifecycleChecks.swift', '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True, env=dict(os.environ, SWIFT_BACKTRACE='enable=no'))

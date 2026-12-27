@@ -26,6 +26,7 @@ struct ProjectTasksView: View {
             illustration: .tasks,
             title: includeCompleted ? "関連タスクはありません" : "未完了の関連タスクはありません"
           )
+          .allowsHitTesting(false)
         }
       }
       .navigationTitle("関連タスク").navigationBarTitleDisplayMode(.inline)
@@ -35,7 +36,7 @@ struct ProjectTasksView: View {
           Menu {
             Toggle("完了したタスクも表示", isOn: $includeCompleted)
           } label: {
-            ToolbarActionLabel("表示", icon: .line3HorizontalDecrease)
+            ToolbarMenuGlyph("表示", icon: .line3HorizontalDecrease)
           }
         }
       }

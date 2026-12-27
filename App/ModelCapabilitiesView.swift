@@ -27,7 +27,10 @@ struct ModelCapabilitiesView: View {
           SettingsSectionTitle("選択中のモデル")
         }
       } footer: {
+        MemoraFormFooter {
         Text(capabilities.note ?? "アプリが宣言した上限です。提供元での確認結果ではありません。")
+
+        }
       }
 
       Section {
@@ -43,14 +46,17 @@ struct ModelCapabilitiesView: View {
             Text(budget.estimatedCostUSD.map { "推定 $\(String(format: "%.3f", $0))" } ?? "料金は未確認")
               .font(MemoraTypography.metadata)
               .foregroundStyle(.tertiary)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
         }
       } header: {
         MemoraFormHeader {
           SettingsSectionTitle("このモデルで使う予算")
         }
       } footer: {
+        MemoraFormFooter {
         Text("入力はコンテキスト窓から出力予約と安全余白を引いた範囲です。日本語は1文字≒1トークンとして安全側に見積もります。料金は提供元で確認できるまで表示しません。")
+
+        }
       }
 
       Section {
@@ -67,7 +73,10 @@ struct ModelCapabilitiesView: View {
           SettingsSectionTitle("上限を調整")
         }
       } footer: {
+        MemoraFormFooter {
         Text("不明なモデルやOpenAI互換の独自エンドポイントは安全側の値で動きます。CodexやClaude Codeなど上限が未確認のBridgeモデルも、ここで手動の上限を設定できます。値を上げても、コンテキスト・出力・リクエストの各上限は有限のままです。料金の確認できないモデルでは推定費用を表示しません。")
+
+        }
       }
     }
     .navigationTitle("モデルの上限")

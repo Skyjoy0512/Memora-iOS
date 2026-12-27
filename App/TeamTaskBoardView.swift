@@ -103,7 +103,7 @@ struct TeamTaskBoardView: View {
       snapshot = result
     } catch {
       guard requestID == identifier else { return }
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
     isLoading = false
   }
@@ -119,7 +119,7 @@ struct TeamTaskBoardView: View {
       errorMessage = nil
     } catch {
       guard requestID == identifier else { return }
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
       snapshot = nil
     }
     isLoading = false

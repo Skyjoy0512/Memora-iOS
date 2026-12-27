@@ -59,9 +59,9 @@ final class ChatGPTSignInCoordinator {
   /// untouched in that case.
   func signIn() async -> ChatGPTSignInOutcome {
     guard FeatureFlags.isChatGPTSignInEnabled else {
-      return .failed(message: "このビルドではChatGPTとのアカウント連携を利用できません。")
+      return .failed(message: "このバージョンではChatGPTとのアカウント連携を利用できません。")
     }
-    guard state != .connecting else { return .failed(message: ChatGPTSignInError.callbackFailed.localizedDescription) }
+    guard state != .connecting else { return .failed(message: ChatGPTSignInError.callbackFailed.memoraUserMessage) }
     let previous = ChatGPTCredentialStore.load()
     let storedClientID = previous?.clientID ?? ChatGPTCredentialStore.storedClientID()
     state = .connecting
@@ -243,24 +243,24 @@ final class ChatGPTSignInCoordinator {
       case .cancelled:
         return .cancelled
       case .unavailable, .invalidCallback:
-        return .failed(message: ChatGPTSignInError.callbackFailed.localizedDescription)
+        return .failed(message: ChatGPTSignInError.callbackFailed.memoraUserMessage)
       }
     }
     if let signInError = error as? ChatGPTSignInError {
       if signInError == .cancelled { return .cancelled }
-      return .failed(message: signInError.localizedDescription)
+      return .failed(message: signInError.memoraUserMessage)
     }
     if error is ChatGPTTokenResponseError {
-      return .failed(message: ChatGPTSignInError.invalidResponse.localizedDescription)
+      return .failed(message: ChatGPTSignInError.invalidResponse.memoraUserMessage)
     }
     if let identityError = error as? ChatGPTIDTokenError {
       switch identityError {
       case .invalidToken:
-        return .failed(message: ChatGPTSignInError.callbackFailed.localizedDescription)
+        return .failed(message: ChatGPTSignInError.callbackFailed.memoraUserMessage)
       case .verificationUnavailable:
-        return .failed(message: ChatGPTSignInError.serviceUnavailable.localizedDescription)
+        return .failed(message: ChatGPTSignInError.serviceUnavailable.memoraUserMessage)
       }
     }
-    return .failed(message: ChatGPTSignInError.callbackFailed.localizedDescription)
+    return .failed(message: ChatGPTSignInError.callbackFailed.memoraUserMessage)
   }
 }

@@ -48,7 +48,7 @@ struct CompanyPresentationPreviewSheet: View {
       }
       .task(id: attempt) {
         do { preview = try await model.loadCompanyPresentationPreview(request) }
-        catch is CancellationError {} catch { failure = error.localizedDescription }
+        catch is CancellationError {} catch { failure = error.memoraUserMessage }
       }
       .task(id: exportID) {
         guard exportID != nil, let preview, model.companyPresentationPreviewIsCurrent(request) else { return }
@@ -60,7 +60,7 @@ struct CompanyPresentationPreviewSheet: View {
           let url = FileManager.default.temporaryDirectory.appendingPathComponent("追加ページ-\(UUID().uuidString).pdf")
           try data.write(to: url, options: .atomic)
           pdf = url; isSharing = true
-        } catch is CancellationError {} catch { failure = error.localizedDescription }
+        } catch is CancellationError {} catch { failure = error.memoraUserMessage }
         exportID = nil
       }
       .sheet(isPresented: $isSharing, onDismiss: cleanUpPDF) {

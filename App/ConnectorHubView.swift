@@ -26,7 +26,7 @@ struct ConnectorHubView: View {
         MemoraMenuLink(dividerLeadingInset: 0) {
           WebhookSettingsView()
         } label: {
-          SettingsLabel("Webhook", icon: .paperplane)
+          SettingsLabel("ほかのサービスへ自動で送る", icon: .paperplane)
         }
       }
       if !upcoming.isEmpty { Section("準備中") { ForEach(upcoming) { row($0) } } }

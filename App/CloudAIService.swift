@@ -8,6 +8,7 @@ enum CloudAIService {
     context: String,
     history: String,
     llm: LLMSelection,
+    entry: CloudAIEntry = .askAI,
     operationID: String? = nil,
     onText: (@MainActor (String) -> Void)? = nil,
     authorize: (@MainActor () -> Bool)? = nil
@@ -27,14 +28,21 @@ enum CloudAIService {
       history: history
     )
     if let onText {
-      return await streamedAnswer(system: system, user: user, llm: llm, operationID: operationID,
+      return await streamedAnswer(system: system, user: user, llm: llm, entry: entry, operationID: operationID,
         onText: onText, authorize: authorize)
     }
-    return await complete(system: system, user: user, llm: llm, operationID: operationID, authorize: authorize)
+    return await complete(system: system, user: user, llm: llm, entry: entry, operationID: operationID, authorize: authorize)
+  }
+
+  /// Every cloud request asks here before contacting a provider. On-device
+  /// engines never enter CloudAIService, so they never show this sheet.
+  private static func consentFailure(llm: LLMSelection, entry: CloudAIEntry) async -> AIAnswerFailure? {
+    guard !llm.isBridge else { return nil }
+    return await CloudAIConsentGate.ensureConsent(entry: entry, selection: llm) ? nil : .consentDenied
   }
 
   @MainActor
-  private static func streamedAnswer(system: String, user: String, llm: LLMSelection,
+  private static func streamedAnswer(system: String, user: String, llm: LLMSelection, entry: CloudAIEntry,
                                      operationID: String?,
                                      onText: @escaping @MainActor (String) -> Void, authorize: (@MainActor () -> Bool)?) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
@@ -45,13 +53,14 @@ enum CloudAIService {
       return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
         operationID: operationID, authorize: authorize, onText: onText)
     }
+    if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
     let anthropicAPI = llm.provider.usesAnthropicAPI
     do {
       let messages = anthropicAPI ? [["role": "user", "content": user]] :
         [["role": "system", "content": system], ["role": "user", "content": user]]
       let request = try streamingRequest(system: system, messages: messages, llm: llm, key: key)
       let response = try await CloudTurnStreaming.response(for: request, provider: anthropicAPI ? .anthropic : .chatCompletions, onText: onText,
-        authorize: { KeychainStore.string(forKey: llm.keychainAccount) == key && (authorize?() ?? true) })
+        authorize: { KeychainStore.string(forKey: llm.keychainAccount) == key && CloudAIConsentGate.isGranted(selection: llm) && (authorize?() ?? true) })
       let part = try CloudSummaryResponse(response, provider: anthropicAPI ? .anthropic : .chatCompletions)
       guard !part.wasCutOff else { throw AIAnswerFailure.executionLimit }
       return .answer(part.text.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -63,7 +72,8 @@ enum CloudAIService {
 
   /// Sends one system and user prompt to the chosen provider. Ask AI and the
   /// summarizer share it, each with its own instructions.
-  static func complete(system: String, user: String, llm: LLMSelection, maximumOutputTokens: Int? = nil,
+  static func complete(system: String, user: String, llm: LLMSelection, entry: CloudAIEntry = .askAI,
+    maximumOutputTokens: Int? = nil,
     sessionConfiguration: URLSessionConfiguration = .ephemeral, admission: SummaryRequestAdmission = .shared,
     operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil) async -> AIAnswerResult {
@@ -75,6 +85,7 @@ enum CloudAIService {
       return await BridgeJobRunner.run(system: system, user: user, llm: llm, key: key,
         operationID: operationID, authorize: authorize)
     }
+    if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
 
     do {
       let text = if llm.provider.usesAnthropicAPI {
@@ -110,6 +121,7 @@ enum CloudAIService {
     system: String,
     user: String,
     llm: LLMSelection,
+    entry: CloudAIEntry = .summary,
     sessionConfiguration: URLSessionConfiguration = .ephemeral,
     admission: SummaryRequestAdmission = .shared,
     transport: CloudHTTPTransport? = nil,
@@ -129,6 +141,7 @@ enum CloudAIService {
         operationID: operationID, authorize: authorize, onActivity: onActivity,
         onProgress: onProgress, onText: onText)
     }
+    if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
 
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")
     let receiver = transport ?? CloudHTTPTransport(endpoint: endpoint, configuration: sessionConfiguration,
@@ -258,7 +271,7 @@ enum CloudAIService {
     let receiver = CloudHTTPTransport(endpoint: request.url!, configuration: sessionConfiguration, admission: admission)
     defer { receiver.invalidate() }
     let (data, response) = try await receiver.data(for: request) {
-      KeychainStore.string(forKey: llm.keychainAccount) == key && (authorize?() ?? true)
+      KeychainStore.string(forKey: llm.keychainAccount) == key && CloudAIConsentGate.isGranted(selection: llm) && (authorize?() ?? true)
     }
     try validate(response)
     return try completedText(data, provider: .chatCompletions)
@@ -287,7 +300,7 @@ enum CloudAIService {
     let receiver = CloudHTTPTransport(endpoint: request.url!, configuration: sessionConfiguration, admission: admission)
     defer { receiver.invalidate() }
     let (data, response) = try await receiver.data(for: request) {
-      KeychainStore.string(forKey: llm.keychainAccount) == key && (authorize?() ?? true)
+      KeychainStore.string(forKey: llm.keychainAccount) == key && CloudAIConsentGate.isGranted(selection: llm) && (authorize?() ?? true)
     }
     try validate(response)
     return try completedText(data, provider: .anthropic)

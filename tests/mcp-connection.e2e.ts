@@ -9,7 +9,7 @@ test('unconnected MCP keeps setup reachable and cancels an unsaved server in Lig
       await device.setAppearance(appearance);
       await tapTab(screen, 'ツール');
       await tapControl(screen.getByRole('button', { name: '連携', exact: true }));
-      await tapControl(screen.getByRole('button', { name: 'MCPサーバーを追加・接続', exact: true }));
+      await tapControl(screen.getByRole('button', { name: '外部ツールを追加・接続', exact: true }));
       const manage = screen.getByRole('button', { name: '連携を追加・管理', exact: true });
       await scrollToControl(screen, manage);
       await tapControl(manage);

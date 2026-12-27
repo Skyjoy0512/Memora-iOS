@@ -4,11 +4,18 @@ struct RecordAIEditSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   var request: RecordAIEdit
+  var previewProposal: String?
   var onSave: () -> Void
 
   @State private var proposal: String?
   @State private var status: String?
   @State private var isGenerating = true
+
+  init(request: RecordAIEdit, previewProposal: String? = nil, onSave: @escaping () -> Void) {
+    self.request = request
+    self.previewProposal = previewProposal
+    self.onSave = onSave
+  }
 
   var body: some View {
     NavigationStack {
@@ -54,6 +61,11 @@ struct RecordAIEditSheet: View {
       }
     }
     .task {
+      if let previewProposal {
+        proposal = previewProposal
+        isGenerating = false
+        return
+      }
       let result = await request.propose(in: model)
       guard !Task.isCancelled else { return }
       isGenerating = false

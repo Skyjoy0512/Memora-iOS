@@ -29,7 +29,7 @@ struct CompanyPresentationExportView: View {
           guard active?.id == request.id else { return }
           active = nil
           if error is CancellationError { notice = "書き出しを取り消しました。" }
-          else { failure = error.localizedDescription; showsFailure = true }
+          else { failure = error.memoraUserMessage; showsFailure = true }
         }
       }
       .onChange(of: document.id) { _, _ in reset() }
@@ -43,7 +43,7 @@ struct CompanyPresentationExportView: View {
   private func confirm() {
     guard active == nil else { return }
     do { pending = try model.companyPresentationExportRequest(for: document); confirmsExport = true; notice = nil }
-    catch { failure = error.localizedDescription; showsFailure = true }
+    catch { failure = error.memoraUserMessage; showsFailure = true }
   }
 
   private func cancel() {

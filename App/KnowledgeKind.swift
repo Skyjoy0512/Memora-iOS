@@ -16,7 +16,7 @@ enum KnowledgeKind: String, Codable, CaseIterable, Sendable {
   var label: String {
     switch self {
     case .decision: "決定"
-    case .openQuestion: "未解決"
+    case .openQuestion: "決まっていないこと"
     case .fact: "事実"
     case .risk: "リスク"
     case .requirement: "要件"

@@ -19,7 +19,7 @@ struct KnowledgeOverviewRow: View {
           .frame(width: 24)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 1) {
-          Text("決定事項と未解決")
+          Text("決定事項と決まっていないこと")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
           Text(label)
@@ -35,7 +35,7 @@ struct KnowledgeOverviewRow: View {
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("決定事項と未解決事項。\(label)")
-    .accessibilityHint("意思決定と未解決事項を開きます")
+    .accessibilityLabel("決定事項と決まっていないこと。\(label)")
+    .accessibilityHint("意思決定と決まっていないことを開きます")
   }
 }

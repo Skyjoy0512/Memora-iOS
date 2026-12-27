@@ -73,7 +73,7 @@ final class VoiceEnrollmentService {
       }
     } catch {
       guard runID == run else { return }
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
   }
 

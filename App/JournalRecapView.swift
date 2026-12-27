@@ -299,7 +299,7 @@ struct JournalRecapView: View {
           .accessibilityLabel("共有")
           .memoraGlass(in: Circle(), interactive: true, backed: false)
           Menu {
-            Button("詳しい振り返り", icon: .chartBar) {
+            Button("詳しいふりかえり", icon: .chartBar) {
               InteractionFeedback.shared.send(.tap)
               showsReview = true
             }

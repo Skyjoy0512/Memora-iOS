@@ -24,7 +24,7 @@ struct AIMemoryView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
         }
         .tint(MemoraPalette.action)
         .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
@@ -110,9 +110,12 @@ struct AIMemoryView: View {
           SettingsSectionTitle("決まった時間の依頼")
         }
       } footer: {
+        MemoraFormFooter {
         Text("質問に合うものだけを、選んだAIに送ります。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
     }
     .navigationTitle("Ask AIの記憶とスキル")
@@ -147,7 +150,7 @@ struct AIMemoryView: View {
           Text(kindLabel(memory))
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if let badge = reviewBadge(memory) {
           Text(badge)
@@ -233,7 +236,7 @@ struct AIMemoryView: View {
         Text(agent.trigger.label)
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer(minLength: MemoraSpacing.sm)
       Toggle("", isOn: Binding {
         agent.isEnabled

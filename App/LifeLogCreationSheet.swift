@@ -73,7 +73,7 @@ struct LifeLogCreationSheet: View {
           }
         }
       }
-      .navigationTitle("ライフログを追加")
+      .navigationTitle("ジャーナルに足す")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {

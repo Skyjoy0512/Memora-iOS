@@ -21,7 +21,10 @@ struct ProjectSourcePrivacySheet: View {
           Toggle("クラウドAIへの送信を許可", isOn: $privacy.allowsCloudAI)
             .disabled(privacy.classification == .unknown)
         } footer: {
+          MemoraFormFooter {
           Text("許可した資料の抽出本文を、質問や要約で選んだAIへ送信します。元の画像・音声・動画ファイルは送信しません。")
+
+          }
         }
       }
       .navigationTitle("プライバシー").navigationBarTitleDisplayMode(.inline)

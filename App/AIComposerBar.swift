@@ -439,7 +439,7 @@ struct AIComposerBar: View {
               try? FileManager.default.removeItem(at: file.url); return
             }
             if attachment == nil { attachment = file } else { attachment?.append(file) }
-          } catch { importErrorMessage = error.localizedDescription }
+          } catch { importErrorMessage = error.memoraUserMessage }
         }
       }
     }
@@ -597,7 +597,7 @@ struct AIComposerBar: View {
       return
     } catch {
       PasteboardIntake.release(reading)
-      importErrorMessage = error.localizedDescription
+      importErrorMessage = error.memoraUserMessage
       return
     }
     guard (previous?.files.count ?? 0) + created.files.count <= 10 else {
@@ -942,7 +942,7 @@ struct AIComposerBar: View {
         attachment = combined
       } catch {
         for file in created.flatMap(\.files) { try? FileManager.default.removeItem(at: file.url) }
-        importErrorMessage = error.localizedDescription
+        importErrorMessage = error.memoraUserMessage
       }
     }
   }

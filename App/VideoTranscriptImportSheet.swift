@@ -23,7 +23,10 @@ struct VideoTranscriptImportSheet: View {
           Button("動画・字幕ファイルを選択", icon: .paperclip) { isImporting = true }
             .frame(minHeight: 44)
         } footer: {
+          MemoraFormFooter {
           Text("お持ちの動画・音声、SRT・VTT・テキスト字幕を追加できます。YouTubeから動画をダウンロードすることはありません。")
+
+          }
         }
         Section {
           DisclosureGroup("所有する動画の字幕を取得") {
@@ -47,13 +50,13 @@ struct VideoTranscriptImportSheet: View {
                     await model.prepareAuthorizedYouTubeCaptions(source.id, retry: true)
                     if model.source(id: source.id)?.canProvideText == true { onSaved(source.id); dismiss() }
                     else { errorMessage = model.source(id: source.id)?.errorInformation }
-                  } catch { errorMessage = error.localizedDescription }
+                  } catch { errorMessage = error.memoraUserMessage }
                 }
               }.disabled(!captions.isConfigured || captions.isWorking)
             }
             Text(captions.isConfigured
               ? "Googleの許可画面を確認してください。字幕の取得には動画の編集権限が必要です。Memoraは動画の変更・公開を行いません。"
-              : "このビルドではYouTubeへの接続を利用できません。上のファイル追加をご利用ください。")
+              : "このバージョンではYouTubeへの接続を利用できません。上のファイル追加をご利用ください。")
               .font(.footnote).foregroundStyle(.secondary)
           }
         }
@@ -83,7 +86,7 @@ struct VideoTranscriptImportSheet: View {
           text = try DraftStore.readAll([draftKey])[draftKey] ?? ""
           context = LocalImportContext(projectID: source.projectID, in: model)
           isDraftReady = true
-        } catch { model.persistenceFailureMessage = error.localizedDescription }
+        } catch { model.persistenceFailureMessage = error.memoraUserMessage }
       }
       .onChange(of: text) { _, value in
         if isDraftReady, context?.isCurrent(in: model) == true { DraftStore.save(value, key: draftKey) }
@@ -92,7 +95,7 @@ struct VideoTranscriptImportSheet: View {
         allowedContentTypes: [.movie, .audio, .plainText, UTType(filenameExtension: "srt") ?? .data, UTType(filenameExtension: "vtt") ?? .data]) { result in
           switch result {
           case .success(let url): save { try await model.importSourceTranscriptFile(url, source: source, context: context) }
-          case .failure(let error): errorMessage = error.localizedDescription
+          case .failure(let error): errorMessage = error.memoraUserMessage
           }
         }
     }
@@ -107,7 +110,7 @@ struct VideoTranscriptImportSheet: View {
         guard let id = try await operation() else { errorMessage = "保存先の状態が変わりました。開き直して、もう一度お試しください。"; return }
         DraftStore.clear(draftKey)
         onSaved(id); dismiss()
-      } catch { errorMessage = error.localizedDescription }
+      } catch { errorMessage = error.memoraUserMessage }
     }
   }
 }

@@ -14,8 +14,9 @@ with tempfile.TemporaryDirectory(prefix="memora-live-feature-", dir=os.environ.g
         subprocess.run(["swiftc", "-parse-as-library", *flags, str(ROOT / "App/FeatureFlags.swift"),
                         str(ROOT / "tools/checks/LiveFlagChecks.swift"), "-o", str(binary)], check=True)
         subprocess.run([str(binary)], check=True)
-    files = ["FeatureFlags", "LocalVoiceLLM", "LocalVoiceModelStore", "LocalVoiceModelDownloadDelegate",
-             "LocalVoicePrompt", "LocalTokenTextBuffer", "LiveVoiceError", "AIAnswerResult", "AIAnswerFailure"]
+    files = ["FeatureFlags", "MemoraErrorMessage", "LocalVoiceLLM", "LocalVoiceModelStore",
+             "LocalVoiceModelDownloadDelegate", "LocalVoicePrompt", "LocalTokenTextBuffer",
+             "LiveVoiceError", "AIAnswerResult", "AIAnswerFailure"]
     for name, flags in [("release", []), ("debug", ["-DDEBUG"])]:
         binary = scratch / (name + "-disabled")
         subprocess.run(["swiftc", "-swift-version", "5", "-parse-as-library", *flags,

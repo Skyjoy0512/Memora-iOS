@@ -93,7 +93,7 @@ final class LocalVoiceModelStore {
         self.isVerifying = false
         self.task = nil
         if !(error is CancellationError), (error as? URLError)?.code != .cancelled {
-          self.errorMessage = (error as? LiveVoiceError)?.localizedDescription ?? "モデルを導入できませんでした。インターネット接続と空き容量を確認してください。"
+          self.errorMessage = (error as? LiveVoiceError)?.memoraUserMessage ?? "モデルを導入できませんでした。インターネット接続と空き容量を確認してください。"
         }
       }
     }

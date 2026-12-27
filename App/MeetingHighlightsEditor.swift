@@ -19,7 +19,7 @@ struct MeetingHighlightsEditor: View {
       MemoraForm {
         Section("要点") { TextEditor(text: $points).frame(minHeight: 110).accessibilityLabel("要点") }
         Section("決定事項") { TextEditor(text: $decisions).frame(minHeight: 110).accessibilityLabel("決定事項") }
-        Section("未決事項") { TextEditor(text: $questions).frame(minHeight: 110).accessibilityLabel("未決事項") }
+        Section("決まっていないこと") { TextEditor(text: $questions).frame(minHeight: 110).accessibilityLabel("決まっていないこと") }
         if let failure { Section { Text(failure).foregroundStyle(MemoraPalette.danger) } }
       }
       .scrollDismissesKeyboard(.interactively)
@@ -47,7 +47,7 @@ struct MeetingHighlightsEditor: View {
           decisions = values[draftPrefix + ".decisions"] ?? meeting.decisions.joined(separator: "\n")
           questions = values[draftPrefix + ".questions"] ?? meeting.openQuestions.joined(separator: "\n")
           isDraftReady = true
-        } catch { model.persistenceFailureMessage = error.localizedDescription }
+        } catch { model.persistenceFailureMessage = error.memoraUserMessage }
       }
       .onChange(of: points) { _, value in saveDraft(value, field: "points") }
       .onChange(of: decisions) { _, value in saveDraft(value, field: "decisions") }

@@ -33,7 +33,7 @@ struct CommunityPublishSheet: View {
           }
           Section {
             if !FirebaseMarketplaceClient.isConfigured {
-              Text(CommunityError.unconfigured.localizedDescription).font(.subheadline).foregroundStyle(.secondary)
+              Text(CommunityError.unconfigured.memoraUserMessage).font(.subheadline).foregroundStyle(.secondary)
             } else if !FirebaseCommunitySession.shared.isSignedIn {
               Button("ログインして投稿") { showsAccount = true }
             } else {
@@ -59,7 +59,7 @@ struct CommunityPublishSheet: View {
     Task { @MainActor in
       defer { isWorking = false }
       do { published = try await CommunityMarketplace.shared.publish(definition, authorName: authorName, requestID: requestID) }
-      catch { message = error.localizedDescription }
+      catch { message = error.memoraUserMessage }
     }
   }
 }

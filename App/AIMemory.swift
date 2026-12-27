@@ -19,7 +19,7 @@ struct AIMemory: Identifiable, Hashable, Codable {
   enum Kind: String, Codable, CaseIterable {
     case fact, style, role, constraint, project
     var label: String {
-      switch self { case .fact: "事実・メモ"; case .style: "文章の好み"; case .role: "役割"; case .constraint: "作業上の制約"; case .project: "継続中のプロジェクト" }
+      switch self { case .fact: "事実・メモ"; case .style: "文章の好み"; case .role: "役割"; case .constraint: "作業上の制約"; case .project: "継続中のフォルダ" }
     }
   }
   enum Sensitivity: String, Codable, CaseIterable {

@@ -14,8 +14,8 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn("OnboardingView", entry)
         self.assertIn("RootTabView()", entry)
         home = (APP / "HomeView.swift").read_text()
-        self.assertIn('Button("要約済み音声のサンプルを見る"', home)
-        self.assertIn('Button("AIを設定"', home)
+        self.assertIn('emptyHomeOption("要約済み音声のサンプルを見る"', home)
+        self.assertIn('emptyHomeOption("AIを設定"', home)
         self.assertIn("model.openSummarizedAudioSample()", home)
         model = (APP / "MemoraModel.swift").read_text()
         self.assertIn("hasCompletedOnboarding = true", model)
@@ -280,7 +280,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         for contract in ("meetingCount", "sourceCount", "documentCount", "openTaskCount",
                          "overdueTaskCount", "decisionCount", "openQuestionCount",
                          "guard meetingCount + sourceCount + documentCount > 0 || openTaskCount > 0",
-                         "result.count < 3", "未解決の課題を整理して",
+                         "result.count < 3", "決まっていない課題を整理して",
                          "期限を過ぎているタスクを確認して", "前回の会議から変わった点は？",
                          "直近の決定事項をまとめて", "資料の違いを比較して",
                          "この資料の要点をまとめて"):

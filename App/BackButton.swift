@@ -30,6 +30,7 @@ extension View {
 }
 
 private struct MemoraBackButtonModifier: ViewModifier {
+  @Environment(\.dismiss) private var dismiss
   var isEnabled: Bool
 
   @ViewBuilder
@@ -37,7 +38,9 @@ private struct MemoraBackButtonModifier: ViewModifier {
     if isEnabled {
       content
         .navigationBarBackButtonHidden(true)
-        .background { MemoraInteractivePopEnabler().accessibilityHidden(true) }
+        .background {
+          MemoraInteractivePopEnabler(onPop: { dismiss() }).accessibilityHidden(true)
+        }
         .toolbar {
           ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
             MemoraBackToolbarButton()
@@ -50,11 +53,13 @@ private struct MemoraBackButtonModifier: ViewModifier {
 }
 
 /// SwiftUI hides the interactive pop gesture when it hides the system back
-/// button. Reconnect the system edge gesture without replacing its recognizer:
-/// a custom edge-pan would compete with the native pop, so the standard
-/// gesture alone is enabled and gated to the top, settled screen.
+/// button. Reconnect the system recognizer on the settled top screen and keep
+/// its original delegate, while a standard leading-edge screen pan covers
+/// plain pushes where that recognizer stays silent.
 private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
-  func makeCoordinator() -> Coordinator { Coordinator() }
+  var onPop: () -> Void
+
+  func makeCoordinator() -> Coordinator { Coordinator(onPop: onPop) }
 
   func makeUIViewController(context: Context) -> Coordinator { context.coordinator }
 
@@ -67,10 +72,21 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
   }
 
   final class Coordinator: UIViewController, UIGestureRecognizerDelegate {
+    private let onPop: () -> Void
     private weak var navigation: UINavigationController?
     private weak var host: UIViewController?
     private weak var popGesture: UIGestureRecognizer?
     private weak var originalPopDelegate: UIGestureRecognizerDelegate?
+    private weak var edgePan: MemoraEdgeSwipeGesture?
+
+    init(onPop: @escaping () -> Void) {
+      self.onPop = onPop
+      super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+      return nil
+    }
 
     override func loadView() {
       let view = UIView()
@@ -96,18 +112,31 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
     }
 
     func connect() {
-      guard let navigation = parent?.navigationController ?? navigationController else { return }
+      guard let host,
+            let navigation = parent?.navigationController ?? navigationController else { return }
       if self.navigation !== navigation {
         restore()
         self.navigation = navigation
       }
-      guard let gesture = navigation.interactivePopGestureRecognizer else { return }
-      popGesture = gesture
-      if gesture.delegate !== self {
-        originalPopDelegate = Self.underlyingDelegate(of: gesture.delegate)
-        gesture.delegate = self
+      // A lower screen may redraw while another screen is on top (for example
+      // after an appearance change); only the top screen owns the pop gesture.
+      guard navigation.topViewController === host else { return }
+      if let gesture = navigation.interactivePopGestureRecognizer {
+        popGesture = gesture
+        if gesture.delegate !== self {
+          originalPopDelegate = Self.underlyingDelegate(of: gesture.delegate)
+          gesture.delegate = self
+        }
+        gesture.isEnabled = true
       }
-      gesture.isEnabled = true
+      if edgePan == nil, let target = navigation.view {
+        let pan = MemoraEdgeSwipeGesture(target: self, action: #selector(handleEdgePan(_:)))
+        pan.maximumNumberOfTouches = 1
+        pan.cancelsTouchesInView = false
+        pan.delegate = self
+        target.addGestureRecognizer(pan)
+        edgePan = pan
+      }
     }
 
     /// Pops back to the system delegate behind any nested screen coordinators.
@@ -116,9 +145,9 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
       return coordinator.originalPopDelegate
     }
 
-    /// Restores only what this coordinator still owns; a newer screen keeps its
-    /// own delegate when it has already taken over.
     func restore() {
+      if let edgePan { edgePan.view?.removeGestureRecognizer(edgePan) }
+      edgePan = nil
       guard let gesture = popGesture ?? navigation?.interactivePopGestureRecognizer,
             gesture.delegate === self else { return }
       gesture.delegate = originalPopDelegate
@@ -130,7 +159,25 @@ private struct MemoraInteractivePopEnabler: UIViewControllerRepresentable {
             navigation.viewControllers.count > 1,
             navigation.topViewController === host,
             navigation.transitionCoordinator == nil else { return false }
-      return true
+      guard let edge = gestureRecognizer as? MemoraEdgeSwipeGesture else { return false }
+      return edge.beganAtLeadingEdge()
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+      return otherGestureRecognizer.view is UIScrollView
+    }
+
+    @objc private func handleEdgePan(_ pan: MemoraEdgeSwipeGesture) {
+      guard pan.state == .ended else { return }
+      let translation = pan.translationX
+      let velocity = pan.velocityX
+      guard let navigation, let host,
+            navigation.viewControllers.count > 1,
+            navigation.topViewController === host,
+            navigation.transitionCoordinator == nil else { return }
+      guard translation > 80 || (translation > 30 && velocity > 500) else { return }
+      onPop()
     }
 
     deinit {

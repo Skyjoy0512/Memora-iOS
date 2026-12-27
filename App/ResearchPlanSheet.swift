@@ -295,7 +295,7 @@ struct ResearchPlanSheet: View {
       AskAIHandoffCard.Store.shared.reportToOpen = ResearchPlan.ReportOpen(reportID: id, opensProgress: true)
       dismiss()
     } catch {
-      failure = error.localizedDescription
+      failure = error.memoraUserMessage
     }
   }
 }

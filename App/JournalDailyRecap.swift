@@ -59,7 +59,7 @@ struct JournalDailyRecap {
     let context = JournalRecapContext.build(period: period, meetings: visibleMeetings,
       completed: completed, entries: personalEntries, tasks: tasks, spaces: spaces,
       people: people, events: events, health: health, now: now, calendar: calendar)
-    var narrative = items.isEmpty ? "この日の振り返りに使える記録はまだありません。記録が増えると、ここに1日の概要が表示されます。" : JournalRecapWriter.narrative(items: items, calendar: calendar)
+    var narrative = items.isEmpty ? "この日のふりかえりに使える記録はまだありません。記録が増えると、ここに1日の概要が表示されます。" : JournalRecapWriter.narrative(items: items, calendar: calendar)
     var preview = JournalRecapWriter.cardPreview(items: items, calendar: calendar)
     if !context.takeaway.isEmpty {
       narrative = context.takeaway + "\n\n" + narrative

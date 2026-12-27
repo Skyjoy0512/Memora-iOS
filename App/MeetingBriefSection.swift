@@ -43,7 +43,7 @@ struct MeetingBriefSection: View {
       .accessibilityHint("前回の記録を開きます")
 
       if brief.isEmpty {
-        MemoraEmptyNote("前回の記録に、残っているタスクや未決事項はありません")
+        MemoraEmptyNote("前回の記録に、残っているタスクや決まっていないことはありません")
       }
 
       if !brief.openTasks.isEmpty {

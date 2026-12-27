@@ -81,7 +81,7 @@ struct GlossaryMailSuggestionsView: View {
                 Text("\(candidate.kind.rawValue) · \(candidate.count)件のメール")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
               Spacer(minLength: 0)
               if selected.contains(candidate.term) {
                 Image(icon: .checkmark, size: 20)
@@ -107,7 +107,10 @@ struct GlossaryMailSuggestionsView: View {
           .textCase(nil)
         }
       } footer: {
+        MemoraFormFooter {
         Text("最近送ったメールの宛先と、送受信したメールの件名・冒頭から集めました。端末内で調べ、AIには送っていません。")
+
+        }
       }
     }
   }
@@ -120,7 +123,7 @@ struct GlossaryMailSuggestionsView: View {
       // People written to and companies are likely right; terms need a look.
       selected = Set(found.filter { $0.kind != .term || $0.count >= 3 }.map(\.term))
     } catch {
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
   }
 }

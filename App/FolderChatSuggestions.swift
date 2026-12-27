@@ -51,7 +51,7 @@ enum FolderChatSuggestions {
     }
 
     if openQuestionCount > 0 {
-      add("未解決の課題を整理して")
+      add("決まっていない課題を整理して")
     }
     if overdueTaskCount > 0 {
       add("期限を過ぎているタスクを確認して")

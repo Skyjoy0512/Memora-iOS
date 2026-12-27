@@ -99,7 +99,7 @@ struct AIQuestionView: View {
               Text(label(for: scope)).tag(scope)
             }
           } label: {
-            ToolbarActionLabel("検索範囲", icon: .magnifyingglass)
+            ToolbarMenuGlyph("検索範囲", icon: .magnifyingglass)
           }
           .pickerStyle(.menu)
           .labelStyle(.iconOnly)

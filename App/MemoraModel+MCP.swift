@@ -175,7 +175,7 @@ extension MemoraModel {
       if result.isError { agentBlockedExternalTools[messageID, default: []].insert(call.name) }
       finishAgentStep(stepID, on: messageID, state: result.isError ? .failed : .done, detail: result.isError ? "エラー" : nil)
       guard !result.isError else {
-        return AgentToolOutcome(text: ExternalToolFailure.failed.localizedDescription, isError: true, dataChange: dataChange)
+        return AgentToolOutcome(text: ExternalToolFailure.failed.memoraUserMessage, isError: true, dataChange: dataChange)
       }
       guard let tokenFingerprint = AIRecordFingerprint.make(token),
             retainMCPResultAuthorization(.init(context: context, server: server,

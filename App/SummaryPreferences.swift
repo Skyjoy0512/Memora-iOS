@@ -73,7 +73,7 @@ struct SummaryPreferences: Codable, Equatable {
       switch key {
       case .decisions: "決定事項"
       case .tasks: "次のアクション"
-      case .questions: "未解決の問い"
+      case .questions: "決まっていない問い"
       }
     }
     return "本文では、該当する内容がある節だけを使って、\(headings.joined(separator: " → ")) の順に並べる。"

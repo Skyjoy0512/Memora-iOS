@@ -157,7 +157,7 @@ extension MemoraModel {
     do {
       prepared = try recorder.prepareRecording()
     } catch {
-      if !Task.isCancelled { recordingErrorMessage = error.localizedDescription }
+      if !Task.isCancelled { recordingErrorMessage = error.memoraUserMessage }
       return
     }
     let recordingID = prepared.manifest.recordingID
@@ -241,7 +241,7 @@ extension MemoraModel {
       recordingURL = nil
       resetRecordingClock()
       try? RecordingDraftStore.remove()
-      if !Task.isCancelled { recordingErrorMessage = error.localizedDescription }
+      if !Task.isCancelled { recordingErrorMessage = error.memoraUserMessage }
     }
   }
 

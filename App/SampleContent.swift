@@ -237,10 +237,10 @@ enum SampleContent {
         summary: "会議一覧は装飾を抑え、過去の内容を短時間で読み返せる密度を優先します。質問は閲覧中の文脈を保ったまま入力でき、主要操作は画面下部へまとめる方針です。",
         keyPoints: [
           "会議の要約を一覧から3行まで確認できるようにする",
-          "プロジェクトは分類が必要になった時だけ使えるようにする"
+          "フォルダは分類が必要になった時だけ使えるようにする"
         ],
         decisions: ["メインカラーは黒を基調にする"],
-        openQuestions: ["長いプロジェクト名の表示方法"],
+        openQuestions: ["長いフォルダ名の表示方法"],
         transcript: generatedTranscript,
         spaceID: productSpaceID,
         audioURL: nil

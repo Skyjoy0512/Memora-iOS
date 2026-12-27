@@ -47,12 +47,15 @@ struct MCPServerEditor: View {
             set: { enabled in server.approvedReadToolFingerprints = enabled ? Dictionary((checkedTools ?? []).filter(\.isReadOnly).map { ($0.name, $0.fingerprint) }, uniquingKeysWith: { first, _ in first }) : nil }))
             .disabled((checkedTools == nil || server.hasUsageCharges != false) && (server.approvedReadToolFingerprints ?? [:]).isEmpty)
         } footer: {
+          MemoraFormFooter {
           Text("接続確認後にツールを確認してください。サーバーの読み取り申告だけでは自動許可しません。料金・変更・削除・端末の記録を外部へ渡す操作は実行前に確認します。")
+
+          }
         }
 
         Section {
           if server.preset == nil {
-            Toggle("ブラウザーでサインイン（OAuth）", isOn: Binding(
+            Toggle("ブラウザーでサインイン", isOn: Binding(
               get: { server.oauth != nil },
               set: { server.oauth = $0 ? MCPOAuthSettings() : nil; token = "" }))
           }
@@ -77,7 +80,7 @@ struct MCPServerEditor: View {
                   try model.disconnectMCPOAuth(server.id)
                   server.reviewedEndpoint = nil; server.approvedReadToolFingerprints = nil
                   checkedTools = nil
-                } catch { errorMessage = error.localizedDescription }
+                } catch { errorMessage = error.memoraUserMessage }
               }
             }
           } else {
@@ -86,7 +89,10 @@ struct MCPServerEditor: View {
               .accessibilityIdentifier("connector.token")
           }
         } footer: {
-          Text(server.oauth == nil ? "Bearerトークンはキーチェーンに保存し、画面には再表示しません。" : "認可・トークンURLは同じホストの公開クライアント・PKCE対応の認証先に限定します。戻り先を事前登録してください。Client Secretは入力しません。権限と認証先を確認した後だけサインインします。解除は端末内の認証情報を削除します。サーバー側の許可取消はサービスの設定で行ってください。")
+          MemoraFormFooter {
+          Text(server.oauth == nil ? "接続用のトークンはiPhoneの安全な場所に保存し、画面には再表示しません。" : "ブラウザーでサービスにサインインして接続します。認証先は同じホストの公開クライアント（PKCE）に限定し、Client Secretは入力しません。権限と認証先を確認した後だけサインインします。解除は端末内の認証情報を削除します。サービス側の許可取消は、そのサービスの設定で行ってください。")
+
+          }
         }
 
         Section {
@@ -116,7 +122,7 @@ struct MCPServerEditor: View {
                 Text(tool.isReadOnly ? "読み取り" : "実行前に確認")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(.secondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
             }
           }
           Text("1接続先から最大40ツール・4ページを確認し、1回の回答には最大4接続先・16ツールを選びます。")
@@ -161,7 +167,7 @@ struct MCPServerEditor: View {
     }
     guard model.saveMCPServer(server, token: server.oauth == nil && !token.isEmpty ? token : nil),
           let saved = model.mcpServers.first(where: { $0.id == server.id }) else {
-      errorMessage = MCPOAuthError.storage.localizedDescription
+      errorMessage = MCPOAuthError.storage.memoraUserMessage
       return false
     }
     server = saved
@@ -187,7 +193,7 @@ struct MCPServerEditor: View {
         if let saved = model.mcpServers.first(where: { $0.id == snapshot.id }) { server = saved }
       } catch {
         if !(error is CancellationError) {
-          errorMessage = (error as? MCPOAuthError)?.localizedDescription ?? (error as? MCPClientError)?.localizedDescription ?? MCPOAuthError.tokenResponse.localizedDescription
+          errorMessage = (error as? MCPOAuthError)?.memoraUserMessage ?? (error as? MCPClientError)?.memoraUserMessage ?? MCPOAuthError.tokenResponse.memoraUserMessage
         }
       }
     }
@@ -197,7 +203,7 @@ struct MCPServerEditor: View {
   private func check() {
     guard !isChecking else { return }
     guard isValid else {
-      errorMessage = MCPClientError.invalidURL.localizedDescription
+      errorMessage = MCPClientError.invalidURL.memoraUserMessage
       return
     }
     server.approvedReadToolFingerprints = nil
@@ -225,7 +231,7 @@ struct MCPServerEditor: View {
         server.reviewedEndpoint = endpoint
         model.saveMCPServer(server, token: nil)
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
       isChecking = false
     }

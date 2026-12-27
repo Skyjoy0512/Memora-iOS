@@ -28,7 +28,7 @@ final class CommunityMarketplace {
       var seen = Set(existing.map(\.id))
       posts = existing + result.posts.filter { !blockedAuthors.contains($0.authorID) && seen.insert($0.id).inserted }
       nextCursor = result.nextCursor
-    } catch { if loadID == requestID { failure = error.localizedDescription } }
+    } catch { if loadID == requestID { failure = error.memoraUserMessage } }
   }
 
   func publish(_ definition: MarketplaceDefinition, authorName: String, requestID: UUID) async throws -> CommunityPost {

@@ -515,7 +515,7 @@ struct QuickAIComposer: View {
       } catch let failure as ProjectQuestionSourceFailure {
         guard context.isCurrent(in: model, scope: scope) else { return }
         if case .cloudRestricted(let id) = failure { model.push(.projectSource(id)) }
-        projectError = failure.localizedDescription
+        projectError = failure.memoraUserMessage
       } catch {
         guard context.isCurrent(in: model, scope: scope) else { return }
         projectError = "添付を保存できませんでした。元のファイルと質問は残っています。"

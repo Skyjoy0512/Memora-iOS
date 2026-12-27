@@ -15,14 +15,14 @@ struct RegisteredLLMsView: View {
                 Text(registered.name).foregroundStyle(.primary)
                 Text("\(registered.provider.label) · \(registered.modelID)")
                   .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
               Spacer()
               Image(icon: .pencil).foregroundStyle(.primary)
             }
           }
           .swipeActions {
             Button("登録を削除", icon: .trash, role: .destructive) {
-              model.registeredLLMs.remove(registered.id)
+              _ = model.deleteRegisteredLLM(registered.id)
             }
           }
         }
@@ -30,7 +30,10 @@ struct RegisteredLLMsView: View {
           editing = RegisteredLLM(provider: model.aiProvider, modelID: "", name: "")
         }
       } footer: {
+        MemoraFormFooter {
         Text("登録したモデルだけがAsk AIの手動選択に表示されます。選択中の登録を削除すると自動に戻ります。APIキーと会話は削除しません。")
+
+        }
       }
       Section {
         Text("自動は「使うAI」の設定に従います。「使うAI」も自動の時は、対応するiPhoneの端末内AIを使います。クラウドを設定した時は、そのAIサービスとモデルを使います。")

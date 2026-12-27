@@ -91,7 +91,7 @@ struct SettingsView: View {
       Spacer(minLength: MemoraSpacing.sm)
     }
     .padding(.vertical, MemoraSpacing.xxs)
-    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.formDetailContentHeight, alignment: .leading)
+    .memoraFormRow()
     .accessibilityElement(children: .combine)
     .accessibilityLabel("プロフィール、\(profileName)")
   }

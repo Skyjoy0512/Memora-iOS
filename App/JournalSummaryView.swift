@@ -76,7 +76,7 @@ struct JournalSummaryView: View {
 
           decisionSection(recap.context.decisions, sources: decisionSources)
           contextSection("引き継ぐ問い", values: recap.context.openQuestions)
-          contextSection("関連プロジェクト", values: recap.context.projects)
+          contextSection("関連フォルダ", values: recap.context.projects)
           contextSection("記録にタグ付けされた人物", values: recap.context.people)
           contextSection("記録された場所", values: recap.context.places)
           contextSection("この後・明日に向けて", values: recap.context.nextSteps)
@@ -107,10 +107,10 @@ struct JournalSummaryView: View {
               .accessibilityAddTraits(.isHeader)
             Text(Calendar.current.isDateInToday(date)
               ? "今日はここまでの記録から、主な出来事をまとめています。記録が増えると、サマリーも更新されます。"
-              : "保存された記録から、主な出来事をまとめています。詳しい振り返りでは、前日との比較も確認できます。")
+              : "保存された記録から、主な出来事をまとめています。詳しいふりかえりでは、前日との比較も確認できます。")
               .font(MemoraTypography.secondary)
               .lineSpacing(5)
-            Button("日・週の振り返りを詳しく見る", icon: .chartBar) {
+            Button("日・週のふりかえりを詳しく見る", icon: .chartBar) {
               InteractionFeedback.shared.send(.tap)
               showsReview = true
             }
@@ -140,12 +140,12 @@ struct JournalSummaryView: View {
               backdrops.shuffle(date)
               InteractionFeedback.shared.send(.selection)
             }
-            Button("詳しい振り返り", icon: .chartBar) {
+            Button("詳しいふりかえり", icon: .chartBar) {
               InteractionFeedback.shared.send(.tap)
               showsReview = true
             }
           } label: {
-            ToolbarActionLabel("その他", icon: .ellipsis)
+            ToolbarMenuGlyph("その他", icon: .ellipsis)
           }
         }
       }

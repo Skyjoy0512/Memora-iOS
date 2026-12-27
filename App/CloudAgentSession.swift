@@ -6,6 +6,7 @@ import Foundation
 @MainActor
 final class CloudAgentSession {
   private let llm: LLMSelection
+  private let entry: CloudAIEntry
   private let key: String
   private let system: String
   /// Fixed for the session, so the model sees the same tools on every turn.
@@ -29,7 +30,8 @@ final class CloudAgentSession {
   /// reading tools.
   init?(llm: LLMSelection, system: String, tools: [AgentTool]? = nil, toolDescriptions: [AgentTool: String] = [:], runBudget: AgentRunBudget? = nil, sessionConfiguration: URLSessionConfiguration = .ephemeral,
         contextTask: ContextTaskKind = .agent, capabilityOverrides: [String: ModelCapabilityOverride]? = nil,
-        admission: SummaryRequestAdmission = .shared, priority: SummaryRequestAdmission.Priority = .interactive, authorize: (@MainActor () -> Bool)? = nil) {
+        admission: SummaryRequestAdmission = .shared, priority: SummaryRequestAdmission.Priority = .interactive,
+        entry: CloudAIEntry = .askAI, authorize: (@MainActor () -> Bool)? = nil) {
     guard llm.supportsToolCalling, let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
       return nil
     }
@@ -37,6 +39,7 @@ final class CloudAgentSession {
     self.priority = priority
     self.authorize = authorize
     self.llm = llm
+    self.entry = entry
     self.key = key
     self.system = system
     self.tools = tools ?? AgentTool.offered
@@ -83,6 +86,9 @@ final class CloudAgentSession {
   func next(onText: (@MainActor (String) -> Void)? = nil) async throws -> AgentTurn {
     guard !llm.modelID.isEmpty else { throw AIAnswerFailure.modelUnavailable }
     try Task.checkCancellation()
+    guard await CloudAIConsentGate.ensureConsent(entry: entry, selection: llm) else {
+      throw AIAnswerFailure.consentDenied
+    }
     try runBudget.check()
     do {
       return llm.provider.usesAnthropicAPI ? try await anthropicTurn(onText: onText) : try await chatCompletionsTurn(onText: onText)
@@ -118,7 +124,8 @@ final class CloudAgentSession {
   }
 
   private func requestIsAuthorized() -> Bool {
-    !Task.isCancelled && KeychainStore.string(forKey: llm.keychainAccount) == key && (authorize?() ?? true)
+    !Task.isCancelled && KeychainStore.string(forKey: llm.keychainAccount) == key
+      && CloudAIConsentGate.isGranted(selection: llm) && (authorize?() ?? true)
   }
 
   private func makeTransport(for request: URLRequest) -> CloudHTTPTransport {

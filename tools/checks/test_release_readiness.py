@@ -249,6 +249,18 @@ class ReleaseReadinessChecks(unittest.TestCase):
                 f"{name} must require DEBUG plus {macro}",
             )
 
+    def test_all_targets_declare_japanese_development_region(self):
+        project = json.loads(PROJECT.read_text())
+        for name, target in project["targets"].items():
+            info = (target.get("info") or {}).get("properties") or {}
+            self.assertEqual(info.get("CFBundleDevelopmentRegion"), "ja", name)
+
+    def test_all_targets_limit_localizations_to_japanese(self):
+        project = json.loads(PROJECT.read_text())
+        for name, target in project["targets"].items():
+            info = (target.get("info") or {}).get("properties") or {}
+            self.assertEqual(info.get("CFBundleLocalizations"), ["ja"], name)
+
     def test_widget_identifiers_are_centralized_for_identity_migration(self):
         identity = (SHARED / "MemoraAppIdentity.swift").read_text()
         for contract in ("todayWidgetKind", "askAIWidgetKind", "projectWidgetKind",

@@ -26,7 +26,10 @@ struct TeamJoinSheet: View {
             .submitLabel(.join)
             .onSubmit(join)
         } footer: {
+          MemoraFormFooter {
           Text("参加すると、チームのファイルをこのiPhoneでも見て編集できます。")
+
+          }
         }
 
         if let errorMessage {
@@ -66,7 +69,7 @@ struct TeamJoinSheet: View {
         try await model.joinTeam(inviteCode: code)
         dismiss()
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
       isWorking = false
     }

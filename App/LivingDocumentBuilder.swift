@@ -94,7 +94,7 @@ enum LivingDocumentBuilder {
         return line
       })
     }
-    appendSection("未解決", to: &lines, body: mode == .weekly ? [] : questionLines(questions))
+    appendSection("決まっていないこと", to: &lines, body: mode == .weekly ? [] : questionLines(questions))
     appendSection("提案中の変更", to: &lines, body: proposals.map { item in
       "- \(item.subject): \(item.currentValue)（まだ確定していません）"
     })
@@ -124,7 +124,7 @@ enum LivingDocumentBuilder {
       lines.append("- 直近の決定：\(latest.currentValue)（\(dateLabel(latest.effectiveAt))）")
     }
     if !questions.isEmpty {
-      lines.append("- 未解決：\(questions.count)件")
+      lines.append("- 決まっていないこと：\(questions.count)件")
     }
     if !risks.isEmpty {
       lines.append("- リスク：\(risks.count)件")

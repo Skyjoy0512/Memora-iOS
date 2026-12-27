@@ -37,7 +37,7 @@ extension MemoraModel {
         qualities.append(quality)
       } catch {
         if Task.isCancelled { throw CancellationError() }
-        throw VoiceEnrollmentFailure(sampleNumber: index + 1, reason: error.localizedDescription)
+        throw VoiceEnrollmentFailure(sampleNumber: index + 1, reason: error.memoraUserMessage)
       }
     }
     try Task.checkCancellation()
@@ -66,11 +66,11 @@ extension MemoraModel {
         try VoiceProfileFiles.remove(fileURL.lastPathComponent)
       }
     } catch {
-      persistenceFailureMessage = "声の特徴量は登録しましたが、登録用音声の保存・削除または旧特徴量の削除を完了できませんでした。設定から削除・再登録してください。"
+      persistenceFailureMessage = "声の特徴は登録しましたが、登録用音声の保存・削除または旧特徴量の削除を完了できませんでした。設定から削除・再登録してください。"
       announce(persistenceFailureMessage ?? "声の保存状態を確認してください。")
       return
     }
-    announce("声の特徴量をこのiPhoneに登録しました。自動の本人確定は実機検証待ちです。")
+    announce("声の特徴をこのiPhoneに登録しました。自動の本人確定は実機検証待ちです。")
   }
 
   func setSpeakerProfileEnabled(_ enabled: Bool) {

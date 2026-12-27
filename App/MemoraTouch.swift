@@ -16,6 +16,7 @@ struct MemoraRowButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .environment(\.memoraRowIsPressed, configuration.isPressed)
+      .memoraFormRowSeparator()
       .contentShape(Rectangle())
       .background(configuration.isPressed ? MemoraPalette.selection : .clear)
       .opacity(isEnabled ? 1 : 0.4)

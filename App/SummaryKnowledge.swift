@@ -57,7 +57,7 @@ struct SummaryKnowledge: Codable, Hashable, Sendable {
       case .action: "行動"
       case .owner: "担当者"
       case .due: "期限"
-      case .openQuestion: "未解決事項"
+      case .openQuestion: "決まっていないこと"
       case .entity: "人物・組織"
       }
     }

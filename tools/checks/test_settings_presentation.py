@@ -51,7 +51,7 @@ class SettingsPresentationChecks(unittest.TestCase):
                 self.assertNotIn(obsolete, source)
         self.assertIn("MemoraInterfaceIcon", (APP / "SettingsIcon.swift").read_text())
         self.assertIn("MemoraIconMetrics.glyph", (APP / "ToolbarIconGlyph.swift").read_text())
-        self.assertIn("minHeight: MemoraIconMetrics.touchTarget", (APP / "SettingsLabel.swift").read_text())
+        self.assertIn(".memoraFormRow()", (APP / "SettingsLabel.swift").read_text())
         self.assertIn("Image(icon: icon, size: 22)", (APP / "FileSidebarView.swift").read_text())
 
     def test_pushed_diagnostics_keep_the_settings_navigation_stack(self):
@@ -111,7 +111,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertNotIn("SidebarChatRowView(icon:", sidebar)
         space = (APP / "SpaceDetailView.swift").read_text()
         self.assertIn('Button("AIに作ってもらう", icon: .docText)', space)
-        self.assertIn('Button("未決事項を質問", icon: .chatBubble)', space)
+        self.assertIn('Button("決まっていないことを質問", icon: .chatBubble)', space)
         self.assertNotIn('Button("AIに作ってもらう", icon: .sparkles)', space)
         self.assertNotIn('Button("未決事項を質問", icon: .sparkles)', space)
 

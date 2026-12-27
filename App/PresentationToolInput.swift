@@ -49,7 +49,7 @@ enum PresentationToolInput {
     guard json.utf8.count <= 50_000, let data = json.data(using: .utf8),
           let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
           Set(object.keys).isSubset(of: ["purpose", "audience", "decision", "assumptions", "storyline"]) else {
-      throw Failure(message: "資料計画は50KB以内の既知のJSON項目で指定してください。")
+      throw Failure(message: "資料計画は50KB以内の決まった項目で指定してください。")
     }
     struct Input: Decodable {
       var purpose: String

@@ -47,14 +47,20 @@ struct RegisteredLLMEditor: View {
           }
           Toggle("ツール呼び出しに対応", isOn: Binding(get: { draft.supportsToolCalling ?? true }, set: { draft.supportsToolCalling = $0 }))
         } footer: {
+          MemoraFormFooter {
           Text("APIにはモデルIDを送ります。Function Calling対応モデルだけツール呼び出しをオンにしてください。オフでは外部ツールや書き込み操作を実行しません。")
+
+          }
         }
         Section {
           Button { showsKey = true } label: {
             SettingsLabel(hasKey ? "APIキーを変更" : "APIキーを設定", icon: .key)
           }
         } footer: {
-          Text("キーはAIサービスごとにKeychainへ保存します。手動でこのモデルを選ぶと、質問と対象の記録をこのAIサービスへ送ります。")
+          MemoraFormFooter {
+          Text("キーはAIサービスごとにiPhoneの安全な場所へ保存します。手動でこのモデルを選ぶと、質問と対象の記録をこのAIサービスへ送ります。")
+
+          }
         }
       }
       .navigationTitle("モデルを登録")

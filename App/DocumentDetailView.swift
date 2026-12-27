@@ -131,7 +131,7 @@ struct DocumentDetailView: View {
           }
           Button("テキストで共有", icon: .textAlignleft) { share(document, as: .text) }
         } label: {
-          ToolbarActionLabel("共有", icon: .squareAndArrowUp)
+          ToolbarMenuGlyph("共有", icon: .squareAndArrowUp)
         }
       }
 
@@ -150,7 +150,7 @@ struct DocumentDetailView: View {
           }
           Button("削除", icon: .trash, role: .destructive) { isDeleteConfirmationPresented = true }
         } label: {
-          ToolbarActionLabel("その他", icon: .ellipsis)
+          ToolbarMenuGlyph("その他", icon: .ellipsis)
         }
       }
     }
@@ -316,7 +316,7 @@ struct DocumentDetailView: View {
     } catch let error as CocoaError where error.code == .fileNoSuchFile && document.companyTemplateID != nil {
       exportErrorMessage = "会社書式のファイルが見つかりません。共有メニューからテキストで共有できます。"
     } catch {
-      exportErrorMessage = error.localizedDescription
+      exportErrorMessage = error.memoraUserMessage
     }
   }
 
@@ -351,7 +351,7 @@ struct DocumentDetailView: View {
       let name = (model.document(id: documentID)?.exportFileName ?? "成果物") + "-v\(revision.contentRevision)"
       shareItems = [try ArtifactExportFile.copy(source, preferredName: name, suffix: revision.format.rawValue.lowercased())]
       isSharing = true
-    } catch { exportErrorMessage = error.localizedDescription }
+    } catch { exportErrorMessage = error.memoraUserMessage }
   }
 
   /// Removes the temporary export once the share sheet is done with it.

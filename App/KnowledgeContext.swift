@@ -159,7 +159,7 @@ enum KnowledgeContextBuilder {
     let label: String
     switch line.role {
     case .decision: label = "決定"
-    case .openQuestion: label = "未解決"
+    case .openQuestion: label = "決まっていないこと"
     case .proposal: label = "変更候補"
     case .risk: label = "リスク"
     case .change: label = "変更"

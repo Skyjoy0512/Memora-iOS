@@ -354,7 +354,7 @@ extension MemoraModel {
       pendingCloudShare = request
     } catch {
       if cloudSharePreparation?.id == preparation.id || (error as? CloudSharingError) == .cleanupFailed {
-        cloudShareMessage = "共有を開始できませんでした。\(error.localizedDescription)"
+        cloudShareMessage = "共有を開始できませんでした。\(error.memoraUserMessage)"
       }
     }
   }

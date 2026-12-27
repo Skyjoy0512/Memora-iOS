@@ -22,10 +22,13 @@ struct AICreditsView: View {
             .accessibilityAddTraits(.isHeader)
         }
       } footer: {
+        MemoraFormFooter {
         if let blocker = model.memoraIntelligenceBlocker {
           Text(blocker)
         } else {
           Text("利用すると残高が更新されます。")
+        }
+
         }
       }
 
@@ -38,7 +41,10 @@ struct AICreditsView: View {
           Text(MemoraIntelligence.isConfigured ? "使うクレジットの目安" : "提供予定のクレジットの目安")
         }
       } footer: {
+        MemoraFormFooter {
         Text("端末内AIと自分のAPIキーではMemoraのクレジットを使いません。API利用料は提供元の条件に従います。")
+
+        }
       }
 
       Section {

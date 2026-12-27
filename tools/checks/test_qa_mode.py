@@ -33,7 +33,8 @@ class QaModeChecks(unittest.TestCase):
         self.assertEqual(len(qa_mode.FULL_E2E_FILES), len(set(qa_mode.FULL_E2E_FILES)))
         self.assertIn("tests/project-folder-management.e2e.ts", qa_mode.FULL_E2E_FILES)
         self.assertEqual(qa_mode.VISUAL_E2E_FILES, ["tests/visual-regression.e2e.ts",
-                                                    "tests/visual-regression-states.e2e.ts"])
+                                                    "tests/visual-regression-states.e2e.ts",
+                                                    "tests/visual-regression-added.e2e.ts"])
         for name in ("tests/folder-ai-scope.e2e.ts", "tests/folder-bulk-filing.e2e.ts",
                      "tests/folder-deletion-integrity.e2e.ts"):
             self.assertIn(name, qa_mode.FULL_E2E_FILES)

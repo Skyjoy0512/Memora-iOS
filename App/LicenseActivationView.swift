@@ -23,7 +23,10 @@ struct LicenseActivationView: View {
             Text("有効なライセンス")
           }
         } footer: {
+          MemoraFormFooter {
           Text("このライセンスのプランが、このiPhoneのプラン設定より優先されます。")
+
+          }
         }
 
         Section {
@@ -48,7 +51,10 @@ struct LicenseActivationView: View {
             Text("ライセンスコード")
           }
         } footer: {
+          MemoraFormFooter {
           Text("会社の管理者から受け取ったコードを貼り付けます。コードはこのiPhoneで確認し、外部には送りません。")
+
+          }
         }
       }
       if let errorMessage {
@@ -75,7 +81,7 @@ struct LicenseActivationView: View {
       code = ""
       errorMessage = nil
     } catch {
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
   }
 
@@ -84,7 +90,7 @@ struct LicenseActivationView: View {
       try model.removeLicense()
       errorMessage = nil
     } catch {
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
   }
 }

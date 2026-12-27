@@ -35,7 +35,7 @@ enum FolderIcon: String, CaseIterable, Identifiable, Sendable {
     case .flaskConical: "研究"
     case .megaphone: "発信"
     case .briefcase: "ビジネス"
-    case .rocket: "プロジェクト"
+    case .rocket: "ロケット"
     case .graduationCap: "学び"
     case .lightbulb: "アイデア"
     case .chartColumn: "データ"

@@ -20,15 +20,14 @@ struct MemoraFirstRunGuide: View {
   ]
 
   var body: some View {
-    VStack(spacing: MemoraSpacing.xl) {
+    VStack(spacing: typeSize.isAccessibilitySize ? MemoraSpacing.md : MemoraSpacing.xl) {
       if !typeSize.isAccessibilitySize {
         MemoraLoopingDrawing(name: "first-run")
           .frame(maxWidth: 350)
           .memoraDrawIn()
           .accessibilityHidden(true)
+        stepLabels
       }
-
-      stepLabels
 
       Text("最初の会議を録ってみましょう")
         .font(MemoraTypography.sectionHeading)
@@ -41,6 +40,7 @@ struct MemoraFirstRunGuide: View {
           .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)
       }
       .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.page))
+      .accessibilityHint("録った内容は文字と要約にまとまり、あとで質問できます。")
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .frame(maxWidth: .infinity)

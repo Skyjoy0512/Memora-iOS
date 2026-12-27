@@ -22,5 +22,5 @@ with tempfile.TemporaryDirectory(prefix='memora-composer-request-', dir=os.envir
                     'App/AIQueryScope.swift', 'App/JournalQueryPeriod.swift', 'App/JournalMode.swift', 'App/AIQuestionRequest.swift', 'App/LocalImportContext.swift',
                     'App/AIComposerRequestContext.swift', 'App/InlineURLDetector.swift', 'App/ProjectSourceURL.swift',
                     'App/MemoraModel+ProjectQuestionSources.swift', 'App/ProjectQuestionSourceFailure.swift',
-                    str(links), str(production), '-o', str(binary)], check=True)
+                    str(links), str(production), 'App/MemoraErrorMessage.swift', '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True)

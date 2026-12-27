@@ -14,7 +14,7 @@ enum TranscriptionEngine: String, CaseIterable, Identifiable {
     case .automatic: "自動（おすすめ）"
     case .speechAnalyzer: "Apple SpeechAnalyzer"
     case .onDevice: "端末内（Whisper）"
-    case .cloud: "クラウド（BYOK）"
+    case .cloud: "クラウド（自分のキー）"
     }
   }
 

@@ -28,7 +28,7 @@ extension MemoraModel {
       guard storeWebResearch(report) else { throw WebResearchClient.Failure.invalidResponse }
       reportID = id
     } catch {
-      aiMessages.append(AIChatMessage(role: .assistant, text: error.localizedDescription))
+      aiMessages.append(AIChatMessage(role: .assistant, text: error.memoraUserMessage))
       return true
     }
     let previousRequestID = aiChatRequestID

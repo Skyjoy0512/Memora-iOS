@@ -30,7 +30,7 @@ struct AgentPromptSuggestion: Identifiable, Equatable {
     case .mail: "\(subject)をもとにフォローアップメールを下書きして。宛先は推測せず、本文と宛先を確認させて。送信はしないで。"
     case .document: "\(subject)の要点と出典を整理して、レポートの構成を作って。資料を保存する前に内容を確認させて。"
     case .priorities: "未完了タスク\(sourceTitle.map { "「\($0)」" } ?? "")について、関連する記録と期限から次の一歩を提案して。変更する前に確認させて。"
-    case .knowledge: "確認待ちの決定変更と未解決事項を、根拠とともに整理して。現在の値と変更候補を分けて説明して。"
+    case .knowledge: "確認待ちの決定変更と決まっていないことを、根拠とともに整理して。現在の値と変更候補を分けて説明して。"
     }
   }
 

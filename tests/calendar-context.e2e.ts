@@ -13,7 +13,7 @@ test('calendar context: disabled AI use persists and re-enabling does not grant 
     await tapControl(screen, screen.getByRole('button', { name: '連携', exact: true }));
     await tapControl(screen, screen.getByRole('button', { name: 'この端末のカレンダーを追加・接続', exact: true }));
     await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();
-    await expect(screen.getByText('Google Calendarへの直接OAuth接続ではありません。', { exact: false })).toBeVisible();
+    await expect(screen.getByText('Google Calendarへの直接接続ではありません。', { exact: false })).toBeVisible();
   }
   await openCalendar();
   const enabled = screen.getByRole('switch', { name: 'Ask AIで使う', exact: true });

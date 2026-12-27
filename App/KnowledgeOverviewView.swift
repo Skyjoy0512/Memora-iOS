@@ -37,7 +37,7 @@ struct KnowledgeOverviewView: View {
               ? "記録はそのまま残っています。アプリを開き直すと再び読み込みます。"
               : buildRequested
                 ? "記録を整理中…"
-                : "会議を録音するか資料を追加して要約できると、決定事項と未解決事項がここにまとまります。",
+                : "会議を録音するか資料を追加して要約できると、決定事項と決まっていないことがここにまとまります。",
             actionTitle: canBuild && !buildRequested ? "記録から整理" : nil,
             actionIcon: .sparkles,
             action: canBuild && !buildRequested ? {
@@ -52,7 +52,7 @@ struct KnowledgeOverviewView: View {
           .listRowBackground(Color.clear)
         } else {
           section("決定事項", items: decisions)
-          section("未解決", items: questions)
+          section("決まっていないこと", items: questions)
           if !others.isEmpty { section("その他", items: others) }
           Text("記録から抽出しています。確認した項目は自動更新で上書きされにくくなります。")
             .font(MemoraTypography.metadata)
@@ -64,7 +64,7 @@ struct KnowledgeOverviewView: View {
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
       .background(MemoraPalette.background)
-      .navigationTitle("決定事項と未解決")
+      .navigationTitle("決定事項と決まっていないこと")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
@@ -75,7 +75,7 @@ struct KnowledgeOverviewView: View {
             Button("決定の履歴", icon: .clockArrowCirclepath) {
               ledgerRequest = LedgerRequest(kind: .decision)
             }
-            Button("未解決事項の履歴", icon: .questionmarkBubble) {
+            Button("決まっていないことの履歴", icon: .questionmarkBubble) {
               ledgerRequest = LedgerRequest(kind: .openQuestion)
             }
             Divider()
@@ -108,11 +108,8 @@ struct KnowledgeOverviewView: View {
               }
             }
           } label: {
-            Image(icon: .ellipsis)
-              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-              .contentShape(Rectangle())
+            ToolbarMenuGlyph("決定の履歴", icon: .ellipsis)
           }
-          .accessibilityLabel("決定の履歴")
         }
       }
       .sheet(item: $selectedItem) { item in

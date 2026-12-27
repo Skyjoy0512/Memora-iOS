@@ -27,6 +27,6 @@ with tempfile.TemporaryDirectory(prefix='memora-residents-', dir=os.environ.get(
                     'App/ResidentExecutionLimits.swift', 'App/ResidentRunRequest.swift', 'App/AgentTurn.swift',
                     'App/AgentToolCall.swift', 'App/AgentToolOutcome.swift', 'App/AIAnswerResult.swift',
                     'App/AIAnswerFailure.swift', 'App/SummaryRetryDelay.swift', 'App/SummaryRequestAdmission.swift',
-                    'App/AIPluginExecutionPolicy.swift', str(production), 'tools/checks/ResidentLifecycleChecks.swift',
+                    'App/AIPluginExecutionPolicy.swift', 'App/UndoAction.swift', str(production), 'tools/checks/ResidentLifecycleChecks.swift',
                     '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True, env=dict(os.environ, SWIFT_BACKTRACE='enable=no'))

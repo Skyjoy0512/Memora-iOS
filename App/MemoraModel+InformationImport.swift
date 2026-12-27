@@ -18,6 +18,6 @@ extension MemoraModel {
       // screen where the file or link was added, and extraction continues in
       // the background.
       return id
-    } catch { importErrorMessage = error.localizedDescription; return nil }
+    } catch { importErrorMessage = error.memoraUserMessage; return nil }
   }
 }

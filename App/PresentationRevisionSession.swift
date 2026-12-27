@@ -41,7 +41,7 @@ final class PresentationRevisionSession {
     switch result {
     case .answer(let text):
       do { proposal = try PresentationRevision.decode(text, for: request) }
-      catch { failure = error.localizedDescription }
+      catch { failure = error.memoraUserMessage }
     case .failure(let error): failure = error.message
     }
   }

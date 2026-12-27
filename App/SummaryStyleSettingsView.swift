@@ -109,9 +109,12 @@ struct SummaryStyleSettingsView: View {
           SettingsSectionTitle("出す順番")
         }
       } footer: {
+        MemoraFormFooter {
         Text("変えても、前の要約はそのままです。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
       .environment(\.editMode, .constant(.active))
 

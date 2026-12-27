@@ -5,6 +5,13 @@ struct PrivacyStorageView: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @State private var appLockError: String?
+  @State private var consentRevision = 0
+  @State private var companyToRevoke: CloudAICompany?
+
+  private var grantedCloudCompanies: [CloudAICompany] {
+    _ = consentRevision
+    return CloudAIConsentGate.store.grantedCompanies()
+  }
 
   private var cloudAIUsage: [String] {
     var uses: [String] = []
@@ -55,7 +62,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           Spacer(minLength: MemoraSpacing.sm)
           Toggle("Face IDでロック", isOn: Binding {
             appLockEnabled
@@ -73,9 +80,12 @@ struct PrivacyStorageView: View {
         .frame(minHeight: MemoraSpacing.touchTarget)
         .memoraEnter()
       } footer: {
+        MemoraFormFooter {
         Text("録音中はロックしません。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
 
       Section {
@@ -91,7 +101,7 @@ struct PrivacyStorageView: View {
             Text("録音、文字起こし、議事録")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           Spacer(minLength: MemoraSpacing.sm)
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)
@@ -115,7 +125,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -134,9 +144,12 @@ struct PrivacyStorageView: View {
           SettingsSectionTitle("記録の置き場所")
         }
       } footer: {
+        MemoraFormFooter {
         Text("機種変更や紛失に備えて、バックアップを書き出してください。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
 
       Section {
@@ -169,7 +182,7 @@ struct PrivacyStorageView: View {
               Text("つないだ先で使う内容")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(connectedServiceCount)件")
               .font(MemoraTypography.secondary)
@@ -182,9 +195,57 @@ struct PrivacyStorageView: View {
           SettingsSectionTitle("iPhoneの外へ送るもの")
         }
       } footer: {
+        MemoraFormFooter {
         Text("自分でメモに書いた場所の名前は、本文として送ることがあります。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
+      }
+
+      Section {
+        if grantedCloudCompanies.isEmpty {
+          MemoraEmptyNote("まだ同意した会社はありません。クラウドAIを初めて使うときに確認します。")
+            .memoraFormRow()
+        } else {
+          ForEach(grantedCloudCompanies) { company in
+            HStack(alignment: .center, spacing: MemoraSpacing.md) {
+              Image(icon: .cloud, size: 22)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .frame(width: MemoraIconMetrics.slot)
+                .accessibilityHidden(true)
+              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                Text(company.displayName)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                Text("クラウドAIへの送信に同意済み")
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }.memoraFormRow()
+              Spacer(minLength: MemoraSpacing.sm)
+              Button("同意を取り消す", role: .destructive) {
+                companyToRevoke = company
+              }
+              .font(MemoraTypography.secondary)
+              .fixedSize(horizontal: true, vertical: false)
+              .accessibilityIdentifier("privacy.consent.revoke.\(company.id)")
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .accessibilityElement(children: .contain)
+          }
+        }
+      } header: {
+        MemoraFormHeader {
+          SettingsSectionTitle("クラウドAIへの送信の同意")
+        }
+      } footer: {
+        MemoraFormFooter {
+          Text("取り消すと、次にその会社へ送るときに確認します。取り消しただけでは送信しません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
 
       Section {
@@ -205,9 +266,12 @@ struct PrivacyStorageView: View {
           SettingsSectionTitle("はじめから送らないもの")
         }
       } footer: {
+        MemoraFormFooter {
         Text("記録ごとに送ってよいかを変える時は、議事録の右上の「…」から。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
     }
     .navigationTitle("ロックと外部送信")
@@ -220,6 +284,25 @@ struct PrivacyStorageView: View {
       Button("閉じる", role: .cancel) { appLockError = nil }
     } message: {
       Text(appLockError ?? "")
+    }
+    .confirmationDialog(
+      "同意を取り消しますか？",
+      isPresented: Binding(
+        get: { companyToRevoke != nil },
+        set: { if !$0 { companyToRevoke = nil } }
+      ),
+      titleVisibility: .visible
+    ) {
+      Button("取り消す", role: .destructive) {
+        if let company = companyToRevoke {
+          CloudAIConsentGate.store.revoke(company)
+          consentRevision += 1
+        }
+        companyToRevoke = nil
+      }
+      Button("やめる", role: .cancel) { companyToRevoke = nil }
+    } message: {
+      Text("\(companyToRevoke?.displayName ?? "")へは、次に同意するまで送信しません。")
     }
   }
 
@@ -239,7 +322,7 @@ struct PrivacyStorageView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer(minLength: MemoraSpacing.sm)
       Text(value)
         .font(MemoraTypography.secondary)

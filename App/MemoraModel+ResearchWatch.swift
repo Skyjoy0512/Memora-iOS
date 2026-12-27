@@ -17,7 +17,14 @@ extension MemoraModel {
   }
 
   func removeResearchWatch(_ id: UUID) {
-    researchWatches.removeAll { $0.id == id }
+    guard let index = researchWatches.firstIndex(where: { $0.id == id }) else { return }
+    let removed = researchWatches.remove(at: index)
+    scheduleUndo(UndoAction(message: "「\(removed.topic)」を調査テーマから削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, !self.isStoreProtected else { return false }
+      if self.researchWatches.contains(where: { $0.id == removed.id }) { return true }
+      self.researchWatches.insert(removed, at: min(max(0, index), self.researchWatches.count))
+      return true
+    } finalize: {})
   }
 
   /// One explicit search for one watch. No result is fetched on a schedule, and

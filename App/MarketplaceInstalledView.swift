@@ -19,11 +19,11 @@ struct MarketplaceInstalledView: View {
       if services.isEmpty && templates.isEmpty && skills.isEmpty {
         MemoraEmptyState(
           illustration: .tools,
-          title: "マイツールはまだありません"
+          title: "追加したものはまだありません"
         )
       }
     }
-    .navigationTitle("マイツール")
+    .navigationTitle("追加したもの")
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()
     .onAppear(perform: refreshConnections)

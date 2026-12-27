@@ -207,7 +207,7 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
   const gmailConnect = screen.getByRole('button', { name: 'Gmailと連携', exact: true });
   await expect(gmailConnect).toBeVisible();
   await expect(gmailConnect).toBeDisabled();
-  await expect(screen.getByText(/クライアントID/).first()).toBeVisible();
+  await expect(screen.getByText(/接続設定がまだ入っていません/).first()).toBeVisible();
   await back(screen);
   await back(screen);
   await tapControl(screen, screen.getByText('Google Drive', { exact: true }));

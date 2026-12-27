@@ -40,7 +40,10 @@ struct WebhookEditor: View {
             Text("URL")
           }
         } footer: {
-          Text(isNew ? "送り先のサービスで発行したWebhook URLを貼り付けます。" : "保存済みのURLは表示しません。")
+          MemoraFormFooter {
+          Text(isNew ? "送り先のサービスで発行したURLを貼り付けます。" : "保存済みのURLは表示しません。")
+
+          }
         }
 
         if !isNew {
@@ -54,7 +57,10 @@ struct WebhookEditor: View {
                 .foregroundStyle(.secondary)
             }
           } footer: {
+            MemoraFormFooter {
             Text("接続確認用のダミーデータだけを送ります。会議の内容やタスクは送信しません。")
+
+            }
           }
         }
 
@@ -88,7 +94,7 @@ struct WebhookEditor: View {
       }
     }
     if endpoint.name.trimmingCharacters(in: .whitespaces).isEmpty {
-      endpoint.name = endpoint.format == .slack ? "Slack" : "Webhook"
+      endpoint.name = endpoint.format == .slack ? "Slack" : "自動送信"
     }
     guard model.saveWebhook(endpoint, url: trimmed.isEmpty ? nil : trimmed) else {
       errorMessage = "URLを保存できませんでした。"

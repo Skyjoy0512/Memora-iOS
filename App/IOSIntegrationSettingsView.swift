@@ -14,7 +14,7 @@ struct IOSIntegrationSettingsView: View {
         Text("ホーム画面を長押し → 編集 → ウィジェットを追加 → Memora")
           .font(.subheadline).foregroundStyle(.secondary)
         if MemoraWidgetSnapshotStore.fileURL == nil {
-          Text("Ask AIとクイック記録を使えます。今日・フォルダの情報共有は、このビルドでは未設定です。")
+          Text("Ask AIとクイック記録を使えます。今日・フォルダの情報共有は、このバージョンでは未設定です。")
         }
         Toggle("件数を表示", isOn: $sharesCounts).disabled(MemoraWidgetSnapshotStore.fileURL == nil)
         Toggle("フォルダ名を表示", isOn: $sharesProjectNames).disabled(!sharesCounts || MemoraWidgetSnapshotStore.fileURL == nil)

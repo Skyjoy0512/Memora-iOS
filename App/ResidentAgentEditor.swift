@@ -63,9 +63,12 @@ struct ResidentAgentEditor: View {
             Text("対象フォルダ")
           }
         } footer: {
+          MemoraFormFooter {
           Text(isFolderSentinel
             ? "このひな形は対象フォルダが必須です。そのフォルダ（サブフォルダを含む）の記録と知識だけを読みます。"
             : "選ぶと、そのフォルダ（サブフォルダを含む）の記録と知識だけを読みます。ジャーナルや他のフォルダは対象外です。")
+
+          }
         }
 
         Section {
@@ -76,7 +79,10 @@ struct ResidentAgentEditor: View {
             Text("指示")
           }
         } footer: {
+          MemoraFormFooter {
           Text("利用できる読み取りツールで確認し、変更は提案として表示します。")
+
+          }
         }
 
         Section {
@@ -113,7 +119,10 @@ struct ResidentAgentEditor: View {
             }
           }
         } footer: {
-          Text("上限は1回の実行に適用します。BYOKの料金はモデルと出力により異なります。iOSが実行時刻を決めるため、指定時刻の実行は保証されません。料金未確認のメール取得は自動実行できません。")
+          MemoraFormFooter {
+          Text("上限は1回の実行に適用します。自分のキーで使うクラウドAIの料金は、モデルと出力により異なります。iOSが実行時刻を決めるため、指定時刻の実行は保証されません。料金未確認のメール取得は自動実行できません。")
+
+          }
         }
 
         if !isNew {
@@ -135,7 +144,7 @@ struct ResidentAgentEditor: View {
           }
         }
       }
-      .navigationTitle(isNew ? "エージェントを追加" : "エージェントを編集")
+      .navigationTitle(isNew ? "依頼を追加" : "依頼を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {

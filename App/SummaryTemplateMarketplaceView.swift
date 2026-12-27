@@ -141,7 +141,7 @@ struct SummaryTemplateMarketplaceView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if isCurrent {
           Text("使用中")

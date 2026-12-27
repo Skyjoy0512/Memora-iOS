@@ -66,7 +66,10 @@ struct AddTaskView: View {
             }
           }
         } footer: {
+          MemoraFormFooter {
           Text("通知は期限日の選んだ時刻に届きます。")
+
+          }
         }
       }
       .navigationTitle("新しいタスク")

@@ -80,8 +80,8 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
   await settle();
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await typeFocused(input, '@brief');
-  await tap(screen, screen.getByRole('button', { name: 'プロジェクトの要点整理、利用可能', exact: true }));
-  await expect(screen.getByLabel('プロジェクトの要点整理の指定を削除')).toBeVisible();
+  await tap(screen, screen.getByRole('button', { name: 'フォルダの要点整理、利用可能', exact: true }));
+  await expect(screen.getByLabel('フォルダの要点整理の指定を削除')).toBeVisible();
   await settle();
   await expect(screen.getByLabel('ファイル・記録の検索の指定を削除')).toBeVisible();
   await expect(screen.getByRole('keyboard')).toBeVisible();
@@ -137,8 +137,8 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await app.screenshot('project-source-mention');
   await input.fill('');
   await fillComposer(screen, '@brief');
-  await tap(screen, screen.getByRole('button', { name: 'プロジェクトの要点整理、利用可能', exact: true }));
-  await expect(screen.getByLabel('プロジェクトの要点整理の指定を削除')).toBeVisible();
+  await tap(screen, screen.getByRole('button', { name: 'フォルダの要点整理、利用可能', exact: true }));
+  await expect(screen.getByLabel('フォルダの要点整理の指定を削除')).toBeVisible();
   await settle();
   await typeFocused(input, '@Notion');
   await expect(screen.getByRole('button', { name: 'Notion、利用不可', exact: true })).toBeVisible();
@@ -186,7 +186,7 @@ test('design: long Markdown edits use real SQLite persistence across restart', a
 test('design: conversation typography renders Japanese prose in both appearances', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await review(screen, device);
-  await tap(screen, screen.getByTestId('BackButton'));
+  await tap(screen, screen.getByTestId('BackButton').last());
   await tap(screen, screen.getByText('OSSの部分移植（表示比較）'));
   await expect(screen.getByText('今週の方針', { exact: true })).toBeVisible();
   await expect(screen.getByText('読者が判断できる順番で、提案の構成と未確認事項を整理します。')).toBeVisible();

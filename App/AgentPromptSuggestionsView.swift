@@ -13,25 +13,38 @@ struct AgentPromptSuggestionsView: View {
     let suggestions = model.hasRecentKnowledgeChanges
       ? [AgentPromptSuggestion.knowledge] + baseline
       : baseline
-    let shown = Array(suggestions.prefix(typeSize.isAccessibilitySize ? 2 : 3))
+    let shown = Array(suggestions.prefix(typeSize.isAccessibilitySize ? 1 : 3))
     let showsSuggestions = !isComposing && model.composerDraft.isEmpty && model.composerAttachment == nil
     GeometryReader { proxy in
       let bottomInset = model.bottomContentClearance
       ScrollView {
         VStack(spacing: 0) {
-          Spacer(minLength: MemoraSpacing.section)
-          MemoraLoopingDrawing(name: "mark")
-            .frame(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-            .memoraEnter()
-          Text("なんでも聞いてください")
-            .font(MemoraTypography.sectionHeading)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .multilineTextAlignment(.center)
-            .padding(.top, MemoraSpacing.xxl)
-            .memoraEnter()
-          Spacer(minLength: MemoraSpacing.section)
+          if typeSize.isAccessibilitySize {
+            // Keep the heading and questions above the tall composer instead
+            // of pushing them under it; the decorative mark is unnecessary.
+            Text("なんでも聞いてください")
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .multilineTextAlignment(.center)
+              .fixedSize(horizontal: false, vertical: true)
+              .padding(.top, MemoraSpacing.lg)
+              .padding(.bottom, MemoraSpacing.lg)
+              .memoraEnter()
+          } else {
+            Spacer(minLength: MemoraSpacing.section)
+            MemoraLoopingDrawing(name: "mark")
+              .frame(width: MemoraBrandTokens.askAIEmptyStateSymbolWidth)
+              .frame(maxWidth: .infinity)
+              .accessibilityHidden(true)
+              .memoraEnter()
+            Text("なんでも聞いてください")
+              .font(MemoraTypography.sectionHeading)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .multilineTextAlignment(.center)
+              .padding(.top, MemoraSpacing.xxl)
+              .memoraEnter()
+            Spacer(minLength: MemoraSpacing.section)
+          }
           if showsSuggestions && !shown.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
               ForEach(shown) { suggestion in
@@ -60,7 +73,7 @@ struct AgentPromptSuggestionsView: View {
           }
         }
         .frame(minHeight: max(0, proxy.size.height - bottomInset))
-        .padding(.horizontal, MemoraSpacing.lg)
+        .padding(.horizontal, MemoraSpacing.screen)
         .padding(.bottom, bottomInset)
         .frame(maxWidth: MemoraSpacing.readingWidth)
         .frame(maxWidth: .infinity)

@@ -55,7 +55,7 @@ struct AIMessageView: View {
         Label(name, icon: message.residentSymbol ?? .sparkles)
           .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityLabel("常駐エージェント \(name)")
+          .accessibilityLabel("決まった時間の依頼 \(name)")
         if message.isThinking, let id = message.residentAgentID {
           Button("実行を停止", icon: .stopFill) { model.cancelResident(id) }.frame(minHeight: MemoraSpacing.touchTarget)
         }

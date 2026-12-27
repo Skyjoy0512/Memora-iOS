@@ -337,7 +337,7 @@ struct AIChatAttachmentSheet: View {
       } catch GmailError.cancelled {
         // Closing Google's sheet is not a failure to report.
       } catch {
-        gmailError = error.localizedDescription
+        gmailError = error.memoraUserMessage
       }
     }
   }

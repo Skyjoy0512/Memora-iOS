@@ -198,8 +198,7 @@ struct ResearchProgressView: View {
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
-    .padding(.top, MemoraSpacing.xs)
+    .padding(.horizontal, MemoraSpacing.lg)
     .padding(.bottom, MemoraSpacing.sm)
   }
 

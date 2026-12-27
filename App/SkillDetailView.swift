@@ -91,9 +91,8 @@ struct SkillDetailView: View {
               Button("スキルを削除", icon: .trash, role: .destructive) { deleting = true }
             }
           } label: {
-            ToolbarActionLabel("スキルの操作", icon: .ellipsis)
+            ToolbarMenuGlyph("スキルの操作", icon: .ellipsis)
           }
-          .accessibilityLabel("スキルの操作")
         }
       }
       .sheet(item: $editing) { SkillEditorView(skill: $0) }

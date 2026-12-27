@@ -145,7 +145,7 @@ struct ComposerRequestChecks {
       fixture.model.composerAttachment = nil
       fixture.model.composerDraft = youtube ? "https://youtu.be/dQw4w9WgXcQ" : "https://example.org/blocked"
       fixture.model.linkReadable = false
-      fixture.model.linkFailure = youtube ? "Add a subtitle file" : "Unable to read the page"
+      fixture.model.linkFailure = youtube ? "字幕ファイルを追加してください" : "ページを読み取れませんでした"
       fixture.startProject(fixture.request)
       await until { !fixture.isPreparingAttachment }
       precondition(fixture.model.sent == 0 && fixture.model.sources.count == 1)

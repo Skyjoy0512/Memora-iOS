@@ -18,10 +18,30 @@ extension MemoraModel {
 
   @discardableResult
   func deleteMailDraft(_ id: UUID) -> Bool {
-    let candidate = mailDrafts.filter { $0.id != id || $0.workspaceID != currentTeamID }
-    guard !isRestoring, persistNow(candidate, forKey: "memora.mailDrafts.v1") else { return false }
+    guard !isRestoring, let index = mailDrafts.firstIndex(where: { $0.id == id && $0.workspaceID == currentTeamID }) else {
+      return false
+    }
+    let removed = mailDrafts[index]
+    var candidate = mailDrafts
+    candidate.remove(at: index)
+    guard persistNow(candidate, forKey: "memora.mailDrafts.v1") else { return false }
     mailDrafts = candidate
     for field in ["body", "subject", "to", "cc", "bcc"] { DraftStore.clear("mail.\(id).\(field)") }
+    let title = removed.subject.isEmpty ? "件名なし" : removed.subject
+    scheduleUndo(UndoAction(message: "下書き「\(title)」を削除しました") { [weak self] in
+      self?.restoreMailDraft(removed, at: index) ?? false
+    } finalize: {})
+    return true
+  }
+
+  /// Puts a deleted draft back in its old position, again only after the write.
+  private func restoreMailDraft(_ draft: MailDraft, at index: Int) -> Bool {
+    guard !isRestoring, draft.workspaceID == currentTeamID, isStoreWritable() else { return false }
+    if mailDrafts.contains(where: { $0.id == draft.id }) { return true }
+    var candidate = mailDrafts
+    candidate.insert(draft, at: min(max(0, index), candidate.count))
+    guard persistNow(candidate, forKey: "memora.mailDrafts.v1") else { return false }
+    mailDrafts = candidate
     return true
   }
 }

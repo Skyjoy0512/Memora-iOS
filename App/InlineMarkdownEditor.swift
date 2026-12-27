@@ -129,7 +129,7 @@ struct InlineMarkdownEditor: View {
     guard !isEditing else { return }
     let stored: String?
     do { stored = try draftKey.flatMap { try DraftStore.readAll([$0])[$0] } }
-    catch { model.persistenceFailureMessage = error.localizedDescription; return }
+    catch { model.persistenceFailureMessage = error.memoraUserMessage; return }
     // Reopening supersedes an older save still encoding in the background.
     commitTask?.cancel()
     isSaving = false

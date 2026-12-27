@@ -35,6 +35,9 @@ enum NativeSummaryDriver {
     }
     // Never consult or update the developer's saved BYOK settings.
     UserDefaults.standard.setVolatileDomain([ModelCapabilityOverrides.defaultsKey: Data("{}".utf8)], forName: UserDefaults.argumentDomain)
+    // The mock evaluation run represents a person who has granted this company.
+    CloudAIConsentGate.store.revokeAll()
+    CloudAIConsentGate.store.grant(.selection(config.llm))
     NativeSummaryWire.startReader()
     let store = LocalStore(fileURL: config.database)
     try store.prepare()

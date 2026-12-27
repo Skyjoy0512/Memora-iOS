@@ -6,6 +6,9 @@ struct MemoraApp: App {
   @UIApplicationDelegateAdaptor(MemoraAppDelegate.self) private var appDelegate
 
   init() {
+    CloudAIConsentGate.presenter = { request in
+      await CloudAIConsentCoordinator.shared.ensureConsent(request)
+    }
     #if DEBUG
     NavigationEngine.migrateIfNeeded()
     #endif

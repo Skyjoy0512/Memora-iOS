@@ -10,6 +10,8 @@ enum CloudTranscriptionService {
     case empty
     /// The file is larger than the provider accepts, in bytes.
     case tooLarge(Int)
+    /// The person did not agree to send audio to this company.
+    case consentDenied
   }
 
   /// Upload limits from the providers' documentation. OpenAI's audio
@@ -40,6 +42,13 @@ enum CloudTranscriptionService {
     }
     guard let key = KeychainStore.string(forKey: "transcription.\(provider.rawValue)"), !key.isEmpty else {
       throw Failure.missingKey
+    }
+    guard await CloudAIConsentGate.ensureConsent(
+      entry: .transcription,
+      company: .transcription(provider),
+      content: .audioTranscription
+    ) else {
+      throw Failure.consentDenied
     }
 
     let language = locale.language.languageCode?.identifier ?? "ja"

@@ -7,6 +7,12 @@ struct CloudSessionChecks {
 
   @MainActor static func main() async throws {
     setbuf(stdout, nil)
+    let consentSuite = "CloudSessionChecks-consent-\(UUID().uuidString)"
+    let consentDefaults = UserDefaults(suiteName: consentSuite)!
+    defer { consentDefaults.removePersistentDomain(forName: consentSuite) }
+    let consentStore = CloudAIConsentStore(defaults: consentDefaults)
+    for company in CloudAICompany.allCases { consentStore.grant(company) }
+    CloudAIConsentGate.store = consentStore
     try await CloudHTTPTransportChecks.run()
     try await CloudSummaryAdmissionChecks.run()
     try await selectedModelAndEndpointChecks()

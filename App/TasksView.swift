@@ -68,7 +68,7 @@ struct TasksView: View {
             ScrollView {
               MemoraEmptyState(illustration: isFiltered || isQuerying ? .search : .tasks,
                 title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "全部終わりました" : "タスクはありません")))),
-                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "新しいタスクができると、ここに出ます" : "タスクを追加するか、記録から自分の担当を確認してください。")))),
+                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "新しいタスクができると、ここに出ます" : "タスクを追加するか、記録から\n自分の担当を確認してください。")))),
                 actionTitle: isQuerying ? "検索語を消す" : (isFiltered ? "絞り込みを解除" : (showsCompleted || allDone ? nil : "タスクを追加")),
                 actionIcon: isQuerying || isFiltered ? .xmark : .plus) {
                 if isQuerying {
@@ -125,6 +125,7 @@ struct TasksView: View {
     }
       .background(MemoraPalette.background)
       .navigationTitle("タスク")
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .memoraBackButton()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タスクを検索")

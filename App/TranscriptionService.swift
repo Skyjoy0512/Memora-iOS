@@ -146,6 +146,8 @@ enum TranscriptionService {
         return .failed("話し声を聞き取れませんでした。音声を確認して、もう一度お試しください。")
       } catch CloudTranscriptionService.Failure.tooLarge(let limit) {
         return .failed("音声が大きすぎます（上限\(limit / (1024 * 1024))MB）。ファイルを分割してお試しください。")
+      } catch CloudTranscriptionService.Failure.consentDenied {
+        return .failed("送信をやめました。音声は送信していません。クラウド文字起こしを使うには、もう一度操作して送信先への同意を確認してください。")
       } catch is CancellationError {
         return .cancelled
       } catch {

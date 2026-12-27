@@ -18,13 +18,13 @@ struct MarketplaceInstalledStrip: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       NavigationLink { MarketplaceInstalledView() } label: {
         HStack(spacing: MemoraSpacing.sm) {
-          Text("マイツール").font(MemoraTypography.rowTitle)
+          Text("追加したもの").font(MemoraTypography.rowTitle)
           MemoraDisclosureArrow()
         }
         .foregroundStyle(MemoraPalette.textSecondary)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       }
-      .accessibilityLabel("マイツールをすべて見る")
+      .accessibilityLabel("追加したものをすべて見る")
       .accessibilityAddTraits(.isHeader)
       if items.isEmpty {
         Text("使ったスキルや追加したテンプレート、接続済みのサービスが並びます")
@@ -48,7 +48,7 @@ struct MarketplaceInstalledStrip: View {
                   .frame(minWidth: 48, minHeight: 48)
                   .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: 12))
               }
-              .accessibilityLabel("ほか\(items.count - visibleCount)件のマイツール")
+              .accessibilityLabel("ほか\(items.count - visibleCount)件の追加したもの")
             }
           }
         }

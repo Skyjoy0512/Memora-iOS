@@ -31,7 +31,10 @@ struct CompanyPresentationReexportExampleView: View {
         DocumentArtifactHistoryView(revisions: Self.revisions,
           preview: { _ in notice = "履歴の表示例です。ファイルは開きません。" },
           share: { _ in notice = "履歴の表示例です。ファイルは共有しません。" })
-      } footer: { Text("履歴は架空例です。確認・共有で実際のファイルを開くことはありません。") }
+      } footer: {
+  MemoraFormFooter { Text("履歴は架空例です。確認・共有で実際のファイルを開くことはありません。")
+  }
+}
     }
     .navigationTitle("会社PPTXの再出力・表示検証")
     .navigationBarTitleDisplayMode(.inline)

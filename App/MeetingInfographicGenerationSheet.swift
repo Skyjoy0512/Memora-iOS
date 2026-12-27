@@ -78,7 +78,7 @@ struct MeetingInfographicGenerationSheet: View {
         dismiss()
       } catch is CancellationError {
         if !Task.isCancelled { failure = "要約またはアクセス状態が変わったため中止しました。" }
-      } catch { failure = error.localizedDescription }
+      } catch { failure = error.memoraUserMessage }
       isGenerating = false
     }
   }

@@ -30,7 +30,10 @@ struct MailDraftSheet: View {
           TextField("CC", text: $cc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
           TextField("BCC", text: $bcc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
           TextField("件名", text: $edited.subject)
-        } footer: { Text("Memora内の下書きです。送信はMailで本人が行います。宛先は推測で補いません。") }
+        } footer: {
+  MemoraFormFooter { Text("Memora内の下書きです。送信はMailで本人が行います。宛先は推測で補いません。")
+  }
+}
         if edited.provenance != nil || !edited.recordIDs.isEmpty {
           Section("参照した情報") {
             ArtifactSourcesView(provenance: edited.provenance, meetingIDs: edited.recordIDs,
@@ -64,7 +67,7 @@ struct MailDraftSheet: View {
           cc = values[prefix + "cc"] ?? cc
           bcc = values[prefix + "bcc"] ?? bcc
           isDraftReady = true
-        } catch { model.persistenceFailureMessage = error.localizedDescription }
+        } catch { model.persistenceFailureMessage = error.memoraUserMessage }
       }
       .onChange(of: edited.body) { _, value in keepDraft(value, field: "body") }
       .onChange(of: edited.subject) { _, value in keepDraft(value, field: "subject") }

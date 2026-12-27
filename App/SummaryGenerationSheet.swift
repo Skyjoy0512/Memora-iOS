@@ -73,8 +73,9 @@ struct SummaryGenerationSheet: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, MemoraSpacing.xs)
     }
-    .padding(.top, MemoraSpacing.xs)
+    .padding(.top, MemoraSpacing.lg)
   }
 
   private var otherTemplatesRow: some View {

@@ -38,9 +38,12 @@ struct LLMModelPickerView: View {
           }
         }
       } footer: {
+        MemoraFormFooter {
         if !available.isEmpty,
            !provider.suggestedModels.contains(where: { available.contains($0.id) }) {
           Text("おすすめのモデルがこのキーの一覧にありません。下の一覧から選んでください。")
+        }
+
         }
       }
 
@@ -89,7 +92,10 @@ struct LLMModelPickerView: View {
           Text("IDを直接入力")
         }
       } footer: {
+        MemoraFormFooter {
         Text("新しいモデルが出たときは、各社のドキュメントにあるモデルIDをそのまま入力できます。")
+
+        }
       }
     }
     .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "モデルを検索")
@@ -112,7 +118,7 @@ struct LLMModelPickerView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if id == model.aiModelID {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)

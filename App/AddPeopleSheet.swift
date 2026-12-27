@@ -118,15 +118,18 @@ struct AddPeopleSheet: View {
                 InteractionFeedback.shared.send(.selection)
                 model.toggleParticipant(personID: person.id, meeting: meetingID)
               } label: {
-                Image(icon: .xmark, size: 12)
-                  .foregroundStyle(MemoraPalette.actionLabel)
-                  .frame(width: 20, height: 20)
-                  .background(MemoraPalette.action, in: Circle())
-                  .frame(width: 32, height: 32)
-                  .contentShape(Rectangle())
+                ZStack(alignment: .topTrailing) {
+                  Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+                  Image(icon: .xmark, size: 12)
+                    .foregroundStyle(MemoraPalette.actionLabel)
+                    .frame(width: 20, height: 20)
+                    .background(MemoraPalette.action, in: Circle())
+                }
+                .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+                .contentShape(Rectangle())
               }
               .buttonStyle(.plain)
-              .offset(x: 10, y: -8)
+              .offset(x: MemoraSpacing.xxs, y: -MemoraSpacing.xxs)
               .accessibilityLabel("\(person.name)を参加者から外す")
             }
             Text(person.name)

@@ -77,7 +77,7 @@ struct PresentationEditorView: View {
           }
           if selectedSlideID == nil { selectedSlideID = draft.slides.first?.id }
           isDraftReady = true
-        } catch { failure = error.localizedDescription }
+        } catch { failure = error.memoraUserMessage }
       }
       .onChange(of: draft) { _, value in
         if isDraftReady, let data = try? JSONEncoder().encode(value), let json = String(data: data, encoding: .utf8) {

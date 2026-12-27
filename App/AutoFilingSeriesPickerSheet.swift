@@ -61,7 +61,10 @@ struct AutoFilingSeriesPickerSheet: View {
               .buttonStyle(.plain)
             }
           } footer: {
+            MemoraFormFooter {
             Text("同じ定例会の次回以降の議事録を、このフォルダへ自動で追加します。")
+
+            }
           }
         }
       }
@@ -137,7 +140,7 @@ struct AutoFilingSeriesPickerSheet: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(2)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       .frame(maxWidth: .infinity, alignment: .leading)
       MemoraDisclosureArrow()
     }

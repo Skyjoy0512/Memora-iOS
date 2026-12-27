@@ -65,7 +65,7 @@ extension MemoraModel {
     let review = MemoraDocument(
       title: WeeklyReviewBuilder.title(for: week),
       kind: .document,
-      markdown: markdown + "\n\n## 自分の振り返り\n\n## 来週へのメモ\n",
+      markdown: markdown + "\n\n## 自分のふりかえり\n\n## 来週へのメモ\n",
       weekStart: week.start,
       generatedReviewMarkdown: markdown
     )

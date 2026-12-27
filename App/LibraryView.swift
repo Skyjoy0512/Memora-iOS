@@ -72,6 +72,7 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {
@@ -222,15 +223,17 @@ struct LibraryView: View {
     let sharedProjects = model.cloudSharing.sharedProjects
 
     return Group {
-      VStack(spacing: 0) {
-        shortcutRow("未分類", icon: .tray, count: unfiledCount) {
-          model.push(.unfiled)
-        }
-        shortcutRow("すべてのファイル", icon: .docOnDoc, count: allCount) {
-          model.push(.allFiles)
-        }
-        shortcutRow("お気に入り", icon: .starFill, count: favorites.count) {
-          model.push(.favoriteFolders)
+      if !(typeSize.isAccessibilitySize && roots.isEmpty && allCount == 0) {
+        VStack(spacing: 0) {
+          shortcutRow("未分類", icon: .tray, count: unfiledCount) {
+            model.push(.unfiled)
+          }
+          shortcutRow("すべてのファイル", icon: .docOnDoc, count: allCount) {
+            model.push(.allFiles)
+          }
+          shortcutRow("お気に入り", icon: .starFill, count: favorites.count) {
+            model.push(.favoriteFolders)
+          }
         }
       }
 
@@ -250,12 +253,13 @@ struct LibraryView: View {
           title: "ライブラリは空です",
           message: "会議を録音するか、資料を取り込むと、フォルダにまとめられます。",
           actionTitle: "フォルダを作成",
-          actionIcon: .folderBadgePlus
+          actionIcon: .folderBadgePlus,
+          parentProvidesInset: true
         ) {
           presentFolderCreation(parentID: nil)
         }
         .memoraEmptyStateAppear()
-        .padding(.top, MemoraSpacing.lg)
+        .padding(.top, typeSize.isAccessibilitySize ? 0 : MemoraSpacing.lg)
       }
 
       if !sharedProjects.isEmpty {
@@ -303,8 +307,10 @@ struct LibraryView: View {
           folderCollection(archived, summaries: summaries)
             .padding(.top, MemoraSpacing.xs)
         } label: {
-          sectionHeading("アーカイブ", detail: "\(archived.count)件")
+          MemoraSectionHeading(title: "アーカイブ", detail: "\(archived.count)件")
         }
+        .padding(.top, MemoraSpacing.xl)
+        .padding(.bottom, MemoraSpacing.sm)
         .tint(MemoraPalette.textPrimary)
       }
     }

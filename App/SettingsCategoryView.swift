@@ -135,7 +135,7 @@ struct SettingsCategoryView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
       }
       .tint(MemoraPalette.action)
       .memoraEnter()
@@ -157,6 +157,7 @@ struct SettingsCategoryView: View {
         SettingsSectionTitle("お知らせ")
       }
     } footer: {
+      MemoraFormFooter {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
         Text("文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。")
@@ -164,6 +165,8 @@ struct SettingsCategoryView: View {
       .font(MemoraTypography.metadata)
       .foregroundStyle(MemoraPalette.textSecondary)
       .fixedSize(horizontal: false, vertical: true)
+
+      }
     }
   }
 
@@ -298,7 +301,7 @@ struct SettingsCategoryView: View {
     Section {
       MemoraMenuLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
       MemoraMenuLink { AIMemoryView() } label: { SettingsLabel("記憶", icon: .noteText) }
-      MemoraMenuLink { ResidentAgentsView() } label: { SettingsLabel("常駐エージェント", icon: .clockArrowCirclepath) }
+      MemoraMenuLink { ResidentAgentsView() } label: { SettingsLabel("決まった時間の依頼", icon: .clockArrowCirclepath) }
     }
   }
 
@@ -436,6 +439,7 @@ struct SettingsCategoryView: View {
       .buttonStyle(MemoraRowButtonStyle())
       .memoraEnter()
     } footer: {
+      MemoraFormFooter {
       HStack(spacing: MemoraSpacing.xs) {
         Text("Memora")
         Text(marketingVersion)
@@ -445,6 +449,8 @@ struct SettingsCategoryView: View {
       .frame(maxWidth: .infinity)
       .accessibilityElement(children: .combine)
       .memoraEnter()
+
+      }
     }
   }
 

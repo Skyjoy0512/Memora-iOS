@@ -44,7 +44,7 @@ struct SharedRecordView: View {
           }
 
           CollapsibleInsightSection(.openQuestions) {
-            bullets(meeting.openQuestions, empty: "未決事項はありません")
+            bullets(meeting.openQuestions, empty: "決まっていないことはありません")
           }
 
           CollapsibleInsightSection(.keyPoints) {

@@ -2,7 +2,7 @@ import Foundation
 
 extension MemoraModel {
   func webResearchTool(_ call: AgentToolCall, messageID: UUID, compact: Bool) async -> AgentToolOutcome {
-    guard KeychainStore.has(WebResearchClient.keyName) else { return AgentToolOutcome(text: WebResearchClient.Failure.noKey.localizedDescription, isError: true) }
+    guard KeychainStore.has(WebResearchClient.keyName) else { return AgentToolOutcome(text: WebResearchClient.Failure.noKey.memoraUserMessage, isError: true) }
     guard let message = agentMessage(messageID), message.webResearchReportIDs.isEmpty,
           !message.agentSteps.contains(where: { $0.title == "Web調査" }) else {
       return AgentToolOutcome(text: "この依頼でのWeb調査は実行済みまたは辞退済みです。自動再送しません。", isError: true)
@@ -11,7 +11,7 @@ extension MemoraModel {
     let query = call.string("query")
     let queries = mode == .search ? [query] : call.strings("queries")
     do { _ = try WebResearchClient.validate(query); _ = try queries.map(WebResearchClient.validate) }
-    catch { return AgentToolOutcome(text: WebResearchClient.Failure.invalidQuery.localizedDescription, isError: true) }
+    catch { return AgentToolOutcome(text: WebResearchClient.Failure.invalidQuery.memoraUserMessage, isError: true) }
     guard !queries.isEmpty, queries.count <= 3 else { return AgentToolOutcome(text: "検索語を1〜3件指定してください。", isError: true) }
     let stepID = beginAgentStep(AgentStep(icon: .magnifyingglass, title: "Web調査"), on: messageID)
     let approval = AgentApproval(messageID: messageID, icon: .magnifyingglass, title: "Webへ問い合わせます",

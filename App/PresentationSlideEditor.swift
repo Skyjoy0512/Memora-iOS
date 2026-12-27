@@ -90,7 +90,7 @@ struct PresentationSlideEditor: View {
         }
         Section {
           DisclosureGroup("詳細データを編集", isExpanded: $showsData) {
-            Text("表の見出し、系列、座標、図の接続、期間、出典はJSONでも編集できます。適用前に検査します。")
+            Text("表の見出し、系列、座標、図の接続、期間、出典は詳細データとしても編集できます。適用前に確認します。")
               .font(.footnote).foregroundStyle(.secondary)
             TextEditor(text: $dataJSON).font(.body.monospaced()).frame(minHeight: 240)
               .accessibilityLabel("スライドの構造化データ")
@@ -105,7 +105,7 @@ struct PresentationSlideEditor: View {
       }
       Section("発表者ノート") { TextField("ノート", text: $slide.notes, axis: .vertical) }
       Section("検査") {
-        if issues.isEmpty { Text("機械検査の指摘なし。事実・論理と最終描画は確認が必要です。") }
+        if issues.isEmpty { MemoraEmptyNote("自動の確認で指摘はありません。事実・論理と最終描画は確認が必要です。") }
         ForEach(issues) { issue in
           Text(issue.message).foregroundStyle(issue.isError ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(.secondary))
         }
@@ -165,6 +165,6 @@ struct PresentationSlideEditor: View {
       let updated = try PresentationToolInput.slide(["title": slide.title, "notes": slide.notes, "bullets": [String](),
         "layout": slide.composition?.layout.rawValue ?? "b01", "content_json": dataJSON])
       slide.composition = updated.composition; dataError = nil
-    } catch { dataError = error.localizedDescription }
+    } catch { dataError = error.memoraUserMessage }
   }
 }

@@ -53,9 +53,9 @@ struct IntelligenceMotionConfiguration: Codable, Equatable, Sendable {
     var errorDescription: String? {
       switch self {
       case .invalidJSON:
-        "JSONを読み込めませんでした。形式を確認してください。"
+        "調整値を読み込めませんでした。形式を確認してください。"
       case .unsupportedVersion(let version):
-        "対応していないJSONのバージョンです（\(version)）。"
+        "対応していない調整値のバージョンです（\(version)）。"
       case .invalidColor(let value):
         "色の値 \(value) を読み込めませんでした。#RRGGBB 形式で指定してください。"
       case .outOfRange(let key):

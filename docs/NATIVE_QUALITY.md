@@ -82,9 +82,12 @@ instruction file.
 - `MemoraBackToolbarButton`'s `MemoraInteractivePopEnabler` saves the original
   `interactivePopGestureRecognizer.delegate`, re-enables the system edge
   gesture, and allows it only for the settled top screen; it restores the saved
-  delegate on disappear only while it still owns the gesture. Do not add a
-  competing edge-pan recognizer. On iOS 26 the native mid-screen content pop
-  gesture also pops pushed screens in the simulator.
+  delegate on disappear only while it still owns the gesture. Where the native
+  recognizer stays inert on a plain push with the back button hidden,
+  `MemoraEdgeSwipeGesture` yields to scroll views and forwards only a leading-
+  edge swipe on the settled top screen to SwiftUI's dismiss action. On iOS 26
+  the native mid-screen content pop gesture also pops pushed screens in the
+  simulator.
 - The edge drawer uses `SidebarDrawerMotion`: axis lock, clamping, distance +
   projected endpoint settle, reversal, normalized spring velocity and a semantic
   `.selection` haptic only when state changes. It keeps the sidebar mounted but

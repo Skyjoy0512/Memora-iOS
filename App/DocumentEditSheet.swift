@@ -78,6 +78,7 @@ struct DocumentEditSheet: View {
             Text(document.kind == .slides ? "スライド" : "本文（Markdown）")
           }
         } footer: {
+          MemoraFormFooter {
           if !isPage {
             if document.companyTemplateID != nil {
               Text("ここでの編集は本文に保存されます。会社ファイルへの再差込は未対応のため、生成済みファイルは編集前のまま保持します。")
@@ -85,6 +86,8 @@ struct DocumentEditSheet: View {
             if document.kind == .slides {
               Text("「# 」で新しいスライド、「- 」で要点、「> 」で話すメモになります。")
             }
+          }
+
           }
         }
       }

@@ -40,7 +40,7 @@ struct CompanyPresentationPreviewExampleView: View {
             slides: [.m04, .m14, .b24].map { PresentationExample.slide($0) }), template: output.data())
         }
         preview = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
-      } catch { failure = error.localizedDescription }
+      } catch { failure = error.memoraUserMessage }
     }
   }
 }

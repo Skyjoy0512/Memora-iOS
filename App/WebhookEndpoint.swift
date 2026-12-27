@@ -14,7 +14,7 @@ struct WebhookEndpoint: Identifiable, Hashable, Codable {
 
     var label: String {
       switch self {
-      case .json: "JSON（Zapier・Make・n8n など）"
+      case .json: "自動サービス向け（Zapier・Make・n8n など）"
       case .slack: "Slack"
       }
     }

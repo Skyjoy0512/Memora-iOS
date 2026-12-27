@@ -21,7 +21,7 @@ enum SummaryTemplate: String, CaseIterable, Identifiable, Codable {
 
   var detail: String {
     switch self {
-    case .detailedOverview: "トピックごとに要点・決定事項・アクション・未決事項を整理"
+    case .detailedOverview: "トピックごとに要点・決定事項・アクション・決まっていないことを整理"
     case .meetingMinutes: "会議情報・話題ごとの議事メモ・アクションを簡潔に整理"
     case .detailedMinutes: "時間の区切りごとに話の流れと決定の理由を残す"
     case .actionPlan: "担当と期限のあるアクションを中心に抽出"

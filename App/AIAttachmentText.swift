@@ -45,7 +45,7 @@ enum AIAttachmentText {
         if let notice = result.notice { notices.append("「\(file.name)」: " + notice) }
         if selection.isExcerpt { notices.append("「\(file.name)」は全ページの文字から選んだ抜粋です。全文を読んだ回答とは限りません。") }
       } catch is CancellationError { prepared.failure = "添付の読み込みを停止しました。"; return prepared }
-      catch { prepared.failure = "「\(file.name)」: " + error.localizedDescription; return prepared }
+      catch { prepared.failure = "「\(file.name)」: " + error.memoraUserMessage; return prepared }
     }
     prepared.text = parts.joined(separator: "\n\n")
     prepared.attachmentCitations = AIAttachmentCitation.retained(citations, in: prepared.text ?? "")

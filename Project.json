@@ -70,7 +70,11 @@
             "app.memora.backup.weekly",
             "$(PRODUCT_BUNDLE_IDENTIFIER).summaries.continued.*"
           ],
+          "CFBundleDevelopmentRegion" : "ja",
           "CFBundleDisplayName" : "Memora",
+          "CFBundleLocalizations" : [
+            "ja"
+          ],
           "CFBundleDocumentTypes" : [
             {
               "CFBundleTypeName" : "音声",
@@ -159,7 +163,11 @@
       "info" : {
         "path" : "Widget Extension\/Info.plist",
         "properties" : {
+          "CFBundleDevelopmentRegion" : "ja",
           "CFBundleDisplayName" : "Memora Widget Extension",
+          "CFBundleLocalizations" : [
+            "ja"
+          ],
           "MemoraWidgetAppGroup" : "group.app.bitrig.new.memora",
           "NSExtension" : {
             "NSExtensionPointIdentifier" : "com.apple.widgetkit-extension"
@@ -216,7 +224,11 @@
       "info" : {
         "path" : "Share Extension/Info.plist",
         "properties" : {
+          "CFBundleDevelopmentRegion" : "ja",
           "CFBundleDisplayName" : "Memora",
+          "CFBundleLocalizations" : [
+            "ja"
+          ],
           "CFBundleShortVersionString" : "1.0",
           "CFBundleVersion" : "1",
           "MemoraShareAppGroup" : "group.app.bitrig.new.memora",

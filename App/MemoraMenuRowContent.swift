@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Shared geometry of a menu row. The native row insets supply the remaining
-/// vertical height, keeping one-line list rows at 68pt in the settings forms.
+/// Shared geometry of a menu row. The form's row inset plus the label's
+/// shared rhythm keeps one-line rows at 52pt and title/detail rows at 68pt
+/// (two-line or wrapped content grows with 12pt above and below).
 struct MemoraMenuRowContent<Label: View>: View {
   @ViewBuilder var label: () -> Label
 
@@ -13,5 +14,6 @@ struct MemoraMenuRowContent<Label: View>: View {
     }
     .frame(minHeight: MemoraIconMetrics.touchTarget)
     .contentShape(Rectangle())
+    .memoraFormRowSeparator()
   }
 }

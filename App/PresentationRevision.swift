@@ -52,7 +52,7 @@ struct PresentationRevision: Hashable, Sendable {
           let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
           Set(object.keys) == ["slides"], let input = object["slides"] as? [[String: Any]],
           input.count == request.originals.count else {
-      throw PresentationToolInput.Failure(message: "修正案のJSON形式またはページ数が一致しません。元の資料は変更していません。")
+      throw PresentationToolInput.Failure(message: "修正案の形式またはページ数が一致しません。元の資料は変更していません。")
     }
     let expected = Set(request.originals.map(\.id))
     var seen = Set<UUID>()

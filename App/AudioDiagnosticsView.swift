@@ -14,7 +14,7 @@ struct AudioDiagnosticsView: View {
         Toggle("音声品質も測定", isOn: $inspectsSignal)
           .disabled(!isEnabled)
         Button("更新") { Task { await refresh() } }
-        ShareLink("計測JSONを共有", item: exportText)
+        ShareLink("計測データを共有", item: exportText)
           .disabled(reports.isEmpty)
         Button("計測ログを消去", role: .destructive) {
           AudioProcessingDiagnostics.invalidateSessions()
@@ -24,7 +24,9 @@ struct AudioDiagnosticsView: View {
           }
         }
       } footer: {
-        Text("本文・音声・ファイル名・認証情報は記録しません。直近12処理を端末に保存します。品質測定は次の処理から適用され、音声を追加で読み取ります。計測は電池や処理時間に影響するため、比較する測定では同じ設定を使ってください。")
+        MemoraFormFooter {
+          Text("本文・音声・ファイル名・認証情報は記録しません。直近12処理を端末に保存します。品質測定は次の処理から適用され、音声を追加で読み取ります。計測は電池や処理時間に影響するため、比較する測定では同じ設定を使ってください。")
+        }
       }
       if reports.isEmpty {
         Section {

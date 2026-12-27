@@ -173,7 +173,7 @@ struct AuthView: View {
     var privacy = AttributedString("プライバシーポリシー")
     privacy.link = URL(string: "memora-legal://privacy")
     privacy.underlineStyle = .single
-    var tail = AttributedString("に同意したことになります")
+    var tail = AttributedString("\nに同意したことになります")
     tail.underlineStyle = nil
     result.append(terms)
     result.append(conjunction)
@@ -201,7 +201,7 @@ struct AuthView: View {
     } catch AppleSignInError.cancelled {
       // The person chose to stop; no error needs to cover the screen.
     } catch {
-      notice = "Appleでサインインできませんでした。Apple Accountとインターネット接続を確認してください。\n\(error.localizedDescription)"
+      notice = "Appleでサインインできませんでした。Apple Accountとインターネット接続を確認してください。\n\(error.memoraUserMessage)"
     }
   }
 }

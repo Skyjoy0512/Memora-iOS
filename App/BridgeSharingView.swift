@@ -33,7 +33,10 @@ struct BridgeSharingView: View {
           }
         ))
       } footer: {
-        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、Bridge側のコピーをMCPから参照できなくする削除要求を送ります。")
+        MemoraFormFooter {
+        Text("音声ファイル、写真、APIキー、会話履歴、位置情報、機密分類の記録は共有しません。共有をオフにすると、Mac側のコピーを外部ツールから参照できなくする削除要求を送ります。")
+
+        }
       }
 
       if store.settings.isEnabled {
@@ -41,7 +44,7 @@ struct BridgeSharingView: View {
           Toggle("議事録の要約", isOn: policyBinding(\.includeSummaries))
           Toggle("文字起こし", isOn: policyBinding(\.includeTranscripts))
           Toggle("ノート", isOn: policyBinding(\.includeNotes))
-          Toggle("決定事項と未解決事項", isOn: policyBinding(\.includeKnowledge))
+          Toggle("決定事項と決まっていないこと", isOn: policyBinding(\.includeKnowledge))
           Toggle("タスク", isOn: policyBinding(\.includeTasks))
           Toggle("資料・文書", isOn: policyBinding(\.includeDocuments))
           Toggle("人物情報", isOn: policyBinding(\.includePeople))
@@ -50,7 +53,10 @@ struct BridgeSharingView: View {
             Text("共有するデータ")
           }
         } footer: {
+          MemoraFormFooter {
           Text("人物情報とノートは初期状態でオフです。決定事項の根拠は、共有対象の記録に紐づくものだけを含めます。")
+
+          }
         }
 
         Section {
@@ -65,7 +71,10 @@ struct BridgeSharingView: View {
             }
           }
         } footer: {
+          MemoraFormFooter {
           Text("フォルダを選ばない場合は、機密分類を除くすべての記録が対象です。フォルダを選ぶと、そのフォルダとサブフォルダの記録に限定されます。")
+
+          }
         }
 
         Section {
@@ -90,8 +99,11 @@ struct BridgeSharingView: View {
             Text("同期")
           }
         } footer: {
+          MemoraFormFooter {
           if !bridge.isConnected { Text("先にMemora Bridgeへ接続してください。") }
-          else { Text("同期した内容は、BridgeのMCP Serverから読み取り専用で参照できます。") }
+          else { Text("同期した内容は、Macの外部ツールから読み取り専用で参照できます。") }
+
+          }
         }
       } else {
         Section {
@@ -123,7 +135,10 @@ struct BridgeSharingView: View {
             Text("Bridge上の共有データ")
           }
         } footer: {
-          Text("共有を停止すると、Bridge上のコピーはMCPから参照できなくなります。SQLiteのWALやバックアップからの物理消去を保証するものではありません。")
+          MemoraFormFooter {
+          Text("共有を停止すると、Mac上のコピーは外部ツールから参照できなくなります。SQLiteのWALやバックアップからの物理消去を保証するものではありません。")
+
+          }
         }
       }
 
@@ -175,7 +190,7 @@ struct BridgeSharingView: View {
       if force {
         message = "共有設定をBridgeへ反映しました。"
       } else if store.settings.isEnabled == false && store.settings.pendingRemoval == false {
-        message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
+        message = "共有を停止し、Mac側のコピーを外部ツールから参照できないようにしました。"
       }
     } catch {
       if store.settings.isEnabled {
@@ -196,7 +211,7 @@ struct BridgeSharingView: View {
     defer { isRemoving = false }
     do {
       try await bridge.enforceSharingPolicy(model: model)
-      message = "共有を停止し、Bridge側のコピーをMCPから参照できないようにしました。"
+      message = "共有を停止し、Mac側のコピーを外部ツールから参照できないようにしました。"
     } catch {
       message = "共有は停止しましたが、Bridge側の削除を確認できませんでした。次につながった時に、もう一度送ります。\n\(BridgeStore.message(for: error))"
     }
@@ -237,7 +252,10 @@ private struct BridgeFolderSelectionView: View {
           }
         }
       } footer: {
+        MemoraFormFooter {
         Text("選んだフォルダの記録だけを共有します。選ばない場合はすべてのフォルダが対象です。")
+
+        }
       }
     }
     .navigationTitle("対象フォルダ")

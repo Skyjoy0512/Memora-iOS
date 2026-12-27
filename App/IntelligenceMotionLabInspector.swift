@@ -35,7 +35,9 @@ struct IntelligenceMotionLabInspector: View {
         } header: {
           Text("プレビュー")
         } footer: {
-          Text("表示は架空の会話です。記録の保存や外部通信は行いません。")
+          MemoraFormFooter {
+            Text("表示は架空の会話です。記録の保存や外部通信は行いません。")
+          }
         }
 
         Section("再生と状態") {
@@ -75,7 +77,9 @@ struct IntelligenceMotionLabInspector: View {
         } header: {
           Text("色と分布（\(appearance == .light ? "Light" : "Dark")）")
         } footer: {
-          Text("LightとDarkは別々に保存されます。現在の外観の調整値だけが変わります。")
+          MemoraFormFooter {
+            Text("LightとDarkは別々に保存されます。現在の外観の調整値だけが変わります。")
+          }
         }
 
         Section("調整値") {
@@ -85,7 +89,7 @@ struct IntelligenceMotionLabInspector: View {
           NavigationLink {
             IntelligenceMotionJSONView(controller: controller)
           } label: {
-            Label("JSONの出力と復元", icon: .docOnDoc)
+            Label("調整値の書き出しと復元", icon: .docOnDoc)
           }
         }
       }

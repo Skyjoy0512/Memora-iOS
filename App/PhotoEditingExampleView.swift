@@ -5,7 +5,7 @@ import UIKit
 struct PhotoEditingExampleView: View {
   @State private var isEditing = false
   @State private var edited: Data?
-  private static let sample = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 480)).jpegData(withCompressionQuality: 0.9) { context in
+  static let sample = UIGraphicsImageRenderer(size: CGSize(width: 640, height: 480)).jpegData(withCompressionQuality: 0.9) { context in
     UIColor.systemTeal.setFill()
     context.fill(CGRect(x: 0, y: 0, width: 640, height: 480))
     UIColor.white.setFill()

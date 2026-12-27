@@ -40,7 +40,7 @@ struct PersonSupplementarySections: View {
         }
       }
       if !unresolved.isEmpty {
-        supplementaryCard("未解決の話題") {
+        supplementaryCard("決まっていない話題") {
           ForEach(unresolved.prefix(8)) { topic in
             NavigationLink(value: LibraryRoute.meeting(topic.id)) {
               VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
@@ -174,7 +174,7 @@ struct PersonSupplementarySections: View {
         Text("まだ確定していません")
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
       } else if line.isUnresolved {
-        Text("未解決")
+        Text("決まっていないこと")
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
       }
     }

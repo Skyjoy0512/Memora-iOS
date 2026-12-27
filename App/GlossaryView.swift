@@ -79,9 +79,12 @@ struct GlossaryView: View {
       Section {
         mailRow
       } footer: {
+        MemoraFormFooter {
         Text("「人物」と「フォルダ」の名前も、いっしょに使います。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
 
       if !automatic.isEmpty {
@@ -95,9 +98,12 @@ struct GlossaryView: View {
             SettingsSectionTitle("自動で使う名前")
           }
         } footer: {
+          MemoraFormFooter {
           Text("「人物」と「フォルダ」に登録した名前も一緒に使います。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
       }
     }
@@ -132,7 +138,7 @@ struct GlossaryView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer(minLength: MemoraSpacing.sm)
     }
     .memoraEnter()

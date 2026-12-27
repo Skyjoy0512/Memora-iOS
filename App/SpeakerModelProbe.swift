@@ -14,7 +14,7 @@ enum SpeakerModelProbe {
     } catch SpeakerProcessingFailure.noSpeech {
       return "モデル読み込み・無音の検出に成功しました。本人識別や日本語の実会話精度を確認した結果ではありません。"
     } catch {
-      return "モデル動作チェックを完了できませんでした。\(error.localizedDescription)"
+      return "モデル動作チェックを完了できませんでした。\(error.memoraUserMessage)"
     }
   }
 }

@@ -233,9 +233,12 @@ struct BridgeSettingsView: View {
               .multilineTextAlignment(.trailing)
           }
         } footer: {
+          MemoraFormFooter {
           Text("MacのMemora Bridgeの画面に出る値を使います。コードは短時間だけ有効です。接続後は証明書を固定し、HTTPでは接続しません。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
 
         Section {
@@ -319,7 +322,10 @@ struct BridgeSettingsView: View {
           LabeledContent("Bridge", value: store.capabilities?.version ?? connection.bridgeVersion ?? "不明")
         }
       } footer: {
+        MemoraFormFooter {
         Text("証明書は接続時に固定されています。URLが変わった場合は接続を解除して再ペアリングしてください。")
+
+        }
       }
 
       if store.capabilities == nil, let error = store.lastError {
@@ -328,7 +334,10 @@ struct BridgeSettingsView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
         } footer: {
+          MemoraFormFooter {
           Text("記録はこのiPhoneに残っています。")
+
+          }
         }
       }
 
@@ -367,7 +376,10 @@ struct BridgeSettingsView: View {
           Text("外部AI")
         }
       } footer: {
+        MemoraFormFooter {
         Text("登録したモデルは「使うAI」の登録済みモデル、Ask AI、要約のモデル選択に表示されます。Bridgeが停止していると実行できません。")
+
+        }
       }
 
       Section {
@@ -513,10 +525,13 @@ private struct BridgeAgentListView: View {
             }
           }
         } footer: {
+          MemoraFormFooter {
           if agent.id == "claude-code" {
             Text("Claude CodeはAPIキー課金です。Claudeサブスクリプションのログインは使いません。Macで `node src/main.js claude-key set` を実行してキーを入力するか、環境変数 `ANTHROPIC_API_KEY` を設定してください。選択するとこのモデルを「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。")
           } else {
             Text("選ぶと登録し、このiPhoneの「使うAI」に設定します。上限が未確認の場合は「使うAI」の詳細設定 › モデルの上限で指定できます。Bridgeが停止していると実行できません。")
+          }
+
           }
         }
       }
@@ -529,7 +544,7 @@ private struct BridgeAgentListView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             .accessibilityElement(children: .combine)
           }
         } header: {
@@ -537,7 +552,10 @@ private struct BridgeAgentListView: View {
             Text("利用できないAI")
           }
         } footer: {
+          MemoraFormFooter {
           Text("表示された準備をMacで済ませ、Bridgeを起動したままこの画面を開き直してください。")
+
+          }
         }
       }
       if let notice {
@@ -571,7 +589,7 @@ private struct BridgeAgentListView: View {
           if selected {
             Text("使用中").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: 0)
         Image(icon: selected ? .checkmark : .plus, size: 16)
           .foregroundStyle(MemoraPalette.textPrimary)

@@ -126,9 +126,12 @@ struct JournalSettingsView: View {
         .accessibilityLabel("ふりかえりを出す時刻、\(JournalPreferences.timeText(minutes: recapTimeMinutes))")
         .accessibilityHint("時刻を変えます")
       } footer: {
+        MemoraFormFooter {
         Text("場所と写真の情報は、このiPhoneに置きます。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
@@ -185,7 +188,7 @@ struct JournalSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
     }
   }
 
@@ -221,7 +224,7 @@ struct JournalSettingsView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-    }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+    }.memoraFormRow()
   }
 
   private func comingSoonPlainToggle(title: String, detail: String) -> some View {

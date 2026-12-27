@@ -88,11 +88,12 @@ enum AIAnswerResult {
     .failure(.init())
   }
 }
+enum CloudAIEntry { case diagrams }
 @MainActor enum CloudAIService {
   static var response = ""
   static var calls = 0
   static var onCall: (() -> Void)?
-  static func complete(system: String, user: String, llm: LLMSelection, maximumOutputTokens: Int?, authorize: (@MainActor () -> Bool)? = nil) async -> AIAnswerResult {
+  static func complete(system: String, user: String, llm: LLMSelection, entry: CloudAIEntry = .diagrams, maximumOutputTokens: Int?, authorize: (@MainActor () -> Bool)? = nil) async -> AIAnswerResult {
     precondition(system == MeetingInfographicPrompt.system && maximumOutputTokens == 4_200)
     calls += 1
     onCall?()

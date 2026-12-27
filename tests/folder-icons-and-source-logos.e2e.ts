@@ -47,7 +47,7 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '図柄を変更', exact: true }));
   await expect(screen.getByText('フォルダの図柄', { exact: true }).first()).toBeVisible();
-  const rocket = screen.getByRole('button', { name: 'プロジェクト', exact: true });
+  const rocket = screen.getByRole('button', { name: 'ロケット', exact: true });
   await tapControl(screen, rocket);
   await expect(screen.getByText('フォルダの図柄', { exact: true })).toHaveCount(0);
   expect(readSpaces().find((space: any) => space.name === marker)?.symbol).toBe('folder.rocket');

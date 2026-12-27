@@ -96,7 +96,7 @@ SCOPE_E2E = {
 # checkpoints; allow up to three hours for the batch and distinguish skips,
 # timeouts and interrupted runs from real passes.
 FULL_E2E_TIMEOUT_SECONDS = 10800
-VISUAL_E2E_FILES = ["tests/visual-regression.e2e.ts", "tests/visual-regression-states.e2e.ts"]
+VISUAL_E2E_FILES = ["tests/visual-regression.e2e.ts", "tests/visual-regression-states.e2e.ts", "tests/visual-regression-added.e2e.ts"]
 
 FULL_E2E_FILES = [
     "tests/review-fixes.e2e.ts",
@@ -182,6 +182,7 @@ FULL_E2E_FILES = [
     "tests/step5-accessibility.e2e.ts",
     "tests/edge-back-gesture.e2e.ts",
     "tests/video-transcript-youtube.e2e.ts",
+    "tests/cloud-consent.e2e.ts",
 ]
 
 

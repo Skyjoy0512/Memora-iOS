@@ -6,7 +6,7 @@ extension MemoraSkill {
     let specs: [(String, String, String, [String], String)] = [
       ("proposal", "提案書作成", "目的・読者・提案・費用・根拠を整理", ["提案書"], "doc.richtext"),
       ("executive-report", "経営報告書作成", "事実・指標・意思決定とリスクを区別", ["経営報告"], "chart.bar"),
-      ("meeting-report", "会議報告書作成", "議題・決定・担当・未決事項を報告", ["会議報告"], "doc.text"),
+      ("meeting-report", "会議報告書作成", "議題・決定・担当・決まっていないことを報告", ["会議報告"], "doc.text"),
       ("business-plan", "企画書作成", "狙い・対象・計画・確認事項を構成", ["企画書"], "square.and.pencil"),
       ("powerpoint", "PowerPoint作成", "65型から内容に合う図表・スライドを作成", ["PowerPoint", "PPTX", "スライド", "経営会議", "営業提案", "事業計画", "市場分析", "競合比較"], "rectangle.on.rectangle.angled"),
       ("word-document", "Word文書作成", "見出し・段落・表を持つ文書", ["Word", "DOCX"], "doc.richtext"),
@@ -42,7 +42,7 @@ extension MemoraSkill {
     switch id {
     case "proposal": "課題・提案・選択肢比較・費用の根拠・判断してほしい点"
     case "executive-report": "経営向け要点・期間付き指標・前期との差・リスク・意思決定事項"
-    case "meeting-report": "会議の目的・議題別要点・決定事項・担当と期限・未決事項"
+    case "meeting-report": "会議の目的・議題別要点・決定事項・担当と期限・決まっていないこと"
     case "business-plan": "狙い・対象・仮説・実行手順・必要資源・検証方法"
     case "powerpoint": "読者と判断事項・根拠に対応する各スライド・出典・編集可能なPowerPoint"
     case "word-document": "文書の目的・見出し構成・本文と表・出典・編集可能な文書"
@@ -50,7 +50,7 @@ extension MemoraSkill {
     case "periodic-report": "対象期間・実績と成果・計画との差・課題・次期の予定"
     case "research-report": "調査の問い・取得済み資料・比較結果・限界・次に確認すること"
     case "email-draft": "確認した宛先・件名・本文・依頼事項・送信前の確認点"
-    case "meeting-followup": "決定の再確認・担当別の次の行動・未決の質問・確認用メール下書き"
+    case "meeting-followup": "決定の再確認・担当別の次の行動・決まっていない質問・確認用メール下書き"
     default: "対象人物の確認・本人の発言・会議全体の決定・関連記録と未確認事項"
     }
   }

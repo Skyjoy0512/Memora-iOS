@@ -88,7 +88,7 @@ struct StateGalleryView: View {
             .padding(18)
           }
         }
-        NavigationLink("プロジェクトの提案（表示の確認）") {
+        NavigationLink("フォルダの提案（表示の確認）") {
           ScrollView {
             ProjectSuggestionCard(meeting: Self.demoMeeting, suggestions: Self.demoSuggestions)
               .padding(18)
@@ -255,7 +255,7 @@ extension StateGalleryView {
     messageID: UUID(),
     questions: [
       AgentQuestion(text: "どの会議のフォローアップですか？", allowsMultiple: false, options: ["通話（9/30）", "WeeklySync（9/29）"]),
-      AgentQuestion(text: "メールに入れる内容は？", allowsMultiple: true, options: ["決まったこと", "次にすること", "未決事項"]),
+      AgentQuestion(text: "メールに入れる内容は？", allowsMultiple: true, options: ["決まったこと", "次にすること", "決まっていないこと"]),
       AgentQuestion(text: "宛先はどなたですか？", allowsMultiple: false, options: ["Tanakaさん", "参加者全員"])
     ]
   )
@@ -278,7 +278,7 @@ extension StateGalleryView {
     ProjectSuggestion(
       space: MemoraSpace(id: UUID(), name: "新規事業", symbol: "folder"),
       signal: 2,
-      reasons: ["Satoさんの記録が入っています", "会議名にプロジェクト名が含まれています"]
+      reasons: ["Satoさんの記録が入っています", "会議名にフォルダ名が含まれています"]
     )
   ]
 }

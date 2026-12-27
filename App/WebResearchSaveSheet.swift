@@ -32,7 +32,10 @@ struct WebResearchSaveSheet: View {
               } catch { failure = "ファイルを保存できませんでした。調査結果は残っています。" }
             }
           }.disabled(saving || (selected == nil && newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
-        } footer: { Text("同じURLの既存資料は再利用します。保存するのは取得済みの抜粋・抽出本文です。外部AIへの再送許可は自動で付けません。") }
+        } footer: {
+  MemoraFormFooter { Text("同じURLの既存資料は再利用します。保存するのは取得済みの抜粋・抽出本文です。外部AIへの再送許可は自動で付けません。")
+  }
+}
       }
       .navigationTitle("フォルダにまとめる").navigationBarTitleDisplayMode(.inline)
       .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }.disabled(saving) } }

@@ -17,7 +17,7 @@ enum KnowledgeStatus: String, Codable, CaseIterable, Sendable {
     switch self {
     case .active: "有効"
     case .proposed: "提案"
-    case .unresolved: "未解決"
+    case .unresolved: "決まっていないこと"
     case .resolved: "解決"
     case .superseded: "更新済み"
     case .withdrawn: "撤回"

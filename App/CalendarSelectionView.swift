@@ -24,7 +24,10 @@ struct CalendarSelectionView: View {
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
         } footer: {
+          MemoraFormFooter {
           Text("個別のカレンダーを選ぶと、表示する予定を絞り込めます。")
+
+          }
         }
       } else {
         Section {
@@ -50,7 +53,10 @@ struct CalendarSelectionView: View {
             .accessibilityHint(selectedIDs.isEmpty ? "このカレンダーだけを表示します" : "")
           }
         } footer: {
+          MemoraFormFooter {
           Text("個別のカレンダーを選ぶと、表示する予定を絞り込めます。")
+
+          }
         }
       }
     }

@@ -111,7 +111,7 @@ struct BrandLabTypeSection: View {
       HStack(spacing: MemoraSpacing.sm) {
         Text("【資料1】")
           .font(.subheadline.weight(.semibold))
-        Text("プロジェクト会議 · 12:34")
+        Text("商品会議 · 12:34")
           .font(.subheadline)
           .foregroundStyle(.secondary)
         Spacer(minLength: 0)
@@ -130,7 +130,7 @@ struct BrandLabTypeSection: View {
     .padding(MemoraSpacing.lg)
     .memoraCard()
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("引用行の比較候補。資料1、プロジェクト会議、12時34分。操作はできません。")
+    .accessibilityLabel("引用行の比較候補。資料1、商品会議、12時34分。操作はできません。")
   }
 }
 #endif

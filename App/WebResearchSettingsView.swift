@@ -16,7 +16,7 @@ struct WebResearchSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -57,7 +57,7 @@ struct WebResearchSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             Spacer(minLength: MemoraSpacing.sm)
             Text(hasKey ? "設定済み" : "未登録")
               .font(MemoraTypography.metadata)
@@ -120,9 +120,12 @@ struct WebResearchSettingsView: View {
         }
         .memoraEnter()
       } footer: {
+        MemoraFormFooter {
         Text("登録したテーマだけを、確認したときに検索します。自動検索はしません。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
     }
     .navigationTitle("Web検索")

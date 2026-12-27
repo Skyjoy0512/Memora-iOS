@@ -271,8 +271,7 @@ struct SummaryTemplateDetailView: View {
         }
       }
     } label: {
-      ToolbarActionLabel("テンプレートの操作", icon: .ellipsis)
+      ToolbarMenuGlyph("テンプレートの操作", icon: .ellipsis)
     }
-    .accessibilityLabel("テンプレートの操作")
   }
 }

@@ -112,7 +112,7 @@ struct EditorDraftProtection: ViewModifier {
       }
       restored?.wrappedValue = true
     } catch {
-      model.persistenceFailureMessage = error.localizedDescription
+      model.persistenceFailureMessage = error.memoraUserMessage
       dismiss()
     }
   }

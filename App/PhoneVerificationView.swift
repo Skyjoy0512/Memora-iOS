@@ -125,7 +125,7 @@ struct PhoneVerificationView: View {
       do {
         verification = try await model.callingService.startCallerVerification(phoneNumber: phoneNumber)
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
       isStarting = false
     }
@@ -141,7 +141,7 @@ struct PhoneVerificationView: View {
         return
       }
     }
-    errorMessage = CallingError.verificationFailed.localizedDescription
+    errorMessage = CallingError.verificationFailed.memoraUserMessage
     verification = nil
   }
 }

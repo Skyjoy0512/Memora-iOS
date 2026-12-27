@@ -64,7 +64,7 @@ extension MemoraModel {
         return AgentToolOutcome(text: partial.message + (partial.pageURL.map { " ページ: " + $0.absoluteString } ?? ""), isError: true, dataChange: dataChange)
       }
       if case NotionService.Failure.http(let code) = error {
-        return AgentToolOutcome(text: ExternalToolFailure.http(code).localizedDescription, isError: true, dataChange: dataChange)
+        return AgentToolOutcome(text: ExternalToolFailure.http(code).memoraUserMessage, isError: true, dataChange: dataChange)
       }
       return AgentToolOutcome(text: "Notionへの保存結果を確認できませんでした。サービス側でページを確認してください。自動再作成はしません。", isError: true, dataChange: dataChange)
     }

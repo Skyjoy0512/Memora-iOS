@@ -148,7 +148,7 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
                       'ドメインワープ', 'ディザリング', '開始時間', '終了時間',
                       'ストリーミング時の強さ', '30fps', '60fps', 'Light', 'Dark',
                       'Play', 'Pause', 'Restart', 'Thinking開始', 'Streaming開始',
-                      'Thinking終了', 'キャンセル', '初期値に戻す', 'JSONの出力と復元'):
+                      'Thinking終了', 'キャンセル', '初期値に戻す', '調整値の書き出しと復元'):
             self.assertIn(label, inspector, label)
         lab = text('IntelligenceMotionLab.swift')
         for action in ('controller.apply(.thinking)', 'controller.apply(.streaming)',
@@ -157,7 +157,7 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
             self.assertIn(action, lab)
         json_view = text('IntelligenceMotionJSONView.swift')
         for marker in ('controller.configuration.jsonString()', 'IntelligenceMotionConfiguration.decode(json: importText)',
-                       'ShareLink(item: exportText)', 'UIPasteboard.general.string', 'JSONを適用'):
+                       'ShareLink(item: exportText)', 'UIPasteboard.general.string', '調整値を適用'):
             self.assertIn(marker, json_view)
 
     def test_default_palette_starting_values_and_independent_schemes(self):

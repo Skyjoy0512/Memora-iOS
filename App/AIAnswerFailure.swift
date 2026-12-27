@@ -55,6 +55,8 @@ enum AIAnswerFailure: Error, Equatable {
   case outOfCredits
   /// Memora Intelligence is chosen but its server is not connected yet.
   case serviceNotConnected
+  /// The person did not agree to send this request to the cloud company.
+  case consentDenied
   case executionLimit
 
   /// What to tell the person. Cancellation says nothing because a newer
@@ -121,6 +123,8 @@ enum AIAnswerFailure: Error, Equatable {
       "添付の文字を読み取れませんでした。テキスト・PDF・文字の写った画像に替えるか、添付を外して送ってください。"
     case .recordContentUnavailable:
       "この記録にはAIが参照できる本文がありません。文字起こし・要約・メモを追加するか、読める資料を添付してください。記録と保存済みファイルはそのままです。"
+    case .consentDenied:
+      "送信をやめました。内容は送信していません。クラウドAIを使うには、もう一度操作して送信先への同意を確認してください。"
     case .executionLimit:
       "この依頼の実行時間またはデータ量の上限に達したため停止しました。作業は未完了です。実行済みの操作を確認し、必要な続きだけを依頼してください。"
     }

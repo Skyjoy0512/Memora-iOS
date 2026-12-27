@@ -144,7 +144,7 @@ enum PresentationSourceKind: String, Codable, Hashable, Sendable {
     case .summary: "要約"
     case .journal: "ジャーナル"
     case .task: "タスク"
-    case .project: "プロジェクト"
+    case .project: "フォルダ"
     case .document: "資料"
     case .web: "Web資料"
     case .person: "人物"
@@ -180,7 +180,7 @@ enum PresentationDecisionStatus: String, Codable, Hashable, Sendable {
     case .withdrawn: "撤回"
     case .cancelled: "中止"
     case .completed: "完了"
-    case .open: "未決"
+    case .open: "決まっていないこと"
     }
   }
   /// A decision that still governs today. A withdrawn or cancelled one does not.

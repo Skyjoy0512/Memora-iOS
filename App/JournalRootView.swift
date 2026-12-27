@@ -33,6 +33,7 @@ struct JournalRootView: View {
       .background(MemoraPalette.background)
       .navigationTitle("ジャーナル")
       .navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
           ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }

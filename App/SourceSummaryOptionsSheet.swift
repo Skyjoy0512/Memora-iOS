@@ -44,7 +44,10 @@ struct SourceSummaryOptionsSheet: View {
             }
           }
         } footer: {
+          MemoraFormFooter {
           Text("この資料の要約に使います。原文を取り直さず、保存した内容から作成します。")
+
+          }
         }
         Section {
           generateAction

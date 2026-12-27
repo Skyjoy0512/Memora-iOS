@@ -28,7 +28,7 @@ struct ExternalRecorderSettingsView: View {
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .fixedSize(horizontal: false, vertical: true)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
               Spacer(minLength: MemoraSpacing.sm)
             }
           }
@@ -160,7 +160,7 @@ struct ExternalRecorderSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer(minLength: MemoraSpacing.sm)
     }
   }

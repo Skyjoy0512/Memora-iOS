@@ -127,7 +127,7 @@ struct CommunityPostDetailView: View {
     isWorking = true; message = nil
     Task { @MainActor in
       defer { isWorking = false }
-      do { try await operation() } catch { message = error.localizedDescription }
+      do { try await operation() } catch { message = error.memoraUserMessage }
     }
   }
 

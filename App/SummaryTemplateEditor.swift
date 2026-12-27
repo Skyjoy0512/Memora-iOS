@@ -73,13 +73,19 @@ struct SummaryTemplateEditor: View {
             Text("プロンプト")
           }
         } footer: {
+          MemoraFormFooter {
           Text("どんな形で、何を中心に、どのくらいの長さでまとめるかを書きます。この指示をもとに要約します。生成後に内容と文字起こしを確認してください。")
+
+          }
         }
 
         Section {
           Toggle("アクションアイテム（タスク）を作る", isOn: $template.includesActions)
         } footer: {
+          MemoraFormFooter {
           Text("オンにすると、実際に約束した行動をタスクに追加します。担当・期限が未言及なら未指定のままにします。カスタムプロンプトの見出し・順序は固定フォーマットとして維持します。")
+
+          }
         }
       }
       .navigationTitle(model.customTemplates.contains { $0.id == template.id } ? "テンプレートを編集" : "テンプレートを作成")

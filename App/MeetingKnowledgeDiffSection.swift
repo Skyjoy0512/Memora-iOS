@@ -19,7 +19,7 @@ struct MeetingKnowledgeDiffSection: View {
         .sorted { $0.date > $1.date }, icon: .arrowLeftArrowRight)
       group("解決した課題", changes: diff.changes(of: [.resolvedQuestion])
         .sorted { $0.date > $1.date }, icon: .checkmarkSeal)
-      group("新しく出た未解決", changes: diff.changes(of: [.newOpenQuestion, .reopenedQuestion])
+      group("新しく出た決まっていないこと", changes: diff.changes(of: [.newOpenQuestion, .reopenedQuestion])
         .sorted { $0.date > $1.date }, icon: .questionmarkBubble)
       group("リスク", changes: diff.changes(of: [.newRisk])
         .sorted { $0.date > $1.date }, icon: .flag)

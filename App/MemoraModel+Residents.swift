@@ -32,8 +32,17 @@ extension MemoraModel {
   }
 
   func deleteResident(_ id: UUID) {
-    residentAgents.removeAll { $0.id == id }
+    guard let index = residentAgents.firstIndex(where: { $0.id == id }) else { return }
+    let removed = residentAgents.remove(at: index)
     scheduleResidentRefresh()
+    let title = removed.name.isEmpty ? "名前なし" : removed.name
+    scheduleUndo(UndoAction(message: "「\(title)」の依頼を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, !self.isStoreProtected else { return false }
+      if self.residentAgents.contains(where: { $0.id == removed.id }) { return true }
+      self.residentAgents.insert(removed, at: min(max(0, index), self.residentAgents.count))
+      self.scheduleResidentRefresh()
+      return true
+    } finalize: {})
   }
 
   func residentDefinitionsDidChange(from previous: [ResidentAgent]) {
@@ -151,7 +160,7 @@ extension MemoraModel {
       limits.permits($0.rawValue, availableReadTools: request.readToolNames)
     }
     guard !runningResidentIDs.contains(agent.id),
-          let session = CloudAgentSession(llm: llm, system: Self.residentInstructions(agent), tools: readTools, priority: .background,
+          let session = CloudAgentSession(llm: llm, system: Self.residentInstructions(agent), tools: readTools, priority: .background, entry: .work,
             authorize: { [weak self] in self?.residentRunIsCurrent(request) == true }) else { return false }
     runningResidentIDs.insert(agent.id)
     var residentPlaceholderID: UUID?
@@ -201,14 +210,14 @@ extension MemoraModel {
       $0.suggestions = suggestions
       $0.isThinking = false
       $0.finishedAt = .now
-      $0.details = AIAnswerDetails(scopeLabel: AIChatScope.all.scopeLabel, engineLabel: "常駐エージェント",
+      $0.details = AIAnswerDetails(scopeLabel: AIChatScope.all.scopeLabel, engineLabel: "決まった時間の依頼",
         modelLabel: llm.modelLabel,
         sourceCount: $0.agentSteps.filter { $0.icon == AgentTool.readRecord.icon }.count,
         generatedAt: .now)
     }
     if let index = residentAgents.firstIndex(where: { $0.id == agent.id }) { residentAgents[index].lastRunAt = .now }
     saveAIExchange(question: "\(agent.name)（\(agent.trigger.label)）", answer: text,
-      scopeLabel: AIChatScope.all.scopeLabel, engineLabel: "常駐エージェント", modelLabel: llm.modelLabel)
+      scopeLabel: AIChatScope.all.scopeLabel, engineLabel: "決まった時間の依頼", modelLabel: llm.modelLabel)
     await notifyResidentResult(request, text: text)
     return true
   }
@@ -233,7 +242,7 @@ extension MemoraModel {
         calls += 1
         let outcome = limits.permits(call.name, availableReadTools: request.readToolNames)
           ? await runAgentTool(call, messageID: messageID, scope: .all, automaticAccess: true)
-          : AgentToolOutcome(text: "常駐中は記録を読むことだけができます。変更は「提案:」として書いてください。", isError: true)
+          : AgentToolOutcome(text: "依頼の実行中は記録を読むことだけができます。変更は「提案:」として書いてください。", isError: true)
         guard !Task.isCancelled, residentRunIsCurrent(request) else { return .failure(.cancelled) }
         results.append((call, outcome))
       }

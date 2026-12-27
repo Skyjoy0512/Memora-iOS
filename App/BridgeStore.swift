@@ -807,7 +807,7 @@ enum BridgeError: LocalizedError {
     case .insecureURL: "BridgeはHTTPSで接続してください。HTTPはlocalhostのテストだけに限定されます。"
     case .missingFingerprint: "Bridgeの証明書フィンガープリントを入力してください。"
     case .invalidCode: "8桁のペアリングコードを入力してください。"
-    case .keychain: "接続トークンをKeychainへ保存できませんでした。"
+    case .keychain: "接続用のトークンをiPhoneの安全な場所へ保存できませんでした。"
     case .invalidResponse: "Bridgeから正しい応答がありませんでした。"
     case .server(let message): message
     case .certificate: "Bridgeの証明書がペアリング時と一致しません。接続をやり直してください。"

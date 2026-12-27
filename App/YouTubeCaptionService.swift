@@ -141,7 +141,7 @@ final class YouTubeCaptionService {
     case notConfigured, notConnected, notAuthorized, noCaptions, unavailable
     var errorDescription: String? {
       switch self {
-      case .notConfigured: "このビルドではYouTubeへの接続を利用できません。お持ちの動画・字幕ファイルを追加してください。"
+      case .notConfigured: "このバージョンではYouTubeへの接続を利用できません。お持ちの動画・字幕ファイルを追加してください。"
       case .notConnected: "YouTubeの字幕を自動取得する接続がありません。お持ちの動画・字幕ファイルを追加できます。"
       case .notAuthorized: "この動画の字幕を取得する権限がありません。動画を編集できるアカウントで接続するか、お持ちの字幕ファイルを追加してください。"
       case .noCaptions: "取得できる字幕がありません。お持ちの動画・字幕ファイルを追加してください。"

@@ -330,7 +330,7 @@ extension OmiPairingManager: CBCentralManagerDelegate {
     connectingPeripheralID = nil
     batteryState = RecorderBatteryState()
     peripherals[peripheral.identifier] = nil
-    state = .failed(error?.localizedDescription ?? "Omiへ接続できませんでした。")
+    state = .failed(error?.memoraUserMessage ?? "Omiへ接続できませんでした。")
   }
 
   func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
@@ -340,7 +340,7 @@ extension OmiPairingManager: CBCentralManagerDelegate {
     details = nil
     peripherals[peripheral.identifier] = nil
     if let error {
-      state = .failed(error.localizedDescription)
+      state = .failed(error.memoraUserMessage)
     } else {
       state = rememberedState
     }

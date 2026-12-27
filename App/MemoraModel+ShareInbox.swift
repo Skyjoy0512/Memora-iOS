@@ -8,7 +8,7 @@ extension MemoraModel {
       let projects = currentTeamID == nil ? (recentProjects + spaces.filter { !recentProjectIDs.contains($0.id) }) : []
       try await queue.updateProjects(projects.map { ShareInboxProject(id: $0.id, name: String($0.name.prefix(200))) })
       try await queue.clearAbandonedDrafts()
-    } catch { shareInboxFailure = error.localizedDescription }
+    } catch { shareInboxFailure = error.memoraUserMessage }
     await importShareInbox()
   }
 
@@ -32,7 +32,7 @@ extension MemoraModel {
         var complete = true
         for item in request.items {
           do { try await importShareItem(item, requestID: request.id, projectID: projectID, queue: queue) }
-          catch { shareInboxFailure = error.localizedDescription; complete = false; break }
+          catch { shareInboxFailure = error.memoraUserMessage; complete = false; break }
         }
         if complete {
           try await queue.remove(request.id)
@@ -43,7 +43,7 @@ extension MemoraModel {
       shareInboxRequests = remaining.requests
       shareInboxRejectedIDs = remaining.invalidIDs
       if shareInboxRequests.isEmpty && shareInboxRejectedIDs.isEmpty { shareInboxFailure = nil }
-    } catch { shareInboxFailure = error.localizedDescription }
+    } catch { shareInboxFailure = error.memoraUserMessage }
   }
 
   func discardShareRequest(_ id: UUID) async {
@@ -57,7 +57,7 @@ extension MemoraModel {
       shareInboxRequests = remaining.requests
       shareInboxRejectedIDs = remaining.invalidIDs
       if shareInboxRequests.isEmpty && shareInboxRejectedIDs.isEmpty { shareInboxFailure = nil }
-    } catch { shareInboxFailure = error.localizedDescription }
+    } catch { shareInboxFailure = error.memoraUserMessage }
   }
 
   private func importShareItem(_ item: ShareInboxItem, requestID: UUID, projectID: UUID, queue: ShareInboxQueue) async throws {

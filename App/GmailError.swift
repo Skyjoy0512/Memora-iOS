@@ -12,7 +12,7 @@ enum GmailError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .notConfigured:
-      "Gmail連携にはGoogleのOAuthクライアントIDの設定が必要です。まだこのビルドには設定されていません。"
+      "Gmail連携にはGoogleの接続設定が必要です。まだこのバージョンには入っていません。"
     case .notConnected:
       "Gmailが連携されていません。設定の「Gmail」から連携してください。"
     case .cancelled:

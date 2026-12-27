@@ -73,9 +73,8 @@ struct IntegrationDetailView: View {
             Label("連携を共有", icon: .squareAndArrowUp)
           }
         } label: {
-          ToolbarActionLabel("その他", icon: .ellipsis)
+          ToolbarMenuGlyph("その他", icon: .ellipsis)
         }
-        .accessibilityLabel("その他")
       }
     }
     .alert("アクセスを許可できませんでした", isPresented: $permissionFailure) {

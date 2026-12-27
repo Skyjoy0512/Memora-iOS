@@ -202,7 +202,7 @@ struct ProjectSourceDetailView: View {
             }
             Button("プライバシー", icon: .lock) { isEditingPrivacy = true }
             Button("資料を削除", icon: .trash, role: .destructive) { isDeleting = true }
-          } label: { ToolbarActionLabel("その他", icon: .ellipsis) }
+          } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
           .disabled(cannotChange)
         }
       }

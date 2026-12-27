@@ -27,5 +27,5 @@ with tempfile.TemporaryDirectory(prefix='memora-agent-outcomes-', dir=os.environ
     binary = root / 'checks'
     subprocess.run(['swiftc', 'App/AgentToolOutcome.swift', 'App/AgentToolCall.swift', 'App/AgentInteractionWaiter.swift', 'App/ProjectCitation.swift',
                     'App/MemoraModel+AgentApproval.swift', str(production),
-                    'tools/checks/AgentOutcomeChecks.swift', '-o', str(binary)], check=True)
+                    'App/MemoraErrorMessage.swift', 'tools/checks/AgentOutcomeChecks.swift', '-o', str(binary)], check=True)
     subprocess.run([str(binary)], check=True, env=dict(os.environ, SWIFT_BACKTRACE='enable=no'))

@@ -49,7 +49,7 @@ final class InlineLinkSession {
     } catch {
       guard operation == id else { return nil }
       status = .idle
-      self.error = error is CancellationError ? "取得を停止しました。" : error.localizedDescription
+      self.error = error is CancellationError ? "取得を停止しました。" : error.memoraUserMessage
       return nil
     }
   }

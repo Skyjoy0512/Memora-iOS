@@ -174,7 +174,7 @@ struct TeamCreateSheet: View {
         try await model.createTeam(named: trimmedName)
         dismiss()
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
       isWorking = false
     }

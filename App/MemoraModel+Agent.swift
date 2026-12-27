@@ -79,7 +79,7 @@ extension MemoraModel {
     default:
       aiMessages.append(AIChatMessage(
         role: .assistant,
-        text: "この端末ではエージェントを動かせるAIがありません。Apple Intelligenceを有効にするか、設定の「使うAI」でクラウド（BYOK）を選んでください。"
+        text: "この端末では依頼を動かせるAIがありません。Apple Intelligenceを有効にするか、設定の「使うAI」でクラウド（自分のキー）を選んでください。"
       ))
       return true
     }
@@ -232,7 +232,7 @@ extension MemoraModel {
         } catch {
           guard self.aiChatRequestID == requestID else { return }
           self.updateAgentMessage(placeholder.id) { message in
-            message.text = error is CancellationError ? "読み込みを停止しました。再送して試すことができます。" : error.localizedDescription
+            message.text = error is CancellationError ? "読み込みを停止しました。再送して試すことができます。" : error.memoraUserMessage
             message.isThinking = false; message.finishedAt = .now
           }
           self.isAIChatResponding = false; self.aiChatTask = nil; self.aiChatRequestID = nil
@@ -256,7 +256,7 @@ extension MemoraModel {
         } else { session.externalTools = externalTools }
         if pluginPolicy != nil, offeredTools.filter({ $0 != .askUser }).isEmpty, session.externalTools.isEmpty {
           self.updateAgentMessage(placeholder.id) {
-            $0.text = "確認済みのツールを読み込めませんでした。MCP設定で接続確認・認証・ツールを再確認してください。外部操作は実行していません。"
+            $0.text = "確認済みのツールを読み込めませんでした。外部ツールの接続設定で、接続確認・認証・ツールを再確認してください。外部操作は実行していません。"
             $0.isThinking = false
           }
           self.isAIChatResponding = false

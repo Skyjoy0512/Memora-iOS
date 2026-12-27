@@ -43,7 +43,7 @@ struct LifeLogEntryDetailView: View {
             }
             Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
           } label: {
-            ToolbarActionLabel("その他", icon: .ellipsis)
+            ToolbarMenuGlyph("その他", icon: .ellipsis)
           }
         }
       }

@@ -29,7 +29,7 @@ struct SpeakerIdentificationSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             Spacer(minLength: MemoraSpacing.sm)
             Text(voiceStatus)
               .font(MemoraTypography.body)
@@ -66,13 +66,9 @@ struct SpeakerIdentificationSettingsView: View {
           SettingsSectionTitle("だれが話したか")
         }
       } footer: {
-        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。")
-          Text("声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
+        MemoraFormFooter {
+          MemoraExpandableNote(text: "初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
         }
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
       }
     }
     .navigationTitle("話者と声")
@@ -82,7 +78,7 @@ struct SpeakerIdentificationSettingsView: View {
     .confirmationDialog("音声モデルをダウンロードしますか？", isPresented: $confirmsDownload) {
       Button("約22MBをダウンロード") { install() }
     } message: {
-      Text("モデル取得のためHugging Faceへ接続します。録音や声の特徴量は送信しません。")
+      Text("モデル取得のためHugging Faceへ接続します。録音や声の特徴は送信しません。")
     }
     .onDisappear { downloadTask?.cancel() }
   }
@@ -121,7 +117,7 @@ struct SpeakerIdentificationSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+          }.memoraFormRow()
           Spacer(minLength: MemoraSpacing.sm)
           if SpeakerModelAssets.isInstalled {
             Image(icon: .checkmarkCircle, size: 22)
@@ -162,10 +158,7 @@ struct SpeakerIdentificationSettingsView: View {
           .fixedSize(horizontal: false, vertical: true)
       }
 
-      Text("声の登録と録音後の話者分離に同じモデルを使います。初回は約22MBの通信が必要です。空き容量に余裕がある状態で、Wi-Fiでの取得をおすすめします。")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
+      MemoraExpandableNote(text: "声の登録と録音後の話者分離に同じモデルを使います。初回は約22MBの通信が必要です。空き容量に余裕がある状態で、Wi-Fiでの取得をおすすめします。")
 
       if !isInstalling {
         Button(SpeakerModelAssets.isInstalled ? "モデルを検証・再取得" : "モデルをダウンロード",
@@ -195,8 +188,7 @@ struct SpeakerIdentificationSettingsView: View {
       #endif
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text("声の特徴量の登録・照合計算は利用できます。『自分』の自動確定は実機での判定基準の検証待ちです。類似度は本人である確率ではありません。認証用途には使いません。")
-        Text("pyannote・WeSpeaker・BUT Speech@FIT・Fluid InferenceによるCommunity-1のCore ML変換モデル（変更あり）。モデルは対象ファイルに限りCC BY 4.0、SDKはApache 2.0です。")
+        MemoraExpandableNote(text: "声の特徴の登録・照合計算は利用できます。『自分』の自動確定は実機での判定基準の検証待ちです。類似度は本人である確率ではありません。認証用途には使いません。\npyannote・WeSpeaker・BUT Speech@FIT・Fluid InferenceによるCommunity-1のCore ML変換モデル（変更あり）。モデルは対象ファイルに限りCC BY 4.0、SDKはApache 2.0です。")
         Link("モデルの出典・ライセンス", destination: URL(string: "https://huggingface.co/FluidInference/speaker-diarization-coreml/blob/df2625ac79a7ac6b65ad868fee6d80f320da4232/NOTICE.md")!)
         Link("CC BY 4.0", destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!)
         Link("FluidAudioのライセンス", destination: URL(string: "https://github.com/FluidInference/FluidAudio/blob/v0.17.7/LICENSE")!)
@@ -227,7 +219,7 @@ struct SpeakerIdentificationSettingsView: View {
       } catch is CancellationError {
         errorMessage = "取得を中断しました。次回は検証済みのファイルを再利用します。"
       } catch {
-        errorMessage = "モデルを準備できませんでした。\(error.localizedDescription)"
+        errorMessage = "モデルを準備できませんでした。\(error.memoraUserMessage)"
       }
     }
   }

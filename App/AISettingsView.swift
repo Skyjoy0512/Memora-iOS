@@ -39,12 +39,15 @@ struct AISettingsView: View {
           options: modelOptions,
           identifier: "settings.ai.registeredModel")
       } footer: {
+        MemoraFormFooter {
         Text(model.registeredLLMs.selectedModel == nil
           ? "登録したモデルを指定すると、標準のAIより優先して使います。"
           : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
+
+        }
       }
 
       Section {
@@ -76,7 +79,7 @@ struct AISettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             Spacer(minLength: MemoraSpacing.sm)
           }
         }
@@ -199,7 +202,7 @@ struct AISettingsView: View {
           Text(subtitle)
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)
@@ -227,7 +230,7 @@ struct AISettingsView: View {
           Text("キーを入れて使います")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)

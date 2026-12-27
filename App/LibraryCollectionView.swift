@@ -114,9 +114,8 @@ struct LibraryCollectionView: View {
           Button("新しい順", icon: .arrowDown) { isNewestFirst = true }
           Button("古い順", icon: .arrowUp) { isNewestFirst = false }
         } label: {
-          ToolbarIconGlyph(icon: .ellipsis)
+          ToolbarMenuGlyph("その他", icon: .ellipsis)
         }
-        .accessibilityLabel("その他")
       }
     }
     .sheet(item: $moveTarget) { target in

@@ -18,7 +18,14 @@ extension MemoraModel {
   }
 
   func removeGlossaryTerm(_ term: String) {
-    glossaryTerms.removeAll { $0 == term }
+    guard let index = glossaryTerms.firstIndex(of: term) else { return }
+    glossaryTerms.remove(at: index)
+    scheduleUndo(UndoAction(message: "「\(term)」を用語集から削除しました") { [weak self] in
+      guard let self else { return false }
+      if self.glossaryTerms.contains(term) { return true }
+      self.glossaryTerms.insert(term, at: min(max(0, index), self.glossaryTerms.count))
+      return true
+    } finalize: {})
   }
 
   /// Local recognition can use the address-book vocabulary without sending it.

@@ -91,7 +91,7 @@ extension SummaryTemplateChoice {
       focus = ["議論", "合意と保留", "判断理由", "次の行動"]
       presentation = "論点と結論を簡潔に関連付ける。"
     case .builtIn(.detailedMinutes):
-      focus = ["議論の時系列", "当初案と最終判断", "変更理由", "条件と未解決事項"]
+      focus = ["議論の時系列", "当初案と最終判断", "変更理由", "条件と決まっていないこと"]
       presentation = "話題は時間順に整理。原文にある時刻だけを使う。"
     default:
       focus = ["合意した行動", "明示された担当・期限", "前提と依存関係"]

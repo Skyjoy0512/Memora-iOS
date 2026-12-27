@@ -21,11 +21,14 @@ struct SkillsView: View {
               Text(skill.name)
               Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
               Text(model.disabledSkillIDs.contains(skill.id) ? "無効" : "有効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight).padding(.vertical, MemoraSpacing.xs)
+            }.memoraFormDetailRow()
           }
         }
       } footer: {
+        MemoraFormFooter {
         Text("依頼に合う補助手順を自動選択します。スキルは外部サービスへの接続や権限を追加しません。")
+
+        }
       }
     }
     .searchable(text: $query, prompt: "スキルを検索")
@@ -38,7 +41,7 @@ struct SkillsView: View {
             editing = .draft()
           }
           Button("Markdownを読み込む", icon: .docText) { importing = true }
-        } label: { ToolbarActionLabel("スキルを追加", icon: .plus) }
+        } label: { ToolbarMenuGlyph("スキルを追加", icon: .plus) }
       }
     }
     .sheet(item: $editing) { SkillEditorView(skill: $0) }

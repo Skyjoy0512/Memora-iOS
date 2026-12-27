@@ -47,7 +47,7 @@ test('skill polish: search Tools, open an article and clear the search', async (
   await search.fill('project');
   // Submitting lowers the keyboard; the first tap on a row would only dismiss it.
   await search.press('Enter');
-  const article = screen.getByRole('button', { name: /プロジェクトの要点整理/ });
+  const article = screen.getByRole('button', { name: /フォルダの要点整理/ });
   await expect(article).toBeVisible();
   await app.screenshot('tools-search-skill');
   await tapControl(screen, article);

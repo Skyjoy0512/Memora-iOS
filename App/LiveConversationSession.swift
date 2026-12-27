@@ -105,7 +105,7 @@ final class LiveConversationSession {
     do {
       try audio.start(bridge: bridge)
       beginRecognition(run: run)
-    } catch { fail("Liveの音声を開始できませんでした。\(error.localizedDescription)") }
+    } catch { fail("Liveの音声を開始できませんでした。\(error.memoraUserMessage)") }
   }
 
   func setAwaitingInteraction(_ waiting: Bool) {
@@ -268,7 +268,7 @@ final class LiveConversationSession {
   private func recognitionFailed(_ error: Error) {
     let nsError = error as NSError
     print("[Live] recognition failed: domain=\(nsError.domain) code=\(nsError.code)")
-    if let error = error as? LiveVoiceError { fail(error.localizedDescription); return }
+    if let error = error as? LiveVoiceError { fail(error.memoraUserMessage); return }
     #if targetEnvironment(simulator)
     fail("このプレビューでは日本語の音声認識を開始できませんでした。実際のiPhoneでLiveをお試しください。")
     #else
@@ -349,7 +349,7 @@ final class LiveConversationSession {
         self.completeIfSilent()
       } catch {
         guard !Task.isCancelled, self.authority.allows(session: run, revision: revision) else { return }
-        self.fail("Liveの読み上げが中断されました。\(error.localizedDescription)")
+        self.fail("Liveの読み上げが中断されました。\(error.memoraUserMessage)")
       }
     }
   }

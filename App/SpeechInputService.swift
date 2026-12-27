@@ -160,7 +160,7 @@ final class SpeechInputService {
       isListening = true
     } catch {
       stop()
-      errorMessage = error.localizedDescription
+      errorMessage = error.memoraUserMessage
     }
   }
 

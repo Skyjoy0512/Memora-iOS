@@ -54,7 +54,7 @@ struct AIMemoryEditingExampleView: View {
 
   private static let examples: [AIMemory] = {
     let date = Date(timeIntervalSince1970: 1_791_849_600)
-    return ["新規事業のプロジェクト責任者", "営業担当"].map { text in
+    return ["新規事業の担当責任者", "営業担当"].map { text in
       AIMemory(id: UUID(), text: text, origin: .told, createdAt: date,
         semantic: .init(type: .role, predicate: "役割", value: text, sourceReference: "fixture",
           observedAt: date, updatedAt: date, validFrom: date, status: .conflicted))

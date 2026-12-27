@@ -25,7 +25,7 @@ struct LLMProviderPickerView: View {
                 Text(savedKeys.contains(provider) ? "\(provider.company) · キー保存済み" : provider.company)
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+              }.memoraFormRow()
               Spacer(minLength: MemoraSpacing.sm)
               if provider == (selectedProvider ?? model.aiProvider) {
                 Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
@@ -38,7 +38,10 @@ struct LLMProviderPickerView: View {
           .accessibilityAddTraits(provider == (selectedProvider ?? model.aiProvider) ? .isSelected : [])
         }
       } footer: {
+        MemoraFormFooter {
         Text("キーは各社の管理画面で作成します。料金は各社からキーの持ち主へ請求されます。")
+
+        }
       }
     }
     .navigationTitle("AIサービス")

@@ -13,7 +13,7 @@ struct ResidentAgentsView: View {
     MemoraForm {
       if !isAvailable {
         Section {
-          Label("常駐エージェントは、ご自身のAPIキー（BYOK）でクラウドのモデルを使うときだけ動きます。設定の「使うAI」でキーとモデルを登録してください。Memora Intelligenceや端末内のAIでは動きません。", icon: .infoCircle)
+          Label("決まった時間の依頼は、ご自身のAPIキーでクラウドのモデルを使うときだけ動きます。設定の「使うAI」でキーとモデルを登録してください。Memora Intelligenceや端末内のAIでは動きません。", icon: .infoCircle)
             .font(.subheadline)
             .foregroundStyle(.secondary)
         }
@@ -33,7 +33,7 @@ struct ResidentAgentsView: View {
             }
           }
         }
-        Button("エージェントを追加", icon: .plus) {
+        Button("依頼を追加", icon: .plus) {
           editing = ResidentAgent(
             id: UUID(),
             name: "",
@@ -44,10 +44,13 @@ struct ResidentAgentsView: View {
           )
         }
       } footer: {
+        MemoraFormFooter {
         Text("記録を読み、結果をAsk AIに投稿します。変更は提案として表示し、承認後に実行します。実行時刻と時間はiOSが決めます。24時間動作や定刻の実行は保証されず、許容時間を過ぎた実行は見送ります。")
+
+        }
       }
     }
-    .navigationTitle("常駐エージェント")
+    .navigationTitle("決まった時間の依頼")
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton(!isSheetRoot)
     .sheet(item: $editing) { agent in
@@ -72,7 +75,7 @@ private struct ResidentAgentRow: View {
         Text(subtitle)
           .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
-      }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+      }.memoraFormRow()
       Spacer()
       if isRunning {
         MemoraSpinner(size: 16)

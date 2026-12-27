@@ -58,6 +58,7 @@ struct SpaceDetailView: View {
       .onAppear { model.noteProjectUsed(space.id) }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraBackButton()
       .toolbar { toolbar(space) }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,
@@ -253,7 +254,7 @@ struct SpaceDetailView: View {
               id: "documents",
               question: "このフォルダの記録から資料を作って")
           }
-          Button("未決事項を質問", icon: .chatBubble) {
+          Button("決まっていないことを質問", icon: .chatBubble) {
             aiPrompt = ProjectAIPrompt(
               id: "open-questions",
               question: "このフォルダでまだ決まっていないことは？")
@@ -352,18 +353,22 @@ struct SpaceDetailView: View {
       }
     )
     .memoraEnter()
-    if !isSearching, !isSelectionMode, selectedTab != .overview, model.isKnowledgeLoaded,
-       !model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID) {
-      let projection = model.knowledgeProjection(forFolder: spaceID)
-      KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
-        isKnowledgeOverviewPresented = true
-      }
-      .padding(.top, MemoraSpacing.xs)
-    }
+  }
+
+  private var showsWorkspaceKnowledgeRow: Bool {
+    !isSearching && !isSelectionMode && selectedTab != .overview && model.isKnowledgeLoaded
+      && (!model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID))
   }
 
   @ViewBuilder
   private func workspaceBody(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
+    if showsWorkspaceKnowledgeRow {
+      let projection = model.knowledgeProjection(forFolder: spaceID)
+      KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
+        isKnowledgeOverviewPresented = true
+      }
+      .padding(.bottom, MemoraSpacing.xs)
+    }
     if isSearching && !CollectionSearch.hasQuery(query) {
       CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)
     } else if selectedTab == .overview {

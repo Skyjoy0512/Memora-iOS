@@ -9,7 +9,7 @@ struct CompanyPresentationPreviewButton: View {
   var body: some View {
     Button("追加ページを会社書式で確認") {
       do { request = try model.companyPresentationPreviewRequest(for: document) }
-      catch { failure = error.localizedDescription }
+      catch { failure = error.memoraUserMessage }
     }
     .frame(minHeight: MemoraSpacing.touchTarget)
     .accessibilityIdentifier("presentation.companyPreview.open")

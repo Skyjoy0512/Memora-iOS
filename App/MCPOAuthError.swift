@@ -9,7 +9,7 @@ enum MCPOAuthError: LocalizedError {
     case .cancelled: "サインインを取りやめました。"
     case .tokenResponse: "認証サーバーの応答を利用できません。権限・有効期限・公開クライアント対応を確認してください。"
     case .storage: "認証情報を安全に保存できませんでした。接続は完了していません。"
-    case .reauthentication: "認証が必要です。MCPの接続設定からサインインしてください。操作は自動再送していません。"
+    case .reauthentication: "認証が必要です。外部ツールの接続設定からサインインしてください。操作は自動再送していません。"
     }
   }
 }

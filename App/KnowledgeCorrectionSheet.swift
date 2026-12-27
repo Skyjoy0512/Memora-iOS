@@ -24,8 +24,11 @@ struct KnowledgeCorrectionSheet: View {
             .frame(minHeight: 180)
             .accessibilityLabel("項目の内容")
         } footer: {
+          MemoraFormFooter {
           Text("記録は変更しません。この項目の内容だけを直します。")
             .font(MemoraTypography.metadata)
+
+          }
         }
       }
       .navigationTitle("編集")

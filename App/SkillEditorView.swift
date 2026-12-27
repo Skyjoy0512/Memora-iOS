@@ -27,9 +27,12 @@ struct SkillEditorView: View {
             .lineLimit(1...4)
             .focused($focusedField, equals: .summary)
         } footer: {
+          MemoraFormFooter {
           Text(input.validationMessage ?? "保存した手順は、@やスキルの詳細から呼び出せます。")
             .font(.footnote).foregroundStyle(.secondary)
             .accessibilityIdentifier("skill.validation")
+
+          }
         }
         Section {
           TextEditor(text: $skill.instructions).frame(minHeight: 180).accessibilityLabel("スキルの手順")
@@ -47,6 +50,7 @@ struct SkillEditorView: View {
             Text("手順")
           }
         } footer: {
+          MemoraFormFooter {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             if reviewsAnswer {
               Text("回答を下書きとして取り込みました。今回だけの結果や個人情報を除き、次回も使える作業手順に編集してください。自動変換は行っていません。")
@@ -55,6 +59,8 @@ struct SkillEditorView: View {
             Text("\(skill.instructions.count) / 6,000文字").monospacedDigit()
           }
           .font(.footnote).foregroundStyle(.secondary)
+
+          }
         }
         Section {
           TextField("キーワード（カンマ区切り・任意）", text: $keywords)
@@ -65,8 +71,11 @@ struct SkillEditorView: View {
             Text("自動適用")
           }
         } footer: {
+          MemoraFormFooter {
           Text("依頼にスキル名やキーワードが含まれると自動で選択します。@で指定するか、詳細画面の「チャットで使用」からも選べます。")
             .font(.footnote).foregroundStyle(.secondary)
+
+          }
         }
         Section("見つけやすさ（任意）") {
           Picker("用途", selection: $skill.category) {
@@ -94,13 +103,16 @@ struct SkillEditorView: View {
                 VStack(alignment: .leading, spacing: 4) {
                   Text(tool.name).font(.subheadline)
                   Text(tool.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-                }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+                }.memoraFormRow()
               }
             }
           }
         } footer: {
+          MemoraFormFooter {
           Text("保存した手順は利用時に選択中のAIへ渡します。手順は権限や承認を変更しません。接続されていないサービスや無効なツールは実行できません。")
             .font(.footnote).foregroundStyle(.secondary)
+
+          }
         }
       }
       .navigationTitle(isNew ? "スキルを作成" : "スキルを編集").navigationBarTitleDisplayMode(.inline)

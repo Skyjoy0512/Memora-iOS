@@ -37,7 +37,7 @@ struct ProjectNoteEditSheet: View {
           title = values[draftKey + ".title"] ?? title
           text = values[draftKey] ?? text
           isDraftReady = true
-        } catch { errorMessage = error.localizedDescription }
+        } catch { errorMessage = error.memoraUserMessage }
       }
       .onChange(of: title) { _, value in
         if isDraftReady, context?.isCurrent(in: model) == true { DraftStore.save(value, key: draftKey + ".title") }
@@ -65,7 +65,7 @@ struct ProjectNoteEditSheet: View {
                   dismiss()
                 }
                 else { errorMessage = "保存できませんでした。開き直して確認してください。" }
-              } catch { errorMessage = error.localizedDescription }
+              } catch { errorMessage = error.memoraUserMessage }
             }
           }.disabled(isSaving || !isDraftReady || context?.isCurrent(in: model) != true || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }

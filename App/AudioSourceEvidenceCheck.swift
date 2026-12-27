@@ -50,7 +50,7 @@ final class AudioSourceEvidenceCheck {
               decoded.first(where: { $0.id == source.id }) == model.source(id: source.id) else { throw Failure.failed }
         result = "時刻12.5秒の引用・検索・引用リンク・SQLite一致を確認。外部送信はオフです。"
       } catch {
-        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.localizedDescription)"
+        result = error is CancellationError ? "検証を停止しました。" : "検証に失敗しました。\(error.memoraUserMessage)"
       }
     }
   }
@@ -70,7 +70,7 @@ final class AudioSourceEvidenceCheck {
     if let projectID, model.space(id: projectID) != nil {
       guard !model.projectSources.contains(where: { $0.projectID == projectID }),
             model.deleteSpace(projectID) else {
-        result = "検証プロジェクトに別の内容があるか、削除できませんでした。"
+        result = "検証フォルダに別の内容があるか、削除できませんでした。"
         return false
       }
     }

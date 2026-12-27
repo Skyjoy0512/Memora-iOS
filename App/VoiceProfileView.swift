@@ -67,7 +67,7 @@ struct VoiceProfileView: View {
         if !embeddingDeleted || !sampleDeleted { saveError = "保存データを削除できませんでした。もう一度お試しください。" }
       }
     } message: {
-      Text("声の特徴量・暗号化キー・登録用の音声を削除します。過去の録音や手動の話者名は変更しません。")
+      Text("声の特徴・暗号化キー・登録用の音声を削除します。過去の録音や手動の話者名は変更しません。")
     }
     .onChange(of: scenePhase) { _, phase in
       if phase != .active {
@@ -154,7 +154,7 @@ struct VoiceProfileView: View {
           Text("音声モデルを準備")
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textPrimary)
-          Text("声の特徴量を生成する前に、音声モデルをダウンロードしてください。")
+          Text("声の特徴を生成する前に、音声モデルをダウンロードしてください。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -177,7 +177,7 @@ struct VoiceProfileView: View {
     if let profile = model.speakerProfile {
       card {
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Text("声の特徴量を登録済み")
+          Text("声の特徴を登録済み")
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textPrimary)
           statusLine("登録日", value: profile.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))
@@ -207,7 +207,7 @@ struct VoiceProfileView: View {
       .memoraEnter()
     } else if model.speakerProfileReference != nil {
       card {
-        Text("声の特徴量を読み込めません。ロック解除後に開き直すか、このiPhoneで再登録してください。")
+        Text("声の特徴を読み込めません。ロック解除後に開き直すか、このiPhoneで再登録してください。")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
@@ -310,16 +310,13 @@ struct VoiceProfileView: View {
         Text("保存への同意")
           .font(MemoraTypography.secondary.weight(.semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
-        Toggle("話者識別のため、声の特徴量をこのiPhoneに保存することに同意する", isOn: $consentsToEmbedding)
+        Toggle("話者識別のため、声の特徴をこのiPhoneに保存することに同意する", isOn: $consentsToEmbedding)
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textPrimary)
         Toggle("最後の登録用音声を残す", isOn: $keepsSample)
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textPrimary)
-        Text("音声は初期設定で、特徴量の保存後にすべて削除します。残す場合も最後の1件のみ保存します。特徴量・登録用音声はバックアップやチーム共有の対象外です。複数サンプルはすべて自分だけの声で録音してください。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
+        MemoraExpandableNote(text: "音声は初期設定で、特徴の保存後にすべて削除します。残す場合も最後の1件のみ保存します。特徴・登録用音声はバックアップやチーム共有の対象外です。複数サンプルはすべて自分だけの声で録音してください。")
       }
     }
   }
@@ -491,7 +488,7 @@ struct VoiceProfileView: View {
       } catch is CancellationError {
         saveError = "登録処理を中止しました。サンプルを確認して、もう一度登録できます。"
       } catch {
-        saveError = "声の登録を完了できませんでした。\(error.localizedDescription)"
+        saveError = "声の登録を完了できませんでした。\(error.memoraUserMessage)"
       }
     }
   }

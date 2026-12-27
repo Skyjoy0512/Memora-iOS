@@ -74,8 +74,11 @@ struct KnowledgeItemDetailView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         }
       } footer: {
+        MemoraFormFooter {
         Text("\(item.status.label)・\(item.reviewState.label)・\(item.origin.label)")
           .font(MemoraTypography.metadata)
+
+        }
       }
 
       if item.reviewState == .unreviewed || item.reviewState == .confirmed {
@@ -103,8 +106,11 @@ struct KnowledgeItemDetailView: View {
           }
           .disabled(isWorking)
         } footer: {
+          MemoraFormFooter {
           Text("確認した内容は、あとから自動処理が勝手に置き換えません。")
             .font(MemoraTypography.metadata)
+
+          }
         }
       }
 
@@ -117,8 +123,11 @@ struct KnowledgeItemDetailView: View {
           }
           .disabled(isWorking)
         } footer: {
+          MemoraFormFooter {
           Text("却下した内容は自動では再提示されません。必要なときだけ候補に戻せます。")
             .font(MemoraTypography.metadata)
+
+          }
         }
       }
 
@@ -158,7 +167,7 @@ struct KnowledgeItemDetailView: View {
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .lineLimit(2)
               }
-            }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+            }.memoraFormRow()
             .accessibilityElement(children: .combine)
           }
         }

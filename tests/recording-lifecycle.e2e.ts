@@ -38,7 +38,7 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
   const closeKeyboard = screen.getByRole('button', { name: 'キーボードを閉じる', exact: true });
   if (await closeKeyboard.isVisible()) await tapControl(closeKeyboard);
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
-  await expect(screen.getByText('ライフログを追加', { exact: true })).not.toBeVisible();
+  await expect(screen.getByText('ジャーナルに足す', { exact: true })).not.toBeVisible();
   const { bundleId } = await device.foregroundApp();
   const database = isolatedDatabase(marker, bundleId!, 'memoraProjectSources.v2');
   const simulator = database.match(/\/Devices\/([A-F0-9-]{36})\/data\//i)?.[1];

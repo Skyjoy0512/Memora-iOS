@@ -25,7 +25,7 @@ struct CompanyTemplateDetailView: View {
             Task {
               defer { busy = false }
               do { try await model.refreshCompanyTemplateAnalysis(template.id) }
-              catch { self.error = error.localizedDescription }
+              catch { self.error = error.memoraUserMessage }
             }
           }.disabled(busy)
         }
@@ -44,7 +44,7 @@ struct CompanyTemplateDetailView: View {
             Task {
               defer { busy = false }
               do { output = try await model.generateCompanyDocument(templateID: template.id, title: template.name, values: Dictionary(uniqueKeysWithValues: template.analysis.placeholders.map { ($0, values[$0] ?? "") })) }
-              catch { self.error = error.localizedDescription }
+              catch { self.error = error.memoraUserMessage }
             }
           }
           .disabled(!template.analysis.isAvailable || busy)

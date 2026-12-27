@@ -98,7 +98,7 @@ extension MemoraModel {
     } catch is CancellationError {
       speakerAnalysisMessages[id] = "解析を止めました。音声と文字起こしは残っています。"
     } catch {
-      speakerAnalysisMessages[id] = "話者解析を完了できませんでした。\(error.localizedDescription)"
+      speakerAnalysisMessages[id] = "話者解析を完了できませんでした。\(error.memoraUserMessage)"
     }
   }
 

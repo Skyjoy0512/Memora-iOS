@@ -68,9 +68,12 @@ struct SpeechRecognitionSettingsView: View {
           SettingsSectionTitle("録音中")
         }
       } footer: {
+        MemoraFormFooter {
         Text("電池を長持ちさせる間は、文字と声の線の動きを止めます。録音の音はそのままです。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
 
       Section {
@@ -81,10 +84,13 @@ struct SpeechRecognitionSettingsView: View {
           SettingsSectionTitle("今の状態")
         }
       } footer: {
+        MemoraFormFooter {
         if let message = availability.isReady ? modelAvailability.message : availability.message {
           Text(message)
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+        }
+
         }
       }
 
@@ -109,9 +115,12 @@ struct SpeechRecognitionSettingsView: View {
             SettingsSectionTitle("クラウド")
           }
         } footer: {
-          Text("キーはKeychainに保存し、設定画面にも再表示しません。")
+          MemoraFormFooter {
+          Text("キーはiPhoneの安全な場所に保存し、設定画面にも再表示しません。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
       }
     }
@@ -154,7 +163,7 @@ struct SpeechRecognitionSettingsView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight)
+        }.memoraFormRow()
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)

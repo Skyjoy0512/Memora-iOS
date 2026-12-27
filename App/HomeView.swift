@@ -56,6 +56,8 @@ struct HomeView: View {
     let request = model.homeSearchRequest(for: query)
     let groups = HomeMinutes.groups(filteredMeetings(for: request),
                                     pastLimit: isSearching ? nil : visiblePastCount)
+    let defersCalendarRow = typeSize.isAccessibilitySize && !isSearching
+      && calendarAccess != .granted && !calendarConnectDismissed
 
     return NavigationStack(path: $model.homePath) {
       List {
@@ -107,19 +109,9 @@ struct HomeView: View {
                 .listRowBackground(Color.clear)
             }
 
-            TimelineView(.periodic(from: .now, by: 60)) { context in
-              if let night = nightRecap(now: context.date) {
-                HomeJournalCard(recap: night.recap, segments: night.segments) {
-                  openNightRecap(context.date)
-                }
-              } else {
-                upcomingRow
-              }
+            if !defersCalendarRow {
+              upcomingCalendarRow
             }
-            .memoraEnter()
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: MemoraSpacing.md, trailing: 0))
-            .listRowSeparator(.hidden)
-            .listRowBackground(Color.clear)
 
             if model.hasSampleContent {
               SampleNoticeRow()
@@ -133,8 +125,10 @@ struct HomeView: View {
             minutesContent(groups)
           } else if isFirstRun {
             firstRunContent
+            if defersCalendarRow { upcomingCalendarRow }
           } else {
             minutesContent(groups)
+            if defersCalendarRow { upcomingCalendarRow }
           }
         }
       }
@@ -163,6 +157,7 @@ struct HomeView: View {
         }
       }
       .navigationTitle("ホーム")
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbar { homeToolbar }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
@@ -306,17 +301,33 @@ struct HomeView: View {
   }
 
   private var emptyHomeOptions: some View {
-    VStack(spacing: MemoraSpacing.sm) {
-      Button("要約済み音声のサンプルを見る", icon: .docText) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      emptyHomeOption("要約済み音声のサンプルを見る", icon: .docText) {
         if !model.openSummarizedAudioSample() { sampleUnavailable = true }
       }
-      Button("AIを設定", icon: .cpu) {
+      emptyHomeOption("AIを設定", icon: .cpu) {
         model.openSettings(.aiModel)
       }
     }
-    .font(MemoraTypography.secondary)
-    .foregroundStyle(MemoraPalette.textPrimary)
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, alignment: .center)
+  }
+
+  private func emptyHomeOption(_ title: LocalizedStringKey, icon: MemoraIcon,
+                               action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack(spacing: MemoraSpacing.sm) {
+        Image(icon: icon, size: 20)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .frame(width: 22, alignment: .center)
+          .accessibilityHidden(true)
+        Text(title)
+          .font(typeSize.isAccessibilitySize ? MemoraTypography.caption : MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .multilineTextAlignment(.leading)
+      }
+      .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+      .contentShape(Rectangle())
+    }
     .buttonStyle(.plain)
   }
 
@@ -513,11 +524,33 @@ struct HomeView: View {
   }
 
   @ViewBuilder
+  private var upcomingCalendarRow: some View {
+    TimelineView(.periodic(from: .now, by: 60)) { context in
+      if let night = nightRecap(now: context.date) {
+        HomeJournalCard(recap: night.recap, segments: night.segments) {
+          openNightRecap(context.date)
+        }
+      } else {
+        upcomingRow
+      }
+    }
+    .memoraEnter()
+    .listRowInsets(EdgeInsets(top: defersCalendarRowForHelper ? MemoraSpacing.lg : 0, leading: 0,
+                              bottom: MemoraSpacing.md, trailing: 0))
+    .listRowSeparator(.hidden)
+    .listRowBackground(Color.clear)
+  }
+
+  private var defersCalendarRowForHelper: Bool {
+    typeSize.isAccessibilitySize && calendarAccess != .granted && !calendarConnectDismissed
+  }
+
+  @ViewBuilder
   private var firstRunContent: some View {
     MemoraFirstRunGuide {
       Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
     }
-    .padding(.top, MemoraSpacing.xxl)
+    .padding(.top, typeSize.isAccessibilitySize ? MemoraSpacing.sm : MemoraSpacing.xxl)
     .memoraEnter()
     .listRowInsets(EdgeInsets())
     .listRowSeparator(.hidden)
@@ -567,8 +600,8 @@ struct HomeView: View {
       homeEmptyState
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets(top: MemoraSpacing.section, leading: 0,
-                                  bottom: MemoraSpacing.sm, trailing: 0))
+        .listRowInsets(EdgeInsets(top: typeSize.isAccessibilitySize ? MemoraSpacing.xs : MemoraSpacing.section,
+                                  leading: 0, bottom: MemoraSpacing.sm, trailing: 0))
       emptyHomeOptions
         .memoraEnter()
         .listRowSeparator(.hidden)
@@ -769,7 +802,7 @@ struct HomeView: View {
   }
 
   private var homeEmptyState: some View {
-    VStack(spacing: MemoraSpacing.lg) {
+    VStack(spacing: typeSize.isAccessibilitySize ? MemoraSpacing.sm : MemoraSpacing.lg) {
       MemoraEmptyState(
         illustration: .minutes,
         title: "まだ議事録がありません",

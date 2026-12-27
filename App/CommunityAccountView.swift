@@ -13,7 +13,7 @@ struct CommunityAccountView: View {
     NavigationStack {
       MemoraForm {
         if !FirebaseMarketplaceClient.isConfigured {
-          Section { Text(CommunityError.unconfigured.localizedDescription).foregroundStyle(.secondary) }
+          Section { Text(CommunityError.unconfigured.memoraUserMessage).foregroundStyle(.secondary) }
         } else if session.isSignedIn {
           Section {
             Label(session.email ?? "コミュニティアカウント", icon: .person)
@@ -57,7 +57,7 @@ struct CommunityAccountView: View {
     guard !isWorking else { return }; isWorking = true; message = nil
     Task { @MainActor in
       defer { isWorking = false }
-      do { try await operation() } catch { message = error.localizedDescription }
+      do { try await operation() } catch { message = error.memoraUserMessage }
     }
   }
 }

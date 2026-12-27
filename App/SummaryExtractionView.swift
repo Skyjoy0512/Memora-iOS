@@ -223,7 +223,7 @@ struct SummaryExtractionView: View {
     transcriptFingerprint: String?
   ) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      Button("要点・決定事項・未決事項を編集", icon: .pencil) {
+      Button("要点・決定事項・決まっていないことを編集", icon: .pencil) {
         editsHighlights = true
       }
       .font(MemoraTypography.secondary)

@@ -203,7 +203,7 @@ extension MemoraModel {
     let prompt = KnowledgeLevel2Extractor.prompt(for: input)
     knowledgeLevel2CallsThisLaunch += 1
     let result = await CloudAIService.complete(
-      system: prompt.system, user: prompt.user, llm: configuration.llm,
+      system: prompt.system, user: prompt.user, llm: configuration.llm, entry: .knowledge,
       maximumOutputTokens: KnowledgeLevel2Extractor.maximumOutputTokens,
       authorize: { [weak self] in
         guard let self, let live = self.meeting(id: meetingID) else { return false }

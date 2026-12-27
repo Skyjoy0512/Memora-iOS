@@ -86,7 +86,7 @@ struct RecordAIEdit: Identifiable {
 
     let result: AIAnswerResult
     if usesCloud {
-      result = await CloudAIService.complete(system: system, user: prompt, llm: configuration.llm,
+      result = await CloudAIService.complete(system: system, user: prompt, llm: configuration.llm, entry: .edit,
         authorize: { isCurrent(in: model) })
     } else {
       let session = LanguageModelSession(instructions: system)

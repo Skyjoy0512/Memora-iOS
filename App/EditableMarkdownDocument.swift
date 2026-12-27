@@ -494,7 +494,7 @@ struct EditableMarkdownDocument: View {
       let stored = try draftKey.flatMap { try DraftStore.readAll([$0])[$0] }
       isDraftReady = true
       if let stored, stored != markdown { working = stored; save(stored) }
-    } catch { model.persistenceFailureMessage = error.localizedDescription }
+    } catch { model.persistenceFailureMessage = error.memoraUserMessage }
   }
 }
 

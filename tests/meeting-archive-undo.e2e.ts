@@ -135,7 +135,7 @@ test('Library delete and Undo restore the exact archive payload and order across
 
   // The toast owns the five-second window; read the durable rows once, then
   // take the live offer rather than adding timed waits in between.
-  const undo = screen.getByRole('button', { name: '取り消す', exact: true });
+  const undo = screen.getByRole('button', { name: '元に戻す', exact: true });
   await expect(undo).toBeVisible({ timeout: 3_000 });
 
   const afterDelete = readMeetings(database);

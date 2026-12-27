@@ -112,7 +112,7 @@ enum SummaryTemplateCatalog {
       symbol: .exclamationmarkBubble,
       lead: "クレーム対応（事実と対応）",
       category: .customers,
-      sections: ["発生した事実", "相手の要望・発言", "実施した対応", "合意・約束した内容", "未解決事項", "再発防止に向けた検討事項"],
+      sections: ["発生した事実", "相手の要望・発言", "実施した対応", "合意・約束した内容", "決まっていないこと", "再発防止に向けた検討事項"],
       focus: "発言・観察事実と評価を分ける。相手の感情やハラスメント認定を推測しない。約束した内容と期限は正確に残す。原音声を確認し、人による確認を必要とする。",
       includesActions: true,
       sensitivityClassification: .sensitive
@@ -196,10 +196,10 @@ enum SummaryTemplateCatalog {
     ),
     SummaryMarketTemplate(
       id: "market.retro",
-      title: "振り返り（KPT）",
+      title: "ふりかえり（KPT）",
       detail: "続けたいこと・課題・次の試み",
       symbol: .arrowTriangle2Circlepath,
-      lead: "振り返り（続けたいこと・課題・次の試み）",
+      lead: "ふりかえり（続けたいこと・課題・次の試み）",
       category: .projects,
       sections: ["Keep（続けたいこと）", "Problem（課題）", "Try（次に試すこと）"],
       focus: "Keep/Problem/Tryには実際に挙がった内容だけを書く。Tryの提案と合意済みの行動を分け、担当や期限を補完しない。",
@@ -210,9 +210,9 @@ enum SummaryTemplateCatalog {
       title: "要件定義",
       detail: "やりたいこと・条件・決まっていないこと",
       symbol: .listBulletRectangle,
-      lead: "要件定義（要件と未決）",
+      lead: "要件定義（要件と決まっていないこと）",
       category: .projects,
-      sections: ["背景と目的", "機能要件", "非機能要件・制約", "未決事項"],
+      sections: ["背景と目的", "機能要件", "非機能要件・制約", "決まっていないこと"],
       focus: "要件は一文一要件で書き、優先度が述べられていれば添える。",
       includesActions: true
     ),

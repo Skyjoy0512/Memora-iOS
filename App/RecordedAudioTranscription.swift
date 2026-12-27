@@ -33,7 +33,7 @@ enum RecordedAudioTranscription {
     } catch is CancellationError {
       return .cancelled
     } catch let failure as SourceMediaFailure {
-      return .failed(failure.localizedDescription)
+      return .failed(failure.memoraUserMessage)
     } catch {
       return .failed("音声を準備できませんでした。元のファイルは残っています。空き容量を確認して、もう一度お試しください。")
     }

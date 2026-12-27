@@ -6,11 +6,22 @@ import { createPageAndFileInFolder, launchMemora, tapControl, tapTab } from './u
 async function backToLibraryRoot(screen: any) {
   const options = screen.getByTestId('library.options');
   for (let depth = 0; depth < 4; depth++) {
-    if (await options.count() > 0) {
+    // A tab tap can briefly expose a partial accessibility snapshot; wait for
+    // either the Library root or the pushed screen's back button to settle.
+    for (let attempt = 0; attempt < 40; attempt++) {
+      if (await options.isVisible().catch(() => false)) {
+        await expect(options).toBeVisible();
+        return;
+      }
+      const back = screen.getByTestId('BackButton').first();
+      if (await back.isVisible().catch(() => false)) break;
+      await new Promise(resolve => { setTimeout(resolve, 250); });
+    }
+    const back = screen.getByTestId('BackButton').first();
+    if (await options.isVisible().catch(() => false)) {
       await expect(options).toBeVisible();
       return;
     }
-    const back = screen.getByTestId('BackButton').first();
     await expect(back).toBeVisible();
     await tapControl(screen, back);
     await expect.poll(async () => await options.count(), { timeout: 5_000 }).toBeGreaterThan(0);

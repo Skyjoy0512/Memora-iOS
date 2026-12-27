@@ -49,7 +49,7 @@ extension MemoraModel {
     \(JSONRenderPrompt.instructions)
     この会話では、生成UIは回答内の表示・入力だけに使う。記録やタスクを変更しない。
     """
-    guard let session = CloudAgentSession(llm: llm, system: system, tools: tools, toolDescriptions: descriptions, authorize: authorized) else {
+    guard let session = CloudAgentSession(llm: llm, system: system, tools: tools, toolDescriptions: descriptions, entry: .work, authorize: authorized) else {
       return ScopedAgentAnswer(result: .failure(.missingKey), references: [])
     }
     session.addUserMessage(AIAnswerPrompt.text(question: question, scopeLabel: space(id: projectID)?.name ?? "プロジェクト",

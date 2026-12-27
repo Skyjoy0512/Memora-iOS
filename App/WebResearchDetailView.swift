@@ -142,7 +142,7 @@ struct WebResearchDetailView: View {
                     dismiss()
                     model.push(.document(id))
                   } catch {
-                    artifactError = error.localizedDescription
+                    artifactError = error.memoraUserMessage
                   }
                 }
               }

@@ -42,7 +42,7 @@ struct FolderSettingsSheet: View {
           }
         }
         .padding(.horizontal, MemoraSpacing.lg)
-        .padding(.top, MemoraSpacing.md)
+        .padding(.top, MemoraSpacing.lg)
         .padding(.bottom, MemoraSpacing.xxl)
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
         .frame(maxWidth: .infinity)

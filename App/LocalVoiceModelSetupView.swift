@@ -20,7 +20,10 @@ struct LocalVoiceModelSetupView: View {
         LabeledContent("保存容量", value: "約1.33 GB")
         LabeledContent("状態", value: store.isInstalled ? "導入済み" : store.isVerifying ? "検証中" : store.isDownloading ? "ダウンロード中" : "未導入")
       } footer: {
+        MemoraFormFooter {
         Text("APIキーは不要です。日本語の音声認識と読み上げは端末内の音声機能を使います。")
+
+        }
       }
       Section {
         if store.isDownloading {
@@ -48,7 +51,10 @@ struct LocalVoiceModelSetupView: View {
           Text(message).foregroundStyle(.secondary)
         }
       } footer: {
+        MemoraFormFooter {
         if !store.isInstalled { Text("Wi-Fiでのダウンロードをおすすめします。途中で閉じてもダウンロードは続きます。") }
+
+        }
       }
       Section {
         Link("モデルの情報とライセンス", destination: URL(string: "https://huggingface.co/Qwen/Qwen3.5-2B")!)

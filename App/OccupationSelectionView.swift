@@ -144,11 +144,14 @@ struct OccupationSelectionView: View {
           SettingsSectionTitle("その他")
         }
       } footer: {
+        MemoraFormFooter {
         Text(model.followsOccupationSummaryTemplates
           ? "職業を選ぶだけで基本の形式が変わります。用途・記録内容を優先し、過去の要約は変更しません。"
           : "手動で選んだ形式を優先しています。職業を変えても、この指定は上書きしません。")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
+
+        }
       }
     }
     .navigationTitle("仕事・活動")

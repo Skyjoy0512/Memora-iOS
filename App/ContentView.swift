@@ -65,6 +65,7 @@ struct ContentView: View {
       if eligible { presentWhatsNewIfReady() }
     }
     .modifier(WidgetSnapshotUpdates())
+    .modifier(DebugUIFixturePresenter())
     .task {
       model.runDeferredStartupMaintenance()
       await model.resumeAfterProtectedDataAvailable()

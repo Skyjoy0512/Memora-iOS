@@ -27,7 +27,7 @@ enum RecordedAudioTranscriptionChecks {
       checkpointStore: SourceMediaCheckpointStore(directory: directory), staging: staging, checkReadiness: { try AudioProcessingReadiness.check(thermalState: .nominal) }) { await calls.recognize($0) }
     guard case .failed(let reason) = failed else { preconditionFailure("Partial result was published") }
     let firstCount = await calls.count
-    precondition(firstCount == 2 && reason == "fixture interrupted suffix",
+    precondition(firstCount == 2 && reason == "テスト用に中断した文字起こし",
       "Expected the suffix recognition to fail; got \(firstCount) recognition calls and: \(reason)")
     let checkpointKey = try recordingKey(url)
     let inspector = SourceMediaCheckpointStore(directory: directory)
@@ -118,7 +118,7 @@ private actor RecordingRecognitionFixture {
   func recognize(_ url: URL) -> TranscriptionOutcome {
     precondition(FileManager.default.fileExists(atPath: url.path))
     count += 1
-    if count == 2 { return .failed("fixture interrupted suffix") }
+    if count == 2 { return .failed("テスト用に中断した文字起こし") }
     return .segments([.init(id: UUID(), speaker: "話者", speakerIsCertain: false,
       timestamp: 0.25, text: "確定した発話", endTime: 0.5)])
   }

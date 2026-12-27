@@ -119,7 +119,7 @@ struct ConversationAttachmentView: View {
             do {
               savedID = try await model.saveConversationFile(file)
               if savedID == nil { failure = "保存先が変わりました。開き直して、もう一度お試しください。" }
-            } catch { failure = error.localizedDescription }
+            } catch { failure = error.memoraUserMessage }
           }
         }
         .buttonStyle(MemoraButtonStyle()).disabled(isSaving || model.isRestoring || model.isStoreProtected || model.currentTeamID != nil)
@@ -180,7 +180,7 @@ struct ConversationAttachmentView: View {
       return
     } catch {
       guard !Task.isCancelled, generation == model.aiWorkspaceGeneration else { return }
-      readingFailure = error.localizedDescription
+      readingFailure = error.memoraUserMessage
     }
   }
 }

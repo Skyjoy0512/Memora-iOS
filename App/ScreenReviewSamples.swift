@@ -72,7 +72,7 @@ enum ScreenReviewSamples {
 
   static func history(at date: Date = referenceDate) -> AIConversationEntry {
     AIConversationEntry(id: historyID, question: "画面確認用の会話（サンプル）",
-      answer: "これは表示確認用に用意した架空の回答です。AIへの送信は行っていません。\n\n文字起こし前・要約前・処理中・失敗・完了の記録を、ライブラリやプロジェクトから開いて確認できます。",
+      answer: "これは表示確認用に用意した架空の回答です。AIへの送信は行っていません。\n\n文字起こし前・要約前・処理中・失敗・完了の記録を、ライブラリやフォルダから開いて確認できます。",
       scopeLabel: "画面確認（サンプル）", engineLabel: "表示用サンプル・AI未使用", createdAt: date)
   }
 }

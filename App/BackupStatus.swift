@@ -146,7 +146,7 @@ enum WeeklyBackupService {
     if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteOutOfSpaceError {
       return "空き容量が足りません。不要なデータを削除してお試しください。"
     }
-    let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
+    let message = error.memoraUserMessage.trimmingCharacters(in: .whitespacesAndNewlines)
     return message.isEmpty ? "自動バックアップができませんでした。" : message
   }
 }

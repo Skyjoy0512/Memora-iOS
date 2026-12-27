@@ -36,7 +36,10 @@ struct NotionSettingsView: View {
           Text("インテグレーション")
         }
       } footer: {
-        Text("Notionで作成したインテグレーションのトークンをキーチェーンに保存します。")
+        MemoraFormFooter {
+        Text("Notionで作成した接続用のトークンをiPhoneの安全な場所に保存します。")
+
+        }
       }
 
       Section {
@@ -55,7 +58,10 @@ struct NotionSettingsView: View {
           Text("保存先")
         }
       } footer: {
+        MemoraFormFooter {
         Text("対象のページをインテグレーションに接続（共有）しておいてください。")
+
+        }
       }
 
       Section {

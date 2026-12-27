@@ -41,7 +41,9 @@ struct PresentationEditingExampleView: View {
           .navigationBarTitleDisplayMode(.inline)
         }
       } footer: {
-        Text("保存済みデータは変更しません。部分修正の生成は、保存済み資料でないため権限検査で止まります。比較画面も固定の架空例です。")
+        MemoraFormFooter {
+          Text("保存済みデータは変更しません。部分修正の生成は、保存済み資料でないため権限検査で止まります。比較画面も固定の架空例です。")
+        }
       }
     }
     .navigationTitle("資料計画・部分修正の表示検証")

@@ -14,7 +14,7 @@ source = Path('App/ConversationSourceIntake.swift').read_text()
 failure = source[source.index('  enum Failure: LocalizedError'):source.rindex('\n}')]
 Path(sys.argv[1]).write_text('import Foundation\nenum ConversationSourceIntake {\n' + failure + '\n}\n')
 PY
-swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_AUDIO_IMPORT_CHECKS -D MEMORA_SOURCE_IMPORT_CHECKS Shared/MemoraIcon.swift Shared/MemoraAppLink.swift \
+swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_AUDIO_IMPORT_CHECKS -D MEMORA_SOURCE_IMPORT_CHECKS Shared/MemoraIcon.swift Shared/MemoraAppLink.swift \
   App/CaptureIntent.swift App/CaptureOutcome.swift App/MemoraModel+CaptureCoordinator.swift App/MemoraModel+SourceIntake.swift App/ProjectSourcePreparationContext.swift App/ProjectSourceURL.swift \
   App/LocalStore.swift App/MemoraSpace.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   App/ProjectSource.swift App/ProjectCitation.swift App/IdentifiableIndex.swift App/PersistenceFailurePresentation.swift \

@@ -34,7 +34,7 @@ struct CompanyPresentationExampleView: View {
           guard let measured = try CompanyTemplateEngine.analyze(fixture.data(), format: .pptx).presentation else { throw OfficeArchiveReader.Failure.invalid }
           return measured
         }.value
-      } catch { self.error = error.localizedDescription }
+      } catch { self.error = error.memoraUserMessage }
     }
   }
 }

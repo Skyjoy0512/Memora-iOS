@@ -105,6 +105,7 @@ struct MeetingDetailView: View {
     .memoraScreenEntrance()
     .navigationBarTitleDisplayMode(.inline)
     .navigationTitle("記録")
+    .toolbarBackground(MemoraPalette.background, for: .navigationBar)
     .navigationBarBackButtonHidden(showsFailure || isSheetRoot)
     .memoraBackButton(!showsFailure && !isSheetRoot)
     .toolbar {

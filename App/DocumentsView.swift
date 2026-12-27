@@ -146,8 +146,7 @@ struct DocumentsView: View {
           }
           NavigationLink { MailDraftsView() } label: { Label("メール下書き", icon: .envelope) }
           NavigationLink { CompanyTemplatesView() } label: { Label("会社テンプレート", icon: .docOnDoc) }
-        } label: { ToolbarIconGlyph(icon: .plus) }
-        .accessibilityLabel("新しく作る")
+        } label: { ToolbarMenuGlyph("新しく作る", icon: .plus) }
       }
     }
     .sheet(item: $createdPage) { page in

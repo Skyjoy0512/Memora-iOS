@@ -17,10 +17,10 @@ struct UndoToast: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
       Button { model.performPendingUndo() } label: {
-        Text("取り消す").font(.subheadline.weight(.semibold))
+        Text("元に戻す").font(.subheadline.weight(.semibold))
           .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
       }
-      .accessibilityHint("削除を取り消します")
+      .accessibilityHint("削除を元に戻します")
     }
     .padding(.horizontal, MemoraSpacing.lg)
     .padding(.vertical, MemoraSpacing.md)

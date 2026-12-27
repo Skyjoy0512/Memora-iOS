@@ -170,7 +170,7 @@ struct DialerView: View {
         _ = try await model.placeCall(to: number, contactName: name)
         dismiss()
       } catch {
-        errorMessage = error.localizedDescription
+        errorMessage = error.memoraUserMessage
       }
       isCalling = false
     }

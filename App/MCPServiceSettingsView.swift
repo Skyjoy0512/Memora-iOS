@@ -4,6 +4,7 @@ struct MCPServiceSettingsView: View {
   @Environment(MemoraModel.self) private var model
   var preset: MCPServerConfig.Preset
   @State private var editing: MCPServerConfig?
+  @State private var pendingDeletion: MCPServerConfig?
 
   var body: some View {
     let servers = model.mcpServers.filter { $0.validatedPreset == preset }
@@ -12,7 +13,10 @@ struct MCPServiceSettingsView: View {
         Text(preset.tokenGuidance)
         Link("公式の接続ガイド", destination: preset.documentationURL)
       } footer: {
-        Text("読み取り専用です。接続確認は外部サービスへ通信します。トークンはキーチェーンに保存します。")
+        MemoraFormFooter {
+        Text("読み取り専用です。接続確認は外部サービスへ通信します。トークンはiPhoneの安全な場所に保存します。")
+
+        }
       }
       Section {
         ForEach(servers) { server in
@@ -26,7 +30,9 @@ struct MCPServiceSettingsView: View {
             .frame(minHeight: MemoraSpacing.touchTarget)
           }
           .contextMenu {
-            Button("このiPhoneから接続を削除", icon: .trash, role: .destructive) { model.deleteMCPServer(server.id) }
+            Button("このiPhoneから接続を削除", icon: .trash, role: .destructive) {
+              pendingDeletion = server
+            }
           }
         }
         Button(servers.isEmpty ? "トークンを登録" : "別の接続を追加", icon: .plus) { editing = preset.server() }
@@ -38,5 +44,18 @@ struct MCPServiceSettingsView: View {
     .memoraBackButton()
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $editing) { MCPServerEditor(server: $0) }
+    .confirmationDialog(
+      "この接続を削除しますか？",
+      isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+      titleVisibility: .visible
+    ) {
+      Button("削除", role: .destructive) {
+        if let server = pendingDeletion { model.deleteMCPServer(server.id) }
+        pendingDeletion = nil
+      }
+      Button("やめる", role: .cancel) { pendingDeletion = nil }
+    } message: {
+      Text("「\(pendingDeletion?.name ?? "")」と、保存したトークンや認証情報をこのiPhoneから削除します。")
+    }
   }
 }

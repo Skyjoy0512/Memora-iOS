@@ -41,7 +41,7 @@ extension MemoraModel {
   func integrationState(_ service: IntegrationCatalog) -> AIPlugin.Connection {
     guard service.isImplemented else { return .unavailable("このサービスの認証済みバックエンドは未接続です。現在利用できません。") }
     if service.id == "gmail", !GmailService.isConfigured {
-      return .unavailable("このビルドにはGoogleのOAuthクライアントIDが設定されていません。")
+      return .unavailable("このバージョンにはGoogleの接続設定が入っていません。")
     }
     guard integrationIsEnabled(service.id) else { return .setup("Ask AIでの利用が無効です。連携設定で有効にしてください。") }
     switch service.id {
@@ -52,7 +52,7 @@ extension MemoraModel {
     case "calendar": return CalendarService.access == .granted ? .ready : .setup("端末のカレンダーへのアクセスを許可してください。")
     case "mcp": return .setup("登録・接続確認・ツールと料金の確認を行ってください。")
     case "github", "linear":
-      guard integrationIsEnabled("mcp") else { return .setup("MCP連携が無効です。連携設定で有効にしてください。") }
+      guard integrationIsEnabled("mcp") else { return .setup("外部ツール連携が無効です。連携設定で有効にしてください。") }
       return mcpServers.contains { $0.validatedPreset?.rawValue == service.id && mcpServerIsEnabled($0) && mcpConnectionIsReviewed($0) }
         ? .ready : .setup("読み取り用トークンを登録し、接続・ツール・料金を確認してください。ツール対応のクラウドAIで使用できます。")
     default: return .unavailable("現在利用できません。")
@@ -104,15 +104,15 @@ extension MemoraModel {
     for server in mcpServers {
       let tools = registry.tools.values.filter { $0.requiredPermissions == ["mcp:" + server.id.uuidString] }
       let ready = mcpServerIsEnabled(server) && mcpConnectionIsReviewed(server)
-      entries.append(AIPlugin(id: "mcp:" + server.id.uuidString, name: server.name, summary: "登録済みMCPサーバー", aliases: tools.flatMap { [$0.name, $0.summary] },
-        kind: ready ? .connected : .connectable, state: ready ? .ready : .setup("MCP設定で接続先・認証・ツール・料金を確認してください。"),
+      entries.append(AIPlugin(id: "mcp:" + server.id.uuidString, name: server.name, summary: "登録済みの外部ツール", aliases: tools.flatMap { [$0.name, $0.summary] },
+        kind: ready ? .connected : .connectable, state: ready ? .ready : .setup("外部ツールの設定で接続先・認証・ツール・料金を確認してください。"),
         toolIDs: Set(tools.map(\.id)), permissions: ["mcp:" + server.id.uuidString], cost: server.hasUsageCharges.map { $0 ? .paid : .verifiedFree } ?? .unknown, provider: .mcp, serviceID: "mcp"))
     }
     return entries.map { entry in
       var entry = entry
       if entry.state.isReady, let onDeviceTools,
          entry.provider == .mcp || !entry.toolIDs.isSubset(of: Set(onDeviceTools.map { "memora:" + $0 })) {
-        entry.state = .setup("この指定にはツール対応のクラウドAI（BYOK）が必要です。設定の「使うAI」で選んでください。")
+        entry.state = .setup("この指定にはツール対応のクラウドAI（自分のキー）が必要です。設定の「使うAI」で選んでください。")
       }
       return entry
     }

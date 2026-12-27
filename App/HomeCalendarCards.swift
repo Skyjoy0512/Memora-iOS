@@ -77,10 +77,7 @@ struct CalendarConnectCard: View {
       Button(action: onConnect) {
         Group {
           if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-              artwork
-              copy
-            }
+            copy
           } else {
             HStack(alignment: .center, spacing: MemoraSpacing.lg) {
               artwork
@@ -91,7 +88,7 @@ struct CalendarConnectCard: View {
         }
         .padding(.leading, MemoraSpacing.lg)
         .padding(.trailing, MemoraSpacing.xxl)
-        .padding(.vertical, MemoraSpacing.lg)
+        .padding(.vertical, typeSize.isAccessibilitySize ? MemoraSpacing.md : MemoraSpacing.lg)
         .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
         .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
         .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))

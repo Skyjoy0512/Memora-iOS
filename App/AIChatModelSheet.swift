@@ -18,9 +18,12 @@ struct AIChatModelSheet: View {
               isReady: isReady)
           }
         } footer: {
+          MemoraFormFooter {
           Text("次のメッセージから、選んだモデルを使います。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
+
+          }
         }
         Section {
           MemoraMenuLink {
@@ -64,7 +67,7 @@ struct AIChatModelSheet: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(title).font(MemoraTypography.body).foregroundStyle(MemoraPalette.textPrimary)
           Text(detail).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
-        }.frame(minHeight: MemoraSpacing.formDetailContentHeight).frame(maxWidth: .infinity, alignment: .leading)
+        }.memoraFormRow().frame(maxWidth: .infinity, alignment: .leading)
         if model.registeredLLMs.selectedID == id {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textPrimary)

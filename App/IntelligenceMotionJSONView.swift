@@ -22,9 +22,9 @@ struct IntelligenceMotionJSONView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 140, maxHeight: 240)
-        .accessibilityLabel("エクスポートするJSON")
+        .accessibilityLabel("書き出す調整値")
         HStack {
-          Button("JSONをコピー", icon: .docOnDoc) {
+          Button("調整値をコピー", icon: .docOnDoc) {
             UIPasteboard.general.string = exportText
           }
           Spacer(minLength: MemoraSpacing.md)
@@ -33,22 +33,24 @@ struct IntelligenceMotionJSONView: View {
           }
         }
       } header: {
-        Text("エクスポート")
+        Text("書き出し")
       } footer: {
-        Text("両方の外観の調整値を含みます。画面録画とJSONを対応付けて保存できます。")
+        MemoraFormFooter {
+          Text("両方の外観の調整値を含みます。画面録画と調整値を対応付けて保存できます。")
+        }
       }
 
       Section {
         TextEditor(text: $importText)
           .font(.system(.footnote, design: .monospaced))
           .frame(minHeight: 140)
-          .accessibilityLabel("読み込むJSON")
+          .accessibilityLabel("読み込む調整値")
         Button("クリップボードから貼り付け", icon: .docOnDoc) {
           if let text = UIPasteboard.general.string {
             importText = text
           }
         }
-        Button("JSONを適用", icon: .checkmark) {
+        Button("調整値を適用", icon: .checkmark) {
           apply()
         }
         if let status {
@@ -59,10 +61,12 @@ struct IntelligenceMotionJSONView: View {
       } header: {
         Text("取り込み")
       } footer: {
-        Text("エクスポートしたJSONを貼り付けて復元します。範囲外の値は読み込みません。")
+        MemoraFormFooter {
+          Text("書き出した調整値を貼り付けて復元します。範囲外の値は読み込みません。")
+        }
       }
     }
-    .navigationTitle("JSON")
+    .navigationTitle("調整値")
     .navigationBarTitleDisplayMode(.inline)
     .onAppear { refreshExport() }
   }
@@ -79,7 +83,7 @@ struct IntelligenceMotionJSONView: View {
       status = "設定を復元しました。"
       isError = false
     } catch {
-      status = error.localizedDescription
+      status = error.memoraUserMessage
       isError = true
     }
   }

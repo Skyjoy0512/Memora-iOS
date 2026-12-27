@@ -148,6 +148,8 @@ func precondition(awaitedFalse value: Bool) { precondition(!value) }
   var residentRunFailures: [UUID: String] = [:]
   var runningResidentIDs: Set<UUID> = []
   var currentTeamID: String?
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
   var isRestoring = false { didSet { if oldValue != isRestoring { invalidateResidentEnvironment() } } }
   var isStoreProtected = false { didSet { if oldValue != isStoreProtected { invalidateResidentEnvironment() } } }
   var aiWorkspaceGeneration = UUID() { didSet { invalidatePendingResidents() } }
@@ -200,12 +202,13 @@ struct AIChatMessage {
   var suggestions: [String] = []; var finishedAt: Date?; var details: AIAnswerDetails?; var agentSteps: [Step] = []
   struct Step { var icon: MemoraIcon }
 }
+enum CloudAIEntry { case work }
 @MainActor final class CloudAgentSession {
   static var nextTurn: () async throws -> AgentTurn = { .init(text: "", toolCalls: []) }
   static var lastInstructions = ""
   private var authorize: (@MainActor () -> Bool)?
   init?(llm: LLMSelection, system: String, tools: [AgentTool], priority: SummaryRequestAdmission.Priority = .interactive,
-        authorize: (@MainActor () -> Bool)? = nil) {
+        entry: CloudAIEntry = .work, authorize: (@MainActor () -> Bool)? = nil) {
     precondition(priority == .background, "Resident work lost its background admission priority")
     self.authorize = authorize
     Self.lastInstructions = system
