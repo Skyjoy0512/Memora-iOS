@@ -86,6 +86,7 @@ extension AIAnswerSourceViews {
   struct WebRow: View {
     var source: WebResearchSource
     var number: Int?
+    var showsDisclosureArrow = true
 
     var body: some View {
       HStack(spacing: MemoraSpacing.md) {
@@ -103,6 +104,7 @@ extension AIAnswerSourceViews {
           Text(source.title)
             .font(MemoraTypography.rowTitle)
             .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.leading)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
           Text((source.url.host ?? "Web") + " · " + AIAnswerSourceViews.seen(source.retrievedAt))
@@ -111,7 +113,9 @@ extension AIAnswerSourceViews {
             .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        MemoraDisclosureArrow()
+        if showsDisclosureArrow {
+          MemoraDisclosureArrow()
+        }
       }
       .padding(.horizontal, MemoraSpacing.lg)
       .padding(.vertical, MemoraSpacing.sm)

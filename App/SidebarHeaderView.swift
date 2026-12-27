@@ -9,9 +9,9 @@ struct SidebarHeaderView: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      HStack(spacing: MemoraSpacing.xs) {
+      HStack(spacing: MemoraSpacing.sm + MemoraSpacing.xxs) {
         MemoraSymbol(width: 40, variant: .compact)
-        MemoraWordmark(width: 28 / MemoraBrandTokens.wordmarkAspectRatio)
+        MemoraWordmark(width: 100)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel("Memora")

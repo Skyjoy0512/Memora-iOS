@@ -378,8 +378,10 @@ struct WebResearchDetailView: View {
               .padding(.leading, MemoraSpacing.xl)
               .padding(.bottom, MemoraSpacing.md)
             } label: {
-              AIAnswerSourceViews.WebRow(source: source, number: index < sent.count ? index + 1 : nil)
+              AIAnswerSourceViews.WebRow(source: source, number: index < sent.count ? index + 1 : nil,
+                                         showsDisclosureArrow: false)
             }
+            .disclosureGroupStyle(ResearchSourceDisclosureStyle())
             .tint(MemoraPalette.textPrimary)
             if index < orderedSources.count - 1 { MemoraRowDivider() }
           }
@@ -484,10 +486,40 @@ struct WebResearchDetailView: View {
           return true
         }
       )
+      .padding(.horizontal, MemoraSpacing.screen)
     }
     .padding(.top, MemoraSpacing.xs)
     .padding(.bottom, MemoraSpacing.sm)
     .background(MemoraPalette.background)
+  }
+}
+
+/// Keeps one rotating arrow inside the source card's trailing padding while
+/// DisclosureGroup continues to own the expanded state and accessibility.
+private struct ResearchSourceDisclosureStyle: DisclosureGroupStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func makeBody(configuration: Configuration) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Button {
+        InteractionFeedback.shared.send(.tap)
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+          configuration.isExpanded.toggle()
+        }
+      } label: {
+        HStack(spacing: 0) {
+          configuration.label
+          MemoraDisclosureArrow()
+            .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+            .padding(.trailing, MemoraSpacing.lg)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      if configuration.isExpanded {
+        configuration.content
+      }
+    }
   }
 }
 

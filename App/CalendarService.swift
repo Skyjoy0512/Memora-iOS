@@ -144,6 +144,14 @@ enum CalendarService {
   /// is done off the main actor, since EventKit can be slow.
   static func events(on day: Date, calendarIdentifiers: [String]? = nil) async -> [JournalCalendarEvent] {
     guard access == .granted else { return [] }
+    #if DEBUG
+    if DebugUIPreview.isRequested("journal-calendar-event") {
+      let calendar = Calendar.current
+      let start = calendar.startOfDay(for: day)
+      guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+      return previewJournalEvents(from: start, to: end)
+    }
+    #endif
     return await Task.detached(priority: .userInitiated) { () -> [JournalCalendarEvent] in
       readEvents(on: day, calendarIdentifiers: calendarIdentifiers)
     }.value
@@ -154,10 +162,28 @@ enum CalendarService {
   /// way as a single day.
   static func events(in interval: DateInterval, calendarIdentifiers: [String]? = nil) async -> [JournalCalendarEvent] {
     guard access == .granted, interval.end > interval.start else { return [] }
+    #if DEBUG
+    if DebugUIPreview.isRequested("journal-calendar-event") {
+      return previewJournalEvents(from: interval.start, to: interval.end)
+    }
+    #endif
     return await Task.detached(priority: .userInitiated) { () -> [JournalCalendarEvent] in
       readEvents(from: interval.start, to: interval.end, calendarIdentifiers: calendarIdentifiers)
     }.value
   }
+
+  #if DEBUG
+  /// Deterministic one-event calendar fixture for the journal approval E2E.
+  private static func previewJournalEvents(from start: Date, to end: Date) -> [JournalCalendarEvent] {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    guard let eventStart = calendar.date(bySettingHour: 13, minute: 0, second: 0, of: today),
+          let eventEnd = calendar.date(bySettingHour: 14, minute: 0, second: 0, of: today),
+          eventStart < end, eventEnd > start else { return [] }
+    return [JournalCalendarEvent(eventIdentifier: "preview-journal-event", start: eventStart, end: eventEnd,
+      title: "開発定例", isAllDay: false, calendarTitle: "プレビュー", calendarColor: nil, location: nil)]
+  }
+  #endif
 
   private static func readEvents(on day: Date, calendarIdentifiers: [String]?) -> [JournalCalendarEvent] {
     let calendar = Calendar.current

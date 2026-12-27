@@ -72,7 +72,7 @@ struct CalendarConnectionSheet: View {
 
   private var chooseContent: some View {
     VStack(spacing: MemoraSpacing.lg) {
-      MemoraLivingIllustration(illustration: .calendar)
+      MemoraLivingIllustration(illustration: .link)
         .frame(maxWidth: .infinity)
         .memoraEnter()
 

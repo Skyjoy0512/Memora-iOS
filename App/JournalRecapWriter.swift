@@ -144,6 +144,7 @@ enum JournalRecapWriter {
   static func recapParagraph(for recap: JournalDailyRecap) -> String {
     if recap.isFuture { return recap.narrative }
     var sentences: [String] = []
+    var usedRecordIDs: Set<UUID> = []
     let decisions = recap.context.decisions.prefix(2).map {
       "「\(excerpt($0, limit: 22))」"
     }
@@ -151,6 +152,7 @@ enum JournalRecapWriter {
       sentences.append(decisions.joined(separator: "と") + "が決まりました。")
     } else if let first = recap.items.first {
       sentences.append(sentence(for: first))
+      usedRecordIDs.insert(first.id)
     }
     let people = recap.context.people.prefix(2)
     if !people.isEmpty {
@@ -161,7 +163,9 @@ enum JournalRecapWriter {
       }
     }
     if sentences.count < 2 {
-      let notes = recap.items.filter { $0.kind == .memo || $0.kind == .photo }.prefix(2)
+      let notes = recap.items.filter {
+        ($0.kind == .memo || $0.kind == .photo) && !usedRecordIDs.contains($0.id)
+      }.prefix(2)
       if !notes.isEmpty {
         let titles = notes.map { "「\(excerpt($0.title, limit: 18))」" }.joined(separator: "と")
         sentences.append("\(titles)も残しました。")

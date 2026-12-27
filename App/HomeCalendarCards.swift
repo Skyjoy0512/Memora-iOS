@@ -116,7 +116,7 @@ struct CalendarConnectCard: View {
   }
 
   private var artwork: some View {
-    MemoraLivingIllustration(illustration: .calendar, width: 116)
+    MemoraLivingIllustration(illustration: .link, width: 116)
       .frame(width: 116, height: 87)
       .accessibilityHidden(true)
   }

@@ -145,6 +145,8 @@ FULL_E2E_FILES = [
     "tests/design-refresh.e2e.ts",
     "tests/answer-actions.e2e.ts",
     "tests/calendar-context.e2e.ts",
+    "tests/journal-calendar-approval.e2e.ts",
+    "tests/talk-map-gestures.e2e.ts",
     "tests/connector-presets.e2e.ts",
     "tests/gmail-connection.e2e.ts",
     "tests/journal-failure.e2e.ts",

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// だれが、いつ話したか。1人に1本の線で、話したところだけを太く書く。
 /// Built from the transcript's own times. Nothing is saved or guessed.
@@ -44,10 +45,17 @@ struct MemoraTalkMap<Face: View>: View {
               GeometryReader { geometry in
                 let width = max(1, geometry.size.width)
                 ZStack(alignment: .topLeading) {
-                  Color.clear
-                    .contentShape(Rectangle())
-                    .gesture(tapGesture(width: width, onSeek: onSeek))
-                    .simultaneousGesture(horizontalDrag(width: width, onSeek: onSeek))
+                  TalkMapSeekSurface(
+                    onTap: { x in
+                      tapSeek(at: x, width: width, onSeek: onSeek)
+                    },
+                    onDragChanged: { x, translation in
+                      dragChanged(at: x, translation: translation, width: width)
+                    },
+                    onDragEnded: { commit in
+                      dragEnded(commit: commit, onSeek: onSeek)
+                    }
+                  )
                   if let dragTime {
                     timingTag(dragTime, width: width)
                   }
@@ -86,56 +94,51 @@ struct MemoraTalkMap<Face: View>: View {
       .allowsHitTesting(false)
   }
 
-  private func tapGesture(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
-    SpatialTapGesture(coordinateSpace: .local)
-      .onEnded { value in
-        guard duration > 0 else { return }
-        let x = min(max(0, value.location.x), width)
-        let raw = TimeInterval(x / width) * duration
-        onSeek(nearestSpeechStart(to: raw, width: width) ?? raw)
-      }
+  private func tapSeek(at x: CGFloat, width: CGFloat, onSeek: (TimeInterval) -> Void) {
+    guard duration > 0 else { return }
+    let clamped = min(max(0, x), width)
+    let raw = TimeInterval(clamped / width) * duration
+    onSeek(nearestSpeechStart(to: raw, width: width) ?? raw)
   }
 
-  private func horizontalDrag(width: CGFloat, onSeek: @escaping (TimeInterval) -> Void) -> some Gesture {
-    DragGesture(minimumDistance: 8, coordinateSpace: .local)
-      .onChanged { value in
-        guard duration > 0 else { return }
-        let dx = value.translation.width
-        let dy = value.translation.height
-        if !isHorizontalDrag {
-          // A vertical swipe belongs to the page's scroll view.
-          guard abs(dx) > abs(dy) * 1.4, abs(dx) >= 8 else { return }
-          isHorizontalDrag = true
-        }
-        let x = min(max(0, value.location.x), width)
-        let raw = TimeInterval(x / width) * duration
-        tagX = x
-        if let snap = nearestSpeechStart(to: raw, width: width) {
-          if snappedStart != snap {
-            snappedStart = snap
-            InteractionFeedback.shared.send(.selection)
-          }
-          if reduceMotion {
-            dragTime = snap
-          } else {
-            withAnimation(.spring(duration: 0.18, bounce: 0.12)) {
-              dragTime = snap
-            }
-          }
-        } else {
-          snappedStart = nil
-          dragTime = raw
+  private func dragChanged(at rawX: CGFloat, translation: CGPoint, width: CGFloat) {
+    guard duration > 0 else { return }
+    let dx = translation.x
+    let dy = translation.y
+    if !isHorizontalDrag {
+      // A vertical swipe belongs to the page's scroll view.
+      guard abs(dx) > abs(dy) * 1.4, abs(dx) >= 8 else { return }
+      isHorizontalDrag = true
+    }
+    let x = min(max(0, rawX), width)
+    let raw = TimeInterval(x / width) * duration
+    tagX = x
+    if let snap = nearestSpeechStart(to: raw, width: width) {
+      if snappedStart != snap {
+        snappedStart = snap
+        InteractionFeedback.shared.send(.selection)
+      }
+      if reduceMotion {
+        dragTime = snap
+      } else {
+        withAnimation(.spring(duration: 0.18, bounce: 0.12)) {
+          dragTime = snap
         }
       }
-      .onEnded { _ in
-        defer {
-          isHorizontalDrag = false
-          dragTime = nil
-          snappedStart = nil
-        }
-        guard duration > 0, isHorizontalDrag, let time = dragTime else { return }
-        onSeek(time)
-      }
+    } else {
+      snappedStart = nil
+      dragTime = raw
+    }
+  }
+
+  private func dragEnded(commit: Bool, onSeek: (TimeInterval) -> Void) {
+    defer {
+      isHorizontalDrag = false
+      dragTime = nil
+      snappedStart = nil
+    }
+    guard commit, duration > 0, isHorizontalDrag, let time = dragTime else { return }
+    onSeek(time)
   }
 
   private func nearestSpeechStart(to time: TimeInterval, width: CGFloat) -> TimeInterval? {
@@ -236,5 +239,70 @@ private struct MemoraTalkPlayhead: View {
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+}
+
+/// UIKit pan surface so vertical swipes fail immediately and stay with the
+/// enclosing scroll view, while taps and horizontal drags seek the talk map.
+private struct TalkMapSeekSurface: UIViewRepresentable {
+  var onTap: (CGFloat) -> Void
+  var onDragChanged: (CGFloat, CGPoint) -> Void
+  var onDragEnded: (Bool) -> Void
+
+  func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+  func makeUIView(context: Context) -> UIView {
+    let view = UIView()
+    view.backgroundColor = .clear
+    let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handleTap(_:)))
+    let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.handlePan(_:)))
+    pan.delegate = context.coordinator
+    pan.maximumNumberOfTouches = 1
+    tap.require(toFail: pan)
+    view.addGestureRecognizer(tap)
+    view.addGestureRecognizer(pan)
+    return view
+  }
+
+  func updateUIView(_ uiView: UIView, context: Context) {
+    context.coordinator.parent = self
+  }
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    var parent: TalkMapSeekSurface
+
+    init(_ parent: TalkMapSeekSurface) {
+      self.parent = parent
+    }
+
+    @objc func handleTap(_ recognizer: UITapGestureRecognizer) {
+      guard let view = recognizer.view else { return }
+      parent.onTap(recognizer.location(in: view).x)
+    }
+
+    @objc func handlePan(_ recognizer: UIPanGestureRecognizer) {
+      guard let view = recognizer.view else { return }
+      switch recognizer.state {
+      case .began, .changed:
+        parent.onDragChanged(recognizer.location(in: view).x, recognizer.translation(in: view))
+      case .ended:
+        parent.onDragEnded(true)
+      case .cancelled, .failed:
+        parent.onDragEnded(false)
+      default:
+        break
+      }
+    }
+
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+      guard let pan = gestureRecognizer as? UIPanGestureRecognizer, let view = pan.view else { return true }
+      let velocity = pan.velocity(in: view)
+      return abs(velocity.x) > abs(velocity.y) * 1.4
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+      false
+    }
   }
 }

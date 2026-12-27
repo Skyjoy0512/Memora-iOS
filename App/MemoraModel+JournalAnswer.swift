@@ -7,6 +7,7 @@ extension MemoraModel {
   /// `contextChanged` when the state it depended on moved meanwhile.
   func prepareJournalAnswerContext(
     for period: JournalQueryPeriod,
+    requestID: UUID,
     cloud: Bool,
     allowedMeetings: [Meeting],
     taskPool: [MemoraTask]
@@ -32,7 +33,8 @@ extension MemoraModel {
       }
       if !loaded.isEmpty {
         if cloud {
-          let approval = CalendarSharePrompt.approval(messageID: UUID(),
+          let shareable = JournalAnswerContext.calendarEventsForAnswer(loaded)
+          let approval = CalendarSharePrompt.approval(messageID: requestID,
             targetLine: JournalAnswerContext.calendarTargetLine(for: period))
           let approved = await requestJournalCalendarShare(approval)
           guard !Task.isCancelled else { throw CancellationError() }
@@ -40,7 +42,7 @@ extension MemoraModel {
             throw AIAnswerFailure.contextChanged
           }
           if approved {
-            events = loaded
+            events = shareable
             consentGranted = true
           }
         } else {
@@ -122,7 +124,7 @@ extension MemoraModel {
             integrationIsEnabled("calendar"),
             context.visibility.includeCalendar,
             context.calendarRevision == calendarContextRevision,
-            !cloud || context.calendarConsentGranted,
+            !cloud || (context.calendarConsentGranted && context.events.count <= JournalAnswerContext.maximumCalendarEvents),
             context.events.allSatisfy({ $0.start < interval.end && $0.end > interval.start }) else { return false }
     }
     return true

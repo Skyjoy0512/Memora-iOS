@@ -47,7 +47,7 @@ struct AIQuestionView: View {
               intro
             }
 
-            if let approval = model.pendingAgentApproval {
+            if let approval = model.pendingAgentApproval, approval.messageID == submitted?.id {
               AgentApprovalCard(approval: approval)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
@@ -107,7 +107,11 @@ struct AIQuestionView: View {
       }
       .onAppear(perform: askIfPrefilled)
       .onDisappear {
-        // Leaving the screen stops the request; its result must not be applied.
+        // Leaving the screen stops the request and any approval it is waiting
+        // for; another chat's approval is untouched.
+        if let approval = model.pendingAgentApproval, approval.messageID == submitted?.id {
+          model.resolveAgentApproval(false, approvalID: approval.id)
+        }
         askTask?.cancel()
         askTask = nil
       }

@@ -10,8 +10,9 @@ struct MeetingTaskSummaryRow: View {
   var body: some View {
     let assignee = task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines)
     let dueText = task.dueDate.map { MinutesDateFormat.shortDate($0) }
+    let metadataText = metadata(assignee: assignee, dueText: dueText)
     let overdue = task.isCompleted == false && (task.dueDate.map { $0 < Calendar.current.startOfDay(for: .now) } ?? false)
-    HStack(alignment: .top, spacing: 0) {
+    HStack(alignment: metadataText == nil ? .center : .top, spacing: 0) {
       Button(action: onToggle) {
         MemoraCheckCircle(isOn: task.isCompleted, size: MinutesLayout.checkCircle)
           .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
@@ -37,7 +38,7 @@ struct MeetingTaskSummaryRow: View {
         .buttonStyle(.plain)
         .accessibilityHint("タスクを編集します")
 
-        if let metadata = metadata(assignee: assignee, dueText: dueText), !metadata.isEmpty {
+        if let metadata = metadataText, !metadata.isEmpty {
           Text(metadata)
             .font(MemoraTypography.metadata)
             .foregroundStyle(overdue ? MemoraPalette.danger : MemoraPalette.textSecondary)

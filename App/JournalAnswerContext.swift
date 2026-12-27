@@ -34,16 +34,37 @@ struct JournalAnswerContext {
   var calendarRevision: UUID
   var calendarConsentGranted: Bool
 
+  /// The cloud calendar share sheet promises at most 30 events; keep that
+  /// promise here rather than asking for consent to send more than it names.
+  static let maximumCalendarEvents = 30
+
+  static func calendarEventsForAnswer(_ events: [JournalCalendarEvent]) -> [JournalCalendarEvent] {
+    Array(events.prefix(maximumCalendarEvents))
+  }
+
   var isEmpty: Bool {
     meetings.isEmpty && entries.isEmpty && tasks.isEmpty && events.isEmpty
   }
 
+  struct Rendering {
+    var text: String
+    var omittedCount: Int
+    var isPartial: Bool { omittedCount > 0 }
+  }
+
   /// Renders notes, photos, completed tasks and calendar events for the prompt.
   /// Only the event title and time are kept; location and notes never leave the
-  /// device. Returns at most `budget` characters.
-  func rendered(budget: Int) -> String {
-    guard budget > 0, !isEmpty else { return "" }
-    var dated: [(date: Date, line: String)] = []
+  /// device. Question-matching lines win the budget first; what remains is
+  /// picked across days in turn so one end of a week or month cannot crowd out
+  /// the rest. Returns at most `budget` characters and the number left out.
+  func rendered(budget: Int, matching words: [String] = []) -> Rendering {
+    guard budget > 0, !isEmpty else { return Rendering(text: "", omittedCount: 0) }
+    struct DatedLine {
+      var date: Date
+      var line: String
+      var score: Int
+    }
+    var dated: [DatedLine] = []
     for entry in entries where entry.kind != .location {
       let body = entry.summary.trimmingCharacters(in: .whitespacesAndNewlines)
       var line = "\(Self.stamp(entry.occurredAt)) \(entry.kind.label)「\(entry.title)」"
@@ -51,14 +72,19 @@ struct JournalAnswerContext {
         let clipped = body.count > 600 ? String(body.prefix(600)) + "…" : body
         line += ": " + clipped
       }
-      dated.append((entry.occurredAt, line))
+      let searchable = entry.title + " " + body
+      let score = words.reduce(0) { $0 + (searchable.localizedCaseInsensitiveContains($1) ? 1 : 0) }
+      dated.append(DatedLine(date: entry.occurredAt, line: line, score: score))
     }
     for task in tasks {
       guard let completedAt = task.completedAt else { continue }
-      dated.append((completedAt, "\(Self.stamp(completedAt)) 完了タスク「\(task.title)」"))
+      let score = words.reduce(0) { $0 + (task.title.localizedCaseInsensitiveContains($1) ? 1 : 0) }
+      dated.append(DatedLine(date: completedAt,
+        line: "\(Self.stamp(completedAt)) 完了タスク「\(task.title)」", score: score))
     }
     for event in events {
-      dated.append((event.start, Self.eventLine(event)))
+      let score = words.reduce(0) { $0 + (event.title.localizedCaseInsensitiveContains($1) ? 1 : 0) }
+      dated.append(DatedLine(date: event.start, line: Self.eventLine(event), score: score))
     }
     dated.sort { lhs, rhs in
       if lhs.date != rhs.date { return lhs.date < rhs.date }
@@ -66,24 +92,63 @@ struct JournalAnswerContext {
     }
 
     let header = "ジャーナル（\(period.scopeLabel)の記録）:"
-    var lines = [header]
     var used = header.count
-    for item in dated {
-      let cost = item.line.count + 1
-      if used + cost <= budget {
-        lines.append(item.line)
-        used += cost
-      } else if used + 1 < budget {
-        let remaining = budget - used - 1
-        if remaining > 12 {
-          lines.append(String(item.line.prefix(remaining - 1)) + "…")
-        }
-        break
-      } else {
-        break
+    var chosen: [DatedLine] = []
+    func cost(_ item: DatedLine) -> Int { item.line.count + 1 }
+
+    // Explicit question matches come first, strongest match and oldest first.
+    let matched = dated.filter { $0.score > 0 }.sorted { lhs, rhs in
+      if lhs.score != rhs.score { return lhs.score > rhs.score }
+      if lhs.date != rhs.date { return lhs.date < rhs.date }
+      return lhs.line < rhs.line
+    }
+    for item in matched where used + cost(item) <= budget {
+      chosen.append(item)
+      used += cost(item)
+    }
+
+    // Everything else is chosen round-robin across days, so a day at one end
+    // cannot fill the budget before later days are read.
+    let calendar = Calendar.current
+    var unmatchedByDay: [Date: [DatedLine]] = [:]
+    for item in dated where item.score == 0 {
+      unmatchedByDay[calendar.startOfDay(for: item.date), default: []].append(item)
+    }
+    let days = unmatchedByDay.keys.sorted()
+    let queues = days.map { day in
+      (unmatchedByDay[day] ?? []).sorted { lhs, rhs in
+        if lhs.date != rhs.date { return lhs.date < rhs.date }
+        return lhs.line < rhs.line
       }
     }
-    return String(lines.joined(separator: "\n").prefix(budget))
+    var offsets = [Int](repeating: 0, count: queues.count)
+    var addedThisRound = true
+    while addedThisRound {
+      addedThisRound = false
+      for dayIndex in queues.indices {
+        while offsets[dayIndex] < queues[dayIndex].count {
+          let item = queues[dayIndex][offsets[dayIndex]]
+          offsets[dayIndex] += 1
+          guard used + cost(item) <= budget else { continue }
+          chosen.append(item)
+          used += cost(item)
+          addedThisRound = true
+          break
+        }
+      }
+    }
+
+    chosen.sort { lhs, rhs in
+      if lhs.date != rhs.date { return lhs.date < rhs.date }
+      return lhs.line < rhs.line
+    }
+    let lines = [header] + chosen.map(\.line)
+    let text = String(lines.joined(separator: "\n").prefix(budget))
+    return Rendering(text: text, omittedCount: dated.count - chosen.count)
+  }
+
+  func rendered(budget: Int) -> String {
+    rendered(budget: budget, matching: []).text
   }
 
   /// The target line on the consent card, matching the read_calendar wording.

@@ -48,14 +48,26 @@ enum WebResearchContext {
 
   static func markdownLinked(_ answer: String, sent: [WebResearchSource]) -> String {
     guard let regex = try? NSRegularExpression(pattern: "【Web([0-9]+)】") else { return answer }
-    var value = answer
-    for match in regex.matches(in: answer, range: NSRange(answer.startIndex..., in: answer)).reversed() {
-      guard let range = Range(match.range, in: value), let numberRange = Range(match.range(at: 1), in: answer),
-            let number = Int(answer[numberRange]) else { continue }
-      let marker = sent.indices.contains(number - 1) ? "[\(number)](\(citationScheme)://\(number))" : ""
-      value.replaceSubrange(range, with: marker)
+    let text = answer as NSString
+    let matches = regex.matches(in: answer, range: NSRange(location: 0, length: text.length))
+    var result = ""
+    var cursor = 0
+    var previousWasCitation = false
+    for match in matches {
+      defer { cursor = NSMaxRange(match.range) }
+      if match.range.location > cursor {
+        let plain = text.substring(with: NSRange(location: cursor, length: match.range.location - cursor))
+        result += plain
+        if !plain.isEmpty { previousWasCitation = false }
+      }
+      guard let numberRange = Range(match.range(at: 1), in: answer),
+            let number = Int(answer[numberRange]), sent.indices.contains(number - 1) else { continue }
+      if previousWasCitation { result += "・" }
+      result += "[\(number)](\(citationScheme)://\(number))"
+      previousWasCitation = true
     }
-    return value
+    if cursor < text.length { result += text.substring(from: cursor) }
+    return result
   }
 
   static func source(for url: URL, sent: [WebResearchSource]) -> WebResearchSource? {

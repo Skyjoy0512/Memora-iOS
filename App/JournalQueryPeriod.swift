@@ -18,6 +18,15 @@ struct JournalQueryPeriod: Hashable, Sendable {
   var placeholder: String { "\(subject)のことを聞く" }
   var scopeLabel: String { subject }
 
+  /// The honest empty state for a question over this period.
+  var emptyMessage: String {
+    switch mode {
+    case .day: "この日の記録はまだありません"
+    case .week: "この週の記録はまだありません"
+    case .month: "\(Calendar.current.component(.month, from: date))月の記録はまだありません"
+    }
+  }
+
   func interval(calendar: Calendar = .current) -> DateInterval {
     let day = calendar.startOfDay(for: date)
     switch mode {

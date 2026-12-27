@@ -358,7 +358,26 @@ function reportSeedJSON() {
     query: '箱根の日帰り温泉と交通アクセス',
     mode: 'deepResearch',
     queries: ['箱根 日帰り温泉 公式 アクセス', '箱根 日帰り温泉 料金 営業時間', '箱根 周辺 交通 渋滞 駐車場'],
-    sources: [],
+    sources: [
+      {
+        id: 'a8e50000-0000-4000-8000-00000000b111', title: '箱根の日帰り温泉｜公式案内',
+        url: 'https://onsen.example.jp/hakone/daytrip',
+        text: '箱根湯本・強羅・仙石原の日帰り温泉と営業時間を案内。',
+        kind: 'extractedPassage', retrievedAt: ref('2026-11-20T10:06:00+09:00'),
+      },
+      {
+        id: 'a8e50000-0000-4000-8000-00000000b112', title: '箱根 周辺の交通アクセス比較',
+        url: 'https://travel.example.com/hakone-access',
+        text: '新宿から箱根湯本までの電車・高速バスの所要時間を比較。',
+        kind: 'searchExcerpt', retrievedAt: ref('2026-11-20T10:06:30+09:00'),
+      },
+      {
+        id: 'a8e50000-0000-4000-8000-00000000b113', title: '箱根の駐車場と渋滞情報',
+        url: 'https://drive.example.jp/hakone-parking',
+        text: '週末の混雑時間帯と主要観光地の駐車場をまとめた案内。',
+        kind: 'searchExcerpt', retrievedAt: ref('2026-11-20T10:07:00+09:00'),
+      },
+    ],
     completedQueries: ['箱根 日帰り温泉 公式 アクセス'],
     answer: '',
     citedSourceIDs: [],
@@ -485,6 +504,8 @@ test('visual regression: journal, work, research and settings references', { tim
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'ふりかえりを開く', exact: true }));
   await expect(screen.getByText('11月20日(金)', { exact: true })).toBeVisible();
+  await expect(screen.getByText('「朝の散歩メモ」を書き残しました。「ランチの相談」も残しました。', { exact: true }).last())
+    .toBeVisible();
   await captureBothSurfaces(app, device, 'qa-journal-recap');
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
 
@@ -521,9 +542,12 @@ test('visual regression: journal, work, research and settings references', { tim
   await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'askai-work'] });
   const activeCard = screen.getByRole('button', { name: /^箱根の日帰り温泉と交通アクセス/ }).first();
   await expect(activeCard).toBeVisible({ timeout: 30_000 });
+  await expect(screen.getByText(/^3件を読みました/).last()).toBeVisible();
   await captureBothSurfaces(app, device, 'qa-ask-work');
   await tapControl(activeCard);
   await expect(screen.getByText('箱根の日帰り温泉と交通アクセス', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText(/^3件を読みました/).last()).toBeVisible();
+  await expect(screen.getByLabel('全体像と基本の情報、3件から', { exact: true }).last()).toBeVisible();
   await captureBothSurfaces(app, device, 'qa-research-progress');
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
 
@@ -533,6 +557,14 @@ test('visual regression: journal, work, research and settings references', { tim
   await tapControl(finished);
   await expect(screen.getByText('調べたこと', { exact: true })).toBeVisible();
   await captureBothSurfaces(app, device, 'qa-research-completed');
+  // The source card has one rotating disclosure arrow; opening reveals the
+  // stored excerpt and its open-page action, closing hides them again.
+  await screen.swipe({ from: { x: 200, y: 720 }, to: { x: 200, y: 480 }, duration: 500 });
+  const completedSource = screen.getByLabel(/^1、京都駅周辺の会議室を備えるホテル｜公式/).first();
+  await tapControl(completedSource);
+  await expect(screen.getByRole('button', { name: '元のページを開く', exact: true })).toBeVisible();
+  await tapControl(completedSource);
+  await expect(screen.getByRole('button', { name: '元のページを開く', exact: true })).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
 
   // Person detail and face picker from the sample person.

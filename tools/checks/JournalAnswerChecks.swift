@@ -87,27 +87,54 @@ struct JournalAnswerChecks {
       visibility: visibility, calendarRevision: UUID(), calendarConsentGranted: false)
     precondition(empty.isEmpty && empty.rendered(budget: 1_000).isEmpty)
 
+    let automaticEvents = (0..<31).map { index in
+      JournalCalendarEvent(eventIdentifier: "preview-\(index)", start: day.addingTimeInterval(Double(index) * 60),
+        end: day.addingTimeInterval(Double(index) * 60 + 30), title: "予定\(index)", isAllDay: false,
+        calendarTitle: "仕事", calendarColor: nil, location: nil)
+    }
+    precondition(JournalAnswerContext.calendarEventsForAnswer(automaticEvents).count == 30)
+    precondition(JournalAnswerContext.maximumCalendarEvents == 30)
+
+    // A question match on a late day wins the budget first; the remaining slot
+    // is chosen across days from the start instead of silently keeping only
+    // the oldest lines. Dropped lines are reported as partial.
+    let weekEntries = (0..<5).map { offset in
+      LifeLogEntry(id: UUID(), createdAt: day.addingTimeInterval(Double(offset - 4) * 86_400),
+        title: offset == 4 ? "特別" : "通常", summary: "", source: .iphone, meetingID: nil, kind: .memo)
+    }
+    let weekContext = JournalAnswerContext(period: JournalQueryPeriod(mode: .week, date: day),
+      meetings: [], entries: weekEntries,
+      tasks: [], events: [], visibility: visibility, calendarRevision: UUID(), calendarConsentGranted: false)
+    let selected = weekContext.rendered(budget: 55, matching: ["特別"])
+    precondition(selected.text.contains("特別") && selected.text.contains("11月16日"))
+    precondition(!selected.text.contains("11月17日") && selected.omittedCount == 3 && selected.isPartial)
+
     let approval = CalendarSharePrompt.approval(messageID: UUID(), targetLine: "対象日: 2026-11-20")
     precondition(approval.title == "予定を選択中のAIへ共有" && approval.confirmTitle == "共有する")
     precondition(approval.lines == ["対象日: 2026-11-20",
       "共有する内容: 予定名・開始/終了日時・終日設定（最大30件）。"])
     precondition(JournalAnswerContext.calendarTargetLine(for: period) == "対象日: 2026-11-20")
+    precondition(period.emptyMessage == "この日の記録はまだありません")
     let week = JournalQueryPeriod(mode: .week, date: day)
     precondition(JournalAnswerContext.calendarTargetLine(for: week) == "対象期間: 2026-11-16〜2026-11-22")
+    precondition(week.emptyMessage == "この週の記録はまだありません")
     let month = JournalQueryPeriod(mode: .month, date: day)
     precondition(JournalAnswerContext.calendarTargetLine(for: month) == "対象期間: 2026-11-01〜2026-11-30")
+    precondition(month.emptyMessage == "11月の記録はまだありません")
 
     let modelSource = try! String(contentsOfFile: "App/MemoraModel+JournalAnswer.swift", encoding: .utf8)
     for token in ["JournalDigest.visible", "allowsJournalAccess(entry, purpose: cloud ? .cloudAI : .onDeviceAI)",
                   "CalendarService.access == .granted", "integrationIsEnabled(\"calendar\")",
                   "CalendarSharePrompt.approval", "requestJournalCalendarShare",
-                  "journalAnswerContextIsCurrent", "calendarConsentGranted", "taskPool"] {
+                  "journalAnswerContextIsCurrent", "calendarConsentGranted", "taskPool",
+                  "calendarEventsForAnswer", "messageID: requestID", "events.count <= JournalAnswerContext.maximumCalendarEvents"] {
       precondition(modelSource.contains(token), "journal answer wiring missing: \(token)")
     }
     let aiSource = try! String(contentsOfFile: "App/MemoraModel+AI.swift", encoding: .utf8)
-    for token in ["prepareJournalAnswerContext", "この日の記録はまだありません", "journalAnswerContextIsCurrent",
-                  "journalContext.map", "if journalContext == nil", "journalContext: journalContext",
-                  "journalAnswerContextIsCurrent"] {
+    for token in ["prepareJournalAnswerContext", "requestID: request.id", "snapshot.period.emptyMessage",
+                  "journalAnswerContextIsCurrent", "journalContext.map", "if journalContext == nil",
+                  "journalContext: journalContext", "rendered(budget: journalBudget, matching: words)",
+                  "期間内の記録が多いため、一部だけ見ました。"] {
       precondition(aiSource.contains(token), "journal answer integration missing: \(token)")
     }
     let requestSource = try! String(contentsOfFile: "App/MemoraModel+AI.swift", encoding: .utf8)
@@ -115,6 +142,8 @@ struct JournalAnswerChecks {
     precondition(requestSource.contains("if !isJournal, !history.isEmpty"))
     let viewSource = try! String(contentsOfFile: "App/AIQuestionView.swift", encoding: .utf8)
     precondition(viewSource.contains("AgentApprovalCard(approval: approval)"))
+    precondition(viewSource.contains("approval.messageID == submitted?.id"))
+    precondition(viewSource.contains("resolveAgentApproval(false, approvalID: approval.id)"))
     let calendarSource = try! String(contentsOfFile: "App/CalendarService.swift", encoding: .utf8)
     precondition(calendarSource.contains("static func events(in interval: DateInterval"))
     print("JournalAnswerChecks: passed (journal prompt visibility/render/location guard, 800/empty bounds, calendar consent wording & period labels, answer/knowledge/history wiring)")

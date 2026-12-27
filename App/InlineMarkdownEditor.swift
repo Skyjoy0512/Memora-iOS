@@ -254,7 +254,13 @@ struct InlineMarkdownEditor: View {
     }
 
     let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-    let parsed = (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
+    var parsed = (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
+    let citationRanges = parsed.runs.compactMap { run -> Range<AttributedString.Index>? in
+      run.link?.scheme == WebResearchContext.citationScheme ? run.range : nil
+    }
+    for range in citationRanges {
+      parsed[range].font = MemoraTypography.caption.weight(.semibold)
+    }
     markdownCache.store(parsed, for: markdown)
     return parsed
   }

@@ -377,8 +377,8 @@ extension MemoraModel {
           details: AIAnswerDetails(scopeLabel: scopeLabel, engineLabel: "未実行", modelLabel: nil, sourceCount: 0, generatedAt: .now))
       }
       do {
-        journalContext = try await prepareJournalAnswerContext(for: period, cloud: cloud,
-          allowedMeetings: allowedMeetings, taskPool: scopedTasks)
+        journalContext = try await prepareJournalAnswerContext(for: period, requestID: request.id,
+          cloud: cloud, allowedMeetings: allowedMeetings, taskPool: scopedTasks)
       } catch is CancellationError {
         return journalFailure(.cancelled)
       } catch {
@@ -387,7 +387,7 @@ extension MemoraModel {
       guard !Task.isCancelled else { return journalFailure(.cancelled) }
       if let snapshot = journalContext, snapshot.isEmpty {
         return AIAnswerOutcome(question: request.effectiveQuestion, scopeLabel: scopeLabel,
-          result: .answer("この日の記録はまだありません"), sources: [],
+          result: .answer(snapshot.period.emptyMessage), sources: [],
           details: AIAnswerDetails(scopeLabel: scopeLabel, engineLabel: "AI未使用", modelLabel: nil, sourceCount: 0, generatedAt: .now))
       }
     }
@@ -678,7 +678,11 @@ extension MemoraModel {
     case .space, .journal, .global:
       if let journalContext, !journalContext.isEmpty {
         let journalBudget = scopedMeetings.isEmpty ? remaining : remaining / 2
-        let journalText = journalContext.rendered(budget: journalBudget)
+        let journalRendering = journalContext.rendered(budget: journalBudget, matching: words)
+        let journalText = journalRendering.text
+        if journalRendering.isPartial {
+          notes.append("期間内の記録が多いため、一部だけ見ました。")
+        }
         let recordBudget = max(0, remaining - journalText.count - (journalText.isEmpty ? 0 : 2))
         let records = libraryContext(
           meetings: scopedMeetings,
