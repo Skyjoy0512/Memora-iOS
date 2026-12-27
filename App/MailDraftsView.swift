@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MailDraftsView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var editing: MailDraft?
   @State private var deleting: MailDraft?
   var body: some View {
@@ -37,6 +38,7 @@ struct MailDraftsView: View {
     }
     .tint(.primary)
     .navigationTitle("メール下書き").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .sheet(item: $editing) { draft in MailDraftSheet(draft: draft) { editing = nil } }
     .confirmationDialog("下書きを削除しますか？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
       Button("削除", role: .destructive) { if let deleting { _ = model.deleteMailDraft(deleting.id) }; deleting = nil }

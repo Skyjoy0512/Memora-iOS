@@ -38,8 +38,8 @@ struct TaskDocumentPicker: View {
       .searchable(text: $query, prompt: "成果物を検索")
       .navigationTitle("成果物を添付")
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("完了") { dismiss() }
         }
       }
     }

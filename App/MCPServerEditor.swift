@@ -135,11 +135,11 @@ struct MCPServerEditor: View {
       .navigationTitle(server.validatedPreset?.name ?? (isNew ? "接続先を追加" : "接続先を編集"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存") {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             if save() { dismiss() }
           }
           .disabled(!isValid || isChecking)

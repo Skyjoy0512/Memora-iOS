@@ -62,6 +62,7 @@ struct SharedRecordView: View {
       }
       .navigationTitle("共有された記録")
       .navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
     } else {
       MemoraEmptyState(
         illustration: .search,

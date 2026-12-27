@@ -50,7 +50,7 @@ struct AIHistoryImportSheet: View {
       .navigationTitle("Ask AIの履歴から追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }

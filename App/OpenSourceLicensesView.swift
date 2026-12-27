@@ -49,8 +49,8 @@ struct OpenSourceLicensesView: View {
     }
     .navigationTitle("オープンソースライセンス")
     .navigationBarTitleDisplayMode(.inline)
-    .memoraBackButton()
     .memoraScreenEntrance()
     .accessibilityIdentifier("settings.openSourceLicenses")
+    .memoraBackButton()
   }
 }

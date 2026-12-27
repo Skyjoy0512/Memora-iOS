@@ -86,8 +86,8 @@ struct CalendarEventSheet: View {
       .navigationTitle("予定")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("完了") { dismiss() }
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {

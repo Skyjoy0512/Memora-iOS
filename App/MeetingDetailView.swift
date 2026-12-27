@@ -16,6 +16,8 @@ struct MeetingDetailView: View {
   /// the root transport is hidden behind it. The bar is then shown at this
   /// screen's own bottom, where nothing else floats.
   var showsLocalPlaybackBar = false
+  /// True when wrapped as a sheet root with its own close control.
+  var isSheetRoot = false
   @State private var selectedSection = MeetingDetailSection.summary
   @State private var isRenaming = false
   @State private var isAddingTask = false
@@ -103,7 +105,8 @@ struct MeetingDetailView: View {
     .memoraScreenEntrance()
     .navigationBarTitleDisplayMode(.inline)
     .navigationTitle("記録")
-    .navigationBarBackButtonHidden(showsFailure)
+    .navigationBarBackButtonHidden(showsFailure || isSheetRoot)
+    .memoraBackButton(!showsFailure && !isSheetRoot)
     .toolbar {
       ToolbarItem(placement: .principal) {
         Color.clear
@@ -495,7 +498,7 @@ struct MeetingDetailView: View {
       Button("要点・決定事項を編集", icon: .pencil) { isEditingHighlights = true }
       Button("参加者を編集", icon: .personBadgePlus) { isAddingPeople = true }
       if !meeting.transcript.isEmpty, meeting.audioURL != nil {
-        Button("話者を端末内で解析", icon: .personWave2) {
+        Button("話者を端末内で解析", icon: .person2) {
           Task { await model.analyzeSpeakers(meeting.id) }
         }
         .disabled(model.speakerAnalysisIDs.contains(meeting.id) || model.processing.isActive(meeting.id))

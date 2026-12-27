@@ -41,7 +41,7 @@ struct ProjectSourceIntakeSheet: View {
       case .link: .link
       case .files: .doc
       case .photos: .photo
-      case .library: .rectangleOnRectangleAngled
+      case .library: .rectangleStack
       case .recording: .waveform
       case .onlineMeeting: .video
       }

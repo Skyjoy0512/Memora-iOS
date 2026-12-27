@@ -34,7 +34,7 @@ struct ProjectPhotoViewer: View {
       .navigationTitle(photo.recordTitle)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }

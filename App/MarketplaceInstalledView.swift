@@ -25,6 +25,7 @@ struct MarketplaceInstalledView: View {
     }
     .navigationTitle("マイツール")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .onAppear(perform: refreshConnections)
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { refreshConnections() }

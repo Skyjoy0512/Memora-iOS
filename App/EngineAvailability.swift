@@ -89,6 +89,12 @@ enum EngineAvailability {
   }
 
   static func hasKey(_ account: String) -> Bool {
+    #if DEBUG
+    if DebugUIPreview.isRequested("ai-model-fixture") {
+      if account.hasPrefix("preview.ready.") { return true }
+      if account.hasPrefix("preview.missing.") { return false }
+    }
+    #endif
     guard let key = KeychainStore.string(forKey: account) else { return false }
     return !key.isEmpty
   }

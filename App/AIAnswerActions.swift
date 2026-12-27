@@ -31,8 +31,8 @@ struct AIAnswerActions: View {
       writes: writesClosingMark)
     .sheet(isPresented: $isAISettingsPresented) {
       NavigationStack {
-        AISettingsView().toolbar {
-          ToolbarItem(placement: .cancellationAction) {
+        AISettingsView(isSheetRoot: true).toolbar {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { isAISettingsPresented = false }
           }
         }
@@ -41,12 +41,7 @@ struct AIAnswerActions: View {
     .sheet(item: $skillDraft) { SkillEditorView(skill: $0, reviewsAnswer: true) }
     .sheet(item: $savedDocument) { document in
       NavigationStack {
-        DocumentDetailView(documentID: document.id)
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-              ToolbarIconButton("閉じる", icon: .xmark) { savedDocument = nil }
-            }
-          }
+        DocumentDetailView(documentID: document.id, showsCloseButton: true)
       }
     }
     .alert("保存できませんでした", isPresented: $saveError) {

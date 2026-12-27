@@ -83,11 +83,11 @@ struct SummaryTemplateEditor: View {
       .navigationTitle(model.customTemplates.contains { $0.id == template.id } ? "テンプレートを編集" : "テンプレートを作成")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存", action: save)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存", action: save)
             .disabled(!canSave)
         }
       }

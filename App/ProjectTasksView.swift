@@ -29,6 +29,7 @@ struct ProjectTasksView: View {
         }
       }
       .navigationTitle("関連タスク").navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {

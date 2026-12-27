@@ -28,8 +28,7 @@ struct KnowledgeOverviewRow: View {
             .lineLimit(2)
         }
         Spacer(minLength: MemoraSpacing.sm)
-        Image(icon: .chevronRight, size: 12)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraDisclosureArrow()
       }
       .frame(minHeight: MemoraSpacing.touchTarget)
       .contentShape(Rectangle())

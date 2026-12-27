@@ -56,6 +56,7 @@ struct CalendarSelectionView: View {
     }
     .navigationTitle("表示するカレンダー")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .task { await loadCalendars() }
   }
 

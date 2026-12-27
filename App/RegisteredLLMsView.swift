@@ -30,12 +30,12 @@ struct RegisteredLLMsView: View {
           editing = RegisteredLLM(provider: model.aiProvider, modelID: "", name: "")
         }
       } footer: {
-        Text("登録したモデルだけがAsk AIの手動選択に表示されます。選択中の登録を削除するとAutoに戻ります。APIキーと会話は削除しません。")
+        Text("登録したモデルだけがAsk AIの手動選択に表示されます。選択中の登録を削除すると自動に戻ります。APIキーと会話は削除しません。")
       }
       Section {
         Text("自動は「使うAI」の設定に従います。「使うAI」も自動の時は、対応するiPhoneの端末内AIを使います。クラウドを設定した時は、そのAIサービスとモデルを使います。")
           .font(.footnote).foregroundStyle(.secondary)
-      } header: { SettingsSectionTitle("Auto") }
+      } header: { SettingsSectionTitle("自動") }
     }
     .navigationTitle("登録済みモデル")
     .memoraBackButton()

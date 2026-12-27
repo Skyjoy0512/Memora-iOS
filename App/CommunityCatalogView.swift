@@ -38,6 +38,7 @@ struct CommunityCatalogView: View {
     }
     .listStyle(.plain)
     .navigationTitle("コミュニティ").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .toolbar { ToolbarItem(placement: .topBarTrailing) { ToolbarIconButton("アカウント", icon: .person) { showsAccount = true } } }
     .task(id: "\(mine)-\(community.sort)") {
       community.posts = []; community.nextCursor = nil

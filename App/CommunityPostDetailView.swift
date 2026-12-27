@@ -51,9 +51,12 @@ struct CommunityPostDetailView: View {
     .tint(MemoraPalette.textPrimary)
     .navigationTitle(post.definition.kind == .skill ? "スキル" : "テンプレート").navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(isMarketplaceSheet)
+    .memoraBackButton(!isMarketplaceSheet)
     .toolbar {
       if isMarketplaceSheet {
-        ToolbarActionItem(placement: .topBarLeading) { ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() } }
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+          ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+        }
       }
       ToolbarActionItem(usesSystemBackground: true) {
         ShareLink(item: post.definition.shareText) {

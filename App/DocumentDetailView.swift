@@ -107,9 +107,10 @@ struct DocumentDetailView: View {
     .contentMargins(.bottom, showsCloseButton ? 0 : model.bottomContentClearance, for: .scrollContent)
     .background(MemoraPalette.background)
     .navigationTitle(document.kind == .slides ? "スライド" : "文書")
+    .memoraBackButton(!showsCloseButton)
     .toolbar {
       if showsCloseButton {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }

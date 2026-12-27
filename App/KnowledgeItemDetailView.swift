@@ -27,7 +27,7 @@ struct KnowledgeItemDetailView: View {
       .navigationTitle(detailTitle)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarActionItem(usesSystemBackground: true) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
@@ -60,10 +60,11 @@ struct KnowledgeItemDetailView: View {
       .sorted { $0.effectiveAt > $1.effectiveAt }
       .prefix(20)
 
-    List {
+    MemoraForm {
       Section {
         Text(item.currentValue)
           .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .lineSpacing(3)
           .textSelection(.enabled)
           .accessibilityLabel("内容。\(item.currentValue)")
@@ -142,9 +143,10 @@ struct KnowledgeItemDetailView: View {
       if !events.isEmpty {
         Section("変更履歴") {
           ForEach(Array(events)) { event in
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
               Text(event.eventType.label)
-                .font(MemoraTypography.secondary.weight(.medium))
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
               Text(MemoraFormat.documentDate(event.effectiveAt))
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
@@ -160,8 +162,6 @@ struct KnowledgeItemDetailView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
-    .scrollContentBackground(.hidden)
   }
 
   /// A stored position is only offered while the segment and quote still match.

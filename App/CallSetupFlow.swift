@@ -11,7 +11,7 @@ struct CallSetupFlow: View {
     NavigationStack(path: $path) {
       CallIntroView { path.append(.explanation) }
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }

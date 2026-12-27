@@ -26,11 +26,11 @@ struct ProjectSourcePrivacySheet: View {
       }
       .navigationTitle("プライバシー").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             guard var current = model.source(id: source.id) else { return }
             privacy.updatedAt = .now
             current.privacy = privacy

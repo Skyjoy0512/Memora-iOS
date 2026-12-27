@@ -26,6 +26,7 @@ struct CompanyTemplatesView: View {
     }
     .tint(.primary)
     .navigationTitle("会社テンプレート").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "docx")!, UTType(filenameExtension: "pptx")!]) { result in
       if case .success(let url) = result {
         busy = true

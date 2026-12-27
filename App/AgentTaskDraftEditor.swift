@@ -178,11 +178,11 @@ struct AgentTaskDraftEditor: View {
       .tint(MemoraPalette.textPrimary)
       .navigationTitle("タスク候補を編集").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("候補に反映", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("候補に反映") {
             save?(editedDraft)
             dismiss()
           }

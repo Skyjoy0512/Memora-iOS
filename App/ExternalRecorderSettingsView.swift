@@ -107,8 +107,8 @@ struct ExternalRecorderSettingsView: View {
         NavigationStack {
           OmiDeviceDetailView(manager: model.omiPairingManager)
             .toolbar {
-              ToolbarItem(placement: .confirmationAction) {
-                ToolbarIconButton("完了", icon: .checkmark) { isOmiPresented = false }
+              ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+                MinutesConfirmButton("完了") { isOmiPresented = false }
               }
             }
         }

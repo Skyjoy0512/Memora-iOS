@@ -8,7 +8,7 @@ struct JobsStatusView: View {
 
   var body: some View {
     let rows = model.jobStatusRows
-    List {
+    MemoraForm {
       if rows.isEmpty {
         Section {
           MemoraEmptyState(illustration: .tasks, title: "処理待ちのジョブはありません")
@@ -32,19 +32,20 @@ struct JobsStatusView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(row.title)
         .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
       Text(statusText(row))
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(row.state == .waiting ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(row.state == .waiting ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
       Text(timingText(row))
         .font(MemoraTypography.metadata)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
       Button(row.needsUserAction ? "もう一度要約する" : "要約の設定を開く") {
         retryTarget = RetryTarget(id: row.meetingID)
       }
-      .font(MemoraTypography.secondary)
+      .font(MemoraTypography.body)
     }
-    .padding(.vertical, MemoraSpacing.xs)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func statusText(_ row: JobStatusRow) -> String {

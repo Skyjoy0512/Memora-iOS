@@ -69,11 +69,12 @@ struct SkillDetailView: View {
       .navigationBarTitleDisplayMode(.inline)
       .tint(MemoraPalette.textPrimary)
       .navigationBarBackButtonHidden(isMarketplaceSheet)
+      .memoraBackButton(!isMarketplaceSheet)
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(skill: skill)) }
       .toolbar {
         if isMarketplaceSheet {
-          ToolbarActionItem(placement: .topBarLeading) {
-            ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() }
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+            ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }
         ToolbarActionItem(usesSystemBackground: true) {
@@ -81,6 +82,7 @@ struct SkillDetailView: View {
             ToolbarActionLabel("スキルを共有", icon: .squareAndArrowUp)
           }
         }
+        ToolbarActionGap()
         ToolbarActionItem {
           Menu {
             Button("コミュニティに投稿", icon: .squareAndArrowUp) { publishes = true }

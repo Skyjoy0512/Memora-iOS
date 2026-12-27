@@ -246,8 +246,7 @@ struct OmiDeviceDetailView: View {
           .lineLimit(1)
       }
       if chevron {
-        Image(icon: .chevronRight, size: 14)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraDisclosureArrow()
       }
     }
     .padding(.horizontal, 16)

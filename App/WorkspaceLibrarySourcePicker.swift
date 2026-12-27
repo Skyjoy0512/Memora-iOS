@@ -36,11 +36,14 @@ struct WorkspaceLibrarySourcePicker: View {
             if !selectedIDs.insert(source.id).inserted { selectedIDs.remove(source.id) }
           } label: {
             HStack(spacing: MemoraSpacing.md) {
-              Image(icon: selected.contains(source.id) ? .checkmarkCircleFill : .circle)
-                .foregroundStyle(selected.contains(source.id) ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
               ProjectSourceRow(source: source)
+              if selected.contains(source.id) {
+                Image(icon: .checkmark, size: 20)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .accessibilityHidden(true)
+              }
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
@@ -48,6 +51,17 @@ struct WorkspaceLibrarySourcePicker: View {
           .accessibilityAddTraits(selected.contains(source.id) ? [.isSelected] : [])
           .accessibilityHint("タップでこのフォルダから参照する資料を選択・解除します")
         }
+      } header: {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          Text("資料")
+            .font(MemoraTypography.secondary.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Spacer(minLength: MemoraSpacing.sm)
+          Text("\(selected.count)件")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .textCase(nil)
       } footer: {
         Text("資料はコピーされません。元の資料をこのフォルダから参照できるようにします。")
       }
@@ -55,6 +69,7 @@ struct WorkspaceLibrarySourcePicker: View {
     .searchable(text: $query, prompt: "資料を検索")
     .navigationTitle("ライブラリから追加")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .overlay {
       if failure == nil, model.space(id: projectID) == nil {
         MemoraEmptyState(
@@ -77,8 +92,8 @@ struct WorkspaceLibrarySourcePicker: View {
       }
     }
     .toolbar {
-      ToolbarItem(placement: .confirmationAction) {
-        Button("追加（\(selected.count)件）") { add(selected) }
+      ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+        MinutesConfirmButton("追加（\(selected.count)件）") { add(selected) }
           .disabled(selected.isEmpty || isSaving || !canEdit)
           .accessibilityIdentifier("source.library.confirm")
       }

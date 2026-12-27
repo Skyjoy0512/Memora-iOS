@@ -4,6 +4,7 @@ import SwiftUI
 /// AI. Offered only on the person's own API key.
 struct ResidentAgentsView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var editing: ResidentAgent?
 
   var body: some View {
@@ -48,6 +49,7 @@ struct ResidentAgentsView: View {
     }
     .navigationTitle("常駐エージェント")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .sheet(item: $editing) { agent in
       ResidentAgentEditor(agent: agent)
     }

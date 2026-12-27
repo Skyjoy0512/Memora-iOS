@@ -59,7 +59,7 @@ enum MemoraArtwork: String, CaseIterable {
     case .settingsNotion: .notionLogo
     case .settingsGmail: .envelope
     case .settingsCredits: .boltFill
-    case .settingsLicense: .checkmarkSeal
+    case .settingsLicense: .docText
     case .settingsTeam: .person3
     case .settingsPlan: .crown
     case .searchIntelligence: .magnifyingglass

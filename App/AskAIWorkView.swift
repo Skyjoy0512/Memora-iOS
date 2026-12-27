@@ -385,7 +385,7 @@ extension AskAIWorkView {
         .navigationTitle("終わったワーク")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-          ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }

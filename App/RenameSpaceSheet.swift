@@ -26,14 +26,14 @@ struct RenameSpaceSheet: View {
       .navigationTitle("名前を変更")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) {
             isFocused = false
             if hasChanges { confirmsDiscard = true } else { dismiss() }
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark, action: save)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存", action: save)
             .disabled(trimmedName.isEmpty || !hasChanges)
         }
       }

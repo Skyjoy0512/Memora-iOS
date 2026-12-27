@@ -73,11 +73,21 @@ struct MeetingSummaryPosterSheet: View {
       .navigationTitle("1枚サマリー")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("完了") { dismiss() } }
-        ToolbarItem(placement: .topBarLeading) {
-          Button("PNGを共有・保存", icon: .squareAndArrowUp) { confirmsExport = true }
-            .disabled(image == nil || !isCurrent)
-            .accessibilityIdentifier("summary.poster.export")
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+          ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+        }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          Button {
+            confirmsExport = true
+          } label: {
+            ToolbarIconGlyph(icon: .squareAndArrowUp)
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .disabled(image == nil || !isCurrent)
+          .accessibilityLabel("PNGを共有・保存")
+          .accessibilityIdentifier("summary.poster.export")
         }
       }
       .background {

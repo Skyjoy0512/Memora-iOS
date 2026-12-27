@@ -47,11 +47,11 @@ struct GlossaryMailSuggestionsView: View {
       .navigationTitle("メールから追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("\(selected.count)件を追加") {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("\(selected.count)件を追加") {
             model.addGlossaryTerms((candidates ?? []).map(\.term).filter(selected.contains))
             dismiss()
           }
@@ -73,24 +73,37 @@ struct GlossaryMailSuggestionsView: View {
               selected.insert(candidate.term)
             }
           } label: {
-            HStack(spacing: 12) {
-              Image(icon: selected.contains(candidate.term) ? .checkmarkCircleFill : .circle)
-                .foregroundStyle(selected.contains(candidate.term) ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                .font(MemoraTypography.sectionHeading)
-              VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: MemoraSpacing.md) {
+              VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(candidate.term)
-                  .foregroundStyle(.primary)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
                 Text("\(candidate.kind.rawValue) · \(candidate.count)件のメール")
                   .font(MemoraTypography.metadata)
-                  .foregroundStyle(.secondary)
+                  .foregroundStyle(MemoraPalette.textSecondary)
               }
               Spacer(minLength: 0)
+              if selected.contains(candidate.term) {
+                Image(icon: .checkmark, size: 20)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .accessibilityHidden(true)
+              }
             }
+            .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(selected.contains(candidate.term) ? .isSelected : [])
         }
+      } header: {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+          SettingsSectionTitle("候補")
+          Spacer(minLength: MemoraSpacing.sm)
+          Text("\(selected.count)件")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .textCase(nil)
       } footer: {
         Text("最近送ったメールの宛先と、送受信したメールの件名・冒頭から集めました。端末内で調べ、AIには送っていません。")
       }

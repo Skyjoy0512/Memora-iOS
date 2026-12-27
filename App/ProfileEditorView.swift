@@ -190,7 +190,7 @@ struct ProfileEditorView: View {
     Section {
       if let account = model.account {
         HStack(spacing: MemoraSpacing.md) {
-          Image(icon: .personBadgeKey, size: 22)
+          Image(icon: .personCropCircle, size: 22)
             .foregroundStyle(MemoraPalette.textPrimary)
             .frame(width: MemoraIconMetrics.slot)
             .accessibilityHidden(true)
@@ -231,7 +231,7 @@ struct ProfileEditorView: View {
         } label: {
           MemoraMenuRowContent {
             HStack(spacing: MemoraSpacing.md) {
-              Image(icon: .personBadgeKey, size: 22)
+              Image(icon: .personCropCircle, size: 22)
                 .foregroundStyle(MemoraPalette.textPrimary)
                 .frame(width: MemoraIconMetrics.slot)
                 .accessibilityHidden(true)
@@ -277,7 +277,7 @@ struct ProfileEditorView: View {
         AICreditsView()
       } label: {
         SettingsValue(title: "AIクレジット", value: model.memoraCreditStatus,
-                      icon: .rectangleOnRectangleAngled, valueRole: .body)
+                      icon: .brain, valueRole: .body)
       }
       .memoraEnter()
 

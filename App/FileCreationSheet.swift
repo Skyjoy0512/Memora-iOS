@@ -33,11 +33,11 @@ struct FileCreationSheet: View {
       .navigationTitle("フォルダを作成")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("作成", icon: .plus, action: createFolder)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("作成", action: createFolder)
             .disabled(folderName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
       }

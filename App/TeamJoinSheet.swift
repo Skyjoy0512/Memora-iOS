@@ -39,14 +39,14 @@ struct TeamJoinSheet: View {
       .navigationTitle("チームに参加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           if isWorking {
             MemoraSpinner()
           } else {
-            Button("参加", action: join)
+            MinutesConfirmButton("参加", action: join)
               .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
           }
         }

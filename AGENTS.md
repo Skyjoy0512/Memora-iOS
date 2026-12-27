@@ -181,9 +181,10 @@ accidental reversal.
   the settled state; Reduce Motion uses a short opacity change; Reduce
   Transparency uses an opaque background at the same height. Search/file
   selection/recording detail routes own the bottom edge; keep editor/importer
-  identity across tab changes. Ask AI hides the root capture FAB; its plus stays
-  inside `QuickAIComposer` (`ai.composer.addMenu`) with the composer's trailing
-  action, not in `RootTabView`.
+  identity across tab changes. Ask AI hides the root capture FAB and has no
+  separate add FAB beside the composer; attachments stay in the composer's
+  leading paperclip, not in `RootTabView`. Capture actions stay reachable from
+  Home and Library.
 - Ask AI has one switch at the top: **チャット** answers at once in one conversation
   with explicit new chat, plain-text replies (only person messages use
   `aiBubble`) and bounded SQLite resume; **ワーク** holds jobs that are handed over

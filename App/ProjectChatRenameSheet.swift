@@ -16,9 +16,9 @@ struct ProjectChatRenameSheet: View {
       MemoraForm { TextField("チャット名", text: $title) }
         .navigationTitle("名前を変更").navigationBarTitleDisplayMode(.inline)
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("やめる", icon: .xmark) { dismiss() } }
-          ToolbarItem(placement: .confirmationAction) {
-            ToolbarIconButton("保存", icon: .checkmark) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("やめる", icon: .xmark) { dismiss() } }
+          ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+            MinutesConfirmButton("保存") {
               if model.renameProjectChat(thread.id, title: title) { dismiss() }
             }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
           }

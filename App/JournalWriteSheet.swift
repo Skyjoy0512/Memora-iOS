@@ -134,12 +134,12 @@ struct JournalWriteSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(.hidden, for: .navigationBar)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) {
             close()
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           Button {
             save()
           } label: {

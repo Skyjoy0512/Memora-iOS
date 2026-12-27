@@ -54,7 +54,7 @@ struct SourceSummaryOptionsSheet: View {
       }
       .navigationTitle("要約の設定").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }

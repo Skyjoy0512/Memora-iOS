@@ -57,7 +57,7 @@ struct AIHistoryView: View {
           }
         }
         ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
+          MinutesConfirmButton("完了") { dismiss() }
         }
       }
     }

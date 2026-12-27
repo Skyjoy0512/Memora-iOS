@@ -21,6 +21,7 @@ struct SummaryHistoryDetailView: View {
     .background(MemoraPalette.background)
     .navigationTitle("保存した要約")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     // Presentation belongs to the visible destination, not the hidden list.
     .confirmationDialog("現在の要約も保存して復元します", isPresented: $confirmsRestoration) {
       Button("復元") { restorationFailed = !model.restoreSummary(version.id, meetingID: meetingID) }

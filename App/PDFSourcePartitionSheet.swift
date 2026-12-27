@@ -35,14 +35,14 @@ struct PDFSourcePartitionSheet: View {
     .navigationBarTitleDisplayMode(.inline)
     .navigationBarBackButtonHidden(!isPresentedAsSheet)
     .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+      ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
         ToolbarIconButton("やめる", icon: .xmark) {
           job?.cancel()
           dismiss()
         }
       }
-      ToolbarItem(placement: .confirmationAction) {
-        Button("追加") { start() }
+      ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+        MinutesConfirmButton("追加") { start() }
           .disabled(job != nil || !request.context.isCurrent(in: model))
       }
     }

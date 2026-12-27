@@ -10,8 +10,7 @@ struct AgentDocumentCard: View {
       HStack(spacing: 12) {
         DocumentRow(document: document, spaceName: nil)
         Spacer(minLength: 4)
-        Image(icon: .chevronRight, size: 12)
-          .foregroundStyle(.tertiary)
+        MemoraDisclosureArrow()
       }
       .padding(.horizontal, MemoraSpacing.md)
       .padding(.vertical, MemoraSpacing.sm)

@@ -50,8 +50,8 @@ struct MailDraftSheet: View {
       .tint(.primary)
       .navigationTitle("メール下書き").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark, action: onFinish) }
-        ToolbarItem(placement: .confirmationAction) { ToolbarIconButton("保存", icon: .checkmark) { if save() { onFinish() } }.disabled(!isDraftReady) }
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark, action: onFinish) }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) { MinutesConfirmButton("保存") { if save() { onFinish() } }.disabled(!isDraftReady) }
       }
       .onAppear {
         guard !isDraftReady, edited.workspaceID == model.currentTeamID else { return }

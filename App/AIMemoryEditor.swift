@@ -57,9 +57,9 @@ struct AIMemoryEditor: View {
       .navigationTitle("記憶を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("やめる", icon: .xmark) { dismiss() } }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("やめる", icon: .xmark) { dismiss() } }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             if model.saveAIMemoryEdit(draft.plan(for: memory, related: related)) { dismiss() } else { failed = true }
           }
           .disabled(!canEdit || draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.text.count > 200)

@@ -7,6 +7,7 @@ struct ProjectSourceDetailView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var sourceID: UUID
   var initialExcerpt: String? = nil
+  var isSheetRoot = false
   @State private var previewURL: URL?
   @State private var isDeleting = false
   @State private var isEditing = false
@@ -152,12 +153,14 @@ struct ProjectSourceDetailView: View {
       }
       .background(MemoraPalette.background)
       .navigationTitle(source.kind == .note ? "資料" : "資料").navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton(!isSheetRoot)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: true) {
           ShareLink(item: shareText(for: source)) {
             ToolbarActionLabel("共有", icon: .squareAndArrowUp)
           }
         }
+        ToolbarActionGap()
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {
             if source.kind == .note {

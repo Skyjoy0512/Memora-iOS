@@ -93,9 +93,10 @@ struct CalendarConnectionSheet: View {
       VStack(spacing: MemoraSpacing.md) {
         Button(action: connectIOSCalendar) {
           HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .calendar, size: 24)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: 24, height: 24)
+            Image("CalendarApple")
+              .resizable()
+              .scaledToFit()
+              .frame(width: 28, height: 28)
               .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
               Text("iPhoneのカレンダー")
@@ -127,9 +128,11 @@ struct CalendarConnectionSheet: View {
 
         Button {} label: {
           HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .calendar, size: 24)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .frame(width: 24, height: 24)
+            Image("CalendarGoogle")
+              .resizable()
+              .scaledToFit()
+              .frame(width: 28, height: 28)
+              .opacity(0.5)
               .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
               Text("Googleカレンダー")

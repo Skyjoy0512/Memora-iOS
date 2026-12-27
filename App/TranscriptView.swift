@@ -32,6 +32,7 @@ struct TranscriptView: View {
         .background(MemoraPalette.background)
         .navigationTitle("文字起こし")
         .navigationBarTitleDisplayMode(.inline)
+        .memoraBackButton()
         .onAppear {
           detailTab = model.selectedTab
           model.pushActiveDetail(meeting.id)

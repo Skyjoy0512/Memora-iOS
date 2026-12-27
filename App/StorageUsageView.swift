@@ -59,6 +59,7 @@ struct StorageUsageView: View {
       }
     }
     .navigationTitle("保存容量")
+    .memoraBackButton()
     .navigationBarTitleDisplayMode(.inline)
     .onAppear { refresh() }
     .confirmationDialog(

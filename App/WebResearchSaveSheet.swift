@@ -35,7 +35,7 @@ struct WebResearchSaveSheet: View {
         } footer: { Text("同じURLの既存資料は再利用します。保存するのは取得済みの抜粋・抽出本文です。外部AIへの再送許可は自動で付けません。") }
       }
       .navigationTitle("フォルダにまとめる").navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .cancellationAction) { Button("閉じる") { dismiss() }.disabled(saving) } }
+      .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }.disabled(saving) } }
       .interactiveDismissDisabled(saving)
     }
   }

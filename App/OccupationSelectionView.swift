@@ -83,14 +83,16 @@ struct OccupationSelectionView: View {
       if !selected.isEmpty || !model.followsOccupationSummaryTemplates {
         Section {
           if !selected.isEmpty {
-            Picker("主な仕事・活動", selection: Binding {
-              model.occupationProfile.primaryOccupationID
-            } set: { model.setPrimaryOccupation($0) }) {
-              ForEach(selected) { occupation in
-                Text(occupation.title).tag(Optional(occupation.id))
-              }
+            let options = selected.map { occupation in
+              MemoraMenuPickerOption(value: Optional(occupation.id), title: occupation.title)
             }
-            .pickerStyle(.menu)
+            MemoraMenuPicker(
+              title: "主な仕事・活動",
+              selection: Binding(
+                get: { model.occupationProfile.primaryOccupationID },
+                set: { model.setPrimaryOccupation($0) }
+              ),
+              options: options)
             ForEach(selected) { occupation in
               HStack(spacing: MemoraSpacing.sm) {
                 Text(occupation.title)

@@ -10,6 +10,7 @@ struct ProjectPDFView: View {
        let name = source.localFileReference, let url = ProjectSourceFiles.resolve(name) {
       LocalSourcePDFView(url: url, page: page)
       .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
       .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: model.bottomContentClearance) }
     } else {
       MemoraEmptyState(

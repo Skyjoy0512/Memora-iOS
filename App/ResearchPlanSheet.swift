@@ -238,7 +238,7 @@ struct ResearchPlanSheet: View {
         infoRow(icon: .clock, title: "目安の時間", value: draft.estimateLabel)
         if FeatureFlags.isFreeResearchAllowanceEnabled, let remaining = draft.allowanceRemaining {
           MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
-          infoRow(icon: .rectangleOnRectangleAngled, title: "今月の無料分", value: "あと\(remaining)回")
+          infoRow(icon: .crown, title: "今月の無料分", value: "あと\(remaining)回")
         }
       }
       .background(MemoraPalette.card)

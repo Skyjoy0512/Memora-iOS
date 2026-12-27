@@ -30,7 +30,7 @@ struct AutoFilingSeriesPickerSheet: View {
       .navigationTitle("定例会を追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
@@ -52,24 +52,18 @@ struct AutoFilingSeriesPickerSheet: View {
           message: "今後60日以内に、繰り返しの予定がありません。カレンダーに定例会を追加すると、ここから選べます。"
         )
       } else {
-        List {
+        MemoraForm {
           Section {
             ForEach(series) { item in
               Button { add(item) } label: {
                 row(item)
               }
               .buttonStyle(.plain)
-              .listRowBackground(Color.clear)
-              .listRowSeparator(.hidden)
-              .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                        bottom: 0, trailing: MemoraSpacing.screen))
             }
           } footer: {
             Text("同じ定例会の次回以降の議事録を、このフォルダへ自動で追加します。")
           }
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
       }
       if let failure {
         Text(failure)
@@ -136,7 +130,8 @@ struct AutoFilingSeriesPickerSheet: View {
         .frame(width: ProjectLayout.iconSide, height: 24)
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(item.title)
-          .font(MemoraTypography.rowTitle)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
         Text(detail(item))
           .font(MemoraTypography.metadata)
@@ -144,11 +139,9 @@ struct AutoFilingSeriesPickerSheet: View {
           .lineLimit(2)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      Image(icon: .chevronRight, size: 11)
-        .foregroundStyle(MemoraPalette.textSecondary)
+      MemoraDisclosureArrow()
     }
-    .padding(.vertical, MemoraSpacing.md)
-    .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+    .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }

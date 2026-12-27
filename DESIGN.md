@@ -1,6 +1,6 @@
 # Memora — ネイティブな読書と会話のデザイン
 
-最終更新: 2026-12-26。この文書は現在の情報設計・視覚システム・文章・操作の正本です。
+最終更新: 2026-12-27。この文書は現在の情報設計・視覚システム・文章・操作の正本です。
 データ、プライバシー、AI、検証環境の境界は `AGENTS.md`、`docs/ARCHITECTURE.md`、
 `docs/NATIVE_QUALITY.md`、`docs/QUALITY_TESTING.md` を参照します。
 ブランド素材と書体・色の詳細は `docs/BRANDING.md` にまとめています。
@@ -171,6 +171,17 @@ Home の日付タイルの赤と `DEC`、写真・カレンダー分類・人物
 | 検索 | `MemoraSearchHighlight` でヒット語に `MemoraPalette.selection` の面 |
 | 書き出し | `MemoraSignatureLine`（共有カード・要約ポスター・PDF だけ）、PDF はロゴ付きフッター |
 
+### シート・行・矢印
+
+- **シートの上のボタン**: 閉じる・やめるは左端の丸い `×`（`ToolbarIconButton("閉じる"/"やめる", icon: .xmark)` を `.cancellationAction` に置く）、決める・保存は右端の黒い丸 `✓`（`MinutesConfirmButton`）。文字だけのボタンや `＋` で決めるボタンは置かない。マーケットプレイスと連携の詳細、`KnowledgeItemDetailView`、`JournalSummaryView` もシートで開いた時は左の `×`、`MeetingSummaryPosterSheet` は左 `×`・右共有にする。読み上げ名は「閉じる」「やめる」「保存」などを保つ。
+- **シートの中身はカード**: 設定・選ぶ・入力・確認のシートは `MemoraForm` にし、カードの外に見出し、カードの中に行を置く。平らな行の一覧は議事録・タスク・人物・フォルダの一覧だけ。行は題名が `MemoraTypography.body`、説明が `metadata`、選んだ印は `.checkmark` の20ptを右端、開く行は `MemoraDisclosureArrow` を右端に1つ置く。
+- **戻るは手描きの1種類**: 押して戻る画面は `memoraBackButton()` の手描き `chevronLeft`（20pt）を左の丸に置く。標準の太い戻る矢印、`UINavigationBarAppearance.setBackIndicatorImage`、シートのルートに重ねる戻る矢印は使わない。戻る矢印を隠しても左端からのスワイプで戻れること（`MemoraInteractivePopEnabler`）を保つ。閉じる・決めるボタンを持つシートのルートは、上の `×` で閉じる。
+- **右上は44ptの丸を1つずつ**: つながった長い丸にせず、`ToolbarActionGap()` または別々の `memoraGlass(in: Circle())` で区切る。録音デバイスは Home の右上に残し、Library では `…` メニューの中に置く。タスクの絞り込み・チーム表示は「未完了・完了」の行の右端に置き、題名を中央に保つ。
+- **選ぶ行**: 設定・シートの選ぶ行は `MemoraMenuPicker`（左に題名と説明、右に今の値を `textSecondary` と `chevronUpChevronDown`）にそろえ、押すと標準の `Menu` を開く。標準の `Picker` 行を混ぜない。
+- **開け閉めの矢印**: `DisclosureGroup` は全画面で共通の `MemoraDisclosureGroupStyle` を使い、手描きの `MemoraDisclosureArrow` を1つだけ回す。標準の開け閉め矢印を併記しない。
+- **複数選択**: 選択式の一覧は選んだ印を右端の `.checkmark` 20pt にし、一覧の見出しの右に選択中の「N件」を出す。
+- **質問欄**: 添付や録音編集の先頭操作がない時は、質問欄の左に44ptの空きを取らない。
+
 ## 画面
 
 - **Home**: 題名 17pt、補足 13pt。記録行は題名の下に、時刻と長さ・フォルダ・処理状態を
@@ -191,6 +202,7 @@ Home の日付タイルの赤と `DEC`、写真・カレンダー分類・人物
 - **検索**: 抜き出しと題名のヒット語に面を付けます。「検索語をMemoraに聞く」の行には
   34pt のロゴと矢印を置きます。
 - **Ask AI**: 始まりは176ptのロゴ、質問候補は下に寄せて質問欄の幅に揃えます。
+  質問欄の横に追加のFAB（丸い＋）を置かず、添付は質問欄内の紙クリップから開きます。
   回答の根拠は1つの面にまとめ、最後にロゴ34ptと右の操作アイコンを置きます。
   回答は吹き出しにせず、読める本文として置きます。
 - **ロック・接続・設定の案内**: `MemoraSetupHeader` を未設定の時だけ上に置き、

@@ -26,26 +26,32 @@ struct ProjectNoteAttachSheet: View {
     let allCandidates = candidates
     let matches = allCandidates.filter { CollectionSearch.matches(query, fields: [$0.title, $0.summary ?? ""]) }
     NavigationStack {
-      List {
+      MemoraForm {
         Section {
           Text("\(selection.ids.count)件を選択・あと\(max(0, remainingCapacity - selection.ids.count))件選べます")
-            .font(.footnote).foregroundStyle(.secondary)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
-        ForEach(matches) { source in
-        Button {
-          selection.toggle(source.id, maximumCount: remainingCapacity)
-        } label: {
-          HStack(spacing: 12) {
-            ProjectSourceRow(source: source)
-            Spacer(minLength: 0)
-            Image(icon: selection.contains(source.id) ? .checkmarkCircle : .circle, size: 20)
-              .foregroundStyle(selection.contains(source.id) ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+        Section {
+          ForEach(matches) { source in
+            Button {
+              selection.toggle(source.id, maximumCount: remainingCapacity)
+            } label: {
+              HStack(spacing: MemoraSpacing.md) {
+                ProjectSourceRow(source: source)
+                if selection.contains(source.id) {
+                  Image(icon: .checkmark, size: 20)
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .accessibilityHidden(true)
+                }
+              }
+              .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
+              .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!selection.contains(source.id) && selection.ids.count >= remainingCapacity)
+            .accessibilityAddTraits(selection.contains(source.id) ? [.isSelected] : [])
           }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!selection.contains(source.id) && selection.ids.count >= remainingCapacity)
-        .accessibilityAddTraits(selection.contains(source.id) ? [.isSelected] : [])
         }
       }
       .overlay {
@@ -69,11 +75,11 @@ struct ProjectNoteAttachSheet: View {
         if let failure { Text(failure).font(.footnote).foregroundStyle(MemoraPalette.danger).padding() }
       }
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("添付", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("添付") {
             if model.attachProjectSources(selection.ids, toNote: noteID) { dismiss() }
             else { failure = "添付できませんでした。合計64件以内か、資料と保存先が変更されていないか確認してください。" }
           }

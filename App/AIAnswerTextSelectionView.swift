@@ -17,8 +17,8 @@ struct AIAnswerTextSelectionView: View {
       .navigationTitle("テキストを選択")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button("完了") { dismiss() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("完了") { dismiss() }
         }
       }
     }

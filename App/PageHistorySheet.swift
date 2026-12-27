@@ -58,7 +58,7 @@ struct PageHistorySheet: View {
       .navigationTitle("変更履歴")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
@@ -92,10 +92,10 @@ private struct PageRevisionPreview: View {
         ? "変更履歴" : revision.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           ToolbarIconButton("この版に戻す", icon: .arrowUturnBackward) { confirmsRestore = true }
         }
       }

@@ -41,11 +41,11 @@ struct SummaryFactEditor: View {
       .navigationTitle(original == nil ? "抽出情報を追加" : "抽出情報を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             guard context?.isCurrent(in: model) == true,
               model.saveSummaryFact(meetingID: meetingID, versionID: versionID, original: original,
                 category: category, content: content, status: status) else { failure = true; return }

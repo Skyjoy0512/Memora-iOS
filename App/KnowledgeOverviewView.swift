@@ -111,6 +111,7 @@ struct KnowledgeOverviewView: View {
           }
           .accessibilityLabel("決定の履歴")
         }
+        ToolbarActionGap()
         ToolbarActionItem(usesSystemBackground: true) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }

@@ -3,10 +3,11 @@ import SwiftUI
 struct AIPluginSetupView: View {
   @Environment(MemoraModel.self) private var model
   var plugin: AIPlugin
+  var isSheetRoot = false
 
   var body: some View {
     if let service = IntegrationCatalog.services.first(where: { $0.id == plugin.serviceID }) {
-      IntegrationDetailView(service: service)
+      IntegrationDetailView(service: service, isMarketplaceSheet: isSheetRoot)
     } else {
       MemoraForm {
         Section {

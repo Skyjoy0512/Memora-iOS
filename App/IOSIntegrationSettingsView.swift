@@ -31,6 +31,7 @@ struct IOSIntegrationSettingsView: View {
       }
     }
     .navigationTitle("ウィジェットとショートカット").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .onChange(of: sharesCounts) { _, _ in model.scheduleWidgetSnapshot() }
     .onChange(of: sharesProjectNames) { _, _ in model.scheduleWidgetSnapshot() }
     .onChange(of: sharesCalendarTime) { _, _ in model.scheduleWidgetSnapshot() }

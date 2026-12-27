@@ -3,6 +3,7 @@ import SwiftUI
 struct IntegrationDetailView: View {
   @Environment(MemoraModel.self) private var model
   var service: IntegrationCatalog
+  var isMarketplaceSheet = false
   @State private var permissionFailure = false
   @State private var connected = false
   @State private var showsConnectMoment = false
@@ -61,6 +62,8 @@ struct IntegrationDetailView: View {
     .tint(MemoraPalette.textPrimary)
     .navigationTitle("")
     .navigationBarTitleDisplayMode(.inline)
+    .navigationBarBackButtonHidden(isMarketplaceSheet)
+    .memoraBackButton(!isMarketplaceSheet)
     .memoraScreenEntrance()
     .serviceConnectMoment(isPresented: $showsConnectMoment, serviceID: service.id, serviceName: service.name)
     .toolbar {

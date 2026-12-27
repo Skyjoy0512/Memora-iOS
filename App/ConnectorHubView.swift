@@ -14,24 +14,23 @@ struct ConnectorHubView: View {
     let connected = services.filter { connectedIDs.contains($0.id) }
     let disconnected = services.filter { $0.isImplemented && !connectedIDs.contains($0.id) }
     let upcoming = services.filter { !$0.isImplemented }
-    List {
+    MemoraForm {
       if !connected.isEmpty { Section("接続済み") { ForEach(connected) { row($0) } } }
       if !disconnected.isEmpty { Section("未接続") { ForEach(disconnected) { row($0) } } }
       Section {
-        NavigationLink { MCPServersView() } label: {
-          Label("連携を追加", icon: .plus)
-            .frame(minHeight: MemoraSpacing.touchTarget)
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          MCPServersView()
+        } label: {
+          SettingsLabel("連携を追加", icon: .plus)
         }
-        NavigationLink { WebhookSettingsView() } label: {
-          Label("Webhook", icon: .paperplane)
-            .frame(minHeight: MemoraSpacing.touchTarget)
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          WebhookSettingsView()
+        } label: {
+          SettingsLabel("Webhook", icon: .paperplane)
         }
       }
       if !upcoming.isEmpty { Section("準備中") { ForEach(upcoming) { row($0) } } }
     }
-    .listStyle(.plain)
-    .scrollContentBackground(.hidden)
-    .background(MemoraPalette.background)
     .tint(MemoraPalette.textPrimary)
     .navigationTitle("連携")
     .navigationBarTitleDisplayMode(.inline)
@@ -51,16 +50,15 @@ struct ConnectorHubView: View {
           .frame(width: MemoraSpacing.section, height: MemoraSpacing.section)
           .accessibilityHidden(true)
         Text(service.name)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
           .frame(maxWidth: .infinity, alignment: .leading)
-        Image(icon: .chevronRight, size: 14)
-          .foregroundStyle(.secondary)
-          .accessibilityHidden(true)
+        MemoraDisclosureArrow()
       }
       .frame(minHeight: MemoraSpacing.touchTarget)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .listRowBackground(MemoraPalette.background)
     .accessibilityIdentifier("connector.\(service.id)")
   }
 }

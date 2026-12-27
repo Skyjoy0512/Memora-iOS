@@ -91,11 +91,11 @@ struct APIKeySheet: View {
       .navigationTitle("APIキー")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             KeychainStore.set(trimmedKey, forKey: account)
             hasStoredKey = true
             onChange()

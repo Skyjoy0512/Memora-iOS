@@ -13,11 +13,15 @@ struct ProjectChatsView: View {
     List { ForEach(threads) { thread in ProjectChatRow(thread: thread) } }
       .listStyle(.plain).scrollContentBackground(.hidden).background(MemoraPalette.background)
       .navigationTitle("チャット").navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "チャット名を検索")
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) { ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true } }
+        ToolbarActionItem(usesSystemBackground: true) {
+          ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
+        }
         if let projectID {
-          ToolbarItem(placement: .topBarTrailing) {
+          ToolbarActionGap()
+          ToolbarActionItem(usesSystemBackground: true) {
             ToolbarIconButton("新しいチャット", icon: .squareAndPencil) {
               if let id = model.createProjectChat(projectID: projectID) { model.openProjectChat(id) }
             }

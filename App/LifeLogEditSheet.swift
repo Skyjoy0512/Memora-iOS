@@ -56,11 +56,11 @@ struct LifeLogEditSheet: View {
       .navigationTitle("記録を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             let saved = model.handlingPersistenceFailureLocally { model.updateLifeLogEntry(
               entry.id,
               title: title,

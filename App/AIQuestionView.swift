@@ -90,7 +90,7 @@ struct AIQuestionView: View {
             }
           }
         }
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
         ToolbarActionItem(usesSystemBackground: true) {

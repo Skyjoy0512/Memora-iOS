@@ -60,11 +60,11 @@ struct RegisteredLLMEditor: View {
       .navigationTitle("モデルを登録")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             if model.registeredLLMs.save(draft) { editorCompleted = true; dismiss() } else { saveError = true }
           }
           .disabled(draft.modelID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

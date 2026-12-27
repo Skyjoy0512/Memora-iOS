@@ -101,15 +101,15 @@ struct SkillEditorView: View {
       }
       .navigationTitle(isNew ? "スキルを作成" : "スキルを編集").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           // Let the editor decide whether cancellation needs confirmation.
-          Button("やめる") {
+          ToolbarIconButton("やめる", icon: .xmark) {
             focusedField = nil
             if hasChanges { confirmsDiscard = true } else { dismiss() }
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存") {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") {
             focusedField = nil
             if model.saveCustomSkill(input.normalizedSkill) { dismiss() } else { failure = true }
           }

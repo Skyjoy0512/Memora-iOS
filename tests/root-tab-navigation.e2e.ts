@@ -100,7 +100,7 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
 
   await tapControl(screen.getByTestId('ai.composer.model'));
   await expect(screen.getByText('モデルを選択', { exact: true }).first()).toBeVisible();
-  await expect(screen.getByRole('button', { name: /^Auto/, selected: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: /^自動/, selected: true })).toBeVisible();
   await app.screenshot('ask-ai-model-sheet');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(input).toBeFocused();

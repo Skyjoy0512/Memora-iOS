@@ -29,7 +29,7 @@ struct ConversationAttachmentView: View {
         }
       }
       .navigationTitle("添付資料").navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } } }
+      .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } } }
       .quickLookPreview($previewURL)
       .task(id: ReadRequest(file: file, attempt: readAttempt)) { await loadContent() }
       .onChange(of: model.currentTeamID) { _, _ in dismiss() }

@@ -20,27 +20,31 @@ struct PeopleView: View {
       Section {
         ForEach(people) { person in
           NavigationLink(value: LibraryRoute.person(person.id)) {
-            let layout = typeSize.isAccessibilitySize
-              ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
-              : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
-            layout {
-              PersonAvatar(name: person.name, size: 46, photoData: person.photoData)
-              VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-                Text(person.name)
-                  .font(MemoraTypography.rowTitle)
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .fixedSize(horizontal: false, vertical: true)
-                Text(caption(for: person))
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-                  .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MemoraSpacing.sm) {
+              let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
+              layout {
+                PersonAvatar(name: person.name, size: 46, photoData: person.photoData)
+                VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                  Text(person.name)
+                    .font(MemoraTypography.rowTitle)
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                  Text(caption(for: person))
+                    .font(MemoraTypography.metadata)
+                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
               }
-              .frame(maxWidth: .infinity, alignment: .leading)
+              MemoraDisclosureArrow()
             }
             .padding(.vertical, MemoraSpacing.xxs)
             .frame(maxWidth: .infinity, minHeight: ProjectLayout.minimumRowHeight, alignment: .leading)
             .accessibilityElement(children: .combine)
           }
+          .navigationLinkIndicatorVisibility(.hidden)
           .memoraEnter()
         }
       } header: {
@@ -72,6 +76,7 @@ struct PeopleView: View {
     }
     .navigationTitle("人物")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .memoraScreenEntrance()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "名前・メモを検索")
     .toolbar {

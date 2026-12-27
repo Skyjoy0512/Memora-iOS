@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SkillsView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var query = ""
   @State private var editing: MemoraSkill?
   @State private var importing = false
@@ -29,6 +30,7 @@ struct SkillsView: View {
     }
     .searchable(text: $query, prompt: "スキルを検索")
     .navigationTitle("スキル").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton(!isSheetRoot)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Menu {

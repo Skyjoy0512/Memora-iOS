@@ -17,7 +17,7 @@ struct KnowledgeCorrectionSheet: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      MemoraForm {
         Section {
           TextEditor(text: $text)
             .font(MemoraTypography.body)
@@ -31,12 +31,12 @@ struct KnowledgeCorrectionSheet: View {
       .navigationTitle("編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("やめる") { dismiss() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
             .disabled(isSaving)
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存") { save() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") { save() }
             .disabled(isSaving || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
       }

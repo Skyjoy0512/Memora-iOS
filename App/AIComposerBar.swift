@@ -12,6 +12,8 @@ struct AIComposerBar: View {
   var isConversation = false
   var offersIdleVoiceInput = true
   var allowsAttachments = true
+  /// Keeps the field centered under the tabs when Ask AI has no trailing FAB.
+  var balancesLeadingControl = false
   var isBusy = false
   var onStop: (() -> Void)?
   /// Keeps the keyboard up after sending, so a chat can continue.
@@ -88,6 +90,8 @@ struct AIComposerBar: View {
     recordEditControls != nil || isFieldFocused || hasContent || speechInput.isListening || restoresAttachmentFocus || restoresModelFocus
   }
 
+  private var hasLeadingControl: Bool { recordEditControls != nil || allowsAttachments }
+
   // A waiting draft is not active editing: keep navigation available after blur.
   private var isInteracting: Bool {
     isFieldFocused || speechInput.isListening || isDictating || isVoiceConversation ||
@@ -103,6 +107,12 @@ struct AIComposerBar: View {
   private var offersCollapsedAction: Bool {
     (offersIdleVoiceInput && (!isConversation || offersLiveVoiceAction)) ||
       onStop != nil || isBusy || speechInput.isListening
+  }
+
+  private var hasCollapsedTrailingControl: Bool {
+    (!isConversation && onResearch != nil) ||
+      (isConversation && onResearch != nil && researchSelected) ||
+      offersCollapsedAction
   }
 
   private var offersStackedAction: Bool {
@@ -179,7 +189,7 @@ struct AIComposerBar: View {
 
         // Keep the native editor mounted while controls move between rows.
         HStack(alignment: .center, spacing: MemoraSpacing.xs) {
-          if !usesStackedLayout {
+          if !usesStackedLayout, hasLeadingControl {
             Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
               .accessibilityHidden(true)
           }
@@ -199,6 +209,11 @@ struct AIComposerBar: View {
               actionButton
                 .matchedGeometryEffect(id: "action", in: controlsNamespace, properties: isConversation ? [] : .frame)
             }
+            if balancesLeadingControl, hasLeadingControl, !hasCollapsedTrailingControl {
+              Color.clear
+                .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+                .accessibilityHidden(true)
+            }
           }
         }
         .padding(.horizontal, usesStackedLayout ? MemoraSpacing.lg : MemoraSpacing.sm)
@@ -207,8 +222,10 @@ struct AIComposerBar: View {
 
         if usesStackedLayout {
           HStack(spacing: MemoraSpacing.sm) {
-            Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-              .accessibilityHidden(true)
+            if hasLeadingControl {
+              Color.clear.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+                .accessibilityHidden(true)
+            }
             if isConversation {
               modelButton
             }

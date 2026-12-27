@@ -10,6 +10,7 @@ private enum BridgeQRConnectionState: Equatable {
 
 struct BridgeSettingsView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var store = BridgeStore.shared
   @State private var share = BridgeShareSettingsStore.shared
   @State private var baseURL = ""
@@ -34,7 +35,7 @@ struct BridgeSettingsView: View {
     }
     .navigationTitle("Memora Bridge")
     .navigationBarTitleDisplayMode(.inline)
-    .memoraBackButton()
+    .memoraBackButton(!isSheetRoot)
     .memoraScreenEntrance()
     .onAppear {
       if let connection = store.connection {
@@ -75,7 +76,7 @@ struct BridgeSettingsView: View {
         .navigationTitle("QRコード")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { isScannerPresented = false }
           }
         }
@@ -353,7 +354,7 @@ struct BridgeSettingsView: View {
         } label: {
           HStack {
             if isTesting { MemoraSpinner() }
-            SettingsLabel(isTesting ? "接続を確認しています…" : "接続テスト", icon: .checkmarkSeal)
+            SettingsLabel(isTesting ? "接続を確認しています…" : "接続テスト", icon: .checkmarkCircle)
           }
         }
         .disabled(store.isWorking || isTesting)

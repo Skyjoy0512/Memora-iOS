@@ -75,7 +75,7 @@ struct VideoTranscriptImportSheet: View {
       .disabled(isSaving || !isDraftReady || context?.isCurrent(in: model) != true)
       .navigationTitle("字幕・動画を追加").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } }
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } }
       }
       .onAppear {
         guard !isDraftReady else { return }

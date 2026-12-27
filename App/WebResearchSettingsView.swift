@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct WebResearchSettingsView: View {
+  var isSheetRoot = false
   @State private var hasKey = KeychainStore.has(WebResearchClient.keyName)
 
   var body: some View {
@@ -120,7 +121,7 @@ struct WebResearchSettingsView: View {
     }
     .navigationTitle("Web検索")
     .navigationBarTitleDisplayMode(.inline)
-    .memoraBackButton()
+    .memoraBackButton(!isSheetRoot)
     .memoraScreenEntrance()
     .onAppear { hasKey = KeychainStore.has(WebResearchClient.keyName) }
   }

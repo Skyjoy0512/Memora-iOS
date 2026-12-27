@@ -8,22 +8,20 @@ struct FeatureAIModelSettingsView: View {
     MemoraForm {
       Section {
         ForEach(AIFunction.allCases) { function in
-          Picker(selection: Binding(
-            get: { store.choice(for: function) },
-            set: { store.set($0, for: function) }
-          )) {
-            Text("標準設定を使う").tag(UUID?.none)
-            ForEach(model.registeredLLMs.models) { registered in
-              Text(modelLabel(registered))
-                .tag(Optional(registered.id))
-            }
-          } label: {
-            VStack(alignment: .leading, spacing: 3) {
-              Text(function.title)
-              Text(function.detail).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-            }
+          let options = [
+            MemoraMenuPickerOption<UUID?>(value: nil, title: "標準設定を使う")
+          ] + model.registeredLLMs.models.map { registered in
+            MemoraMenuPickerOption<UUID?>(value: registered.id, title: modelLabel(registered))
           }
-          .pickerStyle(.menu)
+          MemoraMenuPicker(
+            title: function.title,
+            subtitle: function.detail,
+            selection: Binding(
+              get: { store.choice(for: function) },
+              set: { store.set($0, for: function) }
+            ),
+            options: options,
+            identifier: "settings.featureAI.\(function.rawValue)")
         }
       } header: {
         SettingsSectionTitle("機能別AI")
@@ -46,6 +44,6 @@ struct FeatureAIModelSettingsView: View {
 
   private func modelLabel(_ registered: RegisteredLLM) -> String {
     let ready = EngineAvailability.hasKey(registered.keychainAccount)
-    return ready ? registered.name : "\(registered.name)（認証情報未設定）"
+    return ready ? registered.name : "\(registered.name)（まだ使えません）"
   }
 }

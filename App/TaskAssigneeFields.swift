@@ -13,14 +13,17 @@ struct TaskAssigneeFields: View {
       Toggle("自分のタスク", isOn: $ownedByMe)
       if !ownedByMe {
         if !options.isEmpty || personID != nil {
-          Picker("担当する人物", selection: $personID) {
-            Text("人物を指定しない").tag(UUID?.none)
-            ForEach(options) { option in Text(option.label).tag(UUID?.some(option.id)) }
-            if let personID, selected == nil {
-              Text("削除された人物（\(personID.uuidString.prefix(8))）").tag(UUID?.some(personID))
-            }
-          }
-          .pickerStyle(.navigationLink)
+          let choices = [MemoraMenuPickerOption<UUID?>(value: nil, title: "人物を指定しない")]
+            + options.map { MemoraMenuPickerOption<UUID?>(value: $0.id, title: $0.label) }
+            + (personID != nil && selected == nil
+              ? [MemoraMenuPickerOption<UUID?>(value: personID,
+                  title: "削除された人物（\(personID!.uuidString.prefix(8))）")]
+              : [])
+          MemoraMenuPicker(
+            title: "担当する人物",
+            selection: $personID,
+            options: choices,
+            identifier: "task.assignee.person")
         }
         if personID == nil {
           TextField("担当名（任意・本人未確認）", text: $name)

@@ -40,6 +40,7 @@ struct SharedProjectView: View {
       .tracksRootTabScroll()
       .navigationTitle("共有フォルダ")
       .navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
     } else {
       MemoraEmptyState(
         illustration: .search,

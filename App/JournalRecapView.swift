@@ -289,7 +289,7 @@ struct JournalRecapView: View {
         .accessibilityLabel("戻る")
         .memoraGlass(in: Circle(), interactive: true, backed: false)
         Spacer(minLength: MemoraSpacing.touchTarget)
-        HStack(spacing: 0) {
+        HStack(spacing: MemoraSpacing.sm) {
           ShareLink(item: shareText) {
             ToolbarIconGlyph(icon: .squareAndArrowUp)
               .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
@@ -297,6 +297,7 @@ struct JournalRecapView: View {
           }
           .buttonStyle(.plain)
           .accessibilityLabel("共有")
+          .memoraGlass(in: Circle(), interactive: true, backed: false)
           Menu {
             Button("詳しい振り返り", icon: .chartBar) {
               InteractionFeedback.shared.send(.tap)
@@ -317,8 +318,8 @@ struct JournalRecapView: View {
           }
           .buttonStyle(.plain)
           .accessibilityLabel("その他")
+          .memoraGlass(in: Circle(), interactive: true, backed: false)
         }
-        .memoraGlass(in: Capsule(), interactive: true, backed: false)
       }
     }
     .padding(.horizontal, MemoraSpacing.screen)

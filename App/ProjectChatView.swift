@@ -69,11 +69,13 @@ struct ProjectChatView: View {
       }
       .background(MemoraPalette.background)
       .navigationTitle(thread.title).navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
       .toolbar {
         if model.projectChatBusyIDs.contains(threadID) {
-          ToolbarItem(placement: .primaryAction) {
+          ToolbarActionItem(usesSystemBackground: true) {
             ToolbarIconButton("回答を停止", icon: .stopFill) { model.cancelProjectChat(threadID) }
           }
+          ToolbarActionGap()
         }
         ToolbarActionItem(usesSystemBackground: true) {
           Menu {

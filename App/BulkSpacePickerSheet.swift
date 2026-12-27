@@ -43,7 +43,7 @@ struct BulkSpacePickerSheet: View {
       .navigationTitle(hasOtherProjectSelection ? "フォルダを変更" : "フォルダに移動")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }

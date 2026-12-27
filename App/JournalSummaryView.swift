@@ -131,7 +131,10 @@ struct JournalSummaryView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(.hidden, for: .navigationBar)
       .toolbar {
-        ToolbarItemGroup(placement: .topBarTrailing) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
+        }
+        ToolbarActionItem(usesSystemBackground: true) {
           Menu {
             Button("背景を変更", icon: .arrowClockwise) {
               backdrops.shuffle(date)
@@ -142,9 +145,8 @@ struct JournalSummaryView: View {
               showsReview = true
             }
           } label: {
-            Label("その他", icon: .ellipsis).labelStyle(.iconOnly)
+            ToolbarActionLabel("その他", icon: .ellipsis)
           }
-          ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }
       .sheet(isPresented: $showsReview) { JournalReviewView(date: date) }

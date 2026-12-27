@@ -18,6 +18,7 @@ struct MemoraApp: App {
     WindowGroup {
       ContentView()
         .font(MemoraTypography.body)
+        .disclosureGroupStyle(MemoraDisclosureGroupStyle())
         .tint(MemoraPalette.action)
         .background { InteractionFeedbackView() }
         .environment(appDelegate.model)

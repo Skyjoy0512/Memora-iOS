@@ -105,18 +105,13 @@ struct JournalReviewView: View {
       .navigationTitle("振り返り")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
       }
       .sheet(item: $savedDocument) { document in
         NavigationStack {
-          DocumentDetailView(documentID: document.id)
-            .toolbar {
-              ToolbarItem(placement: .cancellationAction) {
-                ToolbarIconButton("閉じる", icon: .xmark) { savedDocument = nil }
-              }
-            }
+          DocumentDetailView(documentID: document.id, showsCloseButton: true)
         }
       }
     }

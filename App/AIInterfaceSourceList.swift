@@ -88,10 +88,7 @@ struct AIInterfaceSourceList: View {
           .foregroundStyle(MemoraPalette.textSecondary)
       }
       Spacer(minLength: 0)
-      Image(icon: .chevronRight, size: 13)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .padding(.top, MemoraSpacing.xxs)
-        .accessibilityHidden(true)
+      MemoraDisclosureArrow()
     }
     .padding(.vertical, MemoraSpacing.md)
     .padding(.horizontal, 6)

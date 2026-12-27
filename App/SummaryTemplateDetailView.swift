@@ -89,11 +89,12 @@ struct SummaryTemplateDetailView: View {
       .navigationBarTitleDisplayMode(.inline)
       .tint(MemoraPalette.textPrimary)
       .navigationBarBackButtonHidden(isMarketplaceSheet)
+      .memoraBackButton(!isMarketplaceSheet)
       .memoraScreenEntrance()
       .toolbar {
         if isMarketplaceSheet {
-          ToolbarActionItem(placement: .topBarLeading) {
-            ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() }
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+            ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
           }
         }
         ToolbarActionItem(usesSystemBackground: true) {
@@ -101,6 +102,7 @@ struct SummaryTemplateDetailView: View {
             ToolbarActionLabel("テンプレートを共有", icon: .squareAndArrowUp)
           }
         }
+        ToolbarActionGap()
         ToolbarActionItem { templateActions(template: template, isAdded: isAdded, isBuiltIn: isBuiltIn) }
       }
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(template: template)) }

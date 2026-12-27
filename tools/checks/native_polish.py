@@ -166,6 +166,14 @@ def classify_finding(item: dict) -> tuple[str, str]:
     if rule == "back-gesture":
         if name in MODAL_BACK:
             return "allowed", "full-screen modal with its own close control"
+        if name == "BackButton.swift" and all(token in source for token in (
+            "navigationBarBackButtonHidden(true)",
+            "interactivePopGestureRecognizer",
+            "isEnabled = true",
+            "UIPanGestureRecognizer",
+            "popViewController(animated: true)",
+        )):
+            return "allowed", "shared back chrome reconnects the edge-pop gesture and adds an edge-pan fallback"
         return "blocker", "hidden system back disables the edge-swipe gesture"
 
     if rule == "glass-everywhere":

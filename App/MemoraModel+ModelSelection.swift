@@ -40,7 +40,7 @@ extension MemoraModel {
   }
 
   var askAIModelName: String {
-    registeredLLMs.selectedModel?.name ?? "Auto"
+    registeredLLMs.selectedModel?.name ?? "自動"
   }
 
   /// The summary sheet starts on the model Ask AI is using, so a model

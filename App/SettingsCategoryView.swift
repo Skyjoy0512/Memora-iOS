@@ -45,6 +45,7 @@ struct SettingsCategoryView: View {
           appearanceSections
         }
         .memoraSettingsPage(category.title)
+        .memoraBackButton()
       case .privacy:
         PrivacyStorageView()
       case .data:
@@ -56,12 +57,14 @@ struct SettingsCategoryView: View {
           aboutSections
         }
         .memoraSettingsPage(category.title)
+        .memoraBackButton()
       #if DEBUG
       case .diagnostics:
         MemoraForm {
           diagnosticsSections
         }
         .memoraSettingsPage(category.title)
+        .memoraBackButton()
       #endif
       }
     }

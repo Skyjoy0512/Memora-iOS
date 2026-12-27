@@ -19,7 +19,7 @@ struct ComposerDraftRecoveryPrompt: View {
       NavigationStack {
         ComposerDraftRecoveryView()
           .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
               ToolbarIconButton("閉じる", icon: .xmark) { isPresented = false }
             }
           }

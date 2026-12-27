@@ -16,7 +16,7 @@ struct MarketplaceShelf: View {
           Spacer(minLength: MemoraSpacing.sm)
           HStack(spacing: MemoraSpacing.xxs) {
             Text("すべて")
-            Image(icon: .chevronRight, size: 14)
+            MemoraDisclosureArrow()
           }
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)

@@ -166,12 +166,9 @@ struct SummaryGenerationSheet: View {
       if showsAdvanced {
         MemoraRowDivider(leadingInset: MemoraSpacing.lg)
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Picker("用途", selection: $useCaseID) {
-            Text("指定しない").tag("")
-            ForEach(OccupationCatalog.useCases) { Text($0.title).tag($0.id) }
-          }
-          .pickerStyle(.menu)
-          .tint(MemoraPalette.textPrimary)
+          let useCaseOptions = [MemoraMenuPickerOption(value: "", title: "指定しない")]
+            + OccupationCatalog.useCases.map { MemoraMenuPickerOption(value: $0.id, title: $0.title) }
+          MemoraMenuPicker(title: "用途", selection: $useCaseID, options: useCaseOptions)
           if usesCloud {
             SummaryProcessingPicker(mode: $processingMode, supportsControl:
               SummaryGenerationPolicy.supportsThinkingControl(model.summaryConfiguration(for: selectedEngine).llm))

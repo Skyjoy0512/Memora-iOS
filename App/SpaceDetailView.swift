@@ -58,6 +58,7 @@ struct SpaceDetailView: View {
       .onAppear { model.noteProjectUsed(space.id) }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
+      .memoraBackButton()
       .toolbar { toolbar(space) }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,
         selection: isSelectionMode ? (selectedTargets.count, endSelection) : nil)

@@ -42,7 +42,7 @@ struct AIChatAttachmentSheet: View {
     .presentationBackground(MemoraPalette.background)
     .sheet(isPresented: $showsAllSkills) {
       NavigationStack {
-        SkillsView()
+        SkillsView(isSheetRoot: true)
           .toolbar {
             ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
               ToolbarIconButton("閉じる", icon: .xmark) { showsAllSkills = false }

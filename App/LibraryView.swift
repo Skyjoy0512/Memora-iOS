@@ -88,9 +88,6 @@ struct LibraryView: View {
           }
         }
         if !isFolderSelectionMode {
-          ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-            RecorderStatusToolbarButton(compactWhenDisconnected: true)
-          }
           ToolbarMenuActionItem {
             libraryOptionsMenu
           }
@@ -324,6 +321,7 @@ struct LibraryView: View {
         model.push(.allFiles)
       }
       Button("未分類", icon: .tray) { model.push(.unfiled) }
+      RecorderStatusMenuButton()
       if !selectableFolders.isEmpty {
         Button("選択", icon: .checkmarkCircle) { beginFolderSelection() }
       }

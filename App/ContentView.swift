@@ -73,6 +73,20 @@ struct ContentView: View {
       await model.refreshWidgetSnapshot()
       #if DEBUG
       switch DebugUIPreview.requested {
+      case "ai-model-fixture":
+        let fixtures = [
+          RegisteredLLM(id: UUID(uuidString: "A8E50000-0000-4000-8000-000000001001")!,
+            provider: .openAI, modelID: "gpt-5", name: "GPT-5",
+            credentialAccount: "preview.ready.openAI"),
+          RegisteredLLM(id: UUID(uuidString: "A8E50000-0000-4000-8000-000000001002")!,
+            provider: .anthropic, modelID: "claude-sonnet-4", name: "Claude Sonnet 4",
+            credentialAccount: "preview.ready.anthropic"),
+          RegisteredLLM(id: UUID(uuidString: "A8E50000-0000-4000-8000-000000001003")!,
+            provider: .google, modelID: "gemini-2.5-pro", name: "Gemini 2.5 Pro",
+            credentialAccount: "preview.missing.google")
+        ]
+        for fixture in fixtures { _ = model.registeredLLMs.save(fixture) }
+        model.registeredLLMs.select(nil)
       case "intelligence-motion-lab":
         previewIntelligenceMotionLab = true
       case "askai-motion-idle":
@@ -295,10 +309,10 @@ struct ContentView: View {
     }
     #if DEBUG
     .sheet(isPresented: $previewBridge) {
-      NavigationStack { BridgeSettingsView() }
+      NavigationStack { BridgeSettingsView(isSheetRoot: true) }
     }
     .sheet(isPresented: $previewBridgeShare) {
-      NavigationStack { BridgeSharingView() }
+      NavigationStack { BridgeSharingView(isSheetRoot: true) }
     }
     .fullScreenCover(isPresented: $previewDeviceFlow) {
       OmiPairingView(
@@ -411,12 +425,12 @@ struct ContentView: View {
     }
     .sheet(isPresented: $model.isRecentlyDeletedPresented) {
       NavigationStack {
-        RecentlyDeletedView()
+        RecentlyDeletedView(isSheetRoot: true)
           .navigationTitle("最近削除した項目")
           .navigationBarTitleDisplayMode(.inline)
           .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-              ToolbarIconButton("完了", icon: .checkmark) { model.isRecentlyDeletedPresented = false }
+            ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+              MinutesConfirmButton("完了") { model.isRecentlyDeletedPresented = false }
             }
           }
       }

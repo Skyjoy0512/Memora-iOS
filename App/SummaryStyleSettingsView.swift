@@ -122,6 +122,7 @@ struct SummaryStyleSettingsView: View {
 
         MemoraMenuLink(dividerLeadingInset: 0) {
           JobsStatusView()
+            .memoraBackButton()
         } label: {
           HStack(spacing: MemoraSpacing.sm) {
             Text("処理の状況")

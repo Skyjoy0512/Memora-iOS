@@ -21,8 +21,19 @@ struct TasksView: View {
         TeamTaskBoardView()
       } else {
         VStack(spacing: 0) {
-          MemoraSectionPicker(items: [false, true], selection: $showsCompleted) { completed in
-            completed ? "完了" : "未完了"
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: MemoraSpacing.sm) {
+              completionPicker
+              Spacer(minLength: MemoraSpacing.sm)
+              taskDisplayControls
+            }
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              completionPicker
+              HStack(spacing: MemoraSpacing.sm) {
+                Spacer(minLength: 0)
+                taskDisplayControls
+              }
+            }
           }
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.top, MemoraSpacing.sm)
@@ -114,7 +125,8 @@ struct TasksView: View {
     }
       .background(MemoraPalette.background)
       .navigationTitle("タスク")
-      .navigationBarTitleDisplayMode(.inline)
+      .memoraCenteredInlineTitle()
+      .memoraBackButton()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タスクを検索")
       .memoraScreenEntrance()
       .accessibilityAddTraits(.isHeader)
@@ -122,31 +134,7 @@ struct TasksView: View {
         ToolbarActionItem(usesSystemBackground: true) {
           ToolbarIconButton("タスクを検索", icon: .magnifyingglass) { isSearching = true }
         }
-        if model.hasTeamPlan {
-          ToolbarActionItem(usesSystemBackground: true) {
-            Picker(selection: $showsTeamBoard) {
-              Text("自分のタスク").tag(false)
-              Text("チームボード").tag(true)
-            } label: {
-              ToolbarActionLabel("表示", icon: .person2)
-            }
-            .pickerStyle(.menu)
-            .labelStyle(.iconOnly)
-          }
-          ToolbarActionGap()
-        }
-        ToolbarActionItem(usesSystemBackground: true) {
-          Menu {
-            Toggle("今日取り組む", isOn: $todayOnly)
-            Toggle("相手待ち", isOn: $waitingOnly)
-          } label: {
-            ToolbarActionLabel("タスクを絞り込み", icon: .line3HorizontalDecrease)
-          }
-          .accessibilityValue(isFiltered ? activeFilterText : "絞り込みなし")
-          .disabled(showsTeamBoard)
-        }
-
-        // The create action is the rightmost item, matching the other tabs.
+        ToolbarActionGap()
         ToolbarActionItem {
           ToolbarIconButton("タスクを追加", icon: .plus) {
             model.isAddTaskPresented = true
@@ -173,6 +161,43 @@ struct TasksView: View {
       }
   }
 
+  private var completionPicker: some View {
+    MemoraSectionPicker(items: [false, true], selection: $showsCompleted) { completed in
+      completed ? "完了" : "未完了"
+    }
+    .fixedSize(horizontal: true, vertical: false)
+  }
+
+  private var taskDisplayControls: some View {
+    HStack(spacing: MemoraSpacing.xs) {
+      if model.hasTeamPlan {
+        Picker(selection: $showsTeamBoard) {
+          Text("自分のタスク").tag(false)
+          Text("チームボード").tag(true)
+        } label: {
+          Label("表示", icon: .person2)
+        }
+        .pickerStyle(.menu)
+        .labelStyle(.iconOnly)
+        .tint(MemoraPalette.textPrimary)
+        .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+        .accessibilityLabel("表示")
+        .accessibilityValue(showsTeamBoard ? "チームボード" : "自分のタスク")
+      }
+      Menu {
+        Toggle("今日取り組む", isOn: $todayOnly)
+        Toggle("相手待ち", isOn: $waitingOnly)
+      } label: {
+        ToolbarIconGlyph(icon: .line3HorizontalDecrease)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .contentShape(Circle())
+      }
+      .accessibilityLabel("タスクを絞り込み")
+      .accessibilityValue(todayOnly || waitingOnly ? activeFilterText : "絞り込みなし")
+      .disabled(showsTeamBoard)
+    }
+  }
+
   private func taskRow(_ task: MemoraTask, depth: Int) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .top, spacing: 8) {
@@ -181,8 +206,13 @@ struct TasksView: View {
         }
 
         if let meetingID = task.meetingID, model.meetingTitles[meetingID] != nil {
-          ToolbarIconButton("元の記録を開く", icon: .chevronRight) {
+          Button {
+            InteractionFeedback.shared.send(.tap)
             model.push(.meeting(meetingID))
+          } label: {
+            MemoraDisclosureArrow()
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .accessibilityLabel("「\(model.meetingTitles[meetingID] ?? "記録")」を開く")

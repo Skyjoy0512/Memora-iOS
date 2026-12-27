@@ -26,6 +26,7 @@ struct AllMeetingsView: View {
     .animation(reduceMotion ? nil : .smooth, value: meetings.map(\.id))
     .memoraScreenEntrance()
     .navigationTitle("すべての会話")
+    .memoraBackButton()
     .searchable(text: $query, prompt: "タイトル、発言、決定、タスク")
     .overlay {
       if meetings.isEmpty {

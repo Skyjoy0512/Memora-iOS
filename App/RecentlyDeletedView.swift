@@ -3,6 +3,7 @@ import SwiftUI
 /// Records that were deleted and can still be brought back, for 30 days.
 struct RecentlyDeletedView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var pendingDeletion: TrashedRecord?
   @State private var pendingEntryDeletion: TrashedLifeLogEntry?
 
@@ -85,7 +86,7 @@ struct RecentlyDeletedView: View {
     .environment(\.defaultMinListRowHeight, MemoraSpacing.rowMinHeight)
     .navigationTitle("最近削除した項目")
     .navigationBarTitleDisplayMode(.inline)
-    .memoraBackButton()
+    .memoraBackButton(!isSheetRoot)
     .memoraScreenEntrance()
     .confirmationDialog(
       "完全に削除しますか？",

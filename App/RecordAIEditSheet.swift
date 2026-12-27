@@ -12,12 +12,14 @@ struct RecordAIEditSheet: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      MemoraForm {
         if isGenerating {
           MemoraLoadingLabel(label: "変更案を作成中…")
         }
         if let status {
-          Text(status).foregroundStyle(.secondary)
+          Text(status)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
         if let proposal {
           Section(request.field.title) {
@@ -25,6 +27,7 @@ struct RecordAIEditSheet: View {
               DisclosureGroup("変更前の\(request.field.title)") {
                 MarkdownDocumentView(markdown: request.original)
               }
+              .font(MemoraTypography.body)
             }
             MarkdownDocumentView(markdown: proposal)
               .accessibilityIdentifier("record.aiEdit.proposal")
@@ -45,7 +48,7 @@ struct RecordAIEditSheet: View {
       .navigationTitle("変更案")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton(isGenerating ? "変更案の作成を停止" : "閉じる", icon: .xmark) { dismiss() }
         }
       }

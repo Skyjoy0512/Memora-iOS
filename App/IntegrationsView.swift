@@ -52,7 +52,7 @@ struct IntegrationsView: View {
           IOSIntegrationSettingsView()
         } label: {
           HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .iphone, size: 22)
+            Image(icon: .rectangleGrid2x2, size: 22)
               .foregroundStyle(MemoraPalette.textPrimary)
               .frame(width: MemoraIconMetrics.slot)
               .accessibilityHidden(true)
@@ -160,7 +160,7 @@ struct IntegrationsView: View {
 
   private var plannedGoogleCalendarRow: some View {
     HStack(alignment: .center, spacing: MemoraSpacing.md) {
-      integrationIconTile(.calendar)
+      googleCalendarTile
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text("Googleカレンダー")
           .font(MemoraTypography.body)
@@ -199,9 +199,11 @@ struct IntegrationsView: View {
                   in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
   }
 
-  private func integrationIconTile(_ icon: MemoraIcon) -> some View {
-    Image(icon: icon, size: 24)
-      .foregroundStyle(MemoraPalette.textPrimary)
+  private var googleCalendarTile: some View {
+    Image("CalendarGoogle")
+      .resizable()
+      .scaledToFit()
+      .frame(width: 24, height: 24)
       .frame(width: 44, height: 44)
       .background(MemoraPalette.selection,
                   in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))

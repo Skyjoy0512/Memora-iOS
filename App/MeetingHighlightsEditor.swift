@@ -27,11 +27,11 @@ struct MeetingHighlightsEditor: View {
       .navigationTitle("要点・決定事項")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }.disabled(isSaving)
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) { save() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") { save() }
             .disabled(isSaving || !isDraftReady || context?.isCurrent(in: model) != true || model.processing.isActive(meetingID))
             .accessibilityIdentifier("meeting.highlights.save")
         }

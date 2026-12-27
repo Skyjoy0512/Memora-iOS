@@ -41,6 +41,7 @@ struct ResearchWatchSettingsView: View {
       }
     }
     .navigationTitle("調査テーマ")
+    .memoraBackButton()
     .navigationBarTitleDisplayMode(.inline)
   }
 

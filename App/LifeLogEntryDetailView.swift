@@ -29,7 +29,7 @@ struct LifeLogEntryDetailView: View {
       .navigationTitle("記録")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
         }
         ToolbarActionItem(usesSystemBackground: true) {

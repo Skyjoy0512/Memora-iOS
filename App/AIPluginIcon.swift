@@ -10,6 +10,7 @@ struct AIPluginIcon {
     if pluginID.hasPrefix("mcp:") { return "service.mcp" }
     guard pluginID.hasPrefix("service:") else { return nil }
     let service = String(pluginID.dropFirst(8))
+    if service == "calendar" { return "CalendarApple" }
     return ["gmail", "drive", "notion", "github", "linear", "mcp"].contains(service) ? "service." + service : nil
   }
 

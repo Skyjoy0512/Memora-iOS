@@ -115,6 +115,7 @@ struct DocumentsView: View {
     .background(MemoraPalette.background)
     .memoraScreenEntrance()
     .navigationTitle("成果物")
+    .memoraBackButton()
     .accessibilityAddTraits(.isHeader)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タイトル・本文を検索")
@@ -122,6 +123,7 @@ struct DocumentsView: View {
       ToolbarActionItem {
         ToolbarIconButton("成果物を検索", icon: .magnifyingglass) { isSearching = true }
       }
+      ToolbarActionGap()
       ToolbarActionItem(usesSystemBackground: true) {
         Menu {
           if canCreatePage {

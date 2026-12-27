@@ -41,6 +41,7 @@ struct TeamSharesView: View {
     }
     .navigationTitle("チームで共有されたもの")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .task {
       await model.cloudSharing.refreshAvailability()
       await model.cloudSharing.refreshReceived()

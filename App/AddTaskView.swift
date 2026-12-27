@@ -72,11 +72,11 @@ struct AddTaskView: View {
       .navigationTitle("新しいタスク")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { cancelsEditing = true }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("追加", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("追加") {
             let saved = model.addTask(
               title: title,
               assignee: ownedByMe ? "" : assignee,

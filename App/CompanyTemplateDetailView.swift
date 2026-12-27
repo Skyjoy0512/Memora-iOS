@@ -68,6 +68,7 @@ struct CompanyTemplateDetailView: View {
     }
     .tint(.primary)
     .navigationTitle(current?.name ?? "会社テンプレート").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .quickLookPreview($preview)
     .onChange(of: model.currentTeamID) { output = nil; preview = nil; values = [:] }
 

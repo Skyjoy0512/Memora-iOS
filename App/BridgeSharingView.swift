@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BridgeSharingView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var store = BridgeShareSettingsStore.shared
   @State private var bridge = BridgeStore.shared
   @State private var isSyncing = false
@@ -123,7 +124,7 @@ struct BridgeSharingView: View {
       }
     }
     .navigationTitle("外部AIに共有")
-    .memoraBackButton()
+    .memoraBackButton(!isSheetRoot)
     .onAppear {
       Task {
         await bridge.refresh()

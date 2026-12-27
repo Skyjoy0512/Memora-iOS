@@ -35,8 +35,7 @@ struct FavoriteFoldersView: View {
                     .foregroundStyle(MemoraPalette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(icon: .chevronRight, size: 12)
-                  .foregroundStyle(MemoraPalette.textSecondary)
+                MemoraDisclosureArrow()
               }
               .frame(minHeight: 56, alignment: .leading)
               .contentShape(Rectangle())
@@ -63,5 +62,6 @@ struct FavoriteFoldersView: View {
     .memoraScreenEntrance()
     .navigationTitle("お気に入り")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
   }
 }

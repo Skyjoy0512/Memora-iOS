@@ -248,6 +248,115 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn("MemoraSectionPicker(", (APP / "CaptureSessionDetails.swift").read_text())
         self.assertNotIn("presentationCornerRadius", (APP / "CaptureMenuSheet.swift").read_text())
 
+    def test_sheet_row_and_arrow_contract(self):
+        design = (ROOT / "DESIGN.md").read_text()
+        start = design.index("### シート・行・矢印")
+        end = design.index("## 画面", start)
+        section = design[start:end]
+        for required in (
+            "閉じる・やめるは左端", "MinutesConfirmButton", "MemoraForm",
+            ".checkmark", "20pt", "memoraBackButton()", "ToolbarActionGap()",
+            "MemoraMenuPicker", "MemoraDisclosureGroupStyle",
+        ):
+            self.assertIn(required, section, f"DESIGN.md must keep rule: {required}")
+
+        back = (APP / "BackButton.swift").read_text()
+        for required in (
+            "ToolbarIconGlyph(icon: .chevronLeft)", 'accessibilityIdentifier("BackButton")',
+            ".navigationBarBackButtonHidden(true)", "interactivePopGestureRecognizer",
+            "UIPanGestureRecognizer", "location.x <= 30", "popViewController",
+        ):
+            self.assertIn(required, back)
+        for source_path in APP.rglob("*.swift"):
+            self.assertNotIn("setBackIndicatorImage", source_path.read_text(errors="ignore"), source_path.name)
+
+        for name in (
+            "MarketplaceDetailSheet.swift", "CommunityPostDetailView.swift",
+            "SkillDetailView.swift", "SummaryTemplateDetailView.swift",
+            "KnowledgeItemDetailView.swift", "JournalSummaryView.swift",
+        ):
+            source = (APP / name).read_text()
+            self.assertIn("placement: .cancellationAction", source, name)
+            self.assertIn('icon: .xmark', source, name)
+            self.assertNotIn('ToolbarIconButton("閉じる", icon: .chevronLeft)', source, name)
+        poster = (APP / "MeetingSummaryPosterSheet.swift").read_text()
+        self.assertIn('ToolbarIconButton("閉じる", icon: .xmark)', poster)
+        self.assertIn('icon: .squareAndArrowUp', poster)
+        self.assertIn("placement: .confirmationAction", poster)
+
+        for name in (
+            "AutoFilingSeriesPickerSheet.swift", "TaskMeetingPicker.swift",
+            "ProjectNoteAttachSheet.swift", "JobsStatusView.swift",
+            "KnowledgeItemDetailView.swift", "ConnectorHubView.swift",
+            "KnowledgeCorrectionSheet.swift", "MeetingInfographicGenerationSheet.swift",
+            "RecordAIEditSheet.swift",
+        ):
+            source = (APP / name).read_text()
+            self.assertIn("MemoraForm {", source, name)
+            self.assertIsNone(re.search(r"(?<![A-Za-z])Form\s*\{", source), name)
+            self.assertIsNone(re.search(r"(?m)^\s*List\s*\{", source), name)
+
+        for name in (
+            "AgentDocumentCard.swift", "AutoFilingSeriesPickerSheet.swift",
+            "AIInterfaceSourceList.swift", "MarketplaceInstalledStrip.swift",
+            "MarketplaceShelf.swift", "OmiDeviceDetailView.swift",
+            "ConnectorHubView.swift", "FavoriteFoldersView.swift",
+            "JournalArchiveView.swift", "KnowledgeOverviewRow.swift",
+            "MeetingBriefSection.swift", "MeetingKnowledgeDiffSection.swift",
+        ):
+            self.assertNotIn("chevronRight", (APP / name).read_text(), name)
+        people = (APP / "PeopleView.swift").read_text()
+        self.assertIn("MemoraDisclosureArrow()", people)
+        self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", people)
+        tasks = (APP / "TasksView.swift").read_text()
+        self.assertIn("MemoraDisclosureArrow()", tasks)
+        self.assertIn(".memoraCenteredInlineTitle()", tasks)
+        self.assertIn("taskDisplayControls", tasks)
+
+        for name in (
+            "AISettingsView.swift", "FeatureAIModelSettingsView.swift",
+            "SummaryGenerationSheet.swift", "ProjectSourceAddSheet.swift",
+            "OccupationSelectionView.swift", "TaskAssigneeFields.swift",
+        ):
+            source = (APP / name).read_text()
+            self.assertIn("MemoraMenuPicker(", source, name)
+            self.assertIsNone(re.search(r"(?<![A-Za-z])Picker\s*\(", source), name)
+
+        self.assertIn(".disclosureGroupStyle(MemoraDisclosureGroupStyle())", (APP / "App.swift").read_text())
+        web = (APP / "WebResearchDetailView.swift").read_text()
+        self.assertNotIn("ResearchSourceDisclosureStyle", web)
+        self.assertIn("MemoraDisclosureGroupStyle(trailingPadding: MemoraSpacing.lg)", web)
+        style = (APP / "MemoraDisclosureGroupStyle.swift").read_text()
+        self.assertIn("MemoraDisclosureArrow()", style)
+        self.assertIn("configuration.isExpanded ? 90 : 0", style)
+
+        for name in (
+            "GlossaryMailSuggestionsView.swift", "ProjectFilePickerSheet.swift",
+            "WorkspaceLibrarySourcePicker.swift",
+        ):
+            source = (APP / name).read_text()
+            self.assertIn("Image(icon: .checkmark, size: 20)", source, name)
+            self.assertNotIn("checkmarkCircleFill", source, name)
+            self.assertIn("件", source, name)
+
+        for name in (
+            "DocumentsView.swift", "TasksView.swift", "KnowledgeOverviewView.swift",
+            "LibraryCollectionView.swift", "ProjectSourceDetailView.swift",
+            "ProjectSourcesView.swift", "ProjectChatView.swift", "ProjectChatsView.swift",
+            "SkillDetailView.swift", "SummaryTemplateDetailView.swift",
+        ):
+            self.assertIn("ToolbarActionGap()", (APP / name).read_text(), name)
+        self.assertIn("RecorderStatusMenuButton()", (APP / "LibraryView.swift").read_text())
+        self.assertIn("RecorderStatusToolbarButton(", (APP / "HomeView.swift").read_text())
+        composer = (APP / "AIComposerBar.swift").read_text()
+        self.assertIn("hasLeadingControl", composer)
+        self.assertIn("if !usesStackedLayout, hasLeadingControl", composer)
+        quick = (APP / "QuickAIComposer.swift").read_text()
+        self.assertIn("AIComposerBar(", quick)
+        for obsolete in ("askAIAddButton", "ai.composer.addMenu", "CaptureMenuSheet",
+                         "isAddMenuPresented", "isAudioImporterPresented", "pendingAddAction"):
+            self.assertNotIn(obsolete, quick)
+
 
 def write_baseline():
     payload = _measure()

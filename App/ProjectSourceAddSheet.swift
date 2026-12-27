@@ -42,7 +42,7 @@ struct ProjectSourceAddSheet: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-          pageHeader
+          pageHeader(linkDestinationOptions)
           sourceAttachments
           notesContent
           if let failure { Text(failure).font(.subheadline).foregroundStyle(MemoraPalette.danger) }
@@ -59,12 +59,12 @@ struct ProjectSourceAddSheet: View {
       .navigationTitle("新しいノート")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
             .disabled(isSaving)
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("保存", icon: .checkmark) { saveText() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存") { saveText() }
             .disabled(!isDraftReady || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSaving)
             .accessibilityIdentifier("source.add")
         }
@@ -132,7 +132,7 @@ struct ProjectSourceAddSheet: View {
     .presentationDetents([.large])
   }
 
-  private var pageHeader: some View {
+  private func pageHeader(_ options: [MemoraMenuPickerOption<UUID?>]) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text("タイトル（任意）")
         .font(MemoraTypography.sectionHeading)
@@ -147,20 +147,22 @@ struct ProjectSourceAddSheet: View {
         .accessibilityLabel("タイトル")
         .accessibilityHint("任意項目")
       if showsLinkDestinationPicker {
-        Picker("保存先", selection: $selectedLinkProjectID) {
-          Text("ライブラリ").tag(UUID?.none)
-          ForEach(model.spaces) { space in
-            Text(space.name).tag(Optional(space.id))
-          }
-        }
-        .pickerStyle(.menu)
-        .accessibilityIdentifier("source.link.destination")
+        MemoraMenuPicker(
+          title: "保存先",
+          selection: $selectedLinkProjectID,
+          options: options,
+          identifier: "source.link.destination")
       } else {
         Text(projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
     }
+  }
+
+  private var linkDestinationOptions: [MemoraMenuPickerOption<UUID?>] {
+    [MemoraMenuPickerOption(value: nil, title: "ライブラリ")]
+      + model.spaces.map { MemoraMenuPickerOption(value: $0.id, title: $0.name) }
   }
 
   /// Only a pasted link from the unscoped Library can choose a project; a scoped

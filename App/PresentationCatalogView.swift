@@ -19,6 +19,7 @@ struct PresentationCatalogView: View {
     }
     .navigationTitle("65レイアウトの表示検証")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
   }
 }
 

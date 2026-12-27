@@ -138,7 +138,7 @@ struct PrivacyStorageView: View {
       }
 
       Section {
-        outboundRow(icon: .appleLogo, title: "クラウドAI",
+        outboundRow(icon: .cloud, title: "クラウドAI",
                     detail: usesCloudAI ? cloudAIUsage.joined(separator: "、") : "質問や要約に使う文字だけ",
                     value: usesCloudAI ? "使っています" : "使っていません")
 

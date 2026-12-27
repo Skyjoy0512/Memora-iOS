@@ -20,6 +20,7 @@ struct MarketplaceCatalogView: View {
     .background(MemoraPalette.background)
     .navigationTitle(section.title)
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .safeAreaInset(edge: .bottom, spacing: 0) {
       MarketplaceSearchBar(query: $query, isSearching: $isSearching, prompt: "\(section.title)を検索")
     }

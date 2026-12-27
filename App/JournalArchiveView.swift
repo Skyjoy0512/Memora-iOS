@@ -45,10 +45,7 @@ struct JournalArchiveView: View {
                 }
               }
               .frame(maxWidth: .infinity, alignment: .leading)
-              Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .padding(.top, MemoraSpacing.xs)
-                .accessibilityHidden(true)
+              MemoraDisclosureArrow()
             }
             .padding(.vertical, MemoraSpacing.xs)
             .contentShape(Rectangle())
@@ -61,6 +58,7 @@ struct JournalArchiveView: View {
     }
     .navigationTitle("ジャーナル（保管）")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .sheet(item: $openEntry) { entry in
       LifeLogEntryDetailView(entryID: entry.id)
     }

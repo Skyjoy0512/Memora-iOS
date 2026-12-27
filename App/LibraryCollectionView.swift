@@ -103,11 +103,13 @@ struct LibraryCollectionView: View {
     .background(MemoraPalette.background)
     .navigationTitle(scope.title)
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ファイルを検索")
     .toolbar {
       ToolbarActionItem(usesSystemBackground: true) {
         ToolbarIconButton("ファイルを検索", icon: .magnifyingglass) { isSearching = true }
       }
+      ToolbarActionGap()
       ToolbarActionItem(usesSystemBackground: true) {
         Menu {
           Button("新しい順", icon: .arrowDown) { isNewestFirst = true }

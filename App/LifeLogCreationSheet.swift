@@ -76,11 +76,11 @@ struct LifeLogCreationSheet: View {
       .navigationTitle("ライフログを追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("追加", icon: .plus, action: save)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("追加", action: save)
             .disabled(!canSave)
         }
       }

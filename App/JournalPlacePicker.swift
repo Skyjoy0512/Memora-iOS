@@ -67,11 +67,11 @@ struct JournalPlacePicker: View {
       .navigationTitle("場所を追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("この場所にする", icon: .checkmark) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("この場所にする") {
             if let selection { onSelect(selection); dismiss() }
           }.disabled(selection == nil)
         }

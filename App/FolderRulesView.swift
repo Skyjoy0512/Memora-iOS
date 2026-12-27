@@ -49,6 +49,7 @@ struct FolderRulesView: View {
     .background(MemoraPalette.background)
     .navigationTitle("自動追加ルール")
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .toolbar {
       ToolbarActionItem(usesSystemBackground: true) {
         ToolbarIconButton("定例会を追加", icon: .calendarBadgePlus) {

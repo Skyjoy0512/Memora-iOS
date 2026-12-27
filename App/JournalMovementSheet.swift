@@ -54,8 +54,8 @@ struct JournalMovementSheet: View {
       .navigationTitle("移動")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          ToolbarIconButton("完了", icon: .checkmark) { dismiss() }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("完了") { dismiss() }
         }
       }
       .confirmationDialog("この移動を削除しますか？", isPresented: $isConfirmingDelete, titleVisibility: .visible) {

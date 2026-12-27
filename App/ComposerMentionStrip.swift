@@ -64,7 +64,7 @@ struct ComposerMentionStrip: View {
           Section("権限") { ForEach(plugin.permissions, id: \.self) { Text($0) } }
         }
         .navigationTitle(plugin.name).navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { ToolbarIconButton("閉じる", icon: .xmark) { inspectedPlugin = nil } } }
+        .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { inspectedPlugin = nil } } }
       }
     }
   }

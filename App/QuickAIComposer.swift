@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The always-available way to ask about whatever is on screen. It sits on the
 /// floating control layer with the bottom bar, so it uses the same glass.
@@ -35,9 +34,6 @@ struct QuickAIComposer: View {
   @State private var composerTop: CGFloat = 360
   @State private var requestsMentionMenu = false
   @AppStorage("memora.askAI.workMode") private var isWorkMode = false
-  @State private var isAddMenuPresented = false
-  @State private var pendingAddAction: CaptureSheetAction?
-  @State private var isAudioImporterPresented = false
 
   @ScaledMetric(relativeTo: .headline) private var menuTopClearance = MemoraSpacing.touchTarget
 
@@ -64,62 +60,42 @@ struct QuickAIComposer: View {
       if isAskAIGlobal && isWorkMode {
         workQuickActions
       }
-      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
-        AIComposerBar(
-          text: $model.composerDraft,
-          attachment: Binding(get: { model.composerAttachment }, set: { model.composerAttachment = $0 }),
-          placeholder: placeholder,
-          contextHint: contextHint,
-          isConversation: model.selectedTab == .askAI && scope == .global,
-          offersIdleVoiceInput: !compactIdle || model.selectedTab == .askAI,
-          isBusy: isPreparingAttachment || model.activeProjectChatID.map { model.projectChatBusyIDs.contains($0) } == true,
-          onStop: scope == .global && model.isAIChatResponding ? { model.stopAIChat() } : nil,
-          keepsFocusAfterSubmit: keepsFocusAfterSubmit,
-          autofocus: autofocus,
-          acceptsExternalFocusRequest: model.selectedTab == .askAI && scope == .global,
-          onSubmit: submit(attachment:),
-          interactionChanged: { interacting in
-            isComposing = interacting
-          },
-          onResearch: model.selectedTab == .askAI && scope == .global ? { usesWebSearch.toggle() } : nil,
-          researchSelected: usesWebSearch,
-          mentionInput: supportsMentions ? mentionInput : nil,
-          onMentionMenu: supportsMentions ? { requestsMentionMenu = true; openMentionMenuIfReady() } : nil,
-          removeMention: removeMention,
-          mentionScope: scope,
-          dismissMentionMenu: { dismissedMention = activeMention },
-          collapseState: collapseState,
-          collapseBackgroundExtension: collapseBackgroundExtension
-        )
-        .disabled(model.composerDraftFailure != nil)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composerTop = $0 }
-        if isAskAIGlobal {
-          askAIAddButton
-        }
-      }
+      AIComposerBar(
+        text: $model.composerDraft,
+        attachment: Binding(get: { model.composerAttachment }, set: { model.composerAttachment = $0 }),
+        placeholder: placeholder,
+        contextHint: contextHint,
+        isConversation: model.selectedTab == .askAI && scope == .global,
+        offersIdleVoiceInput: !compactIdle || model.selectedTab == .askAI,
+        balancesLeadingControl: isAskAIGlobal,
+        isBusy: isPreparingAttachment || model.activeProjectChatID.map { model.projectChatBusyIDs.contains($0) } == true,
+        onStop: scope == .global && model.isAIChatResponding ? { model.stopAIChat() } : nil,
+        keepsFocusAfterSubmit: keepsFocusAfterSubmit,
+        autofocus: autofocus,
+        acceptsExternalFocusRequest: model.selectedTab == .askAI && scope == .global,
+        onSubmit: submit(attachment:),
+        interactionChanged: { interacting in
+          isComposing = interacting
+        },
+        onResearch: model.selectedTab == .askAI && scope == .global ? { usesWebSearch.toggle() } : nil,
+        researchSelected: usesWebSearch,
+        mentionInput: supportsMentions ? mentionInput : nil,
+        onMentionMenu: supportsMentions ? { requestsMentionMenu = true; openMentionMenuIfReady() } : nil,
+        removeMention: removeMention,
+        mentionScope: scope,
+        dismissMentionMenu: { dismissedMention = activeMention },
+        collapseState: collapseState,
+        collapseBackgroundExtension: collapseBackgroundExtension
+      )
+      .disabled(model.composerDraftFailure != nil)
+      .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { composerTop = $0 }
     }
     .sheet(item: $selectedSetup) { plugin in
       NavigationStack {
-        AIPluginSetupView(plugin: plugin)
+        AIPluginSetupView(plugin: plugin, isSheetRoot: true)
           .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) { selectedSetup = nil }
           } }
-      }
-    }
-    .sheet(isPresented: $isAddMenuPresented, onDismiss: completeAddAction) {
-      CaptureMenuSheet { action in
-        pendingAddAction = action
-        isAddMenuPresented = false
-      }
-    }
-    .fileImporter(isPresented: $isAudioImporterPresented, allowedContentTypes: [.audio]) { result in
-      let context = LocalImportContext(in: model)
-      switch result {
-      case .success(let url):
-        Task { await model.importInformationFile(url, context: context) }
-      case .failure(let error):
-        guard (error as NSError).code != NSUserCancelledError else { return }
-        model.importErrorMessage = "ファイルを選択できませんでした。もう一度お試しください。"
       }
     }
     .onChange(of: model.composerDraft) { _, _ in
@@ -302,39 +278,6 @@ struct QuickAIComposer: View {
     .buttonStyle(MemoraRowButtonStyle())
     .clipShape(Capsule())
     .accessibilityLabel(title)
-  }
-
-  private var askAIAddButton: some View {
-    Button {
-      InteractionFeedback.shared.send(.tap)
-      isAddMenuPresented = true
-    } label: {
-      Image(icon: .plus, size: 22)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .contentShape(Circle())
-        .memoraGlass(in: Circle(), interactive: true, backed: false)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel("追加")
-    .accessibilityIdentifier("ai.composer.addMenu")
-  }
-
-  private func completeAddAction() {
-    guard let action = pendingAddAction else { return }
-    pendingAddAction = nil
-    switch action {
-    case .recording:
-      Task { await model.startCapture(spaceID: model.visibleProjectID) }
-    case .importAudio:
-      isAudioImporterPresented = true
-    case .onlineMeeting:
-      Task { await model.performCaptureMenuAction(.onlineMeeting, projectID: model.visibleProjectID) }
-    case .newNote:
-      Task { await model.performCaptureMenuAction(.newMemo, projectID: model.visibleProjectID) }
-    default:
-      break
-    }
   }
 
   private var contextHint: String {

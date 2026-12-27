@@ -36,7 +36,7 @@ enum AIEngine: String, CaseIterable, Identifiable, Codable {
     switch self {
     case .automatic: .sparkles
     case .memora: .sparklesRectangleStack
-    case .foundation: .appleLogo
+    case .foundation: .iphone
     case .local: .cpu
     case .cloud: .cloud
     }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AISettingsView: View {
   @Environment(MemoraModel.self) private var model
+  var isSheetRoot = false
   @State private var featureStore = FeatureAIModelStore.shared
   @State private var availability = EngineAvailability.Status()
   @State private var hasWebKey = false
@@ -21,22 +22,22 @@ struct AISettingsView: View {
       }
 
       Section {
-        Picker("登録したモデルを指定", selection: Binding(
-          get: { model.registeredLLMs.selectedID },
-          set: { model.registeredLLMs.select($0) }
-        )) {
-          Text("指定なし・標準のAIを使う").tag(UUID?.none)
-          ForEach(model.registeredLLMs.models) { registered in
-            Text(EngineAvailability.hasKey(registered.keychainAccount)
-                 ? registered.name : "\(registered.name)（認証情報未設定）")
-              .tag(Optional(registered.id))
-              .disabled(!EngineAvailability.hasKey(registered.keychainAccount))
+        let modelOptions = [MemoraMenuPickerOption<UUID?>(value: nil, title: "指定なし・標準のAIを使う")]
+          + model.registeredLLMs.models.map { registered in
+            let ready = EngineAvailability.hasKey(registered.keychainAccount)
+            return MemoraMenuPickerOption<UUID?>(
+              value: registered.id,
+              title: ready ? registered.name : "\(registered.name)（まだ使えません）",
+              isEnabled: ready)
           }
-        }
-        .pickerStyle(.menu)
-        .font(MemoraTypography.body)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityIdentifier("settings.ai.registeredModel")
+        MemoraMenuPicker(
+          title: "登録したモデルを指定",
+          selection: Binding(
+            get: { model.registeredLLMs.selectedID },
+            set: { model.registeredLLMs.select($0) }
+          ),
+          options: modelOptions,
+          identifier: "settings.ai.registeredModel")
       } footer: {
         Text(model.registeredLLMs.selectedModel == nil
           ? "登録したモデルを指定すると、標準のAIより優先して使います。"
@@ -157,7 +158,7 @@ struct AISettingsView: View {
     }
     .navigationTitle("使うAI")
     .navigationBarTitleDisplayMode(.inline)
-    .memoraBackButton()
+    .memoraBackButton(!isSheetRoot)
     .memoraScreenEntrance()
     .navigationDestination(isPresented: $showsServices) {
       AIServiceModelSettingsView()
@@ -184,7 +185,7 @@ struct AISettingsView: View {
       model.aiEngine = engine
       InteractionFeedback.shared.send(.selection)
     } label: {
-      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(title)
             .font(MemoraTypography.body)
@@ -212,7 +213,7 @@ struct AISettingsView: View {
       InteractionFeedback.shared.send(.tap)
       showsServices = true
     } label: {
-      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text("自分のAIサービス")
             .font(MemoraTypography.body)

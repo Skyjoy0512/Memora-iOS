@@ -66,11 +66,11 @@ struct WebhookEditor: View {
       .navigationTitle(isNew ? "送り先を追加" : "送り先を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存", action: save)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存", action: save)
             .disabled(isNew && url.trimmingCharacters(in: .whitespaces).isEmpty)
         }
       }

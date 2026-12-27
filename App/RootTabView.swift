@@ -306,7 +306,7 @@ struct RootTabView: View {
           model.isOnlineMeetingCapturePresented = false
         }
         .toolbar {
-          ToolbarItem(placement: .cancellationAction) {
+          ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
             ToolbarIconButton("閉じる", icon: .xmark) {
               model.isOnlineMeetingCapturePresented = false
             }

@@ -10,10 +10,10 @@ struct MarketplaceDetailSheet: View {
       case .skill(let skill): SkillDetailView(skillID: skill.id, isMarketplaceSheet: true)
       case .template(let template): SummaryTemplateDetailView(templateID: template.id, isMarketplaceSheet: true)
       case .service(let service):
-        IntegrationDetailView(service: service)
+        IntegrationDetailView(service: service, isMarketplaceSheet: true)
           .toolbar {
-            ToolbarActionItem(placement: .topBarLeading) {
-              ToolbarIconButton("閉じる", icon: .chevronLeft) { dismiss() }
+            ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
+              ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
             }
           }
       }

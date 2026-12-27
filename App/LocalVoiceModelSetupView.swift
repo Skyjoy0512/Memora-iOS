@@ -60,7 +60,7 @@ struct LocalVoiceModelSetupView: View {
       if installed { InteractionFeedback.shared.send(.success) }
     }
     .toolbar {
-      ToolbarItem(placement: .cancellationAction) {
+      ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
         ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
       }
     }

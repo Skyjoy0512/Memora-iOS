@@ -89,7 +89,7 @@ struct DocumentEditSheet: View {
       .navigationTitle("\(document.kind.label)を編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) {
             suppressesAutosave = true
             autosaveTask?.cancel()
@@ -97,17 +97,17 @@ struct DocumentEditSheet: View {
             cancelsEditing = true
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           if isPage {
             if hasPageChanges {
-              ToolbarIconButton("保存", icon: .checkmark) { saveAndDismiss() }
+              MinutesConfirmButton("保存") { saveAndDismiss() }
                 .disabled(!canSavePage)
             } else {
-              ToolbarIconButton("完了", icon: .checkmark) { finishPage() }
+              MinutesConfirmButton("完了") { finishPage() }
                 .disabled(!draftRestored)
             }
           } else {
-            ToolbarIconButton("保存", icon: .checkmark) { saveAndDismiss() }
+            MinutesConfirmButton("保存") { saveAndDismiss() }
               .disabled(!hasChanges)
           }
         }

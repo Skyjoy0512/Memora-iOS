@@ -11,7 +11,7 @@ struct ArtifactSourceDetailView: View {
       switch target {
       case .record(.meeting(let id)):
         NavigationStack {
-          MeetingDetailView(meetingID: id, showsLocalPlaybackBar: true)
+          MeetingDetailView(meetingID: id, showsLocalPlaybackBar: true, isSheetRoot: true)
             .navigationDestination(for: LibraryRoute.self) { LibraryDestinationView(route: $0) }
             .toolbar { closingToolbar }
         }
@@ -27,7 +27,7 @@ struct ArtifactSourceDetailView: View {
         }
       case .projectFile(let id):
         NavigationStack {
-          ProjectSourceDetailView(sourceID: id)
+          ProjectSourceDetailView(sourceID: id, isSheetRoot: true)
             .navigationDestination(for: LibraryRoute.self) { LibraryDestinationView(route: $0) }
             .toolbar { closingToolbar }
         }
@@ -42,7 +42,7 @@ struct ArtifactSourceDetailView: View {
   }
 
   private var closingToolbar: some ToolbarContent {
-    ToolbarItem(placement: .cancellationAction) {
+    ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
       ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
     }
   }

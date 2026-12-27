@@ -47,7 +47,7 @@ struct CommunityPublishSheet: View {
       }
       .disabled(isWorking)
       .navigationTitle("コミュニティに投稿").navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .cancellationAction) { ToolbarIconButton(published == nil ? "閉じる" : "完了", icon: .xmark) { dismiss() } } }
+      .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton(published == nil ? "閉じる" : "完了", icon: .xmark) { dismiss() } } }
       .interactiveDismissDisabled(isWorking)
       .onAppear { if authorName.isEmpty { authorName = model.profile.name } }
       .sheet(isPresented: $showsAccount) { CommunityAccountView() }

@@ -6,28 +6,30 @@ struct AIChatModelSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      MemoraForm {
         Section {
-          modelRow("Auto", detail: "設定した「使うAI」に合わせて選択", id: nil)
+          modelRow("自動", detail: "設定の「使うAI」で答えます", id: nil)
           ForEach(model.registeredLLMs.models) { registered in
             let isReady = EngineAvailability.hasKey(registered.keychainAccount)
-            let provider = registered.isBridge ? "Memora Bridge" : registered.provider.label
-            modelRow(registered.name, detail: isReady ? provider : "\(provider)（認証情報未設定）",
-              id: registered.id, isReady: isReady)
+            let provider = registered.isBridge ? "Macのモデル" : registered.provider.label
+            modelRow(registered.name, detail: isReady ? provider
+              : "\(provider) · \(registered.isBridge ? "Macとつなぐ" : "キーを入れる")と使えます",
+              id: registered.id, provider: registered.isBridge ? nil : registered.provider,
+              isReady: isReady)
           }
         } footer: {
-          Text("次のメッセージから選択したモデルを使います。")
+          Text("次のメッセージから、選んだモデルを使います。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
         Section {
           MemoraMenuLink {
             RegisteredLLMsView()
           } label: {
-            SettingsLabel("モデルを管理", icon: .cpu)
+            SettingsLabel("モデルを管理", icon: .gearshape)
           }
-          .listRowBackground(MemoraPalette.background)
         }
       }
-      .memoraPlainList()
       .navigationTitle("モデルを選択")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -39,16 +41,26 @@ struct AIChatModelSheet: View {
     .memoraSheet(MemoraSheetConfiguration(detents: [.medium, .large]))
   }
 
-  private func modelRow(_ title: String, detail: String, id: UUID?, isReady: Bool = true) -> some View {
+  private func modelRow(_ title: String, detail: String, id: UUID?, provider: LLMProvider? = nil,
+                        isReady: Bool = true) -> some View {
     Button {
       if let id {
         guard let current = model.registeredLLMs.models.first(where: { $0.id == id }),
               EngineAvailability.hasKey(current.keychainAccount) else { return }
       }
+      InteractionFeedback.shared.send(.selection)
       model.registeredLLMs.select(id)
       dismiss()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
+        Group {
+          if let provider {
+            ProviderLogo(provider: provider, size: MemoraIconMetrics.slot)
+          } else {
+            SettingsIcon(icon: id == nil ? .brain : .desktopcomputer)
+          }
+        }
+        .opacity(isReady ? 1 : 0.4)
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(title).font(MemoraTypography.body).foregroundStyle(MemoraPalette.textPrimary)
           Text(detail).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
@@ -58,11 +70,10 @@ struct AIChatModelSheet: View {
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityHidden(true)
         }
-      }.frame(minHeight: MemoraSpacing.rowDetailedHeight).contentShape(Rectangle())
+      }.frame(minHeight: MemoraIconMetrics.touchTarget).contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(MemoraRowButtonStyle())
     .disabled(!isReady)
-    .listRowBackground(MemoraPalette.background)
     .accessibilityAddTraits(model.registeredLLMs.selectedID == id ? .isSelected : [])
   }
 }

@@ -46,30 +46,37 @@ struct ProjectFilePickerSheet: View {
           }
         }
         if !meetings.isEmpty {
-          Section("議事録") {
+          Section {
             ForEach(meetings) { meeting in
               row(.meeting(meeting.id), title: meeting.displayTitle,
                   detail: meetingLocation(meeting.spaceID), icon: meeting.source.icon,
                   isSelected: selected.contains(.meeting(meeting.id)))
             }
+          } header: {
+            sectionHeader("議事録", showsCount: true, count: visibleSelection.count)
           }
         }
         if !sources.isEmpty {
-          Section("資料") {
+          Section {
             ForEach(sources) { source in
               row(.source(source.id), title: source.title,
                   detail: sourceLocation(source), icon: source.icon,
                   isSelected: selected.contains(.source(source.id)))
             }
+          } header: {
+            sectionHeader("資料", showsCount: meetings.isEmpty, count: visibleSelection.count)
           }
         }
         if !documents.isEmpty {
-          Section("成果物") {
+          Section {
             ForEach(documents) { document in
               row(.document(document.id), title: document.displayTitle,
                   detail: documentLocation(document), icon: .docText,
                   isSelected: selected.contains(.document(document.id)))
             }
+          } header: {
+            sectionHeader("成果物", showsCount: meetings.isEmpty && sources.isEmpty,
+                          count: visibleSelection.count)
           }
         }
       }
@@ -88,15 +95,30 @@ struct ProjectFilePickerSheet: View {
       .navigationTitle("ライブラリから追加")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("追加（\(visibleSelection.count)件）") { add(visibleSelection) }
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("追加（\(visibleSelection.count)件）") { add(visibleSelection) }
             .disabled(visibleSelection.isEmpty || model.space(id: spaceID) == nil || model.isRestoring)
         }
       }
     }
+  }
+
+  private func sectionHeader(_ title: String, showsCount: Bool, count: Int) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+      Text(title)
+        .font(MemoraTypography.secondary.weight(.semibold))
+        .foregroundStyle(MemoraPalette.textPrimary)
+      Spacer(minLength: MemoraSpacing.sm)
+      if showsCount {
+        Text("\(count)件")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+    }
+    .textCase(nil)
   }
 
   private func meetingLocation(_ id: UUID?) -> String {
@@ -122,23 +144,27 @@ struct ProjectFilePickerSheet: View {
       InteractionFeedback.shared.send(.selection)
       if !selected.insert(selection).inserted { selected.remove(selection) }
     } label: {
-      HStack(spacing: 12) {
-        Image(icon: isSelected ? .checkmarkCircleFill : .circle)
-          .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-        VStack(alignment: .leading, spacing: 5) {
+      HStack(spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(title)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(.primary)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
             .lineLimit(2)
           Text(detail)
             .font(MemoraTypography.metadata)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
-        Spacer(minLength: 0)
+        Spacer(minLength: MemoraSpacing.sm)
         Image(icon: icon, size: MemoraIconMetrics.glyph)
           .foregroundStyle(MemoraPalette.textSecondary)
+          .accessibilityHidden(true)
+        if isSelected {
+          Image(icon: .checkmark, size: 20)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .accessibilityHidden(true)
+        }
       }
-      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

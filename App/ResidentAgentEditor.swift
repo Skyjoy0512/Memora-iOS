@@ -134,11 +134,11 @@ struct ResidentAgentEditor: View {
       .navigationTitle(isNew ? "エージェントを追加" : "エージェントを編集")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存", action: save)
+        ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
+          MinutesConfirmButton("保存", action: save)
             .disabled(!canSave)
         }
       }

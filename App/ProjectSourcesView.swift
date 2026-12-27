@@ -34,6 +34,7 @@ struct ProjectSourcesView: View {
     .tracksRootTabScroll()
     .background(MemoraPalette.background)
     .navigationTitle("資料").navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
     .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "資料を検索")
     .task(id: request) {
       matchingSourceIDs = []
@@ -58,10 +59,11 @@ struct ProjectSourcesView: View {
       }
     }
     .toolbar {
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarActionItem(usesSystemBackground: true) {
         ToolbarIconButton("検索", icon: .magnifyingglass) { isSearching = true }
       }
-      ToolbarItem(placement: .topBarTrailing) {
+      ToolbarActionGap()
+      ToolbarActionItem(usesSystemBackground: true) {
         ToolbarIconButton("資料を追加", icon: .paperclip) {
           model.sourceAddProjectID = projectID
           model.isSourceAddPresented = true

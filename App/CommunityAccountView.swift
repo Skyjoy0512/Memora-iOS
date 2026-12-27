@@ -48,7 +48,7 @@ struct CommunityAccountView: View {
       }
       .disabled(isWorking)
       .navigationTitle("コミュニティアカウント").navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } } }
+      .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { dismiss() } } }
       .interactiveDismissDisabled(isWorking)
     }
   }

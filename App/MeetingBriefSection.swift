@@ -32,8 +32,7 @@ struct MeetingBriefSection: View {
             }
           }
           Spacer(minLength: 8)
-          Image(icon: .chevronRight, size: 13)
-            .foregroundStyle(.tertiary)
+          MemoraDisclosureArrow()
         }
         .padding(MemoraSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)

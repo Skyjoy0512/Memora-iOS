@@ -80,9 +80,7 @@ struct MeetingKnowledgeDiffSection: View {
       }
       Spacer(minLength: 0)
       if change.sourceID != nil {
-        Image(icon: .chevronRight, size: 12)
-          .foregroundStyle(.tertiary)
-          .accessibilityHidden(true)
+        MemoraDisclosureArrow()
       }
     }
     .contentShape(Rectangle())

@@ -35,6 +35,8 @@ struct MCPServiceSettingsView: View {
     }
     .navigationTitle(preset.name)
     .navigationBarTitleDisplayMode(.inline)
+    .memoraBackButton()
+    .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $editing) { MCPServerEditor(server: $0) }
   }
 }

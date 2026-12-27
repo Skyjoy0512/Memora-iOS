@@ -32,7 +32,7 @@ struct FolderBulkMoveSheet: View {
       .navigationTitle("\(folderIDs.count)件を移動")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
+        ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("やめる", icon: .xmark) { dismiss() }
         }
       }

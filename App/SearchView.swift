@@ -125,10 +125,10 @@ struct SearchView: View {
         NavigationStack {
           Group {
             switch destination {
-            case .residents: ResidentAgentsView()
+            case .residents: ResidentAgentsView(isSheetRoot: true)
             case .jobs: JobsStatusView()
-            case .mailDrafts: MailDraftsView()
-            case .webResearch: WebResearchSettingsView()
+            case .mailDrafts: MailDraftsView(isSheetRoot: true)
+            case .webResearch: WebResearchSettingsView(isSheetRoot: true)
             }
           }
           .toolbar {
