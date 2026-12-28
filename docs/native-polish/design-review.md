@@ -1014,3 +1014,63 @@ Reviewer: OpenCode with the configured DeepSeek model on `main`.
 - **E2E（シミュレーター、有料AIなし）**: `review-fixes.e2e.ts` の初回 5件中4件合格。残る1件は新しいノートのタイトル入力で失敗したため、本文の自動フォーカスがタイトル入力を奪わないよう `MarkdownEditorField` のフォーカス処理を修正した。修正後はタイトル入力・本文入力・保存まで進み、`tapTab` の戻る遷移の競合で停止したため、テスト補助の待ちを安定化した（最終再実行は未実施）。その他のE2Eは `Not Run`。
 - **視覚基準（26）**: 未実行。専用シミュレーターでの375/393/440pt × Light/Darkの撮り直しと1枚ずつの目視、`visual_regression.py compare` は行っていない。既存基準は更新していない。
 - **境界**: 実機のマイク・音声・触覚・Liquid Glass・VoiceOver実読み上げ・実IME・Face ID等は `Device Pending`。実LLM・有料API・実アカウント/OAuth・課金は `Not Run`。シミュレーターの結果は実機の結果ではない。
+
+## 2026-12-28 Memora まとめて直す（12月28日 夜の版）
+
+Reviewer: OpenCode with the configured DeepSeek model on `main`.
+
+### 入れた差分と手直し
+
+- 指定の `catch_up.patch` はこの作業環境に見つからなかったため、同じ手順の
+  `file_icons_and_forms.patch` と `sunrise_and_dark.patch` をこの順に
+  `git apply --3way --index` で入れた。`DocumentsView.swift` の1か所の競合は
+  重複した波括弧を除いて解消し、そのまま Debug ビルドを通した。
+- ファイルの種類の絵は `MemoraFileKind`（拡張子から判定）と
+  `MemoraFileIcon` / `MemoraFileTile`（40pt の行、36pt の小カード、20pt の本文・添付）。
+  `ProjectFilePickerSheet`、`AttachmentCitationList`、`ProjectChatView` の出典、
+  `AIAnswerSourceViews` / `AIInterfaceSourceList` のファイル元の行、
+  `AIComposerBar` の添付、`ConversationAttachmentView`、`DocumentArtifactFileView`、
+  `ProjectSourceDetailView`、`AIVoicePanel` などに広げた。不明な拡張子も台なしの
+  テキストの絵にし、ホームの議事録行・メニュー・設定行・写真/PDFの小プレビューは変えていない。
+  見本 `FileIconReviewSamples`（xlsx / pdf / txt / m4a の資料と成果物）を DEBUG 専用で足した。
+- 週報の作成画面・自動生成・成果物メニュー・検索語・スキル・検査を削除した。
+  `MemoraDocument` の `weekStart` / `openedAt` / `generatedReviewMarkdown` は
+  読み込みとバックアップ互換のため残し、旧週報は普通の文書として読めることを
+  `InlineCitationChecks` で確かめた。ジャーナルの週のふりかえり、フォルダの
+  「今週の変化を成果物にする」、スキル「今週の作業プラン」、毎週のバックアップは残した。
+- Ask AI のタブ・フォルダのチャット（一覧・開いた会話・チャットタブ）では
+  キャプチャの「＋」を出さず、入力欄を右まで広げた。ホーム・ライブラリ・ジャーナルと
+  フォルダの概要・ファイル・成果物では従来どおり出す。`RootNavigation.offersCapture` と
+  `SpaceDetailView` の選択タブ同期で決めている。
+- フォームは対象19画面で `.memoraFormRow()` を行の一番外側に移し、右の状態・矢印・
+  スイッチを中央にそろえ、区切り線を右から16ptにした。`MemoraMenuRowContent` 自体が
+  行のリズムを持つようにし、ヘッダー/フッターは共通部品に寄せて重複した文字指定を
+  外した（指定のヘッダー7画面・フッター10画面）。スキル一覧は上下12ptの余白にし、
+  「有効」を消して「無効」だけを右に出す。ノートの変更案は右上の黒い丸の✓にし、
+  変更履歴の `DocumentPageRevision.preview` は見出しの `#` を除いて空白を整えた。
+  タスク空状態の湯気は、`trace` の残り幅が6%以下になったら描かないことで最後の
+  「-」を消した。フォルダのチャット上部に他と同じ20ptの余白を足し、くわしく調べる
+  画面は1つだけを実行中（書き込み中は4番目だけ）にして、残りは「このあと」にした。
+  無料プランの時は「無料プランに戻す」を出さない。
+- オーロラは朝やけの色（Light `#F8B488 #F0A3AE #FCD8A0 #CDB9E8`、Dark
+  `#874736 #733853 #966A33 #443F73`）にし、シェーダーを下から上へ反転した。
+  高さ・速さ・動きの値は変えていない。旧ブルーの初期パレットだけを、他の値を
+  触っていない場合に限って読み込み時に新色へ移行する（`migrateLegacyPalette`）。
+  オーロラ表示中だけ `memoraAuroraActive` を立て、質問欄の薄い文字、タブ・切り替えの
+  未選択の印、答えの下の補足や出典を `textPrimary` にし、消えたら灰色へ戻す。
+  `RootTabCollapsingFrost` はオーロラ表示中だけ地の色を弱め、キーボードの
+  セーフエリアは保ったまま下から出す。報告書と README、推奨設定JSONを更新した。
+- ダークはスイッチのオンを `#8C8C8C` にし、ルートの `SwitchToggleStyle` と
+  各画面の直接指定で揃えた。窓の表示と明るさ設定の変更で全ウィンドウの
+  `overrideUserInterfaceStyle` を更新し、通知・確認の窓も画面と揃うようにした。
+  白いボタンの中の回る印は `actionLabel`、タスクの日付ピッカーは固定の濃い灰色の
+  `swipeAction`、チームの「自分のみ」は押した時の文字を `actionLabel` にした。
+
+### 検証
+
+- **ビルド**: Debug `1798471559740-0907A7F0`、Release `1798471843901-8D40D346` を iOS Simulator 向けにビルドし、両方成功（既知の AppIntents metadata warning 1件のみ）。
+- **ホスト/静的**: `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-final-6` は **35/35スイート合格**（next-generation の OpenUI 型検査、最適化、録音、視覚回帰、用語、安全、適応要約、設計検査を含む）。`run-native-polish-checks.sh` は blocker 0（UI warnings 36、accepted exceptions 69、copy 0、layout warnings 40、generation 0）。`test_visual_regression.py` 4/4、`dark_control_contrast.py` は171枚のダーク基準ですべて合格。
+- **E2E（Debug ビルド、専用シミュレーター、有料AIなし）**: 最終 Debug ビルドで `root-tab-navigation.e2e.ts` **11/11**（440pt）、`review-fixes.e2e.ts` **5/5**（393pt）、`screen-polish.e2e.ts` **6/6**（440pt）、`people-management.e2e.ts` **1/1**（375pt）、`folder-deletion-integrity.e2e.ts` **1/1**（440pt）、`visual-regression-added.e2e.ts` のファイル種類・同意・追加画面・マイク許可 **各1/1**（393pt）が合格。`experience-polish.e2e.ts` は 9件中8件合格後、空の会話で意図的に隠れる「新しいチャット」を待っていた stale な期待を「履歴」に直し、残り1件も合格。`visual-regression.e2e.ts` と `visual-regression-states.e2e.ts` の計7件は 375/393/440pt で取得・合格（日誌・仕事・調査・設定の1件は期待値修正後に各幅で再実行して合格）。本文フォーカス修正後の Debug ビルドで `qa-note-compose` を含む追加画面の取得が通り、最後の表示に影響しない修正後もマイク許可の Light/Dark を最終ビルドで再取得した。
+- **視覚回帰**: ベースラインは 375pt 84枚、393pt 174枚、440pt 84枚の計 **342枚**。新規10枚（`qa-cloud-consent-*`、`qa-file-icons-{library,folder,artifacts,attachment}-*`、いずれも393ptのLight/Dark）を追加し、変更した既存251枚を外部取得画像と1枚ずつ照合して更新。`visual_regression.py compare --capture 375=... --capture 393=... --capture 440=...` は **342/342合格**（failed 0、skipped 0）。`test_visual_regression.py` 4/4、`dark_control_contrast.py` は171枚のダーク基準すべて合格。取得画像は `.e2e/` に残し、Git には基準 PNG と manifest だけを置いた。
+- **Full E2E**: 最終ビルドでの84ファイル191テスト一括実行は `Not Run`（時間・実行構成の制約）。上記の対象E2Eと視覚回帰を最終ビルドで確認した。前日までの Full E2E 実績は過去の検証節に残してあり、今回の結果としては扱わない。
+- **境界**: 実機のマイク・音声・触覚・Liquid Glass 実挙動・VoiceOver 実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`。実LLM・有料API・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーターの結果はこれらを証明しない。

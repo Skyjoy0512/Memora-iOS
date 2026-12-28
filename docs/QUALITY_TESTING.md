@@ -1336,3 +1336,40 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - 決定論的 E2E: `review-fixes.e2e.ts` の初回 5件中 4件合格、ノートのフォーカス修正後にタイトル・本文・保存を確認。`tapTab` の遷移競合を補助側で待つよう修正したが、最終ビルドでの全E2E再実行は行っていない。E2E全体は `Not Run`。
 - 視覚基準: 375/393/440pt × Light/Dark の再撮影と目視、比較は `Not Run`。既存ベースラインは変更していない。
 - 境界: 有料AIは使っていない。実機チェックは `Device Pending`、実サービス・実アカウントは `Not Run`。
+
+## 2026-12-28 Memora まとめて直す（12月28日 夜の版）
+
+- **適用差分**: 指定の `catch_up.patch` は作業環境になかったため、同じ内容の
+  `file_icons_and_forms.patch` と `sunrise_and_dark.patch` を順に
+  `git apply --3way --index` で適用した。`DocumentsView.swift` の1か所の競合は
+  重複した波括弧を外して解消した。手直しとして、ノート本文の自動フォーカスを
+  `FocusState` から UIKit テキストビューを直接制御する `manualFocus` に変更し、
+  Reference タブバーの値変更通知が同じタブを二重にコミットしてフォルダを閉じる
+  問題を修正した。カレンダー案内を閉じた時にバックアップ通知まで抑止していた
+  フラグも外し、1つのお知らせを閉じたら次のお知らせが出るようにした。
+- **ビルド**: Debug `1798471559740-0907A7F0`、Release `1798471843901-8D40D346`
+  とも iOS Simulator 向けに成功（既知の AppIntents metadata warning 1件のみ）。
+- **ホスト/静的**: `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-final-6` は **35/35スイート合格**（next-generation の OpenUI 型検査、最適化、録音、視覚回帰、用語、安全、適応要約、設計検査を含む）。`run-native-polish-checks.sh` は blocker 0（UI warnings 36、accepted exceptions 69、copy 0、layout warnings 40、generation 0）。`test_visual_regression.py` 4/4、`dark_control_contrast.py` は171枚のダーク基準ですべて合格。
+- **E2E（Debug、専用シミュレーター、有料AIなし）**: 最終 Debug ビルドで
+  `root-tab-navigation.e2e.ts` 11/11（440pt）、`review-fixes.e2e.ts` 5/5（393pt）、
+  `screen-polish.e2e.ts` 6/6（440pt）、`people-management.e2e.ts` 1/1（375pt）、
+  `folder-deletion-integrity.e2e.ts` 1/1（440pt）、`visual-regression-added.e2e.ts`
+  のファイル種類・同意・追加画面・マイク許可 各1/1（393pt）が合格。
+  `experience-polish.e2e.ts` は 9件中8件合格後、空の会話で表示されない
+  「新しいチャット」を待つ古い期待を「履歴」に直し、残り1件も再実行して合格。
+  `visual-regression.e2e.ts` と `visual-regression-states.e2e.ts` の計7件は
+  375/393/440pt で取得し、日誌・仕事・調査・設定の1件を各幅で再実行して合格。
+  ノート本文フォーカス修正後のビルドで追加画面取得が通り、最終ビルドで
+  マイク許可の Light/Dark を再取得した。
+- **視覚回帰**: 375pt 84枚、393pt 174枚、440pt 84枚の計342ベースライン。
+  新規10枚（`qa-cloud-consent-*`、`qa-file-icons-{library,folder,artifacts,attachment}-*`、
+  393ptのLight/Dark）を追加し、変更した既存251枚を外部取得画像と照合して更新。
+  `visual_regression.py compare` は **342/342合格**（failed 0、skipped 0）。
+  `test_visual_regression.py` 4/4、`dark_control_contrast.py` は171枚の
+  ダーク基準すべて合格。取得画像は `.e2e/` に残した。
+- **Full E2E**: 最終ビルドでの84ファイル191テスト一括実行は `Not Run`。
+  上記の対象E2Eと視覚回帰のみを今回の最終結果として扱う。
+- **境界**: 有料AIは使っていない。実機のマイク・音声・触覚・Liquid Glass・
+  VoiceOver実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`、
+  実LLM・実アカウント/OAuth・課金・Office実描画は `Not Run`。
+  シミュレーターの結果は実機の結果ではない。
