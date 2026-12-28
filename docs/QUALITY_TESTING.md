@@ -1306,7 +1306,9 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **ビルド**: Debug `1798418250705-B77F3F81`、Release `1798419782962-52C41A01` とも
   iOS Simulator 向けに成功（既知の AppIntents metadata warning 1 件のみ）。
   `bitrig preview -platform iOS` 実行済み。
-- **ホスト/静的**: `run-native-polish-checks.sh` は blocker 0（UI warnings 36、
+- **ホスト/静的**: `run-quality-checks.sh --output-dir
+  /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/memora-quality-20261228-final-100314`
+  は **35/35 スイート合格**。`run-native-polish-checks.sh` は blocker 0（UI warnings 36、
   accepted exceptions 69、copy 0、layout warnings 40、generation 0）、
   `run-leak-scan.sh` は作業ツリー約 72.17 MB・履歴 1614 コミットとも漏えいなし。
   `next-generation`、`gmail-agent`、`audio-import`、`background-summary`、
