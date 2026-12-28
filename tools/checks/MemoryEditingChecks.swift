@@ -119,6 +119,8 @@ import SQLite3
 @MainActor final class MemoraModel {
   var store: LocalStore
   var aiMemories: [AIMemory] = []
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
   var currentTeamID: String?
   var isRestoring = false
   var isStoreProtected = false

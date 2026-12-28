@@ -215,7 +215,8 @@ class TerminologyChecks(unittest.TestCase):
             self.assertIn(required, component)
         speaker = (APP / "SpeakerIdentificationSettingsView.swift").read_text(encoding="utf-8")
         voice = (APP / "VoiceProfileView.swift").read_text(encoding="utf-8")
-        self.assertGreaterEqual(speaker.count("MemoraExpandableNote("), 3)
+        self.assertGreaterEqual(speaker.count("MemoraExpandableNote("), 2)
+        self.assertIn('Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")', speaker)
         self.assertGreaterEqual(voice.count("MemoraExpandableNote("), 1)
         # The explanations still exist in full; collapsing must not delete them.
         for phrase in (

@@ -146,7 +146,7 @@ test('the folder intake offers enabled source entries', async ({ app, device, sc
     await expect(screen.getByRole('button', { name: item, exact: true })).toBeVisible();
   }
   await tapControl(screen.getByRole('button', { name: 'ライブラリから選ぶ', exact: true }));
-  await expect(screen.getByText('ライブラリから追加', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'ライブラリから追加', exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByRole('button', { name: 'ノートを書く', exact: true })).toBeVisible();
 });

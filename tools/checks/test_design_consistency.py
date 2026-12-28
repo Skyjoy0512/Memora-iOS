@@ -318,12 +318,16 @@ class DesignConsistencyChecks(unittest.TestCase):
 
         for name in (
             "AISettingsView.swift", "FeatureAIModelSettingsView.swift",
-            "SummaryGenerationSheet.swift", "ProjectSourceAddSheet.swift",
+            "SummaryGenerationSheet.swift",
             "OccupationSelectionView.swift", "TaskAssigneeFields.swift",
         ):
             source = (APP / name).read_text()
             self.assertIn("MemoraMenuPicker(", source, name)
             self.assertIsNone(re.search(r"(?<![A-Za-z])Picker\s*\(", source), name)
+        addNote = (APP / "ProjectSourceAddSheet.swift").read_text()
+        for contract in ('"保存先：', '"資料"', '"ライブラリ"', ".safeAreaInset(edge: .bottom"):
+            self.assertIn(contract, addNote)
+        self.assertNotIn("showsLinkDestinationPicker", addNote)
 
         self.assertIn(".disclosureGroupStyle(MemoraDisclosureGroupStyle())", (APP / "App.swift").read_text())
         web = (APP / "WebResearchDetailView.swift").read_text()

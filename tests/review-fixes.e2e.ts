@@ -12,7 +12,9 @@ test('first launch opens Home directly with no onboarding and no backup reminder
   await expect(screen.getByRole('button', { name: 'スキップ', exact: true })).toHaveCount(0);
   await scrollToControl(screen, screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true }));
   await expect(screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toHaveCount(0);
+  await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await expect(screen.getByTestId('home.backup.reminder')).toHaveCount(0);
   await app.restart();
   await requireRootMenu(app, screen);

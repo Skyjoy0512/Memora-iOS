@@ -237,9 +237,14 @@ test('settings polish: privacy, licenses and empty journal row stay honest', asy
   await expect(screen.getByText('使っている部品とライセンス', { exact: true })).toBeVisible();
   await expect(screen.getByText('データの保存先と外部送信', { exact: true })).toHaveCount(0);
   await tapControl(screen, screen.getByText('ヘルプ', { exact: true }));
-  const privacyLink = screen.getByText('データの保存先と外部送信', { exact: true });
-  await scrollToControl(screen, privacyLink);
-  await expect(privacyLink).toBeVisible();
+  for (const question of ['録音するには', '文字起こしがうまくいかない時', '記録をなくさないために', 'iPhoneの外に送るもの', 'ロック']) {
+    await expect(screen.getByRole('button', { name: question, exact: true })).toBeVisible();
+  }
+  await tapControl(screen.getByRole('button', { name: 'iPhoneの外に送るもの', exact: true }));
+  await expect(screen.getByText(/ロックと外部送信.*クラウドAI/)).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ロックと外部送信を開く', exact: true }));
+  await expect(screen.getByText('iPhoneの外へ送るもの', { exact: true })).toBeVisible();
+  await back(screen);
   await back(screen);
   const licenses = screen.getByText('使っている部品とライセンス', { exact: true });
   await scrollToControl(screen, licenses);

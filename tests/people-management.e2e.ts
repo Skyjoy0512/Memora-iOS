@@ -12,18 +12,18 @@ test('removing a person confirms what happens to related records and can be canc
   await tapControl(screen.getByRole('button', { name: `${name}を追加`, exact: true }));
   const person = screen.getByRole('button', { name: `${name}を編集`, exact: true }).first();
 
-  async function requestDeletion() {
+  async function deleteAndUndo() {
     await expect(person).toBeVisible();
     await tapControl(screen.getByLabel(`${name}のその他`));
     await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByText('この人物を削除しますか？', { exact: true })).toBeVisible();
-    await expect(screen.getByText(/記録・タスク・ジャーナルの内容は残ります/)).toBeVisible();
+    await expect(person).not.toBeVisible();
+    await tapControl(screen.getByRole('button', { name: '元に戻す', exact: true }));
+    await expect(person).toBeVisible();
   }
 
-  await requestDeletion();
-  await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
-  await expect(person).toBeVisible();
-  await requestDeletion();
+  await deleteAndUndo();
+  await deleteAndUndo();
+  await tapControl(screen.getByLabel(`${name}のその他`));
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
   await expect(person).not.toBeVisible();
 });

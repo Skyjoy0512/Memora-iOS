@@ -17,7 +17,7 @@ swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift App/SummaryPrefer
   App/PDFSourceCopyLease.swift App/PDFSourceCopyJournal.swift \
   App/PDFSourcePartitioning.swift App/SourceProcessingQueue.swift App/SourceIntake.swift \
   App/ProjectSourcePreparationContext.swift App/LocalImportContext.swift \
-  App/MemoraModel+ProjectSourceStorage.swift App/MemoraModel+SourceIntake.swift App/MemoraModel+PDFSourcePartition.swift \
+  App/UndoAction.swift App/MemoraModel+ProjectSourceStorage.swift App/MemoraModel+SourceIntake.swift App/MemoraModel+PDFSourcePartition.swift \
   App/MemoraModel+ProjectSourceImport.swift App/MemoraModel+InformationSources.swift \
   App/MemoraModel+ShareInbox.swift App/ProjectSourceURL.swift \
   Shared/ShareInbox/ShareInboxQueue.swift Shared/ShareInbox/ShareInboxRequest.swift \

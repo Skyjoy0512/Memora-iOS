@@ -8,6 +8,8 @@ final class MemoraModel {
   var localStore: LocalStore { store }
   var storeURL: URL
   var projectSources: [ProjectSource] = [] { didSet { projectSourceIndex.invalidate() } }
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
   var projectSourceIndex = IdentifiableIndex<ProjectSource>()
   #if MEMORA_DRAFT_STORAGE_CHECKS
   var linkPreparationIDs: [UUID] = []

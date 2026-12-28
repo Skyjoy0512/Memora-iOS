@@ -140,10 +140,12 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertNotIn("KnowledgeOverviewRow", intro)
         body_start = space.index("private func workspaceBody")
         body = space[body_start:space.index("if isSearching && !CollectionSearch.hasQuery(query)", body_start)]
-        self.assertIn("showsWorkspaceKnowledgeRow", body)
-        self.assertIn("KnowledgeOverviewRow", body)
+        self.assertNotIn("showsWorkspaceKnowledgeRow", body)
+        self.assertNotIn("KnowledgeOverviewRow", body)
+        self.assertIn("} else if selectedTab == .overview {", space)
+        self.assertIn("FolderOverviewContent(", space)
         shows = space[space.index("private var showsWorkspaceKnowledgeRow"):body_start]
-        self.assertIn("selectedTab != .overview", shows)
+        self.assertIn("false", shows)
         content = (APP / "FolderOverviewContent.swift").read_text()
         self.assertIn("if !overview.hasContent", content)
         self.assertIn("if isEmptyFolder", content)

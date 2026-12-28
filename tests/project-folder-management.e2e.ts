@@ -163,8 +163,6 @@ test('folder selection moves and deletes folders without deleting their children
   await tapControl(screen.getByRole('button', { name: exactText(names[2]) }).first());
   await tapControl(screen.getByRole('button', { name: exactText(names[3]) }).first());
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-  await expect(screen.getByText('選択したフォルダを削除しますか？', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await expect(screen.getByRole('button', { name: exactText(names[2]) })).toHaveCount(0);
   await expect(screen.getByRole('button', { name: exactText(names[0]) })).toBeVisible();
   await expect(screen.getByRole('button', { name: exactText(names[1]) })).toBeVisible();
@@ -384,8 +382,6 @@ test('folder batch delete leaves no partial change when storage rejects the tran
     }
     await expect(screen.getByText('2件を選択', { exact: true }).first()).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByText('選択したフォルダを削除しますか？', { exact: true })).toBeVisible();
-    await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
     await expect(screen.getByText('フォルダを削除できませんでした', { exact: true })).toBeVisible();
     await expect(screen.getByText(/入れ子のフォルダは同時に移動できません/)).toHaveCount(0);
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));

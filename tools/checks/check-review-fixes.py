@@ -116,7 +116,8 @@ assert "enum WeeklyBackupFiles" in policy and "static func prune" in policy
 home = read("App/HomeView.swift")
 assert "hasRecords: !model.isEmpty" in home
 assert "model.openBackupSettings()" in home
-assert "model.openSettings(.aiModel)" in home
+assert 'emptyHomeOption("AIを設定"' not in home
+assert "Task { await model.performCaptureMenuAction(.recording" in home
 navigation = read("App/MemoraModel+SystemNavigation.swift")
 assert "settingsPath = [.category(.data)]" in navigation
 settings = read("App/SettingsView.swift")
@@ -143,7 +144,7 @@ assert "node src/main.js claude-key set" in readme and "ANTHROPIC_API_KEY" in re
 
 # D: measured footer travel, smooth top restore and capture fade before overlap.
 root = read("App/RootTabView.swift")
-assert "tabBarTravel" in root and "RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel)" in root
+assert "tabBarTravel" in root and "RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel," in root and "lettingColorThrough:" in root
 assert "onGeometryChange(for: CGFloat.self) { $0.size.height }" in root
 chrome = read("App/RootTabCollapseChrome.swift")
 assert "var travel: CGFloat = RootTabBar.layoutHeight" in chrome

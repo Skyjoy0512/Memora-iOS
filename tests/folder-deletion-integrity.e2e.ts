@@ -144,8 +144,6 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
   sql(database, `CREATE TRIGGER ${trigger} BEFORE INSERT ON documents WHEN NEW.key='memoraProjectChats.v2' BEGIN SELECT RAISE(ABORT, 'isolated folder deletion failure'); END;`);
   try {
     await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-    await expect(screen.getByText('選択したフォルダを削除しますか？', { exact: true })).toBeVisible();
-    await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
     await expect(screen.getByText('フォルダを削除できませんでした', { exact: true })).toBeVisible();
     await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByText('2件を選択', { exact: true }).first()).toBeVisible();
@@ -155,9 +153,8 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
   }
 
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-  await expect(screen.getByText('選択したフォルダを削除しますか？', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await expect(screen.getByText('2件を選択', { exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '元に戻す', exact: true })).toBeVisible();
   await expect.poll(() => {
     const spacesAfter = JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';"));
     const ids = spacesAfter.map((space: any) => storedId(space.id));

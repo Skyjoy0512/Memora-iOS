@@ -29,7 +29,7 @@ enum SampleContent {
     weeklyMeetingID, interviewMeetingID, ideaMeetingID, importedWaitingMeetingID, SummarizedAudioSample.id
   ]).union(ScreenReviewSamples.meetingIDs)
   static let spaceIDs: Set<UUID> = [productSpaceID, salesSpaceID, ScreenReviewSamples.spaceID]
-  static let personIDs: Set<UUID> = [tanakaID, satoID, ScreenReviewSamples.personID]
+  static let personIDs: Set<UUID> = Set([tanakaID, satoID] + ScreenReviewSamples.allPersonIDs)
   static let taskIDs: Set<UUID> = Set([firstTaskID, secondTaskID, thirdTaskID]).union(ScreenReviewSamples.taskIDs)
   static let lifeLogIDs: Set<UUID> = Set([morningMemoID, standupTalkID, releaseReviewID, arrivedStationID]).union(ScreenReviewSamples.journalIDs)
 

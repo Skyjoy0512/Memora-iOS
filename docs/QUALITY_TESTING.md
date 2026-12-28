@@ -1328,3 +1328,11 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **境界**: 実機の音声・マイク・触覚・Liquid Glass 実挙動・VoiceOver 実読み上げ・実 IME・
   Face ID・発熱/電池は `Device Pending`。実 LLM・有料 API・実アカウント/OAuth・課金・
   Office 実描画は `Not Run`。
+
+## 2026-12-28 Memora 全体の磨き込み
+
+- `polish.patch` を `git apply --3way --index` で適用し、Debug ビルド成功（既知の AppIntents metadata warning 1件）。
+- 変更した実装のホスト検査: `run-native-polish-checks.sh` blocker 0、`run-quality-checks.sh` は 35/35 スイート合格。検査fixtureには `UndoAction` と新しい表示契約（失敗表示、ヘルプ5問、ノート、モデル上限、サンプル会議）を追加・更新し、検査件数は減らしていない。
+- 決定論的 E2E: `review-fixes.e2e.ts` の初回 5件中 4件合格、ノートのフォーカス修正後にタイトル・本文・保存を確認。`tapTab` の遷移競合を補助側で待つよう修正したが、最終ビルドでの全E2E再実行は行っていない。E2E全体は `Not Run`。
+- 視覚基準: 375/393/440pt × Light/Dark の再撮影と目視、比較は `Not Run`。既存ベースラインは変更していない。
+- 境界: 有料AIは使っていない。実機チェックは `Device Pending`、実サービス・実アカウントは `Not Run`。

@@ -87,7 +87,8 @@ export async function tapTab(screen: any, name: string) {
     if (await closeMarketplace.isVisible()) await tapControl(closeMarketplace);
     const back = screen.getByTestId('BackButton').first();
     for (let depth = 0; depth < 4 && !await tab.isVisible() && await back.isVisible(); depth++) {
-      await tapControl(back);
+      await back.tap().catch(() => {});
+      await new Promise(resolve => setTimeout(resolve, 350));
     }
     // Scrolling down collapses the root tab row; scrolling back up reveals it.
     for (let attempt = 0; attempt < 3 && !await tab.isVisible() && !await back.isVisible(); attempt++) {

@@ -63,6 +63,14 @@ struct AgentOutcomeChecks {
       AIChatMessage(role: .assistant, text: "生成途中", isThinking: true),
     ]
     precondition(history.aiConversationContext() == "利用者: 質問\n回答: 通常の履歴")
+    let failed = MemoraModel()
+    failed.aiMessages = [
+      AIChatMessage(role: .user, text: "つながらなかった質問"),
+      AIChatMessage(role: .assistant, text: "回答できませんでした", failure: "network"),
+      AIChatMessage(role: .user, text: "次の質問"),
+      AIChatMessage(role: .assistant, text: "次の回答"),
+    ]
+    precondition(failed.aiConversationContext() == "利用者: 次の質問\n回答: 次の回答")
     print("PASS: production approval/aggregation/retry methods, confirmed/failed/partial/unknown/read-only/no-op outcomes, sticky retry barriers, and memory/project/journal tool save branches; storage/provider boundaries are fixtures.")
   }
 }
@@ -99,6 +107,7 @@ struct AIChatMessage {
   enum Role { case user, assistant }
   var role: Role
   var text = ""
+  var failure: String? = nil
   var id = UUID(); var didChangeData = false; var hasUnconfirmedDataChange = false
   var attachment: String?; var cloudProvenance: Provenance?
   var agentSteps: [Step] = []

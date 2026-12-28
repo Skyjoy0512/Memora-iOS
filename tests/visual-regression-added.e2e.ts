@@ -134,13 +134,17 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await captureBoth(app, device, 'qa-settings-voice');
   await back(screen);
 
-  // Help -> data storage/privacy.
+  // Help -> question and its settings link.
   await category(screen, 'about');
   await expect(screen.getByText('ヘルプ', { exact: true })).toBeVisible();
   await tapControl(screen.getByText('ヘルプ', { exact: true }));
-  await expect(screen.getByText('アカウント', { exact: true })).toBeVisible();
+  for (const question of ['録音するには', '文字起こしがうまくいかない時', '記録をなくさないために', 'iPhoneの外に送るもの', 'ロック']) {
+    await expect(screen.getByRole('button', { name: question, exact: true })).toBeVisible();
+  }
   await captureBoth(app, device, 'qa-settings-notes');
-  const privacyLink = screen.getByText('データの保存先と外部送信', { exact: true });
+  await tapControl(screen.getByRole('button', { name: 'iPhoneの外に送るもの', exact: true }));
+  await expect(screen.getByText(/ロックと外部送信.*クラウドAI/)).toBeVisible();
+  const privacyLink = screen.getByRole('button', { name: 'ロックと外部送信を開く', exact: true });
   await scrollToControl(screen, privacyLink);
   await tapControl(privacyLink);
   await expect(screen.getByText('iPhoneの外へ送るもの', { exact: true })).toBeVisible();
@@ -178,13 +182,17 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await captureBoth(app, device, 'qa-api-key');
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());
   await settle(500);
-  await back(screen);
-  const capabilities = screen.getByText('モデルの上限', { exact: true }).last();
+  const capabilities = screen.getByRole('button', { name: /長い会議もそのまま読めます/ }).first();
   await scrollToControl(screen, capabilities);
   await tapControl(capabilities);
   await expect(screen.getByText('選択中のモデル', { exact: true })).toBeVisible();
   await captureBoth(app, device, 'qa-model-capabilities');
+  await tapControl(screen.getByTestId('modelCapabilities.details'));
+  await expect(screen.getByText('このモデルの数値', { exact: true })).toBeVisible();
+  await captureBoth(app, device, 'qa-model-capabilities-details');
   await back(screen);
+  await back(screen);
+  await expect(screen.getByText('モデルの上限', { exact: true })).toHaveCount(0);
   await back(screen);
 
   // Plan and AI credits from the profile.
@@ -250,7 +258,8 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await tapControl(attachRow);
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
-  await expect(screen.getByPlaceholder('例：会議メモ')).toBeVisible();
+  await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
+  await expect(screen.getByRole('textbox', { name: 'ノート本文', exact: true })).toBeFocused();
   await captureBoth(app, device, 'qa-note-compose');
   await backToRoot(screen);
 
@@ -307,7 +316,9 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await captureBoth(app, device, 'qa-pdf-partition');
 
   await openLaunchFixture(app, device, screen, 'ask-offline-fixture');
-  await expect(screen.getByText(/^インターネットにつながっていません/).last()).toBeVisible();
+  await expect(screen.getByText('つながっていません', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByText('質問は残してあります', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'もう一度送る', exact: true }).last()).toBeVisible();
   await captureBoth(app, device, 'qa-ask-offline');
 });
 

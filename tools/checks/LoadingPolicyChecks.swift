@@ -3,8 +3,11 @@ import Foundation
 @main
 enum LoadingPolicyChecks {
   static func main() {
-    for (milliseconds, stage) in [(0, 0), (50, 0), (150, 0), (180, 1), (200, 1), (1999, 1), (2000, 2), (4999, 2), (5000, 3)] {
+    for (milliseconds, stage) in [(0, 0), (50, 0), (150, 0), (180, 1), (200, 1), (999, 1), (1000, 2), (4999, 2), (5000, 3)] {
       precondition(MemoraLoadingPolicy.stage(after: .milliseconds(milliseconds)) == stage)
+    }
+    for (milliseconds, shows) in [(0, false), (999, false), (1000, true)] {
+      precondition(MemoraLoadingPolicy.showsSpinner(after: .milliseconds(milliseconds)) == shows)
     }
     var load = MemoraLoadSnapshot<String, [String]>()
     precondition(load.state == .idle)
@@ -39,6 +42,6 @@ enum LoadingPolicyChecks {
     var day = refreshed
     day.date.addTimeInterval(86400)
     precondition(day.contentKey != request.contentKey)
-    print("LoadingPolicyChecks: passed (50/200/2000/5000ms virtual clock, stale/overlap/cancel/retry, refresh keeps content, empty/failure, calendar day/settings identity)")
+    print("LoadingPolicyChecks: passed (50/200/1000/5000ms virtual clock, stale/overlap/cancel/retry, refresh keeps content, empty/failure, calendar day/settings identity)")
   }
 }

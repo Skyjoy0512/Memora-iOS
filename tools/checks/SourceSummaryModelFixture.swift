@@ -3,6 +3,8 @@ import Foundation
 // Engines, registry data and model state are fixtures. Admission, source-summary
 // orchestration, source storage/recovery, SQLite and original text reads are real.
 @MainActor final class MemoraModel {
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
   func summaryArtifactScope(ownerID: UUID, privacy: RecordPrivacy, llm: LLMSelection, projectID: UUID? = nil) -> SummaryArtifactScope? { nil }
   var store: LocalStore
   var storeURL: URL

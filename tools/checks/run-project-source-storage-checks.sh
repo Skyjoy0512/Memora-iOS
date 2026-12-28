@@ -30,13 +30,14 @@ def member(name, following):
     return mutations[begin:end]
 link_source = member('linkProjectSource', 'unlinkProjectSource')
 unlink_source = member('unlinkProjectSource', 'deleteProjectSource')
+helper = mutations[mutations.index('  private func scheduleSourceMoveUndo'):mutations.rindex('\n}')]
 Path(sys.argv[1]).write_text('import Foundation\nextension MemoraModel {\n  @discardableResult'
-  + method + capture_link + link_source + unlink_source + '}\n')
+  + method + capture_link + link_source + unlink_source + helper + '}\n')
 PY
 swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift -D MEMORA_HOST_CHECKS -D MEMORA_DRAFT_STORAGE_CHECKS Shared/MemoraIcon.swift App/LocalStore.swift App/MemoraSpace.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift App/LibraryVisibility.swift App/ProjectSource.swift App/FolderReferences.swift App/FolderReferences+Sources.swift App/ProjectSourceText.swift \
   App/ProjectSourceFiles.swift App/ProjectSourceTextReader.swift App/IdentifiableIndex.swift App/ProjectCitation.swift App/PersistenceFailurePresentation.swift \
-  App/MemoraModel+ProjectSourceStorage.swift App/ProjectSourceURL.swift App/DraftStore.swift App/LocalSaveFailure.swift \
+  App/UndoAction.swift App/MemoraModel+ProjectSourceStorage.swift App/ProjectSourceURL.swift App/DraftStore.swift App/LocalSaveFailure.swift \
   App/LocalImportContext.swift App/CaptureOutcome.swift "$check_dir/ProjectLinks.swift" \
   tools/checks/ProjectSourceKnowledgeHookStub.swift tools/checks/ProjectSourceStorageFixture.swift tools/checks/DraftStoreRecordFixture.swift \
   tools/checks/ProjectSourceStorageChecks.swift -lsqlite3 -o "$check_dir/checks"

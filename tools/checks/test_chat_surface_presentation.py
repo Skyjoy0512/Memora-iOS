@@ -33,7 +33,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertIn("accessibilityLabel(searchLabel)", header)
         self.assertIn("ToolbarIconGlyph(icon: icon)", header)
         self.assertIn('.accessibilityIdentifier("ai.header.scope")', header)
-        self.assertIn(".disabled(model.aiMessages.isEmpty)", header)
+        self.assertIn("if !model.aiMessages.isEmpty", header)
+        self.assertNotIn(".disabled(model.aiMessages.isEmpty)", header)
 
     def test_response_actions_have_consistent_glyphs_and_reflow(self):
         bar = (APP / "AIResponseActionBar.swift").read_text()
