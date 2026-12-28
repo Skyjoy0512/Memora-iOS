@@ -5,16 +5,20 @@ import UIKit
 /// The UIKit blur and its gradient mask are used instead of a SwiftUI material
 /// so the layer composites reliably above the TabView's hosted content.
 struct RootTabFrost: UIViewRepresentable {
+  /// Lets a colour behind the footer, such as the Ask AI flow, show through.
+  var lettingColorThrough = false
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   func makeUIView(context: Context) -> RootTabFrostView {
     let view = RootTabFrostView()
     view.reduceTransparency = reduceTransparency
+    view.lettingColorThrough = lettingColorThrough
     return view
   }
 
   func updateUIView(_ uiView: RootTabFrostView, context: Context) {
     uiView.reduceTransparency = reduceTransparency
+    uiView.lettingColorThrough = lettingColorThrough
   }
 }
 
@@ -27,6 +31,16 @@ final class RootTabFrostView: UIView {
   var reduceTransparency = false {
     didSet {
       if oldValue != reduceTransparency { updateStyle() }
+    }
+  }
+
+  var lettingColorThrough = false {
+    didSet {
+      guard oldValue != lettingColorThrough else { return }
+      CATransaction.begin()
+      CATransaction.setAnimationDuration(0.6)
+      updateStyle()
+      CATransaction.commit()
     }
   }
 
@@ -83,11 +97,12 @@ final class RootTabFrostView: UIView {
       return
     }
 
+    let strength: CGFloat = lettingColorThrough ? 0.12 : 1
     tintGradient.colors = [
       background.withAlphaComponent(0).cgColor,
-      background.withAlphaComponent(0.65).cgColor,
-      background.withAlphaComponent(0.95).cgColor,
-      background.withAlphaComponent(1).cgColor,
+      background.withAlphaComponent(0.65 * strength).cgColor,
+      background.withAlphaComponent(0.95 * strength).cgColor,
+      background.withAlphaComponent(strength).cgColor,
     ]
     tintGradient.locations = [0, 0.15, 0.32, 0.45]
 

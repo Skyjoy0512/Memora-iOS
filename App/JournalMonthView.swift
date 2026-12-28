@@ -181,7 +181,7 @@ struct JournalMonthView: View {
       onOpenDay(dayStart)
     } label: {
       VStack(spacing: MemoraSpacing.xxs) {
-        Text(day.formatted(.dateTime.day()))
+        Text(verbatim: "\(calendar.component(.day, from: day))")
           .font(MemoraTypography.secondary)
           .foregroundStyle(isSelected || !isFuture ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
           .lineLimit(1)

@@ -6,11 +6,12 @@ import SwiftUI
 struct RootTabCollapsingFrost: View {
   var state: RootTabScrollState
   var travel: CGFloat = RootTabBar.layoutHeight
+  var lettingColorThrough = false
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    RootTabFrost()
+    RootTabFrost(lettingColorThrough: lettingColorThrough)
       .frame(height: 140)
       .offset(y: state.displayProgress(reduceMotion: reduceMotion) * travel)
       .allowsHitTesting(false)

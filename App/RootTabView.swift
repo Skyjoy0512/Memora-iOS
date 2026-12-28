@@ -401,7 +401,16 @@ struct RootTabView: View {
       if showsPrimaryTabs {
         // The frost sits behind the footer's foreground, so it can rise above
         // the icon row without changing the measured scroll clearance.
-        RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel)
+        RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel,
+          lettingColorThrough: model.selectedTab == .askAI && model.askAIIntelligenceActivity != .idle)
+      } else if shouldShowComposer, !isKeyboardVisible {
+        // Detail screens have no tab row, but their text still runs under the
+        // floating question field. The same frost keeps it from showing below.
+        RootTabFrost()
+          .frame(height: 112)
+          .allowsHitTesting(false)
+          .ignoresSafeArea(edges: .bottom)
+          .accessibilityHidden(true)
       }
       VStack(spacing: 0) {
         bottomControls

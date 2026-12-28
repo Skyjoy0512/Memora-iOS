@@ -3,7 +3,6 @@ import SwiftUI
 struct TaskRow: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dynamicTypeSize) private var typeSize
   var task: MemoraTask
   var showsSource = false
   /// Off where the row is read as part of a summary, so the assignee and due
@@ -52,10 +51,7 @@ struct TaskRow: View {
     let context = showsMetadata ? TaskContextLine.text(progress: task.progress,
       workDate: task.workDate, isCompleted: task.isCompleted) : nil
     let assignee = showsMetadata ? task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
-    let dateLayout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.xs))
-      : AnyLayout(HStackLayout(spacing: MemoraSpacing.sm))
-    return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+    return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       MemoraSearchHighlight.text(task.title, query: highlightQuery)
         .font(MemoraTypography.rowTitle)
         .memoraStruck(task.isCompleted)
@@ -70,24 +66,11 @@ struct TaskRow: View {
           .accessibilityIdentifier("task.context.\(task.id)")
       }
 
-      if let assignee, !assignee.isEmpty {
-        Text("担当：\(assignee)")
+      if let line = detailLine(assignee: assignee) {
+        line
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }
-
-      if showsMetadata, !task.isCompleted, let dueDate = task.dueDate {
-        let overdue = isOverdue(dueDate)
-        dateLayout {
-          if overdue {
-            Text("期限切れ")
-          }
-          Text("期限 \(MemoraFormat.dueDate(dueDate))")
-        }
-        .font(MemoraTypography.metadata)
-        .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(overdue ? MemoraPalette.danger : MemoraPalette.textSecondary)
       }
       if showsMetadata, !task.isCompleted, let phrase = task.dueDatePhrase, !phrase.isEmpty {
         Text("期限の発言: \(phrase)")
@@ -102,17 +85,30 @@ struct TaskRow: View {
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if showsSource, let sourceTitle {
-        Text(sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "無題の記録" : sourceTitle)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-      }
     }
     .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityLabel(accessibilityLabel)
+  }
+
+  /// "自分 · 11/20(金) 期限切れ · 製品会議" on one line, so the title stays the
+  /// loudest thing in the row. Only a passed due date is coloured.
+  private func detailLine(assignee: String?) -> Text? {
+    var parts: [Text] = []
+    if let assignee, !assignee.isEmpty { parts.append(Text(assignee)) }
+    if showsMetadata, !task.isCompleted, let dueDate = task.dueDate {
+      let date = MemoraFormat.dueDate(dueDate)
+      parts.append(isOverdue(dueDate)
+        ? Text("\(date) 期限切れ").foregroundStyle(MemoraPalette.danger)
+        : Text("\(date)まで"))
+    }
+    if showsSource, let sourceTitle {
+      let title = sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+      parts.append(Text(title.isEmpty ? "無題の記録" : title))
+    }
+    guard let first = parts.first else { return nil }
+    return parts.dropFirst().reduce(first) { line, part in Text("\(line) · \(part)") }
   }
 
   /// The source record's title, read from the model's title map so the row does

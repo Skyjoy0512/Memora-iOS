@@ -74,7 +74,7 @@ struct JournalDayStrip: View {
           .font(MemoraTypography.caption)
           .foregroundStyle(MemoraPalette.textSecondary)
           .lineLimit(1)
-        Text(day.formatted(.dateTime.day()))
+        Text(verbatim: "\(calendar.component(.day, from: day))")
           .font(MemoraTypography.body)
           .foregroundStyle(numberColor)
           .lineLimit(1)

@@ -256,6 +256,10 @@ struct CaptureSessionView: View {
           overviewVoiceLine
             .padding(.top, MemoraSpacing.xl)
             .memoraEnter()
+          if model.isRecording, !model.isRecordingPaused, !model.isSavingCapture, !isQuiet {
+            RecordingLatestWords(service: model.realtimeTranscriber)
+              .padding(.top, MemoraSpacing.xl)
+          }
           if isQuiet {
             CaptureQuietNotice()
               .padding(.top, MemoraSpacing.sm)

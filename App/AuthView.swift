@@ -41,13 +41,6 @@ struct AuthView: View {
       }
     }
     .ignoresSafeArea()
-    .overlay(alignment: .topLeading) {
-      // Keep the on-device path visible even when the screen is presented
-      // without the close X from Settings.
-      localContinueButton
-        .padding(.top, MemoraSpacing.page + MemoraSpacing.xs)
-        .padding(.leading, MemoraSpacing.lg)
-    }
     .toolbar(showsClose ? .hidden : .visible, for: .navigationBar)
     .toolbarBackground(.hidden, for: .navigationBar)
     .toolbarColorScheme(.dark, for: .navigationBar)
@@ -101,23 +94,19 @@ struct AuthView: View {
   }
 
   /// The local path stays available: the person can continue without an
-  /// account and keep every record on this iPhone. The label is deliberately
-  /// separate from the closing X so it is discoverable without hidden gestures.
+  /// account and keep every record on this iPhone. It is the one way in that
+  /// always works, so it is the largest and the first of the buttons.
   private var localContinueButton: some View {
     Button {
       dismiss()
     } label: {
       Text("このiPhoneで続ける")
-        .font(MemoraTypography.metadata.weight(.medium))
-        .foregroundStyle(.white)
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(.black)
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, MemoraSpacing.md)
-        .padding(.vertical, MemoraSpacing.sm)
-        .frame(minWidth: 150, minHeight: MemoraSpacing.touchTarget)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay {
-          Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1)
-        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .background(.white, in: Capsule())
+        .contentShape(Capsule())
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier("auth.continueLocal")
@@ -127,6 +116,7 @@ struct AuthView: View {
   private var bottomContent: some View {
     VStack(spacing: MemoraSpacing.md) {
       VStack(spacing: MemoraSpacing.sm) {
+        localContinueButton
         AuthProviderButton(provider: .apple, action: appleSignInAction)
         AuthProviderButton(provider: .google)
         #if DEBUG

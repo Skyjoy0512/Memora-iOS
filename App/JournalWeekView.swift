@@ -139,7 +139,7 @@ struct JournalWeekView: View {
             Text(MemoraFormat.weekdaySymbol(day))
               .font(MemoraTypography.caption)
               .foregroundStyle(MemoraPalette.textSecondary)
-            Text(day.formatted(.dateTime.day()))
+            Text(verbatim: "\(calendar.component(.day, from: day))")
               .font(MemoraTypography.sectionHeading)
               .foregroundStyle(MemoraPalette.textPrimary)
           }
@@ -177,7 +177,7 @@ struct JournalWeekView: View {
           Spacer(minLength: 0)
         }
         HStack(alignment: .top, spacing: 0) {
-          Text(day.formatted(.dateTime.day()))
+          Text(verbatim: "\(calendar.component(.day, from: day))")
             .font(MemoraTypography.sectionHeading)
             .fontWeight(.regular)
             .foregroundStyle(MemoraPalette.textPrimary)

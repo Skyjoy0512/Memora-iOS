@@ -44,9 +44,10 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn("SecureField", auth)
         # Sign-in opened from Settings hides the close X; the local continue
         # path must not be hidden with it.
-        overlay = auth.split(".overlay(alignment: .topLeading)", 1)[1].split(".toolbar", 1)[0]
-        self.assertIn("localContinueButton", overlay)
-        self.assertNotIn("if showsClose", overlay)
+        bottom = auth.split("private var bottomContent", 1)[1].split("private var agreement", 1)[0]
+        self.assertIn("localContinueButton", bottom)
+        self.assertLess(bottom.index("localContinueButton"), bottom.index("AuthProviderButton("))
+        self.assertNotIn("showsClose", bottom)
 
     def test_apple_sign_in_is_off_without_entitlement_during_development(self):
         flags = (APP / "FeatureFlags.swift").read_text()

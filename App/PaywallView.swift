@@ -247,6 +247,7 @@ struct PaywallView: View {
         .frame(minHeight: 52)
       }
 
+      #if DEBUG
       MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
 
       Button("このiPhoneの設定に保存") {
@@ -271,7 +272,6 @@ struct PaywallView: View {
           .padding(.bottom, MemoraSpacing.md)
       }
 
-      #if DEBUG
       MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
       Button("無料プランに戻す", role: .destructive) {
         model.choosePlan(nil)
