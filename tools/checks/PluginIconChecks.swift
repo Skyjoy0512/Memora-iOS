@@ -11,7 +11,7 @@ import Foundation
     let builtin = MemoraSkill.bundled
     let expectedIDs: Set<String> = ["project-reading", "journal-review", "project-organize", "travel-plan",
       "proposal", "executive-report", "meeting-report", "business-plan", "powerpoint", "word-document",
-      "company-template", "periodic-report", "research-report", "email-draft", "meeting-followup", "person-conversation"]
+      "company-template", "research-report", "email-draft", "meeting-followup", "person-conversation"]
     precondition(expectedIDs.isSubset(of: Set(builtin.map(\.id))), "previously available skills must remain available")
     precondition(Set(builtin.map(\.id)).count == builtin.count)
     precondition(builtin.allSatisfy { !$0.toolNames.isEmpty })

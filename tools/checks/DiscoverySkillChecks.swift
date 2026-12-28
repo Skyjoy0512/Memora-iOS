@@ -29,7 +29,10 @@ struct DiscoverySkillChecks {
     let legacyJSON = "{\"id\":\"legacy\",\"name\":\"旧スキル\",\"summary\":\"用途\",\"instructions\":\"手順\",\"keywords\":[]}"
     let legacySkill = try JSONDecoder().decode(MemoraSkill.self, from: Data(legacyJSON.utf8))
     precondition(legacySkill.category == nil && legacySkill.examplePrompts == nil)
-    precondition(MemoraSkill.bundled.count == 48)
+    // The removed weekly-report skill is gone; the weekly plan skill stays.
+    precondition(MemoraSkill.bundled.count == 47)
+    precondition(!MemoraSkill.bundled.contains { $0.name.contains("週報") })
+    precondition(MemoraSkill.bundled.contains { $0.name == "今週の作業プラン" })
     for original in MemoraSkill.breadthSkills {
       let decoded = try MemoraSkillMarkdown.parse(original.skillMarkdown, allowedTools: ["search_records", "read_record"])
       precondition(decoded.category == original.category && decoded.examplePrompts == original.examplePrompts && decoded.outputDescription == original.outputDescription)

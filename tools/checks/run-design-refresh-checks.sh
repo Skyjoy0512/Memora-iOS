@@ -5,6 +5,10 @@ python3 -B tools/checks/run-ui-interaction-checks.py
 python3 tools/checks/test_design_tokens.py
 python3 tools/checks/test_design_consistency.py
 python3 -B tools/checks/test_visual_regression.py
+python3 tools/checks/dark_control_contrast.py
+python3 tools/checks/test_weekly_report_removed.py
+python3 tools/checks/test_undo_and_confirmation.py
+python3 tools/checks/test_polish_regressions.py
 python3 tools/checks/test_settings_presentation.py
 python3 -B tools/checks/test_lucide_icons.py
 python3 tools/checks/test_experience_presentation.py

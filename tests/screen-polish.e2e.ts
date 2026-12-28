@@ -60,7 +60,7 @@ test('screen polish: fresh install opens Home directly and offers sample and AI 
   await scrollToControl(screen, sample);
   await expect(sample).toBeVisible();
   await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toHaveCount(0);
-  await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await app.screenshot('home-empty-light');
   await device.setAppearance('dark');

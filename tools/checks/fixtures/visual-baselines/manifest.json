@@ -10645,6 +10645,366 @@
       "pixelThreshold": 12,
       "maxDifferingRatio": 0.0015,
       "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-light-393",
+      "baseline": "baselines/qa-cloud-consent-light-393.png",
+      "candidateGlob": "**/*qa-cloud-consent-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-dark-393",
+      "baseline": "baselines/qa-cloud-consent-dark-393.png",
+      "candidateGlob": "**/*qa-cloud-consent-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-light-393",
+      "baseline": "baselines/qa-file-icons-library-light-393.png",
+      "candidateGlob": "**/*qa-file-icons-library-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-dark-393",
+      "baseline": "baselines/qa-file-icons-library-dark-393.png",
+      "candidateGlob": "**/*qa-file-icons-library-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-light-393",
+      "baseline": "baselines/qa-file-icons-folder-light-393.png",
+      "candidateGlob": "**/*qa-file-icons-folder-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-dark-393",
+      "baseline": "baselines/qa-file-icons-folder-dark-393.png",
+      "candidateGlob": "**/*qa-file-icons-folder-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-light-393",
+      "baseline": "baselines/qa-file-icons-artifacts-light-393.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-dark-393",
+      "baseline": "baselines/qa-file-icons-artifacts-dark-393.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-light-393",
+      "baseline": "baselines/qa-file-icons-attachment-light-393.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-dark-393",
+      "baseline": "baselines/qa-file-icons-attachment-dark-393.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
     }
   ]
 }

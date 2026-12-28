@@ -155,7 +155,10 @@ class DesignTokenChecks(unittest.TestCase):
                          "tintGradient", "registerForTraitChanges"):
             self.assertIn(contract, frost)
         self.assertIn("RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel,", root)
-        self.assertIn("lettingColorThrough: model.selectedTab == .askAI", root)
+        self.assertIn("lettingColorThrough: isAuroraActive", root)
+        self.assertIn("private var isAuroraActive: Bool {", root)
+        self.assertIn("model.selectedTab == .askAI\n      && intelligenceMotion.isEffectRunning", root)
+        self.assertIn("style.tint = colorScheme == .dark ? .white : UIColor(white: 0.1, alpha: 1)", root)
         self.assertIn("else if shouldShowComposer, !isKeyboardVisible", root)
         collapsing = (APP / "RootTabCollapsingFrost.swift").read_text()
         self.assertIn(".frame(height: 140)", collapsing)

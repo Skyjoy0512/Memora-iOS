@@ -20,8 +20,8 @@ struct IntelligenceMotionChecks {
   static func configurationAndColor() throws {
     let configuration = IntelligenceMotionConfiguration()
     precondition(configuration.schemaVersion == 1 && configuration.frameRate == .sixty)
-    precondition(configuration.light.colors == ["#699CF5", "#AB91E6", "#82CAE3", "#EDB8C2"])
-    precondition(configuration.dark.colors == ["#214299", "#57338C", "#1F667D", "#75384F"])
+    precondition(configuration.light.colors == ["#F8B488", "#F0A3AE", "#FCD8A0", "#CDB9E8"])
+    precondition(configuration.dark.colors == ["#874736", "#733853", "#966A33", "#443F73"])
     precondition(configuration.light.colors != configuration.dark.colors)
 
     let blue = IntelligenceMotionColorMath.parseHex("#699CF5")!
@@ -55,9 +55,24 @@ struct IntelligenceMotionChecks {
     precondition(lightPalette.colors[0] != darkPalette.colors[0])
     precondition(lightPalette.base.w == 1 && darkPalette.base.w == 1)
 
+    // A stored configuration that still holds the untouched old blue palette
+    // migrates to the sunrise palette; a hand-adjusted palette is preserved.
+    var oldPalette = configuration
+    oldPalette.light.colors = IntelligenceMotionConfiguration.legacyLightColors
+    oldPalette.dark.colors = IntelligenceMotionConfiguration.legacyDarkColors
+    let migrated = try IntelligenceMotionConfiguration.decode(json: oldPalette.jsonString())
+    precondition(migrated.light.colors == configuration.light.colors)
+    precondition(migrated.dark.colors == configuration.dark.colors)
+    var adjustedOldPalette = oldPalette
+    adjustedOldPalette.light.saturation = 1.37
+    let adjusted = try IntelligenceMotionConfiguration.decode(json: adjustedOldPalette.jsonString())
+    precondition(adjusted.light.colors == IntelligenceMotionConfiguration.legacyLightColors)
+    precondition(adjusted.light.saturation == 1.37)
+    precondition(adjusted.dark.colors == configuration.dark.colors)
+
     let encoded = try configuration.jsonString()
     precondition(encoded.contains("\"schemaVersion\" : 1"))
-    precondition(encoded.contains("#699CF5") && encoded.contains("#214299"))
+    precondition(encoded.contains("#F8B488") && encoded.contains("#874736"))
     let restored = try IntelligenceMotionConfiguration.decode(json: encoded)
     precondition(restored == configuration)
 

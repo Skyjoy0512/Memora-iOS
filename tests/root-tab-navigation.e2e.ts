@@ -362,7 +362,7 @@ test('system links still select Library, the journal archive and Ask AI', async 
   await device.openLink('memora://ask-ai');
   open = screen.getByRole('button', { name: '開く', exact: true });
   if (await open.isVisible()) await tapControl(open);
-  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).toBeFocused();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
 });

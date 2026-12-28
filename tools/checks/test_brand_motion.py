@@ -35,7 +35,7 @@ USES = {
     "まとめ方の紙": r"MemoraDrawnTemplateThumb\(", "行の反応": r"MemoraRowButtonStyle\(\)", "送信": r"MemoraSendGlyph\(",
     "お気に入り": r"MemoraFavoriteMoment\(", "開く矢印": r"MemoraOpenArrow\(", "再生": r"MemoraPlayPauseIcon\(",
     "入力がたりない": r"\.memoraShake\(on:", "しぼり込み": r"\.memoraChipPop\(isOn:", "件数": r"\.memoraCount\(",
-    "送った質問": r"\.memoraSentBubble\(isNew:", "純正のファイルアイコン": r"MemoraFileIcon\(",
+    "送った質問": r"\.memoraSentBubble\(isNew:", "ファイルの種類のアイコン": r"MemoraFileIcon\(",
 }
 
 

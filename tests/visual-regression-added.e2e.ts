@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { primeNotificationPermission, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { launchMemora, primeNotificationPermission, scrollToControl, tapControl, tapTab } from './ui-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -51,7 +51,7 @@ async function backToSettingsRoot(screen: any) {
 }
 
 async function backToRoot(screen: any) {
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     if (await screen.getByLabel('メニュー').first().isVisible().catch(() => false)) return;
     const close = screen.getByRole('button', { name: '閉じる', exact: true }).first();
     if (await close.isVisible().catch(() => false)) {
@@ -77,7 +77,8 @@ async function backToRoot(screen: any) {
       await settle(450);
       continue;
     }
-    break;
+    // A sheet dismissal or appearance change can leave one stale tree read.
+    await settle(600);
   }
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
 }
@@ -298,7 +299,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
 
   await openLaunchFixture(app, device, screen, 'record-edit-fixture');
   await expect(screen.getByText('変更案', { exact: true }).last()).toBeVisible();
-  await expect(screen.getByText('変更を保存', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: '変更を保存', exact: true }).last()).toBeVisible();
   await captureBoth(app, device, 'qa-record-edit');
 
   await openLaunchFixture(app, device, screen, 'answer-share-fixture');
@@ -320,6 +321,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await expect(screen.getByText('質問は残してあります', { exact: true }).last()).toBeVisible();
   await expect(screen.getByRole('button', { name: 'もう一度送る', exact: true }).last()).toBeVisible();
   await captureBoth(app, device, 'qa-ask-offline');
+
 });
 
 async function acceptPendingNotificationAlert(app: any, screen: any) {
@@ -339,6 +341,74 @@ async function launchMemoraFresh(app: any, device: any, screen: any) {
   await acceptPendingNotificationAlert(app, screen);
   await expect.poll(async () => await screen.getByLabel('メニュー').first().isVisible().catch(() => false)).toBe(true);
 }
+
+test('visual regression: file icon review samples in library, folder, artifacts and Ask AI', { timeout: 900_000 }, async ({ app, device, screen }) => {
+  await launchMemoraFresh(app, device, screen);
+
+  // Library search results show the file rows from the unfiled/folder set.
+  await openLaunchFixture(app, device, screen, 'file-icons');
+  await expect(screen.getByRole('button', { name: /^ファイルの見本（サンプル）、/ }).first()).toBeVisible({ timeout: 20_000 });
+  await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
+  const query = screen.getByTestId('collection.search.input');
+  await expect(query).toBeFocused();
+  await query.fill('見本');
+  await query.press('Enter');
+  await expect(screen.getByText('売上表（サンプル）.xlsx', { exact: false }).first()).toBeVisible();
+  await expect(screen.getByText('提案書（サンプル）.pdf', { exact: false }).first()).toBeVisible();
+  await settle(1_000);
+  await captureBoth(app, device, 'qa-file-icons-library');
+  await tapControl(screen.getByTestId('collection.search.cancel'));
+  await expect(screen.getByTestId('collection.search.input')).not.toBeVisible();
+
+  // The folder's files tab with table, PDF, text and audio sources.
+  await tapControl(screen.getByRole('button', { name: /^ファイルの見本（サンプル）、/ }).first());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
+  await expect(screen.getByText('売上表（サンプル）.xlsx', { exact: true })).toBeVisible();
+  await screen.swipe({ from: { x: 195, y: 520 }, to: { x: 195, y: 300 }, duration: 500 });
+  await expect(screen.getByText('会議の録音（サンプル）.m4a', { exact: true })).toBeVisible();
+  await settle();
+  await captureBoth(app, device, 'qa-file-icons-folder');
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  // Artifacts list uses the same file tiles for generated file formats.
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByRole('button', { name: '成果物', exact: true }).last());
+  await expect(screen.getByText('見積書（サンプル）.xlsx', { exact: false }).first()).toBeVisible();
+  await expect(screen.getByText('説明資料（サンプル）.pdf', { exact: false }).first()).toBeVisible();
+  await settle();
+  await captureBoth(app, device, 'qa-file-icons-artifacts');
+
+  // Ask AI composer attachment strip shows the file icon instead of a paperclip.
+  await openLaunchFixture(app, device, screen, 'file-icons-attachment');
+  await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
+  await expect(screen.getByText('メモ（サンプル）.txt', { exact: true })).toBeVisible({ timeout: 20_000 });
+  await settle(1_000);
+  await captureBoth(app, device, 'qa-file-icons-attachment');
+});
+
+test('visual regression: cloud consent before sending', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await openLaunchFixture(app, device, screen, 'cloud-consent');
+  const consentSheet = screen.getByTestId('cloudConsent.sheet');
+  await expect(consentSheet).toBeVisible();
+  await expect(screen.getByText('DeepSeekへ送る前に確認します', { exact: true })).toBeVisible();
+  await expect(screen.getByText('質問や依頼の文', { exact: true })).toBeVisible();
+  await expect(screen.getByText('選んでいない記録', { exact: true })).toBeVisible();
+  const agree = screen.getByTestId('cloudConsent.agree');
+  const cancel = screen.getByTestId('cloudConsent.cancel');
+  await expect(agree).toBeVisible();
+  await expect(cancel).toBeVisible();
+  const agreeBox = await agree.boundingBox();
+  const cancelBox = await cancel.boundingBox();
+  expect(agreeBox && agreeBox.y > 500 && agreeBox.height >= 44).toBe(true);
+  expect(cancelBox && cancelBox.y > agreeBox!.y && cancelBox.height >= 44).toBe(true);
+  await settle();
+  await captureBoth(app, device, 'qa-cloud-consent');
+  await tapControl(cancel);
+  await expect(consentSheet).not.toBeVisible();
+  await expect(screen.getByText('DeepSeekへ送る前に確認します', { exact: true })).toHaveCount(0);
+});
 
 test('visual regression: microphone denied alert', { timeout: 300_000 }, async ({ app, device, screen }) => {
   await device.installApp(undefined, { reinstall: true });

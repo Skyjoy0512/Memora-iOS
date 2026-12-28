@@ -12,11 +12,10 @@ async function openCollection(screen: any, name: string) {
   await tapControl(screen, screen.getByRole('button', { name: new RegExp(`^${name}(?:、|$)`) }));
 }
 
-async function makeReview(app: any, device: any, screen: any) {
+async function openSavedDocument(app: any, device: any, screen: any) {
   await launchMemora(app, device, screen);
-  // A meeting is what a weekly review counts now that the journal no longer
-  // creates entries. Seed one into the isolated store, then restart.
-  const marker = 'weekly-review-' + randomUUID();
+  // Seed one written document into the isolated store, then restart.
+  const marker = 'saved-document-' + randomUUID();
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
@@ -26,21 +25,18 @@ async function makeReview(app: any, device: any, screen: any) {
   const identity = await device.foregroundApp();
   const database = isolatedDatabase(marker, identity.bundleId, 'memoraSpaces');
   const createdAt = Date.now() / 1000 - 978307200;
-  const meeting = JSON.stringify([{
-    id: randomUUID(), title: 'Research meeting', createdAt, duration: 1800,
-    source: 'recording', status: { ready: {} },
-    summary: 'Research direction discussed.', keyPoints: [], decisions: [],
-    openQuestions: [], transcript: [],
+  const documents = JSON.stringify([{
+    id: randomUUID(), title: 'Research review', kind: 'document',
+    markdown: 'Research direction discussed.', slides: [], createdAt, updatedAt: createdAt,
   }]);
-  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraMeetings',X'${Buffer.from(meeting).toString('hex')}',${createdAt});`);
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraDocuments',X'${Buffer.from(documents).toString('hex')}',${createdAt});`);
   await app.restart();
   await tapTab(screen, 'ライブラリ');
   const back = screen.getByTestId('BackButton').first();
   if (await back.isVisible()) await tapControl(back);
   await openCollection(screen, '成果物');
-  await tapControl(screen, screen.getByLabel('新しく作る'));
-  await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
-  await expect(screen.getByRole('button', { name: /Research meeting/ }).last()).toBeVisible();
+  await tapControl(screen, screen.getByRole('button', { name: /^Research review、/ }));
+  await expect(screen.getByText(/Research direction discussed/).first()).toBeVisible();
 }
 
 test('collection polish: people search keeps notes, detail navigation and cancellation', { timeout: 180_000 }, async ({ app, device, screen }) => {
@@ -93,12 +89,11 @@ test('collection polish: documents menu keeps existing actions and search empty 
   await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty-light');
   await tapControl(screen, screen.getByLabel('新しく作る'));
-  for (const name of ['メール下書き', '会社テンプレート', '今週の週報を作る']) {
+  for (const name of ['メール下書き', '会社テンプレート']) {
     await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
   }
-  await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
-  await expect(screen.getByText('今週はまだ記録がありません')).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await expect(screen.getByRole('button', { name: /週報/ })).toHaveCount(0);
+  await screen.tapAt({ x: 200, y: 700 });
   await tapControl(screen, screen.getByLabel('成果物を検索').first());
   await expect(screen.getByText(/タイトル・本文/).first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
@@ -124,7 +119,7 @@ test('collection polish: compact document menu opens mail drafts and company tem
 });
 
 test('collection polish: document edits confirm discard, save and restore after restart', { timeout: 180_000 }, async ({ app, device, screen }) => {
-  await makeReview(app, device, screen);
+  await openSavedDocument(app, device, screen);
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();

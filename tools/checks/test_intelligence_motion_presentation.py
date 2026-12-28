@@ -110,6 +110,9 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertIn('proxy.size.height * scheme.verticalExtent', backdrop)
         self.assertIn('if reduceMotion {\n      controller.apply(.idle)', backdrop)
         self.assertIn('ignoresSafeArea()', backdrop)
+        self.assertIn('ignoresSafeArea(.container)', backdrop)
+        self.assertIn('alignment: .bottom', backdrop)
+        self.assertIn('resolvedSize.y - position.y', text('IntelligenceMotionShader.metal'))
         self.assertIn('.allowsHitTesting(false)', backdrop)
         self.assertIn('.accessibilityHidden(true)', backdrop)
 
@@ -162,8 +165,8 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
 
     def test_default_palette_starting_values_and_independent_schemes(self):
         config = text('IntelligenceMotionConfiguration.swift')
-        for hex_value in ('#699CF5', '#AB91E6', '#82CAE3', '#EDB8C2',
-                          '#214299', '#57338C', '#1F667D', '#75384F'):
+        for hex_value in ('#F8B488', '#F0A3AE', '#FCD8A0', '#CDB9E8',
+                          '#874736', '#733853', '#966A33', '#443F73'):
             self.assertIn(hex_value, config)
         self.assertIn('var light = Scheme()', config)
         self.assertIn('static let standardDarkScheme = Scheme(', config)
@@ -176,6 +179,32 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertIn('linearToOKLab', math)
         self.assertIn('linearFromOKLab', math)
         self.assertIn('fieldWeights', text('IntelligenceMotionShaderPalette.swift'))
+
+    def test_sunrise_overlay_contrast_frost_and_stored_palette_migration(self):
+        config = text('IntelligenceMotionConfiguration.swift')
+        self.assertIn('migrateLegacyPalette()', config)
+        self.assertIn('if light == Scheme(colors: Self.legacyLightColors)', config)
+        self.assertIn('migrated.migrateLegacyPalette()', config)
+        context = text('MemoraAuroraContext.swift')
+        self.assertIn('@Entry var memoraAuroraActive = false', context)
+        self.assertIn('active ? MemoraPalette.textPrimary : MemoraPalette.textSecondary', context)
+        root = text('RootTabView.swift')
+        self.assertIn('.environment(\\.memoraAuroraActive, isAuroraActive)', root)
+        self.assertIn('lettingColorThrough: isAuroraActive', root)
+        self.assertIn('FeatureFlags.isIntelligenceMotionEnabled && model.selectedTab == .askAI', root)
+        self.assertIn('&& intelligenceMotion.isEffectRunning', root)
+        for name in ('RootTabGlassOverlay.swift', 'MemoraSectionPicker.swift', 'SearchView.swift',
+                     'AIComposerBar.swift', 'AIResponseActionBar.swift', 'ConversationStatusLine.swift'):
+            self.assertIn('memoraAuroraActive', text(name), name)
+        overlay = text('RootTabGlassOverlay.swift')
+        self.assertIn('filled || contrast == .increased || auroraActive', overlay)
+        picker = text('MemoraSectionPicker.swift')
+        self.assertIn('selection == item || auroraActive', picker)
+        # The keyboard keeps its own safe area, so the field rises from the
+        # keyboard edge instead of shading behind it.
+        backdrop = text('IntelligenceMotionBackdrop.swift')
+        self.assertIn('.ignoresSafeArea(.container)', backdrop)
+        self.assertNotIn('.ignoresSafeArea(.keyboard)', backdrop)
 
     def test_no_preview_macros_in_new_swift_files(self):
         for path in APP.glob('IntelligenceMotion*.swift'):

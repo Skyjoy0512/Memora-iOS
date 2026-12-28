@@ -88,6 +88,10 @@ struct RootNavigationChecks {
     for tab in [RootTab.home, .library] {
       precondition(RootNavigation.offersCapture(tab: tab, path: []))
       precondition(RootNavigation.offersCapture(tab: tab, path: [.space(project)]))
+      precondition(!RootNavigation.offersCapture(tab: tab, path: [.space(project)], folderTab: .chat))
+      precondition(RootNavigation.offersCapture(tab: tab, path: [.space(project)], folderTab: .files))
+      precondition(!RootNavigation.offersCapture(tab: tab, path: [.projectChats(project)]))
+      precondition(!RootNavigation.offersCapture(tab: tab, path: [.projectChat(UUID())]))
       for path: [LibraryRoute] in [[.tasks], [.documents], [.people], [.person(UUID())],
         [.document(UUID())], [.meeting(meeting)], [.transcript(meeting)],
         [.sharedProject("team")], [.space(project), .projectTasks(project)]] {

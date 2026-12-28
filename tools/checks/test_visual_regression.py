@@ -79,5 +79,41 @@ class VisualRegressionRegionChecks(unittest.TestCase):
             self.assertFalse(result["passed"])
 
 
+
+class DarkControlContrastChecks(unittest.TestCase):
+    def test_white_control_requires_dark_content_in_dark_baselines(self):
+        import importlib.util
+
+        path = Path(__file__).with_name("dark_control_contrast.py")
+        spec = importlib.util.spec_from_file_location("dark_control_contrast", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        # A blank white circle on the dark page reads as an empty white control.
+        blank = Image.new("RGB", (393, 852), (43, 43, 43))
+        ImageDraw.Draw(blank).ellipse((170, 700, 214, 744), fill=(245, 245, 245))
+        blank_controls = module.white_controls(blank)
+        self.assertTrue(blank_controls)
+        self.assertTrue(any(control["darkPixels"] < module.MIN_DARK_PIXELS for control in blank_controls))
+
+        # A white primary button with a dark label and a white check circle with
+        # a dark mark both pass.
+        good = Image.new("RGB", (393, 852), (43, 43, 43))
+        draw = ImageDraw.Draw(good)
+        draw.rounded_rectangle((20, 720, 373, 772), radius=26, fill=(245, 245, 245))
+        draw.rectangle((150, 740, 240, 752), fill=(26, 26, 26))
+        draw.ellipse((20, 650, 64, 694), fill=(245, 245, 245))
+        draw.line((32, 672, 42, 682), fill=(26, 26, 26), width=4)
+        draw.line((42, 682, 56, 662), fill=(26, 26, 26), width=4)
+        good_controls = module.white_controls(good)
+        self.assertTrue(good_controls)
+        self.assertTrue(all(control["darkPixels"] >= module.MIN_DARK_PIXELS for control in good_controls))
+
+        # Every current dark baseline must pass the same guard.
+        checked, failures = module.scan()
+        self.assertGreater(checked, 0)
+        self.assertEqual(failures, [])
+
+
 if __name__ == "__main__":
     unittest.main()

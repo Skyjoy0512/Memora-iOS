@@ -13,7 +13,7 @@ test('first launch opens Home directly with no onboarding and no backup reminder
   await scrollToControl(screen, screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true }));
   await expect(screen.getByRole('button', { name: '要約済み音声のサンプルを見る', exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toHaveCount(0);
-  await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toHaveCount(0);
+  await expect(screen.getByText('最初の会議を録ってみましょう', { exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await expect(screen.getByTestId('home.backup.reminder')).toHaveCount(0);
   await app.restart();
@@ -116,6 +116,9 @@ test('Home backup reminder appears with records and opens Backup directly', { ti
   const { title } = await seedSummaryFixture(app, device, screen);
   await tapControl(screen.getByTestId('BackButton').first());
   await tapTab(screen, 'ホーム');
+  // One Home notice at a time: close the calendar invitation so the backup
+  // reminder takes the slot next.
+  await tapControl(screen.getByRole('button', { name: '予定の案内を閉じる', exact: true }));
   const reminder = screen.getByTestId('home.backup.reminder');
   await expect(reminder).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'バックアップがまだありません', exact: true }));

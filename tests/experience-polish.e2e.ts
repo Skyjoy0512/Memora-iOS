@@ -111,7 +111,7 @@ test('experience: document action returns to Ask AI without clearing the draft',
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: 'AIで作る', exact: true }));
   await expect(input).toHaveValue('次に相談する下書きを保持します');
-  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
 });
 
 test('experience: source-only search reports a real match instead of zero', async ({ app, device, screen }) => {
@@ -185,10 +185,6 @@ test('experience: task, people and document screens retain their working actions
   await tapControl(screen, screen.getByRole('button', { name: '成果物', exact: true }));
   await expect(screen.getByText('成果物はまだありません')).toBeVisible();
   await app.screenshot('documents-empty');
-  await tapControl(screen, screen.getByLabel('新しく作る'));
-  await tapControl(screen, screen.getByRole('button', { name: '今週の週報を作る', exact: true }));
-  await expect(screen.getByText('今週はまだ記録がありません')).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
 });
 
 test('experience: the system memo link opens the shared editor and keeps its draft', async ({ app, device, screen }) => {

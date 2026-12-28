@@ -49,6 +49,16 @@ enum AIConversationSnapshotChecks {
     precondition(!String(decoding: data, as: UTF8.self).contains("never-persist-eventkit-id"))
     precondition(restored[1].cloudAuthorizationTargets == nil && restored[1].interfaceWorkspaceID == nil)
     precondition(restored[1].artifactProvenance == answer.artifactProvenance)
+    // A failed turn keeps the conditions of its original send for retry.
+    var conditionedUser = AIChatMessage(role: .user, text: "再送の条件")
+    conditionedUser.webSearchRequested = true
+    conditionedUser.pluginIDs = ["person:" + recordID.uuidString]
+    conditionedUser.personScopeID = recordID
+    let conditionedSnapshot = AIConversationSnapshot(messages: [conditionedUser, answer], workspaceID: nil)
+    let conditionedRestored = try AIConversationSnapshot.decode(
+      JSONEncoder().encode(conditionedSnapshot), workspaceID: nil).restoredMessages()
+    precondition(conditionedRestored[0].webSearchRequested && conditionedRestored[0].personScopeID == recordID)
+    precondition(conditionedRestored[0].pluginIDs == conditionedUser.pluginIDs)
     var legacyJSON = try JSONSerialization.jsonObject(with: data) as! [String: Any]
     var oldTurns = legacyJSON["turns"] as! [[String: Any]]
     for index in oldTurns.indices {

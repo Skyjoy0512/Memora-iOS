@@ -170,7 +170,7 @@ async function capturePopulatedState(
   await query.press('Enter');
   await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false), { timeout: 5_000 }).toBe(false);
   await expect(screen.getByRole('button', { name: /^01 文字起こし前（サンプル）/ }).first()).toBeVisible();
-  await expect(screen.getByText('ファイル、10件', { exact: true })).toBeVisible();
+  await expect(screen.getByText('ファイル、18件', { exact: true })).toBeVisible();
   await settle();
   await app.screenshot(`qa-search-results-${appearance}`);
   await tapControl(screen.getByTestId('collection.search.cancel'));
@@ -469,7 +469,15 @@ test('visual regression: journal, work, research and settings references', { tim
   const weekButton = () => screen.getByRole('button', { name: '週', exact: true }).first();
   const dayButton = () => screen.getByRole('button', { name: '日', exact: true }).first();
 
-  // Calendar connection guide from the fresh Home connect card.
+  // Calendar connection guide from a Home that already has a record (the
+  // first-run guide keeps the calendar prompt out of the empty Home).
+  const homeIdentity = await device.foregroundApp();
+  await device.closeApp();
+  await device.openApp(homeIdentity.bundleId!, {
+    relaunch: true,
+    launchArguments: ['-memora.home.hasEverHadRecord', 'YES'],
+  });
+  await requireRootMenu(app, screen);
   await expect(screen.getByRole('button', { name: /^予定から、すぐ録音/ })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: /^予定から、すぐ録音/ }));
   await expect(screen.getByText('予定と議事録を、ひとつに', { exact: true })).toBeVisible();
@@ -488,7 +496,7 @@ test('visual regression: journal, work, research and settings references', { tim
   sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraLifeLogEntries',X'${entryHex}',0), ('memoraTasks',X'${taskHex}',0);`);
   await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'journal-samples'] });
   await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
-  await expect(screen.getByText('08 要約失敗（サンプル）', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
+  await expect(screen.getByText('製品会議', { exact: true }).first()).toBeVisible({ timeout: 30_000 });
   await captureBothSurfaces(app, device, 'qa-journal-day');
 
   await tapControl(weekButton());
@@ -500,7 +508,7 @@ test('visual regression: journal, work, research and settings references', { tim
   await captureBothSurfaces(app, device, 'qa-journal-month');
 
   await tapControl(dayButton());
-  await expect(screen.getByText('08 要約失敗（サンプル）', { exact: true }).first()).toBeVisible();
+  await expect(screen.getByText('製品会議', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'ふりかえりを開く', exact: true }));
   await expect(screen.getByText('11月20日(金)', { exact: true })).toBeVisible();
@@ -529,8 +537,8 @@ test('visual regression: journal, work, research and settings references', { tim
   await captureBothSurfaces(app, device, 'qa-integrations');
   await tapControl(screen.getByTestId('BackButton').first());
   const aiRow = screen.getByTestId('settings.category.aiModel').first();
-  await expect(aiRow).toBeVisible();
   await scrollToControl(screen, aiRow, { minimumY: 100, maximumY: 560 });
+  await expect(aiRow).toBeVisible();
   await tapControl(aiRow);
   await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();
   await captureBothSurfaces(app, device, 'qa-ai-settings');
