@@ -52,6 +52,22 @@ struct AIInterfaceReferenceDestination: View {
   var target: AIInterfaceReferenceTarget
   var body: some View { EmptyView() }
 }
+
+// Minimal model shapes used by MemoraFileKind's convenience extensions.
+struct ProjectSource {
+  enum Kind { case youtube, web, note, pdf, image, audio, video, document }
+  var kind: Kind
+  var localFileReference: String?
+  var title: String
+}
+
+enum MemoraDocumentKind { case document, slides }
+
+struct MemoraDocument {
+  var kind: MemoraDocumentKind
+  var artifactFileReference: String?
+  var artifactFormat: String?
+}
 STUBS
 
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
@@ -62,6 +78,7 @@ swiftc -typecheck -swift-version 6 -sdk "$sdk" -target arm64-apple-ios26.0-simul
   App/AIInterfaceTaskProgressSummary.swift App/AIInterfaceSourceRow.swift App/AIInterfaceSourceListModel.swift \
   App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift App/MemoraPalette.swift App/MemoraSpacing.swift \
   App/AIInterfaceComparisonTable.swift App/AIInterfaceSourceList.swift App/AIInterfaceTaskProgress.swift \
+  App/MemoraFileKind.swift App/MemoraFileIcon.swift \
   App/MemoraTypography.swift App/MemoraEmptyNote.swift App/MemoraProgressLine.swift \
   App/MemoraMotion.swift App/TextRevealRenderer.swift \
   "$check_dir/OpenUINativePolishViewStubs.swift"
