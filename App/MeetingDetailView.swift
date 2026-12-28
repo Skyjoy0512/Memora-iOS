@@ -173,23 +173,6 @@ struct MeetingDetailView: View {
         dismissButton: .default(Text("OK"))
       )
     }
-    .confirmationDialog("音声を削除しますか？", isPresented: $isRemovingAudio, titleVisibility: .visible) {
-      Button("音声を削除", role: .destructive) {
-        model.removeMeetingAudio(meetingID)
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
-    }
-    .confirmationDialog("この会議を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-      Button("削除", role: .destructive) {
-        model.deleteMeeting(meetingID)
-        dismiss()
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
-    }
     .onAppear {
       detailTab = model.selectedTab
       model.pushActiveDetail(meetingID)
@@ -396,7 +379,10 @@ struct MeetingDetailView: View {
           Spacer(minLength: MemoraSpacing.section)
           FailureOverview(message: message, retry: {
             retryFailedStep(meeting)
-          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty)
+          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty,
+             showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
+             hasAudio: meeting.hasPlaybackAudio, isPlaying: player.isPlaying,
+             onPlayAudio: meeting.hasPlaybackAudio ? { player.toggle() } : nil)
           Spacer(minLength: MemoraSpacing.section)
         }
         .padding(.bottom, model.bottomContentClearance)
@@ -506,7 +492,7 @@ struct MeetingDetailView: View {
       }
       if meeting.hasAudioFiles {
         Button("音声を削除（文字起こしと要約は残す）", icon: .waveformBadgeMinus) {
-          isRemovingAudio = true
+          model.removeMeetingAudio(meetingID)
         }
       }
       Button("フォルダ", icon: .folder) {
@@ -516,7 +502,8 @@ struct MeetingDetailView: View {
         isRenaming = true
       }
       Button("削除", icon: .trash, role: .destructive) {
-        isDeleting = true
+        model.deleteMeeting(meetingID)
+        dismiss()
       }
     } label: {
       ToolbarMenuGlyph("その他", icon: .ellipsis)
@@ -529,7 +516,7 @@ struct MeetingDetailView: View {
   private func detailPage(_ meeting: Meeting, reservesFooter: Bool) -> some View {
     ScrollViewReader { proxy in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+        LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           meetingHeader(meeting)
             .id(ScrollTarget.top)
 
@@ -557,7 +544,7 @@ struct MeetingDetailView: View {
               }),
               title: \.label
             )
-            .padding(.vertical, MemoraSpacing.sm)
+            .padding(.bottom, MemoraSpacing.sm)
             .memoraEnter()
 
             VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
@@ -808,7 +795,10 @@ struct MeetingDetailView: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
           FailureOverview(message: message, retry: {
             retryFailedStep(meeting)
-          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty)
+          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty,
+             showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
+             hasAudio: meeting.hasPlaybackAudio, isPlaying: player.isPlaying,
+             onPlayAudio: meeting.hasPlaybackAudio ? { player.toggle() } : nil)
           insightContent(meeting, proxy: proxy)
         }
       case .partialFailure(let message):
@@ -852,7 +842,7 @@ struct MeetingDetailView: View {
   }
 
   private func meetingHeader(_ meeting: Meeting) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(meeting.displayTitle)
           .font(MemoraTypography.screenTitle)
@@ -941,24 +931,6 @@ struct MeetingDetailView: View {
       }
     }()
 
-    structuredSummary(meeting)
-      .memoraEnter()
-
-    if !diff.isEmpty {
-      MeetingKnowledgeDiffSection(diff: diff) { sourceID, time in
-        model.push(.meetingCitation(sourceID, time ?? 0))
-      }
-    }
-    if !suggestions.isEmpty {
-      ProjectSuggestionCard(meeting: meeting, suggestions: suggestions)
-        .transition(.opacity)
-    }
-
-    if FeatureFlags.isInlineSummaryPosterEnabled,
-       !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      MeetingSummaryPosterEntry(meetingID: meeting.id)
-    }
-
     if showsSummaryBody {
       VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
         // A generated document reads and edits at body size; a short summary
@@ -981,6 +953,25 @@ struct MeetingDetailView: View {
         )
       }
       .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
+      .memoraEnter()
+    }
+
+    structuredSummary(meeting)
+      .memoraEnter()
+
+    if !diff.isEmpty {
+      MeetingKnowledgeDiffSection(diff: diff) { sourceID, time in
+        model.push(.meetingCitation(sourceID, time ?? 0))
+      }
+    }
+    if !suggestions.isEmpty {
+      ProjectSuggestionCard(meeting: meeting, suggestions: suggestions)
+        .transition(.opacity)
+    }
+
+    if FeatureFlags.isInlineSummaryPosterEnabled,
+       !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      MeetingSummaryPosterEntry(meetingID: meeting.id)
     }
   }
 
@@ -1033,12 +1024,26 @@ struct MeetingDetailView: View {
 
   private func tasksSummary(_ meeting: Meeting) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text(MeetingInsightSection.tasks.title)
-        .font(MemoraTypography.sectionHeading)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-        .memoraEnter()
-      MeetingTasksSection(meetingID: meeting.id, showsAddAction: true)
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        Text(MeetingInsightSection.tasks.title)
+          .font(MemoraTypography.sectionHeading)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: MemoraSpacing.sm)
+        Button("追加") {
+          isAddingTask = true
+        }
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .accessibilityLabel("タスクを追加")
+        .accessibilityIdentifier("meeting.tasks.add")
+        .accessibilityHint("この会議に関連するタスクを作成します")
+      }
+      .memoraEnter()
+      MeetingTasksSection(meetingID: meeting.id)
         .memoraEnter()
     }
   }

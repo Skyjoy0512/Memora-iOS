@@ -29,12 +29,6 @@ struct MemoraFirstRunGuide: View {
         stepLabels
       }
 
-      Text("最初の会議を録ってみましょう")
-        .font(MemoraTypography.sectionHeading)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .multilineTextAlignment(.center)
-        .accessibilityAddTraits(.isHeader)
-
       Button(action: onRecord) {
         Text("録音する")
           .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)

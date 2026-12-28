@@ -11,7 +11,7 @@ struct HomeCalendarEventCard: View {
     Button(action: action) {
       HStack(spacing: MemoraSpacing.md) {
         CalendarDateTile(date: meeting.start)
-          .memoraCircled(nearText != nil)
+          .memoraCircled(HomeCalendarFormat.proximityText(meeting) != nil)
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(meeting.title)
             .font(MemoraTypography.rowTitle)
@@ -19,7 +19,7 @@ struct HomeCalendarEventCard: View {
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-          Text(nearText ?? HomeCalendarFormat.durationText(meeting))
+          Text(HomeCalendarFormat.timingText(meeting))
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(1)
@@ -46,22 +46,8 @@ struct HomeCalendarEventCard: View {
     }
     .buttonStyle(MemoraRowButtonStyle())
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(meeting.title)、\(nearText ?? HomeCalendarFormat.durationText(meeting))、録音")
+    .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timingText(meeting))、録音")
     .accessibilityHint("録音方法を選びます")
-  }
-
-  /// From five minutes before the start until ten minutes after it, the date
-  /// tile is circled and the line says where the meeting is instead of its
-  /// length.
-  private var nearText: String? {
-    let now = Date.now
-    let start = meeting.start
-    guard now >= start.addingTimeInterval(-5 * 60),
-          now <= start.addingTimeInterval(10 * 60) else { return nil }
-    if now >= start { return "始まっています" }
-    let seconds = start.timeIntervalSince(now)
-    if seconds <= 60 { return "まもなく" }
-    return "あと\(Int(ceil(seconds / 60)))分"
   }
 }
 
@@ -216,6 +202,23 @@ enum HomeCalendarFormat {
   static func durationText(_ meeting: UpcomingMeeting) -> String {
     let duration = meeting.end.timeIntervalSince(meeting.start)
     return "\(MemoraFormat.meetingTime(meeting.start)) · \(MemoraFormat.durationLabel(duration))"
+  }
+
+  /// Within the last hour before the start, or while it is running, the time
+  /// line says where the meeting is. Before that it stays quiet.
+  static func proximityText(_ meeting: UpcomingMeeting, now: Date = .now) -> String? {
+    if now >= meeting.start {
+      return now < meeting.end ? "いま" : nil
+    }
+    let seconds = meeting.start.timeIntervalSince(now)
+    guard seconds < 60 * 60 else { return nil }
+    return "あと\(max(1, Int(ceil(seconds / 60))))分"
+  }
+
+  static func timingText(_ meeting: UpcomingMeeting, now: Date = .now) -> String {
+    let base = durationText(meeting)
+    guard let proximity = proximityText(meeting, now: now) else { return base }
+    return "\(base) · \(proximity)"
   }
 
   /// `次は 12/28(月) 10:00 週の打ち合わせ`.

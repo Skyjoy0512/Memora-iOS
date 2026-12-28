@@ -4,52 +4,77 @@ struct MeetingTasksSection: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meetingID: UUID
-  var showsAddAction = true
   @State private var editingTask: MemoraTask?
-  @State private var isAddingTask = false
+  @State private var showsCompleted = false
 
   var body: some View {
     let meetingTasks = model.tasks(forMeeting: meetingID)
+    let activeTasks = meetingTasks.filter { !$0.isCompleted }
+    let completedTasks = meetingTasks.filter(\.isCompleted)
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       if meetingTasks.isEmpty {
         MemoraEmptyNote("この会議からタスクは見つかりませんでした")
       } else {
-        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-          ForEach(meetingTasks) { task in
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              MeetingTaskSummaryRow(task: task, onToggle: {
-                withAnimation(reduceMotion ? nil : .snappy) {
-                  model.toggleTask(task.id)
-                }
-                let updated = model.tasks.first { $0.id == task.id }
-                InteractionFeedback.shared.send(updated?.isCompleted == !task.isCompleted ? .selection : .error)
-              }, onOpen: {
-                InteractionFeedback.shared.send(.tap)
-                editingTask = task
-              })
-              if task.ownerNeedsConfirmation == true {
-                TaskOwnerConfirmation(task: task)
-                  .padding(.leading, MemoraSpacing.touchTarget)
+        if !activeTasks.isEmpty {
+          VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+            ForEach(activeTasks) { task in
+              taskRow(task)
+            }
+          }
+        }
+        if !completedTasks.isEmpty {
+          Button {
+            withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+              showsCompleted.toggle()
+            }
+          } label: {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("完了 \(completedTasks.count)件")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+              Spacer(minLength: 0)
+              MemoraDisclosureArrow()
+                .rotationEffect(.degrees(showsCompleted ? 90 : 0))
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("完了 \(completedTasks.count)件")
+          .accessibilityValue(showsCompleted ? "開いています" : "閉じています")
+          .accessibilityHint(showsCompleted ? "完了したタスクを閉じます" : "完了したタスクを開きます")
+
+          if showsCompleted {
+            VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+              ForEach(completedTasks) { task in
+                taskRow(task)
               }
             }
           }
         }
       }
-
-      if showsAddAction {
-        Button("タスクを追加", icon: .textBadgePlus) {
-          isAddingTask = true
-        }
-        .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44))
-        .accessibilityIdentifier("meeting.tasks.add")
-        .accessibilityHint("この会議に関連するタスクを作成します")
-      }
     }
     .sheet(item: $editingTask) { task in
       TaskEditView(task: task)
     }
-    .sheet(isPresented: $isAddingTask) {
-      AddTaskView(meetingID: meetingID)
+  }
+
+  private func taskRow(_ task: MemoraTask) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      MeetingTaskSummaryRow(task: task, onToggle: {
+        withAnimation(reduceMotion ? nil : .snappy) {
+          model.toggleTask(task.id)
+        }
+        let updated = model.tasks.first { $0.id == task.id }
+        InteractionFeedback.shared.send(updated?.isCompleted == !task.isCompleted ? .selection : .error)
+      }, onOpen: {
+        InteractionFeedback.shared.send(.tap)
+        editingTask = task
+      })
+      if task.ownerNeedsConfirmation == true {
+        TaskOwnerConfirmation(task: task)
+          .padding(.leading, MemoraSpacing.touchTarget)
+      }
     }
   }
 }

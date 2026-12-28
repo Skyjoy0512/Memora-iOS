@@ -85,16 +85,11 @@ struct HomeMeetingNoteRow: View {
   }
 
   private func folderLabel(_ name: String) -> some View {
-    HStack(spacing: MemoraSpacing.xs) {
-      Image(icon: .folder, size: MemoraIconMetrics.accessory)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .accessibilityHidden(true)
-      Text(name)
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .lineLimit(1)
-        .fixedSize(horizontal: false, vertical: true)
-    }
+    Text(name)
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .lineLimit(1)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private var timeText: String {

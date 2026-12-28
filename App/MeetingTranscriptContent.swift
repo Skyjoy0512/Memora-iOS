@@ -84,7 +84,10 @@ struct MeetingTranscriptContent: View {
         case .importing, .transcribing:
           ProcessingOverview(meeting: meeting)
         case .failed(let message):
-          FailureOverview(message: message) { model.retryProcessing(meeting.id) }
+          FailureOverview(message: message, retry: { model.retryProcessing(meeting.id) },
+            showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
+            hasAudio: meeting.hasPlaybackAudio, isPlaying: playbackPlayer?.isPlaying ?? false,
+            onPlayAudio: meeting.hasPlaybackAudio && player != nil ? { player?.toggle() } : nil)
         default:
           MemoraEmptyState(illustration: .minutes, title: "文字起こしはありません")
         }

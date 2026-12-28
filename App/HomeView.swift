@@ -30,6 +30,8 @@ struct HomeView: View {
   @AppStorage(BackupPreferences.reminderDismissedUntilKey) private var reminderDismissedUntil = 0.0
   @AppStorage("memora.home.hasEverHadRecord") private var hasEverHadRecord = false
   @AppStorage("memora.home.calendarConnectDismissed") private var calendarConnectDismissed = false
+  @State private var noticeDismissedThisLaunch = false
+  @State private var homeListHeight: CGFloat = 0
   @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
   @AppStorage(JournalPreferences.hiddenIDsKey) private var journalHiddenIDsValue = ""
   @AppStorage(JournalPreferences.includeRecordingsKey) private var journalIncludeRecordings = true
@@ -47,8 +49,12 @@ struct HomeView: View {
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
+  private enum HomeScrollAnchor {
+    static let top = "home.top"
+  }
+
   private var isFirstRun: Bool {
-    !hasEverHadRecord && model.isEmpty
+    model.isEmpty
   }
 
   var body: some View {
@@ -58,9 +64,26 @@ struct HomeView: View {
                                     pastLimit: isSearching ? nil : visiblePastCount)
     let defersCalendarRow = typeSize.isAccessibilitySize && !isSearching
       && calendarAccess != .granted && !calendarConnectDismissed
+    let calendarNoticeEligible = !isFirstRun && !isSearching
+      && (calendarAccess == .granted || !calendarConnectDismissed)
+    let showsTopCalendarNotice = calendarNoticeEligible && !defersCalendarRow
+    let showsBackupNotice = !isFirstRun && !calendarNoticeEligible && !noticeDismissedThisLaunch
+      && BackupPreferences.shouldShowHomeReminder(
+        lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
+        dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
+        now: reminderNow,
+        hasRecords: !model.isEmpty
+      )
 
     return NavigationStack(path: $model.homePath) {
+      ScrollViewReader { proxy in
       List {
+        Color.clear
+          .frame(height: 0)
+          .listRowInsets(EdgeInsets())
+          .listRowSeparator(.hidden)
+          .listRowBackground(Color.clear)
+          .id(HomeScrollAnchor.top)
         if isSearching && !CollectionSearch.hasQuery(query) {
           CollectionSearchState(
             title: "議事録を検索",
@@ -96,12 +119,7 @@ struct HomeView: View {
                 .listRowBackground(Color.clear)
             }
 
-            if BackupPreferences.shouldShowHomeReminder(
-              lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
-              dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
-              now: reminderNow,
-              hasRecords: !model.isEmpty
-            ) {
+            if showsBackupNotice {
               backupReminderRow
                 .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
                                           bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
@@ -109,26 +127,24 @@ struct HomeView: View {
                 .listRowBackground(Color.clear)
             }
 
-            if !defersCalendarRow {
+            if showsTopCalendarNotice {
               upcomingCalendarRow
-            }
-
-            if model.hasSampleContent {
-              SampleNoticeRow()
-                .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
             }
           }
           if isSearching {
             minutesContent(groups)
           } else if isFirstRun {
             firstRunContent
-            if defersCalendarRow { upcomingCalendarRow }
           } else {
             minutesContent(groups)
             if defersCalendarRow { upcomingCalendarRow }
+          }
+          if !isSearching && model.hasSampleContent {
+            SampleNoticeRow()
+              .listRowInsets(EdgeInsets(top: MemoraSpacing.md, leading: MemoraSpacing.screen,
+                                        bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+              .listRowSeparator(.hidden)
+              .listRowBackground(Color.clear)
           }
         }
       }
@@ -157,6 +173,9 @@ struct HomeView: View {
         }
       }
       .navigationTitle("ホーム")
+      .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        homeListHeight = height
+      }
       .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbar { homeToolbar }
@@ -297,19 +316,26 @@ struct HomeView: View {
       } message: {
         Text("既存の記録は変更していません。個人ワークスペースと保存先の状態を確認してください。")
       }
+      .onChange(of: model.tabReselectRequest) { _, request in
+        guard request?.tab == .home else { return }
+        if isSearching { isSearching = false }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+          proxy.scrollTo(HomeScrollAnchor.top, anchor: .top)
+        }
+      }
+      }
     }
   }
 
   private var emptyHomeOptions: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      emptyHomeOption("要約済み音声のサンプルを見る", icon: .docText) {
-        if !model.openSummarizedAudioSample() { sampleUnavailable = true }
-      }
-      emptyHomeOption("AIを設定", icon: .cpu) {
-        model.openSettings(.aiModel)
-      }
+    sampleOption
+      .frame(maxWidth: .infinity, alignment: .center)
+  }
+
+  private var sampleOption: some View {
+    emptyHomeOption("要約済み音声のサンプルを見る", icon: .docText) {
+      if !model.openSummarizedAudioSample() { sampleUnavailable = true }
     }
-    .frame(maxWidth: .infinity, alignment: .center)
   }
 
   private func emptyHomeOption(_ title: LocalizedStringKey, icon: MemoraIcon,
@@ -352,6 +378,7 @@ struct HomeView: View {
       .accessibilityHint("バックアップ画面を開きます")
 
       Button {
+        noticeDismissedThisLaunch = true
         BackupPreferences.dismissHomeReminder(now: reminderNow)
         reminderDismissedUntil = reminderNow.addingTimeInterval(BackupPreferences.reminderInterval).timeIntervalSince1970
       } label: {
@@ -507,6 +534,7 @@ struct HomeView: View {
   }
 
   private func dismissCalendarConnectCard() {
+    noticeDismissedThisLaunch = true
     calendarConnectDismissed = true
     InteractionFeedback.shared.send(.tap)
     calendarDismissNoticeTask?.cancel()
@@ -547,21 +575,22 @@ struct HomeView: View {
 
   @ViewBuilder
   private var firstRunContent: some View {
-    MemoraFirstRunGuide {
-      Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+    VStack(spacing: 0) {
+      MemoraFirstRunGuide {
+        Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+      }
+      .memoraEnter()
+
+      sampleOption
+        .padding(.horizontal, MemoraSpacing.screen)
+        .padding(.top, MemoraSpacing.xl)
+        .memoraEnter()
     }
-    .padding(.top, typeSize.isAccessibilitySize ? MemoraSpacing.sm : MemoraSpacing.xxl)
-    .memoraEnter()
+    .frame(maxWidth: .infinity)
+    .frame(minHeight: max(0, homeListHeight - model.bottomContentClearance), alignment: .center)
     .listRowInsets(EdgeInsets())
     .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
-
-    emptyHomeOptions
-      .memoraEnter()
-      .listRowSeparator(.hidden)
-      .listRowBackground(Color.clear)
-      .listRowInsets(EdgeInsets(top: MemoraSpacing.xl, leading: MemoraSpacing.screen,
-                                bottom: MemoraSpacing.section, trailing: MemoraSpacing.screen))
   }
 
   @ViewBuilder
