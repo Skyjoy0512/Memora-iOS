@@ -13,15 +13,19 @@ struct CompanyTemplatesView: View {
       Section {
         ForEach(templates) { template in
           NavigationLink { CompanyTemplateDetailView(template: template) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-              Label(template.name, icon: template.format == .docx ? .docRichtext : .rectangleOnRectangleAngled)
-              Text(template.format.rawValue.uppercased() + " · " + (template.analysis.isAvailable ? "差し込み可能" : "差し込み未対応"))
-                .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+            HStack(alignment: .center, spacing: MemoraSpacing.md) {
+              MemoraFileTile(kind: template.format == .docx ? .doc : .slides, icon: .docText)
+              VStack(alignment: .leading, spacing: 4) {
+                Text(template.name)
+                Text(template.format.rawValue.uppercased() + " · " + (template.analysis.isAvailable ? "差し込み可能" : "差し込み未対応"))
+                  .font(MemoraTypography.metadata).foregroundStyle(.secondary)
+              }
+              .frame(maxWidth: .infinity, alignment: .leading)
             }.memoraFormRow()
           }
         }
         Button("DOCX・PPTXを登録", icon: .plus) { importing = true }.disabled(busy)
-        if busy { MemoraLoadingLabel(label: "端末内で解析しています") }
+        if busy { MemoraLoadingLabel(label: "端末内で解析しています", immediate: true) }
       } footer: {
   MemoraFormFooter { Text("元のファイルを上書きせず、このiPhoneに別のテンプレートとして保存します。外部サービスへは送信しません。")
   }

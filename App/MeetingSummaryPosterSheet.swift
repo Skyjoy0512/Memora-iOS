@@ -64,7 +64,7 @@ struct MeetingSummaryPosterSheet: View {
                 actionIcon: .arrowClockwise
               ) { render() }
             } else {
-              MemoraLoadingLabel(label: "画像を作成しています").frame(maxHeight: .infinity)
+              MemoraLoadingLabel(label: "画像を作成しています", immediate: true).frame(maxHeight: .infinity)
             }
           }
           .padding(.bottom)

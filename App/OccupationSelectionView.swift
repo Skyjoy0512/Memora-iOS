@@ -60,22 +60,20 @@ struct OccupationSelectionView: View {
                 } set: { model.setOccupation(occupation.id, selected: $0) })
                 .font(MemoraTypography.body)
                 .foregroundStyle(MemoraPalette.textPrimary)
-                .tint(MemoraPalette.action)
+                .tint(MemoraPalette.switchOn)
                 .memoraEnter()
               }
             } header: {
               MemoraFormHeader {
                 HStack(spacing: MemoraSpacing.sm) {
                   MemoraOccupationIcon(categoryID: category.id, fallback: category.icon, size: 24)
-                    .memoraDrawIn()
+ .memoraDrawIn()
                   Text(category.title)
-                    .font(MemoraTypography.secondary.weight(.semibold))
-                    .foregroundStyle(MemoraPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
                   Spacer(minLength: MemoraSpacing.sm)
                 }
-                .accessibilityAddTraits(.isHeader)
-                .memoraEnter()
+ .accessibilityAddTraits(.isHeader)
+ .memoraEnter()
               }
             }
           }
@@ -128,7 +126,7 @@ struct OccupationSelectionView: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("選んだ仕事・活動")
+            Text("選んだ仕事・活動")
           }
         }
       }
@@ -141,15 +139,13 @@ struct OccupationSelectionView: View {
           }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("その他")
+          Text("その他")
         }
       } footer: {
         MemoraFormFooter {
         Text(model.followsOccupationSummaryTemplates
           ? "職業を選ぶだけで基本の形式が変わります。用途・記録内容を優先し、過去の要約は変更しません。"
           : "手動で選んだ形式を優先しています。職業を変えても、この指定は上書きしません。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }

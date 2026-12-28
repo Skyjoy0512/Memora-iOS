@@ -20,9 +20,11 @@ struct AIMemoryEditFields: View {
       }
       TextField("項目名（例: 役割）", text: $draft.predicate)
     } header: {
-      Text("内容")
+      MemoraFormHeader { Text("内容") }
     } footer: {
-      Text("同じ項目名の有効な値が異なるときは「矛盾あり」として保持します。過去・未確認・矛盾・機微情報は自動利用しません。")
+      MemoraFormFooter {
+        Text("同じ項目名の有効な値が異なるときは「矛盾あり」として保持します。過去・未確認・矛盾・機微情報は自動利用しません。")
+      }
     }
     if !related.isEmpty {
       Section {
@@ -38,9 +40,11 @@ struct AIMemoryEditFields: View {
           Toggle("編集中の内容を現在の情報として確定", isOn: $draft.resolvesConflicts)
         }
       } header: {
-        Text("同じ項目のほかの記憶")
+        MemoraFormHeader { Text("同じ項目のほかの記憶") }
       } footer: {
-        Text("確定して保存すると、上の\(related.count)件を「過去の情報」に変更します。元の内容・出典・変更前の状態は残ります。項目名が「note」の記憶はまとめません。")
+        MemoraFormFooter {
+          Text("確定して保存すると、上の\(related.count)件を「過去の情報」に変更します。元の内容・出典・変更前の状態は残ります。項目名が「note」の記憶はまとめません。")
+        }
       }
     }
   }

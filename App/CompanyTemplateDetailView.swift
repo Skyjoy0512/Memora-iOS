@@ -34,7 +34,7 @@ struct CompanyTemplateDetailView: View {
         } else if template.format == .pptx {
           Section { Text("ページとマスターの計測には、テンプレートを再解析してください。").font(.footnote).foregroundStyle(.secondary) }
         }
-        Section("差し込み内容") {
+        Section {
           ForEach(template.analysis.placeholders, id: \.self) { name in
             TextField(name, text: Binding(get: { values[name] ?? "" }, set: { values[name] = $0 }), axis: .vertical)
           }
@@ -48,14 +48,14 @@ struct CompanyTemplateDetailView: View {
             }
           }
           .disabled(!template.analysis.isAvailable || busy)
-          if busy { MemoraLoadingLabel(label: progressText) }
-        }
+          if busy { MemoraLoadingLabel(label: progressText, immediate: true) }
+        } header: { MemoraFormHeader { Text("差し込み内容") } }
         if let output {
-          Section("生成したファイル") {
+          Section {
             Button("プレビュー", icon: .docText) { preview = output }
             ShareLink(item: output) { Label("保存・共有", icon: .squareAndArrowUp) }
             Text("成果物に保存済みです。書式は元のファイルのままです。保存前に文字あふれと改ページを確認してください。").font(.footnote).foregroundStyle(.secondary)
-          }
+          } header: { MemoraFormHeader { Text("生成したファイル") } }
         }
         Section {
           DisclosureGroup("解析したXML構造") {

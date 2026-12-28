@@ -5,7 +5,6 @@ struct DocumentsView: View {
   @Environment(MemoraModel.self) private var model
   @State private var pendingDeletion: MemoraDocument?
   @State private var createdPage: MemoraDocument?
-  @State private var isEmptyWeekNoticePresented = false
   @State private var operationError: String?
   @State private var query = ""
   @State private var isSearching = false
@@ -34,7 +33,7 @@ struct DocumentsView: View {
       matchesFilter(document)
         && CollectionSearch.matches(query, fields: [document.displayTitle, document.markdown,
           document.spaceID.flatMap { model.space(id: $0)?.name } ?? "",
-          document.weekStart == nil ? document.kind.label : "週報"]
+          document.kind.label]
           + document.slides.flatMap { [$0.title, $0.notes] + $0.bullets })
     }
     let drafts = isAwaitingQuery || !matchesMailFilter ? [] : model.mailDrafts
@@ -82,7 +81,7 @@ struct DocumentsView: View {
             .buttonStyle(MemoraRowButtonStyle())
             .navigationLinkIndicatorVisibility(.hidden)
             .contextMenu {
-              Button("削除", icon: .trash, role: .destructive) { deleteDocument(document) }
+              Button("削除", icon: .trash, role: .destructive) { pendingDeletion = document }
             }
             .memoraEnter()
             if index < documents.count - 1 || !drafts.isEmpty {
@@ -134,16 +133,6 @@ struct DocumentsView: View {
               }
             }
           }
-          Button("今週の週報を作る", icon: .calendarBadgeCheckmark) {
-            switch model.makeWeeklyReview(containing: .now) {
-            case .saved(let review):
-              model.push(.document(review.id))
-            case .noContent:
-              isEmptyWeekNoticePresented = true
-            case .failed:
-              operationError = "週報を保存できませんでした。保存先を確認して、もう一度お試しください。"
-            }
-          }
           NavigationLink { MailDraftsView() } label: { Label("メール下書き", icon: .envelope) }
           NavigationLink { CompanyTemplatesView() } label: { Label("会社テンプレート", icon: .docOnDoc) }
         } label: { ToolbarMenuGlyph("新しく作る", icon: .plus) }
@@ -158,10 +147,20 @@ struct DocumentsView: View {
     .onChange(of: model.sidebarSearchRequest) { _, request in
       if request != nil && isSidebarRoot && !model.isToolsPresented { isSearching = true }
     }
-    .alert("今週はまだ記録がありません", isPresented: $isEmptyWeekNoticePresented) {
-      Button("閉じる", role: .cancel) {}
+    .confirmationDialog(
+      "「\(pendingDeletion?.displayTitle ?? "")」を削除しますか？",
+      isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
+      titleVisibility: .visible
+    ) {
+      Button("削除", role: .destructive) {
+        if let document = pendingDeletion { deleteDocument(document) }
+        pendingDeletion = nil
+      }
+      Button("やめる", role: .cancel) { pendingDeletion = nil }
     } message: {
-      Text("会議やジャーナルの記録、完了したタスクがあると、週報を作れます。")
+      Text(pendingDeletion?.artifactHistory?.isEmpty == false
+        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
+        : "削除した成果物は元に戻せません。")
     }
     .alert("操作を完了できませんでした", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
       Button("閉じる", role: .cancel) { operationError = nil }
@@ -211,9 +210,8 @@ struct DocumentsView: View {
 
   @ViewBuilder
   private func documentThumbnail(_ document: MemoraDocument) -> some View {
-    if let ref = document.artifactFileReference,
-       ["docx", "pptx"].contains(where: { document.artifactFormat?.lowercased() == $0 }) {
-      MemoraFileIcon(fileReference: ref, fallback: document.kind.symbol, size: 28)
+    if document.artifactFileReference != nil, let fileKind = document.fileKind {
+      MemoraFileTile(kind: fileKind, icon: document.kind.symbol)
         .frame(width: 76, height: 43)
     } else if document.kind == .slides, let page = SlidePageLayout.pages(for: document).first {
       SlideView(page: page)

@@ -41,7 +41,7 @@ struct ResearchWatchSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("監視中 \(model.researchWatches.count)件")
+          Text("監視中 \(model.researchWatches.count)件")
         }
       }
     }

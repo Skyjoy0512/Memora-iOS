@@ -18,8 +18,8 @@ struct AICreditsView: View {
         LabeledContent("文字起こし", value: "端末内（無制限）")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("利用状況")
-            .accessibilityAddTraits(.isHeader)
+          Text("利用状況")
+ .accessibilityAddTraits(.isHeader)
         }
       } footer: {
         MemoraFormFooter {

@@ -9,9 +9,11 @@ extension MemoraModel {
   }
 
   @discardableResult
-  func sendWebSearchChat(_ question: String, query: String?) -> Bool {
+  func sendWebSearchChat(_ question: String, query: String?, webSearchRequested: Bool = false) -> Bool {
     guard !isAIChatResponding else { return false }
-    aiMessages.append(AIChatMessage(role: .user, text: question))
+    var userMessage = AIChatMessage(role: .user, text: question)
+    userMessage.webSearchRequested = webSearchRequested
+    aiMessages.append(userMessage)
     guard let query else {
       aiMessages.append(AIChatMessage(role: .assistant, text: "何を検索しますか？知りたい内容を送ってください。"))
       return true

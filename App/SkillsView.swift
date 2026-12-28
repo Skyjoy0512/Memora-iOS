@@ -17,11 +17,17 @@ struct SkillsView: View {
       Section {
         ForEach(skills) { skill in
           NavigationLink { SkillDetailView(skillID: skill.id) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(skill.name)
-              Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
-              Text(model.disabledSkillIDs.contains(skill.id) ? "無効" : "有効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
-            }.memoraFormDetailRow()
+            HStack(alignment: .center, spacing: MemoraSpacing.md) {
+              VStack(alignment: .leading, spacing: 4) {
+                Text(skill.name)
+                Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+              }
+              Spacer(minLength: MemoraSpacing.sm)
+              if model.disabledSkillIDs.contains(skill.id) {
+                Text("無効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
+              }
+            }
+            .memoraFormRow()
           }
         }
       } footer: {

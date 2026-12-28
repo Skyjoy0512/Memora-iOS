@@ -20,9 +20,13 @@ struct AttachmentCitationList: View {
             NavigationLink {
               AttachmentCitationDestination(citation: citation, workspaceGeneration: workspaceGeneration ?? model.aiWorkspaceGeneration)
             } label: {
-              Label(title(citation), icon: .docText)
-                .font(.footnote).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              HStack(spacing: MemoraSpacing.sm) {
+                let kind = resolvedFile(citation).flatMap { fileKind(for: $0) } ?? .text
+                MemoraFileIcon(kind: kind, size: 20)
+                Text(title(citation)).multilineTextAlignment(.leading)
+              }
+              .font(.footnote)
+              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
             }
             .tint(MemoraPalette.textPrimary)
             .accessibilityHint("引用した原文を開きます")
@@ -39,6 +43,10 @@ struct AttachmentCitationList: View {
 
   private func resolvedFile(_ citation: AIAttachmentCitation) -> AIAttachment.File? {
     citation.file.resolve()?.files.first(where: { $0.id == citation.file.id })
+  }
+
+  private func fileKind(for file: AIAttachment.File) -> MemoraFileKind? {
+    MemoraFileKind(fileName: file.name) ?? MemoraFileKind(fileExtension: file.url.pathExtension)
   }
 
   private func title(_ citation: AIAttachmentCitation) -> String {

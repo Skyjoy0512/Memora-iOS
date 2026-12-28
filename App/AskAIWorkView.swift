@@ -221,7 +221,7 @@ struct AskAIWorkView: View {
           } label: {
             HStack(spacing: MemoraSpacing.md) {
               if hasRunningJob(rows) {
-                MemoraSpinner(size: 18)
+                MemoraSpinner(size: 18, immediate: true)
               } else {
                 Image(icon: .clock, size: 22)
                   .foregroundStyle(MemoraPalette.textPrimary)

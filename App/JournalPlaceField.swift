@@ -6,7 +6,7 @@ struct JournalPlaceField: View {
   @State private var isPicking = false
 
   var body: some View {
-    Section("場所（任意）") {
+    Section {
       TextField("場所名を手入力", text: $name)
         .onChange(of: name) { _, newName in
           if let place, newName != place.name { self.place = nil }
@@ -22,6 +22,6 @@ struct JournalPlaceField: View {
       if !name.isEmpty || place != nil {
         Button("場所を削除", role: .destructive) { name = ""; place = nil }
       }
-    }
+    } header: { MemoraFormHeader { Text("場所（任意）") } }
   }
 }

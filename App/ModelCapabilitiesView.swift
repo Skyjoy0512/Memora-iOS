@@ -52,7 +52,7 @@ struct ModelCapabilitiesView: View {
         .memoraFormRow()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("選択中のモデル")
+          Text("選択中のモデル")
         }
       }
 
@@ -65,14 +65,12 @@ struct ModelCapabilitiesView: View {
           labeled("情報の出どころ", sourceLabel(capabilities.source))
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("このモデルの数値")
+            Text("このモデルの数値")
           }
         } footer: {
           MemoraFormFooter {
             Text("提供元の資料をもとにした目安です。実際の上限は変わることがあります。")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
           }
         }
 
@@ -95,14 +93,12 @@ struct ModelCapabilitiesView: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("このモデルで使う予算")
+            Text("このモデルで使う予算")
           }
         } footer: {
           MemoraFormFooter {
             Text("入力できる量は、一度に読める長さから出力の分と余白を引いた範囲です。日本語は1文字を1トークンとして安全側に見積もります。")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
           }
         }
 
@@ -117,14 +113,12 @@ struct ModelCapabilitiesView: View {
           if saved { Text("保存しました。次の依頼から使います。").foregroundStyle(.secondary) }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("上限を調整")
+            Text("上限を調整")
           }
         } footer: {
           MemoraFormFooter {
             Text("自分で登録したモデルや独自の接続先は、ここで読める長さを決められます。値を上げても上限は有限のままです。")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
           }
         }
       }

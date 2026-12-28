@@ -20,7 +20,7 @@ struct SpeakerIdentificationSettingsView: View {
         MemoraMenuLink {
           VoiceProfileView()
         } label: {
-          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          HStack(alignment: .center, spacing: MemoraSpacing.sm) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
               Text("自分の声")
                 .font(MemoraTypography.body)
@@ -29,7 +29,7 @@ struct SpeakerIdentificationSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             Text(voiceStatus)
               .font(MemoraTypography.body)
@@ -48,9 +48,9 @@ struct SpeakerIdentificationSettingsView: View {
                                 message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
             }
           }
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, MemoraSpacing.sm)
-          .memoraEnter()
+ .frame(maxWidth: .infinity)
+ .padding(.vertical, MemoraSpacing.sm)
+ .memoraEnter()
         }
       }
 
@@ -63,14 +63,12 @@ struct SpeakerIdentificationSettingsView: View {
         modelRow
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("だれが話したか")
+          Text("だれが話したか")
         }
       } footer: {
         MemoraFormFooter {
           Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
         }
       }
     }
@@ -120,7 +118,7 @@ struct SpeakerIdentificationSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           if SpeakerModelAssets.isInstalled {
             Image(icon: .checkmarkCircle, size: 22)
@@ -129,6 +127,7 @@ struct SpeakerIdentificationSettingsView: View {
             MemoraOpenArrow(isOpen: showsModelSetup)
           }
         }
+        .memoraFormRow()
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
       }
@@ -138,7 +137,7 @@ struct SpeakerIdentificationSettingsView: View {
 
       if isInstalling {
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-          MemoraLoadingLabel(label: "取得・検証中（\(completedFiles)/\(totalFiles)）")
+          MemoraLoadingLabel(label: "取得・検証中（\(completedFiles)/\(totalFiles)）", immediate: true)
           MemoraJarProgress(value: installProgress, label: "モデルの取得")
           Button("ダウンロードを中止", role: .cancel) { downloadTask?.cancel() }
             .frame(minHeight: MemoraSpacing.touchTarget)

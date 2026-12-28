@@ -31,7 +31,7 @@ struct RecorderAudioImportView: View {
         }
         .disabled(isWorking || model.isImporting)
         .accessibilityIdentifier("recorder.importAudio")
-        if isWorking { MemoraLoadingLabel(label: "音声を保存しています…") }
+        if isWorking { MemoraLoadingLabel(label: "音声を保存しています…", immediate: true) }
         if let id = importedRecordID, model.source(id: id) != nil {
           Label("ライブラリに音声を保存しました", icon: .checkmark)
             .accessibilityIdentifier("recorder.importSuccess")

@@ -30,7 +30,14 @@ struct AIChatVoicePanel: View {
       }
       if let attachmentName {
         HStack(spacing: 8) {
-          Label(attachmentName, icon: .paperclip).font(MemoraTypography.metadata).lineLimit(1)
+          HStack(spacing: MemoraSpacing.xs) {
+            if let kind = MemoraFileKind(fileName: attachmentName) {
+              MemoraFileIcon(kind: kind, size: 20)
+            } else {
+              Image(icon: .paperclip, size: 17)
+            }
+            Text(attachmentName).font(MemoraTypography.metadata).lineLimit(1)
+          }
           Button("添付を外す", icon: .xmark, action: onRemoveAttachment)
             .labelStyle(.iconOnly).frame(width: 44, height: 44)
         }

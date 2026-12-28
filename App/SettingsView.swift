@@ -43,8 +43,8 @@ struct SettingsView: View {
             }
           } header: {
             MemoraFormHeader {
-              SettingsSectionTitle(LocalizedStringKey(group))
-                .memoraEnter()
+              Text(LocalizedStringKey(group))
+ .memoraEnter()
             }
           }
         }

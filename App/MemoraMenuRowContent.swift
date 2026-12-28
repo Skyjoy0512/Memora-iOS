@@ -12,8 +12,7 @@ struct MemoraMenuRowContent<Label: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       MemoraDisclosureArrow()
     }
-    .frame(minHeight: MemoraIconMetrics.touchTarget)
+    .memoraFormRow()
     .contentShape(Rectangle())
-    .memoraFormRowSeparator()
   }
 }

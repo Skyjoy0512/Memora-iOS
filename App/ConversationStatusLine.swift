@@ -5,14 +5,15 @@ struct ConversationStatusLine: View {
   var since: Date?
   var isWaiting = false
   var animatesWritingMark = true
+  @Environment(\.memoraAuroraActive) private var auroraActive
 
   var body: some View {
     HStack(spacing: MemoraSpacing.sm) {
       MemoraWritingMark(width: MemoraBrandTokens.inlineSymbolWidth,
                         isAnimating: animatesWritingMark && !isWaiting)
       Text(label)
-        .foregroundStyle(MemoraPalette.textSecondary)
-      if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(MemoraPalette.textSecondary).accessibilityHidden(true) }
+        .foregroundStyle(memoraAuroraSecondary(auroraActive))
+      if let since { ElapsedText(since: since).monospacedDigit().foregroundStyle(memoraAuroraSecondary(auroraActive)).accessibilityHidden(true) }
     }
     .font(MemoraTypography.metadata.weight(.medium))
     .padding(.vertical, MemoraSpacing.xs)

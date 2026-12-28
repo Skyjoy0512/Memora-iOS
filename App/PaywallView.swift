@@ -272,16 +272,18 @@ struct PaywallView: View {
           .padding(.bottom, MemoraSpacing.md)
       }
 
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
-      Button("無料プランに戻す", role: .destructive) {
-        model.choosePlan(nil)
-        selectedPlan = nil
-        savedLocalPlan = nil
+      if model.plan != nil {
+        MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
+        Button("無料プランに戻す", role: .destructive) {
+          model.choosePlan(nil)
+          selectedPlan = nil
+          savedLocalPlan = nil
+        }
+        .font(MemoraTypography.body)
+        .foregroundStyle(MemoraPalette.danger)
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .buttonStyle(.plain)
       }
-      .font(MemoraTypography.body)
-      .foregroundStyle(MemoraPalette.danger)
-      .frame(maxWidth: .infinity, minHeight: 52)
-      .buttonStyle(.plain)
       #endif
     }
     .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))

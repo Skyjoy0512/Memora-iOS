@@ -138,7 +138,7 @@ struct TeamCreateSheet: View {
       Button(action: create) {
         Group {
           if isWorking {
-            MemoraSpinner()
+            MemoraSpinner(color: MemoraPalette.actionLabel)
           } else {
             Text("チームを作る")
           }

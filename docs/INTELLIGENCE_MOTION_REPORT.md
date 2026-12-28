@@ -2,7 +2,7 @@
 
 2026-12-15（2026-12-16 本番反映） / branch `main`（実装開始時点 `30f951151934933f527cf85dd649bb7c3976aafb`）
 
-通常のMemoraはモノトーンのまま保ち、Ask AIが実際に処理している間だけ上部に
+通常のMemoraはモノトーンのまま保ち、Ask AIが実際に処理している間だけ画面の下部（質問欄とメニューのうしろ）に朝やけの色が立ち上がる。処理が終われば背景色へ戻る。色と出る場所は2026-12-28に更新した（旧: 上部に青系）。
 色彩が現れる **B — Flow** を、SwiftUI + Metal Shaderでネイティブ実装した。
 ユーザー承認を受け、Ask AI本番画面へ反映済み
 （`FeatureFlags.isIntelligenceMotionEnabled = true`）。確認用の
@@ -99,16 +99,17 @@
 - 各画素で低周波domain warpを掛けた正規化座標 `p` から、4場の
   異方性ガウス重み `exp(-0.5 * q) * paletteWeight` を計算し、重み和で正規化する。
   常に重みの凸結合なので、色の境界や独立した円が生じない。
-- Lightは `#699CF5 / #AB91E6 / #82CAE3 / #EDB8C2`、Darkは
-  `#214299 / #57338C / #1F667D / #75384F` を初期値とし、別々の
+- Lightは `#F8B488 / #F0A3AE / #FCD8A0 / #CDB9E8`、Darkは
+  `#874736 / #733853 / #966A33 / #443F73`（朝やけの色。2026-12-28更新）を初期値とし、別々の
   Scheme設定（色強度・彩度・明度・コントラスト・縦の広がり・左右分布・中心位置・拡散）を持つ。
 - OKLabで混合後、彩度 → コントラスト（0.62基準）→ 明度の順に調整し、
   linear sRGBへ変換してclampする。
-- 上部マスクは `verticalScale = mix(0.36, 1.0, spreadEase) * (0.94 + 0.06 sin(...))`
+- マスクは `verticalScale = mix(0.36, 1.0, spreadEase) * (0.94 + 0.06 sin(...))`
   を使い、`yEff = uv.y / verticalScale` の `1 - smoothstep(0,1,yEff)` で
-  上から下へ非対称に減衰させる。下端は必ず0になり、背景色と一致する。
+  下から上へ非対称に減衰させる。光源は画面のいちばん下で最も濃く、
+  質問欄とメニューのうしろから上がり、上端は必ず0になって背景色と一致する。
 - roseの重みは `0.58` と低く抑えている。
-- GPU処理は上部 `verticalExtent`（Light 0.55 / Dark 0.57）の矩形だけ。
+- GPU処理は画面下部 `verticalExtent`（Light 0.55 / Dark 0.57）の矩形だけ。
   SwiftUIの `TimelineView` は小さな背景リーフだけを毎フレーム更新し、
   チャット本文・スクロール・入力欄は再描画しない。`SwiftUI::Layer` を
   使う `layerEffect` やオフスクリーン合成は使わない。
@@ -133,7 +134,7 @@
 - `App/IntelligenceMotionView.swift`: 背景リーフ。Idle / 非表示 / バックグラウンド /
   Reduce Motionでは `TimelineView` もShaderも生成せず背景色のみ。
   低電力モードでは30fpsへ自動cap。`shader.dithersColor = false` で自前制御。
-- `App/IntelligenceMotionBackdrop.swift`: 画面背景と上部リーフの配置。
+- `App/IntelligenceMotionBackdrop.swift`: 画面背景と下部リーフの配置。
   `allowsHitTesting(false)` / `accessibilityHidden(true)`。Reduce Motionでは
   `.idle` を適用。
 - `App/AskAIProcessingState.swift`, `App/MemoraModel+IntelligenceMotion.swift`:
@@ -188,8 +189,8 @@
 - **本番Ask AI画面（実SearchView + RootTabBar + composer）**:
   `production-askai-idle-light.png`（完全モノトーン）,
   `production-askai-thinking-light.png`, `production-askai-thinking-dark.png`,
-  `production-askai-streaming-light.png`。上部の色面がステータスバーから
-  ヘッダー・本文へ途切れず連続し、下端は背景へ消える。既存のLiquid Glass、
+  `production-askai-streaming-light.png`。下部の色面が質問欄のうしろから上がり、
+  上端は背景へ滑らかに消える。ヘッダーと本文は読みやすさを保つ。既存のLiquid Glass、
   タブバー、停止ボタン、既存の待機表示を維持したまま動作することを確認。
   本番確認用フィクスチャはDEBUG専用で、会話は永続化されない。
 - Lab 375 pt（iPhone 13 mini class）: `light-thinking-375.png`, `dark-thinking-375.png`,
@@ -209,10 +210,10 @@
 **目視品質レビュー（シミュレータ、375/393/440、Light/Dark、録画の複数時点）:**
 
 - 独立した円・ぼかし玉・過剰な発光・ネオン・虹色の外周・波線は見えない。
-- 左右非対称で上部に色彩が集まり、下部は既存背景色へ滑らかに消える。
+- 左右非対称で画面の下に色彩が集まり、上へ向かって既存背景色へ滑らかに消える。
   ヘッダーやユーザーバブルとの間に矩形境界や不自然な帯は見えない。
-- Lightは淡いBlue/Lavender/Cyanを中心にした柔らかい空気感、Darkは深い
-  Blue/Violet/Cyanが沈み込む低輝度の雰囲気で、単純な色反転ではない。
+- Lightは朝やけの淡いPeach/Rose/Rose-Gold/Lavender、Darkは深い
+  朝やけのTerracotta/Plum/Ochre/Indigoが沈み込む低輝度の雰囲気で、単純な色反転ではない。
 - 15秒の連続Thinkingで色の重心・広がりがゆっくり変化し、短周期の往復・点滅・
   反復は目立たない。ヘッダーのLiquid Glass、本文・入力欄・状態行の可読性は維持。
 - 6秒前後のstreamingでは色が急に消えず、Thinking時の強度から滑らかに低下する。
@@ -223,7 +224,7 @@
 ## 7. ライフサイクル動作確認
 
 - **Idle**: 連続描画なし。背景のみ、モノトーン、既存の待機・結果表示はそのまま。
-- **Entering (0.6s)**: 送信開始で強度0→1、spread 0.18→1。上部中央寄りから
+- **Entering (0.6s)**: 送信開始で強度0→1、spread 0.18→1。下部中央寄りから
   下・左右へ色面が広がる。`lifecycle-contact-light.png` の1.0s付近と
   `lifecycle-light.mp4` の連続フレームで確認。
 - **Thinking**: 4場の重心・sigma・角度・domain warpが独立速度で連続変化。
@@ -248,7 +249,7 @@
 
 ## 8. パフォーマンス検証結果
 
-- 設計: 上部 `verticalExtent` の背景リーフだけを描画。GPUはMetal Shaderの
+- 設計: 下部 `verticalExtent` の背景リーフだけを描画。GPUはMetal Shaderの
   `colorEffect` のみで、layerEffect/オフスクリーン/フルスクリーンBlurなし。
   チャット本文・スクロール・入力欄は同じ更新サイクルで再描画しない。
   Idle・非表示・バックグラウンド・Reduce Motionで描画停止。
@@ -277,7 +278,7 @@
 
 | 項目 | Light | Dark |
 | --- | ---: | ---: |
-| colors | `#699CF5`, `#AB91E6`, `#82CAE3`, `#EDB8C2` | `#214299`, `#57338C`, `#1F667D`, `#75384F` |
+| colors | `#F8B488`, `#F0A3AE`, `#FCD8A0`, `#CDB9E8` | `#874736`, `#733853`, `#966A33`, `#443F73` |
 | colorIntensity | 0.86 | 0.90 |
 | saturation | 1.00 | 1.02 |
 | brightness | 1.00 | 1.10 |
@@ -379,7 +380,9 @@
 1. **即時無効化**: `FeatureFlags.isIntelligenceMotionEnabled` を `false` に戻す。
    `SearchView` は従来の `MemoraPalette.background` に戻る。2026-12-16以降は
    ルートの不透明ステータスバー用ストリップ自体を削除済みのため、旧保護条件の
-   復元は不要。既存データ・設定の移行は不要で、公開済みの記録や会話は変更されない。
+   復元は不要。公開済みの記録や会話は変更されない。保存済みの調整値のうち、
+  旧ブルーの初期パレットのまま他の値を変えていないものだけは、読み込み時に
+  朝やけの初期パレットへ移行する（手で調整した値は残す）。
 2. **Labだけを隠す**: `App/StateGalleryView.swift` の導線と
    `App/ContentView.swift` のDEBUGフックを戻す（Labファイルは `#if DEBUG` のまま）。
 3. **実装を完全に取り除く**: 実装コミット

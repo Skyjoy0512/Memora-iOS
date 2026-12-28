@@ -57,7 +57,10 @@ struct ConversationAttachmentView: View {
     ScrollViewReader { proxy in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 20) {
-          Text(file.name).font(MemoraTypography.editorialTitle).textSelection(.enabled)
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            MemoraFileIcon(kind: fileKind ?? .text, size: 20)
+            Text(file.name).font(MemoraTypography.editorialTitle).textSelection(.enabled)
+          }
           if let url = file.originalURL { Link("元のページを開く", destination: url).frame(minHeight: 44) }
           if kind == .pdf {
             NavigationLink("PDFを開く") {
@@ -92,7 +95,7 @@ struct ConversationAttachmentView: View {
           } else if let readingFailure {
             Text(readingFailure).font(.footnote).foregroundStyle(.secondary)
             Button("もう一度試す", icon: .arrowClockwise) { readAttempt += 1 }.frame(minHeight: 44)
-          } else { MemoraLoadingLabel(label: "読み込んでいます…") }
+          } else { MemoraLoadingLabel(label: "読み込んでいます…", immediate: true) }
 
         }
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
@@ -130,6 +133,10 @@ struct ConversationAttachmentView: View {
   }
 
   private var kind: ProjectSource.Kind { SourceIntake.kind(for: file.url) }
+
+  private var fileKind: MemoraFileKind? {
+    MemoraFileKind(fileName: file.name) ?? MemoraFileKind(fileExtension: file.url.pathExtension)
+  }
 
   private func originalBlock(_ block: ProjectSourceText) -> some View {
     VStack(alignment: .leading, spacing: 6) {

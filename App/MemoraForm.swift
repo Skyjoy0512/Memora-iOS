@@ -25,6 +25,8 @@ struct MemoraFormHeader<Content: View>: View {
 
   var body: some View {
     content()
+      .font(MemoraTypography.secondary.weight(.semibold))
+      .foregroundStyle(MemoraPalette.textPrimary)
       .listRowInsets(EdgeInsets(top: MemoraSpacing.md, leading: MemoraSpacing.xs,
         bottom: MemoraSpacing.md, trailing: MemoraSpacing.lg))
   }
@@ -37,6 +39,8 @@ struct MemoraFormFooter<Content: View>: View {
 
   var body: some View {
     content()
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
       .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: MemoraSpacing.xs,
         bottom: MemoraSpacing.md, trailing: MemoraSpacing.lg))
   }

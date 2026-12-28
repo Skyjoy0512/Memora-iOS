@@ -20,7 +20,9 @@ struct JournalPeopleFields: View {
                 Toggle("削除済みの人物（ID \(id.uuidString)）", isOn: binding(for: id))
               }
             } footer: {
-              Text("関連を残すか解除できます。同じ名前の新しい人物へ自動では移しません。")
+              MemoraFormFooter {
+                Text("関連を残すか解除できます。同じ名前の新しい人物へ自動では移しません。")
+              }
             }
           }
           if options.isEmpty && missing.isEmpty {
@@ -45,7 +47,9 @@ struct JournalPeopleFields: View {
           .font(.subheadline).foregroundStyle(.secondary)
       }
     } footer: {
-      Text("選んだ人物の記録として表示します。本人の発言や参加を確定するものではありません。関連を変更すると、この記録の外部送信許可は解除されます。")
+      MemoraFormFooter {
+        Text("選んだ人物の記録として表示します。本人の発言や参加を確定するものではありません。関連を変更すると、この記録の外部送信許可は解除されます。")
+      }
     }
   }
 

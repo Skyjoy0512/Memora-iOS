@@ -33,12 +33,12 @@ struct MeetingInfographicGenerationSheet: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("内容に合わせて図解")
+            Text("内容に合わせて図解")
           }
         }
         Section {
           if isGenerating {
-            MemoraLoadingLabel(label: "内容を整理しています…")
+            MemoraLoadingLabel(label: "内容を整理しています…", immediate: true)
             Text("この画面を閉じると生成を中止します。確定するまで既存の図解は置き換えません。")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)

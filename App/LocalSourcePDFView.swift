@@ -21,7 +21,7 @@ struct LocalSourcePDFView: View {
           )
         }
       } else {
-        MemoraLoadingLabel(label: "PDFを読み込んでいます…")
+        MemoraLoadingLabel(label: "PDFを読み込んでいます…", immediate: true)
       }
     }
     .task(id: url) {

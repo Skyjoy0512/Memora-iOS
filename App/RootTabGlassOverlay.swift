@@ -8,6 +8,7 @@ struct RootTabGlassOverlay: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @Namespace private var glass
   /// How often each icon has been chosen; a change plays its drawing once.
   @State private var plays: [RootTab: Int] = [:]
@@ -113,7 +114,8 @@ struct RootTabGlassOverlay: View {
       ForEach(tabs) { tab in
         RootTabGlyph(
           tab: tab, filled: filled, plays: plays[tab, default: 0],
-          color: filled || contrast == .increased ? MemoraPalette.textPrimary : MemoraPalette.textSecondary
+          color: filled || contrast == .increased || auroraActive
+            ? MemoraPalette.textPrimary : MemoraPalette.textSecondary
         )
           .position(x: center(of: tab, in: bar), y: bar.midY)
       }

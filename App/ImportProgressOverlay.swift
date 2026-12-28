@@ -15,7 +15,7 @@ struct ImportProgressOverlay: View {
             .frame(maxWidth: 264)
             .memoraEnter()
         } else {
-          MemoraSpinner(size: MemoraSpacing.group, label: "取り込み中")
+          MemoraSpinner(size: MemoraSpacing.group, label: "取り込み中", immediate: true)
             .frame(width: 264, height: MemoraSpacing.page * 3)
             .memoraEnter()
         }

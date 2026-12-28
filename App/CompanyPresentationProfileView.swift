@@ -6,7 +6,7 @@ struct CompanyPresentationProfileView: View {
 
   var body: some View {
     let masters = profile.masters.reduce(into: [String: CompanyPresentationProfile.Master]()) { $0[$1.id] = $1 }
-    Section("PowerPointの計測") {
+    Section {
       LabeledContent("ページサイズ") {
         Text("\(Double(profile.widthEMU) / 12700, format: .number.precision(.fractionLength(0...1))) × \(Double(profile.heightEMU) / 12700, format: .number.precision(.fractionLength(0...1))) pt")
       }
@@ -15,8 +15,8 @@ struct CompanyPresentationProfileView: View {
       ForEach(profile.notices, id: \.self) { notice in
         Text(notice).font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
-    }
-    Section("レイアウト") {
+    } header: { MemoraFormHeader { Text("PowerPointの計測") } }
+    Section {
       ForEach(profile.layouts) { layout in
         NavigationLink {
           CompanyPresentationLayoutView(layout: layout, master: masters[layout.masterPart])
@@ -30,6 +30,6 @@ struct CompanyPresentationProfileView: View {
         }
       }
       if profile.layouts.isEmpty { MemoraEmptyNote("関連付けられたレイアウトはありません") }
-    }
+    } header: { MemoraFormHeader { Text("レイアウト") } }
   }
 }

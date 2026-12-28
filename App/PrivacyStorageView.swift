@@ -62,7 +62,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Toggle("Face IDでロック", isOn: Binding {
             appLockEnabled
@@ -74,16 +74,15 @@ struct PrivacyStorageView: View {
             }
           })
           .labelsHidden()
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.switchOn)
           .accessibilityLabel("Face IDでロック")
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .memoraEnter()
       } footer: {
         MemoraFormFooter {
         Text("録音中はロックしません。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -101,12 +100,13 @@ struct PrivacyStorageView: View {
             Text("録音、文字起こし、議事録")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityHidden(true)
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isSelected)
@@ -125,7 +125,7 @@ struct PrivacyStorageView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -135,19 +135,18 @@ struct PrivacyStorageView: View {
             .background(MemoraPalette.selection, in: Capsule())
             .fixedSize(horizontal: true, vertical: false)
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("クラウドに保管、準備中")
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("記録の置き場所")
+          Text("記録の置き場所")
         }
       } footer: {
         MemoraFormFooter {
         Text("機種変更や紛失に備えて、バックアップを書き出してください。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -182,7 +181,7 @@ struct PrivacyStorageView: View {
               Text("つないだ先で使う内容")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(connectedServiceCount)件")
               .font(MemoraTypography.secondary)
@@ -192,13 +191,11 @@ struct PrivacyStorageView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("iPhoneの外へ送るもの")
+          Text("iPhoneの外へ送るもの")
         }
       } footer: {
         MemoraFormFooter {
         Text("自分でメモに書いた場所の名前は、本文として送ることがあります。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -222,7 +219,7 @@ struct PrivacyStorageView: View {
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .fixedSize(horizontal: false, vertical: true)
-              }.memoraFormRow()
+              }
               Spacer(minLength: MemoraSpacing.sm)
               Button("同意を取り消す", role: .destructive) {
                 companyToRevoke = company
@@ -231,20 +228,19 @@ struct PrivacyStorageView: View {
               .fixedSize(horizontal: true, vertical: false)
               .accessibilityIdentifier("privacy.consent.revoke.\(company.id)")
             }
+            .memoraFormRow()
             .frame(minHeight: MemoraSpacing.touchTarget)
             .accessibilityElement(children: .contain)
           }
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("クラウドAIへの送信の同意")
+          Text("クラウドAIへの送信の同意")
         }
       } footer: {
         MemoraFormFooter {
           Text("取り消すと、次にその会社へ送るときに確認します。取り消しただけでは送信しません。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
         }
       }
 
@@ -263,13 +259,11 @@ struct PrivacyStorageView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("はじめから送らないもの")
+          Text("はじめから送らないもの")
         }
       } footer: {
         MemoraFormFooter {
         Text("記録ごとに送ってよいかを変える時は、議事録の右上の「…」から。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -322,7 +316,7 @@ struct PrivacyStorageView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.memoraFormRow()
+      }
       Spacer(minLength: MemoraSpacing.sm)
       Text(value)
         .font(MemoraTypography.secondary)
@@ -330,6 +324,7 @@ struct PrivacyStorageView: View {
         .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         .fixedSize(horizontal: true, vertical: false)
     }
+    .memoraFormRow()
     .frame(minHeight: MemoraSpacing.touchTarget)
     .accessibilityElement(children: .combine)
     .memoraEnter()

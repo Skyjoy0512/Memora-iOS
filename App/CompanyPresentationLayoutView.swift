@@ -13,7 +13,7 @@ struct CompanyPresentationLayoutView: View {
         if let background = layout.background { LabeledContent("背景", value: background) }
         ForEach(layout.notices, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
       }
-      Section("プレースホルダー") {
+      Section {
         ForEach(layout.placeholders) { placeholder in
           VStack(alignment: .leading, spacing: 5) {
             Text("\(placeholder.kind) · \(placeholder.index)").font(MemoraTypography.rowTitle)
@@ -31,7 +31,7 @@ struct CompanyPresentationLayoutView: View {
           .textSelection(.enabled)
         }
         if layout.placeholders.isEmpty { MemoraEmptyNote("プレースホルダーはありません") }
-      }
+      } header: { MemoraFormHeader { Text("プレースホルダー") } }
       Section {
         if let master {
           Text(master.id).font(MemoraTypography.metadata).textSelection(.enabled)

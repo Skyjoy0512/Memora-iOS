@@ -13,6 +13,7 @@ struct AIInterfaceSourceList: View {
   var sources: [UUID: AIChatSource]
   var messageID: UUID?
   var canOpen: (UUID) -> Bool
+  var fileKind: (UUID) -> MemoraFileKind? = { _ in nil }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var highlightedID: UUID?
@@ -66,10 +67,16 @@ struct AIInterfaceSourceList: View {
 
   private func label(_ row: AIInterfaceSourceRow) -> some View {
     HStack(alignment: .top, spacing: 12) {
-      Image(icon: .docText, size: 17)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .frame(width: 22)
-        .accessibilityHidden(true)
+      Group {
+        if let kind = fileKind(row.id) {
+          MemoraFileIcon(kind: kind, size: 20)
+        } else {
+          Image(icon: .docText, size: 17)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+      .frame(width: 22)
+      .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 3) {
         Text(row.title)
           .font(.subheadline)

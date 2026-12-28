@@ -5,7 +5,7 @@ struct PresentationScheduleFields: View {
 
   var body: some View {
     if let schedule = slide.composition?.schedule {
-      Section("期間と予定") {
+      Section {
         ForEach(schedule.entries) { entry in
           if let index = schedule.entries.firstIndex(where: { $0.id == entry.id }) {
             DisclosureGroup(entry.label) {
@@ -19,7 +19,7 @@ struct PresentationScheduleFields: View {
             }
           }
         }
-      }
+      } header: { MemoraFormHeader { Text("期間と予定") } }
     }
   }
 

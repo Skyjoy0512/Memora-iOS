@@ -10,13 +10,13 @@ struct FileCreationSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("フォルダ名") {
+        Section {
           TextField("例：開発定例会", text: $folderName)
             .focused($isNameFocused)
             .textInputAutocapitalization(.sentences)
             .submitLabel(.done)
             .onSubmit(createFolder)
-        }
+        } header: { MemoraFormHeader { Text("フォルダ名") } }
 
         Section {
           FolderIconPicker(selection: $symbol)

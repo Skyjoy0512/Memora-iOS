@@ -5,6 +5,7 @@ struct ProjectSourceThumbnail: View {
   var thumbnailReference: String?
   var icon: MemoraIcon
   var serviceAssetName: String?
+  var fileKind: MemoraFileKind?
   var size: CGFloat = 32
   var iconSize: CGFloat = 17
   @State private var image: UIImage?
@@ -13,6 +14,7 @@ struct ProjectSourceThumbnail: View {
     self.thumbnailReference = source.thumbnailReference
     self.icon = source.icon
     self.serviceAssetName = source.service?.assetName
+    self.fileKind = source.fileKind
     self.size = size
     self.iconSize = iconSize
   }
@@ -31,7 +33,10 @@ struct ProjectSourceThumbnail: View {
       if let image {
         Image(uiImage: image).resizable().scaledToFill()
           .frame(width: size, height: size).clipped()
-          .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: size >= 32 ? MemoraRadius.field : MemoraRadius.small, style: .continuous))
+      } else if size >= 32 {
+        MemoraFileTile(kind: fileKind, icon: icon,
+          serviceAssetName: thumbnailReference == nil ? serviceAssetName : nil, size: size)
       } else if thumbnailReference == nil, let serviceAssetName {
         // Official logos keep their colours and aspect ratio; only sources
         // without a saved thumbnail show them in place of the Lucide glyph.
@@ -41,6 +46,8 @@ struct ProjectSourceThumbnail: View {
           .scaledToFit()
           .frame(width: size * 0.78, height: size * 0.78)
           .frame(width: size, height: size)
+      } else if let fileKind {
+        MemoraFileIcon(kind: fileKind, size: size)
       } else {
         Image(icon: icon, size: iconSize).foregroundStyle(MemoraPalette.textSecondary)
           .frame(width: size, height: size)

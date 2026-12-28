@@ -6,10 +6,11 @@ struct MemoraLoadingLabel: View {
   var label: String
   var size: CGFloat = 20
   var color: Color = MemoraPalette.textPrimary
+  var immediate = false
 
   var body: some View {
     HStack(spacing: MemoraSpacing.sm) {
-      MemoraSpinner(size: size, color: color)
+      MemoraSpinner(size: size, color: color, immediate: immediate)
         .accessibilityHidden(true)
       Text(label)
         .foregroundStyle(color)

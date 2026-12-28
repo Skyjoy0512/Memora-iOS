@@ -44,17 +44,18 @@ struct HomeView: View {
   @State private var homePullPulse = false
   @State private var homeScrollWasDriven = false
   @State private var newlyArrivedMeetingID: UUID?
+  @State private var noticeNow = Date.now
   @State private var arrivalHighlight = false
   @State private var arrivalTask: Task<Void, Never>?
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
-  private enum HomeScrollAnchor {
+  fileprivate enum HomeScrollAnchor {
     static let top = "home.top"
   }
 
   private var isFirstRun: Bool {
-    model.isEmpty
+    !hasEverHadRecord && model.isEmpty
   }
 
   var body: some View {
@@ -64,37 +65,46 @@ struct HomeView: View {
                                     pastLimit: isSearching ? nil : visiblePastCount)
     let defersCalendarRow = typeSize.isAccessibilitySize && !isSearching
       && calendarAccess != .granted && !calendarConnectDismissed
-    let calendarNoticeEligible = !isFirstRun && !isSearching
-      && (calendarAccess == .granted || !calendarConnectDismissed)
-    let showsTopCalendarNotice = calendarNoticeEligible && !defersCalendarRow
-    let showsBackupNotice = !isFirstRun && !calendarNoticeEligible && !noticeDismissedThisLaunch
-      && BackupPreferences.shouldShowHomeReminder(
-        lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
-        dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
-        now: reminderNow,
-        hasRecords: !model.isEmpty
-      )
+    let calendarGranted = calendarAccess == .granted
+    let hasTodayEvent = upcoming.meetings.contains { Calendar.current.isDateInToday($0.start) }
+    let night = nightRecap(now: noticeNow)
+    let backupReminderDue = !isFirstRun && BackupPreferences.shouldShowHomeReminder(
+      lastBackup: lastExportedAt > 0 ? Date(timeIntervalSince1970: lastExportedAt) : nil,
+      dismissedUntil: reminderDismissedUntil > 0 ? Date(timeIntervalSince1970: reminderDismissedUntil) : nil,
+      now: reminderNow,
+      hasRecords: !model.isEmpty
+    )
+    let notice = HomeNoticePolicy.select(
+      isFirstRun: isFirstRun,
+      isSearching: isSearching,
+      isRestoring: model.isRestoring,
+      calendarGranted: calendarGranted,
+      calendarConnectDismissed: calendarConnectDismissed,
+      hasTodayEvent: hasTodayEvent,
+      hasNightRecap: night != nil,
+      backupReminderDue: backupReminderDue,
+      noticeDismissedThisLaunch: noticeDismissedThisLaunch
+    )
+    let showsTopNotice = notice != nil && !(notice == .calendarConnect && defersCalendarRow)
+    let showsDeferredCalendarNotice = defersCalendarRow && notice == .calendarConnect
+    let hasActiveRecordingRow = !isSearching && model.isRecording && !model.isCapturePresented
 
     return NavigationStack(path: $model.homePath) {
       ScrollViewReader { proxy in
       List {
-        Color.clear
-          .frame(height: 0)
-          .listRowInsets(EdgeInsets())
-          .listRowSeparator(.hidden)
-          .listRowBackground(Color.clear)
-          .id(HomeScrollAnchor.top)
         if isSearching && !CollectionSearch.hasQuery(query) {
           CollectionSearchState(
             title: "議事録を検索",
             message: "タイトル、文字起こし、決定事項、タスクから探せます。",
             isEmbedded: true
           )
+          .homeTopAnchor()
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
         } else if isSearching && completedHomeSearch != request {
           MemoraSkeleton(rowCount: 2)
             .accessibilityRepresentation { Text("検索中") }
+            .homeTopAnchor()
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
         } else if isSearching && groups.recent.isEmpty && groups.past.isEmpty {
@@ -105,39 +115,33 @@ struct HomeView: View {
             clearTitle: "検索をやり直す",
             isEmbedded: true
           )
+          .homeTopAnchor()
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)
         } else if model.isRestoring {
           homeLoadingContent
         } else {
           if !isSearching {
-            if model.isRecording && !model.isCapturePresented {
+            if hasActiveRecordingRow {
               ActiveRecordingStrip()
+                .homeTopAnchor()
                 .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
                                           bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
             }
 
-            if showsBackupNotice {
-              backupReminderRow
-                .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
-                                          bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-            }
-
-            if showsTopCalendarNotice {
-              upcomingCalendarRow
+            if showsTopNotice, let notice {
+              homeNoticeRow(notice, night: night, anchorsTop: !hasActiveRecordingRow)
             }
           }
           if isSearching {
-            minutesContent(groups)
+            minutesContent(groups, anchorsTop: true)
           } else if isFirstRun {
-            firstRunContent
+            firstRunContent(anchorsTop: !hasActiveRecordingRow && !showsTopNotice)
           } else {
-            minutesContent(groups)
-            if defersCalendarRow { upcomingCalendarRow }
+            minutesContent(groups, anchorsTop: !hasActiveRecordingRow && !showsTopNotice)
+            if showsDeferredCalendarNotice { upcomingCalendarRow }
           }
           if !isSearching && model.hasSampleContent {
             SampleNoticeRow()
@@ -244,9 +248,17 @@ struct HomeView: View {
       .task(id: request) {
         await runHomeSearch(request)
       }
+      .task {
+        while !Task.isCancelled {
+          try? await Task.sleep(for: .seconds(30))
+          guard !Task.isCancelled else { return }
+          noticeNow = .now
+        }
+      }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
         reminderNow = .now
+        noticeNow = .now
         Task {
           calendarAccess = CalendarService.access
           await upcoming.refresh()
@@ -534,7 +546,6 @@ struct HomeView: View {
   }
 
   private func dismissCalendarConnectCard() {
-    noticeDismissedThisLaunch = true
     calendarConnectDismissed = true
     InteractionFeedback.shared.send(.tap)
     calendarDismissNoticeTask?.cancel()
@@ -552,21 +563,48 @@ struct HomeView: View {
   }
 
   @ViewBuilder
-  private var upcomingCalendarRow: some View {
-    TimelineView(.periodic(from: .now, by: 60)) { context in
-      if let night = nightRecap(now: context.date) {
+  private func homeNoticeRow(_ notice: HomeNotice,
+                             night: (recap: JournalDailyRecap, segments: [MemoraDayLine.Segment])?,
+                             anchorsTop: Bool) -> some View {
+    switch notice {
+    case .backup:
+      backupReminderRow
+        .homeTopAnchor(anchorsTop)
+        .listRowInsets(EdgeInsets(top: 0, leading: MemoraSpacing.screen,
+                                  bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    case .nextEvent, .calendarConnect:
+      upcomingRow
+        .homeTopAnchor(anchorsTop)
+        .memoraEnter()
+        .listRowInsets(EdgeInsets(top: 0, leading: 0,
+                                  bottom: MemoraSpacing.md, trailing: 0))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    case .nightRecap:
+      if let night {
         HomeJournalCard(recap: night.recap, segments: night.segments) {
-          openNightRecap(context.date)
+          openNightRecap(noticeNow)
         }
-      } else {
-        upcomingRow
+        .homeTopAnchor(anchorsTop)
+        .memoraEnter()
+        .listRowInsets(EdgeInsets(top: 0, leading: 0,
+                                  bottom: MemoraSpacing.md, trailing: 0))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
       }
     }
-    .memoraEnter()
-    .listRowInsets(EdgeInsets(top: defersCalendarRowForHelper ? MemoraSpacing.lg : 0, leading: 0,
-                              bottom: MemoraSpacing.md, trailing: 0))
-    .listRowSeparator(.hidden)
-    .listRowBackground(Color.clear)
+  }
+
+  @ViewBuilder
+  private var upcomingCalendarRow: some View {
+    upcomingRow
+      .memoraEnter()
+      .listRowInsets(EdgeInsets(top: defersCalendarRowForHelper ? MemoraSpacing.lg : 0, leading: 0,
+                                bottom: MemoraSpacing.md, trailing: 0))
+      .listRowSeparator(.hidden)
+      .listRowBackground(Color.clear)
   }
 
   private var defersCalendarRowForHelper: Bool {
@@ -574,7 +612,7 @@ struct HomeView: View {
   }
 
   @ViewBuilder
-  private var firstRunContent: some View {
+  private func firstRunContent(anchorsTop: Bool) -> some View {
     VStack(spacing: 0) {
       MemoraFirstRunGuide {
         Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
@@ -588,6 +626,7 @@ struct HomeView: View {
     }
     .frame(maxWidth: .infinity)
     .frame(minHeight: max(0, homeListHeight - model.bottomContentClearance), alignment: .center)
+    .homeTopAnchor(anchorsTop)
     .listRowInsets(EdgeInsets())
     .listRowSeparator(.hidden)
     .listRowBackground(Color.clear)
@@ -596,6 +635,7 @@ struct HomeView: View {
   @ViewBuilder
   private var homeLoadingContent: some View {
     MemoraSkeleton(rowCount: 1)
+      .homeTopAnchor()
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, MemoraSpacing.lg)
       .frame(height: 80)
@@ -624,9 +664,10 @@ struct HomeView: View {
   }
 
   @ViewBuilder
-  private func minutesContent(_ groups: HomeMinutes.Groups) -> some View {
+  private func minutesContent(_ groups: HomeMinutes.Groups, anchorsTop: Bool = false) -> some View {
     if groups.recent.isEmpty && groups.past.isEmpty {
       homeEmptyState
+        .homeTopAnchor(anchorsTop)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: typeSize.isAccessibilitySize ? MemoraSpacing.xs : MemoraSpacing.section,
@@ -639,6 +680,7 @@ struct HomeView: View {
                                   bottom: MemoraSpacing.section, trailing: MemoraSpacing.screen))
     } else {
       minutesHeading
+        .homeTopAnchor(anchorsTop)
       minuteSections(groups.recent)
       minuteSections(groups.past)
       if groups.hasMorePast, !isSearching {
@@ -877,5 +919,27 @@ struct HomeView: View {
           model.homeSearchRequest(for: request.query) == request else { return }
     homeSearchMatches = ids
     completedHomeSearch = request
+  }
+}
+
+
+private struct HomeTopAnchorModifier: ViewModifier {
+  var active: Bool
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    if active {
+      content.id(HomeView.HomeScrollAnchor.top)
+    } else {
+      content
+    }
+  }
+}
+
+private extension View {
+  /// Marks the first real row as the scroll-to-top target without adding an
+  /// empty List row above the content.
+  func homeTopAnchor(_ active: Bool = true) -> some View {
+    modifier(HomeTopAnchorModifier(active: active))
   }
 }

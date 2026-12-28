@@ -82,7 +82,7 @@ struct JournalSettingsView: View {
         .accessibilityLabel("残さない場所と時間、\(excludedCount)件")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("生活の記録")
+          Text("生活の記録")
         }
       }
 
@@ -128,8 +128,6 @@ struct JournalSettingsView: View {
       } footer: {
         MemoraFormFooter {
         Text("場所と写真の情報は、このiPhoneに置きます。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }

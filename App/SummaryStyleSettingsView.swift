@@ -53,13 +53,13 @@ struct SummaryStyleSettingsView: View {
                   styleChoiceCell(item, delay: Double(index) * 0.12)
                 }
               }
-              .padding(.horizontal, MemoraSpacing.xxs)
+ .padding(.horizontal, MemoraSpacing.xxs)
             }
-            .scrollIndicators(.hidden)
-            .padding(.bottom, MemoraSpacing.md)
+ .scrollIndicators(.hidden)
+ .padding(.bottom, MemoraSpacing.md)
 
-            SettingsSectionTitle("詳しさ")
-              .padding(.bottom, MemoraSpacing.md)
+            Text("詳しさ")
+ .padding(.bottom, MemoraSpacing.md)
 
             MemoraSectionPicker(
               items: SummaryLength.allCases,
@@ -68,9 +68,9 @@ struct SummaryStyleSettingsView: View {
               compact: true,
               showsTrack: true
             )
-            .padding(.bottom, MemoraSpacing.xs)
+ .padding(.bottom, MemoraSpacing.xs)
           }
-          .memoraEnter()
+ .memoraEnter()
         }
       }
 
@@ -106,13 +106,11 @@ struct SummaryStyleSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("出す順番")
+          Text("出す順番")
         }
       } footer: {
         MemoraFormFooter {
         Text("変えても、前の要約はそのままです。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -144,7 +142,7 @@ struct SummaryStyleSettingsView: View {
         .accessibilityIdentifier("settings.summary.jobs")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("詳細設定")
+          Text("詳細設定")
         }
       }
     }

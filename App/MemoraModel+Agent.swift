@@ -12,7 +12,9 @@ extension MemoraModel {
   /// Hands a request to the agent. Returns false while another answer is on its
   /// way, so the composer keeps the text.
   @discardableResult
-  func sendAgentChat(_ request: String, attachment: AIAttachment? = nil, pluginPolicy: AIPluginExecutionPolicy? = nil, preparedAttachment: PreparedAIAttachment? = nil, backgroundContext: String = "") -> Bool {
+  func sendAgentChat(_ request: String, attachment: AIAttachment? = nil, pluginPolicy: AIPluginExecutionPolicy? = nil,
+                     preparedAttachment: PreparedAIAttachment? = nil, backgroundContext: String = "",
+                     webSearchRequested: Bool = false) -> Bool {
     guard currentTeamID == nil else {
       aiRequestRefusalMessage = "チームの記録サービスは未接続です。個人の記録をチームの会話へ渡しません。個人ワークスペースで質問してください。"
       return false
@@ -46,6 +48,8 @@ extension MemoraModel {
     let history = aiConversationContext()
     var userMessage = AIChatMessage(role: .user, text: trimmed)
     userMessage.pluginIDs = pluginPolicy?.pluginIDs ?? []
+    userMessage.webSearchRequested = webSearchRequested
+    userMessage.personScopeID = pluginPolicy?.personID
     userMessage.attachment = attachment
     userMessage.mentions = authoredMentions(for: trimmed, pluginIDs: userMessage.pluginIDs)
     aiMessages.append(userMessage)

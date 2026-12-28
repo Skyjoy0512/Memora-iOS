@@ -23,9 +23,10 @@ struct AIMemoryView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
         }
-        .tint(MemoraPalette.action)
+        .memoraFormRow()
+        .tint(MemoraPalette.switchOn)
         .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
         .memoraEnter()
       }
@@ -43,18 +44,18 @@ struct AIMemoryView: View {
       } header: {
         MemoraFormHeader {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-            SettingsSectionTitle("覚えていること")
+            Text("覚えていること")
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(memories.count)件")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+ .font(MemoraTypography.metadata)
+ .foregroundStyle(MemoraPalette.textSecondary)
             if !memories.isEmpty {
               Button("すべて") {
                 showsAllMemories = true
               }
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .frame(minHeight: MemoraSpacing.touchTarget)
+ .font(MemoraTypography.metadata)
+ .foregroundStyle(MemoraPalette.textSecondary)
+ .frame(minHeight: MemoraSpacing.touchTarget)
             }
           }
         }
@@ -81,13 +82,11 @@ struct AIMemoryView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("スキル")
+          Text("スキル")
         }
       } footer: {
         MemoraFormFooter {
           Text("質問に合うものだけを、選んだAIに送ります。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
     }
@@ -123,7 +122,7 @@ struct AIMemoryView: View {
           Text(kindLabel(memory))
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if let badge = reviewBadge(memory) {
           Text(badge)
@@ -136,6 +135,7 @@ struct AIMemoryView: View {
         }
         MemoraDisclosureArrow()
       }
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -181,7 +181,7 @@ struct AIMemoryView: View {
         model.setSkillEnabled(skill.id, enabled: enabled)
       })
       .labelsHidden()
-      .tint(MemoraPalette.action)
+      .tint(MemoraPalette.switchOn)
       .accessibilityLabel(skill.name)
     }
     .frame(minHeight: MemoraSpacing.touchTarget)

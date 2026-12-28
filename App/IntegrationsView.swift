@@ -23,7 +23,7 @@ struct IntegrationsView: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("つながっているもの")
+            Text("つながっているもの")
           }
         }
       }
@@ -35,7 +35,7 @@ struct IntegrationsView: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("つなげるもの")
+            Text("つなげるもの")
           }
         }
       }
@@ -48,7 +48,7 @@ struct IntegrationsView: View {
           plannedGoogleCalendarRow
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("これから")
+            Text("これから")
           }
         }
       }
@@ -128,7 +128,7 @@ struct IntegrationsView: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .fixedSize(horizontal: true, vertical: false)
       }
-      .frame(minHeight: MemoraSpacing.touchTarget)
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -155,7 +155,7 @@ struct IntegrationsView: View {
           .background(MemoraPalette.selection, in: Capsule())
           .fixedSize(horizontal: true, vertical: false)
       }
-      .frame(minHeight: MemoraSpacing.touchTarget)
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -174,7 +174,7 @@ struct IntegrationsView: View {
         Text("Googleに直接つなぐ")
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-      }.memoraFormRow()
+      }
       Spacer(minLength: MemoraSpacing.sm)
       Text("準備中")
         .font(MemoraTypography.metadata)
@@ -184,6 +184,7 @@ struct IntegrationsView: View {
         .background(MemoraPalette.selection, in: Capsule())
         .fixedSize(horizontal: true, vertical: false)
     }
+    .memoraFormRow()
     .frame(minHeight: MemoraSpacing.touchTarget)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("Googleカレンダー、準備中")
@@ -225,7 +226,7 @@ struct IntegrationsView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
-    }.memoraFormRow()
+    }
   }
 
   private func displayName(_ service: IntegrationCatalog) -> String {

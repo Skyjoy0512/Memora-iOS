@@ -135,7 +135,7 @@ extension ResearchPlan {
       let state: ProgressStep.State
       if isDone {
         state = .done
-      } else if !foundRunning, isBusy || report.status == .searching || report.status == .writing {
+      } else if !foundRunning, report.status == .searching {
         state = .running
         foundRunning = true
       } else {
@@ -182,7 +182,7 @@ extension ResearchPlan {
     } else if report.status == .failed {
       fourthState = .pending
       fourthDetail = report.error ?? "このあと"
-    } else if report.status == .writing || (!isBusy && !report.sources.isEmpty) {
+    } else if report.status == .writing {
       fourthState = .running
       fourthDetail = usedRecords ? "自分の記録と照らし合わせています" : "取得した根拠をまとめています"
     } else {

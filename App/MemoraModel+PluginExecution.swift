@@ -2,7 +2,9 @@ import Foundation
 
 extension MemoraModel {
   @discardableResult
-  func sendPluginChat(_ question: String, pluginIDs: [String], attachment: AIAttachment?, preparedAttachment: PreparedAIAttachment? = nil) -> Bool {
+  func sendPluginChat(_ question: String, pluginIDs: [String], attachment: AIAttachment?,
+                      preparedAttachment: PreparedAIAttachment? = nil,
+                      webSearchRequested: Bool = false) -> Bool {
     guard !isAIChatResponding else { return false }
     guard MCPServerConfig.explicitServerIDs(pluginIDs: pluginIDs, servers: mcpServers).count <= 4 else {
       aiRequestRefusalMessage = "1つの依頼で指定できる外部ツールの接続先は4件までです。指定を減らしてください。入力と添付は残っています。"
@@ -53,7 +55,8 @@ extension MemoraModel {
       return refuse("この指定にはツール対応のクラウドAI（自分のキー）が必要です。設定の「使うAI」で登録済みモデルを選んでください。外部サービスは実行していません。")
     }
     let policy = AIPluginExecutionPolicy.forSelection(pluginIDs: pluginIDs, plugins: plugins, onDevice: onDevice)
-    return sendAgentChat(question, attachment: attachment, pluginPolicy: policy, preparedAttachment: preparedAttachment)
+    return sendAgentChat(question, attachment: attachment, pluginPolicy: policy,
+      preparedAttachment: preparedAttachment, webSearchRequested: webSearchRequested)
   }
 
   func pluginCallIsPermitted(_ call: AgentToolCall, messageID: UUID) -> Bool {

@@ -204,7 +204,7 @@ struct IntegrationDetailView: View {
         Spacer(minLength: MemoraSpacing.sm)
         Toggle("Ask AIで使う", isOn: .constant(enabled))
           .labelsHidden()
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.switchOn)
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }

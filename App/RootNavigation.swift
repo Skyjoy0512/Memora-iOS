@@ -14,11 +14,14 @@ enum RootNavigation {
     }
   }
 
-  static func offersCapture(tab: RootTab, path: [LibraryRoute]) -> Bool {
+  static func offersCapture(tab: RootTab, path: [LibraryRoute],
+                            folderTab: ProjectWorkspaceTab = .overview) -> Bool {
     guard tab != .askAI else { return false }
     switch path.last {
-    case nil, .space, .projectSources, .projectChats, .unfiled, .allFiles, .favoriteFolders:
+    case nil, .projectSources, .unfiled, .allFiles, .favoriteFolders:
       return true
+    case .space:
+      return folderTab != .chat
     default:
       return false
     }

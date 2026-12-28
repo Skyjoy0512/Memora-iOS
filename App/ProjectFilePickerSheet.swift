@@ -50,7 +50,7 @@ struct ProjectFilePickerSheet: View {
             ForEach(meetings) { meeting in
               row(.meeting(meeting.id), title: meeting.displayTitle,
                   detail: meetingLocation(meeting.spaceID), icon: meeting.source.icon,
-                  isSelected: selected.contains(.meeting(meeting.id)))
+                  fileKind: nil, isSelected: selected.contains(.meeting(meeting.id)))
             }
           } header: {
             sectionHeader("議事録", showsCount: true, count: visibleSelection.count)
@@ -61,6 +61,7 @@ struct ProjectFilePickerSheet: View {
             ForEach(sources) { source in
               row(.source(source.id), title: source.title,
                   detail: sourceLocation(source), icon: source.icon,
+                  fileKind: source.fileKind,
                   isSelected: selected.contains(.source(source.id)))
             }
           } header: {
@@ -71,7 +72,8 @@ struct ProjectFilePickerSheet: View {
           Section {
             ForEach(documents) { document in
               row(.document(document.id), title: document.displayTitle,
-                  detail: documentLocation(document), icon: .docText,
+                  detail: documentLocation(document), icon: document.kind.symbol,
+                  fileKind: document.fileKind,
                   isSelected: selected.contains(.document(document.id)))
             }
           } header: {
@@ -139,12 +141,13 @@ struct ProjectFilePickerSheet: View {
   }
 
   private func row(_ selection: Selection, title: String, detail: String,
-                   icon: MemoraIcon, isSelected: Bool) -> some View {
+                   icon: MemoraIcon, fileKind: MemoraFileKind?, isSelected: Bool) -> some View {
     Button {
       InteractionFeedback.shared.send(.selection)
       if !selected.insert(selection).inserted { selected.remove(selection) }
     } label: {
-      HStack(spacing: MemoraSpacing.sm) {
+      HStack(alignment: .center, spacing: MemoraSpacing.md) {
+        MemoraFileTile(kind: fileKind, icon: icon, size: MemoraFileTile.rowSize)
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text(title)
             .font(MemoraTypography.body)
@@ -154,10 +157,7 @@ struct ProjectFilePickerSheet: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
-        Spacer(minLength: MemoraSpacing.sm)
-        Image(icon: icon, size: MemoraIconMetrics.glyph)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityHidden(true)
+        .frame(maxWidth: .infinity, alignment: .leading)
         if isSelected {
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)

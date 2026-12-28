@@ -141,7 +141,9 @@ final class TabsControl: UISegmentedControl {
             // A press previews the segment through the system lens. Commit the
             // value only on release or VoiceOver activation, not while the
             // finger still owns the control.
-            if !isTouched, !isSelecting { self.bar.selection = selectedSegmentIndex }
+            if !isTouched, !isSelecting, selectedSegmentIndex != bar.selection {
+                self.bar.selection = selectedSegmentIndex
+            }
         }, for: .valueChanged)
 
         for view in [pill, outlines, dim, lifted, resting] {

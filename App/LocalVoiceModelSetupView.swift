@@ -28,7 +28,7 @@ struct LocalVoiceModelSetupView: View {
       Section {
         if store.isDownloading {
           if store.isVerifying {
-            MemoraLoadingLabel(label: "モデルを検証しています…")
+            MemoraLoadingLabel(label: "モデルを検証しています…", immediate: true)
           } else {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
               HStack {

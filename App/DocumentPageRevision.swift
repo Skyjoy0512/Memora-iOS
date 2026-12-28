@@ -12,6 +12,10 @@ struct DocumentPageRevision: Identifiable, Hashable, Codable, Sendable {
   var preview: String {
     let text = markdown.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty else { return "" }
-    return String(text.replacingOccurrences(of: "\n", with: " ").prefix(140))
+    let lines = text.components(separatedBy: .newlines).map { line in
+      line.replacingOccurrences(of: "^#{1,6}\\s+", with: "", options: .regularExpression)
+        .trimmingCharacters(in: .whitespaces)
+    }.filter { !$0.isEmpty }
+    return String(lines.joined(separator: " ").prefix(140))
   }
 }

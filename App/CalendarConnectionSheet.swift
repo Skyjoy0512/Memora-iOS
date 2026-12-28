@@ -258,7 +258,7 @@ struct CalendarConnectionSheet: View {
                 .lineLimit(1)
             }
           }
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.switchOn)
           .padding(.horizontal, MemoraSpacing.lg)
           .frame(minHeight: 68)
         }

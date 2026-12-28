@@ -15,10 +15,11 @@ struct RegisteredLLMsView: View {
                 Text(registered.name).foregroundStyle(.primary)
                 Text("\(registered.provider.label) · \(registered.modelID)")
                   .font(MemoraTypography.metadata).foregroundStyle(.secondary)
-              }.memoraFormRow()
+              }
               Spacer()
               Image(icon: .pencil).foregroundStyle(.primary)
             }
+            .memoraFormRow()
           }
           .swipeActions {
             Button("登録を削除", icon: .trash, role: .destructive) {
@@ -38,7 +39,7 @@ struct RegisteredLLMsView: View {
       Section {
         Text("自動は「使うAI」の設定に従います。「使うAI」も自動の時は、対応するiPhoneの端末内AIを使います。クラウドを設定した時は、そのAIサービスとモデルを使います。")
           .font(.footnote).foregroundStyle(.secondary)
-      } header: { MemoraFormHeader { SettingsSectionTitle("自動") } }
+      } header: { MemoraFormHeader { Text("自動") } }
     }
     .navigationTitle("登録済みモデル")
     .memoraBackButton()

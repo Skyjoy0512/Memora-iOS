@@ -59,9 +59,8 @@ struct SummaryTemplateMarketplaceView: View {
           } header: {
             MemoraFormHeader {
               Text("仕事に合うもの")
-                .font(MemoraTypography.sectionHeading)
-                .foregroundStyle(MemoraPalette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+ .font(MemoraTypography.sectionHeading)
+ .accessibilityAddTraits(.isHeader)
             }
           }
         }
@@ -141,7 +140,7 @@ struct SummaryTemplateMarketplaceView: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if isCurrent {
           Text("使用中")

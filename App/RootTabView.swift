@@ -315,16 +315,15 @@ struct RootTabView: View {
         onlineMeetingContext = LocalImportContext(projectID: model.onlineMeetingCaptureSpaceID, in: model)
       }
     }
-    .overlay(alignment: .bottom) {
-      if let undo = model.pendingUndo {
-        UndoToast(action: undo)
-          .id(undo.id)
-          .padding(.horizontal, 12)
-          .padding(.bottom, max(model.bottomControlsHeight, 24) + 8)
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-      }
+    .environment(\.memoraAuroraActive, isAuroraActive)
+    .onAppear {
+      UndoToastWindowController.shared.attach(model: model)
     }
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: model.pendingUndo?.id)
+  }
+
+  private var isAuroraActive: Bool {
+    FeatureFlags.isIntelligenceMotionEnabled && model.selectedTab == .askAI
+      && intelligenceMotion.isEffectRunning
   }
 
   private func completeOnlineMeetingDismissal() {
@@ -355,7 +354,9 @@ struct RootTabView: View {
 
   #if DEBUG
   private var referenceStyle: TabsBar.Style {
-    ReferenceTabsStyle.style(for: colorScheme, increasedContrast: contrast == .increased)
+    var style = ReferenceTabsStyle.style(for: colorScheme, increasedContrast: contrast == .increased)
+    if isAuroraActive { style.tint = colorScheme == .dark ? .white : UIColor(white: 0.1, alpha: 1) }
+    return style
   }
   #endif
 
@@ -402,7 +403,7 @@ struct RootTabView: View {
         // The frost sits behind the footer's foreground, so it can rise above
         // the icon row without changing the measured scroll clearance.
         RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel,
-          lettingColorThrough: model.selectedTab == .askAI && model.askAIIntelligenceActivity != .idle)
+          lettingColorThrough: isAuroraActive)
       } else if shouldShowComposer, !isKeyboardVisible {
         // Detail screens have no tab row, but their text still runs under the
         // floating question field. The same frost keeps it from showing below.
@@ -423,7 +424,10 @@ struct RootTabView: View {
                 isInteractive: canInteractWithRootTabs,
                 collapseState: rootTabScroll,
                 onReselect: { tab in
-                  if tab == .askAI { isAskHistoryPresented = false }
+                  if tab == .askAI, isAskHistoryPresented {
+                    isAskHistoryPresented = false
+                    return
+                  }
                   model.reselectTab(tab)
                 },
                 style: referenceStyle
@@ -436,7 +440,10 @@ struct RootTabView: View {
                 isInteractive: canInteractWithRootTabs,
                 collapseState: rootTabScroll,
                 onReselect: { tab in
-                  if tab == .askAI { isAskHistoryPresented = false }
+                  if tab == .askAI, isAskHistoryPresented {
+                    isAskHistoryPresented = false
+                    return
+                  }
                   model.reselectTab(tab)
                 }
               )
@@ -559,7 +566,10 @@ struct RootTabView: View {
   private var showsCaptureButtons: Bool {
     guard model.selectedTab != .askAI, shouldShowComposer, !isComposing, !isKeyboardVisible,
           !isShowingMeetingDetail, recordAIEdit == nil else { return false }
-    return RootNavigation.offersCapture(tab: model.selectedTab, path: model.activeNavigationPath)
+    let folderTab = model.activeFolderWorkspaceID == RootNavigation.projectID(in: model.activeNavigationPath)
+      ? model.activeFolderWorkspaceTab : ProjectWorkspaceTab.overview
+    return RootNavigation.offersCapture(tab: model.selectedTab, path: model.activeNavigationPath,
+      folderTab: folderTab)
   }
 
   /// An open search, or picking files, takes the screen until a record is

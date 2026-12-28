@@ -35,12 +35,12 @@ struct MailDraftSheet: View {
   }
 }
         if edited.provenance != nil || !edited.recordIDs.isEmpty {
-          Section("参照した情報") {
+          Section {
             ArtifactSourcesView(provenance: edited.provenance, meetingIDs: edited.recordIDs,
               legacyWorkspaceID: edited.workspaceID, showsTitle: false)
-          }
+          } header: { MemoraFormHeader { Text("参照した情報") } }
         }
-        Section("本文") { TextEditor(text: $edited.body).frame(minHeight: 240).accessibilityLabel("メール本文") }
+        Section { TextEditor(text: $edited.body).frame(minHeight: 240).accessibilityLabel("メール本文") } header: { MemoraFormHeader { Text("本文") } }
         Section {
           Button("本文をコピー", icon: .docOnDoc) { UIPasteboard.general.string = edited.body }
           ShareLink(item: edited.plainText) { Label("共有", icon: .squareAndArrowUp) }

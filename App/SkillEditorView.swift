@@ -29,8 +29,8 @@ struct SkillEditorView: View {
         } footer: {
           MemoraFormFooter {
           Text(input.validationMessage ?? "保存した手順は、@やスキルの詳細から呼び出せます。")
-            .font(.footnote).foregroundStyle(.secondary)
-            .accessibilityIdentifier("skill.validation")
+ .font(.footnote).foregroundStyle(.secondary)
+ .accessibilityIdentifier("skill.validation")
 
           }
         }
@@ -58,7 +58,7 @@ struct SkillEditorView: View {
             Text("目的の確認 → 作業の進め方 → 出力形式 → 確認事項の順に書くと再利用しやすくなります。")
             Text("\(skill.instructions.count) / 6,000文字").monospacedDigit()
           }
-          .font(.footnote).foregroundStyle(.secondary)
+ .font(.footnote).foregroundStyle(.secondary)
 
           }
         }
@@ -73,11 +73,11 @@ struct SkillEditorView: View {
         } footer: {
           MemoraFormFooter {
           Text("依頼にスキル名やキーワードが含まれると自動で選択します。@で指定するか、詳細画面の「チャットで使用」からも選べます。")
-            .font(.footnote).foregroundStyle(.secondary)
+ .font(.footnote).foregroundStyle(.secondary)
 
           }
         }
-        Section("見つけやすさ（任意）") {
+        Section {
           Picker("用途", selection: $skill.category) {
             Text("未指定").tag(Optional<MemoraSkill.Category>.none)
             ForEach(MemoraSkill.Category.allCases, id: \.self) {
@@ -90,7 +90,7 @@ struct SkillEditorView: View {
           TextField("依頼の例（1行に1つ、3件まで）", text: Binding(
             get: { (skill.examplePrompts ?? []).joined(separator: "\n") },
             set: { skill.examplePrompts = $0.isEmpty ? nil : $0.components(separatedBy: "\n") }), axis: .vertical)
-        }
+        } header: { MemoraFormHeader { Text("見つけやすさ（任意）") } }
         Section {
           DisclosureGroup("利用するツール") {
             ForEach(tools) { tool in
@@ -110,7 +110,7 @@ struct SkillEditorView: View {
         } footer: {
           MemoraFormFooter {
           Text("保存した手順は利用時に選択中のAIへ渡します。手順は権限や承認を変更しません。接続されていないサービスや無効なツールは実行できません。")
-            .font(.footnote).foregroundStyle(.secondary)
+ .font(.footnote).foregroundStyle(.secondary)
 
           }
         }

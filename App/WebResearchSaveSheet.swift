@@ -11,13 +11,13 @@ struct WebResearchSaveSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("保存先") {
+        Section {
           Picker("フォルダ", selection: $selected) {
             Text("新しいフォルダ").tag(nil as UUID?)
             ForEach(model.spaces) { space in Text(space.name).tag(space.id as UUID?) }
           }
           if selected == nil { TextField("フォルダ名", text: $newName) }
-        }
+        } header: { MemoraFormHeader { Text("保存先") } }
         if let failure { Text(failure).foregroundStyle(.secondary) }
         Section {
           Button(saving ? "保存中" : "レポートと資料を保存") {

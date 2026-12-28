@@ -24,6 +24,10 @@ enum MemoraPalette {
   static let scrim = Color.black.opacity(0.08)
   static let action = textPrimary
   static let actionLabel = adaptive(light: 0xFFFFFF, dark: 0x1A1A1A)
+  /// Swipe buttons draw a white label, so this stays dark in both modes.
+  static let swipeAction = fixed(0x6B6B6B)
+  /// A switch keeps its white knob, so its track cannot be white in dark mode.
+  static let switchOn = adaptive(light: 0x1A1A1A, dark: 0x8C8C8C)
   static let selection = adaptive(light: 0xE3E3E3, dark: 0x464646)
   static let focus = adaptive(light: 0x414141, dark: 0xCBCBCB)
   /// The compact calendar row: a white card with a gray hairline and a quieter

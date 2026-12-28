@@ -166,7 +166,7 @@ struct RecordPrivacySettingsView: View {
 
       Toggle(title, isOn: isOn)
         .labelsHidden()
-        .tint(MemoraPalette.action)
+        .tint(MemoraPalette.switchOn)
         .accessibilityLabel(title)
         .accessibilityHint(subtitle ?? "")
     }

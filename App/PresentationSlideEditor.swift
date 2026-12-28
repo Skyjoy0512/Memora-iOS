@@ -8,17 +8,17 @@ struct PresentationSlideEditor: View {
 
   var body: some View {
     let issues = PresentationValidator.issues(for: slide)
-    Form {
+    MemoraForm {
       Section {
         SlideView(page: SlidePageLayout.pages(for: slide)[0])
           .listRowInsets(EdgeInsets())
       }
-      Section("タイトル") { TextField("この1枚で伝えること", text: $slide.title, axis: .vertical) }
+      Section { TextField("この1枚で伝えること", text: $slide.title, axis: .vertical) } header: { MemoraFormHeader { Text("タイトル") } }
       if let content = slide.composition {
-        Section("補足") {
+        Section {
           TextField("補足・要旨", text: Binding(get: { slide.composition?.subtitle ?? "" }, set: { slide.composition?.subtitle = $0 }), axis: .vertical)
-        }
-        Section("レイアウト") {
+        } header: { MemoraFormHeader { Text("補足") } }
+        Section {
           Picker("レイアウト", selection: layoutBinding) {
             ForEach(SlideArchetype.allCases) { layout in
               Text("\(layout.rawValue) \(layout.title)").tag(layout)
@@ -26,29 +26,29 @@ struct PresentationSlideEditor: View {
           }
           Text("必要な内容：\(content.layout.input.label)。レイアウトを変えても入力内容は保持します。")
             .font(.footnote).foregroundStyle(.secondary)
-        }
+        } header: { MemoraFormHeader { Text("レイアウト") } }
         if let items = content.items {
-          Section("本文") {
+          Section {
             ForEach(items) { item in
               if let index = content.items?.firstIndex(where: { $0.id == item.id }) {
                 TextField("見出し", text: itemText(index, heading: true), axis: .vertical)
                 TextField("本文", text: itemText(index, heading: false), axis: .vertical)
               }
             }
-          }
+          } header: { MemoraFormHeader { Text("本文") } }
         }
         if let metrics = content.metrics {
-          Section("数値") {
+          Section {
             ForEach(metrics) { metric in
               if let index = metrics.firstIndex(where: { $0.id == metric.id }) {
                 TextField(metric.label, value: metricValue(index), format: .number)
                   .keyboardType(.numbersAndPunctuation)
               }
             }
-          }
+          } header: { MemoraFormHeader { Text("数値") } }
         }
         if let table = content.table {
-          Section("表") {
+          Section {
             ForEach(table.rows.indices, id: \.self) { row in
               DisclosureGroup("行 \(row + 1)") {
                 ForEach(table.columns.indices, id: \.self) { column in
@@ -56,10 +56,10 @@ struct PresentationSlideEditor: View {
                 }
               }
             }
-          }
+          } header: { MemoraFormHeader { Text("表") } }
         }
         if let chart = content.chart {
-          Section("グラフのデータ") {
+          Section {
             TextField("横軸", text: Binding(get: { slide.composition?.chart?.xLabel ?? "" }, set: { slide.composition?.chart?.xLabel = $0 }))
             TextField("縦軸", text: Binding(get: { slide.composition?.chart?.yLabel ?? "" }, set: { slide.composition?.chart?.yLabel = $0 }))
             ForEach(chart.series.indices, id: \.self) { series in
@@ -80,14 +80,14 @@ struct PresentationSlideEditor: View {
                 }
               }
             }
-          }
+          } header: { MemoraFormHeader { Text("グラフのデータ") } }
         }
         PresentationDiagramFields(slide: $slide)
         PresentationScheduleFields(slide: $slide)
-        Section("注記・出典") {
+        Section {
           TextField("注記（改行で区切る）", text: annotationBinding, axis: .vertical)
           PresentationSourceFields(slide: $slide)
-        }
+        } header: { MemoraFormHeader { Text("注記・出典") } }
         Section {
           DisclosureGroup("詳細データを編集", isExpanded: $showsData) {
             Text("表の見出し、系列、座標、図の接続、期間、出典は詳細データとしても編集できます。適用前に確認します。")
@@ -99,17 +99,17 @@ struct PresentationSlideEditor: View {
           }
         }
       } else {
-        Section("要点") {
+        Section {
           TextField("改行で要点を区切る", text: legacyBullets, axis: .vertical)
-        }
+        } header: { MemoraFormHeader { Text("要点") } }
       }
-      Section("発表者ノート") { TextField("ノート", text: $slide.notes, axis: .vertical) }
-      Section("検査") {
+      Section { TextField("ノート", text: $slide.notes, axis: .vertical) } header: { MemoraFormHeader { Text("発表者ノート") } }
+      Section {
         if issues.isEmpty { MemoraEmptyNote("自動の確認で指摘はありません。事実・論理と最終描画は確認が必要です。") }
         ForEach(issues) { issue in
           Text(issue.message).foregroundStyle(issue.isError ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(.secondary))
         }
-      }
+      } header: { MemoraFormHeader { Text("自動の確認") } }
     }
     .navigationTitle("スライドを編集")
     .navigationBarTitleDisplayMode(.inline)

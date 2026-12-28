@@ -162,7 +162,10 @@ extension MemoraModel {
       var restored = self.meetings
       for old in changedOriginals {
         guard let index = restored.firstIndex(where: { $0.id == old.id }) else { continue }
-        restored[index] = old
+        restored[index].spaceID = old.spaceID
+        restored[index].additionalSpaceIDs = old.additionalSpaceIDs
+        restored[index].libraryVisibility = old.libraryVisibility
+        restored[index].updatedAt = .now
       }
       guard self.persistBatch(meetings: restored, { [] }) else { return false }
       self.meetings = restored

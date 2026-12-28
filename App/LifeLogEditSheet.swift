@@ -30,14 +30,14 @@ struct LifeLogEditSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("内容") {
+        Section {
           TextField("タイトル", text: $title, axis: .vertical)
             .accessibilityLabel("タイトル")
           TextField("本文", text: $summary, axis: .vertical)
             .lineLimit(3...8)
             .accessibilityLabel("本文")
           InlineLinkSummaryView(text: $summary)
-        }
+        } header: { MemoraFormHeader { Text("内容") } }
 
         Section {
           DatePicker("日時", selection: $createdAt)

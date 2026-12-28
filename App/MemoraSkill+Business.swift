@@ -11,7 +11,6 @@ extension MemoraSkill {
       ("powerpoint", "PowerPoint作成", "65型から内容に合う図表・スライドを作成", ["PowerPoint", "PPTX", "スライド", "経営会議", "営業提案", "事業計画", "市場分析", "競合比較"], "rectangle.on.rectangle.angled"),
       ("word-document", "Word文書作成", "見出し・段落・表を持つ文書", ["Word", "DOCX"], "doc.richtext"),
       ("company-template", "会社テンプレート適用", "元の会社書式と差し込み範囲を確認", ["会社フォーマット", "会社テンプレート"], "doc.on.doc"),
-      ("periodic-report", "週報・月報作成", "期間内の成果と予定を分ける", ["週報", "月報"], "calendar"),
       ("research-report", "調査レポート作成", "取得済みの一次資料と不確実性を提示", ["調査レポート"], "magnifyingglass"),
       ("email-draft", "メール下書き", "宛先を推測せず確認用の下書きを保存", ["メール", "下書き"], "envelope"),
       ("meeting-followup", "会議フォローアップ", "会議の決定と次の確認事項から下書き", ["フォローアップ"], "checklist"),
@@ -47,7 +46,6 @@ extension MemoraSkill {
     case "powerpoint": "読者と判断事項・根拠に対応する各スライド・出典・編集可能なPowerPoint"
     case "word-document": "文書の目的・見出し構成・本文と表・出典・編集可能な文書"
     case "company-template": "原本の差し込み範囲・対応項目と不足項目・書式を保った生成ファイル"
-    case "periodic-report": "対象期間・実績と成果・計画との差・課題・次期の予定"
     case "research-report": "調査の問い・取得済み資料・比較結果・限界・次に確認すること"
     case "email-draft": "確認した宛先・件名・本文・依頼事項・送信前の確認点"
     case "meeting-followup": "決定の再確認・担当別の次の行動・決まっていない質問・確認用メール下書き"

@@ -6,6 +6,7 @@ import UIKit
 struct AIMessageView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @Environment(\.openURL) private var openURL
   var message: AIChatMessage
   /// Only the latest reply streams; older ones are already settled.
@@ -79,14 +80,14 @@ struct AIMessageView: View {
       if !message.text.isEmpty {
         // Memora's answer reads as plain text on the page, not a balloon.
         answerText
-          .tint(MemoraPalette.textSecondary)
+          .tint(memoraAuroraSecondary(auroraActive))
           .frame(maxWidth: .infinity, alignment: .leading)
       }
 
       if message.wasStopped, message.text != "ここで止めました" {
         Text("ここで止めました")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(memoraAuroraSecondary(auroraActive))
           .frame(maxWidth: .infinity, alignment: .leading)
       }
 
@@ -191,7 +192,7 @@ struct AIMessageView: View {
         MemoraWritingMark(width: 52)
         Text(ThinkingTraceView.statusLabel(for: message, model: model))
           .font(MemoraTypography.secondary)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(memoraAuroraSecondary(auroraActive))
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(ThinkingTraceView.statusLabel(for: message, model: model)))
@@ -343,6 +344,7 @@ struct AIMessageView: View {
                     title: source.title,
                     dateText: meeting.map { "\(AIAnswerSourceViews.stamp($0.createdAt)) の発言" } ?? "元の記録",
                     number: number,
+                    fileKind: meeting?.source == .importFile ? .audio : nil,
                     titleFont: web.isEmpty ? MemoraTypography.secondary.weight(.semibold) : MemoraTypography.rowTitle
                   )
                 }

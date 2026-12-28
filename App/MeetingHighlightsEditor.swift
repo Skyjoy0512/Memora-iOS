@@ -17,9 +17,9 @@ struct MeetingHighlightsEditor: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("要点") { TextEditor(text: $points).frame(minHeight: 110).accessibilityLabel("要点") }
-        Section("決定事項") { TextEditor(text: $decisions).frame(minHeight: 110).accessibilityLabel("決定事項") }
-        Section("決まっていないこと") { TextEditor(text: $questions).frame(minHeight: 110).accessibilityLabel("決まっていないこと") }
+        Section { TextEditor(text: $points).frame(minHeight: 110).accessibilityLabel("要点") } header: { MemoraFormHeader { Text("要点") } }
+        Section { TextEditor(text: $decisions).frame(minHeight: 110).accessibilityLabel("決定事項") } header: { MemoraFormHeader { Text("決定事項") } }
+        Section { TextEditor(text: $questions).frame(minHeight: 110).accessibilityLabel("決まっていないこと") } header: { MemoraFormHeader { Text("決まっていないこと") } }
         if let failure { Section { Text(failure).foregroundStyle(MemoraPalette.danger) } }
       }
       .scrollDismissesKeyboard(.interactively)

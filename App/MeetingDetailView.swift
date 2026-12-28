@@ -122,7 +122,7 @@ struct MeetingDetailView: View {
         } else {
           if isSavingToNotion {
             ToolbarItem(placement: .topBarTrailing) {
-              MemoraSpinner(label: "Notionへ保存中")
+              MemoraSpinner(label: "Notionへ保存中", immediate: true)
             }
           }
           playbackAndShareActions(meeting)
@@ -157,6 +157,14 @@ struct MeetingDetailView: View {
     }
     .sheet(item: $sharePayload, onDismiss: cleanUpSharedFiles) { payload in
       ActivityView(items: payload.items)
+    }
+    .confirmationDialog("音声を削除しますか？", isPresented: $isRemovingAudio, titleVisibility: .visible) {
+      Button("音声を削除", role: .destructive) {
+        model.removeMeetingAudio(meetingID)
+      }
+      Button("やめる", role: .cancel) {}
+    } message: {
+      Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
     }
     .alert(item: $statusAlert) { alert in
       if let url = alert.linkURL {
@@ -492,7 +500,7 @@ struct MeetingDetailView: View {
       }
       if meeting.hasAudioFiles {
         Button("音声を削除（文字起こしと要約は残す）", icon: .waveformBadgeMinus) {
-          model.removeMeetingAudio(meetingID)
+          isRemovingAudio = true
         }
       }
       Button("フォルダ", icon: .folder) {

@@ -15,8 +15,8 @@ struct ConnectorHubView: View {
     let disconnected = services.filter { $0.isImplemented && !connectedIDs.contains($0.id) }
     let upcoming = services.filter { !$0.isImplemented }
     MemoraForm {
-      if !connected.isEmpty { Section("接続済み") { ForEach(connected) { row($0) } } }
-      if !disconnected.isEmpty { Section("未接続") { ForEach(disconnected) { row($0) } } }
+      if !connected.isEmpty { Section { ForEach(connected) { row($0) } } header: { MemoraFormHeader { Text("接続済み") } } }
+      if !disconnected.isEmpty { Section { ForEach(disconnected) { row($0) } } header: { MemoraFormHeader { Text("未接続") } } }
       Section {
         MemoraMenuLink(dividerLeadingInset: 0) {
           MCPServersView()
@@ -29,7 +29,7 @@ struct ConnectorHubView: View {
           SettingsLabel("ほかのサービスへ自動で送る", icon: .paperplane)
         }
       }
-      if !upcoming.isEmpty { Section("準備中") { ForEach(upcoming) { row($0) } } }
+      if !upcoming.isEmpty { Section { ForEach(upcoming) { row($0) } } header: { MemoraFormHeader { Text("準備中") } } }
     }
     .tint(MemoraPalette.textPrimary)
     .navigationTitle("連携")

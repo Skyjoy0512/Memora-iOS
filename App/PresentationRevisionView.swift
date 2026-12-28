@@ -25,17 +25,18 @@ struct PresentationRevisionView: View {
         Text("クラウドは1操作につき1回、最大8,000出力トークンです。自動ではやり直さず、外部検索もしません。設定済みのAPIキーか端末内AIを使います。")
           .font(MemoraTypography.metadata).foregroundStyle(.secondary)
       }
-      Section("対象のスライド") {
+      Section {
+
         ForEach(draft.slides.enumerated(), id: \.element.id) { index, slide in
           Toggle("\(index + 1). \(slide.title.isEmpty ? "無題のスライド" : slide.title)", isOn: $selectedIDs[containsValue: slide.id])
             .accessibilityLabel("\(index + 1)枚目、\(slide.title.isEmpty ? "無題のスライド" : slide.title)")
             .disabled(!isDraftReady || session.isBusy || (!selectedIDs.contains(slide.id) && selectedIDs.count >= 3))
         }
-      }
-      Section("修正の依頼") {
+      } header: { MemoraFormHeader { Text("対象のスライド") } }
+      Section {
         TextField("例: 結論を先に、文章を短くする", text: $instruction, axis: .vertical)
           .lineLimit(3...8).disabled(session.isBusy || !isDraftReady)
-      }
+      } header: { MemoraFormHeader { Text("修正の依頼") } }
       Section {
         if session.isBusy {
           HStack(spacing: MemoraSpacing.sm) {

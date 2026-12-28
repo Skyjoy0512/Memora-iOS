@@ -267,7 +267,7 @@ struct SpeakerEditSheet: View {
       Spacer(minLength: MemoraSpacing.sm)
       Toggle("この人の発言をすべて変える", isOn: $appliesToAllSegments)
         .labelsHidden()
-        .tint(MemoraPalette.action)
+        .tint(MemoraPalette.switchOn)
         .disabled(!canGroup)
     }
     .padding(.horizontal, MemoraSpacing.lg)

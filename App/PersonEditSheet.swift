@@ -32,9 +32,9 @@ struct PersonEditSheet: View {
     let mergeOptions = allOptions.filter { $0.id != personID }
     NavigationStack {
       MemoraForm {
-        Section("名前") {
+        Section {
           TextField("名前", text: $name)
-        }
+        } header: { MemoraFormHeader { Text("名前") } }
 
         Section {
           TextField("メモ", text: $note, axis: .vertical)

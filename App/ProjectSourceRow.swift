@@ -10,7 +10,7 @@ struct ProjectSourceRow: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
       : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
     layout {
-      ProjectSourceThumbnail(source: source)
+      ProjectSourceThumbnail(source: source, size: MemoraFileTile.rowSize)
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(source.title).font(MemoraTypography.body.weight(.medium))
           .lineLimit(typeSize.isAccessibilitySize ? nil : 2)

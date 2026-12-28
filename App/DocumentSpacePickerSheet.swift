@@ -35,7 +35,7 @@ struct DocumentSpacePickerSheet: View {
             }
           }
         } footer: {
-          Text("成果物の保存先フォルダを変更します。未分類に戻しても成果物と変更履歴は残ります。")
+          MemoraFormFooter { Text("成果物の保存先フォルダを変更します。未分類に戻しても成果物と変更履歴は残ります。") }
         }
       }
       .navigationTitle("フォルダ")

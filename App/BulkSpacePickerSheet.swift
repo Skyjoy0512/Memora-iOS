@@ -37,7 +37,7 @@ struct BulkSpacePickerSheet: View {
             }
           }
         } footer: {
-          Text("\(meetingIDs.count)件の保存先フォルダを変更します。")
+          MemoraFormFooter { Text("\(meetingIDs.count)件の保存先フォルダを変更します。") }
         }
       }
       .navigationTitle(hasOtherProjectSelection ? "フォルダを変更" : "フォルダに移動")

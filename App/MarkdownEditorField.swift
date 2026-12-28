@@ -5,20 +5,31 @@ struct MarkdownEditorField: View {
   @Binding var markdown: String
   var font: Font
   var minHeight: CGFloat
-  var isFocused: FocusState<Bool>.Binding
+  var isFocused: FocusState<Bool>.Binding? = nil
   var onStructure: ((MarkdownEditingAction) -> Void)?
   var allowsStructure = true
   var bindsSwiftUIFocus = true
+  /// A plain binding for editors that focus the UIKit text view themselves
+  /// instead of through a SwiftUI focus modifier.
+  var manualFocus: Binding<Bool>? = nil
+
+  private var focusBinding: Binding<Bool> {
+    if let manualFocus { return manualFocus }
+    if let isFocused {
+      return Binding(get: { isFocused.wrappedValue }, set: { isFocused.wrappedValue = $0 })
+    }
+    return .constant(false)
+  }
 
   var body: some View {
     Group {
-      if bindsSwiftUIFocus {
-        MarkdownTextSurface(markdown: $markdown, isFocused: isFocused,
+      if bindsSwiftUIFocus, let isFocused {
+        MarkdownTextSurface(markdown: $markdown, isFocused: focusBinding,
           onStructure: onStructure, allowsStructure: allowsStructure, textStyle: textStyle,
           minimumHeight: minHeight, bindsSwiftUIFocus: true)
           .focused(isFocused)
       } else {
-        MarkdownTextSurface(markdown: $markdown, isFocused: isFocused,
+        MarkdownTextSurface(markdown: $markdown, isFocused: focusBinding,
           onStructure: onStructure, allowsStructure: allowsStructure, textStyle: textStyle,
           minimumHeight: minHeight, bindsSwiftUIFocus: false)
       }
@@ -29,7 +40,7 @@ struct MarkdownEditorField: View {
       // wrapper rather than the text view's own glyph run. The simultaneous
       // gesture keeps UITextView's caret placement and selection intact.
       .simultaneousGesture(TapGesture().onEnded {
-        if !isFocused.wrappedValue { isFocused.wrappedValue = true }
+        if !focusBinding.wrappedValue { focusBinding.wrappedValue = true }
       })
   }
 
@@ -51,7 +62,7 @@ private func anotherTextInputIsFocused(in root: UIView, than editor: UIView) -> 
 
 private struct MarkdownTextSurface: UIViewRepresentable {
   @Binding var markdown: String
-  var isFocused: FocusState<Bool>.Binding
+  var isFocused: Binding<Bool>
   var onStructure: ((MarkdownEditingAction) -> Void)?
   var allowsStructure = true
   var textStyle: UIFont.TextStyle

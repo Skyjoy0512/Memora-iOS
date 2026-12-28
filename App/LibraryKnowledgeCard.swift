@@ -76,14 +76,14 @@ struct LibraryKnowledgeCard: View {
         ProjectSourceThumbnail(source: source, size: 36, iconSize: 20)
           .frame(width: 36, height: 36)
           .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.small))
+      } else if let fileKind = source.fileKind {
+        MemoraFileTile(kind: fileKind, icon: source.icon, size: 36)
       } else {
         iconTile(source.icon)
       }
     case .document(let document):
-      if let ref = document.artifactFileReference,
-         ["docx", "pptx"].contains(where: { document.artifactFormat?.lowercased() == $0 }) {
-        MemoraFileIcon(fileReference: ref, fallback: document.kind.symbol, size: 28)
-          .frame(width: 36, height: 36)
+      if let fileKind = document.fileKind {
+        MemoraFileTile(kind: fileKind, icon: document.kind.symbol, size: 36)
       } else {
         iconTile(document.kind.symbol)
       }
@@ -91,11 +91,7 @@ struct LibraryKnowledgeCard: View {
   }
 
   private func iconTile(_ icon: MemoraIcon) -> some View {
-    Image(icon: icon, size: 20)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .frame(width: 36, height: 36)
-      .background(MemoraPalette.selection, in: RoundedRectangle(cornerRadius: MemoraRadius.small))
-      .accessibilityHidden(true)
+    MemoraFileTile(icon: icon, size: 36)
   }
 
   private var title: String {

@@ -26,6 +26,12 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     NotificationCenter.default.addObserver(
       self, selector: #selector(handleProtectedDataDidBecomeAvailable),
       name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(handleWindowDidBecomeVisible(_:)),
+      name: UIWindow.didBecomeVisibleNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(handleAppearancePreferenceChanged),
+      name: UserDefaults.didChangeNotification, object: nil)
     // The Journal's automatic location logger is no longer started. Its stored
     // entries and any log files already written are kept and still imported.
     model.summaryBackgroundScheduler.registerContinuedProcessing()
@@ -65,6 +71,20 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
   @objc private func handleProtectedDataDidBecomeAvailable() {
     Task { @MainActor in
       await model.resumeAfterProtectedDataAvailable()
+    }
+  }
+
+  @objc private func handleWindowDidBecomeVisible(_ notification: Notification) {
+    guard let window = notification.object as? UIWindow else { return }
+    window.overrideUserInterfaceStyle = AppearancePreference.stored.userInterfaceStyle
+  }
+
+  @objc private func handleAppearancePreferenceChanged() {
+    let style = AppearancePreference.stored.userInterfaceStyle
+    for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+      for window in scene.windows {
+        if window.overrideUserInterfaceStyle != style { window.overrideUserInterfaceStyle = style }
+      }
     }
   }
 

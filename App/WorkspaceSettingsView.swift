@@ -58,7 +58,7 @@ struct WorkspaceSettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("共有")
+          Text("共有")
         }
       }
     }

@@ -121,7 +121,7 @@ struct SettingsCategoryView: View {
       .memoraEnter()
     } header: {
       MemoraFormHeader {
-        SettingsSectionTitle("明るさ")
+        Text("明るさ")
       }
     }
 
@@ -137,7 +137,7 @@ struct SettingsCategoryView: View {
             .fixedSize(horizontal: false, vertical: true)
         }.memoraFormRow()
       }
-      .tint(MemoraPalette.action)
+      .tint(MemoraPalette.switchOn)
       .memoraEnter()
     }
 
@@ -147,14 +147,14 @@ struct SettingsCategoryView: View {
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
       }
-      .tint(MemoraPalette.action)
+      .tint(MemoraPalette.switchOn)
       .memoraEnter()
 
       upcomingSettingRow("確認が必要な時")
       upcomingSettingRow("タスクの期限")
     } header: {
       MemoraFormHeader {
-        SettingsSectionTitle("お知らせ")
+        Text("お知らせ")
       }
     } footer: {
       MemoraFormFooter {
@@ -162,9 +162,7 @@ struct SettingsCategoryView: View {
         Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
         Text("文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。")
       }
-      .font(MemoraTypography.metadata)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
 
       }
     }
@@ -290,7 +288,7 @@ struct SettingsCategoryView: View {
         .accessibilityIdentifier("settings.journalArchive")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("ジャーナル")
+          Text("ジャーナル")
         }
       }
     }
@@ -348,10 +346,10 @@ struct SettingsCategoryView: View {
     } header: {
       MemoraFormHeader {
         MemoraLivingIllustration(illustration: .letter, width: 150)
-          .frame(maxWidth: .infinity)
-          .padding(.top, MemoraSpacing.sm)
-          .padding(.bottom, MemoraSpacing.sm)
-          .memoraEnter()
+ .frame(maxWidth: .infinity)
+ .padding(.top, MemoraSpacing.sm)
+ .padding(.bottom, MemoraSpacing.sm)
+ .memoraEnter()
       }
     }
 
@@ -385,7 +383,7 @@ struct SettingsCategoryView: View {
       .memoraEnter()
     } header: {
       MemoraFormHeader {
-        SettingsSectionTitle("規約")
+        Text("規約")
       }
     }
 
@@ -443,11 +441,9 @@ struct SettingsCategoryView: View {
         Text("Memora")
         Text(marketingVersion)
       }
-      .font(MemoraTypography.metadata)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .frame(maxWidth: .infinity)
-      .accessibilityElement(children: .combine)
-      .memoraEnter()
+ .frame(maxWidth: .infinity)
+ .accessibilityElement(children: .combine)
+ .memoraEnter()
 
       }
     }
@@ -465,7 +461,7 @@ struct SettingsCategoryView: View {
       } label: {
         SettingsLabel("音声処理の計測", icon: .stopwatchFill)
       }
-    } header: { MemoraFormHeader { SettingsSectionTitle("音声の計測") } }
+    } header: { MemoraFormHeader { Text("音声の計測") } }
     #if DEBUG
     Section {
       Picker("描画エンジン", selection: $navigationEngine) {
@@ -498,7 +494,7 @@ struct SettingsCategoryView: View {
       Text("Reference は開発専用です。一般公開ビルドには含まれません。切り替え後はアプリを再起動すると、両エンジンの状態が混ざりません。")
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
-    } header: { MemoraFormHeader { SettingsSectionTitle("ナビゲーション") } }
+    } header: { MemoraFormHeader { Text("ナビゲーション") } }
     #endif
     Section {
       #if DEBUG
@@ -571,7 +567,7 @@ struct SettingsCategoryView: View {
         SettingsLabel("計測と自己チェック（ビルド比較用）", icon: .stopwatchFill)
       }
       #endif
-    } header: { MemoraFormHeader { SettingsSectionTitle("表示と動作") } }
+    } header: { MemoraFormHeader { Text("表示と動作") } }
     #if DEBUG
     Section {
       Button("デモデータに置き換える", icon: .arrowClockwise, role: .destructive) {
@@ -582,7 +578,7 @@ struct SettingsCategoryView: View {
       Button("表示用サンプルを削除", icon: .tray, role: .destructive) {
         isDeleteConfirmationPresented = true
       }
-    } header: { MemoraFormHeader { SettingsSectionTitle("開発用のデータ操作") } }
+    } header: { MemoraFormHeader { Text("開発用のデータ操作") } }
     #endif
   }
 }

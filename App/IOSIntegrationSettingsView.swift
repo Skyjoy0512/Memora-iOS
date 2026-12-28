@@ -19,12 +19,12 @@ struct IOSIntegrationSettingsView: View {
         Toggle("件数を表示", isOn: $sharesCounts).disabled(MemoraWidgetSnapshotStore.fileURL == nil)
         Toggle("フォルダ名を表示", isOn: $sharesProjectNames).disabled(!sharesCounts || MemoraWidgetSnapshotStore.fileURL == nil)
         Toggle("次の予定の時刻を表示", isOn: $sharesCalendarTime).disabled(!sharesCounts || MemoraWidgetSnapshotStore.fileURL == nil)
-      } header: { MemoraFormHeader { SettingsSectionTitle("ウィジェット") } }
+      } header: { MemoraFormHeader { Text("ウィジェット") } }
       Section {
         Toggle("フォルダ名を候補に表示", isOn: $shortcutProjectNames)
         Text("フォルダ名だけをSiriとショートカットに表示します。記録の内容は渡しません。Face IDロックが有効な間は候補を出しません。")
           .font(.footnote).foregroundStyle(.secondary)
-      } header: { MemoraFormHeader { SettingsSectionTitle("ショートカット") } }
+      } header: { MemoraFormHeader { Text("ショートカット") } }
       Section {
         Text("コントロールの「Memoraを開く」はアプリを開きます。録音開始はクイック記録や「Memoraで録音を開始」のショートカットから行います。")
           .font(.footnote).foregroundStyle(.secondary)

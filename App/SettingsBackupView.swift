@@ -59,9 +59,7 @@ struct SettingsBackupView: View {
 
       Section {
         Button {
-          model.removeAudio(olderThanDays: 90)
-          refreshUsage()
-          refreshOldAudio()
+          isBulkDeletePresented = true
         } label: {
           MemoraMenuRowContent {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
@@ -72,7 +70,7 @@ struct SettingsBackupView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            }
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -107,7 +105,7 @@ struct SettingsBackupView: View {
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textPrimary)
         }
-        .tint(MemoraPalette.action)
+        .tint(MemoraPalette.switchOn)
         .frame(minHeight: MemoraSpacing.touchTarget)
 
         Button {
@@ -131,14 +129,12 @@ struct SettingsBackupView: View {
         .disabled(isWorking || isWeeklyExporting || model.isStoreProtected)
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("バックアップ")
+          Text("バックアップ")
         }
       } footer: {
         MemoraFormFooter {
         if !lastAutoExportError.isEmpty {
           Text("前回の自動バックアップ: \(lastAutoExportError)")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
 
         }
@@ -175,10 +171,11 @@ struct SettingsBackupView: View {
               Text("記録が空の時だけできます")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             MemoraDisclosureArrow()
           }
+          .memoraFormRow()
           .frame(minHeight: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
         }
@@ -218,13 +215,11 @@ struct SettingsBackupView: View {
           .accessibilityIdentifier("backup.archive.recover")
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("保護された保存データ")
+            Text("保護された保存データ")
           }
         } footer: {
           MemoraFormFooter {
           Text("読み取れた記録だけを含みます。書き出したバックアップは、記録が空のMemoraにだけ復元できます。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }
@@ -241,13 +236,11 @@ struct SettingsBackupView: View {
           SettingsValue(title: "音声と写真", value: "媒体として同梱", icon: .photo)
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("含まれるもの")
+            Text("含まれるもの")
           }
         } footer: {
           MemoraFormFooter {
           Text("フォルダの添付・チャット、調査結果、メール下書き、会社テンプレート、自作スキルと選択状態も含みます。APIキーや設定、自作の要約テンプレート、自分の声のサンプルは含みません。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }
@@ -293,7 +286,7 @@ struct SettingsBackupView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("その他")
+          Text("その他")
         }
       }
     }
@@ -321,6 +314,16 @@ struct SettingsBackupView: View {
     }
     .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in
       restore(result)
+    }
+    .confirmationDialog("90日より前の音声を削除しますか？", isPresented: $isBulkDeletePresented, titleVisibility: .visible) {
+      Button("削除", role: .destructive) {
+        model.removeAudio(olderThanDays: 90)
+        refreshUsage()
+        refreshOldAudio()
+      }
+      Button("やめる", role: .cancel) {}
+    } message: {
+      Text(oldAudioRemovalMessage)
     }
     .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
       Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }
@@ -443,7 +446,7 @@ struct SettingsBackupView: View {
 
   private func workingOverlay(_ label: String) -> some View {
     VStack(spacing: MemoraSpacing.md) {
-      MemoraSpinner()
+      MemoraSpinner(immediate: true)
       Text(label)
         .font(MemoraTypography.secondary)
         .foregroundStyle(MemoraPalette.textSecondary)

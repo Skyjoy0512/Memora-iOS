@@ -66,12 +66,12 @@ struct GlossaryView: View {
       } header: {
         MemoraFormHeader {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-            SettingsSectionTitle("用語")
+            Text("用語")
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(model.glossaryTerms.count)語")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .accessibilityLabel("\(model.glossaryTerms.count)語")
+ .font(MemoraTypography.metadata)
+ .foregroundStyle(MemoraPalette.textSecondary)
+ .accessibilityLabel("\(model.glossaryTerms.count)語")
           }
         }
       }
@@ -81,8 +81,6 @@ struct GlossaryView: View {
       } footer: {
         MemoraFormFooter {
         Text("「人物」と「フォルダ」の名前も、いっしょに使います。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -95,13 +93,11 @@ struct GlossaryView: View {
             .fixedSize(horizontal: false, vertical: true)
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("自動で使う名前")
+            Text("自動で使う名前")
           }
         } footer: {
           MemoraFormFooter {
           Text("「人物」と「フォルダ」に登録した名前も一緒に使います。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }
@@ -138,9 +134,10 @@ struct GlossaryView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.memoraFormRow()
+      }
       Spacer(minLength: MemoraSpacing.sm)
     }
+    .memoraFormRow()
     .memoraEnter()
 
     if gmail.isConnected {

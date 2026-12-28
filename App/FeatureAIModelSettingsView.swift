@@ -25,7 +25,7 @@ struct FeatureAIModelSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("することごとに選ぶ")
+          Text("することごとに選ぶ")
         }
       } footer: {
         MemoraFormFooter {

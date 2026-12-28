@@ -5,15 +5,15 @@ struct PresentationDiagramFields: View {
 
   var body: some View {
     if let diagram = slide.composition?.diagram {
-      Section("図の項目") {
+      Section {
         ForEach(diagram.nodes, id: \.id) { node in
           if let index = diagram.nodes.firstIndex(where: { $0.id == node.id }) {
             TextField("項目", text: Binding(get: { slide.composition?.diagram?.nodes[index].label ?? "" },
               set: { slide.composition?.diagram?.nodes[index].label = $0 }), axis: .vertical)
           }
         }
-      }
-      Section("接続") {
+      } header: { MemoraFormHeader { Text("図の項目") } }
+      Section {
         ForEach(diagram.edges.indices, id: \.self) { index in
           VStack(alignment: .leading) {
             Picker("接続元", selection: edgeValue(index, from: true)) {
@@ -24,7 +24,7 @@ struct PresentationDiagramFields: View {
             }
           }
         }
-      }
+      } header: { MemoraFormHeader { Text("接続") } }
     }
   }
 

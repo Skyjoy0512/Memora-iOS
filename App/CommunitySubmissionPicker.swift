@@ -13,12 +13,12 @@ struct CommunitySubmissionPicker: View {
           message: "作成したスキルや要約テンプレートを選んで投稿できます。"
         )
       }
-      Section("マイスキル") {
+      Section {
         ForEach(model.customSkills) { skill in Button(skill.name) { selectedSkill = skill } }
-      }
-      Section("マイテンプレート") {
+      } header: { MemoraFormHeader { Text("マイスキル") } }
+      Section {
         ForEach(model.customTemplates) { template in Button(template.title) { selectedTemplate = template } }
-      }
+      } header: { MemoraFormHeader { Text("マイテンプレート") } }
     }
     .navigationTitle("投稿する項目").navigationBarTitleDisplayMode(.inline)
     .memoraBackButton()

@@ -99,7 +99,7 @@ struct IntelligenceMotionView: View {
   }
 
   /// Resolve the exact adaptive palette colour instead of duplicating hex
-  /// values, so the bottom of the flow can never meet a slightly different base.
+  /// values, so the top of the flow can never meet a slightly different base.
   private func baseLinearColor(appearance: IntelligenceMotionConfiguration.Appearance) -> SIMD3<Float> {
     let style: UIUserInterfaceStyle = appearance == .dark ? .dark : .light
     let resolved = UIColor(MemoraPalette.background).resolvedColor(with: UITraitCollection(userInterfaceStyle: style))

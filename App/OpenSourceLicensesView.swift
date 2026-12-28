@@ -41,7 +41,7 @@ struct OpenSourceLicensesView: View {
               Text("\(notice.version) · \(notice.license)")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
           }
           .memoraEnter()
         }

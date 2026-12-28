@@ -23,6 +23,7 @@ struct MemoraApp: App {
         .font(MemoraTypography.body)
         .disclosureGroupStyle(MemoraDisclosureGroupStyle())
         .tint(MemoraPalette.action)
+        .toggleStyle(SwitchToggleStyle(tint: MemoraPalette.switchOn))
         .background { InteractionFeedbackView() }
         .environment(appDelegate.model)
         // The interface speaks Japanese, so system-formatted dates and pickers

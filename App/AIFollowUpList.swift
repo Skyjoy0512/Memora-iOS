@@ -6,13 +6,14 @@ struct AIFollowUpList: View {
   var title = "続けて聞く"
   var onSelect: (String) -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @State private var isShown = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
         .font(MemoraTypography.metadata.weight(.medium))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(memoraAuroraSecondary(auroraActive))
         .padding(.bottom, MemoraSpacing.xxs)
       ForEach(Array(prompts.enumerated()), id: \.element) { index, prompt in
         Button {
@@ -20,7 +21,7 @@ struct AIFollowUpList: View {
         } label: {
           HStack(spacing: 8) {
             Image(icon: .arrowTurnDownRight, size: 11)
-              .foregroundStyle(.tertiary)
+              .foregroundStyle(auroraActive ? MemoraPalette.textPrimary : Color.secondary)
             Text(prompt)
               .font(.subheadline)
               .foregroundStyle(.primary)

@@ -5,6 +5,7 @@ import SwiftUI
 struct QuickAIComposer: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.memoraAuroraActive) private var auroraActive
   var scope: AIQueryScope
   /// Lets the bottom bar step aside while someone is typing.
   @Binding var isComposing: Bool
@@ -46,7 +47,7 @@ struct QuickAIComposer: View {
       if model.composerDraftFailure != nil { ComposerDraftRecoveryPrompt() }
       if isPreparingAttachment, attachmentPreparationTask != nil {
         HStack {
-          Text("添付を解析しています").font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
+          Text("添付を解析しています").font(MemoraTypography.metadata).foregroundStyle(memoraAuroraSecondary(auroraActive))
           Spacer()
           Button("停止", icon: .stopFill) { attachmentPreparationTask?.cancel() }
             .font(MemoraTypography.metadata).frame(minHeight: MemoraSpacing.touchTarget)

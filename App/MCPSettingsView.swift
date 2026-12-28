@@ -17,7 +17,7 @@ struct MCPSettingsView: View {
         SettingsValue(title: "状態", value: hasToken ? "設定済み" : "未設定", icon: .plugsConnected)
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("接続")
+          Text("接続")
         }
       } footer: {
         MemoraFormFooter {
@@ -56,7 +56,7 @@ struct MCPSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("サーバー")
+          Text("サーバー")
         }
       } footer: {
         MemoraFormFooter {
@@ -77,7 +77,7 @@ struct MCPSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("公開する内容")
+          Text("公開する内容")
         }
       } footer: {
         MemoraFormFooter {

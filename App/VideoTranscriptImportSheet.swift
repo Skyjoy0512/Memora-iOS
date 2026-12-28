@@ -73,7 +73,7 @@ struct VideoTranscriptImportSheet: View {
           }
         }
         if let errorMessage { Section { Text(errorMessage).foregroundStyle(MemoraPalette.danger) } }
-        if isSaving { Section { MemoraLoadingLabel(label: "準備しています…") } }
+        if isSaving { Section { MemoraLoadingLabel(label: "準備しています…", immediate: true) } }
       }
       .disabled(isSaving || !isDraftReady || context?.isCurrent(in: model) != true)
       .navigationTitle("字幕・動画を追加").navigationBarTitleDisplayMode(.inline)

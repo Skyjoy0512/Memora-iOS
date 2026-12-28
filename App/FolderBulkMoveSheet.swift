@@ -26,7 +26,9 @@ struct FolderBulkMoveSheet: View {
                            icon: destination.icon, depth: model.folderDepth(destination.id) - 1)
           }
         } footer: {
-          Text("選択した\(folderIDs.count)件のフォルダを移動します。中の議事録・資料・チャット・成果物は変わりません。")
+          MemoraFormFooter {
+            Text("選択した\(folderIDs.count)件のフォルダを移動します。中の議事録・資料・チャット・成果物は変わりません。")
+          }
         }
       }
       .navigationTitle("\(folderIDs.count)件を移動")

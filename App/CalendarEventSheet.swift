@@ -78,7 +78,9 @@ struct CalendarEventSheet: View {
           }
         } footer: {
           if !offersEditing {
-            Text("この予定はMemoraでは編集できません。カレンダーアプリで確認できます。")
+            MemoraFormFooter {
+              Text("この予定はMemoraでは編集できません。カレンダーアプリで確認できます。")
+            }
           }
         }
         .memoraEnter()

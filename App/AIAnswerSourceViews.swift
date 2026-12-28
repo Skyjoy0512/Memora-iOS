@@ -49,20 +49,28 @@ extension AIAnswerSourceViews {
     var dateText: String
     var number: Int? = nil
     var icon: MemoraIcon = .docRichtext
+    var fileKind: MemoraFileKind? = nil
     var titleFont: Font = MemoraTypography.rowTitle
 
+    @Environment(\.memoraAuroraActive) private var auroraActive
     var body: some View {
       HStack(spacing: MemoraSpacing.md) {
         if let number {
           Text("\(number)")
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(memoraAuroraSecondary(auroraActive))
             .monospacedDigit()
             .frame(minWidth: MemoraSpacing.md, alignment: .leading)
         }
-        Image(icon: icon, size: MemoraIconMetrics.glyph)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .accessibilityHidden(true)
+        Group {
+          if let fileKind {
+            MemoraFileIcon(kind: fileKind, size: 20)
+          } else {
+            Image(icon: icon, size: MemoraIconMetrics.glyph)
+              .foregroundStyle(MemoraPalette.textPrimary)
+          }
+        }
+        .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(title)
             .font(titleFont)
@@ -70,7 +78,7 @@ extension AIAnswerSourceViews {
             .fixedSize(horizontal: false, vertical: true)
           Text(dateText)
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(memoraAuroraSecondary(auroraActive))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         MemoraDisclosureArrow()
@@ -88,12 +96,13 @@ extension AIAnswerSourceViews {
     var number: Int?
     var showsDisclosureArrow = true
 
+    @Environment(\.memoraAuroraActive) private var auroraActive
     var body: some View {
       HStack(spacing: MemoraSpacing.md) {
         if let number {
           Text("\(number)")
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(memoraAuroraSecondary(auroraActive))
             .monospacedDigit()
             .frame(minWidth: MemoraSpacing.md, alignment: .leading)
         }
@@ -109,7 +118,7 @@ extension AIAnswerSourceViews {
             .fixedSize(horizontal: false, vertical: true)
           Text((source.url.host ?? "Web") + " · " + AIAnswerSourceViews.seen(source.retrievedAt))
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(memoraAuroraSecondary(auroraActive))
             .lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -165,14 +174,15 @@ extension AIAnswerSourceViews {
   struct ExcerptRow: View {
     var excerpt: AIChatSource.Excerpt
 
+    @Environment(\.memoraAuroraActive) private var auroraActive
     var body: some View {
       HStack(alignment: .top, spacing: MemoraSpacing.sm) {
         Text(MemoraFormat.duration(excerpt.start))
           .font(MemoraTypography.metadata.monospacedDigit())
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(memoraAuroraSecondary(auroraActive))
         Text(excerpt.text)
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(memoraAuroraSecondary(auroraActive))
           .lineLimit(2)
         Spacer(minLength: 0)
       }

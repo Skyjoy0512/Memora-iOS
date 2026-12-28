@@ -20,8 +20,6 @@ struct AIChatModelSheet: View {
         } footer: {
           MemoraFormFooter {
           Text("次のメッセージから、選んだモデルを使います。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }

@@ -22,6 +22,10 @@ final class MemoraModel {
   var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
   var journalPath: [LibraryRoute] = []
+  /// The tab selected inside the folder workspace currently on screen, so the
+  /// root controls can hide capture on the folder's Chat sections.
+  var activeFolderWorkspaceID: UUID?
+  var activeFolderWorkspaceTab: ProjectWorkspaceTab = .overview
   var tabReselectRequest: RootTabReselectRequest?
   var journalMode: JournalMode = .day
   var journalSelectedDate = Calendar.current.startOfDay(for: .now)
@@ -1151,7 +1155,6 @@ final class MemoraModel {
       Task { @MainActor in
         self?.rebuildLifeLogDays()
         self?.rebuildMeetingAggregates()
-        self?.prepareWeeklyReviewIfNeeded()
       }
     }
     dayChangeObservers = [
@@ -1282,8 +1285,8 @@ final class MemoraModel {
   }
 
   /// Independent work after the first screen appears: derived aggregates,
-  /// sample cleanup, trash expiry, media retry, reminders, inbox import and
-  /// the weekly review all read already-loaded state and are safe to defer.
+  /// sample cleanup, trash expiry, media retry, reminders and inbox import
+  /// all read already-loaded state and are safe to defer.
   func runDeferredStartupMaintenance() {
     guard !didRunDeferredStartupMaintenance else { return }
     didRunDeferredStartupMaintenance = true
@@ -1331,9 +1334,6 @@ final class MemoraModel {
     await Task.yield()
     guard !Task.isCancelled else { return }
     measure("保守（Inbox確認）") { scanInboxForAudio() }
-    await Task.yield()
-    guard !Task.isCancelled else { return }
-    measure("保守（週次レビュー）") { prepareWeeklyReviewIfNeeded() }
   }
 
   /// Re-reads the on-device documents for pull-to-refresh, so a change written

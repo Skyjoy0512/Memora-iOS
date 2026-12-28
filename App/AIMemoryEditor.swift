@@ -26,7 +26,7 @@ struct AIMemoryEditor: View {
         }
         if isWorkspaceCurrent {
           AIMemoryEditFields(draft: $draft, related: related).disabled(!canEdit)
-          Section("出典") {
+          Section {
             Text(memory.semantic?.sourceReference ?? "以前のバージョンで明示的に保存")
               .font(MemoraTypography.metadata).textSelection(.enabled)
             ForEach(Array(sources)) { entry in
@@ -35,9 +35,9 @@ struct AIMemoryEditor: View {
               }
             }
             LabeledContent("最終更新", value: memory.updatedAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP"))))
-          }
+          } header: { MemoraFormHeader { Text("出典") } }
           if let revisions = memory.revisions, !revisions.isEmpty {
-            Section("過去の内容") {
+            Section {
               ForEach(Array(revisions.enumerated()), id: \.offset) { _, revision in
                 VStack(alignment: .leading, spacing: 4) {
                   Text(revision.text)
@@ -45,7 +45,7 @@ struct AIMemoryEditor: View {
                     .font(MemoraTypography.metadata).foregroundStyle(.secondary)
                 }.memoraFormRow()
               }
-            }
+            } header: { MemoraFormHeader { Text("過去の内容") } }
           }
           Section {
             Button("削除", role: .destructive) { if model.deleteAIMemory(memory) { dismiss() } else { failed = true } }

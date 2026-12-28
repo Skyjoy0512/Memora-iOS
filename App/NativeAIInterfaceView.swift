@@ -78,7 +78,15 @@ struct NativeAIInterfaceView: View {
           NavigationLink {
             AIInterfaceReferenceDestination(messageID: messageID, target: .document(id))
           } label: {
-            Label(document.title, icon: .docText).multilineTextAlignment(.leading).frame(minHeight: 44)
+            HStack(spacing: MemoraSpacing.sm) {
+              if let kind = document.fileKind {
+                MemoraFileIcon(kind: kind, size: 20)
+              } else {
+                Image(icon: .docText, size: 17)
+              }
+              Text(document.title).multilineTextAlignment(.leading)
+            }
+            .frame(minHeight: 44)
           }
         } else { unavailable }
       }
@@ -95,7 +103,8 @@ struct NativeAIInterfaceView: View {
       }
     case .sourceList:
       AIInterfaceSourceList(items: component.items, sources: sources, messageID: messageID,
-        canOpen: { id in messageID.map { model.canOpenInterfaceReference(.meeting(id), messageID: $0) } ?? false })
+        canOpen: { id in messageID.map { model.canOpenInterfaceReference(.meeting(id), messageID: $0) } ?? false },
+        fileKind: { id in model.meeting(id: id)?.source == .importFile ? .audio : nil })
     case .comparisonTable:
       // A wide table owns its horizontal scroll; surrounding chat stays flexible.
       AIInterfaceComparisonTable(columns: component.columns ?? [], items: component.items,

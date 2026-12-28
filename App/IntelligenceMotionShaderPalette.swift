@@ -16,7 +16,7 @@ struct IntelligenceMotionShaderPalette: Equatable, Sendable {
     let scheme = configuration.scheme(for: appearance)
     let fallback = appearance == .light
       ? IntelligenceMotionConfiguration.Scheme().colors
-      : ["#214299", "#57338C", "#1F667D", "#75384F"]
+      : IntelligenceMotionConfiguration.standardDarkScheme.colors
     let hexes = scheme.colors.count == IntelligenceMotionShaderPalette.fieldWeights.count
       ? scheme.colors : fallback
     colors = hexes.enumerated().map { index, hex in

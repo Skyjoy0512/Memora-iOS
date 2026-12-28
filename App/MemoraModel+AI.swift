@@ -105,22 +105,87 @@ extension MemoraModel {
     sendAIChat(question, pluginIDs: plugins)
   }
 
-  /// Sends the kept question again after a failure. The question stays in the
-  /// transcript; a refusal to start leaves both turns untouched.
-  func retryFailedAIAnswer(_ messageID: UUID) {
-    guard !isAIChatResponding,
-          let index = aiMessages.firstIndex(where: { $0.id == messageID }),
+  /// Sends the kept question again after a failure with the conditions of the
+  /// original send. Returns a reason when the turn cannot be retried; a failed
+  /// start leaves both turns in the transcript.
+  @discardableResult
+  func retryFailedAIAnswer(_ messageID: UUID) async -> String? {
+    guard !isAIChatResponding else { return "回答中です。終わってから、もう一度お試しください。" }
+    guard let index = aiMessages.firstIndex(where: { $0.id == messageID }),
           aiMessages[index].role == .assistant, aiMessages[index].failure != nil,
           index > 0, aiMessages[index - 1].role == .user,
-          !aiMessages[index].didChangeData, !aiMessages[index].hasUnconfirmedDataChange else { return }
+          !aiMessages[index].didChangeData, !aiMessages[index].hasUnconfirmedDataChange else {
+      return "この回答はもう一度送れません。内容を確認して、入力欄から送り直してください。"
+    }
     let user = aiMessages[index - 1]
     let failureMessage = aiMessages[index]
+    let configuredPersonID = user.personScopeID
+      ?? user.pluginIDs.first(where: { $0.hasPrefix("person:") })
+        .flatMap { UUID(uuidString: String($0.dropFirst(7))) }
+    if let configuredPersonID {
+      guard user.attachment == nil,
+            user.pluginIDs.allSatisfy({ $0 == "person:" + configuredPersonID.uuidString }) else {
+        return "人物の会話では、添付やプラグインを使えません。新しいチャットで送り直してください。"
+      }
+      guard aiPersonScopeID == configuredPersonID, person(id: configuredPersonID) != nil else {
+        return "この人物は削除されたか、会話の対象が変わりました。新しいチャットを開いてください。"
+      }
+    }
+    var preparedAttachment: PreparedAIAttachment?
+    if let attachment = user.attachment {
+      guard attachment.files.allSatisfy({ FileManager.default.fileExists(atPath: $0.url.path) }) else {
+        return "添付ファイルが見つからないため、もう一度送れません。入力欄から添付を選び直してください。"
+      }
+      let configuration = askAIConfiguration
+      if AIEngineService.effectiveEngine(configuration.engine) == .cloud,
+         configuration.llm.supportsToolCalling, !configuration.llm.isMemoraIntelligence {
+        let capabilities = ModelCapabilities.resolve(llm: configuration.llm)
+        let prepared = await AIAttachmentText.prepare(attachment, question: user.text,
+          maximumCharacters: AgentAttachmentContext.characterBudget(capabilities: capabilities,
+            task: DeepContextPolicy.task(for: user.text)),
+          vocabulary: transcriptionVocabulary)
+        guard contextAvailableForRetry(),
+              AgentAttachmentContext.content(attachment: attachment, prepared: prepared,
+                maximumCharacters: AgentAttachmentContext.characterBudget(capabilities: capabilities,
+                  task: DeepContextPolicy.task(for: user.text))) != nil else {
+          return prepared.failure ?? "添付の本文を読み取れないため、もう一度送れません。入力欄から添付を選び直してください。"
+        }
+        preparedAttachment = prepared
+      }
+    }
+    // Recover the failed attachment draft without leaving the same question
+    // both in the composer and in the transcript.
+    clearMatchingComposerQuestion(for: user)
     aiMessages.remove(at: index)
     aiMessages.remove(at: index - 1)
-    let sent = sendAIChat(user.text, attachment: user.attachment, pluginIDs: user.pluginIDs)
-    if !sent, index - 1 <= aiMessages.count {
+    let sent: Bool
+    if let personID = configuredPersonID {
+      sent = sendPersonChat(user.text, personID: personID)
+    } else {
+      sent = sendAIChat(user.text, attachment: user.attachment,
+        webSearchRequested: user.webSearchRequested,
+        pluginIDs: user.pluginIDs, preparedAttachment: preparedAttachment)
+    }
+    if sent {
+      if composerAttachment == user.attachment { composerAttachment = nil }
+      return nil
+    }
+    if index - 1 <= aiMessages.count {
       aiMessages.insert(contentsOf: [user, failureMessage], at: min(index - 1, aiMessages.count))
     }
+    return aiRequestRefusalMessage ?? "送信できませんでした。現在の設定と保存先を確認してください。"
+  }
+
+  private func contextAvailableForRetry() -> Bool {
+    !isRestoring && !isStoreProtected && currentTeamID == nil
+  }
+
+  private func clearMatchingComposerQuestion(for user: AIChatMessage) {
+    let draft = composerDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    let question = user.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !draft.isEmpty, draft == question else { return }
+    composerDraft = ""
+    composerMentions = []
   }
 
   /// Marks a reply as failed without leaving any answer-like body behind.
@@ -159,14 +224,17 @@ extension MemoraModel {
 
     if !pluginIDs.isEmpty {
       let selected = AIPluginExecutionPolicy.selectionIDs(pluginIDs, webSearchRequested: webSearchRequested)
-      return sendPluginChat(trimmed, pluginIDs: selected, attachment: attachment, preparedAttachment: preparedAttachment)
+      return sendPluginChat(trimmed, pluginIDs: selected, attachment: attachment,
+        preparedAttachment: preparedAttachment, webSearchRequested: webSearchRequested)
     }
 
     if attachment == nil {
       switch AIWebSearchIntent.route(trimmed, requested: webSearchRequested, previousQuery: latestChatWebQuery,
                                      hasBackgroundContext: !backgroundContext.isEmpty) {
-      case .search(let query): return sendWebSearchChat(trimmed, query: query)
-      case .needsTopic: return sendWebSearchChat(trimmed, query: nil)
+      case .search(let query):
+        return sendWebSearchChat(trimmed, query: query, webSearchRequested: webSearchRequested)
+      case .needsTopic:
+        return sendWebSearchChat(trimmed, query: nil, webSearchRequested: webSearchRequested)
       case .none: break
       }
     }
@@ -191,7 +259,8 @@ extension MemoraModel {
     let didRemember = remembered.map { addAIMemory($0, origin: .told, sourceReference: "conversation:\(aiConversationID)") } ?? false
 
     if attachment != nil, askAIConfiguration.llm.isMemoraIntelligence {
-      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil, backgroundContext: backgroundContext)
+      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil,
+        backgroundContext: backgroundContext, webSearchRequested: webSearchRequested)
     }
 
     if AIEngineService.effectiveEngine(askAIConfiguration.engine) == .cloud, !askAIConfiguration.llm.supportsToolCalling {
@@ -200,7 +269,8 @@ extension MemoraModel {
         aiMessages.append(AIChatMessage(role: .assistant, text: "このモデルのツール呼び出しはオフです。対応モデルを設定の「使うAI」で登録して有効にすると、連携サービスや書き込み操作を使えます。通常の質問には回答できます。"))
         return true
       }
-      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil, backgroundContext: backgroundContext)
+      return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil,
+        backgroundContext: backgroundContext, webSearchRequested: webSearchRequested)
     }
 
     // One assistant, no mode to choose. A cloud model runs as the agent and
@@ -209,13 +279,15 @@ extension MemoraModel {
     // to do something; a question goes through the grounded answer, which
     // finds the records first and answers from them.
     if Self.shouldRunAsAgent(trimmed, engine: askAIConfiguration.engine, hasAttachment: attachment != nil) {
-      let sent = sendAgentChat(question, attachment: attachment, preparedAttachment: preparedAttachment, backgroundContext: backgroundContext)
+      let sent = sendAgentChat(question, attachment: attachment, preparedAttachment: preparedAttachment,
+        backgroundContext: backgroundContext, webSearchRequested: webSearchRequested)
       if sent, didRemember, let remembered {
         insertMemoryNote(remembered)
       }
       return sent
     }
-    return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil, backgroundContext: backgroundContext)
+    return sendGroundedAnswer(trimmed, attachment: attachment, remembered: didRemember ? remembered : nil,
+      backgroundContext: backgroundContext, webSearchRequested: webSearchRequested)
   }
 
   /// Whether a request goes to the agent: always on a cloud model; on the
@@ -233,7 +305,8 @@ extension MemoraModel {
   }
 
   /// A question answered from the records found for it, in one pass.
-  private func sendGroundedAnswer(_ trimmed: String, attachment: AIAttachment?, remembered: String?, backgroundContext: String = "") -> Bool {
+  private func sendGroundedAnswer(_ trimmed: String, attachment: AIAttachment?, remembered: String?,
+                                  backgroundContext: String = "", webSearchRequested: Bool = false) -> Bool {
     let didRemember = remembered != nil
     let configuration = askAIConfiguration
     let engine = configuration.engine
@@ -245,7 +318,9 @@ extension MemoraModel {
     aiChatRequestID = requestID
     BridgeCancellationRegistry.shared.clear(operationID: requestID.uuidString)
 
-    let userMessage = AIChatMessage(role: .user, text: trimmed, attachment: attachment)
+    var userMessage = AIChatMessage(role: .user, text: trimmed, attachment: attachment)
+    userMessage.webSearchRequested = webSearchRequested
+    userMessage.personScopeID = aiPersonScopeID
     aiMessages.append(userMessage)
     if didRemember, let remembered {
       aiMessages.append(Self.memoryNote(remembered))

@@ -228,6 +228,7 @@ struct AIHistoryDetailView: View {
               AIAnswerSourceViews.RecordRow(
                 title: meeting.displayTitle,
                 dateText: "\(AIAnswerSourceViews.stamp(meeting.createdAt)) の発言",
+                fileKind: meeting.source == .importFile ? .audio : nil,
                 titleFont: MemoraTypography.rowTitle
               )
             }

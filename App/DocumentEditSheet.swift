@@ -48,7 +48,7 @@ struct DocumentEditSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        Section("タイトル") {
+        Section {
           TextField("タイトル", text: $title)
             .focused($focusedField, equals: .title)
             .submitLabel(.next)
@@ -60,7 +60,7 @@ struct DocumentEditSheet: View {
                 focusedField = .body
               }
             }
-        }
+        } header: { MemoraFormHeader { Text("タイトル") } }
         Section {
           if isPage {
             MarkdownEditorField(markdown: $bodyText, font: .body, minHeight: 360,

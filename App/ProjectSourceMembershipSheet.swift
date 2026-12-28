@@ -39,7 +39,9 @@ struct ProjectSourceMembershipSheet: View {
               }
             }
           } footer: {
-            Text("選んだフォルダの所属だけを変更します。資料をコピー・削除せず、元の保存先を外してもライブラリと他の参照は残ります。")
+            MemoraFormFooter {
+              Text("選んだフォルダの所属だけを変更します。資料をコピー・削除せず、元の保存先を外してもライブラリと他の参照は残ります。")
+            }
           }
         } else {
           Section {

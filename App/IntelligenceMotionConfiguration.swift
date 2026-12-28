@@ -27,7 +27,7 @@ struct IntelligenceMotionConfiguration: Codable, Equatable, Sendable {
     var fieldPosition: Double
     var diffusion: Double
 
-    init(colors: [String] = ["#699CF5", "#AB91E6", "#82CAE3", "#EDB8C2"],
+    init(colors: [String] = ["#F8B488", "#F0A3AE", "#FCD8A0", "#CDB9E8"],
          colorIntensity: Double = 0.86, saturation: Double = 1.0,
          brightness: Double = 1.0, contrast: Double = 1.0,
          verticalExtent: Double = 0.55, horizontalDistribution: Double = 0.5,
@@ -67,6 +67,22 @@ struct IntelligenceMotionConfiguration: Codable, Equatable, Sendable {
   static let supportedVersion = 1
   static let colorCount = 4
 
+  /// The palette shipped before the sunrise colours. Only a configuration
+  /// whose values still match these exact defaults is migrated; a palette the
+  /// person adjusted is left alone.
+  static let legacyLightColors = ["#699CF5", "#AB91E6", "#82CAE3", "#EDB8C2"]
+  static let legacyDarkColors = ["#214299", "#57338C", "#1F667D", "#75384F"]
+
+  mutating func migrateLegacyPalette() {
+    if light == Scheme(colors: Self.legacyLightColors) { light = Scheme() }
+    if dark == Scheme(colors: Self.legacyDarkColors, colorIntensity: 0.90,
+                      saturation: 1.02, brightness: 1.10, contrast: 1.03,
+                      verticalExtent: 0.57, horizontalDistribution: 0.52,
+                      fieldPosition: 0.40, diffusion: 0.48) {
+      dark = Self.standardDarkScheme
+    }
+  }
+
   static let motionSpeedRange = 0.2...2.5
   static let colorIntensityRange = 0.0...1.0
   static let saturationRange = 0.4...1.8
@@ -83,7 +99,7 @@ struct IntelligenceMotionConfiguration: Codable, Equatable, Sendable {
   static let streamingIntensityRange = 0.0...1.0
 
   static let standardDarkScheme = Scheme(
-    colors: ["#214299", "#57338C", "#1F667D", "#75384F"],
+    colors: ["#874736", "#733853", "#966A33", "#443F73"],
     colorIntensity: 0.90,
     saturation: 1.02,
     brightness: 1.10,
@@ -162,7 +178,9 @@ struct IntelligenceMotionConfiguration: Codable, Equatable, Sendable {
     } catch {
       throw ValidationError.invalidJSON
     }
-    return try decoded.validated()
+    var migrated = decoded
+    migrated.migrateLegacyPalette()
+    return try migrated.validated()
   }
 
   private static func clamp(_ value: Double, to range: ClosedRange<Double>, fallback: Double) -> Double {

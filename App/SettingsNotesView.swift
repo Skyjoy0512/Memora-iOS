@@ -58,14 +58,12 @@ struct SettingsNotesView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("知りたいことを選ぶ")
+          Text("知りたいことを選ぶ")
         }
       } footer: {
         MemoraFormFooter {
           Text("答えを開くと、関係する設定へのボタンが出ます。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
         }
       }
     }

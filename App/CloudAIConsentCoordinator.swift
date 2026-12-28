@@ -49,6 +49,8 @@ final class CloudAIConsentCoordinator {
     .environment(\.locale, Locale(identifier: "ja_JP"))
     .tint(MemoraPalette.action)
     let host = UIHostingController(rootView: screen)
+    host.overrideUserInterfaceStyle = AppearancePreference.stored.userInterfaceStyle
+    host.view.backgroundColor = .clear
     host.modalPresentationStyle = .pageSheet
     if let sheet = host.sheetPresentationController {
       sheet.detents = [.large()]

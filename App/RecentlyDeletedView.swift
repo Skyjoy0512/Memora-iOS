@@ -47,7 +47,7 @@ struct RecentlyDeletedView: View {
                 } label: {
                   Label("復元", icon: .arrowUturnBackward)
                 }
-                .tint(MemoraPalette.textPrimary)
+                .tint(MemoraPalette.swipeAction)
               }
           }
         } header: {
@@ -75,7 +75,7 @@ struct RecentlyDeletedView: View {
               } label: {
                 Label("復元", icon: .arrowUturnBackward)
               }
-              .tint(MemoraPalette.textPrimary)
+              .tint(MemoraPalette.swipeAction)
             }
         }
       }

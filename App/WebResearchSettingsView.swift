@@ -16,7 +16,7 @@ struct WebResearchSettingsView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -26,6 +26,7 @@ struct WebResearchSettingsView: View {
             .background(MemoraPalette.selection, in: Capsule())
             .fixedSize(horizontal: true, vertical: false)
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("自分から調べる、準備中")
@@ -33,10 +34,8 @@ struct WebResearchSettingsView: View {
       } header: {
         MemoraFormHeader {
           Text("質問する時に Web を押すと調べます")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .textCase(nil)
-            .fixedSize(horizontal: false, vertical: true)
+ .textCase(nil)
+ .fixedSize(horizontal: false, vertical: true)
         }
       }
 
@@ -57,7 +56,7 @@ struct WebResearchSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             Text(hasKey ? "設定済み" : "未登録")
               .font(MemoraTypography.metadata)
@@ -68,7 +67,7 @@ struct WebResearchSettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("足りない時")
+          Text("足りない時")
         }
       }
 
@@ -106,7 +105,7 @@ struct WebResearchSettingsView: View {
         .accessibilityLabel("見ないサイト、準備中")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("調べ方")
+          Text("調べ方")
         }
       }
 
@@ -122,8 +121,6 @@ struct WebResearchSettingsView: View {
       } footer: {
         MemoraFormFooter {
         Text("登録したテーマだけを、確認したときに検索します。自動検索はしません。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }

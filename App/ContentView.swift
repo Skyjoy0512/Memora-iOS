@@ -16,6 +16,7 @@ struct ContentView: View {
   @State private var previewDeviceDetailFlow = false
   @State private var previewDeviceDetailManager: OmiPairingManager?
   @State private var previewIntelligenceMotionLab = false
+  @State private var previewCloudConsent = false
   #endif
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
 
@@ -90,6 +91,21 @@ struct ContentView: View {
         model.registeredLLMs.select(nil)
       case "intelligence-motion-lab":
         previewIntelligenceMotionLab = true
+      case "cloud-consent":
+        previewCloudConsent = true
+      case "file-icons":
+        _ = model.addFileIconReviewSamples()
+      case "file-icons-attachment":
+        _ = model.addFileIconReviewSamples()
+        if let directory = try? FileManager.default.url(for: .documentDirectory, in: .userDomainMask,
+          appropriateFor: nil, create: true).appendingPathComponent("AIAttachments", isDirectory: true) {
+          try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+          let file = directory.appendingPathComponent("review-notes.txt")
+          try? Data("表示確認用の見本です。".utf8).write(to: file, options: .atomic)
+          model.composerAttachment = AIAttachment(id: FileIconReviewSamples.id(31),
+            name: "メモ（サンプル）.txt", url: file)
+        }
+        model.selectedTab = .askAI
       case "askai-motion-idle":
         model.selectedTab = .askAI
       case "askai-motion-thinking":
@@ -313,6 +329,15 @@ struct ContentView: View {
     }
     .sheet(isPresented: $previewBridgeShare) {
       NavigationStack { BridgeSharingView(isSheetRoot: true) }
+    }
+    .sheet(isPresented: $previewCloudConsent) {
+      CloudAIConsentView(request: CloudAIConsentRequest(
+        entry: .askAI, company: .deepSeek, content: .languageModel)) { _ in
+          previewCloudConsent = false
+        }
+        .tint(MemoraPalette.action)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
     }
     .fullScreenCover(isPresented: $previewDeviceFlow) {
       OmiPairingView(

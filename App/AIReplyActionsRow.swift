@@ -8,6 +8,7 @@ struct AIReplyActionsRow: View {
   var toggleSources: () -> Void
   var writesClosingMark = false
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.memoraAuroraActive) private var auroraActive
 
   var body: some View {
     let layout = typeSize.isAccessibilitySize
@@ -24,7 +25,7 @@ struct AIReplyActionsRow: View {
               .fixedSize(horizontal: false, vertical: true)
             MemoraOpenArrow(isOpen: isSourcesOpen)
           }
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(memoraAuroraSecondary(auroraActive))
           .padding(.horizontal, MemoraSpacing.sm)
           .frame(minHeight: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())

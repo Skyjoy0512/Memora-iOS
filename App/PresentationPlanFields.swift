@@ -6,14 +6,14 @@ struct PresentationPlanFields: View {
 
   var body: some View {
     Form {
-      Section("目的と対象読者") {
+      Section {
         LabeledContent("目的") { TextField("何を伝える資料か", text: $plan.purpose, axis: .vertical) }
         LabeledContent("対象読者") { TextField("誰に見せるか", text: $plan.audience, axis: .vertical) }
         LabeledContent("判断事項") { TextField("何を判断してほしいか", text: $plan.decision, axis: .vertical) }
-      }
+      } header: { MemoraFormHeader { Text("目的と対象読者") } }
       Section {
         TextField("未確認の前提（1行に1件）", text: $plan.assumptionsText, axis: .vertical)
-      } header: { Text("未確認事項") } footer: {
+      } header: { MemoraFormHeader { Text("未確認事項") } } footer: {
         MemoraFormFooter {
           Text("安全に推定した条件も、確認済みの事実と分けて残します。")
         }
@@ -28,7 +28,7 @@ struct PresentationPlanFields: View {
             .init(slideID: $0.id, claim: $0.title.isEmpty ? "主張を入力" : $0.title)
           }
         }
-      } header: { Text("ページ間のストーリー") } footer: {
+      } header: { MemoraFormHeader { Text("ページ間のストーリー") } } footer: {
         MemoraFormFooter {
           Text("結論→根拠→判断の順序と、1枚1メッセージを確認します。ここに書いた出典名だけで情報へのアクセス権限は増えません。")
         }

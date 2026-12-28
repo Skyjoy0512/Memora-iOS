@@ -55,7 +55,10 @@ struct SpaceDetailView: View {
       .animation(reduceMotion ? nil : MemoraMotion.control, value: selectedTab)
       .background(MemoraPalette.background)
       .memoraScreenEntrance()
-      .onAppear { model.noteProjectUsed(space.id) }
+      .onAppear {
+        model.noteProjectUsed(space.id)
+        syncWorkspaceTab()
+      }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(MemoraPalette.background, for: .navigationBar)
@@ -127,6 +130,13 @@ struct SpaceDetailView: View {
       }
       .sheet(item: $renamingChat) { thread in
         ProjectChatRenameSheet(thread: thread)
+      }
+      .confirmationDialog("このチャットを削除しますか？", isPresented: $isChatDeletionPresented,
+                          titleVisibility: .visible) {
+        Button("削除", role: .destructive) { deletePendingChat(in: spaceID) }
+        Button("やめる", role: .cancel) { chatPendingDeletion = nil }
+      } message: {
+        Text("会話だけを削除します。ファイルやフォルダは削除しません。")
       }
       .alert("ページを保存できませんでした", isPresented: $pageCreationFailed) {
         Button("閉じる", role: .cancel) {}
@@ -294,7 +304,10 @@ struct SpaceDetailView: View {
       .sheet(item: $settingsTarget) { folder in
         FolderSettingsSheet(space: folder)
       }
-      .onChange(of: selectedTab) { _, _ in scrollWorkspaceToTop(proxy) }
+      .onChange(of: selectedTab) { _, _ in
+        syncWorkspaceTab()
+        scrollWorkspaceToTop(proxy)
+      }
       .onChange(of: isSearching) { _, _ in scrollWorkspaceToTop(proxy) }
     }
   }
@@ -447,6 +460,7 @@ struct SpaceDetailView: View {
     } else {
       if !isQuerying {
         folderChatEmptyState(space)
+          .padding(.top, MemoraSpacing.xl)
       }
       if !chats.isEmpty {
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
@@ -982,6 +996,11 @@ struct SpaceDetailView: View {
     Task { await model.startCapture(spaceID: spaceID, context: context) }
   }
 
+  private func syncWorkspaceTab() {
+    model.activeFolderWorkspaceID = spaceID
+    model.activeFolderWorkspaceTab = selectedTab
+  }
+
   private func createPage() {
     guard let page = model.createPage(projectID: spaceID) else {
       pageCreationFailed = true
@@ -1001,7 +1020,8 @@ struct SpaceDetailView: View {
     guard canEditProjectChats, model.space(id: spaceID) != nil,
           let current = model.projectChat(id: thread.id),
           current.projectID == spaceID else { return }
-    _ = model.deleteProjectChat(current.id)
+    chatPendingDeletion = current
+    isChatDeletionPresented = true
   }
 
   private func deletePendingChat(in projectID: UUID) {

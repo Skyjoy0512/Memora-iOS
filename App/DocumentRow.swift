@@ -31,7 +31,7 @@ struct DocumentRow: View {
   }
 
   private var caption: String {
-    var parts = [document.weekStart == nil ? document.kind.label : "週報", MemoraFormat.documentDate(document.createdAt)]
+    var parts = [document.kind.label, MemoraFormat.documentDate(document.createdAt)]
     if let spaceName {
       parts.append(spaceName)
     }

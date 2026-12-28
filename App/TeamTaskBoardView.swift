@@ -19,14 +19,19 @@ struct TeamTaskBoardView: View {
     VStack(spacing: 12) {
       if let snapshot {
         HStack {
-          Toggle("自分のみ", isOn: $ownOnly).toggleStyle(.button)
+          Toggle(isOn: $ownOnly) {
+            Text("自分のみ")
+              .foregroundStyle(ownOnly ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
+          }
+          .toggleStyle(.button)
+          .tint(MemoraPalette.action)
           Picker("担当", selection: $selectedAssignee) {
             Text("全メンバー").tag(String?.none)
             ForEach(assignees, id: \.self) { name in Text(name).tag(String?.some(name)) }
           }
           .pickerStyle(.menu)
           Spacer()
-          if isLoading { MemoraSpinner(size: 16) }
+          if isLoading { MemoraSpinner(size: 16, immediate: true) }
         }
         .padding(.horizontal, MemoraSpacing.lg)
         ScrollView(.horizontal) {

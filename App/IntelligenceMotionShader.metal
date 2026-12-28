@@ -117,7 +117,8 @@ constant float4 kSigmaY[4] = {
     float4 c3
 ) {
     float2 resolvedSize = max(size, float2(1.0));
-    float2 uv = position / resolvedSize;
+    // The flow rises from the bottom edge: y is 0 there and 1 where it ends.
+    float2 uv = float2(position.x, resolvedSize.y - position.y) / resolvedSize;
     float aspect = resolvedSize.x / max(resolvedSize.y, 1.0);
     float t = p0.x;
     float presence = saturate(p0.y);
@@ -174,10 +175,10 @@ constant float4 kSigmaY[4] = {
     lab.x = clamp(lab.x * p1.y, 0.05, 0.98);
     float3 fieldLinear = clamp(imOklabToLinear(lab), 0.0, 1.0);
 
-    // The colored region starts at the top and expands down and out from the
-    // upper centre. At spread == 1 it reaches zero exactly at the surface end,
+    // The colored region starts at the bottom and expands up and out from the
+    // lower centre. At spread == 1 it reaches zero exactly at the surface end,
     // which is itself blended into the page background. The gentle x term
-    // keeps the lower dissolution from reading as a horizontal line.
+    // keeps the upper dissolution from reading as a horizontal line.
     float verticalScale = mix(0.36, 1.0, spreadEase)
         * (0.94 + 0.06 * sin(uv.x * 3.4 + t * 0.06 + 0.7));
     float yEff = uv.y / max(verticalScale, 0.05);
@@ -194,7 +195,7 @@ constant float4 kSigmaY[4] = {
     float scale = max(base.w, 1.0);
     float2 pixel = floor(position * scale);
     float dither = imHash21(pixel) + imHash21(pixel + float2(17.0, 31.0)) - 1.0;
-    // Scale the dither out with coverage so the bottom of the surface meets
+    // Scale the dither out with coverage so the top of the surface meets
     // the plain page background exactly, including at high dither values.
     float ditherStrength = p2.w * smoothstep(0.0, 0.08, coverage);
     srgb += dither * (ditherStrength * (0.85 / 255.0));

@@ -30,7 +30,7 @@ struct ProjectSourceAddSheet: View {
   @State private var availableDraftKeys: [String] = []
   @State private var selectedLinkProjectID: UUID?
   @ScaledMetric(relativeTo: .body) private var titleFieldMinHeight: CGFloat = 24
-  @FocusState private var isNoteFocused: Bool
+  @State private var isNoteFocused = false
   private var preferredDraftKey: String { "workspace.\(isMemo ? "newMemo" : "newNote").\(projectID?.uuidString ?? "library")" }
   private var draftKey: String { activeDraftKey ?? preferredDraftKey }
   /// The reason the model refused the import, if it gave one.
@@ -98,8 +98,11 @@ struct ProjectSourceAddSheet: View {
         }
         saveContext = context
         restoreDrafts()
-        DispatchQueue.main.async {
-          guard isDraftReady, !isNoteFocused else { return }
+        // Wait for the sheet's presentation so the editor is in a window and
+        // can actually become first responder.
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(450))
+          guard !Task.isCancelled, isDraftReady, !isNoteFocused else { return }
           isNoteFocused = true
         }
       }
@@ -157,7 +160,7 @@ struct ProjectSourceAddSheet: View {
           .accessibilityHidden(true)
       }
       TextField("", text: $title)
-        .font(MemoraTypography.body)
+        .font(MemoraTypography.noteTitle)
         .textFieldStyle(.plain)
         .frame(maxWidth: .infinity, minHeight: max(titleFieldMinHeight, MemoraSpacing.touchTarget), alignment: .leading)
         .submitLabel(.next)
@@ -193,8 +196,8 @@ struct ProjectSourceAddSheet: View {
   }
 
   private var notesContent: some View {
-    MarkdownEditorField(markdown: $text, font: .body, minHeight: 220, isFocused: $isNoteFocused,
-      bindsSwiftUIFocus: false)
+    MarkdownEditorField(markdown: $text, font: .body, minHeight: 220,
+      bindsSwiftUIFocus: false, manualFocus: $isNoteFocused)
       .accessibilityLabel("ノート本文")
       .accessibilityIdentifier("source.content")
       .overlay(alignment: .topLeading) {
@@ -253,14 +256,10 @@ struct ProjectSourceAddSheet: View {
       .accessibilityLabel("保存先：\(destinationName)")
       .accessibilityIdentifier("source.destination")
     } else {
-      Button {
-        isNoteFocused = false
-      } label: {
-        bottomBarLabel("保存先：\(destinationName)", icon: .folder)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("保存先：\(destinationName)")
-      .accessibilityIdentifier("source.destination")
+      bottomBarLabel("保存先：\(destinationName)", icon: .folder)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("保存先：\(destinationName)")
+        .accessibilityIdentifier("source.destination")
     }
   }
 

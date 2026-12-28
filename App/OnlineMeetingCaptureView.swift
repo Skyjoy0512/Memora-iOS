@@ -10,9 +10,11 @@ struct OnlineMeetingCaptureView: View {
         Label("Google Meet", icon: .video)
         Label("Microsoft Teams", icon: .video)
       } header: {
-        Text("対応する会議")
+        MemoraFormHeader { Text("対応する会議") }
       } footer: {
-        Text("会議をスピーカーで再生し、Memoraをバックグラウンドで録音します。開始前に参加者へ録音を知らせてください。")
+        MemoraFormFooter {
+          Text("会議をスピーカーで再生し、Memoraをバックグラウンドで録音します。開始前に参加者へ録音を知らせてください。")
+        }
       }
 
       Section {

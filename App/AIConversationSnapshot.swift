@@ -67,6 +67,8 @@ struct AIConversationSnapshot: Codable, Sendable {
     var didChangeData: Bool
     var hasUnconfirmedDataChange: Bool?
     var pluginIDs: [String]
+    var webSearchRequested: Bool?
+    var personScopeID: UUID?
     var details: AIAnswerDetails?
     var sources: [AIChatSource]
     var sourceCitations: [ProjectCitation]?
@@ -111,6 +113,8 @@ struct AIConversationSnapshot: Codable, Sendable {
       didChangeData = message.didChangeData
       hasUnconfirmedDataChange = message.hasUnconfirmedDataChange
       pluginIDs = message.pluginIDs
+      webSearchRequested = message.webSearchRequested ? true : nil
+      personScopeID = message.personScopeID
       details = message.details
       sources = message.sources
       sourceCitations = message.sourceCitations
@@ -131,6 +135,8 @@ struct AIConversationSnapshot: Codable, Sendable {
       message.createdAt = createdAt
       message.finishedAt = finishedAt
       message.pluginIDs = pluginIDs
+      message.webSearchRequested = webSearchRequested ?? false
+      message.personScopeID = personScopeID
       message.failure = failure
       message.details = details
       message.sources = sources

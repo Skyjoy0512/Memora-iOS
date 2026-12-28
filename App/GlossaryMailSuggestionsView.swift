@@ -81,7 +81,7 @@ struct GlossaryMailSuggestionsView: View {
                 Text("\(candidate.kind.rawValue) · \(candidate.count)件のメール")
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }.memoraFormRow()
+              }
               Spacer(minLength: 0)
               if selected.contains(candidate.term) {
                 Image(icon: .checkmark, size: 20)
@@ -89,6 +89,7 @@ struct GlossaryMailSuggestionsView: View {
                   .accessibilityHidden(true)
               }
             }
+            .memoraFormRow()
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
             .contentShape(Rectangle())
           }
@@ -98,13 +99,13 @@ struct GlossaryMailSuggestionsView: View {
       } header: {
         MemoraFormHeader {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-            SettingsSectionTitle("候補")
+            Text("候補")
             Spacer(minLength: MemoraSpacing.sm)
             Text("\(selected.count)件")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+ .font(MemoraTypography.metadata)
+ .foregroundStyle(MemoraPalette.textSecondary)
           }
-          .textCase(nil)
+ .textCase(nil)
         }
       } footer: {
         MemoraFormFooter {

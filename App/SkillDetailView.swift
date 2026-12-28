@@ -88,9 +88,7 @@ struct SkillDetailView: View {
             ShareLink(item: skill.skillMarkdown) { Label("Markdownを共有", icon: .squareAndArrowUp) }
             if skill.id.hasPrefix("custom-") {
               Button("編集", icon: .pencil) { editing = skill }
-              Button("スキルを削除", icon: .trash, role: .destructive) {
-                if model.deleteCustomSkill(skillID) { dismiss() } else { failure = true }
-              }
+              Button("スキルを削除", icon: .trash, role: .destructive) { deleting = true }
             }
           } label: {
             ToolbarMenuGlyph("スキルの操作", icon: .ellipsis)
@@ -98,6 +96,12 @@ struct SkillDetailView: View {
         }
       }
       .sheet(item: $editing) { SkillEditorView(skill: $0) }
+      .confirmationDialog("このスキルを削除しますか？", isPresented: $deleting, titleVisibility: .visible) {
+        Button("削除", role: .destructive) {
+          if model.deleteCustomSkill(skillID) { dismiss() } else { failure = true }
+        }
+        Button("やめる", role: .cancel) {}
+      }
       .alert("削除できません", isPresented: $failure) { Button("閉じる", role: .cancel) {} }
     } else {
       MemoraEmptyState(

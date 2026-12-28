@@ -13,6 +13,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
   var counts: [Item: Int] = [:]
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @Namespace private var selectionNamespace
 
   var body: some View {
@@ -69,7 +70,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
           .font(compact
             ? MemoraTypography.secondary.weight(selection == item ? .semibold : .regular)
             : MemoraTypography.body.weight(selection == item ? .semibold : .regular))
-          .foregroundStyle(selection == item
+          .foregroundStyle(selection == item || auroraActive
             ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
           .lineLimit(1)
           .fixedSize(horizontal: true, vertical: false)

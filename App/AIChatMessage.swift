@@ -18,6 +18,9 @@ struct AIChatMessage: Identifiable, Hashable {
   var mentions: [ComposerMention] = []
   /// Per-turn explicit selection; the persisted chat-history format stays unchanged.
   var pluginIDs: [String] = []
+  /// Original send conditions kept so a failed turn can be retried faithfully.
+  var webSearchRequested = false
+  var personScopeID: UUID?
   var interfaceTaskIDs: Set<UUID> = []
   var interfaceProjectIDs: Set<UUID> = []
   var interfaceWorkspaceID: String?

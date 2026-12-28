@@ -118,11 +118,11 @@ struct VoiceProfileView: View {
 
         if isGeneratingEmbedding {
           card {
-            MemoraLoadingLabel(label: "サンプル\(processingSampleNumber) / \(processingSampleCount)：発話・音質を確認しています…")
+            MemoraLoadingLabel(label: "サンプル\(processingSampleNumber) / \(processingSampleCount)：発話・音質を確認しています…", immediate: true)
           }
         } else if enrollment.isPreparing {
           card {
-            MemoraLoadingLabel(label: "マイクを準備しています…")
+            MemoraLoadingLabel(label: "マイクを準備しています…", immediate: true)
           }
         }
 

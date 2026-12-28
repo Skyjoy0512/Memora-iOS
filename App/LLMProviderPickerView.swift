@@ -25,13 +25,14 @@ struct LLMProviderPickerView: View {
                 Text(savedKeys.contains(provider) ? "\(provider.company) · キー保存済み" : provider.company)
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
-              }.memoraFormRow()
+              }
               Spacer(minLength: MemoraSpacing.sm)
               if provider == (selectedProvider ?? model.aiProvider) {
                 Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
                   .foregroundStyle(MemoraPalette.textPrimary)
               }
             }
+            .memoraFormRow()
             .frame(minHeight: MemoraSpacing.rowDetailedHeight)
             .contentShape(Rectangle())
           }

@@ -201,9 +201,7 @@ struct ProjectSourceDetailView: View {
               Button("ワークスペースに追加", icon: .folderBadgePlus) { isChoosingWorkspaceMembership = true }
             }
             Button("プライバシー", icon: .lock) { isEditingPrivacy = true }
-            Button("資料を削除", icon: .trash, role: .destructive) {
-              if model.deleteProjectSource(sourceID) { dismiss() }
-            }
+            Button("資料を削除", icon: .trash, role: .destructive) { isDeleting = true }
           } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
           .disabled(cannotChange)
         }
@@ -224,6 +222,10 @@ struct ProjectSourceDetailView: View {
       .sheet(isPresented: $isEditing) { ProjectNoteEditSheet(source: source, text: extracted.map(\.text).joined(separator: "\n")) }
       .sheet(isPresented: $isEditingPrivacy) { ProjectSourcePrivacySheet(source: source) }
       .sheet(isPresented: $isChoosingWorkspaceMembership) { ProjectSourceMembershipSheet(sourceID: sourceID) }
+      .confirmationDialog("資料を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
+        Button("削除", role: .destructive) { if model.deleteProjectSource(sourceID) { dismiss() } }
+        Button("やめる", role: .cancel) {}
+      } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .search, title: "資料が見つかりません") }
     }
@@ -440,7 +442,13 @@ struct ProjectSourceDetailView: View {
         } else if source.kind == .audio || source.kind == .video || source.kind == .youtube {
           NavigationLink("再生") { SourceMediaPlayerView(sourceID: sourceID) }.frame(minHeight: 44)
         } else {
-          Button("元のファイルを開く", icon: .doc) { previewURL = file }.frame(minHeight: 44)
+          Button { previewURL = file } label: {
+            HStack(spacing: MemoraSpacing.sm) {
+              MemoraFileIcon(kind: source.fileKind ?? MemoraFileKind(fileExtension: file.pathExtension) ?? .text, size: 20)
+              Text("元のファイルを開く")
+            }
+            .frame(minHeight: 44)
+          }
         }
       }
       if let resume = source.resumePage, source.kind == .pdf {

@@ -34,16 +34,16 @@ struct JournalPlacePicker: View {
           }
         }
         if let selection {
-          Section("選択した場所") {
+          Section {
             Text(selection.name).font(MemoraTypography.rowTitle)
             JournalMapPreview(place: selection)
             if usedCurrentLocation {
               Text("現在地はおおよその位置です。場所名は近くの施設などの候補です。")
                 .font(.footnote).foregroundStyle(.secondary)
             }
-          }
+          } header: { MemoraFormHeader { Text("選択した場所") } }
         }
-        Section("検索結果") {
+        Section {
           if isSearching { MemoraLoadingLabel(label: "検索中…") }
           if let message { Text(message).foregroundStyle(.secondary) }
           ForEach(results.indices, id: \.self) { index in
@@ -62,7 +62,7 @@ struct JournalPlacePicker: View {
               }
             }
           }
-        }
+        } header: { MemoraFormHeader { Text("検索結果") } }
       }
       .navigationTitle("場所を追加")
       .navigationBarTitleDisplayMode(.inline)

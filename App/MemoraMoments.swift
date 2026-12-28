@@ -133,7 +133,7 @@ struct MemoraFinishingSpinner: View {
       if isFinished {
         MemoraFinishedCheck(size: size)
       } else {
-        MemoraSpinner(size: size, label: label)
+        MemoraSpinner(size: size, label: label, immediate: true)
       }
     }
     .frame(width: size, height: size)

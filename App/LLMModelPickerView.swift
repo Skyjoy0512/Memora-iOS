@@ -118,13 +118,14 @@ struct LLMModelPickerView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if id == model.aiModelID {
           Image(icon: .checkmark, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
+      .memoraFormRow()
       .frame(minHeight: detail == nil ? MemoraSpacing.rowMinHeight : MemoraSpacing.rowDetailedHeight)
       .contentShape(Rectangle())
     }

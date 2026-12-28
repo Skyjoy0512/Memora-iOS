@@ -63,6 +63,28 @@ extension MemoraModel {
     return true
   }
 
+
+  /// Adds the file-type review set: Table/PDF/Text/Audio sources and artifacts
+  /// with fixed dates and no real files.
+  @discardableResult
+  func addFileIconReviewSamples() -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
+    let nextSpaces = addingMissing([FileIconReviewSamples.folder], to: spaces)
+    let nextSources = addingMissing(FileIconReviewSamples.sources, to: projectSources)
+    let nextDocuments = addingMissing(FileIconReviewSamples.documents, to: documents)
+    guard persistBatch(meetings: meetings, { [
+      (key: StorageKey.spaces, data: try RecordStore.encoded(nextSpaces)),
+      (key: StorageKey.projectSources, data: try RecordStore.encoded(nextSources)),
+      (key: StorageKey.documents, data: try RecordStore.encoded(nextDocuments))
+    ] }) else { return false }
+    spaces = nextSpaces
+    projectSources = nextSources
+    documents = nextDocuments
+    selectedTab = .library
+    libraryPath = []
+    return true
+  }
+
   @discardableResult
   func removeFolderReviewSamples() -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }

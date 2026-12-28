@@ -540,17 +540,20 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty,
           let plan = FolderDeletionPlan(ids: ids, spaces: spaces) else { return false }
     let undoSpaces = spaces
-    let undoMeetings = meetings
-    let undoDocuments = documents
-    let undoSources = projectSources
-    let undoChats = projectChats
+    // Capture the placement fields before any candidate mutates, so Undo
+    // restores what this deletion changed rather than a post-delete snapshot.
+    let previousMeetings = meetings
+    let previousDocuments = documents
+    let previousSources = projectSources
     let undoRules = autoFilingRules
-    let undoDraft = recordingDraft
     let undoRecent = recentProjectIDs
     let undoOffer = pendingAutoFilingOffer
     let undoOnlineSpace = onlineMeetingCaptureSpaceID
     let undoSourceAdd = sourceAddProjectID
     let undoRecordSpace = recordingSpaceID
+    let undoDraftID = recordingDraft?.id
+    let undoDraftStartedAt = recordingDraft?.startedAt
+    let undoDraftSpace = recordingDraft?.spaceID
     let singleName = ids.count == 1 ? ids.first.flatMap { space(id: $0)?.name } : nil
     let startedAt = Date()
     #if canImport(UIKit)
@@ -608,11 +611,13 @@ extension MemoraModel {
     }
 
     var movedChats: [ProjectChatThread] = []
+    var movedChatOriginalFolders: [UUID: UUID?] = [:]
     var candidateChats = projectChats
     for index in candidateChats.indices {
       guard let projectID = candidateChats[index].projectID,
             removedFolderIDs.contains(projectID) else { continue }
       movedChats.append(candidateChats[index])
+      movedChatOriginalFolders[candidateChats[index].id] = candidateChats[index].projectID
       candidateChats[index].projectID = plan.fallback(for: projectID)
       if candidateChats[index].pendingMessageID != nil {
         candidateChats[index].pendingMessageID = nil
@@ -719,38 +724,124 @@ extension MemoraModel {
     if announceResult {
       announce("\(removedFolderIDs.count)件のフォルダを削除しました。ファイルは残っています")
     }
+    let undoMeetingIDs = changedMeetingIDs
+    let undoDocumentIDs = changedDocumentIDs
+    let undoSourceIDs = changedSourceIDs
+    let undoChatFolders = movedChatOriginalFolders
+    let undoMeetingFolders = Dictionary(uniqueKeysWithValues: previousMeetings.filter { changedMeetingIDs.contains($0.id) }.map { ($0.id, $0) })
+    let undoDocumentFolders = Dictionary(uniqueKeysWithValues: previousDocuments.filter { changedDocumentIDs.contains($0.id) }.map { ($0.id, $0) })
+    let undoSourceFolders = Dictionary(uniqueKeysWithValues: previousSources.filter { changedSourceIDs.contains($0.id) }.map { ($0.id, $0) })
     scheduleUndo(UndoAction(message: singleName.map { "「\($0)」を削除しました" } ?? "\(removedFolderIDs.count)件のフォルダを削除しました") { [weak self] in
       guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
             removedFolderIDs.allSatisfy({ id in !self.spaces.contains(where: { $0.id == id }) }) else { return false }
-      let writes: [(key: String, data: Data)]
+      // Put back only the folders and placements this deletion changed. Records,
+      // transcripts, chats and recording drafts created or settled meanwhile stay.
+      var nextSpaces = self.spaces
+      for old in undoSpaces {
+        if let index = nextSpaces.firstIndex(where: { $0.id == old.id }) {
+          nextSpaces[index].parentFolderID = old.parentFolderID
+          nextSpaces[index].sortOrder = old.sortOrder
+        } else if removedFolderIDs.contains(old.id) {
+          nextSpaces.append(old)
+        }
+      }
+      var nextMeetings = self.meetings
+      for index in nextMeetings.indices {
+        guard undoMeetingIDs.contains(nextMeetings[index].id),
+              let old = undoMeetingFolders[nextMeetings[index].id] else { continue }
+        nextMeetings[index].folderReferences = old.folderReferences
+        nextMeetings[index].libraryVisibility = old.libraryVisibility
+        nextMeetings[index].updatedAt = .now
+      }
+      var nextDocuments = self.documents
+      for index in nextDocuments.indices {
+        guard undoDocumentIDs.contains(nextDocuments[index].id),
+              let old = undoDocumentFolders[nextDocuments[index].id] else { continue }
+        nextDocuments[index].folderReferences = old.folderReferences
+        nextDocuments[index].libraryVisibility = old.libraryVisibility
+        nextDocuments[index].updatedAt = .now
+      }
+      var nextSources = self.projectSources
+      for index in nextSources.indices {
+        guard undoSourceIDs.contains(nextSources[index].id),
+              let old = undoSourceFolders[nextSources[index].id] else { continue }
+        nextSources[index].folderReferences = old.folderReferences
+        nextSources[index].libraryVisibility = old.libraryVisibility
+        nextSources[index].updatedAt = .now
+      }
+      var nextChats = self.projectChats
+      for index in nextChats.indices {
+        guard let folder = undoChatFolders[nextChats[index].id] else { continue }
+        nextChats[index].projectID = folder
+      }
+      var nextRules = self.autoFilingRules
+      for rule in undoRules where removedFolderIDs.contains(rule.folderID) && !nextRules.contains(where: { $0.id == rule.id }) {
+        nextRules.append(rule)
+      }
+      var writes: [(key: String, data: Data)]
       do {
-        writes = [
-          (key: StorageKey.spaces, data: try RecordStore.encoded(undoSpaces)),
-          (key: StorageKey.projectSources, data: try RecordStore.encoded(undoSources)),
-          (key: StorageKey.projectChats, data: try RecordStore.encoded(undoChats)),
-          (key: StorageKey.documents, data: try RecordStore.encoded(undoDocuments)),
-          (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(undoRules))
+        var batch: [(key: String, data: Data)] = [
+          (key: StorageKey.spaces, data: try RecordStore.encoded(nextSpaces))
         ]
+        if !undoDocumentIDs.isEmpty {
+          batch.append((key: StorageKey.documents, data: try RecordStore.encoded(nextDocuments)))
+        }
+        if !undoSourceIDs.isEmpty {
+          batch.append((key: StorageKey.projectSources, data: try RecordStore.encoded(nextSources)))
+        }
+        if !undoChatFolders.isEmpty {
+          batch.append((key: StorageKey.projectChats, data: try RecordStore.encoded(nextChats)))
+        }
+        if nextRules != self.autoFilingRules {
+          batch.append((key: StorageKey.autoFilingRules, data: try RecordStore.encoded(nextRules)))
+        }
+        writes = batch
       } catch { return false }
-      guard self.persistBatch(meetings: undoMeetings, { writes }) else { return false }
-      self.spaces = undoSpaces
-      self.meetings = undoMeetings
-      self.documents = undoDocuments
-      self.projectSources = undoSources
-      self.projectChats = undoChats
-      self.autoFilingRules = undoRules
-      self.recentProjectIDs = undoRecent
-      UserDefaults.standard.set(undoRecent.map(\.uuidString), forKey: "memora.projects.recentIDs")
-      self.pendingAutoFilingOffer = undoOffer
-      self.onlineMeetingCaptureSpaceID = undoOnlineSpace
-      self.sourceAddProjectID = undoSourceAdd
-      self.recordingSpaceID = undoRecordSpace
-      if let undoDraft, self.persistRecordingDraftNow(undoDraft) { self.recordingDraft = undoDraft }
-      self.invalidateProjectEvidence(undoMeetings.map { .meeting($0.id) }
-        + undoDocuments.map { .document($0.id) } + undoSources.map { .source($0.id) })
+      guard self.persistBatch(meetings: undoMeetingIDs.isEmpty ? nil : nextMeetings, { writes }) else { return false }
+      self.spaces = nextSpaces
+      if !undoMeetingIDs.isEmpty { self.meetings = nextMeetings }
+      if !undoDocumentIDs.isEmpty { self.documents = nextDocuments }
+      if !undoSourceIDs.isEmpty { self.projectSources = nextSources }
+      if !undoChatFolders.isEmpty { self.projectChats = nextChats }
+      if nextRules != self.autoFilingRules { self.autoFilingRules = nextRules }
+      let restoredRecent = undoRecent.filter { !self.recentProjectIDs.contains($0) } + self.recentProjectIDs
+      if restoredRecent != self.recentProjectIDs {
+        self.recentProjectIDs = restoredRecent
+        UserDefaults.standard.set(restoredRecent.map(\.uuidString), forKey: "memora.projects.recentIDs")
+      }
+      if self.pendingAutoFilingOffer == nil { self.pendingAutoFilingOffer = undoOffer }
+      if let old = undoOnlineSpace, removedFolderIDs.contains(old), self.onlineMeetingCaptureSpaceID == self.fallbackSpace(old, removedFolderIDs, spaces: undoSpaces) {
+        self.onlineMeetingCaptureSpaceID = old
+      }
+      if let old = undoSourceAdd, removedFolderIDs.contains(old), self.sourceAddProjectID == self.fallbackSpace(old, removedFolderIDs, spaces: undoSpaces) {
+        self.sourceAddProjectID = old
+      }
+      if let old = undoRecordSpace, removedFolderIDs.contains(old), self.recordingSpaceID == self.fallbackSpace(old, removedFolderIDs, spaces: undoSpaces) {
+        self.recordingSpaceID = old
+      }
+      if let oldSpace = undoDraftSpace, removedFolderIDs.contains(oldSpace),
+         var draft = self.recordingDraft,
+         draft.id == undoDraftID, draft.startedAt == undoDraftStartedAt,
+         draft.spaceID == self.fallbackSpace(oldSpace, removedFolderIDs, spaces: undoSpaces) {
+        draft.spaceID = oldSpace
+        if self.persistRecordingDraftNow(draft) { self.recordingDraft = draft }
+      }
+      if !undoMeetingIDs.isEmpty || !undoDocumentIDs.isEmpty || !undoSourceIDs.isEmpty {
+        self.invalidateProjectEvidence(undoMeetingIDs.map { .meeting($0) }
+          + undoDocumentIDs.map { .document($0) } + undoSourceIDs.map { .source($0) })
+      }
       return true
     } finalize: {})
     return true
+  }
+
+  private func fallbackSpace(_ id: UUID, _ removed: Set<UUID>, spaces: [MemoraSpace]) -> UUID? {
+    var current = spaces.first { $0.id == id }?.parentFolderID
+    while let folder = current {
+      if !removed.contains(folder) { return folder }
+      current = spaces.first { $0.id == folder }?.parentFolderID
+    }
+    return nil
   }
 
   /// Moves a folder one place among its siblings, which is what the folder

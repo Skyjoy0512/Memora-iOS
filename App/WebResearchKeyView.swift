@@ -40,13 +40,11 @@ struct WebResearchKeyView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("Brave Search API")
+          Text("Brave Search API")
         }
       } footer: {
         MemoraFormFooter {
         Text("「検索して」とチャットで頼むと、質問をBraveへ送って検索します。1回の依頼につき検索1回、AI回答は最大1回。契約に応じて利用料金が発生します。端末の記録・添付は自動で混ぜず、自動で送り直すこともしません。キーはiPhoneの安全な場所へ保存します。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }

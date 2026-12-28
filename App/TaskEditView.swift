@@ -301,7 +301,7 @@ struct TaskEditView: View {
         }
         Toggle("期限を設定", isOn: $hasDueDate)
           .labelsHidden()
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.switchOn)
       }
       .padding(.horizontal, MemoraSpacing.lg)
       .frame(minHeight: MinutesLayout.cardRowMinHeight)
@@ -310,7 +310,7 @@ struct TaskEditView: View {
         MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         DatePicker("期限", selection: $dueDate, displayedComponents: .date)
           .datePickerStyle(.graphical)
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.swipeAction)
           .padding(.horizontal, MemoraSpacing.lg)
           .padding(.bottom, MemoraSpacing.md)
       }
@@ -360,7 +360,7 @@ struct TaskEditView: View {
           }
           Toggle("期限に通知", isOn: reminderBinding)
             .labelsHidden()
-            .tint(MemoraPalette.action)
+            .tint(MemoraPalette.switchOn)
         }
         .padding(.horizontal, MemoraSpacing.lg)
         .frame(minHeight: MinutesLayout.cardRowMinHeight)
@@ -425,7 +425,7 @@ struct TaskEditView: View {
         }
         Toggle("取り組む日を設定", isOn: $hasWorkDate)
           .labelsHidden()
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.switchOn)
       }
       .padding(.horizontal, MemoraSpacing.lg)
       .frame(minHeight: MinutesLayout.cardRowMinHeight)
@@ -434,7 +434,7 @@ struct TaskEditView: View {
         MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
         DatePicker("取り組む日", selection: $workDate, displayedComponents: .date)
           .datePickerStyle(.graphical)
-          .tint(MemoraPalette.action)
+          .tint(MemoraPalette.swipeAction)
           .padding(.horizontal, MemoraSpacing.lg)
           .padding(.bottom, MemoraSpacing.md)
       }
@@ -460,8 +460,14 @@ struct TaskEditView: View {
             openedDocument = document
           } label: {
             HStack(spacing: MemoraSpacing.md) {
-              Image(icon: .docText, size: MinutesLayout.cardIcon)
-                .foregroundStyle(MemoraPalette.textPrimary)
+              Group {
+                if let kind = document?.fileKind {
+                  MemoraFileIcon(kind: kind, size: 20)
+                } else {
+                  Image(icon: .docText, size: MinutesLayout.cardIcon)
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                }
+              }
                 .frame(width: 28, alignment: .leading)
                 .accessibilityHidden(true)
               Text(document?.displayTitle ?? "削除された成果物")

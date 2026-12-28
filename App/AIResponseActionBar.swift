@@ -18,6 +18,7 @@ struct AIResponseActionBar: View {
   /// The answer just finished while this row was visible: the mark writes once.
   var writes = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @State private var didCopy = false
   @State private var resetTask: Task<Void, Never>?
   @State private var selection: AIAnswerTextPresentation?
@@ -107,7 +108,7 @@ struct AIResponseActionBar: View {
       }
       .labelStyle(.iconOnly)
       .buttonStyle(AIResponseActionStyle())
-      .foregroundStyle(MemoraPalette.textSecondary)
+      .foregroundStyle(memoraAuroraSecondary(auroraActive))
     }
     .sheet(item: $selection) { presentation in
       AIAnswerTextSelectionView(text: presentation.text)

@@ -28,7 +28,7 @@ struct ExternalRecorderSettingsView: View {
                   .font(MemoraTypography.metadata)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .fixedSize(horizontal: false, vertical: true)
-              }.memoraFormRow()
+              }
               Spacer(minLength: MemoraSpacing.sm)
             }
           }
@@ -89,7 +89,7 @@ struct ExternalRecorderSettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("音声ファイルを取り込む")
+          Text("音声ファイルを取り込む")
         }
       }
 
@@ -98,7 +98,7 @@ struct ExternalRecorderSettingsView: View {
         upcomingRow("デバイスの更新")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("これから")
+          Text("これから")
         }
       }
     }
@@ -160,9 +160,10 @@ struct ExternalRecorderSettingsView: View {
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
-      }.memoraFormRow()
+      }
       Spacer(minLength: MemoraSpacing.sm)
     }
+    .memoraFormRow()
   }
 
   private func upcomingRow(_ title: String) -> some View {

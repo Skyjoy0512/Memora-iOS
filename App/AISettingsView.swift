@@ -43,9 +43,7 @@ struct AISettingsView: View {
         Text(model.registeredLLMs.selectedModel == nil
           ? "登録したモデルを指定すると、標準のAIより優先して使います。"
           : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
+ .fixedSize(horizontal: false, vertical: true)
 
         }
       }
@@ -56,7 +54,7 @@ struct AISettingsView: View {
         featureRow("Web・PDF・動画の要約", function: .sourceSummary)
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("することごとに選ぶ")
+          Text("することごとに選ぶ")
         }
       }
 
@@ -79,7 +77,7 @@ struct AISettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
           }
         }
@@ -87,7 +85,7 @@ struct AISettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("Macにつなぐ")
+          Text("Macにつなぐ")
         }
       }
 
@@ -145,7 +143,7 @@ struct AISettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("使用中のAI")
+          Text("使用中のAI")
         }
       }
     }
@@ -186,13 +184,14 @@ struct AISettingsView: View {
           Text(subtitle)
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -214,7 +213,7 @@ struct AISettingsView: View {
           Text("キーを入れて使います")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)
@@ -222,6 +221,7 @@ struct AISettingsView: View {
         }
         MemoraDisclosureArrow()
       }
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())

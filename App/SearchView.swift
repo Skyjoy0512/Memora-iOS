@@ -11,6 +11,7 @@ struct SearchView: View {
   var onOpenSidebar: () -> Void
   var intelligenceMotion: IntelligenceMotionController
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @AppStorage("memora.askAI.workMode") private var isWorkMode = false
   @State private var handoff = AskAIHandoffCard.Store.shared
   @State private var historyEntry: AIConversationEntry?
@@ -18,6 +19,7 @@ struct SearchView: View {
   @State private var workDestination: AskAIWorkView.Destination?
   @State private var activeReport: ResearchPlan.ReportOpen?
   @State private var refusal: String?
+  @State private var conversationReselectToken: UUID?
 
   var body: some View {
     @Bindable var model = model
@@ -89,10 +91,13 @@ struct SearchView: View {
       }
       .onChange(of: model.tabReselectRequest) { _, request in
         guard request?.tab == .askAI else { return }
+        let wasAtConversationRoot = !isSearchSheetPresented && !isHistoryPresented
+          && !isWorkFinishedPresented && historyEntry == nil
         isSearchSheetPresented = false
         isHistoryPresented = false
         isWorkFinishedPresented = false
         if historyEntry != nil { historyEntry = nil }
+        if wasAtConversationRoot { conversationReselectToken = request?.id }
       }
       .onChange(of: model.aiMessages.last?.id) { _, _ in
         if model.isAIChatResponding || model.aiMessages.last?.role == .user {
@@ -215,7 +220,7 @@ struct SearchView: View {
           if let first = model.aiMessages.first {
             Text(MemoraFormat.dateTime(first.createdAt))
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+              .foregroundStyle(memoraAuroraSecondary(auroraActive))
               .frame(maxWidth: .infinity)
           }
           ForEach(model.aiMessages) { message in
@@ -261,8 +266,8 @@ struct SearchView: View {
         dismissKeyboard()
         scrollToLatest(proxy)
       }
-      .onChange(of: model.tabReselectRequest) { _, request in
-        guard request?.tab == .askAI, !isWorkMode else { return }
+      .onChange(of: conversationReselectToken) { _, token in
+        guard token != nil, !isWorkMode else { return }
         if let topID = model.aiMessages.first?.id ?? handoff.pending?.id {
           withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             proxy.scrollTo(topID, anchor: .top)

@@ -48,7 +48,7 @@ struct MCPServersView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("Ask AIで使う外部ツール")
+          Text("Ask AIで使う外部ツール")
         }
       } footer: {
         MemoraFormFooter {
@@ -69,7 +69,7 @@ struct MCPServersView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("他のAIからMemoraを使う")
+          Text("他のAIからMemoraを使う")
         }
       } footer: {
         MemoraFormFooter {

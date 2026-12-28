@@ -22,9 +22,18 @@ struct DocumentArtifactFileView: View {
     .buttonStyle(.borderless)
   }
 
+  private var artifactKind: MemoraFileKind? {
+    document.fileKind ?? MemoraFileKind(fileExtension: url.pathExtension)
+  }
+
   @ViewBuilder private var actions: some View {
-    Button(document.hasOutdatedArtifact ? "編集前のファイルを開く" : "生成ファイルを開く", icon: .docText, action: preview)
+    Button(action: preview) {
+      HStack(spacing: MemoraSpacing.xs) {
+        MemoraFileIcon(kind: artifactKind ?? .text, size: 20)
+        Text(document.hasOutdatedArtifact ? "編集前のファイルを開く" : "生成ファイルを開く")
+      }
       .frame(minHeight: MemoraSpacing.touchTarget)
+    }
     ShareLink(item: url) {
       Label(document.hasOutdatedArtifact ? "編集前のファイルを共有" : "生成ファイルを共有", icon: .squareAndArrowUp)
         .frame(minHeight: MemoraSpacing.touchTarget)

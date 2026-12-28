@@ -34,9 +34,12 @@ struct ProjectChatView: View {
                     DisclosureGroup("出典") {
                       ForEach(message.citations) { citation in
                         Button { open(citation, projectID: thread.projectID) } label: {
-                          Label(citationLabel(citation), icon: citation.photo == nil ? .docText : .photo)
-                            .font(MemoraTypography.metadata).multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                          HStack(spacing: MemoraSpacing.sm) {
+                            MemoraFileIcon(kind: citation.photo != nil ? .image : citationFileKind(citation) ?? .text, size: 20)
+                            Text(citationLabel(citation)).multilineTextAlignment(.leading)
+                          }
+                          .font(MemoraTypography.metadata)
+                          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
                         .tint(MemoraPalette.textPrimary)
                       }
@@ -85,18 +88,34 @@ struct ProjectChatView: View {
               NavigationLink("チャット履歴", value: LibraryRoute.projectChats(projectID))
             }
             Button("名前を変更", icon: .pencil) { isRenaming = true }
-            Button("チャットを削除", icon: .trash, role: .destructive) {
-              if model.deleteProjectChat(threadID) { dismiss() }
-            }
+            Button("チャットを削除", icon: .trash, role: .destructive) { isDeleting = true }
           } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
         }
       }
       .sheet(isPresented: $isRenaming) { ProjectChatRenameSheet(thread: thread) }
+      .confirmationDialog("このチャットを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
+        Button("削除", role: .destructive) { if model.deleteProjectChat(threadID) { dismiss() } }
+        Button("やめる", role: .cancel) {}
+      } message: { Text("会話だけを削除します。ファイルやフォルダは削除しません。") }
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .sheet(item: $viewingPhoto) { ProjectPhotoViewer(photo: $0) }
       .alert("元の資料が見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .search, title: "チャットが見つかりません") }
+  }
+
+  private func citationFileKind(_ citation: ProjectCitation) -> MemoraFileKind? {
+    switch citation.target {
+    case .source(let id):
+      return model.source(id: id)?.fileKind
+    case .document(let id):
+      return model.document(id: id)?.fileKind
+    case .meeting(let id):
+      guard let meeting = model.meeting(id: id), meeting.source == .importFile else { return nil }
+      return MemoraFileKind(fileExtension: meeting.audioURL?.pathExtension) ?? .audio
+    case .task:
+      return nil
+    }
   }
 
   private func citationLabel(_ citation: ProjectCitation) -> String {

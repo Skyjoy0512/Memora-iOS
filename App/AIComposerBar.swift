@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct AIComposerBar: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraAuroraActive) private var auroraActive
   @Binding var text: String
   @Binding var attachment: AIAttachment?
   var placeholder: String
@@ -128,7 +129,7 @@ struct AIComposerBar: View {
 
   private var textField: some View {
     TextField("", text: $text, selection: $textSelection,
-      prompt: Text(placeholder).foregroundStyle(MemoraPalette.textSecondary), axis: .vertical)
+      prompt: Text(placeholder).foregroundStyle(memoraAuroraSecondary(auroraActive)), axis: .vertical)
       .font(MemoraTypography.body)
       .lineLimit(AIComposerLayoutPolicy.lines(isExpanded: isExpanded, isTall: isEditorTall,
         lineHeight: editorLineHeight))
@@ -457,7 +458,10 @@ struct AIComposerBar: View {
 
   private var attachmentStrip: some View {
     HStack(spacing: MemoraSpacing.sm) {
-      Image(icon: .paperclip)
+      let kind = attachment.flatMap { attachment in
+        attachment.files.compactMap { MemoraFileKind(fileName: $0.name) ?? MemoraFileKind(fileExtension: $0.url.pathExtension) }.first
+      } ?? .text
+      MemoraFileIcon(kind: kind, size: 20)
       Text(attachment?.displayName ?? "")
         .lineLimit(1)
       Spacer(minLength: MemoraSpacing.xs)
@@ -467,7 +471,7 @@ struct AIComposerBar: View {
       }
     }
     .font(MemoraTypography.metadata)
-    .foregroundStyle(MemoraPalette.textSecondary)
+    .foregroundStyle(memoraAuroraSecondary(auroraActive))
   }
 
   @ViewBuilder
@@ -500,7 +504,7 @@ struct AIComposerBar: View {
     } else {
       Text(controls.field.wrappedValue.title)
         .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(memoraAuroraSecondary(auroraActive))
         .accessibilityLabel("編集する内容：\(controls.field.wrappedValue.title)")
     }
   }

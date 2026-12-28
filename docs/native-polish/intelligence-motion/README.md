@@ -11,20 +11,25 @@ Lab用の画像・録画は **DEBUG専用 Motion Lab** を起動して取得し�
 
 - `recommended-configuration.json`: 推奨初期値（`IntelligenceMotionConfiguration()` の出力）。
   録画・スクリーンショットはこの設定、Light/Dark各Scheme、60fpsで取得した。
-- Light: colors `#699CF5/#AB91E6/#82CAE3/#EDB8C2`, intensity 0.86,
+- Light: colors `#F8B488/#F0A3AE/#FCD8A0/#CDB9E8`, intensity 0.86,
   saturation 1.0, brightness 1.0, contrast 1.0, verticalExtent 0.55,
   horizontalDistribution 0.5, fieldPosition 0.42, diffusion 0.45。
-- Dark: colors `#214299/#57338C/#1F667D/#75384F`, intensity 0.90,
+- Dark: colors `#874736/#733853/#966A33/#443F73`, intensity 0.90,
   saturation 1.02, brightness 1.10, contrast 1.03, verticalExtent 0.57,
   horizontalDistribution 0.52, fieldPosition 0.40, diffusion 0.48。
+- 2026-12-28: 朝やけのパレットへ更新。光の場は画面の下から立ち上がり、
+  上へ向かって消える（高さ・速さ・動きは従来どおり）。端末に保存された
+  旧ブルーのパレットは、ほかの値を手で調整していないものだけ新色へ移行する。
+  オーロラ表示中は質問欄・下のメニュー・答えの補足の薄い灰色を `textPrimary`
+  に切り替え、ぼかしは Ask AI でオーロラが出ている間だけ地の色を弱める。
 
 ## ファイル
 
 | ファイル | 内容 |
 | --- | --- |
 | `production-askai-idle-light.png` | **本番Ask AI画面**、Idle。RootTabBar・composer・ヘッダー込みで完全モノトーン |
-| `production-askai-thinking-light.png` | **本番Ask AI画面**、Thinking。ステータスバーから上部の色面が連続し、下端は背景へ溶ける |
-| `production-askai-thinking-dark.png` | 本番Ask AI画面、Dark Thinking。色反転ではない深いBlue/Violet/Cyan |
+| `production-askai-thinking-light.png` | **本番Ask AI画面**、Thinking。画面下部（質問欄とメニューのうしろ）から色面が上がり、上端は背景へ溶ける |
+| `production-askai-thinking-dark.png` | 本番Ask AI画面、Dark Thinking。色反転ではない深い朝やけのTerracotta/Plum/Ochre/Indigo |
 | `production-askai-streaming-light.png` | 本番Ask AI画面、Streaming。本文表示中は色の強度を抑制 |
 | `light-thinking-375.png` / `dark-thinking-375.png` | Lab 375 pt、Thinking（問い合わせ中・停止ボタン表示） |
 | `light-streaming-375.png` / `dark-streaming-375.png` | 375 pt、Streaming（本文到着・色の強度を低下） |
@@ -69,9 +74,9 @@ Lab用の画像・録画は **DEBUG専用 Motion Lab** を起動して取得し�
 ## Anti-slop / 品質ゲートの判断
 
 - `IntelligenceMotionBackdrop.swift` の `.ignoresSafeArea()`（detector warning
-  `safe-area-off`）は、ページ背景をステータスバー・上部ヘッダーまで連続させる
-  ための意図的なフルブリードであり、`MemoraPalette.background` と上部の
-  非対称フェードが画面端に矩形境界を作らないことをスクリーンショットで確認した。
+  `safe-area-off`）は、ページ背景をステータスバーまで連続させるための意図的な
+  フルブリードであり、`MemoraPalette.background` は全画面、朝やけの色面は
+  画面下部から上へ非対称フェードして、上端に矩形境界を作らない。
 - それ以外の新規warning/blockerはなし（検出器全体: 101 findings / 0 blockers /
   26 warnings / 75 accepted exceptions。既存warningに上記1件のみ追加）。
 - 新しいユーザー向けコピーは追加していない（DEBUG Labの操作名のみ）。

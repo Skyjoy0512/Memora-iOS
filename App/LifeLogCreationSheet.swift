@@ -34,7 +34,7 @@ struct LifeLogCreationSheet: View {
             .listRowBackground(Color.clear)
         }
 
-        Section("内容") {
+        Section {
           TextField(titlePrompt, text: $title)
             .accessibilityLabel(Text(titlePrompt))
           TextField("ひとことや背景", text: $detail, axis: .vertical)
@@ -42,12 +42,12 @@ struct LifeLogCreationSheet: View {
             .accessibilityLabel("ひとことや背景")
           InlineLinkSummaryView(text: $detail)
           DatePicker("記録した時刻", selection: $createdAt)
-        }
+        } header: { MemoraFormHeader { Text("内容") } }
 
         if kind == .event {
-          Section("イベント") {
+          Section {
             DatePicker("開始", selection: $eventDate)
-          }
+          } header: { MemoraFormHeader { Text("イベント") } }
         }
 
         if kind == .location || kind == .event {
@@ -57,7 +57,7 @@ struct LifeLogCreationSheet: View {
           JournalPeopleFields(people: model.people, selection: $personIDs)
         }
 
-        Section("写真") {
+        Section {
           PhotosPicker(selection: $photoItem, matching: .images) {
             Label(photoData == nil ? "写真を選択" : "写真を変更", icon: .photoBadgePlus)
           }
@@ -71,7 +71,7 @@ struct LifeLogCreationSheet: View {
               .frame(height: 190)
               .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
           }
-        }
+        } header: { MemoraFormHeader { Text("写真") } }
       }
       .navigationTitle("ジャーナルに足す")
       .navigationBarTitleDisplayMode(.inline)

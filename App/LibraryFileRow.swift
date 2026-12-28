@@ -15,11 +15,11 @@ struct LibraryFileRow: View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Group {
         if case .source(let source) = entry {
-          ProjectSourceThumbnail(source: source, size: 24, iconSize: 22)
+          ProjectSourceThumbnail(source: source, size: MemoraFileTile.rowSize)
+        } else if case .document(let document) = entry {
+          MemoraFileTile(kind: document.fileKind, icon: entry.icon)
         } else {
-          Image(icon: entry.icon, size: 22)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(width: 24, height: 24)
+          MemoraFileTile(icon: entry.icon)
         }
       }
       .padding(.top, MemoraSpacing.xxs)

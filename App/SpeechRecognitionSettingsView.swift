@@ -65,13 +65,11 @@ struct SpeechRecognitionSettingsView: View {
           .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("録音中")
+          Text("録音中")
         }
       } footer: {
         MemoraFormFooter {
         Text("電池を長持ちさせる間は、文字と声の線の動きを止めます。録音の音はそのままです。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -81,14 +79,12 @@ struct SpeechRecognitionSettingsView: View {
         statusRow("クラウドのキー", value: cloudKeySaved ? "保存済み" : "まだありません")
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("今の状態")
+          Text("今の状態")
         }
       } footer: {
         MemoraFormFooter {
         if let message = availability.isReady ? modelAvailability.message : availability.message {
           Text(message)
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
 
         }
@@ -112,13 +108,11 @@ struct SpeechRecognitionSettingsView: View {
           }
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("クラウド")
+            Text("クラウド")
           }
         } footer: {
           MemoraFormFooter {
           Text("キーはiPhoneの安全な場所に保存し、設定画面にも再表示しません。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }
@@ -154,7 +148,7 @@ struct SpeechRecognitionSettingsView: View {
       engine = option
       InteractionFeedback.shared.send(.selection)
     } label: {
-      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(engineTitle(option))
             .font(MemoraTypography.body)
@@ -163,13 +157,14 @@ struct SpeechRecognitionSettingsView: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if selected {
           Image(icon: .checkmark, size: 20)
             .foregroundStyle(MemoraPalette.textPrimary)
         }
       }
+      .memoraFormRow()
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }

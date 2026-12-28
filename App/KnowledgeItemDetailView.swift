@@ -76,7 +76,6 @@ struct KnowledgeItemDetailView: View {
       } footer: {
         MemoraFormFooter {
         Text("\(item.status.label)・\(item.reviewState.label)・\(item.origin.label)")
-          .font(MemoraTypography.metadata)
 
         }
       }
@@ -108,7 +107,6 @@ struct KnowledgeItemDetailView: View {
         } footer: {
           MemoraFormFooter {
           Text("確認した内容は、あとから自動処理が勝手に置き換えません。")
-            .font(MemoraTypography.metadata)
 
           }
         }
@@ -125,7 +123,6 @@ struct KnowledgeItemDetailView: View {
         } footer: {
           MemoraFormFooter {
           Text("却下した内容は自動では再提示されません。必要なときだけ候補に戻せます。")
-            .font(MemoraTypography.metadata)
 
           }
         }
@@ -152,7 +149,7 @@ struct KnowledgeItemDetailView: View {
       }
 
       if !events.isEmpty {
-        Section("変更履歴") {
+        Section {
           ForEach(Array(events)) { event in
             VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
               Text(event.eventType.label)
@@ -170,7 +167,7 @@ struct KnowledgeItemDetailView: View {
             }.memoraFormRow()
             .accessibilityElement(children: .combine)
           }
-        }
+        } header: { MemoraFormHeader { Text("変更履歴") } }
       }
     }
   }

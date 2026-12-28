@@ -52,18 +52,20 @@ struct WorkspaceLibrarySourcePicker: View {
           .accessibilityHint("タップでこのフォルダから参照する資料を選択・解除します")
         }
       } header: {
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          Text("資料")
-            .font(MemoraTypography.secondary.weight(.semibold))
-            .foregroundStyle(MemoraPalette.textPrimary)
-          Spacer(minLength: MemoraSpacing.sm)
-          Text("\(selected.count)件")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+        MemoraFormHeader {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+            Text("資料")
+            Spacer(minLength: MemoraSpacing.sm)
+            Text("\(selected.count)件")
+ .font(MemoraTypography.metadata)
+ .foregroundStyle(MemoraPalette.textSecondary)
+          }
+ .textCase(nil)
         }
-        .textCase(nil)
       } footer: {
-        Text("資料はコピーされません。元の資料をこのフォルダから参照できるようにします。")
+        MemoraFormFooter {
+          Text("資料はコピーされません。元の資料をこのフォルダから参照できるようにします。")
+        }
       }
     }
     .searchable(text: $query, prompt: "資料を検索")

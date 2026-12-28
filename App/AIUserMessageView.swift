@@ -14,7 +14,14 @@ struct AIUserMessageView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text(text).font(MemoraTypography.body).lineSpacing(lineSpacing).textSelection(.enabled)
         if let attachmentName {
-          Label(attachmentName, icon: .paperclip)
+          HStack(spacing: MemoraSpacing.xs) {
+            if let kind = MemoraFileKind(fileName: attachmentName) {
+              MemoraFileIcon(kind: kind, size: 20)
+            } else {
+              Image(icon: .paperclip, size: 17)
+            }
+            Text(attachmentName)
+          }
             .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }

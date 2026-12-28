@@ -38,7 +38,15 @@ struct SourceCitationList: View {
               ProjectSourceDetailView(sourceID: id, initialExcerpt: citation.excerpt)
             }
           } label: {
-            Label(citation.title + location(citation), icon: .docText)
+            Label {
+              Text(citation.title + location(citation))
+            } icon: {
+              if let fileKind = source.fileKind {
+                MemoraFileIcon(kind: fileKind, size: 20)
+              } else {
+                Image(icon: source.icon, size: 17)
+              }
+            }
               .font(.footnote).multilineTextAlignment(.leading)
               .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           }

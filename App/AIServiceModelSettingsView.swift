@@ -51,7 +51,7 @@ struct AIServiceModelSettingsView: View {
             Text("同じ形式で動くもの")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }.memoraFormRow()
+          }
         }
         .memoraEnter()
       }
@@ -60,13 +60,11 @@ struct AIServiceModelSettingsView: View {
         keyRow
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("\(serviceName(provider))のキー")
+          Text("\(serviceName(provider))のキー")
         }
       } footer: {
         MemoraFormFooter {
         Text("キーはiPhoneの安全な場所に置きます。料金は、\(provider.company)からキーの持ち主に請求されます。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
 
         }
       }
@@ -75,7 +73,7 @@ struct AIServiceModelSettingsView: View {
         Button {
           useRecommendedModel()
         } label: {
-          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          HStack(alignment: .center, spacing: MemoraSpacing.sm) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
               Text("おすすめ")
                 .font(MemoraTypography.body)
@@ -83,13 +81,14 @@ struct AIServiceModelSettingsView: View {
               Text("日本語の要約に合うもの")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             if let recommendedModel, model.aiModelID == recommendedModel.id {
               Image(icon: .checkmark, size: 20)
                 .foregroundStyle(MemoraPalette.textPrimary)
             }
           }
+          .memoraFormRow()
           .contentShape(Rectangle())
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -106,7 +105,7 @@ struct AIServiceModelSettingsView: View {
             Text(availableCountText)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }.memoraFormRow()
+          }
         }
         .memoraEnter()
 
@@ -122,7 +121,7 @@ struct AIServiceModelSettingsView: View {
               Text("新しく出たモデルなど")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -130,7 +129,7 @@ struct AIServiceModelSettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("使うモデル")
+          Text("使うモデル")
         }
       }
 
@@ -141,7 +140,7 @@ struct AIServiceModelSettingsView: View {
           model.aiEngine = .memora
           InteractionFeedback.shared.send(.selection)
         } label: {
-          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          HStack(alignment: .center, spacing: MemoraSpacing.sm) {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
               Text("Memora Intelligence")
                 .font(MemoraTypography.body)
@@ -149,20 +148,21 @@ struct AIServiceModelSettingsView: View {
               Text("キーなしで使えます（準備中）")
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
             if model.aiEngine == .memora {
               Image(icon: .checkmark, size: 20)
                 .foregroundStyle(MemoraPalette.textPrimary)
             }
           }
+          .memoraFormRow()
           .contentShape(Rectangle())
         }
         .buttonStyle(MemoraRowButtonStyle())
         .disabled(!MemoraIntelligence.isConfigured)
         .accessibilityAddTraits(model.aiEngine == .memora ? .isSelected : [])
 
-        HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+        HStack(alignment: .center, spacing: MemoraSpacing.sm) {
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
             Text("ローカルLLM")
               .font(MemoraTypography.body)
@@ -170,7 +170,7 @@ struct AIServiceModelSettingsView: View {
             Text("通常のAsk AIでは準備中です")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Text("準備中")
             .font(MemoraTypography.metadata)
@@ -179,6 +179,7 @@ struct AIServiceModelSettingsView: View {
             .padding(.vertical, MemoraSpacing.xxs)
             .background(MemoraPalette.selection, in: Capsule())
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .accessibilityElement(children: .combine)
 
@@ -191,7 +192,7 @@ struct AIServiceModelSettingsView: View {
         }
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("その他のAI")
+          Text("その他のAI")
         }
       }
 
@@ -208,7 +209,7 @@ struct AIServiceModelSettingsView: View {
                 .font(MemoraTypography.metadata)
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            }
             Spacer(minLength: MemoraSpacing.sm)
           }
         }
@@ -216,7 +217,7 @@ struct AIServiceModelSettingsView: View {
         .memoraEnter()
       } header: {
         MemoraFormHeader {
-          SettingsSectionTitle("モデルの上限")
+          Text("モデルの上限")
         }
       }
 
@@ -270,7 +271,7 @@ struct AIServiceModelSettingsView: View {
     return Button {
       selectProvider(option)
     } label: {
-      HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text(serviceName(option))
             .font(MemoraTypography.body)
@@ -278,7 +279,7 @@ struct AIServiceModelSettingsView: View {
           Text(optionHasKey ? "キーを保存しています" : "キーを入れると使えます")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
-        }.memoraFormRow()
+        }
         Spacer(minLength: MemoraSpacing.sm)
         if active {
           Text("使用中")
@@ -287,6 +288,7 @@ struct AIServiceModelSettingsView: View {
         }
         MemoraDisclosureArrow()
       }
+      .memoraFormRow()
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())

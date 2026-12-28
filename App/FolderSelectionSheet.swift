@@ -27,7 +27,7 @@ struct FolderSelectionSheet: View {
             )
           }
         } footer: {
-          if let message { Text(message) }
+          if let message { MemoraFormFooter { Text(message) } }
         }
       }
       .navigationTitle(title)

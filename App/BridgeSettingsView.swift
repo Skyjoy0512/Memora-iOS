@@ -235,8 +235,6 @@ struct BridgeSettingsView: View {
         } footer: {
           MemoraFormFooter {
           Text("MacのMemora Bridgeの画面に出る値を使います。コードは短時間だけ有効です。接続後は証明書を固定し、HTTPでは接続しません。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
 
           }
         }
@@ -249,7 +247,7 @@ struct BridgeSettingsView: View {
             }
           } label: {
             HStack(spacing: MemoraSpacing.sm) {
-              if store.isWorking { MemoraSpinner() }
+              if store.isWorking { MemoraSpinner(color: MemoraPalette.actionLabel) }
               Text(store.isWorking ? "接続しています…" : "接続")
             }
             .frame(maxWidth: .infinity)
@@ -538,13 +536,17 @@ private struct BridgeAgentListView: View {
       if !unavailable.isEmpty {
         Section {
           ForEach(unavailable) { agent in
-            VStack(alignment: .leading, spacing: 3) {
-              Text(agent.name).foregroundStyle(.primary)
-              Text(agent.nextAction)
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }.memoraFormRow()
+            HStack(alignment: .center, spacing: MemoraSpacing.sm) {
+              VStack(alignment: .leading, spacing: 3) {
+                Text(agent.name).foregroundStyle(.primary)
+                Text(agent.nextAction)
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(.secondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+              Spacer(minLength: 0)
+            }
+            .memoraFormRow()
             .accessibilityElement(children: .combine)
           }
         } header: {
@@ -577,7 +579,7 @@ private struct BridgeAgentListView: View {
     Button {
       select(agent: agent, modelID: modelID)
     } label: {
-      HStack(alignment: .top, spacing: 10) {
+      HStack(alignment: .center, spacing: 10) {
         VStack(alignment: .leading, spacing: 3) {
           Text(modelTitle(agent: agent, modelID: modelID))
             .foregroundStyle(.primary)
@@ -589,11 +591,12 @@ private struct BridgeAgentListView: View {
           if selected {
             Text("使用中").font(MemoraTypography.metadata).foregroundStyle(.secondary)
           }
-        }.memoraFormRow()
+        }
         Spacer(minLength: 0)
         Image(icon: selected ? .checkmark : .plus, size: 16)
           .foregroundStyle(MemoraPalette.textPrimary)
       }
+      .memoraFormRow()
       .frame(minHeight: 44)
       .contentShape(Rectangle())
     }

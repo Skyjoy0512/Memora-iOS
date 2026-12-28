@@ -16,7 +16,7 @@ struct DocumentPDFExportProgressView: View {
             .foregroundStyle(MemoraPalette.textPrimary)
             .multilineTextAlignment(.center)
             .accessibilityFocused($isTitleFocused)
-          MemoraLoadingLabel(label: "ページを組んでいます…")
+          MemoraLoadingLabel(label: "ページを組んでいます…", immediate: true)
           Button("やめる", role: .cancel, action: cancel)
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textSecondary)

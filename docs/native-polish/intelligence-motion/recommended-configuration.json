@@ -3,10 +3,10 @@
     "brightness" : 1.1,
     "colorIntensity" : 0.9,
     "colors" : [
-      "#214299",
-      "#57338C",
-      "#1F667D",
-      "#75384F"
+      "#874736",
+      "#733853",
+      "#966A33",
+      "#443F73"
     ],
     "contrast" : 1.03,
     "diffusion" : 0.48,
@@ -24,10 +24,10 @@
     "brightness" : 1,
     "colorIntensity" : 0.86,
     "colors" : [
-      "#699CF5",
-      "#AB91E6",
-      "#82CAE3",
-      "#EDB8C2"
+      "#F8B488",
+      "#F0A3AE",
+      "#FCD8A0",
+      "#CDB9E8"
     ],
     "contrast" : 1,
     "diffusion" : 0.45,

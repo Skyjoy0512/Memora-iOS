@@ -104,7 +104,10 @@ struct MemoraLiveDrawing: Sendable {
             ink.clip(to: Path(CGRect(x: box.minX + box.width * v[0], y: box.minY - box.height * 0.1,
                                      width: max(0, box.width * (v[1] - v[0])), height: box.height * 1.2)))
           case .trace where v.count == 2:
-            let line = v[1] > v[0] ? motion.guide.trimmedPath(from: v[0], to: v[1]) : Path()
+            // The last sliver of a retracting trace reads as a stray dash
+            // above the drawing, so finish it once the visible span is tiny.
+            let span = v[1] - v[0]
+            let line = span > 0.06 ? motion.guide.trimmedPath(from: v[0], to: v[1]) : Path()
             ink.clip(to: line.strokedPath(StrokeStyle(lineWidth: motion.guideWidth, lineCap: .butt, lineJoin: .round)))
           case .trim where v.count == 2:
             trim = v

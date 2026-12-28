@@ -23,15 +23,21 @@ extension MemoraModel {
     }
   }
 
-  /// Re-tapping the active tab first closes any pushed screens, then asks
-  /// the root screen to return to its top. Four tabs use the same path.
+  /// Re-tapping the active tab closes an open detail without disturbing the
+  /// list's scroll position. Only a tab already at its root asks the list to
+  /// return to the top. Ask AI keeps its local detail in SearchView, so it
+  /// always receives the request and decides there.
   func reselectTab(_ tab: RootTab) {
     guard selectedTab == tab else { return }
     switch tab {
-    case .home: homePath.removeAll()
-    case .library: libraryPath.removeAll()
-    case .journal: journalPath.removeAll()
-    case .askAI: break
+    case .home:
+      guard homePath.isEmpty else { homePath.removeAll(); return }
+    case .library:
+      guard libraryPath.isEmpty else { libraryPath.removeAll(); return }
+    case .journal:
+      guard journalPath.isEmpty else { journalPath.removeAll(); return }
+    case .askAI:
+      break
     }
     tabReselectRequest = RootTabReselectRequest(tab: tab)
   }

@@ -95,8 +95,6 @@ struct ProfileEditorView: View {
         MemoraFormFooter {
         if profile.avatarKind == .sticker {
           Text("ミー文字は、絵文字キーボードの左端にあるステッカーから選べます。出てこないときは、iPhoneの「設定」>「一般」>「キーボード」で「ミー文字ステッカー」をオンにしてください。")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
         }
 
         }
@@ -107,7 +105,7 @@ struct ProfileEditorView: View {
           backgroundPicker(selection: $profile.background)
         } header: {
           MemoraFormHeader {
-            SettingsSectionTitle("背景")
+            Text("背景")
           }
         }
       }
@@ -207,12 +205,13 @@ struct ProfileEditorView: View {
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)
-          }.memoraFormRow()
+          }
           Spacer(minLength: MemoraSpacing.sm)
           Text(account.provider.label)
             .font(MemoraTypography.body)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
+        .memoraFormRow()
         .frame(minHeight: MemoraSpacing.touchTarget)
         .memoraEnter()
 
@@ -256,14 +255,13 @@ struct ProfileEditorView: View {
       }
     } header: {
       MemoraFormHeader {
-        SettingsSectionTitle("アカウント")
+        Text("アカウント")
       }
     } footer: {
       MemoraFormFooter {
       if let failure = model.chatGPTSignInFailureMessage {
         Text(failure)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.danger)
+ .foregroundStyle(MemoraPalette.danger)
       }
 
       }
@@ -323,13 +321,11 @@ struct ProfileEditorView: View {
       }
     } header: {
       MemoraFormHeader {
-        SettingsSectionTitle("プランと利用状況")
+        Text("プランと利用状況")
       }
     } footer: {
       MemoraFormFooter {
       Text("購入は未接続です。プランの変更は端末の設定のみで、課金されません。")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
 
       }
     }

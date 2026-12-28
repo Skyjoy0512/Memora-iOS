@@ -19,10 +19,9 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   var libraryVisibility: LibraryVisibility? = nil
   var createdAt = Date.now
   var updatedAt = Date.now
-  /// Set on a weekly review: the first day of the week it covers.
+  /// Kept only so documents saved by the removed weekly report still decode
+  /// and back up unchanged. Nothing reads or writes these three any more.
   var weekStart: Date?
-  /// When the document was first opened, so a new review can be pointed out
-  /// until it has been read.
   var openedAt: Date?
   var generatedReviewMarkdown: String?
   var artifactFileReference: String?
