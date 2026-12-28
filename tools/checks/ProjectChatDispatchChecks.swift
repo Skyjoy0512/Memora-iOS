@@ -191,6 +191,7 @@ final class MemoraModel {
   var currentTeamID: String?
   var isRestoring = false
   var isStoreProtected = false
+  func isStoreWritable() -> Bool { !isStoreProtected }
   var activeNavigationPath: [LibraryRoute] = []
   var projectsPath: [LibraryRoute] = []
   var homePath: [LibraryRoute] = []

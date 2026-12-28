@@ -67,6 +67,7 @@ import SQLite3
     precondition(model.addDocument(sharedDocument))
     model.projectSources = [.init(kind: .document, title: "別のソース", localFileReference: result.artifactFileReference)]
     model.deleteDocument(next.id)
+    model.finalizePendingUndo()
     for _ in 0..<100 where FileManager.default.fileExists(atPath: ProjectSourceFiles.resolve(next.artifactFileReference!)!.path) {
       try await Task.sleep(for: .milliseconds(10))
     }

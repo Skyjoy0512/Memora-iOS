@@ -120,7 +120,9 @@ import Foundation
   func persistInBackground<T: Encodable>(_ value: T, forKey key: String) { _ = persistNow(value, forKey: key) }
   func persistMeetings() { _ = persistNow(meetings, forKey: StorageKey.meetings) }
   func persistTasks() { _ = persistNow(tasks, forKey: StorageKey.tasks) }
-  func scheduleUndo(_ action: UndoAction) {}
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
+  func finalizePendingUndo() { pendingUndo?.finalize(); pendingUndo = nil }
   func tasks(forMeeting id: UUID) -> [MemoraTask] { tasks.filter { $0.meetingID == id } }
   func encodedPersistableLifeLogEntries(_ entries: [LifeLogEntry]) throws -> Data {
     try RecordStore.encoded(entries)
