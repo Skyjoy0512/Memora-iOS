@@ -61,12 +61,6 @@ struct FolderSettingsSheet: View {
     .sheet(isPresented: $isAddingSeries) {
       AutoFilingSeriesPickerSheet(folderID: space.id)
     }
-    .confirmationDialog("このフォルダを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-      Button("削除", role: .destructive) { deleteFolder() }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
-    }
     .presentationDetents([.large])
     .presentationDragIndicator(.visible)
     .presentationBackground(MemoraPalette.background)
@@ -299,7 +293,7 @@ struct FolderSettingsSheet: View {
       MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
       Button {
         InteractionFeedback.shared.send(.tap)
-        isDeleting = true
+        deleteFolder()
       } label: {
         HStack(spacing: MemoraSpacing.sm) {
           Text("フォルダを削除")

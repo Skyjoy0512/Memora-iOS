@@ -23,6 +23,19 @@ extension MemoraModel {
     }
   }
 
+  /// Re-tapping the active tab first closes any pushed screens, then asks
+  /// the root screen to return to its top. Four tabs use the same path.
+  func reselectTab(_ tab: RootTab) {
+    guard selectedTab == tab else { return }
+    switch tab {
+    case .home: homePath.removeAll()
+    case .library: libraryPath.removeAll()
+    case .journal: journalPath.removeAll()
+    case .askAI: break
+    }
+    tabReselectRequest = RootTabReselectRequest(tab: tab)
+  }
+
   /// The Library lists folders at its root; this opens that list.
   func openProjects() {
     isSearchActive = false

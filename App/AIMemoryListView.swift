@@ -51,7 +51,7 @@ struct AIMemoryListView: View {
         Section {
           Button("すべて削除", role: .destructive) {
             operationWorkspaceID = model.currentTeamID
-            isConfirmingDeleteAll = true
+            if !model.deleteAllAIMemories(in: operationWorkspaceID) { failed = true }
           }
           .font(MemoraTypography.body)
           .frame(minHeight: MemoraSpacing.touchTarget)
@@ -90,14 +90,6 @@ struct AIMemoryListView: View {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text("今回の変更は保存していません。空・重複・件数の上限のどれかに当たっていないか確認して、もう一度お試しください。")
-    }
-    .confirmationDialog("覚えていることをすべて削除しますか？", isPresented: $isConfirmingDeleteAll, titleVisibility: .visible) {
-      Button("すべて削除", role: .destructive) {
-        if !model.deleteAllAIMemories(in: operationWorkspaceID) { failed = true }
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("元に戻せません。過去の会話の履歴は残ります。")
     }
     .onChange(of: model.currentTeamID) {
       editing = nil

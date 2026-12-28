@@ -85,10 +85,20 @@ extension MemoraModel {
   @discardableResult
   func removeAutoFilingRule(_ id: UUID) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
-          autoFilingRules.contains(where: { $0.id == id }) else { return false }
+          let index = autoFilingRules.firstIndex(where: { $0.id == id }) else { return false }
+    let removed = autoFilingRules[index]
     let candidate = autoFilingRules.filter { $0.id != id }
     guard persistNow(candidate, forKey: StorageKey.autoFilingRules) else { return false }
     autoFilingRules = candidate
+    scheduleUndo(UndoAction(message: "「\(removed.title)」の自動振り分けを削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
+            !self.autoFilingRules.contains(where: { $0.id == id }) else { return false }
+      var restored = self.autoFilingRules
+      restored.insert(removed, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.autoFilingRules) else { return false }
+      self.autoFilingRules = restored
+      return true
+    } finalize: {})
     return true
   }
 

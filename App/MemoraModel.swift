@@ -22,6 +22,7 @@ final class MemoraModel {
   var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
   var journalPath: [LibraryRoute] = []
+  var tabReselectRequest: RootTabReselectRequest?
   var journalMode: JournalMode = .day
   var journalSelectedDate = Calendar.current.startOfDay(for: .now)
   var recentProjectIDs: [UUID] = (UserDefaults.standard.stringArray(forKey: "memora.projects.recentIDs") ?? []).compactMap(UUID.init(uuidString:))

@@ -10,6 +10,7 @@ struct AskAIWorkView: View {
   }
 
   @Environment(MemoraModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var onOpenReport: (ResearchPlan.ReportOpen) -> Void
   @State private var approvalToShow: AgentApproval?
   @State private var taskApprovalToShow: AgentApproval?
@@ -39,6 +40,7 @@ struct AskAIWorkView: View {
   }
 
   var body: some View {
+    ScrollViewReader { proxy in
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
         if activeReports.isEmpty && checkCount == 0 && model.jobStatusRows.isEmpty {
@@ -63,9 +65,15 @@ struct AskAIWorkView: View {
       .padding(.bottom, MemoraSpacing.xxl)
       .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
       .frame(maxWidth: .infinity)
+      .id("work.top")
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
+    .onChange(of: model.tabReselectRequest) { _, request in
+      guard request?.tab == .askAI else { return }
+      withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { proxy.scrollTo("work.top", anchor: .top) }
+    }
     .tracksRootTabScroll()
+    }
     .sheet(item: $approvalToShow) { approval in
       AgentApprovalSheet(approval: approval)
     }

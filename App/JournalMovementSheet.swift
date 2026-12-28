@@ -47,7 +47,8 @@ struct JournalMovementSheet: View {
 
         Section {
           Button("この移動を削除", icon: .trash, role: .destructive) {
-            isConfirmingDelete = true
+            let deleted = model.handlingPersistenceFailureLocally { model.deleteLifeLogEntries(Set(movement.entries.map(\.id))) }
+            if deleted { dismiss() } else { deletionFailed = true }
           }
         }
       }
@@ -57,16 +58,6 @@ struct JournalMovementSheet: View {
         ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           MinutesConfirmButton("完了") { dismiss() }
         }
-      }
-      .confirmationDialog("この移動を削除しますか？", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          let deleted = model.handlingPersistenceFailureLocally { model.deleteLifeLogEntries(Set(movement.entries.map(\.id))) }
-          if deleted { dismiss() }
-          else { deletionFailed = true }
-        }
-        Button("やめる", role: .cancel) {}
-      } message: {
-        Text("\(movement.entries.count)件を「最近削除した項目」に移動します。取り消せます。")
       }
       .alert("削除できませんでした", isPresented: $deletionFailed) {
         Button("閉じる", role: .cancel) {}

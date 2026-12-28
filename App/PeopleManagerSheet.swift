@@ -91,17 +91,6 @@ struct PeopleManagerSheet: View {
       .sheet(item: $editingPerson) { person in
         PersonEditSheet(personID: person.id)
       }
-      .alert("この人物を削除しますか？", isPresented: Binding(
-        get: { deletingPerson != nil }, set: { if !$0 { deletingPerson = nil } }
-      ), presenting: deletingPerson) { person in
-        Button("削除", role: .destructive) {
-          if !model.deletePerson(person.id) { deleteFailed = true }
-        }
-        Button("やめる", role: .cancel) {}
-      } message: { person in
-        let label = PersonSelectionOption.options(model.people).first { $0.id == person.id }?.label ?? person.name
-        Text("「\(label)」と、記録に付いた参加者の関連付けを削除します。記録・タスク・ジャーナルの内容は残ります。同じ名前で登録し直しても、関連付けは戻りません。")
-      }
       .alert("人物を削除できませんでした", isPresented: $deleteFailed) {
         Button("閉じる", role: .cancel) {}
       } message: {
@@ -250,7 +239,7 @@ struct PeopleManagerSheet: View {
       .accessibilityValue(person.note ?? "")
       .accessibilityActions {
         if canDeletePerson {
-          Button("削除") { deletingPerson = person }
+          Button("削除") { deletePerson(person) }
         }
       }
 
@@ -268,7 +257,7 @@ struct PeopleManagerSheet: View {
       Menu {
         Button("編集", icon: .pencil) { editingPerson = person }
         if canDeletePerson {
-          Button("削除", icon: .trash, role: .destructive) { deletingPerson = person }
+          Button("削除", icon: .trash, role: .destructive) { deletePerson(person) }
         }
       } label: {
         Image(icon: .ellipsis, size: MemoraIconMetrics.accessory)
@@ -283,9 +272,13 @@ struct PeopleManagerSheet: View {
     .contextMenu {
       Button("編集", icon: .pencil) { editingPerson = person }
       if canDeletePerson {
-        Button("削除", icon: .trash, role: .destructive) { deletingPerson = person }
+        Button("削除", icon: .trash, role: .destructive) { deletePerson(person) }
       }
     }
+  }
+
+  private func deletePerson(_ person: Person) {
+    if !model.deletePerson(person.id) { deleteFailed = true }
   }
 
   private func add() {

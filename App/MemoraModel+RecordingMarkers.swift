@@ -21,13 +21,24 @@ extension MemoraModel {
 
   func removeMeetingRecordingMarker(meetingID: UUID, markerID: UUID) {
     guard let index = meetings.firstIndex(where: { $0.id == meetingID }),
-          meetings[index].recordingMarkers.contains(where: { $0.id == markerID }) else { return }
+          let markerIndex = meetings[index].recordingMarkers.firstIndex(where: { $0.id == markerID }) else { return }
+    let removed = meetings[index].recordingMarkers[markerIndex]
     var candidate = meetings
     candidate[index].recordingMarkers.removeAll { $0.id == markerID }
     candidate[index].updatedAt = .now
     guard persistMeetings(candidate) else { return }
     meetings = candidate
     announce("重要マークを削除しました")
+    scheduleUndo(UndoAction(message: "重要マークを削除しました") { [weak self] in
+      guard let self, let current = self.meetings.firstIndex(where: { $0.id == meetingID }),
+            !self.meetings[current].recordingMarkers.contains(where: { $0.id == markerID }) else { return false }
+      var restored = self.meetings
+      restored[current].recordingMarkers.insert(removed, at: min(markerIndex, restored[current].recordingMarkers.count))
+      restored[current].updatedAt = .now
+      guard self.persistMeetings(restored) else { return false }
+      self.meetings = restored
+      return true
+    } finalize: {})
   }
 
   private func saveRecordingMarkers(_ markers: [RecordingMarker]) -> Bool {

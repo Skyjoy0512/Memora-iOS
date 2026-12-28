@@ -8,13 +8,22 @@ struct MarkdownEditorField: View {
   var isFocused: FocusState<Bool>.Binding
   var onStructure: ((MarkdownEditingAction) -> Void)?
   var allowsStructure = true
+  var bindsSwiftUIFocus = true
 
   var body: some View {
-    MarkdownTextSurface(markdown: $markdown, isFocused: isFocused,
-      onStructure: onStructure, allowsStructure: allowsStructure, textStyle: textStyle,
-      minimumHeight: minHeight)
+    Group {
+      if bindsSwiftUIFocus {
+        MarkdownTextSurface(markdown: $markdown, isFocused: isFocused,
+          onStructure: onStructure, allowsStructure: allowsStructure, textStyle: textStyle,
+          minimumHeight: minHeight, bindsSwiftUIFocus: true)
+          .focused(isFocused)
+      } else {
+        MarkdownTextSurface(markdown: $markdown, isFocused: isFocused,
+          onStructure: onStructure, allowsStructure: allowsStructure, textStyle: textStyle,
+          minimumHeight: minHeight, bindsSwiftUIFocus: false)
+      }
+    }
       .frame(minHeight: minHeight)
-      .focused(isFocused)
       .contentShape(Rectangle())
       // A tap anywhere in the editor focuses it even when the tap lands on the
       // wrapper rather than the text view's own glyph run. The simultaneous
@@ -35,6 +44,11 @@ struct MarkdownEditorField: View {
   }
 }
 
+private func anotherTextInputIsFocused(in root: UIView, than editor: UIView) -> Bool {
+  if root !== editor, (root is UITextField || root is UITextView), root.isFirstResponder { return true }
+  return root.subviews.contains { anotherTextInputIsFocused(in: $0, than: editor) }
+}
+
 private struct MarkdownTextSurface: UIViewRepresentable {
   @Binding var markdown: String
   var isFocused: FocusState<Bool>.Binding
@@ -42,6 +56,7 @@ private struct MarkdownTextSurface: UIViewRepresentable {
   var allowsStructure = true
   var textStyle: UIFont.TextStyle
   var minimumHeight: CGFloat
+  var bindsSwiftUIFocus: Bool
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -75,10 +90,11 @@ private struct MarkdownTextSurface: UIViewRepresentable {
     }
     if isFocused.wrappedValue, !view.isFirstResponder {
       DispatchQueue.main.async {
-        guard context.coordinator.parent.isFocused.wrappedValue, view.window != nil else { return }
+        guard context.coordinator.parent.isFocused.wrappedValue, let window = view.window else { return }
+        guard !anotherTextInputIsFocused(in: window, than: view) else { return }
         view.becomeFirstResponder()
       }
-    } else if !isFocused.wrappedValue, view.isFirstResponder {
+    } else if bindsSwiftUIFocus, !isFocused.wrappedValue, view.isFirstResponder {
       view.resignFirstResponder()
     }
   }

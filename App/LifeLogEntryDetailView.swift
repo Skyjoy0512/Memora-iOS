@@ -41,7 +41,7 @@ struct LifeLogEntryDetailView: View {
                 isExcludingPlace = true
               }
             }
-            Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
+            Button("削除", icon: .trash, role: .destructive) { deleteEntry() }
           } label: {
             ToolbarMenuGlyph("その他", icon: .ellipsis)
           }
@@ -59,14 +59,6 @@ struct LifeLogEntryDetailView: View {
         if let image = photo {
           LifeLogPhotoViewer(image: image)
         }
-      }
-      .confirmationDialog("この記録を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          deleteEntry()
-        }
-        Button("やめる", role: .cancel) {}
-      } message: {
-        Text("「最近削除した項目」に移動します。30日間は元に戻せます。")
       }
       .confirmationDialog("この場所を今後記録しない", isPresented: $isExcludingPlace, titleVisibility: .visible) {
         Button("記録しない（この記録も削除）", role: .destructive) {

@@ -61,22 +61,6 @@ struct FolderRulesView: View {
     .sheet(isPresented: $isAddingSeries) {
       AutoFilingSeriesPickerSheet(folderID: folderID)
     }
-    .confirmationDialog(
-      "この自動追加を解除しますか？",
-      isPresented: Binding(
-        get: { deleteTarget != nil },
-        set: { if !$0 { deleteTarget = nil } }
-      ),
-      titleVisibility: .visible
-    ) {
-      Button("解除", role: .destructive) {
-        if let rule = deleteTarget { model.removeAutoFilingRule(rule.id) }
-        deleteTarget = nil
-      }
-      Button("やめる", role: .cancel) { deleteTarget = nil }
-    } message: {
-      Text("これまでに保存された議事録はそのまま残ります。次回以降の自動追加だけを止めます。")
-    }
   }
 
   private func ruleRow(_ rule: MeetingAutoFilingRule) -> some View {
@@ -105,7 +89,7 @@ struct FolderRulesView: View {
                icon: rule.isEnabled ? .pauseFill : .play) {
           model.setAutoFilingRule(rule.id, isEnabled: !rule.isEnabled)
         }
-        Button("解除", icon: .trash, role: .destructive) { deleteTarget = rule }
+        Button("解除", icon: .trash, role: .destructive) { model.removeAutoFilingRule(rule.id) }
       } label: {
         Image(icon: .ellipsis)
           .foregroundStyle(MemoraPalette.textSecondary)

@@ -52,7 +52,8 @@ struct StorageUsageView: View {
 
       Section {
         Button("90日より前の音声を削除", icon: .trash) {
-          isBulkDeletePresented = true
+          model.removeAudio(olderThanDays: 90)
+          refresh()
         }
         .disabled(audio.oldCount == 0)
       } footer: {
@@ -70,19 +71,6 @@ struct StorageUsageView: View {
     .memoraBackButton()
     .navigationBarTitleDisplayMode(.inline)
     .onAppear { refresh() }
-    .confirmationDialog(
-      "90日より前の音声を削除しますか？",
-      isPresented: $isBulkDeletePresented,
-      titleVisibility: .visible
-    ) {
-      Button("削除", role: .destructive) {
-        model.removeAudio(olderThanDays: 90)
-        refresh()
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text("\(audio.oldCount)件・\(StorageUsage.text(audio.oldBytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。")
-    }
   }
 
   private func usageRow(_ title: String, _ bytes: Int64) -> some View {

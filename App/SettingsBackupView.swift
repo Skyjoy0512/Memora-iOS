@@ -59,7 +59,9 @@ struct SettingsBackupView: View {
 
       Section {
         Button {
-          isBulkDeletePresented = true
+          model.removeAudio(olderThanDays: 90)
+          refreshUsage()
+          refreshOldAudio()
         } label: {
           MemoraMenuRowContent {
             VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
@@ -319,16 +321,6 @@ struct SettingsBackupView: View {
     }
     .fileImporter(isPresented: $isImporterPresented, allowedContentTypes: [.folder]) { result in
       restore(result)
-    }
-    .confirmationDialog("90日より前の音声を削除しますか？", isPresented: $isBulkDeletePresented, titleVisibility: .visible) {
-      Button("削除", role: .destructive) {
-        model.removeAudio(olderThanDays: 90)
-        refreshUsage()
-        refreshOldAudio()
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text(oldAudioRemovalMessage)
     }
     .confirmationDialog("書き出し先を選びます", isPresented: $isWeeklyFolderExplanationPresented, titleVisibility: .visible) {
       Button("フォルダを選ぶ") { isWeeklyFolderPickerPresented = true }

@@ -430,6 +430,7 @@ extension MemoraModel {
     guard FolderHierarchy.canMove(id, to: parentID, in: spaces,
                                   maximumDepth: Self.maximumFolderDepth) else { return false }
     guard spaces[index].parentFolderID != parentID else { return true }
+    let previous = spaces[index]
     var candidate = spaces
     candidate[index].parentFolderID = parentID
     candidate[index].updatedAt = .now
@@ -437,6 +438,9 @@ extension MemoraModel {
     candidate[index].sortOrder = (siblings.compactMap(\.sortOrder).max() ?? -1) + 1
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
     spaces = candidate
+    scheduleUndo(UndoAction(message: "「\(previous.name)」を移動しました") { [weak self] in
+      self?.restoreSpaces([previous]) ?? false
+    } finalize: {})
     return true
   }
 
@@ -514,9 +518,13 @@ extension MemoraModel {
       candidate[index].updatedAt = now
       nextOrder += 1
     }
+    let previous = moving
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
     spaces = candidate
     announce(parentID.flatMap { space(id: $0)?.name }.map { "\($0)へ移動しました" } ?? "トップレベルへ移動しました")
+    scheduleUndo(UndoAction(message: movedIDs.count == 1 ? "「\(moving[0].name)」を移動しました" : "\(movedIDs.count)件のフォルダを移動しました") { [weak self] in
+      self?.restoreSpaces(previous) ?? false
+    } finalize: {})
     return true
   }
 
@@ -531,6 +539,19 @@ extension MemoraModel {
   private func performFolderDeletion(_ ids: Set<UUID>, announceResult: Bool) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !ids.isEmpty,
           let plan = FolderDeletionPlan(ids: ids, spaces: spaces) else { return false }
+    let undoSpaces = spaces
+    let undoMeetings = meetings
+    let undoDocuments = documents
+    let undoSources = projectSources
+    let undoChats = projectChats
+    let undoRules = autoFilingRules
+    let undoDraft = recordingDraft
+    let undoRecent = recentProjectIDs
+    let undoOffer = pendingAutoFilingOffer
+    let undoOnlineSpace = onlineMeetingCaptureSpaceID
+    let undoSourceAdd = sourceAddProjectID
+    let undoRecordSpace = recordingSpaceID
+    let singleName = ids.count == 1 ? ids.first.flatMap { space(id: $0)?.name } : nil
     let startedAt = Date()
     #if canImport(UIKit)
     defer {
@@ -698,6 +719,37 @@ extension MemoraModel {
     if announceResult {
       announce("\(removedFolderIDs.count)件のフォルダを削除しました。ファイルは残っています")
     }
+    scheduleUndo(UndoAction(message: singleName.map { "「\($0)」を削除しました" } ?? "\(removedFolderIDs.count)件のフォルダを削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
+            removedFolderIDs.allSatisfy({ id in !self.spaces.contains(where: { $0.id == id }) }) else { return false }
+      let writes: [(key: String, data: Data)]
+      do {
+        writes = [
+          (key: StorageKey.spaces, data: try RecordStore.encoded(undoSpaces)),
+          (key: StorageKey.projectSources, data: try RecordStore.encoded(undoSources)),
+          (key: StorageKey.projectChats, data: try RecordStore.encoded(undoChats)),
+          (key: StorageKey.documents, data: try RecordStore.encoded(undoDocuments)),
+          (key: StorageKey.autoFilingRules, data: try RecordStore.encoded(undoRules))
+        ]
+      } catch { return false }
+      guard self.persistBatch(meetings: undoMeetings, { writes }) else { return false }
+      self.spaces = undoSpaces
+      self.meetings = undoMeetings
+      self.documents = undoDocuments
+      self.projectSources = undoSources
+      self.projectChats = undoChats
+      self.autoFilingRules = undoRules
+      self.recentProjectIDs = undoRecent
+      UserDefaults.standard.set(undoRecent.map(\.uuidString), forKey: "memora.projects.recentIDs")
+      self.pendingAutoFilingOffer = undoOffer
+      self.onlineMeetingCaptureSpaceID = undoOnlineSpace
+      self.sourceAddProjectID = undoSourceAdd
+      self.recordingSpaceID = undoRecordSpace
+      if let undoDraft, self.persistRecordingDraftNow(undoDraft) { self.recordingDraft = undoDraft }
+      self.invalidateProjectEvidence(undoMeetings.map { .meeting($0.id) }
+        + undoDocuments.map { .document($0.id) } + undoSources.map { .source($0.id) })
+      return true
+    } finalize: {})
     return true
   }
 
@@ -718,6 +770,7 @@ extension MemoraModel {
     let pinnedGroup = pinned ? group : siblings.filter { $0.pinnedAt != nil }
     let normalGroup = pinned ? siblings.filter { $0.pinnedAt == nil } : group
     let ordered = pinnedGroup + normalGroup
+    let previous = ordered.compactMap { item in spaces.first { $0.id == item.id } }
     var candidate = spaces
     for (order, item) in ordered.enumerated() {
       guard let position = candidate.firstIndex(where: { $0.id == item.id }) else { continue }
@@ -725,6 +778,26 @@ extension MemoraModel {
     }
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return false }
     spaces = candidate
+    scheduleUndo(UndoAction(message: "並び順を変更しました") { [weak self] in
+      self?.restoreSpaces(previous) ?? false
+    } finalize: {})
+    return true
+  }
+
+  /// Restores the placement fields of moved folders without touching unrelated folders.
+  @discardableResult
+  func restoreSpaces(_ previous: [MemoraSpace]) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(), !previous.isEmpty else { return false }
+    var restored = spaces
+    for old in previous {
+      if let index = restored.firstIndex(where: { $0.id == old.id }) {
+        restored[index].parentFolderID = old.parentFolderID
+        restored[index].sortOrder = old.sortOrder
+        restored[index].updatedAt = .now
+      }
+    }
+    guard restored != spaces, persistNow(restored, forKey: StorageKey.spaces) else { return restored == spaces }
+    spaces = restored
     return true
   }
 

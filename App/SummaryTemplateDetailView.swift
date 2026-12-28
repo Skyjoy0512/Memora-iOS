@@ -106,13 +106,6 @@ struct SummaryTemplateDetailView: View {
       }
       .sheet(isPresented: $publishes) { CommunityPublishSheet(definition: .init(template: template)) }
       .sheet(item: $editing) { SummaryTemplateEditor(template: $0) }
-      .confirmationDialog("「\(template.title)」を削除しますか？", isPresented: $isConfirmingDelete, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          model.deleteCustomTemplate(template.id)
-          dismiss()
-        }
-        Button("やめる", role: .cancel) {}
-      } message: { Text("作成済みの要約はそのまま残ります。") }
     } else {
       MemoraEmptyState(
         illustration: .search,
@@ -250,7 +243,10 @@ struct SummaryTemplateDetailView: View {
       Button("コミュニティに投稿", icon: .squareAndArrowUp) { publishes = true }
       if template.isCustom {
         Button("編集", icon: .pencil) { editing = template }
-        Button("削除", icon: .trash, role: .destructive) { isConfirmingDelete = true }
+        Button("削除", icon: .trash, role: .destructive) {
+          model.deleteCustomTemplate(template.id)
+          dismiss()
+        }
       } else {
         Button("これをもとに自分用を作る", icon: .squareAndPencil) {
           var copy = template

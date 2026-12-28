@@ -23,11 +23,19 @@ struct JournalRootView: View {
   var body: some View {
     @Bindable var model = model
     NavigationStack(path: $model.journalPath) {
+      ScrollViewReader { proxy in
       Group {
         if showsEmptyState {
           emptyState
         } else {
           journalPages
+        }
+      }
+      .onChange(of: model.tabReselectRequest) { _, request in
+        guard request?.tab == .journal else { return }
+        isSearchPresented = false
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+          proxy.scrollTo("journal.top", anchor: .top)
         }
       }
       .background(MemoraPalette.background)
@@ -64,6 +72,7 @@ struct JournalRootView: View {
           }
         }
       }
+      }
     }
     .accessibilityIdentifier("journal.root")
   }
@@ -76,6 +85,7 @@ struct JournalRootView: View {
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.top, MemoraSpacing.xs)
           .memoraEnter()
+          .id("journal.top")
 
         Group {
           switch model.journalMode {
@@ -138,6 +148,7 @@ struct JournalRootView: View {
         ], axis: .horizontal, lineWidth: 3.2, isWritten: false)
         .frame(height: 56)
         .memoraEnter()
+        .id("journal.top")
 
         VStack(spacing: MemoraSpacing.sm) {
           Text("1日が、1本の線になります")

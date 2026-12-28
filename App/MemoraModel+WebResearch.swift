@@ -114,10 +114,21 @@ extension MemoraModel {
 
   @discardableResult
   func deleteWebResearch(_ id: UUID) -> Bool {
-    guard !isRestoring, !webResearchBusyIDs.contains(id) else { return false }
+    guard !isRestoring, !webResearchBusyIDs.contains(id),
+          let index = webResearchReports.firstIndex(where: { $0.id == id }) else { return false }
+    let removed = webResearchReports[index]
+    let key = "memora.webResearch.v1"
     let candidate = webResearchReports.filter { $0.id != id }
-    guard persistNow(candidate, forKey: "memora.webResearch.v1") else { return false }
+    guard persistNow(candidate, forKey: key) else { return false }
     webResearchReports = candidate
+    scheduleUndo(UndoAction(message: "「\(removed.query)」を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, !self.webResearchReports.contains(where: { $0.id == id }) else { return false }
+      var restored = self.webResearchReports
+      restored.insert(removed, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: key) else { return false }
+      self.webResearchReports = restored
+      return true
+    } finalize: {})
     return true
   }
 

@@ -68,13 +68,39 @@ extension MemoraModel {
 
   @discardableResult
   func deleteAIMemories(_ ids: Set<UUID>) -> Bool {
-    storeAIMemories(aiMemories.filter { !ids.contains($0.id) || $0.workspaceID != currentTeamID })
+    let workspace = currentTeamID
+    let removed = aiMemories.enumerated().filter { ids.contains($0.element.id) && $0.element.workspaceID == workspace }
+    guard !removed.isEmpty else { return true }
+    guard storeAIMemories(aiMemories.filter { !ids.contains($0.id) || $0.workspaceID != workspace }) else { return false }
+    let message = removed.count == 1
+      ? "「\(String(removed[0].element.text.prefix(24)))」を記憶から削除しました"
+      : "\(removed.count)件の記憶を削除しました"
+    scheduleUndo(UndoAction(message: message) { [weak self] in
+      guard let self, self.currentTeamID == workspace else { return false }
+      var restored = self.aiMemories
+      for entry in removed where !restored.contains(where: { $0.id == entry.element.id }) {
+        restored.insert(entry.element, at: min(entry.offset, restored.count))
+      }
+      return self.storeAIMemories(restored)
+    } finalize: {})
+    return true
   }
 
   @discardableResult
   func deleteAllAIMemories(in workspaceID: String?) -> Bool {
     guard workspaceID == currentTeamID else { return false }
-    return storeAIMemories(aiMemories.filter { $0.workspaceID != workspaceID })
+    let removed = aiMemories.enumerated().filter { $0.element.workspaceID == workspaceID }
+    guard !removed.isEmpty else { return true }
+    guard storeAIMemories(aiMemories.filter { $0.workspaceID != workspaceID }) else { return false }
+    scheduleUndo(UndoAction(message: "\(removed.count)件の記憶を削除しました") { [weak self] in
+      guard let self, self.currentTeamID == workspaceID else { return false }
+      var restored = self.aiMemories
+      for entry in removed where !restored.contains(where: { $0.id == entry.element.id }) {
+        restored.insert(entry.element, at: min(entry.offset, restored.count))
+      }
+      return self.storeAIMemories(restored)
+    } finalize: {})
+    return true
   }
 
 }

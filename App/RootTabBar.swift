@@ -5,6 +5,7 @@ struct RootTabBar: View {
   var interaction: RootTabInteraction
   var isInteractive: Bool
   var collapseState: RootTabScrollState? = nil
+  var onReselect: (RootTab) -> Void = { _ in }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -62,9 +63,13 @@ struct RootTabBar: View {
   }
 
   private func select(_ tab: RootTab) {
-    guard isInteractive, !(collapseState?.isCollapsed ?? false), tab != selection else { return }
+    guard isInteractive, !(collapseState?.isCollapsed ?? false) else { return }
     InteractionFeedback.shared.send(.selection)
-    selection = tab
+    if tab == selection {
+      onReselect(tab)
+    } else {
+      selection = tab
+    }
   }
 }
 

@@ -90,12 +90,6 @@ struct TaskEditView: View {
             .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
       }
-      .confirmationDialog("このタスクを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          if model.deleteTask(task.id) { editorCompleted = true; dismiss() }
-        }
-        Button("やめる", role: .cancel) {}
-      }
       .onChange(of: hasDueDate) { _, isOn in
         if !isOn {
           remindsAtDue = false
@@ -613,7 +607,7 @@ struct TaskEditView: View {
 
   private var deleteCard: some View {
     Button {
-      isDeleting = true
+      if model.deleteTask(task.id) { editorCompleted = true; dismiss() }
     } label: {
       Text("タスクを削除")
         .font(MemoraTypography.body)

@@ -422,6 +422,10 @@ struct RootTabView: View {
                 selection: $model.selectedTab,
                 isInteractive: canInteractWithRootTabs,
                 collapseState: rootTabScroll,
+                onReselect: { tab in
+                  if tab == .askAI { isAskHistoryPresented = false }
+                  model.reselectTab(tab)
+                },
                 style: referenceStyle
               )
               #endif
@@ -430,7 +434,11 @@ struct RootTabView: View {
                 selection: $model.selectedTab,
                 interaction: rootTabInteraction,
                 isInteractive: canInteractWithRootTabs,
-                collapseState: rootTabScroll
+                collapseState: rootTabScroll,
+                onReselect: { tab in
+                  if tab == .askAI { isAskHistoryPresented = false }
+                  model.reselectTab(tab)
+                }
               )
             }
           }

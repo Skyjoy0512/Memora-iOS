@@ -201,7 +201,9 @@ struct ProjectSourceDetailView: View {
               Button("ワークスペースに追加", icon: .folderBadgePlus) { isChoosingWorkspaceMembership = true }
             }
             Button("プライバシー", icon: .lock) { isEditingPrivacy = true }
-            Button("資料を削除", icon: .trash, role: .destructive) { isDeleting = true }
+            Button("資料を削除", icon: .trash, role: .destructive) {
+              if model.deleteProjectSource(sourceID) { dismiss() }
+            }
           } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
           .disabled(cannotChange)
         }
@@ -222,9 +224,6 @@ struct ProjectSourceDetailView: View {
       .sheet(isPresented: $isEditing) { ProjectNoteEditSheet(source: source, text: extracted.map(\.text).joined(separator: "\n")) }
       .sheet(isPresented: $isEditingPrivacy) { ProjectSourcePrivacySheet(source: source) }
       .sheet(isPresented: $isChoosingWorkspaceMembership) { ProjectSourceMembershipSheet(sourceID: sourceID) }
-      .confirmationDialog("資料を削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) { if model.deleteProjectSource(sourceID) { dismiss() } }
-      } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .search, title: "資料が見つかりません") }
     }

@@ -114,7 +114,9 @@ extension MemoraModel {
 
   @discardableResult
   func deletePerson(_ id: UUID) -> Bool {
-    guard !isRestoring, currentTeamID == nil, person(id: id) != nil else { return false }
+    guard !isRestoring, currentTeamID == nil, let index = people.firstIndex(where: { $0.id == id }) else { return false }
+    let removed = people[index]
+    let previousMeetings = meetings.filter { $0.participantIDs?.contains(id) == true }
     let updatedPeople = people.filter { $0.id != id }
     var updatedMeetings = meetings
     for index in updatedMeetings.indices { updatedMeetings[index].participantIDs?.removeAll { $0 == id } }
@@ -123,6 +125,22 @@ extension MemoraModel {
     ] }) else { return false }
     // Retain task/journal IDs so a new person with the same name cannot inherit them.
     people = updatedPeople; meetings = updatedMeetings
+    scheduleUndo(UndoAction(message: "「\(removed.name)」を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
+            !self.people.contains(where: { $0.id == id }) else { return false }
+      var restoredPeople = self.people
+      restoredPeople.insert(removed, at: min(index, restoredPeople.count))
+      var restoredMeetings = self.meetings
+      for old in previousMeetings {
+        guard let current = restoredMeetings.firstIndex(where: { $0.id == old.id }) else { continue }
+        restoredMeetings[current].participantIDs = old.participantIDs
+      }
+      guard self.persistBatch(meetings: restoredMeetings, { [
+        (key: StorageKey.people, data: try RecordStore.encoded(restoredPeople))
+      ] }) else { return false }
+      self.people = restoredPeople; self.meetings = restoredMeetings
+      return true
+    } finalize: {})
     return true
   }
 

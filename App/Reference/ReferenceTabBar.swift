@@ -7,6 +7,7 @@ struct ReferenceTabBar: View {
   @Binding var selection: RootTab
   var isInteractive: Bool
   var collapseState: RootTabScrollState? = nil
+  var onReselect: (RootTab) -> Void = { _ in }
   var style: TabsBar.Style
   @State private var menu = TabsMenu()
 
@@ -40,9 +41,12 @@ struct ReferenceTabBar: View {
     } set: { index in
       guard RootTab.allCases.indices.contains(index) else { return }
       let tab = RootTab.allCases[index]
-      guard tab != selection else { return }
       InteractionFeedback.shared.send(.selection)
-      selection = tab
+      if tab == selection {
+        onReselect(tab)
+      } else {
+        selection = tab
+      }
     }
   }
 

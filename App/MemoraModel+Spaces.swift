@@ -140,6 +140,7 @@ extension MemoraModel {
     for index in candidate.indices where changedIDs.contains(candidate[index].id) {
       candidate[index].updatedAt = now
     }
+    let changedOriginals = changedIDs.compactMap { originals[$0] }
     let stored = persistBatch(meetings: candidate) { [] }
     guard stored else { return false }
     for id in changedIDs { meetingSearchTexts.removeValue(forKey: id) }
@@ -150,6 +151,25 @@ extension MemoraModel {
       prepareAutoFilingOffer(meetingID: id, folderID: spaceID)
     }
     announce(spaceID.flatMap { space(id: $0)?.name }.map { "\($0)へ移動しました" } ?? "未分類へ移動しました")
+    let message: String
+    if changedIDs.count == 1, let title = changedOriginals.first?.displayTitle {
+      message = "「\(title)」を移動しました"
+    } else {
+      message = "\(changedIDs.count)件を移動しました"
+    }
+    scheduleUndo(UndoAction(message: message) { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable() else { return false }
+      var restored = self.meetings
+      for old in changedOriginals {
+        guard let index = restored.firstIndex(where: { $0.id == old.id }) else { continue }
+        restored[index] = old
+      }
+      guard self.persistBatch(meetings: restored, { [] }) else { return false }
+      self.meetings = restored
+      for old in changedOriginals { self.meetingSearchTexts.removeValue(forKey: old.id) }
+      self.invalidateProjectEvidence(changedOriginals.map { .meeting($0.id) })
+      return true
+    } finalize: {})
     return true
   }
 }

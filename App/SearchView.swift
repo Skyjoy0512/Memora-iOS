@@ -87,6 +87,13 @@ struct SearchView: View {
         if historyEntry != nil { historyEntry = nil }
         AskAIHandoffCard.Store.shared.viewedHistoryEntry = nil
       }
+      .onChange(of: model.tabReselectRequest) { _, request in
+        guard request?.tab == .askAI else { return }
+        isSearchSheetPresented = false
+        isHistoryPresented = false
+        isWorkFinishedPresented = false
+        if historyEntry != nil { historyEntry = nil }
+      }
       .onChange(of: model.aiMessages.last?.id) { _, _ in
         if model.isAIChatResponding || model.aiMessages.last?.role == .user {
           isWorkMode = false
@@ -253,6 +260,14 @@ struct SearchView: View {
         guard id != nil else { return }
         dismissKeyboard()
         scrollToLatest(proxy)
+      }
+      .onChange(of: model.tabReselectRequest) { _, request in
+        guard request?.tab == .askAI, !isWorkMode else { return }
+        if let topID = model.aiMessages.first?.id ?? handoff.pending?.id {
+          withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            proxy.scrollTo(topID, anchor: .top)
+          }
+        }
       }
     }
   }

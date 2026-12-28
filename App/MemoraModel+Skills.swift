@@ -27,11 +27,22 @@ extension MemoraModel {
   }
 
   func deleteCustomSkill(_ id: String) -> Bool {
-    guard customSkills.contains(where: { $0.id == id }), !isRestoring else { return false }
+    guard let index = customSkills.firstIndex(where: { $0.id == id }), !isRestoring else { return false }
+    let removed = customSkills[index]
+    let wasDisabled = disabledSkillIDs.contains(id)
     let candidate = customSkills.filter { $0.id != id }
     guard persistNow(candidate, forKey: StorageKey.customSkills) else { return false }
     customSkills = candidate
     disabledSkillIDs.removeAll { $0 == id }
+    scheduleUndo(UndoAction(message: "「\(removed.name)」を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, !self.customSkills.contains(where: { $0.id == id }) else { return false }
+      var restored = self.customSkills
+      restored.insert(removed, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.customSkills) else { return false }
+      self.customSkills = restored
+      if wasDisabled, !self.disabledSkillIDs.contains(id) { self.disabledSkillIDs.append(id) }
+      return true
+    } finalize: {})
     return true
   }
 

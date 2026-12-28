@@ -28,12 +28,26 @@ extension MemoraModel {
 
   func toggleTask(_ id: UUID) {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), let index = tasks.firstIndex(where: { $0.id == id }) else { return }
+    let previous = tasks[index]
     var candidate = tasks
     candidate[index].isCompleted.toggle()
     candidate[index].completedAt = candidate[index].isCompleted ? .now : nil
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return }
     tasks = candidate
     TaskReminderScheduler.refresh(tasks[index])
+    let completing = tasks[index].isCompleted
+    scheduleUndo(UndoAction(message: completing
+      ? "「\(previous.title)」を完了にしました"
+      : "「\(previous.title)」を未完了に戻しました") { [weak self] in
+      guard let self, let current = self.tasks.firstIndex(where: { $0.id == id }) else { return false }
+      var restored = self.tasks
+      restored[current].isCompleted = previous.isCompleted
+      restored[current].completedAt = previous.completedAt
+      guard self.persistNow(restored, forKey: StorageKey.tasks) else { return false }
+      self.tasks = restored
+      TaskReminderScheduler.refresh(restored[current])
+      return true
+    } finalize: {})
   }
 
   @discardableResult

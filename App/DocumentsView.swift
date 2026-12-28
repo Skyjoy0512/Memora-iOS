@@ -82,7 +82,7 @@ struct DocumentsView: View {
             .buttonStyle(MemoraRowButtonStyle())
             .navigationLinkIndicatorVisibility(.hidden)
             .contextMenu {
-              Button("削除", icon: .trash, role: .destructive) { pendingDeletion = document }
+              Button("削除", icon: .trash, role: .destructive) { deleteDocument(document) }
             }
             .memoraEnter()
             if index < documents.count - 1 || !drafts.isEmpty {
@@ -163,28 +163,15 @@ struct DocumentsView: View {
     } message: {
       Text("会議やジャーナルの記録、完了したタスクがあると、週報を作れます。")
     }
-    .confirmationDialog(
-      "「\(pendingDeletion?.displayTitle ?? "")」を削除しますか？",
-      isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }),
-      titleVisibility: .visible
-    ) {
-      Button("削除", role: .destructive) {
-        if let document = pendingDeletion {
-          if !model.deleteDocument(document.id) {
-            operationError = "「\(document.displayTitle)」を削除できませんでした。成果物は残っています。もう一度お試しください。"
-          }
-        }
-        pendingDeletion = nil
-      }
-      Button("やめる", role: .cancel) { pendingDeletion = nil }
-    } message: {
-      Text(pendingDeletion?.artifactHistory?.isEmpty == false
-        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
-        : "削除した成果物は元に戻せません。")
-    }
     .alert("操作を完了できませんでした", isPresented: Binding(get: { operationError != nil }, set: { if !$0 { operationError = nil } })) {
       Button("閉じる", role: .cancel) { operationError = nil }
     } message: { Text(operationError ?? "") }
+  }
+
+  private func deleteDocument(_ document: MemoraDocument) {
+    if !model.deleteDocument(document.id) {
+      operationError = "「\(document.displayTitle)」を削除できませんでした。成果物は残っています。もう一度お試しください。"
+    }
   }
 
   private var matchesMailFilter: Bool { kindFilter == .all || kindFilter == .mail }

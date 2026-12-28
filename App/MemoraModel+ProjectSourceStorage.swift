@@ -84,10 +84,13 @@ extension MemoraModel {
   func removeAttachedSource(_ attachmentID: UUID, fromNote noteID: UUID) -> Bool {
     guard var note = source(id: noteID), note.kind == .note,
           var ids = note.attachedSourceIDs, ids.contains(attachmentID) else { return false }
+    let previousIDs = note.attachedSourceIDs
     ids.removeAll { $0 == attachmentID }
     note.attachedSourceIDs = ids.isEmpty ? nil : ids
     note.updatedAt = .now
-    return storeProjectSource(note)
+    guard storeProjectSource(note) else { return false }
+    scheduleNoteAttachmentsUndo(noteID: noteID, previousIDs: previousIDs, message: "添付を解除しました")
+    return true
   }
 
   /// Appends existing sources from the note's own save destination. Order is the
@@ -104,10 +107,13 @@ extension MemoraModel {
     }
     // A successful operation must include every eligible selection.
     guard ids.count <= 64 else { return false }
-    guard ids != (note.attachedSourceIDs ?? []) else { return true }
+    let previousIDs = note.attachedSourceIDs
+    guard ids != (previousIDs ?? []) else { return true }
     note.attachedSourceIDs = ids.isEmpty ? nil : ids
     note.updatedAt = .now
-    return storeProjectSource(note)
+    guard storeProjectSource(note) else { return false }
+    scheduleNoteAttachmentsUndo(noteID: noteID, previousIDs: previousIDs, message: "資料を添付しました")
+    return true
   }
 
   /// Moves one attachment by `offset` places (negative is toward the top).
@@ -117,10 +123,23 @@ extension MemoraModel {
           var ids = note.attachedSourceIDs, offset != 0,
           let index = ids.firstIndex(of: attachmentID),
           ids.indices.contains(index + offset) else { return false }
+    let previousIDs = note.attachedSourceIDs
     ids.swapAt(index, index + offset)
     note.attachedSourceIDs = ids
     note.updatedAt = .now
-    return storeProjectSource(note)
+    guard storeProjectSource(note) else { return false }
+    scheduleNoteAttachmentsUndo(noteID: noteID, previousIDs: previousIDs, message: "添付の順番を変更しました")
+    return true
+  }
+
+  private func scheduleNoteAttachmentsUndo(noteID: UUID, previousIDs: [UUID]?, message: String) {
+    scheduleUndo(UndoAction(message: message) { [weak self] in
+      guard let self, var note = self.source(id: noteID), note.kind == .note else { return false }
+      if note.attachedSourceIDs == previousIDs { return true }
+      note.attachedSourceIDs = previousIDs
+      note.updatedAt = .now
+      return self.storeProjectSource(note)
+    } finalize: {})
   }
 
   func updateProjectNote(_ id: UUID, title: String, text: String, presentsErrorsLocally: Bool = false,

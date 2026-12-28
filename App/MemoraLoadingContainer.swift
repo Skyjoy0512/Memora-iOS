@@ -13,11 +13,17 @@ struct MemoraLoadingContainer<Content: View>: View {
   var body: some View {
     let activity = Activity(state: state, id: activityID)
     let stage = presentation.activity == activity ? presentation.stage : 0
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       content
       if state == .loading {
-        MemoraSkeleton().opacity(stage >= 1 ? 1 : 0)
-        if stage >= 2 { Text(label).font(.footnote).foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          MemoraSkeleton().opacity(stage >= 1 ? 1 : 0)
+          Text(label)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .opacity(stage >= 2 ? 1 : 0)
+            .accessibilityHidden(stage < 2)
+        }
       } else if state == .refreshing {
         MemoraLoadingLabel(label: label).font(.footnote)
       }

@@ -21,7 +21,7 @@ struct MailDraftsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .swipeActions { Button("削除", icon: .trash, role: .destructive) { deleting = draft } }
+        .swipeActions { Button("削除", icon: .trash, role: .destructive) { _ = model.deleteMailDraft(draft.id) } }
       }
     }
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
@@ -40,8 +40,5 @@ struct MailDraftsView: View {
     .navigationTitle("メール下書き").navigationBarTitleDisplayMode(.inline)
     .memoraBackButton(!isSheetRoot)
     .sheet(item: $editing) { draft in MailDraftSheet(draft: draft) { editing = nil } }
-    .confirmationDialog("下書きを削除しますか？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-      Button("削除", role: .destructive) { if let deleting { _ = model.deleteMailDraft(deleting.id) }; deleting = nil }
-    }
   }
 }

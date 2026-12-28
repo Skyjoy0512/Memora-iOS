@@ -44,9 +44,23 @@ extension MemoraModel {
   }
 
   func deleteCustomTemplate(_ id: String) {
-    customTemplates.removeAll { $0.id == id }
-    persistInBackground(customTemplates, forKey: StorageKey.customTemplates)
-    if defaultTemplateID == id { defaultTemplateID = nil }
+    guard let index = customTemplates.firstIndex(where: { $0.id == id }) else { return }
+    let removed = customTemplates[index]
+    let wasDefault = defaultTemplateID == id
+    var candidate = customTemplates
+    candidate.remove(at: index)
+    guard persistNow(candidate, forKey: StorageKey.customTemplates) else { return }
+    customTemplates = candidate
+    if wasDefault { defaultTemplateID = nil }
+    scheduleUndo(UndoAction(message: "「\(removed.title)」を削除しました") { [weak self] in
+      guard let self, !self.customTemplates.contains(where: { $0.id == id }) else { return false }
+      var restored = self.customTemplates
+      restored.insert(removed, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.customTemplates) else { return false }
+      self.customTemplates = restored
+      if wasDefault { self.defaultTemplateID = id }
+      return true
+    } finalize: {})
   }
 
   // MARK: - Default

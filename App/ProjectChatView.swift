@@ -85,7 +85,9 @@ struct ProjectChatView: View {
               NavigationLink("チャット履歴", value: LibraryRoute.projectChats(projectID))
             }
             Button("名前を変更", icon: .pencil) { isRenaming = true }
-            Button("チャットを削除", icon: .trash, role: .destructive) { isDeleting = true }
+            Button("チャットを削除", icon: .trash, role: .destructive) {
+              if model.deleteProjectChat(threadID) { dismiss() }
+            }
           } label: { ToolbarMenuGlyph("その他", icon: .ellipsis) }
         }
       }
@@ -93,9 +95,6 @@ struct ProjectChatView: View {
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .sheet(item: $viewingPhoto) { ProjectPhotoViewer(photo: $0) }
       .alert("元の資料が見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
-      .confirmationDialog("このチャットを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) { if model.deleteProjectChat(threadID) { dismiss() } }
-      } message: { Text("会話だけを削除します。ファイルやフォルダは削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .search, title: "チャットが見つかりません") }
   }

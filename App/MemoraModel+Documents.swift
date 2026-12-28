@@ -139,6 +139,7 @@ extension MemoraModel {
       moved.libraryVisibility = .visible
     }
     guard moved != documents[index] else { return true }
+    let previous = documents[index]
     moved.updatedAt = .now
     var candidate = documents
     candidate[index] = moved
@@ -146,23 +147,48 @@ extension MemoraModel {
     guard stored else { return false }
     documents = candidate
     invalidateProjectEvidence([.document(id)])
+    scheduleUndo(UndoAction(message: "「\(moved.displayTitle)」を移動しました") { [weak self] in
+      guard let self, let current = self.documents.firstIndex(where: { $0.id == id }) else { return false }
+      var restored = self.documents
+      restored[current].spaceID = previous.spaceID
+      restored[current].additionalSpaceIDs = previous.additionalSpaceIDs
+      restored[current].libraryVisibility = previous.libraryVisibility
+      restored[current].updatedAt = .now
+      guard self.persistNow(restored, forKey: StorageKey.documents) else { return false }
+      self.documents = restored
+      self.invalidateProjectEvidence([.document(id)])
+      return true
+    } finalize: {})
     return true
   }
 
   @discardableResult
   func deleteDocument(_ id: UUID) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable() else { return false }
-    guard let document = document(id: id) else { return false }
+    guard let index = documents.firstIndex(where: { $0.id == id }) else { return false }
+    let document = documents[index]
     let candidate = documents.filter { $0.id != id }
     guard persistNow(candidate, forKey: StorageKey.documents) else { return false }
     documents = candidate
     invalidateProjectEvidence([.document(id)])
     let workspace = currentTeamID, generation = aiWorkspaceGeneration
-    Task {
-      guard workspace == currentTeamID, generation == aiWorkspaceGeneration else { return }
-      let retained = Set(documents.flatMap(\.artifactFileReferences) + companyTemplates.map(\.fileReference) + projectSources.flatMap(\.fileReferences))
-      await ProjectSourceFiles.shared.remove(document.artifactFileReferences.filter { !retained.contains($0) })
-    }
+    scheduleUndo(UndoAction(message: "「\(document.displayTitle)」を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
+            !self.documents.contains(where: { $0.id == id }) else { return false }
+      var restored = self.documents
+      restored.insert(document, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.documents) else { return false }
+      self.documents = restored
+      self.invalidateProjectEvidence([.document(id)])
+      return true
+    } finalize: { [weak self] in
+      guard let self else { return }
+      Task { @MainActor in
+        guard workspace == self.currentTeamID, generation == self.aiWorkspaceGeneration else { return }
+        let retained = Set(self.documents.flatMap(\.artifactFileReferences) + self.companyTemplates.map(\.fileReference) + self.projectSources.flatMap(\.fileReferences))
+        await ProjectSourceFiles.shared.remove(document.artifactFileReferences.filter { !retained.contains($0) })
+      }
+    })
     return true
   }
 

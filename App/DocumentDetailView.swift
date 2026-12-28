@@ -148,7 +148,9 @@ struct DocumentDetailView: View {
              !model.isStoreProtected, !model.isRestoring {
             Button("ワークスペースに移動", icon: .folder) { isMovingWorkspace = true }
           }
-          Button("削除", icon: .trash, role: .destructive) { isDeleteConfirmationPresented = true }
+          Button("削除", icon: .trash, role: .destructive) {
+            if model.deleteDocument(document.id) { dismiss() } else { deleteError = true }
+          }
         } label: {
           ToolbarMenuGlyph("その他", icon: .ellipsis)
         }
@@ -180,17 +182,6 @@ struct DocumentDetailView: View {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text(sourceErrorMessage ?? "")
-    }
-    .confirmationDialog("この\(document.kind.label)を削除しますか？", isPresented: $isDeleteConfirmationPresented, titleVisibility: .visible) {
-      Button("削除", role: .destructive) {
-        if model.deleteDocument(document.id) { dismiss() }
-        else { deleteError = true }
-      }
-      Button("やめる", role: .cancel) {}
-    } message: {
-      Text(document.artifactHistory?.isEmpty == false
-        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
-        : "削除した成果物は元に戻せません。")
     }
     .alert("削除できませんでした", isPresented: $deleteError) {
       Button("閉じる", role: .cancel) {}

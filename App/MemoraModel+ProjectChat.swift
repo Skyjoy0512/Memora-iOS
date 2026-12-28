@@ -101,11 +101,22 @@ extension MemoraModel {
 
   @discardableResult
   func deleteProjectChat(_ id: UUID) -> Bool {
+    guard let index = projectChats.firstIndex(where: { $0.id == id }) else { return false }
+    let thread = projectChats[index]
     let candidate = projectChats.filter { $0.id != id }
     guard !isRestoring, persistNow(candidate, forKey: StorageKey.projectChats) else { return false }
     projectChatJobs[id]?.cancel()
     if let requestID = projectChatRequestIDs[id] { finishProjectChatExecution(id, requestID: requestID) }
     projectChats = candidate
+    scheduleUndo(UndoAction(message: "チャット「\(thread.title)」を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, self.currentTeamID == nil, self.isStoreWritable(),
+            !self.projectChats.contains(where: { $0.id == id }) else { return false }
+      var restored = self.projectChats
+      restored.insert(thread, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.projectChats) else { return false }
+      self.projectChats = restored
+      return true
+    } finalize: {})
     return true
   }
 
