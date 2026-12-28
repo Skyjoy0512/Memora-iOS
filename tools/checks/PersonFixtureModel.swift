@@ -202,6 +202,7 @@ struct FixtureMessage {
   enum Role { case user, assistant }
   var role = Role.assistant
   var text = ""
+  var failure: String?
   var isThinking = false
   #if INTELLIGENT_UI_CHECKS
   var generatedUI: JSONRenderSnapshot?

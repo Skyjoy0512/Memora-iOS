@@ -180,6 +180,8 @@ struct ProjectChatDispatchChecks {
 final class MemoraModel {
   enum StorageKey { static let projectChats = "isolated-fixture" }
   var projectChats: [ProjectChatThread] = []
+  var pendingUndo: UndoAction?
+  func scheduleUndo(_ action: UndoAction) { pendingUndo = action }
   var aiWorkspaceGeneration = UUID()
   var projectChatRequestIDs: [UUID: UUID] = [:]
   var projectChatJobs: [UUID: Task<Void, Never>] = [:]
