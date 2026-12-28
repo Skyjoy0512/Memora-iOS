@@ -111,22 +111,6 @@ struct AISettingsView: View {
         }
         .accessibilityIdentifier("settings.ai.webSearch")
         .memoraEnter()
-
-        MemoraMenuLink(dividerLeadingInset: 0) {
-          ModelCapabilitiesView()
-        } label: {
-          HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .sliderHorizontal3, size: 22)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: MemoraIconMetrics.slot)
-              .accessibilityHidden(true)
-            Text("モデルの上限")
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textPrimary)
-            Spacer(minLength: MemoraSpacing.sm)
-          }
-        }
-        .memoraEnter()
       }
 
       Section {

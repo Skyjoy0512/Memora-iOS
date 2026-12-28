@@ -56,6 +56,7 @@ struct AIConversationSnapshot: Codable, Sendable {
     var id: UUID
     var role: String
     var text: String
+    var failure: AIAnswerFailure?
     var generatedUI: JSONRenderSnapshot?
     var attachment: AIAttachmentFileReference?
     var mentions: [ComposerMention]?
@@ -99,6 +100,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       id = message.id
       role = message.role == .user ? "user" : "assistant"
       text = message.text
+      failure = message.failure
       generatedUI = message.generatedUI
       attachment = message.attachment.flatMap(AIAttachmentFileReference.init)
       mentions = message.mentions
@@ -129,6 +131,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       message.createdAt = createdAt
       message.finishedAt = finishedAt
       message.pluginIDs = pluginIDs
+      message.failure = failure
       message.details = details
       message.sources = sources
       message.sourceCitations = sourceCitations ?? []

@@ -70,17 +70,14 @@ extension MemoraModel {
           aiRequestRefusalMessage = failure.message + " 入力と添付は保持しています。"
           return false
         }
-        aiMessages.append(AIChatMessage(role: .assistant, text: failure.message))
+        aiMessages.append(.failed(failure))
         return true
       }
       runner = .cloud(session)
     case .foundation where Self.isOnDeviceAgentAvailable:
       runner = .onDevice
     default:
-      aiMessages.append(AIChatMessage(
-        role: .assistant,
-        text: "この端末では依頼を動かせるAIがありません。Apple Intelligenceを有効にするか、設定の「使うAI」でクラウド（自分のキー）を選んでください。"
-      ))
+      aiMessages.append(.failed(.noEngine))
       return true
     }
 
@@ -313,12 +310,9 @@ extension MemoraModel {
       case .failure(let failure):
         guard failure != .cancelled else { return }
         self.recoverFailedAttachmentRequest(userMessage.id)
-        self.updateAgentMessage(placeholder.id) {
-          $0.text = failure.message
-          $0.cloudProvenance = nil
-          $0.details = details
-          $0.isThinking = false
-          $0.finishedAt = .now
+        if let index = self.aiMessages.firstIndex(where: { $0.id == placeholder.id }) {
+          self.settleTraceSteps(at: index, as: .failed)
+          self.failAIAnswer(index, failure: failure, details: details)
         }
       }
     }

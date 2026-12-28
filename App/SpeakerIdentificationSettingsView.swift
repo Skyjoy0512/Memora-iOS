@@ -67,7 +67,10 @@ struct SpeakerIdentificationSettingsView: View {
         }
       } footer: {
         MemoraFormFooter {
-          MemoraExpandableNote(text: "初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
+          Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
     }

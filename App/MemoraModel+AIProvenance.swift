@@ -27,7 +27,7 @@ extension MemoraModel {
     var exchanges: [(String, [AIRecordReference])] = []
     for message in aiMessages {
       if message.role == .user { question = message.text; continue }
-      guard !message.isThinking, let question,
+      guard !message.isThinking, message.failure == nil, let question,
             canReuseCloudConversation(message.cloudProvenance), let provenance = message.cloudProvenance else { continue }
       exchanges.append(("利用者: \(question)\n回答: \(message.text)", provenance.references))
     }

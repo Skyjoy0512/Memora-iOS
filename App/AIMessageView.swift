@@ -50,6 +50,14 @@ struct AIMessageView: View {
 
   @ViewBuilder
   private var assistantReply: some View {
+    if let failure = message.failure {
+      AIAnswerFailureCard(failure: failure, message: message)
+    } else {
+      answerBody
+    }
+  }
+
+  private var answerBody: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       if isQuietWaiting {
         quietWaiting

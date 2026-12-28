@@ -105,6 +105,37 @@ extension MemoraModel {
     sendAIChat(question, pluginIDs: plugins)
   }
 
+  /// Sends the kept question again after a failure. The question stays in the
+  /// transcript; a refusal to start leaves both turns untouched.
+  func retryFailedAIAnswer(_ messageID: UUID) {
+    guard !isAIChatResponding,
+          let index = aiMessages.firstIndex(where: { $0.id == messageID }),
+          aiMessages[index].role == .assistant, aiMessages[index].failure != nil,
+          index > 0, aiMessages[index - 1].role == .user,
+          !aiMessages[index].didChangeData, !aiMessages[index].hasUnconfirmedDataChange else { return }
+    let user = aiMessages[index - 1]
+    let failureMessage = aiMessages[index]
+    aiMessages.remove(at: index)
+    aiMessages.remove(at: index - 1)
+    let sent = sendAIChat(user.text, attachment: user.attachment, pluginIDs: user.pluginIDs)
+    if !sent, index - 1 <= aiMessages.count {
+      aiMessages.insert(contentsOf: [user, failureMessage], at: min(index - 1, aiMessages.count))
+    }
+  }
+
+  /// Marks a reply as failed without leaving any answer-like body behind.
+  func failAIAnswer(_ index: Int, failure: AIAnswerFailure, details: AIAnswerDetails? = nil) {
+    guard aiMessages.indices.contains(index) else { return }
+    aiMessages[index].failure = failure
+    aiMessages[index].text = ""
+    aiMessages[index].details = details
+    aiMessages[index].isThinking = false
+    aiMessages[index].finishedAt = .now
+    aiMessages[index].sources = []
+    aiMessages[index].searchFinished = false
+    aiMessages[index].cloudProvenance = nil
+  }
+
   /// Asks the chat a question. Returns false while an answer is already on its
   /// way, so the caller keeps the text instead of losing it to a refused send.
   @discardableResult
@@ -317,14 +348,8 @@ extension MemoraModel {
         guard failure != .cancelled else { return }
         self.recoverFailedAttachmentRequest(userMessage.id)
         if let index = self.aiMessages.firstIndex(where: { $0.id == placeholder.id }) {
-          self.aiMessages[index].text = failure.message
-          self.aiMessages[index].details = outcome.details
-          self.aiMessages[index].isThinking = false
-          self.aiMessages[index].finishedAt = .now
-          // A failed answer rests on nothing, so it offers no records.
-          self.aiMessages[index].sources = []
-          self.aiMessages[index].searchFinished = false
           self.settleTraceSteps(at: index, as: .failed)
+          self.failAIAnswer(index, failure: failure, details: outcome.details)
         }
       }
     }
@@ -1060,16 +1085,33 @@ extension MemoraModel {
   /// The exchanges so far in this chat, so a follow-up question has the thread
   /// it belongs to.
   func aiConversationContext() -> String {
-    let settled = aiMessages.filter { $0.role != .assistant || !$0.isThinking }
-    let turns = settled.suffix(6)
-    return turns
-      .compactMap { message in
-        // Photo evidence is selected and revalidated for each question, even
-        // when continuing a saved answer that used an older photo snapshot.
-        guard message.role != .assistant || !message.sourceCitations.contains(where: { $0.photo != nil }) else { return nil }
-        return "\(message.role == .user ? "利用者" : "回答"): \(message.text)"
+    var turns: [String] = []
+    var pendingQuestion: String?
+    for message in aiMessages {
+      if message.role == .user {
+        pendingQuestion = message.text
+        continue
       }
-      .joined(separator: "\n")
+      guard !message.isThinking else { continue }
+      // A failed exchange never becomes context for the next question.
+      if let failure = message.failure {
+        _ = failure
+        pendingQuestion = nil
+        continue
+      }
+      // Photo evidence is selected and revalidated for each question, even
+      // when continuing a saved answer that used an older photo snapshot.
+      guard !message.sourceCitations.contains(where: { $0.photo != nil }) else {
+        pendingQuestion = nil
+        continue
+      }
+      if let question = pendingQuestion {
+        turns.append("利用者: \(question)")
+      }
+      turns.append("回答: \(message.text)")
+      pendingQuestion = nil
+    }
+    return turns.suffix(6).joined(separator: "\n")
   }
 
   /// The records a question reaches: those whose own text contains its words,
@@ -1243,9 +1285,19 @@ extension MemoraModel {
   }
 
   func deleteAIHistoryEntry(_ id: UUID) {
+    guard let index = aiHistory.firstIndex(where: { $0.id == id }) else { return }
+    let removed = aiHistory[index]
     let candidate = aiHistory.filter { $0.id != id }
     guard !isRestoring, persistNow(candidate, forKey: StorageKey.aiHistory) else { return }
     aiHistory = candidate
+    scheduleUndo(UndoAction(message: "「\(removed.question)」の会話を削除しました") { [weak self] in
+      guard let self, !self.isRestoring, !self.aiHistory.contains(where: { $0.id == id }) else { return false }
+      var restored = self.aiHistory
+      restored.insert(removed, at: min(index, restored.count))
+      guard self.persistNow(restored, forKey: StorageKey.aiHistory) else { return false }
+      self.aiHistory = restored
+      return true
+    } finalize: {})
   }
 }
 

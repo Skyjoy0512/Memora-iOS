@@ -38,23 +38,31 @@ struct ProjectSourceAddSheet: View {
     model.localImportFailureMessage ?? model.persistenceFailureMessage
   }
 
+  private var chosenDestinationID: UUID? { projectID ?? selectedLinkProjectID }
+
+  private var destinationName: String {
+    guard let id = chosenDestinationID, let space = model.space(id: id) else { return "ライブラリ" }
+    return space.name
+  }
+
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-          pageHeader(linkDestinationOptions)
-          sourceAttachments
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          titleField
           notesContent
+          addedSources
           if let failure { Text(failure).font(.subheadline).foregroundStyle(MemoraPalette.danger) }
         }
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
         .padding(.horizontal, MemoraSpacing.screen)
-        .padding(.top, MemoraSpacing.sm)
+        .padding(.top, MemoraSpacing.xs)
         .padding(.bottom, MemoraSpacing.xxl)
         .frame(maxWidth: .infinity)
       }
       .background(MemoraPalette.background)
       .scrollDismissesKeyboard(.interactively)
+      .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
       .disabled(!isDraftReady || isSaving || model.isRestoring || model.isStoreProtected || model.currentTeamID != nil)
       .navigationTitle("新しいノート")
       .navigationBarTitleDisplayMode(.inline)
@@ -90,6 +98,10 @@ struct ProjectSourceAddSheet: View {
         }
         saveContext = context
         restoreDrafts()
+        DispatchQueue.main.async {
+          guard isDraftReady, !isNoteFocused else { return }
+          isNoteFocused = true
+        }
       }
       .onChange(of: text) { _, value in
         if isDraftReady, saveContext?.isCurrent(in: model) == true { DraftStore.save(value, key: draftKey) }
@@ -128,50 +140,36 @@ struct ProjectSourceAddSheet: View {
         }
       }
       .sheet(isPresented: $isMovingRecords) {
-        if let projectID { ProjectFilePickerSheet(spaceID: projectID) }
+        if let destination = chosenDestinationID { ProjectFilePickerSheet(spaceID: destination) }
       }
       .tint(MemoraPalette.textPrimary)
     }
     .presentationDetents([.large])
   }
 
-  private func pageHeader(_ options: [MemoraMenuPickerOption<UUID?>]) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text("タイトル（任意）")
-        .font(MemoraTypography.sectionHeading)
-        .accessibilityHidden(true)
-      TextField("", text: $title, prompt: Text("例：会議メモ")
-        .foregroundStyle(MemoraPalette.textSecondary))
+  private var titleField: some View {
+    ZStack(alignment: .leading) {
+      if title.isEmpty {
+        Text("タイトル")
+          .font(MemoraTypography.noteTitle)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+      TextField("", text: $title)
         .font(MemoraTypography.body)
         .textFieldStyle(.plain)
-        .frame(minHeight: titleFieldMinHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: max(titleFieldMinHeight, MemoraSpacing.touchTarget), alignment: .leading)
         .submitLabel(.next)
         .onSubmit { isNoteFocused = true }
         .accessibilityLabel("タイトル")
         .accessibilityHint("任意項目")
-      if showsLinkDestinationPicker {
-        MemoraMenuPicker(
-          title: "保存先",
-          selection: $selectedLinkProjectID,
-          options: options,
-          identifier: "source.link.destination")
-      } else {
-        Text(projectID.flatMap { model.space(id: $0)?.name }.map { "保存先：" + $0 } ?? "ライブラリに保存します")
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(MemoraPalette.textSecondary)
-      }
     }
   }
 
   private var linkDestinationOptions: [MemoraMenuPickerOption<UUID?>] {
     [MemoraMenuPickerOption(value: nil, title: "ライブラリ")]
       + model.spaces.map { MemoraMenuPickerOption(value: $0.id, title: $0.name) }
-  }
-
-  /// Only a pasted link from the unscoped Library can choose a project; a scoped
-  /// project keeps its own destination and notes stay where they were composed.
-  private var showsLinkDestinationPicker: Bool {
-    projectID == nil && isDraftReady && link(for: text) != nil
   }
 
   private func link(for input: String) -> ProjectSourceURL.Link? {
@@ -181,8 +179,7 @@ struct ProjectSourceAddSheet: View {
   }
 
   private func linkDestinationID(for input: String) -> UUID? {
-    guard projectID == nil, link(for: input) != nil else { return projectID }
-    return selectedLinkProjectID
+    chosenDestinationID
   }
 
   /// A standard source-add session on an existing local project can reference
@@ -196,56 +193,115 @@ struct ProjectSourceAddSheet: View {
   }
 
   private var notesContent: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-      Text("ノート").font(MemoraTypography.sectionHeading)
-      MarkdownEditorField(markdown: $text, font: .body, minHeight: 200, isFocused: $isNoteFocused)
-        .accessibilityLabel("ノート本文")
-        .accessibilityIdentifier("source.content")
-        .overlay(alignment: .topLeading) {
-          if text.isEmpty && !isNoteFocused {
-            Text("メモを書くか、リンクを貼り付け")
-              .font(.body).foregroundStyle(MemoraPalette.textSecondary)
-              .allowsHitTesting(false).accessibilityHidden(true)
-          }
+    MarkdownEditorField(markdown: $text, font: .body, minHeight: 220, isFocused: $isNoteFocused,
+      bindsSwiftUIFocus: false)
+      .accessibilityLabel("ノート本文")
+      .accessibilityIdentifier("source.content")
+      .overlay(alignment: .topLeading) {
+        if text.isEmpty && !isNoteFocused {
+          Text("メモを書くか、リンクを貼り付け")
+            .font(.body).foregroundStyle(MemoraPalette.textSecondary)
+            .allowsHitTesting(false).accessibilityHidden(true)
         }
+      }
+  }
+
+  private var bottomBar: some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: MemoraSpacing.xs) {
+        destinationControl
+        sourceControl
+        if let destination = librarySourceDestination {
+          NavigationLink {
+            WorkspaceLibrarySourcePicker(projectID: destination.projectID, context: destination.context)
+          } label: {
+            bottomBarLabel("ライブラリ", icon: .rectangleStack)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("ライブラリから追加")
+          .accessibilityIdentifier("source.library.add")
+        }
+      }
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.vertical, MemoraSpacing.xs)
+    }
+    .background(MemoraPalette.background.ignoresSafeArea(edges: .bottom))
+    .overlay(alignment: .top) {
+      Rectangle().fill(MemoraPalette.border).frame(height: 1)
     }
   }
 
-  private var sourceAttachments: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+  @ViewBuilder
+  private var destinationControl: some View {
+    if projectID == nil {
       Menu {
-        Button("ファイルを追加", icon: .doc) {
-          fileContext = LocalImportContext(projectID: projectID, in: model)
-          guard fileContext != nil else { failure = "保存先を確認して開き直してください。"; return }
-          isImportingFiles = true
-        }
-        Button("写真を追加", icon: .photo) {
-          photoContext = LocalImportContext(projectID: projectID, in: model)
-          guard photoContext != nil else { failure = "保存先を確認して開き直してください。"; return }
-          isSelectingPhotos = true
-        }
-        if projectID != nil {
-          Button("既存記録を移動", icon: .folder) { isMovingRecords = true }
+        ForEach(linkDestinationOptions) { option in
+          Button {
+            selectedLinkProjectID = option.value
+          } label: {
+            if option.value == chosenDestinationID {
+              Label(option.title, icon: .checkmark)
+            } else {
+              Text(option.title)
+            }
+          }
         }
       } label: {
-        Label("資料を追加", icon: .paperclip)
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
+        bottomBarLabel("保存先：\(destinationName)", icon: .folder)
       }
       .buttonStyle(.plain)
-      if let destination = librarySourceDestination {
-        NavigationLink {
-          WorkspaceLibrarySourcePicker(projectID: destination.projectID, context: destination.context)
-        } label: {
-          Label("ライブラリから追加", icon: .rectangleStack)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("source.library.add")
+      .accessibilityLabel("保存先：\(destinationName)")
+      .accessibilityIdentifier("source.destination")
+    } else {
+      Button {
+        isNoteFocused = false
+      } label: {
+        bottomBarLabel("保存先：\(destinationName)", icon: .folder)
       }
-      addedSources
+      .buttonStyle(.plain)
+      .accessibilityLabel("保存先：\(destinationName)")
+      .accessibilityIdentifier("source.destination")
     }
+  }
+
+  private var sourceControl: some View {
+    Menu {
+      Button("ファイルを追加", icon: .doc) {
+        fileContext = LocalImportContext(projectID: chosenDestinationID, in: model)
+        guard fileContext != nil else { failure = "保存先を確認して開き直してください。"; return }
+        isImportingFiles = true
+      }
+      Button("写真を追加", icon: .photo) {
+        photoContext = LocalImportContext(projectID: chosenDestinationID, in: model)
+        guard photoContext != nil else { failure = "保存先を確認して開き直してください。"; return }
+        isSelectingPhotos = true
+      }
+      if let currentProject = chosenDestinationID {
+        Button("既存記録を移動", icon: .folder) {
+          selectedLinkProjectID = currentProject
+          isMovingRecords = true
+        }
+      }
+    } label: {
+      bottomBarLabel("資料", icon: .paperclip)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("資料を追加")
+    .accessibilityIdentifier("source.attachments")
+  }
+
+  private func bottomBarLabel(_ title: String, icon: MemoraIcon) -> some View {
+    HStack(spacing: MemoraSpacing.xxs) {
+      Image(icon: icon, size: 18)
+        .accessibilityHidden(true)
+      Text(title)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(1)
+    }
+    .padding(.horizontal, MemoraSpacing.sm)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .contentShape(Rectangle())
   }
 
   private var addedSources: some View {
@@ -358,7 +414,7 @@ struct ProjectSourceAddSheet: View {
         // A note the person wrote is their own composition, so it keeps the
         // note store's size limit and its attachments. Captured text from
         // outside is what the coordinator's shorter limit applies to.
-        id = try await model.addProjectNote(title: title, text: input, projectID: projectID, presentsErrorsLocally: true,
+        id = try await model.addProjectNote(title: title, text: input, projectID: destinationID, presentsErrorsLocally: true,
           removing: draftKeys, attachedSourceIDs: importedSourceIDs)
       }
       guard id != nil else { return false }

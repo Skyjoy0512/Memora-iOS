@@ -5,10 +5,12 @@ import SwiftUI
 /// locally; nothing here contacts a provider.
 struct ModelCapabilitiesView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var contextText = ""
   @State private var outputText = ""
   @State private var requestText = ""
   @State private var saved = false
+  @State private var showsDetails = false
 
   private var llm: LLMSelection { model.askAIConfiguration.llm }
   private var capabilities: ModelCapabilities { ModelCapabilityRegistry.capabilities(for: llm) }
@@ -17,65 +19,113 @@ struct ModelCapabilitiesView: View {
   var body: some View {
     MemoraForm {
       Section {
-        labeled("モデル", llm.modelLabel)
-        labeled("コンテキスト", "\(capabilities.contextWindowTokens.formatted()) tokens")
-        labeled("最大出力", "\(capabilities.maximumOutputTokens.formatted()) tokens")
-        labeled("リクエスト上限", ByteCountFormatter.string(fromByteCount: Int64(capabilities.maximumRequestBytes), countStyle: .file))
-        labeled("取得元", sourceLabel(capabilities.source))
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          Text("長い会議もそのまま読めます")
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .fixedSize(horizontal: false, vertical: true)
+          Text("選んだモデルに合わせて、参照できる長さを自動で整えます。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+          Button {
+            InteractionFeedback.shared.send(.tap)
+            withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+              showsDetails.toggle()
+            }
+          } label: {
+            HStack(spacing: MemoraSpacing.sm) {
+              Text("くわしく")
+                .font(MemoraTypography.secondary.weight(.semibold))
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: MemoraSpacing.sm)
+              MemoraOpenArrow(isOpen: showsDetails)
+            }
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("くわしく")
+          .accessibilityValue(showsDetails ? "開いています" : "閉じています")
+          .accessibilityIdentifier("modelCapabilities.details")
+        }
+        .memoraFormRow()
       } header: {
         MemoraFormHeader {
           SettingsSectionTitle("選択中のモデル")
         }
-      } footer: {
-        MemoraFormFooter {
-        Text(capabilities.note ?? "アプリが宣言した上限です。提供元での確認結果ではありません。")
-
-        }
       }
 
-      Section {
-        ForEach(ContextTaskKind.allCases, id: \.rawValue) { task in
-          let budget = TokenBudgetManager.budget(capabilities: capabilities, task: task)
-          VStack(alignment: .leading, spacing: 2) {
-            HStack {
-              Text(task.label)
-              Spacer()
-              Text("入力 \(budget.inputTokens.formatted()) / 出力 \(budget.outputTokens.formatted()) tokens")
-                .foregroundStyle(.secondary)
-            }
-            Text(budget.estimatedCostUSD.map { "推定 $\(String(format: "%.3f", $0))" } ?? "料金は未確認")
+      if showsDetails {
+        Section {
+          labeled("モデル", llm.modelLabel)
+          labeled("一度に読める長さ", "\(capabilities.contextWindowTokens.formatted()) tokens")
+          labeled("一度に書ける長さ", "\(capabilities.maximumOutputTokens.formatted()) tokens")
+          labeled("依頼の上限", ByteCountFormatter.string(fromByteCount: Int64(capabilities.maximumRequestBytes), countStyle: .file))
+          labeled("情報の出どころ", sourceLabel(capabilities.source))
+        } header: {
+          MemoraFormHeader {
+            SettingsSectionTitle("このモデルの数値")
+          }
+        } footer: {
+          MemoraFormFooter {
+            Text("提供元の資料をもとにした目安です。実際の上限は変わることがあります。")
               .font(MemoraTypography.metadata)
-              .foregroundStyle(.tertiary)
-          }.memoraFormRow()
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
-      } header: {
-        MemoraFormHeader {
-          SettingsSectionTitle("このモデルで使う予算")
-        }
-      } footer: {
-        MemoraFormFooter {
-        Text("入力はコンテキスト窓から出力予約と安全余白を引いた範囲です。日本語は1文字≒1トークンとして安全側に見積もります。料金は提供元で確認できるまで表示しません。")
 
+        Section {
+          ForEach(ContextTaskKind.allCases, id: \.rawValue) { task in
+            let budget = TokenBudgetManager.budget(capabilities: capabilities, task: task)
+            VStack(alignment: .leading, spacing: 2) {
+              HStack {
+                Text(task.label)
+                Spacer()
+                Text("入力 \(budget.inputTokens.formatted()) / 出力 \(budget.outputTokens.formatted()) tokens")
+                  .foregroundStyle(.secondary)
+              }
+              if let cost = budget.estimatedCostUSD {
+                Text("目安 $\(String(format: "%.3f", cost))")
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(.tertiary)
+              }
+            }.memoraFormRow()
+          }
+        } header: {
+          MemoraFormHeader {
+            SettingsSectionTitle("このモデルで使う予算")
+          }
+        } footer: {
+          MemoraFormFooter {
+            Text("入力できる量は、一度に読める長さから出力の分と余白を引いた範囲です。日本語は1文字を1トークンとして安全側に見積もります。")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
-      }
 
-      Section {
-        numberField("コンテキスト（tokens）", text: $contextText)
-        numberField("最大出力（tokens）", text: $outputText)
-        numberField("リクエスト上限（bytes）", text: $requestText)
-        Button("このモデルに適用") { apply() }
-          .disabled(contextText.isEmpty && outputText.isEmpty && requestText.isEmpty)
-        Button("既定に戻す", role: .destructive) { reset() }
-          .disabled(!ModelCapabilityOverrides.stored().keys.contains(overrideKey))
-        if saved { Text("保存しました。次の依頼から使います。").foregroundStyle(.secondary) }
-      } header: {
-        MemoraFormHeader {
-          SettingsSectionTitle("上限を調整")
-        }
-      } footer: {
-        MemoraFormFooter {
-        Text("不明なモデルやOpenAI互換の独自エンドポイントは安全側の値で動きます。CodexやClaude Codeなど上限が未確認のBridgeモデルも、ここで手動の上限を設定できます。値を上げても、コンテキスト・出力・リクエストの各上限は有限のままです。料金の確認できないモデルでは推定費用を表示しません。")
-
+        Section {
+          numberField("コンテキスト（tokens）", text: $contextText)
+          numberField("最大出力（tokens）", text: $outputText)
+          numberField("リクエスト上限（bytes）", text: $requestText)
+          Button("このモデルに適用") { apply() }
+            .disabled(contextText.isEmpty && outputText.isEmpty && requestText.isEmpty)
+          Button("既定に戻す", role: .destructive) { reset() }
+            .disabled(!ModelCapabilityOverrides.stored().keys.contains(overrideKey))
+          if saved { Text("保存しました。次の依頼から使います。").foregroundStyle(.secondary) }
+        } header: {
+          MemoraFormHeader {
+            SettingsSectionTitle("上限を調整")
+          }
+        } footer: {
+          MemoraFormFooter {
+            Text("自分で登録したモデルや独自の接続先は、ここで読める長さを決められます。値を上げても上限は有限のままです。")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
       }
     }
@@ -137,11 +187,11 @@ struct ModelCapabilitiesView: View {
 
   private func sourceLabel(_ source: ModelCapabilities.Source) -> String {
     switch source {
-    case .declared: "アプリの宣言（未検証）"
-    case .providerAPI: "提供元APIで確認"
-    case .userOverride: "利用者の設定"
-    case .bridgeReported: "Memora Bridgeの報告値"
-    case .conservative: "安全側の既定値"
+    case .declared: "アプリの標準値"
+    case .providerAPI: "提供元の資料で確認"
+    case .userOverride: "このiPhoneで調整"
+    case .bridgeReported: "Macから取得"
+    case .conservative: "安全側の標準値"
     }
   }
 }

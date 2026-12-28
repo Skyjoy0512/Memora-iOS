@@ -23,7 +23,9 @@ struct AICreditsView: View {
         }
       } footer: {
         MemoraFormFooter {
-        if let blocker = model.memoraIntelligenceBlocker {
+        if !MemoraIntelligence.isConfigured {
+          Text("AIクレジットは、Memora Intelligenceの準備ができてから使えます。端末内AIと自分のAPIキーでは使われません。")
+        } else if let blocker = model.memoraIntelligenceBlocker {
           Text(blocker)
         } else {
           Text("利用すると残高が更新されます。")

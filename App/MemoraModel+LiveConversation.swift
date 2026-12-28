@@ -38,17 +38,22 @@ extension MemoraModel {
           self?.updateAgentMessage(replyID) { $0.text = text }
         }, authorize: isCurrent)
       guard isCurrent() else { return }
+      let details = AIAnswerDetails(scopeLabel: "ローカル音声会話", engineLabel: "ローカルLLM",
+        modelLabel: LocalVoiceModel.name, sourceCount: 0, generatedAt: .now)
       let text: String
       switch result {
       case .answer(let answer): text = answer
-      case .failure(let failure): text = failure.message
+      case .failure: text = ""
       }
       self.updateAgentMessage(replyID) {
         $0.text = text
         $0.isThinking = false
         $0.finishedAt = .now
-        $0.details = AIAnswerDetails(scopeLabel: "ローカル音声会話", engineLabel: "ローカルLLM",
-          modelLabel: LocalVoiceModel.name, sourceCount: 0, generatedAt: .now)
+        $0.details = details
+      }
+      if case .failure(let failure) = result,
+         let index = self.aiMessages.firstIndex(where: { $0.id == replyID }) {
+        self.failAIAnswer(index, failure: failure, details: details)
       }
       self.isAIChatResponding = false
       self.aiChatRequestID = nil

@@ -10,6 +10,9 @@ struct AIChatMessage: Identifiable, Hashable {
   var id = UUID()
   var role: Role
   var text: String
+  /// Set when the answer could not be produced, so failure is never shown
+  /// or reused as an answer.
+  var failure: AIAnswerFailure?
   var generatedUI: JSONRenderSnapshot?
   var attachment: AIAttachment?
   var mentions: [ComposerMention] = []
@@ -62,5 +65,15 @@ struct AIChatMessage: Identifiable, Hashable {
   /// How long the reply took, in whole seconds, once it has settled.
   var elapsedSeconds: Int? {
     finishedAt.map { max(1, Int($0.timeIntervalSince(createdAt).rounded())) }
+  }
+}
+
+extension AIChatMessage {
+  /// A settled reply that failed, kept as a failure instead of answer text.
+  static func failed(_ failure: AIAnswerFailure) -> AIChatMessage {
+    var message = AIChatMessage(role: .assistant, text: "")
+    message.failure = failure
+    message.finishedAt = .now
+    return message
   }
 }

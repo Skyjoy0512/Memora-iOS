@@ -9,6 +9,7 @@ enum MemoraTypography {
   static let screenTitle: Font = .title.weight(.semibold).leading(.tight)
   static let sectionHeading: Font = .title3.weight(.semibold)
   static let rowTitle: Font = .headline
+  static let noteTitle: Font = .title2.weight(.regular)
   static let body: Font = .body
   static let readingBody: Font = .body
   static var editorialTitle: Font { heading(1) }

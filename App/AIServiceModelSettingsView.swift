@@ -194,6 +194,32 @@ struct AIServiceModelSettingsView: View {
           SettingsSectionTitle("その他のAI")
         }
       }
+
+      Section {
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          ModelCapabilitiesView()
+        } label: {
+          HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              Text("長い会議もそのまま読めます")
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text("選んだモデルに合わせて、参照できる長さを調整します")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }.memoraFormRow()
+            Spacer(minLength: MemoraSpacing.sm)
+          }
+        }
+        .accessibilityIdentifier("settings.ai.capabilities")
+        .memoraEnter()
+      } header: {
+        MemoraFormHeader {
+          SettingsSectionTitle("モデルの上限")
+        }
+      }
+
     }
     .navigationTitle("AIサービスとモデル")
     .navigationBarTitleDisplayMode(.inline)

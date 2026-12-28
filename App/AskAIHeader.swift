@@ -84,9 +84,8 @@ struct AskAIHeader: View {
             glassSurface { personSearchButton }
           }
           glassSurface { historyButton }
-          glassSurface {
-            newChatButton
-              .disabled(model.aiMessages.isEmpty)
+          if !model.aiMessages.isEmpty {
+            glassSurface { newChatButton }
           }
         }
       }

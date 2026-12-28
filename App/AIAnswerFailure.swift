@@ -2,7 +2,7 @@ import Foundation
 
 /// Why an answer could not be produced. Told apart so the app can say which
 /// one it was instead of always blaming the engine.
-enum AIAnswerFailure: Error, Equatable {
+enum AIAnswerFailure: String, Error, Equatable, Sendable, Codable {
   /// No engine can run on this device at all.
   case noEngine
   /// The on-device model exists but is not ready yet.

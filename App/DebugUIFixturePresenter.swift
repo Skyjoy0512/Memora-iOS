@@ -55,7 +55,7 @@ struct DebugUIFixturePresenter: ViewModifier {
       model.selectedTab = .askAI
       model.aiMessages = [
         AIChatMessage(role: .user, text: "この記録の要点を教えて"),
-        AIChatMessage(role: .assistant, text: AIAnswerFailure.network.message)
+        .failed(.network)
       ]
     default:
       break
