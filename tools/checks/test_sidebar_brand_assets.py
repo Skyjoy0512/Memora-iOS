@@ -175,7 +175,7 @@ class BrandAssetChecks(unittest.TestCase):
         self.assertIn("MemoraLivingIllustration(illustration: illustration)", empty)
         self.assertNotIn("case legacyIcon", empty)
         loading = read("App/MemoraLoadingLabel.swift")
-        self.assertIn("MemoraSpinner(size: size, color: color)", loading)
+        self.assertIn("MemoraSpinner(size: size, color: color, immediate: immediate)", loading)
 
         spinner = read("App/MemoraSpinner.swift")
         self.assertIn("MemoraMarkPath.ring", spinner)

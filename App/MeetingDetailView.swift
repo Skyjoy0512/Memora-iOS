@@ -164,7 +164,7 @@ struct MeetingDetailView: View {
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
+      Text("文字起こし・要約・ノート・タスクは残ります。元に戻せるのは、消した直後の数秒だけです。")
     }
     .alert(item: $statusAlert) { alert in
       if let url = alert.linkURL {

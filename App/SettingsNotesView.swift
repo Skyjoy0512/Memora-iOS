@@ -47,14 +47,10 @@ struct SettingsNotesView: View {
   var body: some View {
     MemoraForm {
       Section {
-        ForEach(Array(HelpTopic.allCases.enumerated()), id: \.element.id) { index, topic in
+        // The form draws the line between rows; a drawn line here would become
+        // an empty row of its own.
+        ForEach(HelpTopic.allCases) { topic in
           topicRow(topic)
-          if index < HelpTopic.allCases.count - 1 {
-            Rectangle()
-              .fill(MemoraPalette.border)
-              .frame(height: 1)
-              .accessibilityHidden(true)
-          }
         }
       } header: {
         MemoraFormHeader {

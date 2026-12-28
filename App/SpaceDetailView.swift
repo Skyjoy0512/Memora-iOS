@@ -23,7 +23,6 @@ struct SpaceDetailView: View {
   @State private var renameFolderTarget: MemoraSpace?
   @State private var iconPickerTarget: MemoraSpace?
   @State private var moveFolderTarget: MemoraSpace?
-  @State private var deleteFolderTarget: MemoraSpace?
   @State private var isAddFromLibraryPresented = false
   @State private var isSourceIntakePresented = false
   @State private var moveEntryTarget: FolderTarget?
@@ -34,9 +33,7 @@ struct SpaceDetailView: View {
   @State private var folderSearchState = SearchResultState<FolderSearchRequest, LibraryEntry>()
   @State private var bulkAction: BulkFolderAction?
   @State private var bulkActionFailure = false
-  @State private var isBulkDeleteConfirmPresented = false
   @State private var isRenaming = false
-  @State private var isDeleting = false
   @State private var isImportingAIHistory = false
   @State private var aiPrompt: ProjectAIPrompt?
   @State private var renamingChat: ProjectChatThread?
@@ -328,8 +325,6 @@ struct SpaceDetailView: View {
     )
     .memoraEnter()
   }
-
-  private var showsWorkspaceKnowledgeRow: Bool { false }
 
   @ViewBuilder
   private func workspaceBody(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {

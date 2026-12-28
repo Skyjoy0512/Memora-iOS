@@ -193,8 +193,8 @@ struct DocumentDetailView: View {
       Button("やめる", role: .cancel) {}
     } message: {
       Text(document.artifactHistory?.isEmpty == false
-        ? "以前のファイルも削除され、元に戻せません。会社テンプレートの元のファイルは残ります。"
-        : "削除した成果物は元に戻せません。")
+        ? "以前のファイルも削除します。会社テンプレートの元のファイルは残ります。元に戻せるのは、消した直後の数秒だけです。"
+        : "元に戻せるのは、消した直後の数秒だけです。")
     }
     .alert("削除できませんでした", isPresented: $deleteError) {
       Button("閉じる", role: .cancel) {}

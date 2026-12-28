@@ -135,7 +135,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
 
     def test_overview_empty_state_and_top_knowledge_line_do_not_repeat(self):
         space = (APP / "SpaceDetailView.swift").read_text()
-        intro = space[space.index("private func workspaceIntro"):space.index("private var showsWorkspaceKnowledgeRow")]
+        intro = space[space.index("private func workspaceIntro"):space.index("private func workspaceBody")]
         self.assertIn("FolderWorkspaceHeader", intro)
         self.assertNotIn("KnowledgeOverviewRow", intro)
         body_start = space.index("private func workspaceBody")
@@ -144,8 +144,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertNotIn("KnowledgeOverviewRow", body)
         self.assertIn("} else if selectedTab == .overview {", space)
         self.assertIn("FolderOverviewContent(", space)
-        shows = space[space.index("private var showsWorkspaceKnowledgeRow"):body_start]
-        self.assertIn("false", shows)
+        self.assertNotIn("showsWorkspaceKnowledgeRow", space)
         content = (APP / "FolderOverviewContent.swift").read_text()
         self.assertIn("if !overview.hasContent", content)
         self.assertIn("if isEmptyFolder", content)

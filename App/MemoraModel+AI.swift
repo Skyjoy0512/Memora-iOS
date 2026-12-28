@@ -111,7 +111,7 @@ extension MemoraModel {
   @discardableResult
   func retryFailedAIAnswer(_ messageID: UUID) async -> String? {
     guard !isAIChatResponding else { return "回答中です。終わってから、もう一度お試しください。" }
-    guard let index = aiMessages.firstIndex(where: { $0.id == messageID }),
+    guard var index = aiMessages.firstIndex(where: { $0.id == messageID }),
           aiMessages[index].role == .assistant, aiMessages[index].failure != nil,
           index > 0, aiMessages[index - 1].role == .user,
           !aiMessages[index].didChangeData, !aiMessages[index].hasUnconfirmedDataChange else {
@@ -119,6 +119,7 @@ extension MemoraModel {
     }
     let user = aiMessages[index - 1]
     let failureMessage = aiMessages[index]
+    let conversationID = aiConversationID
     let configuredPersonID = user.personScopeID
       ?? user.pluginIDs.first(where: { $0.hasPrefix("person:") })
         .flatMap { UUID(uuidString: String($0.dropFirst(7))) }
@@ -151,6 +152,14 @@ extension MemoraModel {
           return prepared.failure ?? "添付の本文を読み取れないため、もう一度送れません。入力欄から添付を選び直してください。"
         }
         preparedAttachment = prepared
+        // Reading the attachment takes time. The person may have opened another
+        // conversation, or sent something else, so the place is found again.
+        guard !isAIChatResponding, aiConversationID == conversationID,
+              let current = aiMessages.firstIndex(where: { $0.id == messageID }), current > 0,
+              aiMessages[current - 1].id == user.id else {
+          return "会話が変わったため、送りませんでした。もう一度お試しください。"
+        }
+        index = current
       }
     }
     // Recover the failed attachment draft without leaving the same question
@@ -1169,8 +1178,7 @@ extension MemoraModel {
       }
       guard !message.isThinking else { continue }
       // A failed exchange never becomes context for the next question.
-      if let failure = message.failure {
-        _ = failure
+      if message.failure != nil {
         pendingQuestion = nil
         continue
       }

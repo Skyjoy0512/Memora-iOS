@@ -249,9 +249,9 @@ struct FolderOverviewContent: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
               if let metadata = taskMetadata(task) {
-                Text(metadata)
+                metadata
                   .font(MemoraTypography.metadata)
-                  .foregroundStyle(task.isOverdue ? MemoraPalette.danger : MemoraPalette.textSecondary)
+                  .foregroundStyle(MemoraPalette.textSecondary)
                   .lineLimit(2)
                   .fixedSize(horizontal: false, vertical: true)
               }
@@ -399,13 +399,17 @@ struct FolderOverviewContent: View {
     .memoraEnter()
   }
 
-  private func taskMetadata(_ task: FolderOverview.Task) -> String? {
-    var parts: [String] = []
-    if let assignee = task.assignee, !assignee.isEmpty { parts.append(assignee) }
+  /// The same line as `TaskRow`: only a passed due date is coloured.
+  private func taskMetadata(_ task: FolderOverview.Task) -> Text? {
+    var parts: [Text] = []
+    if let assignee = task.assignee, !assignee.isEmpty { parts.append(Text(assignee)) }
     if let dueDate = task.dueDate {
       let date = MemoraFormat.dueDate(dueDate)
-      parts.append(task.isOverdue ? "期限切れ \(date)" : "期限 \(date)")
+      parts.append(task.isOverdue
+        ? Text("\(date) 期限切れ").foregroundStyle(MemoraPalette.danger)
+        : Text("\(date)まで"))
     }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    guard let first = parts.first else { return nil }
+    return parts.dropFirst().reduce(first) { line, part in Text("\(line) · \(part)") }
   }
 }

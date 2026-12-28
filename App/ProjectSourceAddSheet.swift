@@ -250,13 +250,13 @@ struct ProjectSourceAddSheet: View {
           }
         }
       } label: {
-        bottomBarLabel("保存先：\(destinationName)", icon: .folder)
+        bottomBarLabel(destinationName, icon: .folder)
       }
       .buttonStyle(.plain)
       .accessibilityLabel("保存先：\(destinationName)")
       .accessibilityIdentifier("source.destination")
     } else {
-      bottomBarLabel("保存先：\(destinationName)", icon: .folder)
+      bottomBarLabel(destinationName, icon: .folder)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("保存先：\(destinationName)")
         .accessibilityIdentifier("source.destination")

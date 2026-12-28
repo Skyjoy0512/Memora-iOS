@@ -81,7 +81,7 @@ struct StorageUsageView: View {
       }
       Button("やめる", role: .cancel) { audioToRemove = nil }
     } message: { _ in
-      Text("文字起こし・要約・ノート・タスクは残ります。取り消せます。")
+      Text("文字起こし・要約・ノート・タスクは残ります。元に戻せるのは、消した直後の数秒だけです。")
     }
     .confirmationDialog("90日より前の音声を削除しますか？", isPresented: $isBulkDeletePresented, titleVisibility: .visible) {
       Button("削除", role: .destructive) {
@@ -90,7 +90,7 @@ struct StorageUsageView: View {
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("\(audio.oldCount)件・\(StorageUsage.text(audio.oldBytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。")
+      Text("\(audio.oldCount)件・\(StorageUsage.text(audio.oldBytes))の音声を削除します。文字起こしと要約は残ります。元に戻せるのは、消した直後の数秒だけです。")
     }
   }
 

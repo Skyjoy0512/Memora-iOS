@@ -83,7 +83,8 @@ struct HomeView: View {
       hasTodayEvent: hasTodayEvent,
       hasNightRecap: night != nil,
       backupReminderDue: backupReminderDue,
-      noticeDismissedThisLaunch: noticeDismissedThisLaunch
+      noticeDismissedThisLaunch: noticeDismissedThisLaunch,
+      recordCount: model.meetings.count
     )
     let showsTopNotice = notice != nil && !(notice == .calendarConnect && defersCalendarRow)
     let showsDeferredCalendarNotice = defersCalendarRow && notice == .calendarConnect
@@ -574,7 +575,7 @@ struct HomeView: View {
                                   bottom: MemoraSpacing.md, trailing: MemoraSpacing.screen))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-    case .nextEvent, .calendarConnect:
+    case .nextEvent, .calendarConnect, .noEventToday:
       upcomingRow
         .homeTopAnchor(anchorsTop)
         .memoraEnter()

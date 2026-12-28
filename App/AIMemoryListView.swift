@@ -95,7 +95,7 @@ struct AIMemoryListView: View {
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("元に戻せません。過去の会話の履歴は残ります。")
+      Text("過去の会話の履歴は残ります。元に戻せるのは、消した直後の数秒だけです。")
     }
     .onChange(of: model.currentTeamID) {
       editing = nil

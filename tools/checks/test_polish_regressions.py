@@ -22,7 +22,7 @@ class HomeNoticeWiringChecks(unittest.TestCase):
         # The calendar grant alone never decides the notice slot.
         policy = text("HomeNoticePolicy.swift")
         self.assertIn("if calendarGranted, hasTodayEvent { return .nextEvent }", policy)
-        self.assertIn("if !isFirstRun, backupReminderDue, !noticeDismissedThisLaunch { return .backup }", policy)
+        self.assertIn("if offersBackup { return .backup }", policy)
         self.assertNotIn("noticeDismissedUntil = .distantFuture", home)
         self.assertIn("BackupPreferences.dismissHomeReminder(now: reminderNow)", home)
 
@@ -44,9 +44,20 @@ class HomeNoticeWiringChecks(unittest.TestCase):
         destination = add[start:add.index("private var sourceControl", start)]
         fixed = destination[destination.index("} else {"):]
         self.assertNotIn("Menu {", fixed)
-        self.assertIn('bottomBarLabel("保存先：\\(destinationName)", icon: .folder)', fixed)
+        self.assertIn('bottomBarLabel(destinationName, icon: .folder)', fixed)
 
 
+
+    def test_help_rows_have_one_line_between_them(self):
+        # A drawn line inside the form's ForEach becomes an empty row.
+        self.assertNotIn("Rectangle()\n              .fill", text("SettingsNotesView.swift"))
+
+    def test_retry_finds_its_place_again_after_reading_an_attachment(self):
+        source = text("MemoraModel+AI.swift")
+        retry = source[source.index("func retryFailedAIAnswer"):source.index("private func contextAvailableForRetry")]
+        after = retry[retry.index("await AIAttachmentText.prepare"):]
+        self.assertIn("aiConversationID == conversationID", after)
+        self.assertLess(after.index("index = current"), after.index("aiMessages.remove(at: index)"))
 
     def test_polish_details(self):
         record = text("RecordAIEditSheet.swift")

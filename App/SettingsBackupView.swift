@@ -360,8 +360,8 @@ struct SettingsBackupView: View {
   }
 
   private var oldAudioRemovalMessage: String {
-    guard let oldAudio else { return "90日より前の音声を削除します。文字起こしと要約は残ります。取り消せます。" }
-    return "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))の音声を削除します。文字起こしと要約は残ります。取り消せます。"
+    guard let oldAudio else { return "90日より前の音声を削除します。文字起こしと要約は残ります。元に戻せるのは、消した直後の数秒だけです。" }
+    return "\(oldAudio.count)件・\(StorageUsage.text(oldAudio.bytes))の音声を削除します。文字起こしと要約は残ります。元に戻せるのは、消した直後の数秒だけです。"
   }
 
   private func refreshUsage() {

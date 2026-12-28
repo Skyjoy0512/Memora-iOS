@@ -7,11 +7,12 @@ struct HomeNoticePolicyChecks {
     func select(firstRun: Bool = false, searching: Bool = false, restoring: Bool = false,
                 granted: Bool = false, connectDismissed: Bool = false,
                 todayEvent: Bool = false, night: Bool = false,
-                backup: Bool = false, noticeDismissed: Bool = false) -> HomeNotice? {
+                backup: Bool = false, noticeDismissed: Bool = false,
+                records: Int = 0) -> HomeNotice? {
       P.select(isFirstRun: firstRun, isSearching: searching, isRestoring: restoring,
                calendarGranted: granted, calendarConnectDismissed: connectDismissed,
                hasTodayEvent: todayEvent, hasNightRecap: night,
-               backupReminderDue: backup, noticeDismissedThisLaunch: noticeDismissed)
+               backupReminderDue: backup, noticeDismissedThisLaunch: noticeDismissed, recordCount: records)
     }
     // Each notice can be chosen on its own, always one at a time.
     precondition(select(granted: true, todayEvent: true) == .nextEvent)
@@ -30,6 +31,16 @@ struct HomeNoticePolicyChecks {
     precondition(select(granted: true, todayEvent: false, backup: true) != .nextEvent)
     precondition(select(granted: true, todayEvent: false, backup: true) == .backup)
     precondition(select(granted: true, todayEvent: true, backup: true) == .nextEvent)
+
+    // With nothing more urgent, a connected calendar keeps its quiet line.
+    precondition(select(granted: true) == .noEventToday)
+    precondition(select(firstRun: true, granted: true) == nil)
+    precondition(select(granted: true, backup: true, noticeDismissed: true) == .noEventToday)
+
+    // An unanswered calendar invitation cannot hide a backup reminder forever.
+    precondition(select(backup: true, records: 4) == .calendarConnect)
+    precondition(select(backup: true, records: 5) == .backup)
+    precondition(select(backup: true, noticeDismissed: true, records: 5) == .calendarConnect)
 
     // Dismissing calendar connect leaves the backup reminder available.
     precondition(select(granted: false, connectDismissed: true, backup: true) == .backup)
