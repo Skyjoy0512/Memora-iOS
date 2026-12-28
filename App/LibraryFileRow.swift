@@ -30,13 +30,19 @@ struct LibraryFileRow: View {
           .font(MemoraTypography.rowTitle)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
           .fixedSize(horizontal: false, vertical: true)
-        Text(metadata)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-          .fixedSize(horizontal: false, vertical: true)
-        if entry.needsAttention, case .meeting(let meeting) = entry {
-          MeetingStatusLabel(status: meeting.status)
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.xs) {
+          Text(metadata)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
+          if entry.needsAttention, case .meeting(let meeting) = entry {
+            Text("·")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityHidden(true)
+            MeetingStatusLabel(status: meeting.status)
+          }
         }
         if let sharedBy {
           SharedOwnerBadge(ownerName: sharedBy)

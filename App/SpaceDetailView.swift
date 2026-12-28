@@ -92,22 +92,6 @@ struct SpaceDetailView: View {
       .sheet(item: $moveFolderTarget) { folder in
         MoveFolderSheet(folder: folder)
       }
-      .confirmationDialog(
-        "このフォルダを削除しますか？",
-        isPresented: Binding(
-          get: { deleteFolderTarget != nil },
-          set: { if !$0 { deleteFolderTarget = nil } }
-        ),
-        titleVisibility: .visible
-      ) {
-        Button("削除", role: .destructive) {
-          if let folder = deleteFolderTarget { model.deleteFolder(folder.id) }
-          deleteFolderTarget = nil
-        }
-        Button("やめる", role: .cancel) { deleteFolderTarget = nil }
-      } message: {
-        Text("中の議事録・資料・成果物は削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
-      }
       .sheet(isPresented: $isAddFromLibraryPresented) {
         ProjectFilePickerSheet(spaceID: spaceID)
       }
@@ -143,31 +127,6 @@ struct SpaceDetailView: View {
       }
       .sheet(item: $renamingChat) { thread in
         ProjectChatRenameSheet(thread: thread)
-      }
-      .confirmationDialog("選択した議事録を削除しますか？", isPresented: $isBulkDeleteConfirmPresented,
-                          titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          model.deleteMeetings(selectedMeetingIDs)
-          endSelection()
-        }
-        Button("やめる", role: .cancel) {}
-      } message: {
-        Text("\(selectedMeetingIDs.count)件を「最近削除した項目」へ移動します。30日間は復元できます。資料と成果物は削除しません。")
-      }
-      .confirmationDialog("このチャットを削除しますか？", isPresented: $isChatDeletionPresented,
-                          titleVisibility: .visible) {
-        Button("削除", role: .destructive) { deletePendingChat(in: spaceID) }
-        Button("やめる", role: .cancel) { chatPendingDeletion = nil }
-      } message: {
-        Text("会話だけを削除します。ファイルやフォルダは削除しません。")
-      }
-      .confirmationDialog("このフォルダを削除しますか？", isPresented: $isDeleting, titleVisibility: .visible) {
-        Button("削除", role: .destructive) {
-          if model.deleteFolder(space.id) { dismiss() }
-        }
-        Button("やめる", role: .cancel) {}
-      } message: {
-        Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
       .alert("ページを保存できませんでした", isPresented: $pageCreationFailed) {
         Button("閉じる", role: .cancel) {}
@@ -287,7 +246,9 @@ struct SpaceDetailView: View {
           Button("選択", icon: .checkmarkCircle) { beginSelectionMode() }
         }
         Divider()
-        Button("削除", icon: .trash, role: .destructive) { isDeleting = true }
+        Button("削除", icon: .trash, role: .destructive) {
+          if model.deleteFolder(space.id) { dismiss() }
+        }
           .disabled(!canEditFolder)
       } label: {
         ToolbarMenuGlyph("その他", icon: .ellipsis)
@@ -355,20 +316,10 @@ struct SpaceDetailView: View {
     .memoraEnter()
   }
 
-  private var showsWorkspaceKnowledgeRow: Bool {
-    !isSearching && !isSelectionMode && selectedTab != .overview && model.isKnowledgeLoaded
-      && (!model.knowledgeItems.isEmpty || model.canBuildKnowledge(forFolder: spaceID))
-  }
+  private var showsWorkspaceKnowledgeRow: Bool { false }
 
   @ViewBuilder
   private func workspaceBody(_ space: MemoraSpace, request: FolderSearchRequest) -> some View {
-    if showsWorkspaceKnowledgeRow {
-      let projection = model.knowledgeProjection(forFolder: spaceID)
-      KnowledgeOverviewRow(projection: projection.isEmpty ? nil : projection) {
-        isKnowledgeOverviewPresented = true
-      }
-      .padding(.bottom, MemoraSpacing.xs)
-    }
     if isSearching && !CollectionSearch.hasQuery(query) {
       CollectionSearchState(title: searchScopeTitle, message: searchScopeMessage, isEmbedded: true)
     } else if selectedTab == .overview {
@@ -654,7 +605,7 @@ struct SpaceDetailView: View {
               .disabled(index == group.count - 1)
           }
           Divider()
-          Button("削除", icon: .trash, role: .destructive) { deleteFolderTarget = folder }
+          Button("削除", icon: .trash, role: .destructive) { model.deleteFolder(folder.id) }
         } label: {
           Image(icon: .ellipsis, size: MemoraIconMetrics.glyph)
             .foregroundStyle(MemoraPalette.textSecondary)
@@ -940,7 +891,9 @@ struct SpaceDetailView: View {
       }
       selectionAction("削除", icon: .trash, isDestructive: true,
                      isEnabled: !selectedMeetingIDs.isEmpty && selectedMeetingIDs.count == selectedTargets.count) {
-        isBulkDeleteConfirmPresented = true
+        let ids = selectedMeetingIDs
+        model.deleteMeetings(ids)
+        endSelection()
       }
     }
     .padding(MemoraSpacing.sm)
@@ -1048,8 +1001,7 @@ struct SpaceDetailView: View {
     guard canEditProjectChats, model.space(id: spaceID) != nil,
           let current = model.projectChat(id: thread.id),
           current.projectID == spaceID else { return }
-    chatPendingDeletion = current
-    isChatDeletionPresented = true
+    _ = model.deleteProjectChat(current.id)
   }
 
   private func deletePendingChat(in projectID: UUID) {

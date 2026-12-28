@@ -41,20 +41,24 @@ struct LibraryView: View {
     let request = searchRequest
 
     NavigationStack(path: $model.libraryPath) {
+      ScrollViewReader { proxy in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          if isSearching && !CollectionSearch.hasQuery(query) {
-            CollectionSearchState(
-              title: "ライブラリを検索",
-              message: "フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。",
-              isEmbedded: true
-            )
-            .padding(.top, MemoraSpacing.lg)
-          } else if CollectionSearch.hasQuery(query) {
-            searchResults(request)
-          } else {
-            folderBrowser
+          Group {
+            if isSearching && !CollectionSearch.hasQuery(query) {
+              CollectionSearchState(
+                title: "ライブラリを検索",
+                message: "フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。",
+                isEmbedded: true
+              )
+              .padding(.top, MemoraSpacing.lg)
+            } else if CollectionSearch.hasQuery(query) {
+              searchResults(request)
+            } else {
+              folderBrowser
+            }
           }
+          .id("library.top")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { proxy in
@@ -123,13 +127,6 @@ struct LibraryView: View {
           return moved
         }
       }
-      .confirmationDialog("選択したフォルダを削除しますか？", isPresented: $isBulkDeletePresented,
-                          titleVisibility: .visible) {
-        Button("削除", role: .destructive) { deleteSelectedFolders() }
-        Button("やめる", role: .cancel) {}
-      } message: {
-        Text("選択した\(selectedFolderIDs.count)件のフォルダを削除します。中の議事録・資料・成果物・チャットは削除しません。ファイルは上の階層へ、一番上なら未分類へ移ります。")
-      }
       .alert("フォルダを削除できませんでした", isPresented: $folderSelectionFailure) {
         Button("閉じる", role: .cancel) {}
       } message: {
@@ -140,22 +137,6 @@ struct LibraryView: View {
       }
       .sheet(item: $moveTarget) { folder in
         MoveFolderSheet(folder: folder)
-      }
-      .confirmationDialog(
-        "このフォルダを削除しますか？",
-        isPresented: Binding(
-          get: { deleteTarget != nil },
-          set: { if !$0 { deleteTarget = nil } }
-        ),
-        titleVisibility: .visible
-      ) {
-        Button("削除", role: .destructive) {
-          if let folder = deleteTarget { model.deleteFolder(folder.id) }
-          deleteTarget = nil
-        }
-        Button("やめる", role: .cancel) { deleteTarget = nil }
-      } message: {
-        Text("中の議事録・資料・成果物は削除しません。サブフォルダとファイルは上の階層へ、一番上なら未分類へ移ります。")
       }
       .sheet(item: $moveEntryTarget) { target in
         FolderPickerSheet(target: target, initialMode: .add)
@@ -204,6 +185,17 @@ struct LibraryView: View {
       .refreshable {
         await model.refresh()
         await model.cloudSharing.refreshIfConfirmed()
+      }
+      .onChange(of: model.tabReselectRequest) { _, request in
+        guard request?.tab == .library else { return }
+        if isSearching {
+          isSearching = false
+          query = ""
+        }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+          proxy.scrollTo("library.top", anchor: .top)
+        }
+      }
       }
     }
     .memoraScreenEntrance()
@@ -489,7 +481,7 @@ struct LibraryView: View {
       .accessibilityLabel("並び替え")
       .accessibilityValue(folderSortDisplayTitle)
     }
-    .padding(.top, MemoraSpacing.xl)
+    .padding(.top, MemoraSpacing.md)
     .padding(.bottom, MemoraSpacing.sm)
     .memoraEnter()
   }
@@ -569,7 +561,7 @@ struct LibraryView: View {
         isBulkMovePresented = true
       }
       selectionAction("削除", icon: .trash, isDestructive: true, isEnabled: !selectedFolderIDs.isEmpty) {
-        isBulkDeletePresented = true
+        deleteSelectedFolders()
       }
     }
     .padding(MemoraSpacing.sm)
@@ -650,7 +642,7 @@ struct LibraryView: View {
     }
     NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(folder.id))
     Divider()
-    Button("削除", icon: .trash, role: .destructive) { deleteTarget = folder }
+    Button("削除", icon: .trash, role: .destructive) { model.deleteFolder(folder.id) }
   }
 
   private func shortcutRow(

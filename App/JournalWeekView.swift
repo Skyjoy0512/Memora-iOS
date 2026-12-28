@@ -161,49 +161,50 @@ struct JournalWeekView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
       } else {
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        HStack(alignment: .center, spacing: 0) {
-          Text(MemoraFormat.weekdaySymbol(day))
-            .font(MemoraTypography.caption)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(width: 46, alignment: .leading)
-          MemoraDayLine(
-            segments: plan.segments.isEmpty ? [.init(kind: .quiet, length: 270)] : plan.segments,
-            axis: .horizontal,
-            lineWidth: 2.2,
-            isWritten: false
-          )
-          .frame(width: 270, height: 30)
-          Spacer(minLength: 0)
-        }
-        HStack(alignment: .top, spacing: 0) {
-          Text(verbatim: "\(calendar.component(.day, from: day))")
-            .font(MemoraTypography.sectionHeading)
-            .fontWeight(.regular)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .frame(width: 46, alignment: .leading)
-          Text(title)
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .multilineTextAlignment(.leading)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-          Spacer(minLength: MemoraSpacing.sm)
-          if !faces.isEmpty {
-            HStack(spacing: MemoraSpacing.xxs) {
-              ForEach(faces) { face in
-                PersonAvatar(name: face.name, size: 22, photoData: face.photoData)
+        HStack(alignment: .top, spacing: MemoraSpacing.sm) {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            Text(MemoraFormat.weekdaySymbol(day))
+              .font(MemoraTypography.caption)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .frame(width: 46, alignment: .leading)
+            Text(verbatim: "\(calendar.component(.day, from: day))")
+              .font(MemoraTypography.sectionHeading)
+              .fontWeight(.regular)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: 46, alignment: .leading)
+          }
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            MemoraDayLine(
+              segments: plan.segments.isEmpty ? [.init(kind: .quiet, length: 270)] : plan.segments,
+              axis: .horizontal,
+              lineWidth: 2.2,
+              isWritten: false
+            )
+            .frame(width: 270, height: 30)
+            HStack(alignment: .center, spacing: MemoraSpacing.sm) {
+              Text(title)
+                .font(MemoraTypography.secondary)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .multilineTextAlignment(.leading)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+              if !faces.isEmpty {
+                HStack(spacing: MemoraSpacing.xxs) {
+                  ForEach(faces) { face in
+                    PersonAvatar(name: face.name, size: 22, photoData: face.photoData)
+                  }
+                }
+                .accessibilityHidden(true)
               }
             }
-            .padding(.top, MemoraSpacing.xxs)
           }
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.leading, MemoraSpacing.xxs)
-      }
-      .padding(.horizontal, MemoraSpacing.xxl)
-      .padding(.vertical, MemoraSpacing.md)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .contentShape(Rectangle())
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.vertical, MemoraSpacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
       }
     }
     .buttonStyle(MemoraRowButtonStyle())

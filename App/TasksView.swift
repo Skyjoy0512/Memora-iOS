@@ -323,10 +323,14 @@ struct TasksView: View {
       return TaskDueBucket(task.dueDate, today: today, tomorrow: tomorrow, weekEnd: weekEnd, calendar: calendar)
     }
     let confirmation = grouped[.needsConfirmation] ?? []
-    let todayTasks = (grouped[.overdue] ?? []) + (grouped[.today] ?? [])
+    let overdueTasks = grouped[.overdue] ?? []
+    let todayTasks = grouped[.today] ?? []
     let aheadTasks = (grouped[.tomorrow] ?? []) + (grouped[.week] ?? [])
       + (grouped[.later] ?? []) + (grouped[.undated] ?? [])
     var result: [TaskDueSection] = []
+    if !overdueTasks.isEmpty {
+      result.append(TaskDueSection(bucket: .overdue, tasks: TaskHierarchy.ordered(overdueTasks)))
+    }
     if !confirmation.isEmpty {
       result.append(TaskDueSection(bucket: .needsConfirmation, tasks: TaskHierarchy.ordered(confirmation)))
     }
