@@ -51,16 +51,6 @@ struct AIMessageView: View {
   @ViewBuilder
   private var assistantReply: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      if let name = message.residentName {
-        Label(name, icon: message.residentSymbol ?? .sparkles)
-          .font(MemoraTypography.metadata.weight(.semibold))
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .accessibilityLabel("決まった時間の依頼 \(name)")
-        if message.isThinking, let id = message.residentAgentID {
-          Button("実行を停止", icon: .stopFill) { model.cancelResident(id) }.frame(minHeight: MemoraSpacing.touchTarget)
-        }
-      }
-
       if isQuietWaiting {
         quietWaiting
       } else if ThinkingTraceView.hasTrace(message) {
@@ -147,7 +137,7 @@ struct AIMessageView: View {
 
       let followUps = model.followUps(for: message)
       if !followUps.isEmpty {
-        AIFollowUpList(prompts: followUps, title: message.suggestions.isEmpty ? "続けて聞く" : "提案") {
+        AIFollowUpList(prompts: followUps, title: "続けて聞く") {
           model.sendAIChat($0)
         }
       }

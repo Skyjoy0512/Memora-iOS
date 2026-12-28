@@ -10,7 +10,7 @@ extension MemoraModel {
     }
     guard !isRestoring, !isImporting, !isImportingShareInbox,
           pendingImportURLs.isEmpty, inFlightImportURLs.isEmpty, projectSourceProcessingIDs.isEmpty, sourcePreparationJobs.isEmpty,
-          !isAIChatResponding, residentJobs.isEmpty, projectChatJobs.isEmpty, webResearchJobs.isEmpty,
+          !isAIChatResponding, projectChatJobs.isEmpty, webResearchJobs.isEmpty,
           processing.activeIDs.isEmpty, speakerAnalysisIDs.isEmpty, !isEnrollingSpeaker else {
       throw BackupPackage.BackupError.busy
     }

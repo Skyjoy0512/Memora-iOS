@@ -20,7 +20,7 @@ deferrals and pointers to the canonical decision documents.
   limits are in `docs/QUALITY_TESTING.md`.
 - Ask AI 2.0, adaptive structured summaries, workspace/project photos with OCR,
   recording recovery/originals, on-device transcription, Gmail/Notion read/export,
-  calendar preview, resident agents, Marketplace discovery, Bridge/MCP hardening
+  calendar preview, Marketplace discovery, Bridge/MCP hardening
   and security findings fixes are implemented as described in their domain docs
   and `docs/ARCHITECTURE.md`. They are not claims of real-account or device
   verification.

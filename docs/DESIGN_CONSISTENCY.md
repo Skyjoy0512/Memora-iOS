@@ -77,7 +77,6 @@
 | file.name（AttachmentCitationList.swift, ConversationAttachmentView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | hasOtherProjectSelection ? "フォルダを変更" : "フォルダに移動"（BulkSpacePickerSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ"（LibraryView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
-| isNew ? "エージェントを追加" : "エージェントを編集"（ResidentAgentEditor.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | isNew ? "スキルを作成" : "スキルを編集"（SkillEditorView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | isNew ? "送り先を追加" : "送り先を編集"（WebhookEditor.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name（SpaceDetailView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
@@ -201,7 +200,6 @@
 | 定例会の保存先（AutoFilingOfferSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 定例会を追加（AutoFilingSeriesPickerSheet.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 対象フォルダ（BridgeSharingView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
-| 常駐エージェント（ResidentAgentsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 投稿する項目（CommunitySubmissionPicker.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 抽出情報を確認（SummaryExtractionView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 振り返り（JournalReviewView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
@@ -353,7 +351,6 @@
 | RegisteredLLMEditor | シート（RegisteredLLMsView.swift） |  |  |  | 済 | 済 | 済 |
 | RenameMeetingSheet | シート（HomeView.swift, MeetingDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | RenameSpaceSheet | シート（LibraryView.swift, SpaceDetailView.swift） |  |  |  | 済 | 済 | 済 |
-| ResidentAgentEditor | シート（ResidentAgentsView.swift） |  |  |  | 済 | 済 | 済 |
 | SettingsView | シート（ContentView.swift） |  |  |  | 済 | 済 | 済 |
 | SkillEditorView | シート（AIAnswerActions.swift, MarketplaceCreationMenu.swift, SkillDetailView.swift, SkillsView.swift） |  |  |  | 済 | 済 | 済 |
 | SourceSummaryOptionsSheet | シート（ProjectSourceDetailView.swift） |  |  |  | 済 | 済 | 済 |

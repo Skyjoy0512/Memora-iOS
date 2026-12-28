@@ -104,7 +104,6 @@ struct ContentView: View {
         model.journalMode = .day
         model.selectedTab = .journal
       case "askai-work":
-        model.residentAgents = []
         UserDefaults.standard.set(true, forKey: "memora.askAI.workMode")
         model.selectedTab = .askAI
       case "bridge":

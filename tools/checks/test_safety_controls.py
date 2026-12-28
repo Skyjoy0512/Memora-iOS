@@ -16,7 +16,6 @@ class SafetyControlChecks(unittest.TestCase):
         checks = {
             "MemoraModel+MailDrafts.swift": ["func deleteMailDraft", "scheduleUndo(", "UndoAction(", "restoreMailDraft"],
             "MemoraModel+Glossary.swift": ["func removeGlossaryTerm", "scheduleUndo(", "UndoAction("],
-            "MemoraModel+Residents.swift": ["func deleteResident", "scheduleUndo(", "UndoAction("],
             "MemoraModel+RegisteredLLMs.swift": ["func deleteRegisteredLLM", "scheduleUndo(", "UndoAction(", "registeredLLMs.restore"],
             "MemoraModel+ResearchWatch.swift": ["func removeResearchWatch", "scheduleUndo(", "UndoAction("],
         }

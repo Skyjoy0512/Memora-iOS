@@ -142,7 +142,6 @@
 | 済 | ProjectSourcesView.swift | 51 | 検索しています | `MemoraSpinner`＋今の文言 |
 | 済 | RecordAIEditSheet.swift | 17 | 変更案を作成中… | `MemoraSpinner`＋今の文言 |
 | 済 | RecorderAudioImportView.swift | 34 | 音声を保存しています… | `MemoraSpinner`＋今の文言 |
-| 済 | ResidentAgentsView.swift | 76 |  | `MemoraSpinner` |
 | 済 | SettingsBackupView.swift | 68 | 書き出しています… | `MemoraSpinner`＋今の文言 |
 | 済 | SettingsBackupView.swift | 181 |  | `MemoraSpinner` |
 | 済 | ShareInboxView.swift | 17 | 取り込んでいます | `MemoraSpinner`＋今の文言 |

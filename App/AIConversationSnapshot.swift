@@ -13,8 +13,7 @@ struct AIConversationSnapshot: Codable, Sendable {
     self.personID = personID
     self.conversationID = conversationID
     self.workspaceID = workspaceID
-    // An unfinished resident post has never been delivered. It is not a result.
-    turns = messages.filter { $0.residentName == nil || !$0.isThinking }.map(Turn.init)
+    turns = messages.map(Turn.init)
   }
 
   static func decode(_ data: Data, workspaceID: String?) throws -> Self {
@@ -30,7 +29,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       && (workspaceID?.utf8.count ?? 0) <= 256
       && turns.allSatisfy { turn in
         ["user", "assistant"].contains(turn.role) && turn.sources.count <= 256
-          && turn.pluginIDs.count <= 32 && turn.suggestions.count <= 30
+          && turn.pluginIDs.count <= 32
           && turn.documentIDs.count <= 256 && turn.webResearchReportIDs.count <= 256
           && (turn.createdTaskIDs?.count ?? 0) <= 30
           && turn.sources.allSatisfy { $0.excerpts.count <= 20 }
@@ -76,16 +75,12 @@ struct AIConversationSnapshot: Codable, Sendable {
     var webResearchReportIDs: [UUID]
     var cloudProvenance: AIConversationProvenance?
     var artifactProvenance: ArtifactProvenance?
-    var residentName: String?
-    var residentAgentID: UUID?
-    var residentSymbol: MemoraIcon?
-    var suggestions: [String]
 
     /// JSON can escape a UTF-8 byte into six bytes. Count conservatively before
     /// handing the immutable value to the existing serial background writer.
     var maximumEncodedBytes: Int {
       let attachmentStrings = attachment.map { ([$0] + ($0.additionalFiles ?? [])).flatMap { [$0.name, $0.fileName, $0.originalURL?.absoluteString ?? ""] } } ?? []
-      let metadata = [residentName, details?.scopeLabel, details?.engineLabel, details?.modelLabel,
+      let metadata = [details?.scopeLabel, details?.engineLabel, details?.modelLabel,
         cloudProvenance?.workspaceID, cloudProvenance?.memoryFingerprint, artifactProvenance?.workspaceID].compactMap { $0 }
       let sourceStrings = sources.flatMap { [$0.title] + $0.excerpts.map(\.text) }
         + (sourceCitations ?? []).flatMap { [$0.title, $0.excerpt] }
@@ -93,7 +88,7 @@ struct AIConversationSnapshot: Codable, Sendable {
       let fingerprints = (cloudProvenance?.references.map(\.fingerprint) ?? [])
         + (artifactProvenance?.records.map(\.fingerprint) ?? []) + (artifactProvenance?.projectSources.map(\.fingerprint) ?? [])
       let mentionStrings = mentions?.flatMap { [$0.label, $0.pluginID] } ?? []
-      let bytes = ([text] + pluginIDs + suggestions + metadata + attachmentStrings + sourceStrings + attachmentEvidence + fingerprints + mentionStrings)
+      let bytes = ([text] + pluginIDs + metadata + attachmentStrings + sourceStrings + attachmentEvidence + fingerprints + mentionStrings)
         .reduce(0) { $0 + $1.utf8.count }
       return 2_048 + (generatedUI?.maximumEncodedBytes ?? 0) + bytes * 6 + (sources.count + sources.reduce(0) { $0 + $1.excerpts.count }
         + documentIDs.count + (createdTaskIDs?.count ?? 0) + webResearchReportIDs.count + fingerprints.count + (mentions?.count ?? 0)
@@ -123,10 +118,6 @@ struct AIConversationSnapshot: Codable, Sendable {
       webResearchReportIDs = message.webResearchReportIDs
       cloudProvenance = message.cloudProvenance
       artifactProvenance = message.artifactProvenance
-      residentName = message.residentName
-      residentAgentID = message.residentAgentID
-      residentSymbol = message.residentSymbol
-      suggestions = message.suggestions
     }
 
     func restoredMessage() -> AIChatMessage {
@@ -147,10 +138,6 @@ struct AIConversationSnapshot: Codable, Sendable {
       message.webResearchReportIDs = webResearchReportIDs
       message.cloudProvenance = cloudProvenance
       message.artifactProvenance = artifactProvenance
-      message.residentName = residentName
-      message.residentAgentID = residentAgentID
-      message.residentSymbol = residentSymbol
-      message.suggestions = suggestions
       // Nothing here restores tool policies, UI mutation IDs, continuations or tasks.
       message.didChangeData = didChangeData
       message.hasUnconfirmedDataChange = (hasUnconfirmedDataChange ?? false) || wasInterrupted

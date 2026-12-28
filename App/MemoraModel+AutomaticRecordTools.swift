@@ -19,12 +19,7 @@ extension MemoraModel {
       || personPolicy.personID.map({ !allowsPersonAccess($0, purpose: purpose) }) == true {
       return AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true)
     }
-    // A folder-bound resident reads only that subtree. The policy is set for
-    // the resident's own message, so a concurrent global chat is unaffected.
-    let folderScope = agentPluginPolicies[messageID]?.folderID.map { aiEvidenceFolderIDs(for: $0) }
     let permitted = Self.meetings(in: scope, from: meetings).filter { meeting in
-      if let folderScope,
-         !meeting.folderIDs.contains(where: folderScope.contains) { return false }
       guard RecordAccessPolicy.allows(meeting.effectivePrivacy, purpose: purpose) else {
         return false
       }
@@ -34,9 +29,9 @@ extension MemoraModel {
     let permittedTasks = self.permittedTasks(for: purpose, scope: scope).filter { task in
       readPolicy?.includesTask(id: task.id, meetingID: task.meetingID) ?? true
     }
-    // Journal entries stay out of background/automatic runs; an explicit chat
-    // question reads the same notes the agent tools can read.
-    let entries = purpose != .automaticAgent && scope == .all && folderScope == nil ? lifeLogEntries.filter {
+    // Journal entries stay out of automatic runs; an explicit chat question
+    // reads the same notes the agent tools can read.
+    let entries = purpose != .automaticAgent && scope == .all ? lifeLogEntries.filter {
       allowsJournalAccess($0, purpose: purpose)
         && (readPolicy == nil || (readPolicy?.personID != nil && readPolicy?.personJournalIDs.contains($0.id) == true))
     } : []

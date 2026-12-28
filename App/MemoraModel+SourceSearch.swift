@@ -74,8 +74,8 @@ extension MemoraModel {
     return (text, citations, snapshots)
   }
 
-  func readAgentSourceExcerpt(_ id: UUID, messageID: UUID, compact: Bool, automatic: Bool, query: String) async -> AgentToolOutcome {
-    guard !automatic, let source = source(id: id),
+  func readAgentSourceExcerpt(_ id: UUID, messageID: UUID, compact: Bool, query: String) async -> AgentToolOutcome {
+    guard let source = source(id: id),
           canReadAgentSource(source, compact: compact, policy: agentPluginPolicies[messageID]) else {
       return .init(text: RecordAccessPolicy.refusal, isError: true)
     }

@@ -925,3 +925,62 @@ docs/visual/QA commit).
 - **視覚基準**: 変更・目視確認した 6 画面（Settings root の CPU アイコン、sidebar のチャット吹き出し、folder overview の見出し/件数/波形、folder detail の波形、search results の波形、折りたたみ footer）を 36 ベースライン（6×2外観×3幅）更新。`qa-scroll-collapsed` はスクロール減速のぶれを避けるため Folder review Library の最下部クランプで取得し、同一条件の再取得で時計以外の差分 0 を確認した。
 - **次の会議**: カレンダー許可済み実データでの UI は `Not Run`（許可データ・実カレンダーなし）。DEBUG 固定予定「週次定例 12/24」を、シードした過去の「週次定例 11/20」と一致させ、「次の会議」「前回から 未完了 1件 · 未解決 0件」を画面確認（`docs/native-polish/after/folder-overview-next-meeting-preview-440.png`）。Release にはフックなし。
 - **残る境界**: AX XXXL の 393pt は `step5-accessibility` と概要ヘッダー/セクションの目視まで確認。AX 時の `MemoraSectionPicker` はメニューに畳まれるため、populated 概要セクション/サブフォルダ行の専用自動テストは追加せず `Not Run`。実機 Liquid Glass・FPS・触覚・VoiceOver 実読み上げ・実 IME・録音/Bluetooth・Face ID・発熱/電池は `Device Pending`。実 LLM/有料 API・実アカウント/OAuth/課金/Office 実描画・カレンダー許可済み「次の会議」実 UI は `Not Run`。
+
+## 2026-12-28 決まった時間の依頼の削除と Ask AI マーク上端の修正
+
+Reviewer: OpenCode with the configured DeepSeek model (follow-up on `29950443`).
+
+### Finding
+
+- **Blocker（解消）**: 最新の依頼で「決まった時間に動くもの」機能を削除した。
+  `AskAIWorkView` の節、`SearchView` のワークメニュー、`SettingsCategoryView` と
+  `AIMemoryView` の導線、`AIMessageView` の投稿表示、`RecordPrivacySettingsView` の
+  「決まった依頼で使う」行、BGTask 登録と通知処理を外した。モデルの常駐一覧・実行・
+  キャンセル・通知・定期更新（`ResidentAgent*`、`MemoraModel+Residents`）と専用の
+  ホスト検査・E2E 期待値を削除し、`Project.json` の許可 BGTask ID からも除いた。
+  既存の `memora.residents` 設定や保存済み会話の旧フィールドは読み捨てられ、記録・
+  バックアップ互換のため `RecordPrivacy.allowsAutomaticAgentAccess` と
+  `AIConversationSnapshot` の旧キー互換は壊さない（旧キーは無視される）。
+  `AIMemoryView` の「質問に合うものだけを、選んだAIに送ります。」はスキル節の
+  footer に移して説明を残した。デバッグ起動 `askai-work` の初期化も不要になった。
+- **Review Required（解消）**: Ask AI チャット空状態の Memora マークが、承認済み
+  描画（247.8×120.3 design units）からループの山で上へ約 7.4 units はみ出し、
+  `Canvas` の上端で平らに切れていた。`MemoraLoopingDrawing` はレイアウトの縦横比を
+  変えず、背面の描画 Canvas だけを左右 2・上下 20 design units の余白付きで中央に
+  広げ、`MemoraLiveDrawing.draw` は与えられた Canvas 内で描画を中央揃えにした。
+  これでマークの位置・大きさ・見出し位置は変えず、他の描画は従来どおりの寸法。
+  Before/After: `docs/native-polish/after/askai-mark-before-after-440.png`。
+
+### Verification
+
+- **Build**: Debug `1798418250705-B77F3F81`、Release `1798419782962-52C41A01` とも
+  iOS Simulator 向けに成功（既知の AppIntents metadata warning 1 件のみ）。
+  `bitrig preview -platform iOS` で最終 UI をビルド済みシミュレーターへ反映した。
+- **ホスト/静的**: `run-native-polish-checks.sh` は blocker 0（UI warnings 36、
+  accepted exceptions 69、copy 0、layout warnings 40、generation 0）。
+  `run-leak-scan.sh` は作業ツリー約 72.17 MB・履歴 1614 コミットとも漏えいなし。
+  `test_design_consistency.py` 12/12、`test_liquid_glass.py`、
+  `test_brand_renewal.py --strict`、`test_brand_moments.py --strict`、
+  `test_brand_addition.py --strict`、`test_sidebar_brand_assets.py`、
+  `test_terminology.py` 4/4、`test_safety_controls.py` 3/3、
+  `test_settings_presentation.py` 9/9、`test_visual_regression.py` 3/3、
+  `run-design-refresh-checks.sh`、`run-next-generation-checks.sh`、
+  `run-gmail-agent-checks.sh`、`run-audio-import-checks.sh`、
+  `run-background-summary-job-checks.sh` が合格。
+- **対象 E2E（Debug ビルド、専用 Xcode シミュレーター）**:
+  `settings-polish.e2e.ts` **6/6**（440pt）、`root-tab-navigation.e2e.ts` の
+  保存済み会話スナップショットを使う長文スクロール 1/1（440pt）、
+  `visual-regression.e2e.ts` の空/ populated 画面キャプチャ 3 幅（375/393/440pt）
+  各 1/1、同 Work/調査/設定参照 1/1（393pt）、
+  `visual-regression-added.e2e.ts` の追加設定・シート・オフライン画面 1/1（393pt）。
+  組み込みシミュレーターでも、ワーク画面から「決まった時間に動くもの」が消え、
+  設定の記憶画面から依頼節と追加導線が消え、マークがループ全体で切れないことを確認。
+- **視覚基準**: 変更・目視確認した 8 枚（`qa-ai-memory-skills-{light,dark}-393`、
+  `qa-ask-empty-{light,dark}-{375,393,440}`）を更新し、取得候補との比較は **8/8**。
+  `qa-ask-work-{light,dark}-393` は既存基準と一致。他の画面で見られた差は
+  顔・スピナー・空状態の挿絵など既存アニメーションの位相差に限られ、
+  変更対象外のベースラインは更新していない。Before/After は
+  `docs/native-polish/after/askai-mark-before-after-440.png`。
+- **境界**: 実機の音声・マイク・触覚・Liquid Glass 実挙動・VoiceOver 実読み上げ・実 IME・
+  Face ID・発熱/電池は `Device Pending`。実 LLM・有料 API・実アカウント/OAuth・課金・
+  Office 実描画は `Not Run`。シミュレーターの結果はこれらを証明しない。

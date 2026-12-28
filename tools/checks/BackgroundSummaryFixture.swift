@@ -88,7 +88,6 @@ final class MemoraModel {
     meeting(id: id).map { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose) } ?? false
   }
   func deliverSummaryToWebhooks(_ id: UUID) { deliveries += 1 }
-  func runResidentsAfterMeeting(_ id: UUID) {}
   func offerPlusIfNeeded() {}
 }
 

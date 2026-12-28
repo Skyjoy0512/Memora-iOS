@@ -29,11 +29,6 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     // The Journal's automatic location logger is no longer started. Its stored
     // entries and any log files already written are kept and still imported.
     model.summaryBackgroundScheduler.registerContinuedProcessing()
-    // Must be registered before launch finishes, or the system drops the task.
-    BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoraModel.residentRefreshTaskID, using: .main) { [model] task in
-      guard let task = task as? BGAppRefreshTask else { return }
-      MainActor.assumeIsolated { model.handleResidentRefresh(task) }
-    }
     BGTaskScheduler.shared.register(forTaskWithIdentifier: MemoraModel.backgroundSummaryTaskID, using: .main) { [model] task in
       guard let task = task as? BGProcessingTask else { return }
       MainActor.assumeIsolated { model.handleBackgroundSummary(task) }
@@ -96,11 +91,6 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     if let rawID = info[TaskCompletionNotifier.meetingIDKey] as? String,
        let meetingID = UUID(uuidString: rawID) {
       await MainActor.run { model.openSavedMeeting(meetingID) }
-      return
-    }
-    // A resident agent's notice opens the conversation it posted to.
-    if info[MemoraModel.residentNotificationKey] != nil {
-      await MainActor.run { model.selectedTab = .askAI }
       return
     }
     guard let id = TaskReminderScheduler.taskID(in: info) else { return }

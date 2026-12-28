@@ -87,7 +87,7 @@ struct AgentOutcomeChecks {
   func updateAgentMessage(_ id: UUID, _ update: (inout AIChatMessage) -> Void) {
     guard let i = aiMessages.firstIndex(where: { $0.id == id }) else { return }; update(&aiMessages[i])
   }
-  func performAgentTool(_ call: AgentToolCall, messageID: UUID, scope: AIChatScope, compact: Bool, automaticAccess: Bool) async -> AgentToolOutcome { toolOutcome }
+  func performAgentTool(_ call: AgentToolCall, messageID: UUID, scope: AIChatScope, compact: Bool) async -> AgentToolOutcome { toolOutcome }
   func approve(tool: AgentTool, title: String, lines: [String], confirmTitle: String, messageID: UUID) async -> UUID? { UUID() }
   func addSpace(name: String) -> UUID? { saveSucceeds ? UUID() : nil }
   func addAIMemory(_ text: String, origin: Origin, sourceReference: String) -> Bool { saveSucceeds && !visibleAIMemories.contains { $0.text == text } }
@@ -100,7 +100,7 @@ struct AIChatMessage {
   var role: Role
   var text = ""
   var id = UUID(); var didChangeData = false; var hasUnconfirmedDataChange = false
-  var residentName: String?; var attachment: String?; var cloudProvenance: Provenance?
+  var attachment: String?; var cloudProvenance: Provenance?
   var agentSteps: [Step] = []
   var sourceCitations: [ProjectCitation] = []
   var isThinking = false

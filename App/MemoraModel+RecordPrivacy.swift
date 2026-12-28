@@ -6,10 +6,6 @@ extension MemoraModel {
     return RecordAccessPolicy.allows(record.effectivePrivacy, purpose: purpose)
   }
 
-  var residentAccessRevision: String {
-    recordAccessRevision(for: .automaticAgent)
-  }
-
   func recordAccessRevision(for purpose: RecordAccessPolicy.Purpose) -> String {
     guard !isRestoring, !isStoreProtected else { return "" }
     let records = meetings.filter { RecordAccessPolicy.allows($0.effectivePrivacy, purpose: purpose) }

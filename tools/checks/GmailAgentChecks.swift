@@ -49,7 +49,7 @@ struct GmailAgentChecks {
     let entry = try String(contentsOfFile: "App/MemoraModel+Agent.swift", encoding: .utf8)
     precondition(entry.components(separatedBy: "gmailResultsAreCurrent(messageID)").count >= 4)
     let dispatch = try String(contentsOfFile: "App/MemoraModel+AgentTools.swift", encoding: .utf8)
-    precondition(dispatch.contains("return await gmailReadTool(call") && dispatch.contains("guard !automaticAccess else"))
+    precondition(dispatch.contains("return await gmailReadTool(call") && !dispatch.contains("automaticAccess"))
     print("GmailAgentChecks: passed (production context/approval/read orchestration/Gmail service/registry/loop; 135 approval-refresh-list-metadata-full-read races, retained grants, cloud and compact, cancel/deny/errors; conversation/registry assembly/approval/browser/storage/HTTP are fixtures, no network/accounts)")
   }
 

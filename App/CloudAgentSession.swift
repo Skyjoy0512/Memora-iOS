@@ -26,8 +26,7 @@ final class CloudAgentSession {
   private let contextTask: ContextTaskKind
 
   /// Returns nil when there is no key for the provider; the caller says so.
-  /// `tools` narrows what the model is offered; resident agents get only the
-  /// reading tools.
+  /// `tools` narrows what the model is offered for a particular run.
   init?(llm: LLMSelection, system: String, tools: [AgentTool]? = nil, toolDescriptions: [AgentTool: String] = [:], runBudget: AgentRunBudget? = nil, sessionConfiguration: URLSessionConfiguration = .ephemeral,
         contextTask: ContextTaskKind = .agent, capabilityOverrides: [String: ModelCapabilityOverride]? = nil,
         admission: SummaryRequestAdmission = .shared, priority: SummaryRequestAdmission.Priority = .interactive,

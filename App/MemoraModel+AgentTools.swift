@@ -13,8 +13,7 @@ extension MemoraModel {
     _ call: AgentToolCall,
     messageID: UUID,
     scope: AIChatScope,
-    compact: Bool = false,
-    automaticAccess: Bool = false
+    compact: Bool = false
   ) async -> AgentToolOutcome {
     if let policy = agentPluginPolicies[messageID] {
       guard personPolicyIsCurrent(policy) else {
@@ -33,28 +32,20 @@ extension MemoraModel {
     }
     if call.tool == .readRecord, let id = UUID(uuidString: call.string("id")), source(id: id) != nil {
       let query = aiMessages.first(where: { $0.id == messageID })?.traceQuery ?? ""
-      return await readAgentSourceExcerpt(id, messageID: messageID, compact: compact, automatic: automaticAccess, query: query)
+      return await readAgentSourceExcerpt(id, messageID: messageID, compact: compact, query: query)
     }
-    if call.tool == .searchRecords, !automaticAccess {
+    if call.tool == .searchRecords {
       let lines = await searchAgentProjectSources(query: call.string("query"), messageID: messageID, compact: compact)
       if let outcome = automaticRecordTool(call, messageID: messageID, purpose: compact ? .onDeviceAI : .cloudAI, scope: scope) {
         return .init(text: ([outcome.text] + lines).joined(separator: "\n"), isError: outcome.isError && lines.isEmpty)
       }
     }
     if call.tool == .searchEmail || call.tool == .readEmail {
-      guard !automaticAccess else {
-        return AgentToolOutcome(text: "料金未確認のメール取得は自動処理では実行できません。チャットから明示的に依頼してください。", isError: true)
-      }
       return await gmailReadTool(call, messageID: messageID, compact: compact, service: .shared)
     }
     if compact, agentPluginPolicies[messageID]?.limitsRecordReads == true,
        let outcome = automaticRecordTool(call, messageID: messageID, purpose: .onDeviceAI, scope: scope) { return outcome }
-    if automaticAccess {
-      guard let tool = call.tool, AgentTool.residentTools.contains(tool) else {
-        return AgentToolOutcome(text: RecordAccessPolicy.refusal, isError: true)
-      }
-      if let outcome = automaticRecordTool(call, messageID: messageID) { return outcome }
-    } else if !compact, let outcome = automaticRecordTool(call, messageID: messageID, purpose: .cloudAI, scope: scope) {
+    if !compact, let outcome = automaticRecordTool(call, messageID: messageID, purpose: .cloudAI, scope: scope) {
       return outcome
     }
     guard let tool = call.tool else {

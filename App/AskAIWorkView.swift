@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// The work side of Ask AI: research already under way, things waiting for a
-/// decision, scheduled agents and processing jobs, all gathered in one place.
+/// decision and processing jobs, all gathered in one place.
 /// Every row opens the real screen or sheet that owns it.
 struct AskAIWorkView: View {
   enum Destination: String, Identifiable {
-    case residents, jobs, mailDrafts, webResearch
+    case jobs, mailDrafts, webResearch
     var id: String { rawValue }
   }
 
@@ -26,12 +26,6 @@ struct AskAIWorkView: View {
       .sorted { $0.createdAt > $1.createdAt }
   }
 
-  private var scheduledAgents: [ResidentAgent] {
-    model.residentAgents
-      .filter { $0.trigger != .afterMeeting }
-      .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-  }
-
   private var drafts: [MailDraft] {
     model.mailDrafts
       .filter { $0.workspaceID == model.currentTeamID && $0.status == .draft }
@@ -47,7 +41,7 @@ struct AskAIWorkView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-        if activeReports.isEmpty && checkCount == 0 && scheduledAgents.isEmpty && model.jobStatusRows.isEmpty {
+        if activeReports.isEmpty && checkCount == 0 && model.jobStatusRows.isEmpty {
           MemoraEmptyState(illustration: .chat, title: "任せたワークはまだありません",
             message: "チャットで頼むか、下に任せたいことを書いてください。")
             .padding(.top, MemoraSpacing.section)
@@ -62,7 +56,6 @@ struct AskAIWorkView: View {
           }
         }
         checksSection
-        scheduledSection
         jobsSection
       }
       .padding(.horizontal, MemoraSpacing.screen)
@@ -204,63 +197,6 @@ struct AskAIWorkView: View {
         }
       }
     }
-  }
-
-  @ViewBuilder
-  private var scheduledSection: some View {
-    if !scheduledAgents.isEmpty {
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-        sectionTitle("決まった時間に動くもの")
-          .padding(.horizontal, MemoraSpacing.xs)
-        AIAnswerSourceViews.SourceCard {
-          ForEach(Array(scheduledAgents.enumerated()), id: \.element.id) { index, agent in
-            scheduledRow(agent)
-            if index < scheduledAgents.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
-          }
-        }
-      }
-    }
-  }
-
-  private func scheduledRow(_ agent: ResidentAgent) -> some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Image(icon: .clock, size: 22)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text(agent.name.isEmpty ? "名前なし" : agent.name)
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
-        Text(scheduleLabel(agent))
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      Toggle(isOn: Binding(get: { agent.isEnabled }, set: { newValue in
-        var updated = agent
-        updated.isEnabled = newValue
-        model.updateResident(updated)
-        if newValue, updated.executionLimits?.notifies ?? true {
-          Task { _ = await TaskReminderScheduler.requestAuthorization() }
-        }
-      })) {
-        Text(agent.name)
-      }
-      .labelsHidden()
-      .tint(MemoraPalette.textPrimary)
-      .accessibilityLabel("\(agent.name)を動かす")
-    }
-    .padding(.horizontal, MemoraSpacing.lg)
-    .frame(minHeight: 68)
-  }
-
-  private func scheduleLabel(_ agent: ResidentAgent) -> String {
-    guard let next = agent.trigger.nextDue(after: .now) else { return agent.trigger.label }
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "ja_JP")
-    formatter.calendar = Calendar(identifier: .gregorian)
-    formatter.dateFormat = "M/d(E)"
-    return "\(agent.trigger.label) · 次は\(formatter.string(from: next))"
   }
 
   @ViewBuilder

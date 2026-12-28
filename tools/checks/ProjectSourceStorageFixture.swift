@@ -60,7 +60,6 @@ final class MemoraModel {
   var recordingDraft: UUID?
   var isImportingShareInbox = false
   var isAIChatResponding = false
-  var residentJobs: [UUID: Bool] = [:]
   var projectChatJobs: [UUID: Bool] = [:]
   var webResearchJobs: [UUID: Bool] = [:]
   var processing = AudioImportProcessing()

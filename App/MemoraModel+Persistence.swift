@@ -330,7 +330,6 @@ extension MemoraModel {
     static let customSkills = "memora.customSkills.v1"
     static let skillUsage = "memora.skillUsage.v1"
     static let projectChats = "memoraProjectChats.v2"
-    static let residentAgents = "memora.residents"
     static let hasOfferedSampleDeletion = "memora.hasOfferedSampleDeletion"
     static let autoLifeLogInbox = "memoraAutoLifeLogInbox"
     static let folderDisplayMode = "memora.library.folderDisplayMode"

@@ -30,11 +30,7 @@ extension MemoraModel {
     aiPersonScopeID = nil
     aiConversationID = UUID()
     agentToolCallCounts = [:]
-    // A resident that is still running keeps its folder policy; clearing it
-    // would let the run's remaining tool calls read outside the folder.
-    agentPluginPolicies = agentPluginPolicies.filter {
-      runningResidentMessageIDs.contains($0.key)
-    }
+    agentPluginPolicies = [:]
     agentPresentationEvidence = [:]
     approvedAgentTaskDrafts = [:]
     agentBlockedExternalTools = [:]
@@ -96,7 +92,7 @@ extension MemoraModel {
   func canRetryAIAnswer(_ messageID: UUID) -> Bool {
     guard !isAIChatResponding,
           let last = aiMessages.last, last.id == messageID, last.role == .assistant,
-          !last.didChangeData, !last.hasUnconfirmedDataChange, last.residentName == nil else { return false }
+          !last.didChangeData, !last.hasUnconfirmedDataChange else { return false }
     return aiMessages.dropLast().last?.role == .user && aiMessages.dropLast().last?.attachment == nil
   }
 

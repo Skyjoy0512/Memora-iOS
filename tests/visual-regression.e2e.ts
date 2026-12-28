@@ -537,8 +537,7 @@ test('visual regression: journal, work, research and settings references', { tim
   await tapControl(screen.getByTestId('BackButton').first());
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 
-  // Ask AI Work and stored research states. The DEBUG hook clears the default
-  // scheduled agents so their relative dates cannot drift the baseline.
+  // Ask AI Work and stored research states.
   await device.closeApp();
   await device.openApp(bundleId, { relaunch: true, launchArguments: ['-MEMORA_UI_PREVIEW', 'askai-work'] });
   const activeCard = screen.getByRole('button', { name: /^箱根の日帰り温泉と交通アクセス/ }).first();

@@ -199,7 +199,6 @@ struct FixtureMessage {
   #if PERSON_PROVENANCE_CHECKS
   var id = UUID()
   var createdAt = Date.now
-  var residentName: String?
   enum Role { case user, assistant }
   var role = Role.assistant
   var text = ""

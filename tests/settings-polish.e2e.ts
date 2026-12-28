@@ -190,7 +190,8 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
   await category(screen, 'askAIMemory');
   await expect(screen.getByText('記憶を使う', { exact: true })).toBeVisible();
   await expect(screen.getByText('スキル', { exact: true })).toBeVisible();
-  await expect(screen.getByText('決まった時間の依頼', { exact: true })).toBeVisible();
+  await expect(screen.getByText('決まった時間の依頼', { exact: true })).not.toBeVisible();
+  await expect(screen.getByTestId('settings.memory.addResident')).toHaveCount(0);
   await app.screenshot('ai-memory-skills');
   await back(screen);
 

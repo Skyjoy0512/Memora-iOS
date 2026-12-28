@@ -115,9 +115,9 @@ import SQLite3
     let automaticGrant = RecordPrivacy(classification: .personal, allowsCloudAI: true, allowsAutomaticAgentAccess: true)
     let allowedAuto = await model.setRecordPrivacy(automaticGrant, target: .person(person.id)); precondition(allowedAuto)
     resetMessage(); precondition(!readPerson(automatic: true).isError)
-    let beforeRevoke = model.residentAccessRevision
+    let beforeRevoke = model.recordAccessRevision(for: .automaticAgent)
     let revoked = await model.setRecordPrivacy(RecordPrivacy(classification: .personal), target: .person(person.id)); precondition(revoked)
-    precondition(beforeRevoke != model.residentAccessRevision && !model.isCloudSessionAuthorized(messageID))
+    precondition(beforeRevoke != model.recordAccessRevision(for: .automaticAgent) && !model.isCloudSessionAuthorized(messageID))
     model.aiPersonScopeID = person.id
     model.agentPluginPolicies[messageID] = AIPluginExecutionPolicy(pluginIDs: ["person:\(person.id)"], toolIDs: ["memora:read_person", "memora:list_tasks"], recordIDs: [], limitsRecordReads: true, personID: person.id, personTaskIDs: [model.tasks[0].id])
     let scoped = model.automaticRecordTool(.init(id: "list", name: "list_tasks", arguments: [:]), messageID: messageID, purpose: .cloudAI)!

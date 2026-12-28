@@ -9,35 +9,33 @@ import Foundation
     let source = ProjectSource(id: id, projectID: projectID, title: "提案書", extractedTextReference: "fixture", privacy: privacy)
     model.projectSources = [source]
     ProjectSourceTextReader.read = { [.init(text: "架空の根拠", page: 2)] }
-    let result = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let result = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(!result.isError && result.text.contains("ページ2") && model.message.projectSourceReferences.count == 1)
     precondition(model.artifactReferences == model.message.projectSourceReferences)
     model.currentTeamID = "different-workspace"
-    let team = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let team = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(team.isError)
     model.currentTeamID = nil
     let policy = AIPluginExecutionPolicy(pluginIDs: ["record:other"], toolIDs: ["memora:read_record"], recordIDs: [UUID()], limitsRecordReads: true)
     model.agentPluginPolicies[messageID] = policy
-    let scoped = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let scoped = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(scoped.isError)
     model.agentPluginPolicies[messageID] = AIPluginExecutionPolicy(pluginIDs: ["record:" + id.uuidString], toolIDs: ["memora:read_record"], recordIDs: [id], limitsRecordReads: true)
-    let collidingID = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let collidingID = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(collidingID.isError)
     model.agentPluginPolicies = [:]
     privacy.revokeExternalPermissions(); model.projectSources[0].privacy = privacy
-    let denied = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let denied = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(denied.isError)
     model.projectSources = [source]
     ProjectSourceTextReader.read = { model.projectSources = []; return [.init(text: "失効した内容")] }
-    let revoked = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let revoked = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(revoked.isError && !revoked.text.contains("失効した内容"))
     model.projectSources = [source]
     ProjectSourceTextReader.read = { model.projectSources[0].title = "編集された資料"; return [.init(text: "古い内容")] }
-    let changed = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: false)
+    let changed = await model.readAgentProjectSource(id, messageID: messageID, compact: false)
     precondition(changed.isError)
-    let automatic = await model.readAgentProjectSource(id, messageID: messageID, compact: false, automatic: true)
-    precondition(automatic.isError)
-    print("AgentSourceChecks: passed (production extension, individual grant, page/source provenance, selected IDs, workspace, revoke/edit during suspended read, automatic refusal; no files/network)")
+    print("AgentSourceChecks: passed (production extension, individual grant, page/source provenance, selected IDs, workspace, revoke/edit during suspended read; no files/network)")
   }
 }
 

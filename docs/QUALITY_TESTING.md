@@ -1291,3 +1291,38 @@ OpenCode のモデル上限取得を `healthCheck` から分離し、AI 依頼�
 - **アクセシビリティ**: 393pt AX XXXLで Home（空/一覧）、Library、記録要約、文字起こし、Ask AI、設定、タスク編集、録音の8画面（Homeは空/一覧の計9画面）をLight/Darkで撮影し、はみ出し・重なりを修正・目視確認。AX用の空状態・初回ガイド・候補・カレンダーカードのコンパクト化を含む。
 - **未実行・境界**: Widget 4種（Today/Ask AI/Project/Capture）とロック画面の録音コントロール/Live DisplayのLight/Darkは、シミュレーターのSpringBoard/ロック画面を本ハーネスから自動操作・撮影できないため `Not Run`。実機の音声・マイク・触覚・Liquid Glass実挙動・VoiceOver実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`。実LLM・有料API・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーター結果はこれらを証明しない。
 - **Full E2E**: `FULL_E2E_FILES` 84ファイル191テスト。4台の440ptシミュレーター（iPhone 18 Pro Max クラス、ソフトウェアキーボード有効）で初回全実行し、**176合格・15失敗**（14ファイル、skipped/interrupted 0、`.e2e/full-final-20261228-{0,1,2,3}`）。失敗15件は、シミュレーターのソフトウェアキーボード/アクセシビリティスナップショットの過渡・同時実行負荷による入力/待機失敗が13件、用語整理後の `mcp-connection` の旧ラベル期待1件、タブ切替直後の部分スナップショットを見た `knowledge-page-workspace-move` のヘルパー待ち1件。`mcp-connection` の期待を「外部ツールを追加・接続」へ更新し、`knowledge-page-workspace-move` の `backToLibraryRoot` が部分スナップショットを待ってから判定するよう修正（アサーションは削除・弱体化せず、最終ビルドは同一Debug `1798398346212-47FEE95B`）。失敗14ファイルを3台の440ptシミュレーターで再実行し、**32/33合格**（`project-folder-management` 10/10、`adaptive-structured-summary`、`folder-cache-refresh`、`ia-folders`、`knowledge-library-visibility`、`minimal-polish`、`source-ask-ai`、`workflow-polish`、`markdown-replacement`、`collection-polish`、`recording-power`、`mcp-connection`、`library-photo-ocr` 等）。残る `knowledge-page-workspace-move` はヘルパー修正後に単独再実行して**1/1合格**。同一Appビルド・同一テスト修正後で全84ファイル191テストが合格した（初回失敗ログは保持、テストの削除・skip・無効化はしていない）。
+
+### 2026-12-28 決まった時間の依頼の削除・Ask AI マーク上端修正
+
+最新の依頼で「決まった時間に動くもの」機能（常駐エージェントの UI、Settings/Search/
+Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新、関連ホスト検査）を削除し、
+`Project.json` の `app.memora.residents.refresh` も外した。既存の `memora.residents`
+設定や旧会話スナップショットのキーは無視され、記録とバックアップの互換性は維持する
+（`RecordPrivacy.allowsAutomaticAgentAccess` の保存値は保持し、設定画面の該当行だけ削除）。
+あわせて Ask AI チャット空状態の Memora マークがループの山で Canvas 上端に切れていた
+問題を、レイアウトを変えず背面 Canvas だけに左右 2・上下 20 design units の余白を
+持たせる修正で解消した（Before/After: `docs/native-polish/after/askai-mark-before-after-440.png`）。
+
+- **ビルド**: Debug `1798418250705-B77F3F81`、Release `1798419782962-52C41A01` とも
+  iOS Simulator 向けに成功（既知の AppIntents metadata warning 1 件のみ）。
+  `bitrig preview -platform iOS` 実行済み。
+- **ホスト/静的**: `run-native-polish-checks.sh` は blocker 0（UI warnings 36、
+  accepted exceptions 69、copy 0、layout warnings 40、generation 0）、
+  `run-leak-scan.sh` は作業ツリー約 72.17 MB・履歴 1614 コミットとも漏えいなし。
+  `next-generation`、`gmail-agent`、`audio-import`、`background-summary`、
+  `design-refresh`、`test_design_consistency.py` 12/12、`test_liquid_glass.py`、
+  `test_brand_renewal.py --strict`、`test_brand_moments.py --strict`、
+  `test_terminology.py` 4/4、`test_safety_controls.py` 3/3、
+  `test_settings_presentation.py` 9/9、`test_visual_regression.py` 3/3 が合格。
+- **対象 E2E（Debug ビルド、専用シミュレーター）**: `settings-polish` 6/6（440pt）、
+  `root-tab-navigation` の長文スクロール 1/1（440pt）、
+  `visual-regression` の空/populated キャプチャ各 3 幅 1/1、
+  同 Work/調査/設定参照 1/1（393pt）、
+  `visual-regression-added` の追加設定・シート・オフライン画面 1/1（393pt）。
+- **視覚回帰**: 変更した 8 枚（`qa-ai-memory-skills-{light,dark}-393`、
+  `qa-ask-empty-{light,dark}-{375,393,440}`）を取得候補と照合して更新し **8/8 一致**。
+  `qa-ask-work-{light,dark}-393` は既存基準と一致。他の画面の差分は既存アニメーション
+  （顔・スピナー・挿絵）の位相差に限られ、対象外のベースラインは更新していない。
+- **境界**: 実機の音声・マイク・触覚・Liquid Glass 実挙動・VoiceOver 実読み上げ・実 IME・
+  Face ID・発熱/電池は `Device Pending`。実 LLM・有料 API・実アカウント/OAuth・課金・
+  Office 実描画は `Not Run`。

@@ -78,8 +78,13 @@ struct MemoraLiveDrawing: Sendable {
 
   func draw(in context: GraphicsContext, size canvasSize: CGSize, elapsed: Double?) {
     let scale = min(canvasSize.width / size.width, canvasSize.height / size.height)
+    // Centre inside the canvas so a view with extra travel room around the
+    // approved drawing keeps the drawing itself at the same scale.
+    let origin = CGPoint(x: (canvasSize.width - size.width * scale) / 2,
+                         y: (canvasSize.height - size.height * scale) / 2)
     for layer in layers {
       var ink = context
+      ink.translateBy(x: origin.x, y: origin.y)
       ink.scaleBy(x: scale, y: scale)
       var trim: [Double]?
       if let elapsed {

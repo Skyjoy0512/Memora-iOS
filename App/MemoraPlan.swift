@@ -80,7 +80,7 @@ enum MemoraPlan: String, CaseIterable, Identifiable, Codable {
     case .light:
       lines.append("要約テンプレートとAsk AI")
     case .pro:
-      lines.append("決まった時間の依頼・自動送信・外部ツール連携")
+      lines.append("自動送信・外部ツール連携")
     case .unlimited:
       lines.append("Proのすべて")
       lines.append("AIクレジットには公正利用の上限があります")

@@ -139,7 +139,7 @@ test('bottom tabs and the keyboard preserve the reading position in a long answe
   const createdAt = Date.now() / 1000 - 978307200;
   const turn = (role: 'user' | 'assistant', text: string) => ({
     id: randomUUID(), role, text, createdAt, wasInterrupted: false, didChangeData: false,
-    pluginIDs: [], sources: [], documentIDs: [], webResearchReportIDs: [], suggestions: [],
+    pluginIDs: [], sources: [], documentIDs: [], webResearchReportIDs: [],
   });
   const end = 'ここまでが検証用の回答です。';
   const sections = Array.from({ length: 24 }, (_, index) =>

@@ -125,7 +125,6 @@ struct SearchView: View {
         NavigationStack {
           Group {
             switch destination {
-            case .residents: ResidentAgentsView(isSheetRoot: true)
             case .jobs: JobsStatusView()
             case .mailDrafts: MailDraftsView(isSheetRoot: true)
             case .webResearch: WebResearchSettingsView(isSheetRoot: true)
@@ -332,7 +331,6 @@ struct SearchView: View {
       isWorkMode: isWorkMode,
       onWorkFinished: { isWorkFinishedPresented = true },
       workMenuActions: [
-        .init(title: "決まった時間の依頼", icon: .clock) { workDestination = .residents },
         .init(title: "処理の状況", icon: .listOrdered) { workDestination = .jobs },
         .init(title: "メール下書き", icon: .envelope) { workDestination = .mailDrafts },
         .init(title: "Web検索・調査", icon: .gCircle) { workDestination = .webResearch }

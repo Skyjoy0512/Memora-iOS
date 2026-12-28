@@ -9,7 +9,7 @@ struct TaskReminderChecks {
     precondition(TaskReminderScheduler.taskID(in: [:]) == nil)
     precondition(TaskReminderScheduler.taskID(in: ["taskID": "invalid"]) == nil)
     precondition(TaskReminderScheduler.taskID(in: ["taskID": 42]) == nil)
-    precondition(TaskReminderScheduler.taskID(in: ["residentID": id.uuidString]) == nil)
+    precondition(TaskReminderScheduler.taskID(in: ["otherID": id.uuidString]) == nil)
     let calendar = Calendar.current
     let due = calendar.date(from: DateComponents(year: 2027, month: 1, day: 14, hour: 18))!
     let chosenTime = calendar.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 16, minute: 35))!
@@ -22,7 +22,7 @@ struct TaskReminderChecks {
     let identifiers = [
       TaskReminderScheduler.identifier(for: id),
       TaskReminderScheduler.identifier(for: otherID),
-      "resident-\(id.uuidString)",
+      "memora.other.\(id.uuidString)",
       "memora.task.not-a-uuid"
     ]
     let orphans = TaskReminderScheduler.orphanReminderIdentifiers(in: identifiers, validTaskIDs: [id])

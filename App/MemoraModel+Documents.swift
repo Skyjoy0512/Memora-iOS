@@ -9,7 +9,7 @@ extension MemoraModel {
 
   func document(from message: AIChatMessage, exportedAnswer: String? = nil) -> MemoraDocument {
     let question: String?
-    if message.residentName == nil, let index = aiMessages.firstIndex(where: { $0.id == message.id }) {
+    if let index = aiMessages.firstIndex(where: { $0.id == message.id }) {
       question = aiMessages[..<index].last { $0.role == .user }?.text
     } else {
       question = nil

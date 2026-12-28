@@ -417,9 +417,8 @@ enum SelfChecks {
       }
     }
     group("Agent research isolation") {
-      if AgentTool.residentTools.contains(.delegateResearch)
-        || AgentTool.onDeviceTools.contains(.delegateResearch) {
-        report("delegation exposed to unattended or on-device agents")
+      if AgentTool.onDeviceTools.contains(.delegateResearch) {
+        report("delegation exposed to on-device agents")
       }
       let assignments: [[String: Any]] = [
         ["role": "会議", "request": "決定を確認"],

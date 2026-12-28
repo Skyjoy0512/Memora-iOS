@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What Ask AI remembers and the skills and scheduled requests it may use.
+/// What Ask AI remembers and the skills it may use.
 struct AIMemoryView: View {
   @Environment(MemoraModel.self) private var model
   @State private var editing: AIMemory?
@@ -11,7 +11,6 @@ struct AIMemoryView: View {
     let memories = model.visibleAIMemories
     let topMemories = Array(memories.prefix(2))
     let skills = Array(model.skillCatalog.prefix(2))
-    let agents = Array(model.residentAgents.prefix(2))
 
     MemoraForm {
       Section {
@@ -84,37 +83,11 @@ struct AIMemoryView: View {
         MemoraFormHeader {
           SettingsSectionTitle("スキル")
         }
-      }
-
-      Section {
-        ForEach(agents) { agent in
-          agentRow(agent)
-        }
-        MemoraMenuLink(dividerLeadingInset: 0) {
-          ResidentAgentsView()
-        } label: {
-          HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .plus, size: 22)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: MemoraIconMetrics.slot)
-              .accessibilityHidden(true)
-            Text("依頼を追加")
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textPrimary)
-          }
-        }
-        .accessibilityIdentifier("settings.memory.addResident")
-        .memoraEnter()
-      } header: {
-        MemoraFormHeader {
-          SettingsSectionTitle("決まった時間の依頼")
-        }
       } footer: {
         MemoraFormFooter {
-        Text("質問に合うものだけを、選んだAIに送ります。")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-
+          Text("質問に合うものだけを、選んだAIに送ります。")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
     }
@@ -220,36 +193,5 @@ struct AIMemoryView: View {
       return .wandAndStars
     }
     return icon
-  }
-
-  private func agentRow(_ agent: ResidentAgent) -> some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Image(icon: .clock, size: 22)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: MemoraIconMetrics.slot)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text(agent.name.isEmpty ? "名前なし" : agent.name)
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .fixedSize(horizontal: false, vertical: true)
-        Text(agent.trigger.label)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-      }.memoraFormRow()
-      Spacer(minLength: MemoraSpacing.sm)
-      Toggle("", isOn: Binding {
-        agent.isEnabled
-      } set: { enabled in
-        var updated = agent
-        updated.isEnabled = enabled
-        model.updateResident(updated)
-      })
-      .labelsHidden()
-      .tint(MemoraPalette.action)
-      .accessibilityLabel("\(agent.name.isEmpty ? "名前なし" : agent.name)を使う")
-    }
-    .frame(minHeight: MemoraSpacing.touchTarget)
-    .memoraEnter()
   }
 }

@@ -67,7 +67,6 @@ Project.json/Appのランタイム依存と混同しない。各候補とモデ�
 | [LucideSwift 0.9.11](https://github.com/ajaxjiang96/lucide-swift/tree/0.9.11) | [Lucide](https://github.com/lucide-icons/lucide)由来の図柄を手描きアイコンの下敷きとして使用（パッケージ依存は外し、輪郭を再描画して同梱）。旧保存IDとの対応表は `docs/LUCIDE_ICONS.md`。ライセンス全文はアプリ内リソースに同梱 | ISC |
 | [yomiyasu v2.4.0](https://github.com/nanaism/yomiyasu/tree/v2.4.0)（nanaism） | 日本語を読みやすくする規則を要約・Ask AI・エージェントの指示文に取り入れた（`App/ReadabilityGuide.swift`） | MIT |
 | [日本語の技術文書の書き方](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d)（k16shikano） | 段落・推量・用語の規則を同じく取り入れた | Unlicense |
-| [OpenDots](https://github.com/CopilotKit/OpenDots)（CopilotKit） | 常駐エージェント（名前・役割・指示・権限・定期的な見回り・作業記録）の設計を参考にした。コードはTypeScriptのため移植していない | MIT |
 | [OpenMuse](https://github.com/CopilotKit/openmuse)（CopilotKit） | 目標の定期チェックと見える作業記録の考え方を参考にした | MIT |
 
 ## yomiyasuの取り込み版（初回1.1.0の記録）

@@ -301,7 +301,6 @@ struct SettingsCategoryView: View {
     Section {
       MemoraMenuLink { SkillsView() } label: { SettingsLabel("スキル", icon: .docRichtext) }
       MemoraMenuLink { AIMemoryView() } label: { SettingsLabel("記憶", icon: .noteText) }
-      MemoraMenuLink { ResidentAgentsView() } label: { SettingsLabel("決まった時間の依頼", icon: .clockArrowCirclepath) }
     }
   }
 

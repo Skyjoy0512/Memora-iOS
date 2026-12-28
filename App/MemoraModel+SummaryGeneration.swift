@@ -293,7 +293,6 @@ extension MemoraModel {
         let added = extracted.count
         let permitsAutomaticDelivery = self.allowsRecordAccess(id, purpose: .automaticWebhook)
         if permitsAutomaticDelivery { self.deliverSummaryToWebhooks(id) }
-        self.runResidentsAfterMeeting(id)
         self.offerPlusIfNeeded()
         self.announce(added > 0 ? "要約ができました。タスクを\(added)件追加しました。" : "要約ができました。")
         let finishedTitle = self.meeting(id: id)?.title ?? ""

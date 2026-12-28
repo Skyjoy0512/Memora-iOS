@@ -4,7 +4,6 @@ enum MemoraArtwork: String, CaseIterable {
   case signIn = "sign-in"
   case settingsTranscription = "settings-transcription"
   case settingsIntelligence = "settings-intelligence"
-  case settingsResidentAgent = "settings-resident-agent"
   case settingsMemory = "settings-memory"
   case settingsSummary = "settings-summary"
   case settingsWebhook = "settings-webhook"
@@ -46,7 +45,6 @@ enum MemoraArtwork: String, CaseIterable {
     case .signIn, .settingsSignUp: .personCropCircle
     case .settingsTranscription, .voiceInput: .mic
     case .settingsIntelligence, .settingsMemoraIntelligence: .brain
-    case .settingsResidentAgent: .personBadgeKey
     case .settingsMemory: .brainHeadProfile
     case .settingsSummary, .insightSummary: .docText
     case .settingsWebhook: .link

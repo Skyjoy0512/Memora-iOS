@@ -24,18 +24,10 @@ enum AIConversationSnapshotChecks {
     answer.cloudAuthorizationTargets = [.meeting(recordID)]
     answer.artifactProvenance = ArtifactProvenance(workspaceID: nil, sourceMessageID: answer.id,
       records: [.init(target: .task(recordID), fingerprint: String(repeating: "a", count: 64))])
-    var resident = AIChatMessage(role: .assistant, text: "朝のブリーフ")
-    resident.residentName = "朝"
-    resident.residentAgentID = UUID()
-    resident.residentSymbol = .sparkles
-    resident.suggestions = ["タスクを確認"]
-    var unfinishedResident = resident
-    unfinishedResident.id = UUID()
-    unfinishedResident.isThinking = true
-    let snapshot = AIConversationSnapshot(messages: [.init(role: .user, text: "質問"), answer, resident, unfinishedResident], workspaceID: nil)
+    let snapshot = AIConversationSnapshot(messages: [.init(role: .user, text: "質問"), answer], workspaceID: nil)
     let data = try JSONEncoder().encode(snapshot)
     let restored = try AIConversationSnapshot.decode(data, workspaceID: nil).restoredMessages()
-    precondition(restored.count == 3 && restored[1].id == answer.id)
+    precondition(restored.count == 2 && restored[1].id == answer.id)
     precondition(restored[1].sources == answer.sources && restored[1].details == answer.details)
     precondition(restored[1].sourceCitations == answer.sourceCitations)
     precondition(restored[1].attachmentCitations == answer.attachmentCitations)
@@ -81,7 +73,6 @@ enum AIConversationSnapshotChecks {
     var invalidReference = reference
     invalidReference.additionalFiles?[0].fileName = "../private.pdf"
     precondition(!invalidReference.isValid)
-    precondition(restored[2].residentName == "朝" && restored[2].suggestions == resident.suggestions)
     precondition(!restored.contains(where: \.isThinking))
     var interrupted = answer
     interrupted.isThinking = true

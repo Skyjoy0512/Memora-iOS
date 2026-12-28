@@ -111,8 +111,6 @@ swiftc App/ToolInputValidator.swift App/NativeAIInterface.swift App/JSONRenderPr
 "$check_dir/ui"
 swiftc App/SemanticToolDiscovery.swift App/MemoraSkill.swift App/MemoraSkill+Business.swift App/MemoraSkill+Workflows.swift App/MemoraSkill+Breadth.swift App/MemoraSkillMarkdown.swift tools/checks/DiscoverySkillChecks.swift -o "$check_dir/skills"
 "$check_dir/skills"
-swiftc Shared/MemoraIcon.swift App/ResidentAgent.swift App/ResidentTrigger.swift App/ResidentExecutionLimits.swift tools/checks/ResidentLimitsChecks.swift -o "$check_dir/residents"
-"$check_dir/residents"
 swiftc Shared/MemoraAppLink.swift Shared/MemoraWidgetSnapshot.swift Shared/MemoraWidgetSnapshotStore.swift tools/checks/SystemIntegrationChecks.swift -o "$check_dir/system"
 "$check_dir/system" "$check_dir"
 TMPDIR="$check_dir/" bash tools/checks/run-ask-ai-plugin-checks.sh

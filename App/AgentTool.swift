@@ -41,13 +41,6 @@ enum AgentTool: String, CaseIterable {
     onDeviceTools.filter { (!$0.needsGmail || (GmailService.shared.isConnected && GmailService.isConfigured)) && (!($0 == .searchWeb || $0 == .deepResearch) || KeychainStore.has(WebResearchClient.keyName)) }
   }
 
-  /// What a resident agent may use while it works unattended: reading only,
-  /// and no questions, since nobody may be there to answer.
-  @MainActor
-  static var residentTools: [AgentTool] {
-    offered.filter { !$0.needsApproval && $0 != .askUser && $0 != .delegateResearch && $0 != .readCalendar }
-  }
-
   var needsGmail: Bool {
     self == .searchEmail || self == .readEmail
   }

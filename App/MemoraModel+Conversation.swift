@@ -93,7 +93,6 @@ extension MemoraModel {
       persistNow(previousSnapshot, forKey: Self.conversationStorageKey(workspaceID: previous))
     }
     conversationPersistenceReady = false
-    for id in runningResidentIDs { cancelResident(id) }
     startNewAIChat()
     restoreActiveAIConversation()
     conversationPersistenceReady = true

@@ -337,7 +337,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn(".padding(.top, MemoraSpacing.md)", style)
         for name in (
             "VideoTranscriptImportSheet.swift", "PresentationSlideEditor.swift",
-            "ResidentAgentEditor.swift", "SkillEditorView.swift", "CommunityPublishSheet.swift",
+            "SkillEditorView.swift", "CommunityPublishSheet.swift",
         ):
             self.assertIn("DisclosureGroup(", (APP / name).read_text(), name)
         for path in APP.rglob("*.swift"):

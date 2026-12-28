@@ -61,7 +61,6 @@ const acceptedBaseline = new Set([
   'App/PersonDetailView.swift:sparkle-marker:59',
   'App/PrivacyStorageView.swift:sparkle-marker:36',
   'App/ProjectSourceDetailView.swift:sparkle-marker:206',
-  'App/ResidentAgentsView.swift:sparkle-marker:41',
   'App/RootTabView.swift:sparkle-marker:367',
   'App/SearchView.swift:sparkle-marker:205',
   'App/SettingsCategoryView.swift:sparkle-marker:312',

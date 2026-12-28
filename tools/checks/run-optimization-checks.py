@@ -17,7 +17,6 @@ subprocess.run(['python3', 'tools/checks/run-local-store-checks.py'], check=True
 subprocess.run(['python3', 'tools/checks/run-location-persistence-checks.py'], check=True)
 subprocess.run(['python3', 'tools/checks/run-webhook-lifecycle-checks.py'], check=True)
 subprocess.run(['python3', 'tools/checks/run-cloud-share-lifecycle-checks.py'], check=True)
-subprocess.run(['python3', 'tools/checks/run-resident-lifecycle-checks.py'], check=True)
 subprocess.run(['python3', 'tools/checks/run-agent-outcome-checks.py'], check=True)
 subprocess.run(['python3', 'tools/checks/run-composer-recovery-checks.py'], check=True)
 subprocess.run(['python3', 'tools/checks/run-undo-restoration-checks.py'], check=True)

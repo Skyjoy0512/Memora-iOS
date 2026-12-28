@@ -14,7 +14,7 @@ final class MemoraModel {
   @ObservationIgnored var conversationPersistenceReady = false
   @ObservationIgnored var conversationSaveTask: Task<Void, Never>?
   @ObservationIgnored var aiWorkspaceGeneration = UUID() {
-    didSet { invalidatePendingResidents(); SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected) }
+    didSet { SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected) }
   }
   /// Home, Library, Journal and Ask AI keep their own stacks, so a meeting or folder
   /// left open on one screen never catches a capture or a push meant for
@@ -129,7 +129,6 @@ final class MemoraModel {
       }
       rebuildMeetingAggregates()
       refreshSampleContentFlag()
-      invalidatePendingResidents()
       invalidatePendingWebhookDeliveries()
       invalidatePendingCloudShare()
     }
@@ -257,7 +256,6 @@ final class MemoraModel {
       tasksByMeeting = nil
       folderChatScopeCache.removeAll()
       refreshSampleContentFlag()
-      invalidatePendingResidents()
       invalidatePendingWebhookDeliveries()
       invalidatePendingCloudShare()
     }
@@ -269,7 +267,6 @@ final class MemoraModel {
       newestEntries = nil
       rebuildLifeLogDays()
       refreshSampleContentFlag()
-      invalidatePendingResidents()
     }
   }
   /// Journal days newest first, with each day's records newest first. Built when
@@ -304,7 +301,6 @@ final class MemoraModel {
       MemoryRetrievalOrchestrator.invalidate()
       personIndex.invalidate()
       refreshSampleContentFlag()
-      invalidatePendingResidents()
     }
   }
   /// Positions for the array lookups the screens do constantly.
@@ -398,34 +394,16 @@ final class MemoraModel {
   var disabledIntegrationIDs: [String] = MemoraModel.storedSetting([String].self, forKey: "memora.integrations.disabled") ?? [] {
     didSet {
       MemoraModel.storeSetting(disabledIntegrationIDs, forKey: "memora.integrations.disabled")
-      if oldValue != disabledIntegrationIDs { invalidateResidentEnvironment() }
     }
   }
   var mcpServers: [MCPServerConfig] = MemoraModel.storedSetting([MCPServerConfig].self, forKey: StorageKey.mcpServers) ?? [] {
     didSet { MemoraModel.storeSetting(mcpServers, forKey: StorageKey.mcpServers) }
-  }
-  /// Resident agents and when each last finished. Settings, so UserDefaults.
-  var residentAgents: [ResidentAgent] = MemoraModel.storedSetting([ResidentAgent].self, forKey: StorageKey.residentAgents) ?? ResidentAgentCatalog.presets {
-    didSet {
-      MemoraModel.storeSetting(residentAgents, forKey: StorageKey.residentAgents)
-      residentDefinitionsDidChange(from: oldValue)
-    }
   }
   /// Web topics the person chose to watch. Searched only on an explicit tap.
   var researchWatches: [ResearchWatch] = MemoraModel.storedSetting(
     [ResearchWatch].self, forKey: StorageKey.researchWatches) ?? [] {
     didSet { MemoraModel.storeSetting(researchWatches, forKey: StorageKey.researchWatches) }
   }
-  @ObservationIgnored var residentDefinitionRevisions: [UUID: UUID] = [:]
-  @ObservationIgnored var residentEnvironmentRevision = UUID()
-  @ObservationIgnored var residentRunRequests: [UUID: ResidentRunRequest] = [:]
-  @ObservationIgnored var residentJobs: [UUID: Task<Bool, Never>] = [:]
-  /// Messages whose folder policy must survive a new-chat reset while the run
-  /// is still using its tools.
-  @ObservationIgnored var runningResidentMessageIDs: Set<UUID> = []
-  var residentRunFailures: [UUID: String] = [:]
-  /// Resident agents working right now, so one is never started twice.
-  var runningResidentIDs: Set<UUID> = []
   /// Bumped when a project suggestion is dismissed, so screens re-read it.
   var dismissedSuggestionRevision = 0
   /// The MCP tools offered to the running agent, by the name the model uses.
@@ -552,7 +530,6 @@ final class MemoraModel {
   /// written, so a record added meanwhile cannot be silently replaced.
   var isRestoring = false {
     didSet {
-      if oldValue != isRestoring { invalidateResidentEnvironment() }
       invalidatePendingWebhookDeliveries()
       invalidatePendingCloudShare()
       if isRestoring {
@@ -712,7 +689,6 @@ final class MemoraModel {
   @ObservationIgnored var isStoreProtected = false {
     didSet {
       if oldValue != isStoreProtected {
-        invalidateResidentEnvironment()
         SummaryArtifactCache.shared.revoke(erasing: !isStoreProtected)
       }
       invalidatePendingWebhookDeliveries()
@@ -1222,7 +1198,6 @@ final class MemoraModel {
     } else if previous.title != updated.title, meetingTitles[id] != nil {
       meetingTitles[id] = updated.title
     }
-    invalidatePendingResidents()
     invalidatePendingWebhookDeliveries()
     invalidatePendingCloudShare()
   }

@@ -19,7 +19,7 @@ struct AudioImportChecks {
     let backup = try String(contentsOfFile: "App/MemoraModel+Backup.swift", encoding: .utf8)
     precondition(backup.components(separatedBy: "try beginBackupRestore()").count == 2)
     precondition(backup.contains("try beginBackupRestore()\n    defer { isRestoring = false }"))
-    print("AudioImportChecks: passed (production picked-audio/importAudio/handle/Inbox queue/restore admission, real file copy/cleanup, Meeting codec and SQLite reopen; 16 import races, 16 restore busy states, team/protected/nonempty/cancel refusal, real suspended import excludes restore, picker remains invalid after restore flag clears; duration/media, backup error types, empty-state classification and navigation/model state are fixtures, no microphone/AV playback/network)")
+    print("AudioImportChecks: passed (production picked-audio/importAudio/handle/Inbox queue/restore admission, real file copy/cleanup, Meeting codec and SQLite reopen; 16 import races, 15 restore busy states, team/protected/nonempty/cancel refusal, real suspended import excludes restore, picker remains invalid after restore flag clears; duration/media, backup error types, empty-state classification and navigation/model state are fixtures, no microphone/AV playback/network)")
   }
 
   static func incoming(_ name: String) throws -> URL {
@@ -194,7 +194,7 @@ struct AudioImportChecks {
   }
 
   @MainActor static func restoreAdmission(_ root: URL) async throws {
-    for state in 0..<19 {
+    for state in 0..<18 {
       let (model, _) = try fixture(root, "restore-admission-\(state)")
       model.spaces = []
       let id = UUID()
@@ -205,25 +205,24 @@ struct AudioImportChecks {
       case 3: model.isRestoring = true
       case 4: model.isImportingShareInbox = true
       case 5: model.isAIChatResponding = true
-      case 6: model.residentJobs[id] = true
-      case 7: model.projectChatJobs[id] = true
-      case 8: model.webResearchJobs[id] = true
-      case 9: model.processing.activeIDs.insert(id)
-      case 10: model.speakerAnalysisIDs.insert(id)
-      case 11: model.isEnrollingSpeaker = true
-      case 12: model.isImporting = true
-      case 13: model.pendingImportURLs = [root.appendingPathComponent("not-read.wav")]
-      case 14: model.inFlightImportURLs = [root.appendingPathComponent("not-read.wav")]
-      case 15: model.projectSourceProcessingIDs.insert(id)
-      case 16: model.currentTeamID = "unconfigured"
-      case 17: model.isStoreProtected = true
+      case 6: model.projectChatJobs[id] = true
+      case 7: model.webResearchJobs[id] = true
+      case 8: model.processing.activeIDs.insert(id)
+      case 9: model.speakerAnalysisIDs.insert(id)
+      case 10: model.isEnrollingSpeaker = true
+      case 11: model.isImporting = true
+      case 12: model.pendingImportURLs = [root.appendingPathComponent("not-read.wav")]
+      case 13: model.inFlightImportURLs = [root.appendingPathComponent("not-read.wav")]
+      case 14: model.projectSourceProcessingIDs.insert(id)
+      case 15: model.currentTeamID = "unconfigured"
+      case 16: model.isStoreProtected = true
       default: model.isEmpty = false
       }
       let generation = model.aiWorkspaceGeneration
       let restoring = model.isRestoring
       do { try model.beginBackupRestore(); preconditionFailure("Restore admitted busy data") }
       catch let error as BackupPackage.BackupError {
-        let expected: BackupPackage.BackupError = state == 16 ? .personalWorkspaceRequired : state == 17 ? .storeProtected : state == 18 ? .notEmpty : .busy
+        let expected: BackupPackage.BackupError = state == 15 ? .personalWorkspaceRequired : state == 16 ? .storeProtected : state == 17 ? .notEmpty : .busy
         precondition(error == expected)
       }
       precondition(model.aiWorkspaceGeneration == generation && model.isRestoring == restoring)

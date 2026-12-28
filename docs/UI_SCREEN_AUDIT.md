@@ -277,8 +277,6 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [RegisteredLLMsView.swift](../App/RegisteredLLMsView.swift) — MemoraForm
 - [RenameMeetingSheet.swift](../App/RenameMeetingSheet.swift) — NavigationStack / MemoraForm
 - [RenameSpaceSheet.swift](../App/RenameSpaceSheet.swift) — NavigationStack / MemoraForm
-- [ResidentAgentEditor.swift](../App/ResidentAgentEditor.swift) — NavigationStack / MemoraForm
-- [ResidentAgentsView.swift](../App/ResidentAgentsView.swift) — MemoraForm
 - [RootTabView.swift](../App/RootTabView.swift) — NavigationStack / TabView
 - [SearchView.swift](../App/SearchView.swift) — NavigationStack / ScrollView / List
 - [SettingsBackupView.swift](../App/SettingsBackupView.swift) — MemoraForm

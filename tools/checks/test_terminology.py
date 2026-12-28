@@ -28,7 +28,7 @@ FULL_SCAN_EXEMPT = {
     "ProjectTaskOperationCheck.swift", "AudioSourceEvidenceCheck.swift",
     "WebSourceEvidenceCheck.swift", "MemoraModel+AgentTools.swift",
     "AgentTool.swift", "MemoraModel+ScopedAgent.swift", "MemoraModel+RecordAgent.swift",
-    "MemoraModel+Agent.swift", "MemoraModel+Residents.swift",
+    "MemoraModel+Agent.swift",
     "MemoraModel+PresentationContext.swift", "MemoraModel+AI.swift",
     "MemoraModel+Knowledge.swift", "MemoraModel+KnowledgeExtraction.swift",
     "ReadabilityGuide.swift", "SummaryPrompt.swift", "OnDeviceSummarizer.swift",

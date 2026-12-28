@@ -165,7 +165,6 @@ struct RootTabView: View {
         model.invalidateAICalendarContext()
         model.importAutoLifeLogInbox()
         Task { await model.refreshShareInbox() }
-        Task { await model.runDueResidents() }
         model.scanInboxForAudio()
         // Automatic location logging ended with the Journal. Records already
         // written are still imported above; nothing new is collected.
@@ -173,10 +172,8 @@ struct RootTabView: View {
         // Leaving the foreground while the "always" prompt is requested is what
         // shows the prompt really appeared.
         AutoLocationLogger.shared.handleSceneInactive()
-        // Wakes the app for the next resident run while it is away.
         if phase == .background {
           model.persistActiveAIConversation()
-          model.scheduleResidentRefresh()
         }
       }
     }

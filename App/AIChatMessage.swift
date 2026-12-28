@@ -58,13 +58,6 @@ struct AIChatMessage: Identifiable, Hashable {
   var didChangeData = false
   /// A dispatched external change or interrupted run needs checking before retry.
   var hasUnconfirmedDataChange = false
-  /// The resident agent that posted this on its own, shown above the reply.
-  var residentName: String?
-  var residentAgentID: UUID?
-  var residentSymbol: MemoraIcon?
-  /// Next steps the resident agent proposed; sending one runs it as a normal
-  /// request, with approval for any change.
-  var suggestions: [String] = []
 
   /// How long the reply took, in whole seconds, once it has settled.
   var elapsedSeconds: Int? {
