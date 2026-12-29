@@ -219,7 +219,7 @@ extension MemoraModel {
     for meeting in found {
       var line = "- 会議 id=\(meeting.id.uuidString) 「\(meeting.displayTitle)」 \(Self.agentDate(meeting.createdAt))"
       if let spaceID = meeting.spaceID, let space = space(id: spaceID) {
-        line += " プロジェクト: \(space.name)"
+        line += " フォルダ: \(space.name)"
       }
       let preview = meeting.summaryPreview.replacingOccurrences(of: "\n", with: " ")
       if !preview.isEmpty {
@@ -276,7 +276,7 @@ extension MemoraModel {
   private func agentText(of meeting: Meeting) -> String {
     var parts = ["会議「\(meeting.displayTitle)」 \(Self.agentDate(meeting.createdAt)) 長さ: \(MemoraFormat.duration(meeting.duration))"]
     if let spaceID = meeting.spaceID, let space = space(id: spaceID) {
-      parts.append("プロジェクト: \(space.name)（id=\(space.id.uuidString)）")
+      parts.append("フォルダ: \(space.name)（id=\(space.id.uuidString)）")
     }
     if !meeting.summary.isEmpty {
       parts.append("## 要約\n\(meeting.summary)")
@@ -339,7 +339,7 @@ extension MemoraModel {
   private func listProjectsTool(messageID: UUID) -> AgentToolOutcome {
     let stepID = beginAgentStep(AgentStep(icon: AgentTool.listProjects.icon, title: "フォルダを確認"), on: messageID)
     finishAgentStep(stepID, on: messageID, state: .done, detail: "\(spaces.count)件")
-    guard !spaces.isEmpty else { return AgentToolOutcome(text: "プロジェクトはまだありません。") }
+    guard !spaces.isEmpty else { return AgentToolOutcome(text: "フォルダはまだありません。") }
     return AgentToolOutcome(text: spaces.map { space in
       "- id=\(space.id.uuidString) 「\(space.name)」 記録\(spaceAggregates[space.id]?.meetingCount ?? 0)件"
     }.joined(separator: "\n"))
@@ -418,7 +418,7 @@ extension MemoraModel {
       lines += document.slides.prefix(4).map { "・\($0.title)" }
     }
     if let projectID, let space = space(id: projectID) {
-      lines.append("プロジェクト: \(space.name)")
+      lines.append("フォルダ: \(space.name)")
     }
 
     if let message = agentMessage(messageID) {
@@ -541,10 +541,10 @@ extension MemoraModel {
   private func createProjectTool(_ call: AgentToolCall, messageID: UUID) async -> AgentToolOutcome {
     let name = call.string("name")
     guard !name.isEmpty else {
-      return AgentToolOutcome(text: "プロジェクト名が空です。", isError: true)
+      return AgentToolOutcome(text: "フォルダ名が空です。", isError: true)
     }
     if let existing = spaces.first(where: { $0.name == name }) {
-      return AgentToolOutcome(text: "同じ名前のプロジェクトがあります。id=\(existing.id.uuidString)")
+      return AgentToolOutcome(text: "同じ名前のフォルダがあります。id=\(existing.id.uuidString)")
     }
     guard let stepID = await approve(
       tool: .createProject,
@@ -559,12 +559,12 @@ extension MemoraModel {
       return AgentToolOutcome(text: "作成できませんでした。", isError: true)
     }
     finishAgentStep(stepID, on: messageID, state: .done, detail: name)
-    return AgentToolOutcome(text: "プロジェクトを作成しました。id=\(id.uuidString)", dataChange: .committed)
+    return AgentToolOutcome(text: "フォルダを作成しました。id=\(id.uuidString)", dataChange: .committed)
   }
 
   private func moveRecordsTool(_ call: AgentToolCall, messageID: UUID, scope: AIChatScope) async -> AgentToolOutcome {
     guard let projectID = UUID(uuidString: call.string("project_id")), let space = space(id: projectID) else {
-      return AgentToolOutcome(text: "プロジェクトが見つかりません。list_projectsのidを使ってください。", isError: true)
+      return AgentToolOutcome(text: "フォルダが見つかりません。list_projectsのidを使ってください。", isError: true)
     }
     let allowed = Self.meetings(in: scope, from: meetings)
     let records = call.strings("record_ids")
@@ -585,7 +585,7 @@ extension MemoraModel {
     let changesProject = records.contains { meeting(id: $0.id)?.spaceID != space.id }
     guard moveMeetings(Set(records.map(\.id)), to: space.id) else {
       finishAgentStep(stepID, on: messageID, state: .failed, detail: "移動を保存できませんでした")
-      return AgentToolOutcome(text: "移動を保存できませんでした。元のプロジェクトは変更していません。", isError: true)
+      return AgentToolOutcome(text: "移動を保存できませんでした。元のフォルダは変更していません。", isError: true)
     }
     finishAgentStep(stepID, on: messageID, state: .done, detail: space.name)
     return AgentToolOutcome(text: "\(records.count)件を移動しました。", dataChange: changesProject ? .committed : .none)

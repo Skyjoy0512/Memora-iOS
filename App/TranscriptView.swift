@@ -43,7 +43,7 @@ struct TranscriptView: View {
         .contentMargins(.bottom, typeSize.isAccessibilitySize ? MemoraSpacing.lg : model.bottomContentClearance, for: .scrollContent)
       } else {
         MemoraEmptyState(
-          illustration: .search,
+          illustration: .gone,
           title: "文字起こしが見つかりません"
         )
       }

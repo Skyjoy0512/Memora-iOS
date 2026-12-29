@@ -72,6 +72,8 @@ extension MemoraModel {
     case .inputLost(let reason):
       pauseForInterruption(reason, title: "録音を一時停止しました",
         body: "\(reason)")
+    case .inputSwitched:
+      announce("マイクが切り替わりました。録音は続いています")
     case .reset:
       realtimeTranscriber.stop()
       recordingInterruptionMessage = "iPhoneの音声の機能が止まりました。ここまでの録音を保存します。"
@@ -480,6 +482,8 @@ extension MemoraModel {
   }
 
   private var liveActivityTitle: String {
+    // With the app locked, the Lock Screen must not say what the meeting is.
+    if AppLockService.isEnabled { return "新しい録音" }
     let trimmed = recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? "新しい録音" : trimmed
   }

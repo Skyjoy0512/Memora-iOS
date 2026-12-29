@@ -115,7 +115,7 @@ struct SummaryTemplateDetailView: View {
       } message: { Text("作成済みの要約はそのまま残ります。") }
     } else {
       MemoraEmptyState(
-        illustration: .search,
+        illustration: .gone,
         title: "テンプレートが見つかりません"
       )
     }

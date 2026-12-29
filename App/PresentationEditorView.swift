@@ -45,7 +45,7 @@ struct PresentationEditorView: View {
               thumbnails(pages)
               currentSlideEditor(draft.slides[index])
             } else {
-              MemoraEmptyState(illustration: .sources, title: "スライドがありません",
+              MemoraEmptyState(illustration: .easel, title: "スライドがありません",
                 message: "スライドを追加すると、ここで編集できます。")
             }
           }

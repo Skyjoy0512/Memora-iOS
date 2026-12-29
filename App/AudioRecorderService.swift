@@ -45,6 +45,8 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     case began
     case ended(shouldResume: Bool)
     case inputLost(String)
+    /// The microphone changed (headphones on or off) and capture went on.
+    case inputSwitched
     case reset
     case failed(String)
   }
@@ -86,6 +88,10 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
   private var continuousSink: ContinuousSink?
   private var isContinuous = false
   private var writingDirectory: URL?
+  /// A pause asked for by the person or by an interruption. A microphone change
+  /// never resumes over it.
+  private var isPauseRequested = false
+  private var inputSwitch: Task<Void, Never>?
 
   init(coordinator: AudioSessionCoordinator? = nil) {
     self.coordinator = coordinator ?? .shared
@@ -226,6 +232,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     sessionToken = token
     lastRecordedDuration = nil
     isContinuous = true
+    isPauseRequested = false
     writingDirectory = prepared.directory
     do {
       let session = AVAudioSession.sharedInstance()
@@ -276,6 +283,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     storageMonitor?.cancel()
     storageMonitor = nil
     let tapTiming = microphone?.tapTiming
+    if (microphone?.irregularityCount ?? 0) > 0 { diagnostic?.count(.inputIrregularity) }
     microphone?.stop()
     microphone = nil
     if let tapTiming { diagnostic?.latency("recordingTap", tapTiming) }
@@ -332,8 +340,6 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     case .noInput: "マイクの入力を確認できませんでした。ここまでの音声を保存します。"
     case .unsupportedFormat: "この入力形式には対応していません。ここまでの音声を保存します。"
     case .conversion: "音声を変換できませんでした。ここまでの音声を保存します。"
-    case .inputGap: "音声の一部が途切れました。ここまでの音声を保存します。"
-    case .inputDuplicate: "音声の入力が重複しました。ここまでの音声を保存します。"
     case .overrun: "音声の書き込みが追いつきませんでした。ここまでの音声を保存します。"
     }
     lastFailureReason = reason
@@ -457,6 +463,13 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
   }
 
   func pause() {
+    isPauseRequested = true
+    inputSwitch?.cancel()
+    inputSwitch = nil
+    suspendInput()
+  }
+
+  private func suspendInput() {
     if isContinuous {
       if run.phase == .recording { diagnostic?.count(.recordingPause) }
       _ = recordedDuration
@@ -489,6 +502,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
         lastFailureReason = "録音を再開できませんでした。オーディオ機器を確認して「再開」を押すか、ここまでの録音を保存してください。"
         return false
       }
+      isPauseRequested = false
       diagnostic?.count(.recordingResume)
       return true
     }
@@ -501,7 +515,10 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
       return false
     }
     let resumed = recorder.record()
-    if resumed { diagnostic?.count(.recordingResume) }
+    if resumed {
+      isPauseRequested = false
+      diagnostic?.count(.recordingResume)
+    }
     return resumed
   }
 
@@ -635,21 +652,58 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
 
     if reason == .oldDeviceUnavailable {
       diagnostic?.count(.inputLost)
-      pause()
-      onInterruption?(.inputLost("オーディオ機器が外れたため、録音を一時停止しました。「再開」で続けられます。"))
+      continueOnNewInput(orPauseWith: "オーディオ機器が外れたため、録音を一時停止しました。「再開」で続けられます。")
       return
     }
     // A new route can change the hardware sample rate or channel count. The
-    // tap's converter and continuity were built for the old format, so pause
-    // and let resume rebuild them instead of converting with a stale format.
+    // tap's converter and continuity were built for the old format, so the tap
+    // is taken down and built again instead of converting with a stale format.
     guard isContinuous, run.phase == .recording, let installed = microphone?.installedFormat else { return }
     let session = AVAudioSession.sharedInstance()
     let formatChanged = abs(session.sampleRate - installed.sampleRate) > 0.5
       || session.inputNumberOfChannels != Int(installed.channelCount)
     guard formatChanged else { return }
     diagnostic?.count(.inputLost)
-    pause()
-    onInterruption?(.inputLost("オーディオ機器が変わったため、録音を一時停止しました。「再開」で続けられます。"))
+    continueOnNewInput(orPauseWith: "オーディオ機器が変わったため、録音を一時停止しました。「再開」で続けられます。")
+  }
+
+  /// Putting headphones on or taking them off must not end a meeting. The tap is
+  /// rebuilt on the microphone that is there now; only when that fails does the
+  /// recording pause and ask the person.
+  private func continueOnNewInput(orPauseWith reason: String) {
+    // Headphones report several route changes in a row; the latest one decides
+    // when the input has settled, and none of them counts as a pause.
+    let isSwitching = inputSwitch != nil
+    let wasCapturing = isContinuous && run.phase == .recording && !isPauseRequested
+      && (microphone?.hasInstalledTap == true || isSwitching)
+    suspendInput()
+    guard wasCapturing, let runID = run.runID else {
+      onInterruption?(.inputLost(reason))
+      return
+    }
+    inputSwitch?.cancel()
+    inputSwitch = Task { @MainActor [weak self] in
+      // The new route needs a moment before its format can be read, and
+      // Bluetooth sometimes needs a second one.
+      for wait in [400, 900] {
+        try? await Task.sleep(for: .milliseconds(wait))
+        guard let self, !Task.isCancelled else { return }
+        guard self.run.owns(runID), self.run.phase == .recording,
+              self.microphone?.hasInstalledTap == false, !self.isPauseRequested else {
+          self.inputSwitch = nil
+          return
+        }
+        if self.resume() {
+          self.inputSwitch = nil
+          self.onInterruption?(.inputSwitched)
+          return
+        }
+      }
+      guard let self else { return }
+      self.inputSwitch = nil
+      self.isPauseRequested = true
+      self.onInterruption?(.inputLost(reason))
+    }
   }
 
   private func recordingsDirectory() throws -> URL {

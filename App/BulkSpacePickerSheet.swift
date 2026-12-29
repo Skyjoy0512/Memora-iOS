@@ -18,7 +18,7 @@ struct BulkSpacePickerSheet: View {
         if let message = model.persistenceFailureMessage {
           Section {
             Label(message, icon: .exclamationmarkTriangle)
-              .foregroundStyle(.red)
+              .foregroundStyle(MemoraPalette.danger)
           }
         }
         Section {

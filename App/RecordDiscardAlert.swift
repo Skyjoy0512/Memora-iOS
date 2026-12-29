@@ -51,7 +51,7 @@ struct RecordDiscardAlert: View {
           Button(action: onDiscard) {
             Text("破棄する")
               .font(.system(size: min(buttonSize, 22), weight: .semibold))
-              .foregroundStyle(.red)
+              .foregroundStyle(MemoraPalette.danger)
               .frame(maxWidth: .infinity, minHeight: 48)
               .background(MemoraPalette.selection, in: Capsule())
               .contentShape(Capsule())

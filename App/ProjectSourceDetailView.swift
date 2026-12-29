@@ -227,7 +227,7 @@ struct ProjectSourceDetailView: View {
         Button("やめる", role: .cancel) {}
       } message: { Text("保存したコピーと要約を削除します。元のファイルや他の記録は削除しません。") }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    } else { MemoraEmptyState(illustration: .search, title: "資料が見つかりません") }
+    } else { MemoraEmptyState(illustration: .gone, title: "資料が見つかりません") }
     }
     .memoraScreenEntrance()
   }

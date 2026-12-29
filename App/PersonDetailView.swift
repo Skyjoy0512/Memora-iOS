@@ -22,8 +22,8 @@ struct PersonDetailView: View {
         ZStack {
           MemoraPalette.background.ignoresSafeArea()
           MemoraEmptyState(
-            illustration: .search,
-            title: "見つかりません",
+            illustration: .gone,
+            title: "人物が見つかりません",
             message: "削除された可能性があります。"
           )
         }

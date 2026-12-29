@@ -11,6 +11,6 @@ struct SourceMediaPlayerView: View {
       LocalSourceMediaPlayerView(url: url, title: source.title, start: start, isSheetRoot: true)
         .navigationTitle(source.title).navigationBarTitleDisplayMode(.inline)
         .memoraBackButton()
-    } else { MemoraEmptyState(illustration: .search, title: "ファイルが見つかりません") }
+    } else { MemoraEmptyState(illustration: .gone, title: "ファイルが見つかりません") }
   }
 }

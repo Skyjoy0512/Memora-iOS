@@ -21,7 +21,7 @@ struct ProjectNoteEditSheet: View {
   var body: some View {
     NavigationStack {
       MemoraForm {
-        if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+        if let errorMessage { Text(errorMessage).foregroundStyle(MemoraPalette.danger) }
         Group {
           TextField("タイトル", text: $title).accessibilityLabel("タイトル")
           TextEditor(text: $text).frame(minHeight: 240).accessibilityLabel("メモ本文")

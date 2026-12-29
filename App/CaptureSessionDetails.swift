@@ -59,7 +59,7 @@ struct CaptureSessionDetails: View {
           ScrollView {
             if model.recordingMarkers.isEmpty {
               MemoraEmptyState(
-                illustration: .minutes,
+                illustration: .flag,
                 title: "重要マークはありません",
                 message: "旗のボタンで、あとから聞き返す位置を記録できます。"
               )

@@ -21,7 +21,7 @@ struct LifeLogEntryDetailView: View {
           content(entry)
         } else {
           MemoraEmptyState(
-            illustration: .search,
+            illustration: .gone,
             title: "記録が見つかりません"
           )
         }

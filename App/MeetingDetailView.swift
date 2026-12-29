@@ -99,7 +99,7 @@ struct MeetingDetailView: View {
           detailPage(meeting, reservesFooter: reservesFooter)
         }
       } else {
-        MemoraEmptyState(illustration: .search, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
+        MemoraEmptyState(illustration: .gone, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
       }
     }
     .memoraScreenEntrance()

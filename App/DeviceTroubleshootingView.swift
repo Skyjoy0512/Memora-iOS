@@ -82,7 +82,8 @@ struct DeviceTroubleshootingView: View {
             .memoraFont(16, weight: .medium)
             .foregroundStyle(MemoraPalette.actionLabel)
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .padding(.vertical, MemoraSpacing.sm)
+            .frame(minHeight: 48)
             .background(MemoraPalette.action, in: Capsule())
         }
         .buttonStyle(.plain)

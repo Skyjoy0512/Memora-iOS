@@ -59,6 +59,19 @@ NEEDED = [
     ("App/AIResponseActionBar.swift", r"MemoraDoneIcon", "コピーのチェック（回答）"),
     ("App/AIAnswerShareSheet.swift", r"MemoraDoneIcon", "コピーのチェック（共有カード）"),
     ("App/AIResponseCodeBlock.swift", r"MemoraDoneIcon", "コピーのチェック（コード）"),
+    ("App/OmiPairingView.swift", r"illustration: \.omi\b", "Omiの絵"),
+    ("App/OmiPairingView.swift", r"illustration: \.nearby\b", "近くの録音機の絵"),
+    ("App/MeetingTranscriptContent.swift", r"illustration: \.tape\b", "文字起こしがない絵"),
+    ("App/DocumentsView.swift", r"illustration: \.easel\b", "成果物がない絵"),
+    ("App/MailDraftsView.swift", r"illustration: \.draft\b", "下書きがない絵"),
+    ("App/FavoriteFoldersView.swift", r"illustration: \.star\b", "お気に入りがない絵"),
+    ("App/AskAIWorkView.swift", r"illustration: \.shelf\b", "終わったワークがない絵"),
+    ("App/ResearchWatchSettingsView.swift", r"illustration: \.telescope\b", "監視中のテーマがない絵"),
+    ("App/CaptureSessionDetails.swift", r"illustration: \.flag\b", "重要マークがない絵"),
+    ("App/ProjectPhotoViewer.swift", r"illustration: \.camera\b", "写真を出せない絵"),
+    ("App/DialerView.swift", r"\.phone\b", "連絡先がない絵"),
+    ("App/KnowledgeLedgerView.swift", r"\.stamp : \.signpost", "決まったこと・決まっていないことの絵"),
+    ("App/GlossaryView.swift", r"illustration: \.glossary\b", "用語がない絵"),
     ("App/MemoraEmptyState.swift", r"MemoraLivingIllustration", "動く空の画面"),
     ("App/AIAnswerShareCard.swift", r"MemoraSignatureLine", "共有カードの線"),
     ("App/MeetingSummaryPosterCanvas.swift", r"MemoraSignatureLine", "ポスターの線"),
@@ -68,7 +81,15 @@ NEEDED = [
 ]
 
 DRAWINGS = ("link", "device", "mac", "lock", "voice", "download", "done", "ink", "jar",
-            "letter", "notebook", "place", "gift", "tasks-cup")
+            "letter", "notebook", "place", "gift", "tasks-cup",
+            "gone", "easel", "draft", "star", "shelf", "telescope", "tape", "flag", "camera", "phone",
+            "stamp", "signpost", "glossary", "omi", "nearby")
+
+# 開いた先がなかった画面。検索の「見つからない」とは別の絵にする
+GONE = ("MeetingDetailView", "DocumentDetailView", "SpaceDetailView", "TranscriptView", "PersonDetailView",
+        "ProjectChatView", "ProjectPDFView", "ProjectSourceDetailView", "SourceMediaPlayerView", "SharedRecordView",
+        "SharedProjectView", "SkillDetailView", "SummaryTemplateDetailView", "SummaryExtractionView",
+        "KnowledgeItemDetailView", "LifeLogEntryDetailView", "WebResearchDetailView", "ResearchProgressView")
 
 
 def text_of(rel):
@@ -101,6 +122,8 @@ def main(argv):
                                  if not re.search(pattern, text_of(rel))]
     groups["素材の欠け"] = [f"{name}-{mode}.svg" for name in DRAWINGS for mode in ("light", "dark")
                        if not (ASSETS / f"{name}.imageset/{name}-{mode}.svg").exists()]
+    groups["開いた先がない画面の絵 → .gone"] = [f"App/{name}.swift" for name in GONE
+                                    if not re.search(r"illustration: \.gone\b", text_of(f"App/{name}.swift"))]
     total = 0
     for label, items in groups.items():
         total += len(items)

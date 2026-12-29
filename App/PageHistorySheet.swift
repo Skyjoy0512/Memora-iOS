@@ -14,7 +14,7 @@ struct PageHistorySheet: View {
       Group {
         if revisions.isEmpty {
           MemoraEmptyState(
-            illustration: .minutes,
+            illustration: .shelf,
             title: "変更履歴はありません",
             message: "ページを編集して閉じると、その前の版がここに残ります。")
             .frame(maxWidth: .infinity, maxHeight: .infinity)

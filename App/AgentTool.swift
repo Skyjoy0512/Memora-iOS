@@ -97,7 +97,7 @@ enum AgentTool: String, CaseIterable {
     case .readRecord:
       "search_recordsで得たidの記録を読む。会議なら要約・決定事項・タスク・文字起こしを返す。"
     case .listProjects:
-      "プロジェクトの一覧（id・名前・記録の数）を返す。"
+      "フォルダの一覧（id・名前・記録の数）を返す。"
     case .listTasks:
       "タスクの一覧（タイトル・担当・期限・元の会議）を返す。"
     case .reviewPeriod:
@@ -115,9 +115,9 @@ enum AgentTool: String, CaseIterable {
     case .addTasks:
       "タスクを追加する（利用者の承認後に実行）。会議では発言した本人が引き受けた場合だけ担当にし、メールから起こすときは依頼された自分（利用者）を担当にする。"
     case .createProject:
-      "プロジェクトを作成してidを返す（利用者の承認後に実行）。"
+      "フォルダを作成してidを返す（利用者の承認後に実行）。"
     case .moveRecordsToProject:
-      "会議の記録をプロジェクトへ移動する（利用者の承認後に実行）。"
+      "会議の記録をフォルダへ移動する（利用者の承認後に実行）。"
     case .addJournalMemo:
       "ジャーナルにメモを追加する（利用者の承認後に実行）。"
     case .readCalendar:
@@ -203,7 +203,7 @@ enum AgentTool: String, CaseIterable {
       return object([
         "title": string("資料のタイトル"),
         "markdown": string("本文（Markdown）。タイトルの見出しは含めない"),
-        "project_id": string("入れるプロジェクトのid（任意）"),
+        "project_id": string("入れるフォルダのid（任意）"),
         "template_id": string("利用者が選択した会社テンプレートのid（任意）"),
         "template_fields": ["type": "array", "maxItems": 30, "items": object([
           "name": string("差し込み項目名"), "value": string("差し込む文字列。PPTXは120文字以内")
@@ -225,7 +225,7 @@ enum AgentTool: String, CaseIterable {
             "notes": string("発表時の補足と、確認した記録の資料名・参照箇所（任意）。PowerPointの発表者ノートへ出力。未確認の出典を作らない")
           ], required: ["title", "bullets"])
         ],
-        "project_id": string("入れるプロジェクトのid（任意）"),
+        "project_id": string("入れるフォルダのid（任意）"),
         "template_id": string("利用者が選択した会社テンプレートのid（任意）"),
         "template_mode": ["type": "string", "enum": ["markers", "append"], "description": "markers（既定）は既存の{{name}}差し込み。appendは利用者が選択した対応PPTXの原ページを残して構造化スライドを追加する。append時のtemplate_fieldsは空。空白レイアウト・寸法・フォント・装飾の適合を端末で再確認する。未対応なら理由を返し、標準テーマへ切り替えない。"],
         "template_fields": ["type": "array", "maxItems": 30, "items": object([
@@ -248,11 +248,11 @@ enum AgentTool: String, CaseIterable {
         ]
       ], required: ["tasks"])
     case .createProject:
-      return object(["name": string("プロジェクト名")], required: ["name"])
+      return object(["name": string("フォルダ名")], required: ["name"])
     case .moveRecordsToProject:
       return object([
         "record_ids": ["type": "array", "items": ["type": "string"], "description": "会議の記録のid"],
-        "project_id": string("移動先のプロジェクトid")
+        "project_id": string("移動先のフォルダid")
       ], required: ["record_ids", "project_id"])
     case .addJournalMemo:
       return object([

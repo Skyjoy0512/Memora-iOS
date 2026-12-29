@@ -17,7 +17,9 @@ final class RecordingChunkWriter: @unchecked Sendable {
     var isComplete: Bool { failure == nil && manifest.finalizedDuration != nil }
   }
 
-  static let maximumBufferedInputs = 16
+  /// About twenty seconds of 4,096-frame buffers, at most a few megabytes. A
+  /// slow disk or a part rotation must not end the recording it is saving.
+  static let maximumBufferedInputs = 256
   static let maximumBufferFrames: AVAudioFrameCount = 16_384
   private let accepting = Mutex(true)
   private let continuation: AsyncThrowingStream<OwnedBuffer, Error>.Continuation

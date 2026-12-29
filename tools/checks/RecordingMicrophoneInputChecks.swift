@@ -9,14 +9,15 @@ enum RecordingMicrophoneInputChecks {
     precondition(target.sampleRate == 44_100 && target.channelCount == 1)
     precondition(target.commonFormat == .pcmFormatFloat32 && !target.isInterleaved)
 
-    // Continuity: a dropped or repeated host buffer is reported, never merged.
+    // Continuity: a dropped or repeated host buffer is noticed, never merged,
+    // and never ends the recording.
     var continuity = RecordingInputContinuity()
     precondition(continuity.observe(sampleTime: nil, frames: 100) == .unchecked)
     precondition(continuity.observe(sampleTime: 0, frames: 100) == .first)
     continuity.reset()
     precondition(continuity.observe(sampleTime: 0, frames: 100) == .first)
     precondition(continuity.observe(sampleTime: 100, frames: 100) == .continuous)
-    precondition(continuity.observe(sampleTime: 250, frames: 100) == .gap)
+    precondition(continuity.observe(sampleTime: 250, frames: 100) == .gap(missing: 50))
     precondition(continuity.observe(sampleTime: 250, frames: 100) == .duplicate)
     precondition(continuity.observe(sampleTime: 350, frames: 100) == .continuous)
     precondition(continuity.observe(sampleTime: 350, frames: 0) == .empty)
@@ -30,6 +31,30 @@ enum RecordingMicrophoneInputChecks {
     precondition(unchecked.observe(sampleTime: 0, frames: 10) == .first)
     precondition(unchecked.observe(sampleTime: nil, frames: 10) == .unchecked)
     precondition(unchecked.observe(sampleTime: 20, frames: 10) == .first)
+
+    // Rounding is not a loss, a repeat keeps its place, and a clock that starts
+    // over is followed instead of throwing the rest of the meeting away.
+    var clock = RecordingInputContinuity()
+    precondition(clock.observe(sampleTime: 0, frames: 4_096) == .first)
+    precondition(clock.observe(sampleTime: 4_098, frames: 4_096) == .continuous)
+    precondition(clock.observe(sampleTime: 4_098, frames: 4_096) == .duplicate)
+    precondition(clock.observe(sampleTime: 8_194, frames: 4_096) == .continuous)
+    precondition(clock.observe(sampleTime: 0, frames: 4_096) == .restarted)
+    precondition(clock.observe(sampleTime: 4_096, frames: 4_096) == .continuous)
+
+    // An input whose clock runs at another rate is believed only briefly.
+    var foreign = RecordingInputContinuity()
+    let verdicts = (0..<20).map { foreign.observe(sampleTime: Int64($0) * 4_800, frames: 1_600) }
+    precondition(verdicts[0] == .first && verdicts[3...].allSatisfy { $0 == .unchecked })
+
+    // A skip becomes the same length of silence; a stopped input does not.
+    let fill = { (missing: Int64) in
+      RecordingGapFill.chunks(missing: missing, sourceRate: 48_000, targetRate: 44_100, chunk: 4_096)
+    }
+    precondition(fill(48_000).reduce(0, +) == 44_100 && fill(48_000).allSatisfy { $0 > 0 && $0 <= 4_096 })
+    precondition(fill(0).isEmpty && fill(-1).isEmpty && fill(48_000 * 4).isEmpty)
+    // Three seconds is 33 buffers, well inside what the writer can hold.
+    precondition(fill(48_000 * 3).count == 33)
 
     // Real hardware may not be 44.1 kHz: the converter produces the target
     // format and owned storage, and a passthrough keeps sample identity.

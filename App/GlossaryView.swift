@@ -47,7 +47,14 @@ struct GlossaryView: View {
 
       Section {
         if model.glossaryTerms.isEmpty {
-          MemoraEmptyNote("用語はまだありません")
+          MemoraEmptyState(
+            illustration: .glossary,
+            title: "用語はまだありません",
+            message: "社名や略語を登録すると、文字起こしで正しく書かれやすくなります。"
+          )
+          .frame(maxWidth: .infinity)
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
         } else {
           ForEach(model.glossaryTerms, id: \.self) { term in
             Text(term)

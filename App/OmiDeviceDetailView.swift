@@ -73,12 +73,7 @@ struct OmiDeviceDetailView: View {
 
   private var header: some View {
     VStack(spacing: 5) {
-      Image("DeviceOmiPendant")
-        .resizable()
-        .scaledToFit()
-        .frame(width: 130, height: 108)
-        .background(.white, in: RoundedRectangle(cornerRadius: 16))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+      MemoraLivingIllustration(illustration: .omi, width: 160)
 
       Text(deviceName)
         .memoraFont(22, weight: .semibold)
@@ -190,7 +185,8 @@ struct OmiDeviceDetailView: View {
         .memoraFont(15, weight: .medium)
         .foregroundStyle(MemoraPalette.danger)
         .frame(maxWidth: .infinity)
-        .frame(height: 48)
+        .padding(.vertical, MemoraSpacing.sm)
+        .frame(minHeight: 48)
         .background(MemoraPalette.card, in: Capsule())
         .overlay {
           Capsule().strokeBorder(MemoraPalette.border, lineWidth: 1)

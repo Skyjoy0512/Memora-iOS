@@ -24,7 +24,7 @@ struct ProjectPhotoViewer: View {
             .accessibilityLabel("\(photo.recordTitle)の写真")
         case .unavailable:
           MemoraEmptyState(
-            illustration: .error,
+            illustration: .camera,
             title: "写真を表示できません"
           )
         }

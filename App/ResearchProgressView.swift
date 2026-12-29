@@ -27,7 +27,7 @@ struct ResearchProgressView: View {
         if let report {
           content(report)
         } else {
-          MemoraEmptyState(illustration: .search, title: "調査が見つかりません",
+          MemoraEmptyState(illustration: .gone, title: "調査が見つかりません",
             message: "この調査は削除されたか、保存先が変わりました。")
         }
       }

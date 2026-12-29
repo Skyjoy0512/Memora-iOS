@@ -63,7 +63,7 @@ private struct TodayWidgetContent: View {
         Spacer(minLength: 0)
         Text("今日のMemora")
           .font(MemoraWidgetInk.heading)
-        Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "アプリで最新の状態を確認")
+        Text(MemoraWidgetSnapshotStore.fileURL == nil ? "このバージョンではまだ表示できません" : "アプリで最新の状態を確認")
           .font(.caption)
           .foregroundStyle(MemoraWidgetInk.secondaryText)
       }

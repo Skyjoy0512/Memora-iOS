@@ -31,7 +31,7 @@ struct MemoraProjectWidget: Widget {
         } else {
           Text("フォルダ")
             .font(MemoraWidgetInk.heading)
-          Text(MemoraWidgetSnapshotStore.fileURL == nil ? "情報共有は未設定" : "ウィジェットを編集してフォルダを選択")
+          Text(MemoraWidgetSnapshotStore.fileURL == nil ? "このバージョンではまだ表示できません" : "ウィジェットを編集してフォルダを選択")
             .font(.caption)
             .foregroundStyle(MemoraWidgetInk.secondaryText)
         }

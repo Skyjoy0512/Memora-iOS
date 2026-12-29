@@ -252,7 +252,7 @@ enum PresentationContextBuilder {
     pack.purpose = clipped(request.purpose, 500)
     pack.audience = clipped(request.audience, 300)
     pack.decisionRequired = clipped(request.decisionRequired, 500)
-    if let projectName = request.projectName { pack.projectContext = ["対象プロジェクト: \(projectName)"] }
+    if let projectName = request.projectName { pack.projectContext = ["対象フォルダ: \(projectName)"] }
     if let start = request.periodStart, let end = request.periodEnd {
       pack.projectContext.append("対象期間: \(start.formatted(date: .numeric, time: .omitted)) 〜 \(end.formatted(date: .numeric, time: .omitted))")
     }

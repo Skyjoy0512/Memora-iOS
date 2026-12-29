@@ -43,7 +43,8 @@ enum TaskReminderScheduler {
           fireDate > .now else { return }
 
     let content = UNMutableNotificationContent()
-    content.title = task.title
+    // With the app locked, the Lock Screen must not show what the task says.
+    content.title = UserDefaults.standard.bool(forKey: "memora.appLock") ? "タスク" : task.title
     content.body = "今日が期限です"
     content.sound = .default
     content.userInfo = [taskIDKey: task.id.uuidString]

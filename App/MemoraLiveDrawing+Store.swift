@@ -34,9 +34,15 @@ extension MemoraLiveDrawing {
   }
 
   private static let files: [String: File] = {
-    guard let url = Bundle.main.url(forResource: "memora-live", withExtension: "json"),
-          let data = try? Data(contentsOf: url) else { return [:] }
-    return (try? JSONDecoder().decode([String: File].self, from: data)) ?? [:]
+    var all: [String: File] = [:]
+    // The second file holds the drawings that say exactly what is missing.
+    for name in ["memora-live", "memora-live-states"] {
+      guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
+            let data = try? Data(contentsOf: url),
+            let drawings = try? JSONDecoder().decode([String: File].self, from: data) else { continue }
+      all.merge(drawings) { first, _ in first }
+    }
+    return all
   }()
 
   @MainActor private static var cache: [String: MemoraLiveDrawing] = [:]

@@ -17,7 +17,7 @@ extension MemoraModel {
     var sources = content.sources
     var remaining = 8_000
     let descriptions: [AgentTool: String] = [
-      .searchRecords: "この記録の文字起こし・要約から検索語に一致する抜粋だけを探す。他の記録・ジャーナル・プロジェクト・外部サービスは検索しない。",
+      .searchRecords: "この記録の文字起こし・要約から検索語に一致する抜粋だけを探す。他の記録・ジャーナル・フォルダ・外部サービスは検索しない。",
       .readRecord: "今回の記録のidだけを読める。返すのは上限内の抜粋で、全文を読了したとは限らない。",
       .listTasks: "今回の記録に属し、現在参照を許可された関連タスクだけを読む。追加・変更はできない。"
     ]

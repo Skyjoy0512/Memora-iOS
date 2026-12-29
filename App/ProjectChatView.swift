@@ -101,7 +101,7 @@ struct ProjectChatView: View {
       .sheet(item: $viewingPhoto) { ProjectPhotoViewer(photo: $0) }
       .alert("元の資料が見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-    } else { MemoraEmptyState(illustration: .search, title: "チャットが見つかりません") }
+    } else { MemoraEmptyState(illustration: .gone, title: "チャットが見つかりません") }
   }
 
   private func citationFileKind(_ citation: ProjectCitation) -> MemoraFileKind? {

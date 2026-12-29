@@ -289,7 +289,7 @@ extension AskAIWorkView {
       NavigationStack {
         Group {
           if reports.isEmpty {
-            MemoraEmptyState(illustration: .search, title: "終わったワークはありません",
+            MemoraEmptyState(illustration: .shelf, title: "終わったワークはありません",
               message: "調べ終わったものは、ここに残ります。")
           } else {
             ScrollView {

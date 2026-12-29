@@ -65,7 +65,7 @@ struct SharedRecordView: View {
       .memoraBackButton()
     } else {
       MemoraEmptyState(
-        illustration: .search,
+        illustration: .gone,
         title: "共有が見つかりません",
         message: "共有が停止されたか、まだ読み込まれていません。"
       )

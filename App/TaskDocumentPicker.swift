@@ -23,7 +23,7 @@ struct TaskDocumentPicker: View {
       .overlay {
         if model.documents.isEmpty {
           MemoraEmptyState(
-            illustration: .sources,
+            illustration: .easel,
             title: "成果物はありません",
             message: "成果物を作ると、タスクに添付できます。"
           )

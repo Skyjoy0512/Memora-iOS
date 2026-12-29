@@ -84,7 +84,7 @@ struct WebResearchDetailView: View {
         Text(detailMessage(report))
       }
     } else {
-      MemoraEmptyState(illustration: .search, title: "調査が見つかりません")
+      MemoraEmptyState(illustration: .gone, title: "調査が見つかりません")
     }
   }
 

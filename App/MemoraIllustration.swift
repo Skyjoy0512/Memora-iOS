@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The approved drawings: thirteen for empty, permission and error states, and
-/// thirteen for connections and setup.
+/// The approved drawings: thirteen for empty, permission and error states,
+/// thirteen for connections and setup, and fifteen that say exactly what is
+/// missing, so one drawing does not stand for many different things.
 /// Each asset carries its own light and dark version.
 enum MemoraIllustration: String, CaseIterable, Sendable {
   /// まだ議事録・履歴がない
   case minutes
-  /// 見つからない、削除済み
+  /// 検索や絞り込みに合うものがない
   case search
   /// フォルダやライブラリが空
   case folder
@@ -58,6 +59,38 @@ enum MemoraIllustration: String, CaseIterable, Sendable {
   case place
   /// 新機能のお知らせ（まだ使う画面はない）
   case gift
+
+  // 何がないのかを、そのまま伝える絵
+  /// 開いた先の記録やフォルダが、削除・移動されていた
+  case gone
+  /// 成果物・スライドがない
+  case easel
+  /// 下書きがない
+  case draft
+  /// お気に入りがない
+  case star
+  /// 終わったもの・以前の版が、まだ並んでいない
+  case shelf
+  /// 見はっているテーマがない
+  case telescope
+  /// 録音はあるが、文字起こしがない
+  case tape
+  /// 重要マークがない
+  case flag
+  /// 写真がない、表示できない
+  case camera
+  /// 電話の連絡先がない
+  case phone
+  /// 決まったことがない
+  case stamp
+  /// まだ決まっていないこと、整理の前
+  case signpost
+  /// 用語がない
+  case glossary
+  /// Omi（首から下げる録音機）
+  case omi
+  /// Bluetoothで近くにある録音機
+  case nearby
 
   static let width: CGFloat = 232
 

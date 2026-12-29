@@ -116,12 +116,7 @@ struct OmiPairingView: View {
             title: "Omi",
             detail: "Omiデバイスと接続"
           ) {
-            Image("DeviceOmiPendant")
-              .resizable()
-              .scaledToFit()
-              .frame(width: 114, height: 100)
-              .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
-              .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
+            MemoraLivingIllustration(illustration: .omi, width: 124)
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -134,12 +129,7 @@ struct OmiPairingView: View {
             title: "その他のデバイス",
             detail: "Bluetoothで検索"
           ) {
-            Image("DeviceBluetoothGlyph")
-              .renderingMode(.template)
-              .resizable()
-              .scaledToFit()
-              .frame(width: 114, height: 100)
-              .foregroundStyle(MemoraPalette.textPrimary)
+            MemoraLivingIllustration(illustration: .nearby, width: 124)
           }
         }
         .buttonStyle(MemoraRowButtonStyle())
@@ -173,7 +163,7 @@ struct OmiPairingView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
 
       visual()
-        .frame(width: 114, height: 100)
+        .frame(width: 124, height: 100)
     }
     .padding(.leading, MemoraSpacing.xl)
     .padding(.trailing, MemoraSpacing.lg)
@@ -219,10 +209,7 @@ struct OmiPairingView: View {
                   manager.connect(to: device)
                 } label: {
                   HStack(spacing: MemoraSpacing.md) {
-                    Image("DeviceBluetoothGlyph")
-                      .resizable()
-                      .scaledToFit()
-                      .frame(width: 22, height: 20)
+                    Image(icon: .dotRadiowavesLeftAndRight, size: 20)
                       .foregroundStyle(MemoraPalette.textPrimary)
                     Text(device.name)
                       .font(MemoraTypography.body.weight(.medium))
@@ -233,7 +220,8 @@ struct OmiPairingView: View {
                       .foregroundStyle(MemoraPalette.textSecondary)
                   }
                   .padding(.horizontal, MemoraSpacing.lg)
-                  .frame(height: 52)
+                  .padding(.vertical, MemoraSpacing.sm)
+                  .frame(minHeight: 52)
                   .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
                   .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
                 }

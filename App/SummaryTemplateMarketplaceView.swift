@@ -43,7 +43,7 @@ struct SummaryTemplateMarketplaceView: View {
       if !trimmed.isEmpty, !hasResults {
         Section {
           MemoraEmptyState(
-            illustration: .tools,
+            illustration: .search,
             title: "見つかりませんでした",
             message: "別の語句で検索してください。"
           )

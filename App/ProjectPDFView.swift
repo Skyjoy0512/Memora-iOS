@@ -14,7 +14,7 @@ struct ProjectPDFView: View {
       .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: model.bottomContentClearance) }
     } else {
       MemoraEmptyState(
-        illustration: .search,
+        illustration: .gone,
         title: "PDFが見つかりません"
       )
     }

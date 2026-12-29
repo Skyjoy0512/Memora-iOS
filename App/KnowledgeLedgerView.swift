@@ -56,7 +56,7 @@ struct KnowledgeLedgerView: View {
 
           if entries.isEmpty && rejected.isEmpty {
             MemoraEmptyState(
-              illustration: .minutes,
+              illustration: kind == .decision ? .stamp : .signpost,
               title: kind == .decision ? "決まったことはまだありません" : "まだ決まっていないことはありません",
               message: "会議の要約から知識ができると、ここに変遷が残ります。"
             )
@@ -65,7 +65,7 @@ struct KnowledgeLedgerView: View {
           } else {
             if groups.isEmpty {
               MemoraEmptyState(
-                illustration: .minutes,
+                illustration: kind == .decision ? .stamp : .signpost,
                 title: kind == .decision ? "決まったことはまだありません" : "まだ決まっていないことはありません",
                 message: "会議の要約から知識ができると、ここに変遷が残ります。"
               )

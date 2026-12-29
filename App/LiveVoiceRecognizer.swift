@@ -70,7 +70,9 @@ final class LiveVoiceRecognizer {
               onFailure(error)
             }
           }
+          #if DEBUG
           print("[Live] recognizer ready: Japanese on-device, inputRate=\(Int(format.sampleRate))")
+          #endif
           onReady()
           _ = try await analyzer.analyzeSequence(stream)
           try Task.checkCancellation()

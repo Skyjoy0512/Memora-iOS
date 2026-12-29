@@ -109,7 +109,7 @@ final class RecorderCheckpointRecorderFixture {
 enum RecorderCheckpointEventFixture { case failed(String) }
 
 final class RecordingMicrophoneInput {
-  enum Failure { case noInput, unsupportedFormat, conversion, inputGap, inputDuplicate, overrun }
+  enum Failure { case noInput, unsupportedFormat, conversion, overrun }
   var stops = 0
   func stop() { stops += 1 }
 }

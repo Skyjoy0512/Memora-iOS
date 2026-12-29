@@ -75,7 +75,7 @@ struct WorkspaceLibrarySourcePicker: View {
     .overlay {
       if failure == nil, model.space(id: projectID) == nil {
         MemoraEmptyState(
-          illustration: .search,
+          illustration: .gone,
           title: "フォルダが見つかりません",
           message: "このフォルダは削除されたか、開けなくなりました。"
         )
@@ -87,7 +87,7 @@ struct WorkspaceLibrarySourcePicker: View {
         )
       } else if failure == nil, matching.isEmpty {
         MemoraEmptyState(
-          illustration: .sources,
+          illustration: .search,
           title: "見つかりませんでした",
           message: "別の語句で検索してください。"
         )

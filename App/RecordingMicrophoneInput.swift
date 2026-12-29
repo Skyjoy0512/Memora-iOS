@@ -23,8 +23,6 @@ final class RecordingMicrophoneInput: @unchecked Sendable {
     case noInput
     case unsupportedFormat
     case conversion
-    case inputGap
-    case inputDuplicate
     case overrun
   }
 
@@ -41,6 +39,7 @@ final class RecordingMicrophoneInput: @unchecked Sendable {
   private let onFailure: @Sendable (Failure) -> Void
   private let accepting = Mutex(false)
   private let timing = Mutex(AudioTapTiming())
+  private let irregularities = Mutex(0)
   private var isInstalled = false
   /// Hardware format the current tap was installed with; read by the service to
   /// detect a route change that needs the tap (and converter) rebuilt.
@@ -108,6 +107,9 @@ final class RecordingMicrophoneInput: @unchecked Sendable {
 
   var hasInstalledTap: Bool { isInstalled }
 
+  /// How often the input skipped, repeated or restarted its clock in this run.
+  var irregularityCount: Int { irregularities.withLock { $0 } }
+
   /// Duration percentiles for the tap callbacks of this run, in microseconds.
   var tapTiming: AudioTapTiming.Summary? { timing.withLock { $0.summary } }
 
@@ -122,12 +124,14 @@ final class RecordingMicrophoneInput: @unchecked Sendable {
     switch continuity.observe(
       sampleTime: when.isSampleTimeValid ? when.sampleTime : nil,
       frames: buffer.frameLength) {
-    case .gap:
-      fail(.inputGap)
-      return
+    case .gap(let missing):
+      irregularities.withLock { $0 += 1 }
+      guard fillGap(missing: missing, sourceRate: buffer.format.sampleRate) else { return }
     case .duplicate:
-      fail(.inputDuplicate)
+      irregularities.withLock { $0 += 1 }
       return
+    case .restarted:
+      irregularities.withLock { $0 += 1 }
     case .first, .continuous, .empty, .unchecked:
       break
     }
@@ -144,6 +148,26 @@ final class RecordingMicrophoneInput: @unchecked Sendable {
     } catch {
       fail(.conversion)
     }
+  }
+
+  /// Writes silence where the input skipped, so later audio keeps its place.
+  /// Returns false only when the writer itself can no longer accept anything.
+  private func fillGap(missing: Int64, sourceRate: Double) -> Bool {
+    let sizes = RecordingGapFill.chunks(missing: missing, sourceRate: sourceRate,
+      targetRate: Self.targetFormat.sampleRate, chunk: 4_096)
+    for size in sizes {
+      guard let silence = AVAudioPCMBuffer(pcmFormat: Self.targetFormat, frameCapacity: AVAudioFrameCount(size)),
+            let samples = silence.floatChannelData else { return true }
+      silence.frameLength = AVAudioFrameCount(size)
+      memset(samples[0], 0, size * MemoryLayout<Float>.size)
+      guard sink(Output(buffer: silence, startFrame: framePosition)) else {
+        fail(.overrun)
+        return false
+      }
+      framePosition += Int64(size)
+      liveSink?(silence)
+    }
+    return true
   }
 
   private func fail(_ failure: Failure) {

@@ -12,7 +12,7 @@ struct ShareCaptureView: View {
     NavigationStack {
       Form {
         if ShareInboxConfiguration.root == nil {
-          Text("Memoraの共有はまだ接続されていません。App Groupsと署名の設定が必要です。")
+          Text("このバージョンのMemoraでは、ほかのアプリからの共有をまだ使えません。ファイルは、Memoraの中から追加できます。")
             .foregroundStyle(.secondary)
         } else if projects.isEmpty {
           Text("Memoraの個人ワークスペースでフォルダを作成し、もう一度共有してください。")
@@ -53,9 +53,16 @@ struct ShareCaptureView: View {
         do {
           projects = try await ShareInboxQueue(root: root).projects()
           selectedID = projects.first?.id
-        } catch { failure = error.localizedDescription }
+        } catch { failure = Self.message(for: error) }
       }
     }
+  }
+
+  /// The queue's own messages say what to do. Anything else is a system error
+  /// that may be in English, so it is said in plain words instead.
+  private static func message(for error: any Error) -> String {
+    if let failure = error as? ShareInboxQueue.Failure, let text = failure.errorDescription { return text }
+    return "保存できませんでした。元のアプリからもう一度共有してください。"
   }
 
   private func save() {
@@ -73,7 +80,7 @@ struct ShareCaptureView: View {
         didSave = true
       } catch {
         try? await queue.remove(requestID, draft: true)
-        failure = error.localizedDescription
+        failure = Self.message(for: error)
       }
     }
   }

@@ -30,7 +30,7 @@ struct DocumentDetailView: View {
         content(document)
       } else {
         MemoraEmptyState(
-          illustration: .search,
+          illustration: .gone,
           title: "成果物が見つかりません",
           message: "削除された可能性があります。"
         )

@@ -105,7 +105,7 @@ struct SkillDetailView: View {
       .alert("削除できません", isPresented: $failure) { Button("閉じる", role: .cancel) {} }
     } else {
       MemoraEmptyState(
-        illustration: .search,
+        illustration: .gone,
         title: "スキルが見つかりません"
       )
     }

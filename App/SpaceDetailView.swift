@@ -167,7 +167,7 @@ struct SpaceDetailView: View {
       }
       .onDisappear { endWorkspaceSearchWhenLeaving() }
     } else {
-      MemoraEmptyState(illustration: .search, title: "フォルダが見つかりません",
+      MemoraEmptyState(illustration: .gone, title: "フォルダが見つかりません",
         message: "削除されたか、このiPhoneの保存先にありません。")
     }
   }

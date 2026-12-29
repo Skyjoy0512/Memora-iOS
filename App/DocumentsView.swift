@@ -57,7 +57,7 @@ struct DocumentsView: View {
               clear: { query = "" })
               .accessibilityIdentifier("documents.search.state")
           } else if model.documents.isEmpty && kindFilter == .all {
-            MemoraEmptyState(illustration: .sources, title: "成果物はまだありません",
+            MemoraEmptyState(illustration: .easel, title: "成果物はまだありません",
               message: "AIに頼むと、記録から文書やスライドを作れます。",
               actionTitle: "AIで作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
               .padding(.top, MemoraSpacing.section)
@@ -65,7 +65,7 @@ struct DocumentsView: View {
             CollectionSearchState(title: "成果物を検索",
               message: "タイトル・本文・フォルダ名から探せます。")
           } else {
-            MemoraEmptyState(illustration: .sources, title: "この種類の成果物はありません",
+            MemoraEmptyState(illustration: .easel, title: "この種類の成果物はありません",
               message: "別の種類を選ぶか、新しく作ってください。")
               .padding(.top, MemoraSpacing.section)
           }

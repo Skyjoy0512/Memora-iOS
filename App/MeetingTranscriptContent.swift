@@ -89,7 +89,7 @@ struct MeetingTranscriptContent: View {
             hasAudio: meeting.hasPlaybackAudio, isPlaying: playbackPlayer?.isPlaying ?? false,
             onPlayAudio: meeting.hasPlaybackAudio && player != nil ? { player?.toggle() } : nil)
         default:
-          MemoraEmptyState(illustration: .minutes, title: "文字起こしはありません")
+          MemoraEmptyState(illustration: .tape, title: "文字起こしはありません")
         }
       } else {
         LazyVStack(alignment: .leading, spacing: MemoraSpacing.lg) {

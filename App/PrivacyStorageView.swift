@@ -71,6 +71,9 @@ struct PrivacyStorageView: View {
               appLockError = message
             } else {
               appLockEnabled = enabled
+              // Reminders already waiting carry the old choice.
+              model.tasks.forEach { TaskReminderScheduler.refresh($0) }
+              model.refreshLiveActivityTitle()
             }
           })
           .labelsHidden()

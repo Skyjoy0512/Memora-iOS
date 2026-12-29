@@ -133,7 +133,7 @@ struct DialerView: View {
 
     if !CallContactsLoader.isAuthorized {
       MemoraEmptyState(
-        illustration: .people,
+        illustration: .phone,
         title: "連絡先がつながっていません",
         message: "設定アプリのMemoraで連絡先へのアクセスを許可すると、ここから電話をかけられます。"
       )
@@ -146,7 +146,7 @@ struct DialerView: View {
             Text(contact.initials)
               .font(.subheadline.weight(.semibold))
               .frame(width: 44, height: 44)
-              .background(Color.accentColor.opacity(0.14), in: Circle())
+              .background(MemoraPalette.selection, in: Circle())
             VStack(alignment: .leading, spacing: 2) {
               Text(contact.name).foregroundStyle(.primary)
               Text(contact.number).font(.subheadline).foregroundStyle(.secondary)
@@ -158,6 +158,15 @@ struct DialerView: View {
       }
       .listStyle(.plain)
       .searchable(text: $query, prompt: "名前・番号で検索")
+      .overlay {
+        if shown.isEmpty {
+          MemoraEmptyState(
+            illustration: trimmed.isEmpty ? .phone : .search,
+            title: trimmed.isEmpty ? "電話番号のある連絡先はありません" : "見つかりませんでした",
+            message: trimmed.isEmpty ? "番号を入力して、電話をかけられます。" : "名前や番号の一部で検索してください。"
+          )
+        }
+      }
     }
   }
 
