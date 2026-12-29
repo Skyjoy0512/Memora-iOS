@@ -31,6 +31,7 @@ async function openJournalApproval(app: any, device: any, screen: any, question:
   await expect(screen.getByTestId('root.tab.journal')).toBeVisible({ timeout: 30_000 });
   await tapTab(screen, 'ジャーナル');
   const input = await focusComposer(screen);
+  await tapControl(screen, input).catch(() => {});
   await input.fill(question);
   await tapControl(screen.getByTestId('ai.composer.send'));
   await expect(screen.getByText('Memoraに聞く', { exact: true })).toBeVisible({ timeout: 20_000 });

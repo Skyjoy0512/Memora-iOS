@@ -54,6 +54,7 @@ test('design: mention controls remain below navigation and above native input', 
   // With a hardware keyboard attached the soft keyboard has no node; the field
   // staying focused is the behaviour that matters.
   await expect(input).toBeFocused();
+  await tapControl(screen, input).catch(() => {});
   await input.fill('');
 });
 
@@ -91,6 +92,7 @@ test('design: toolbar search clears without dismissing input and cancels back to
   await openSidebarSearch(screen);
   const input = screen.getByRole('textbox').first();
   await expect(input).toBeFocused();
+  await tapControl(screen, input).catch(() => {});
   await input.fill('DesignSearch');
   const clear = screen.getByLabel('検索語を消去');
   await expect(clear).toBeVisible();

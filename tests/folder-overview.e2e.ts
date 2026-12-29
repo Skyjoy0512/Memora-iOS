@@ -23,6 +23,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
 
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
 
@@ -39,6 +40,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   // opens its own folder while "see all" switches to the Files tab.
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(childName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText('サブフォルダ', { exact: true })).toBeVisible();
@@ -192,6 +194,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
 
   // Search starts from the overview and shows file results in place.
   await tapControl(screen.getByRole('button', { name: '検索', exact: true }));
+  await tapControl(screen, screen.getByTestId('collection.search.input')).catch(() => {});
   await screen.getByTestId('collection.search.input').fill(marker);
   await expect(screen.getByRole('button', { name: new RegExp('^' + escaped(meetingTitle) + '、') }).first()).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByTestId('collection.search.cancel'));

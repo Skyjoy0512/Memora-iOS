@@ -25,6 +25,7 @@ test('polish: candidate names, selected state and keyboard survive appearance ch
   const confirmation = screen.getByRole('button', { name: '開く', exact: true });
   if (await confirmation.isVisible()) await confirmation.tap();
   const input = await focusComposer(screen);
+  await tapControl(screen, input).catch(() => {});
   await input.fill('@file');
   const files = screen.getByRole('button', { name: 'ファイル・記録の検索、利用可能', exact: true });
   await expect(files).toBeVisible();

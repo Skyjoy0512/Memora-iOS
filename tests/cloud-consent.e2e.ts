@@ -56,6 +56,7 @@ test('cloud AI consent is asked at key registration and first use after revocati
   await expect(screen.getByText('APIキー', { exact: true }).last()).toBeVisible();
   const keyField = screen.getByPlaceholder('sk-…');
   await expect(keyField).toBeVisible();
+  await tapControl(screen, keyField).catch(() => {});
   await keyField.fill('sk-test-not-a-real-key-0000');
 
   // First save asks for consent; refuse and the key is not stored.
@@ -110,6 +111,7 @@ test('cloud AI consent is asked at key registration and first use after revocati
   // First cloud use with the existing key asks again; refuse and nothing is sent.
   await tapTab(screen, 'Ask AI');
   const input = await focusComposer(screen);
+  await tapControl(screen, input).catch(() => {});
   await input.fill('この記録を短くまとめて');
   await tapControl(screen.getByTestId('ai.composer.send'));
   await expect(sheet()).toBeVisible({ timeout: 20_000 });

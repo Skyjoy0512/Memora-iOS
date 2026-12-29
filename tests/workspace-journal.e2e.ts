@@ -11,6 +11,7 @@ async function createFolder(screen: any, name = 'E2E Workspace') {
   }
   await tapControl(options);
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -84,6 +85,7 @@ test('a source added in the folder stays in the files tab', async ({ app, device
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   const title = 'E2E source ' + Date.now();
+  await tapControl(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   // UITextView can hold a caret without exposing AX focus, and its centre can
@@ -120,6 +122,7 @@ test('a source added in the folder stays in the files tab', async ({ app, device
   await expect(query).toBeVisible();
   await tapControl(query);
   await expect(query).toBeFocused();
+  await tapControl(screen, query).catch(() => {});
   await query.fill(title);
   await expect(screen.getByText(title).first()).toBeVisible();
 });
@@ -132,6 +135,7 @@ test('the library options create a folder and expose file views', async ({ app, 
     await expect(screen.getByRole('button', { name: item, exact: true }).first()).toBeVisible();
   }
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill('E2E Folder Options');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();

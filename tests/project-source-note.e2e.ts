@@ -13,6 +13,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+    await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
     await screen.getByPlaceholder('フォルダ名').fill(marker);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -34,6 +35,7 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   await expect(screen.getByLabel('資料を追加', { exact: true }).first()).toBeVisible();
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
+  await tapControl(screen, title).catch(() => {});
   await title.fill(marker);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);

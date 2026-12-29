@@ -7,6 +7,7 @@ test('minimal polish: sidebar switching keeps the conversation and settles on on
   await tapTab(screen, 'Ask AI');
   const input = await focusComposer(screen);
   const draft = 'Keep this draft while switching between Tools and the other destinations';
+  await tapControl(screen, input).catch(() => {});
   await input.fill(draft);
   await screen.tapAt({ x: 220, y: 260 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
@@ -37,6 +38,7 @@ test('minimal polish: Tools menus, article actions and connectors stay usable', 
   await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(add).toBeVisible();
   const search = screen.getByTestId('collection.search.input');
+  await tapControl(screen, search).catch(() => {});
   await search.fill('フォルダの要点整理');
   await search.press('Enter');
   const article = screen.getByRole('button', { name: /フォルダの要点整理/ }).first();

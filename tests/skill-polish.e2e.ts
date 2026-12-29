@@ -11,10 +11,12 @@ test('skill polish: explain validation and protect an unsaved edit', { timeout: 
   await tapControl(screen, screen.getByRole('button', { name: 'スキルを作成', exact: true }));
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await expect(screen.getByTestId('skill.validation')).toHaveText(/スキル名/);
+  await tapControl(screen, screen.getByPlaceholder('スキル名')).catch(() => {});
   await screen.getByPlaceholder('スキル名').fill('Working draft', { timeout: 30_000 });
   await expect(screen.getByTestId('skill.validation')).toHaveText(/いつ使うか/);
   // Long-input boundaries are covered by SkillEditingPolishChecks. Keep the
   // native editing scenario focused on guidance, keyboard and discard behavior.
+  await tapControl(screen, screen.getByPlaceholder('いつ使うか・何をするか')).catch(() => {});
   await screen.getByPlaceholder('いつ使うか・何をするか').fill('Use before a meeting.', { timeout: 30_000 });
   await expect(screen.getByTestId('skill.validation')).toHaveText(/作業手順/);
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
@@ -44,6 +46,7 @@ test('skill polish: search Tools, open an article and clear the search', async (
   await tapTab(screen, 'ツール');
   // The prompt follows the visible catalog, so address the field itself.
   const search = screen.getByTestId('collection.search.input');
+  await tapControl(screen, search).catch(() => {});
   await search.fill('project');
   // Submitting lowers the keyboard; the first tap on a row would only dismiss it.
   await search.press('Enter');
@@ -54,16 +57,19 @@ test('skill polish: search Tools, open an article and clear the search', async (
   await expect(screen.getByText('詳しい手順', { exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapControl(screen, screen.getByLabel('検索語を消去'));
+  await tapControl(screen, search).catch(() => {});
   await search.fill('zz-no-such-tool');
   await expect(screen.getByTestId('tools.empty').first()).toBeVisible();
   await app.screenshot('tools-search-empty');
   await tapControl(screen, screen.getByRole('button', { name: 'テンプレート', exact: true }));
   await expect(screen.getByTestId('tools.empty').first()).toBeVisible();
   await tapControl(screen, screen.getByLabel('検索語を消去'));
+  await tapControl(screen, search).catch(() => {});
   await search.fill('面接');
   await expect(screen.getByRole('button', { name: /採用面接/ }).last()).toBeVisible();
   await app.screenshot('tools-search-template');
   await tapControl(screen, screen.getByLabel('検索語を消去'));
+  await tapControl(screen, search).catch(() => {});
   await search.fill('Notion');
   await tapControl(screen, screen.getByRole('button', { name: '連携', exact: true }));
   await expect(screen.getByRole('button', { name: /^Notion、/ }).first()).toBeVisible();

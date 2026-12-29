@@ -29,6 +29,7 @@ async function openLink(app: any, device: any, screen: any, url: string) {
 async function fillComposer(screen: any, text: string) {
   const input = await focusComposer(screen);
   // The focused native field expands. Resolve its new frame before filling.
+  await tap(screen, input).catch(() => {});
   await input.fill(text);
   return input;
 }
@@ -102,6 +103,7 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
   await expect(screen.getByRole('switch', { name: 'Webで検索', exact: true })).toBeVisible();
   await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(screen.getByRole('keyboard')).toBeVisible();
+  await tap(screen, input).catch(() => {});
   await input.fill('');
 });
 
@@ -120,6 +122,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await openLink(app, device, screen, 'memora://projects');
   await tap(screen, screen.getByTestId('library.options'));
   await tap(screen, screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tap(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(`E2E Scope ${Date.now()}`);
   await tap(screen, screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -133,6 +136,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await tap(screen, screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await tap(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('ScopeEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tap(screen, body);
@@ -146,6 +150,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await expect(screen.getByLabel('ScopeEvidenceの指定を削除')).toBeVisible();
   await app.screenshot('project-source-mention');
+  await tap(screen, input).catch(() => {});
   await input.fill('');
   await fillComposer(screen, '@brief');
   await tap(screen, screen.getByRole('button', { name: 'フォルダの要点整理、利用可能', exact: true }));
@@ -153,6 +158,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await settle();
   await typeFocused(input, '@Notion');
   await expect(screen.getByRole('button', { name: 'Notion、利用不可', exact: true })).toBeVisible();
+  await tap(screen, input).catch(() => {});
   await input.fill('@ScopeEvidence');
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
   await openLink(app, device, screen, 'memora://ask-ai');
@@ -161,6 +167,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await expect(screen.getByText(/この資料は所属フォルダ内のAsk AI/)).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }).last());
   await expect(input).toHaveValue(/ScopeEvidence/);
+  await tap(screen, input).catch(() => {});
   await input.fill('');
 });
 

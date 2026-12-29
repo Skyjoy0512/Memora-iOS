@@ -31,6 +31,7 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
     await tapControl(screen, plus);
     await tapControl(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
   }
+  await tapControl(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, noteBody);

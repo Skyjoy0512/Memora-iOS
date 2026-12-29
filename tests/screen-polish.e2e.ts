@@ -120,6 +120,7 @@ test('screen polish: account and plan retain honest states and usable controls',
   await tapControl(license);
   const code = screen.getByRole('textbox', { name: 'ライセンスコード', exact: true });
   await expect(screen.getByRole('button', { name: '有効にする', exact: true })).toBeDisabled();
+  await tapControl(screen, code).catch(() => {});
   await code.fill('invalid-code');
   await tapControl(screen.getByRole('button', { name: '有効にする', exact: true }));
   await expect(screen.getByText(/コードの形式が正しくありません/)).toBeVisible();
@@ -130,6 +131,7 @@ test('screen polish: the task editor still saves to the local store', async ({ a
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: 'タスク', exact: true }).last());
   await tapControl(screen, screen.getByRole('button', { name: 'タスクを追加', exact: true }).last());
+  await tapControl(screen, screen.getByPlaceholder('すること')).catch(() => {});
   await screen.getByPlaceholder('すること').fill('UI screen audit task');
   await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
   const task = screen.getByRole('button', { name: /^UI screen audit task、/ });

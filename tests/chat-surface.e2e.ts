@@ -20,6 +20,7 @@ test('chat surface: capture composer and sidebar in both appearances', { timeout
     await app.screenshot(`chat-empty-${appearance}`);
     const input = await focusComposer(screen);
     const draft = '次の会議の準備を手伝ってください。\n決定事項と確認したい点を整理します。';
+    await tapControl(screen, input).catch(() => {});
     await input.fill(draft);
     await expect(input).toHaveValue(draft);
     await expect(screen.getByRole('button', { name: '送信', exact: true })).toBeVisible();
@@ -71,6 +72,7 @@ test('chat surface: composer controls stay separate and keep the draft after dis
     return beside || stacked;
   }).toBe(true);
   const focused = await focusComposer(screen);
+  await tapControl(screen, focused).catch(() => {});
   await focused.fill('画面を行き来しても残しておく相談の下書き');
   await dismissFromEmptyCanvas(screen);
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();

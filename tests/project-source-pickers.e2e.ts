@@ -9,6 +9,7 @@ test('source native photo and file pickers cancel without losing the note text',
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill('Picker-' + randomUUID().slice(0, 8));
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -19,6 +20,7 @@ test('source native photo and file pickers cancel without losing the note text',
 
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   const draft = 'Picker draft ' + randomUUID();
+  await tapControl(screen, title).catch(() => {});
   await title.fill(draft);
   // The sheet's outside-tap recognizer closes the keyboard from a static label.
   await screen.tapAt({ x: 220, y: 450 });
