@@ -22,21 +22,23 @@ struct AIMemoryView: View {
             .font(MemoraTypography.secondary)
             .foregroundStyle(.memoraQuiet)
           Spacer(minLength: MemoraSpacing.sm)
-          MemoraLivingIllustration(illustration: .notebook, width: 130)
-          Toggle(isOn: $model.isAIMemoryEnabled) {
-            Text("記憶を使う")
-              .font(MemoraTypography.body)
+          HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+            MemoraLivingIllustration(illustration: .notebook, width: 100)
+            Spacer(minLength: 0)
+            Toggle(isOn: $model.isAIMemoryEnabled) {
+              Text("記憶を使う")
+                .font(MemoraTypography.body)
+            }
+            .tint(MemoraPalette.switchOn)
+            .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
           }
-          .tint(MemoraPalette.switchOn)
-          .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
         }
         .padding(MemoraSpacing.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
         .memoraTone(.suna)
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .memoraEnter()
+        .listRowBackground(MemoraToneFill(tone: .suna))
       }
 
       Section {

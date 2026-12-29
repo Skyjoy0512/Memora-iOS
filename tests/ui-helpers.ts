@@ -332,7 +332,7 @@ export async function scrollToControl(screen: any, control: any, frame?: { minim
   // navigation transition and leaves the screen entirely.
   const band = async () => {
     const top = frame ? (await visibleTop()) + 24 : 300;
-    let bottom = frame ? frame.maximumY - 24 : 700;
+    let bottom = frame ? frame.maximumY - 24 : 620;
     if (!frame) {
       // A keyboard owns the bottom of the screen; a gesture that runs into it
       // is refused rather than scrolling the page behind it.

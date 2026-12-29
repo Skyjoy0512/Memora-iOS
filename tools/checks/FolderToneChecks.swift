@@ -31,9 +31,17 @@ struct FolderToneChecks {
     let used = try ["tsuchi", "sora", "ha"].enumerated().map { try folder($1, tone: $1, created: Double($0)) }
     precondition(FolderToneAssigner.next(among: used) == .wakaba)
 
-    // The colour survives a backup.
-    let copy = try JSONDecoder().decode(MemoraSpace.self, from: JSONEncoder().encode(filled[0]))
-    precondition(copy.tone == filled[0].tone)
+    // Every colour, a subfolder, and an unknown newer value survive a backup.
+    let backupSources = [
+      try folder("known", tone: "ha", created: 1),
+      try folder("next", tone: "sora", created: 2),
+      child,
+      try folder("unknown", tone: "future", created: 3)
+    ]
+    let backup = try JSONEncoder().encode(backupSources)
+    let restored = try JSONDecoder().decode([MemoraSpace].self, from: backup)
+    precondition(restored.map(\.tone) == backupSources.map(\.tone),
+      "folder colours must survive backup serialization unchanged")
     print("Folder tone checks passed")
   }
 }

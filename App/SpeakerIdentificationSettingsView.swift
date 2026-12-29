@@ -12,45 +12,30 @@ struct SpeakerIdentificationSettingsView: View {
   @State private var isProbing = false
   @State private var probeResult: String?
   @State private var showsModelSetup = false
+  @State private var showsVoiceProfile = false
 
   var body: some View {
     @Bindable var model = model
     MemoraForm {
       Section {
-        MemoraMenuLink {
-          VoiceProfileView()
-        } label: {
-          HStack(alignment: .center, spacing: MemoraSpacing.sm) {
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              Text("自分の声")
-                .font(MemoraTypography.body)
-                .foregroundStyle(MemoraPalette.textPrimary)
-              Text("登録すると、自分の発言を見つけやすくなります")
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: MemoraSpacing.sm)
-            Text(voiceStatus)
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: true, vertical: false)
+        MemoraTonePanel(tone: .suna, illustration: .voice, title: "自分の声",
+                        message: "登録すると、自分の発言を見つけやすくなります。", minHeight: 230) {
+          Button {
+            showsVoiceProfile = true
+          } label: {
+            Text(voiceStatus == "まだ" ? "始める" : voiceStatus)
           }
+          .buttonStyle(MemoraButtonStyle(height: 44))
+          .accessibilityIdentifier("settings.voiceProfile")
         }
-        .accessibilityIdentifier("settings.voiceProfile")
+        .listRowSeparator(.hidden)
         .memoraEnter()
-      } header: {
-        MemoraFormHeader {
-          VStack(spacing: MemoraSpacing.md) {
-            MemoraLivingIllustration(illustration: .voice, width: 200)
-            if showsModelSetup && !SpeakerModelAssets.isInstalled && !isInstalling {
-              MemoraSetupHeader(illustration: .download, title: "音声モデルを準備",
-                                message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
-            }
-          }
- .frame(maxWidth: .infinity)
- .padding(.vertical, MemoraSpacing.sm)
- .memoraEnter()
+        .listRowBackground(MemoraToneFill(tone: .suna))
+
+        if showsModelSetup && !SpeakerModelAssets.isInstalled && !isInstalling {
+          MemoraSetupHeader(illustration: .download, title: "音声モデルを準備",
+                            message: "FluidAudio / Community-1。音声や特徴量は外部に送信しません。")
+            .listRowBackground(MemoraToneFill(tone: .suna))
         }
       }
 
@@ -74,6 +59,7 @@ struct SpeakerIdentificationSettingsView: View {
     }
     .navigationTitle("話者と声")
     .navigationBarTitleDisplayMode(.inline)
+    .navigationDestination(isPresented: $showsVoiceProfile) { VoiceProfileView() }
     .memoraBackButton()
     .memoraScreenEntrance()
     .confirmationDialog("音声モデルをダウンロードしますか？", isPresented: $confirmsDownload) {

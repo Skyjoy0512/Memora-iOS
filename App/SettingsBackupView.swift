@@ -59,10 +59,9 @@ struct SettingsBackupView: View {
               .disabled(isWorking)
               .accessibilityLabel("今すぐ書き出す")
           }
-          .listRowInsets(EdgeInsets())
-          .listRowBackground(Color.clear)
           .listRowSeparator(.hidden)
           .memoraEnter()
+          .listRowBackground(MemoraToneFill(tone: .suna))
         }
       }
 

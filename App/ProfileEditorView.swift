@@ -5,7 +5,6 @@ import SwiftUI
 /// button, and keeps the account and plan controls that belong to the profile
 /// in the same destination.
 struct ProfileEditorView: View {
-  @Environment(\.colorScheme) private var colorScheme
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStickerInputActive = false
@@ -26,26 +25,48 @@ struct ProfileEditorView: View {
 
     MemoraForm {
       Section {
-        VStack(spacing: 0) {
-          Button {
-            isStickerInputActive = true
-          } label: {
-            avatar
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("ミー文字・絵文字を選ぶ")
-          .accessibilityHint("絵文字キーボードのステッカーから選べます")
+        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+          Text(displayName)
+            .memoraCalmTitle(28)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+          HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+            Group {
+              if profile.avatar != nil {
+                ProfileAvatar(profile: profile, size: 64)
+              } else {
+                MemoraFaceView(face: MemoraFaceBook.shared.face(for: faceName), size: 64, isIdle: true)
+                  .memoraNod()
+              }
+            }
+            .accessibilityHidden(true)
+            Spacer(minLength: 0)
+            Button {
+              isStickerInputActive = true
+            } label: {
+              Text("顔を変える")
+                .font(MemoraTypography.rowTitle)
+                .foregroundStyle(MemoraPalette.actionLabel)
+                .padding(.horizontal, MemoraSpacing.lg)
+                .frame(minHeight: MemoraSpacing.touchTarget)
+                .background(MemoraPalette.action, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("ミー文字・絵文字や写真から選べます")
 
-          // Kept in the layout (not hidden) so it can own the keyboard.
-          StickerInputField(isActive: $isStickerInputActive) { image in
-            saveFailed = !profile.setAvatar(image, kind: .sticker)
-            isStickerInputActive = false
+            // Kept in the layout (not hidden) so it can own the keyboard.
+            StickerInputField(isActive: $isStickerInputActive) { image in
+              saveFailed = !profile.setAvatar(image, kind: .sticker)
+              isStickerInputActive = false
+            }
+            .frame(width: 1, height: 1)
+            .opacity(0.01)
           }
-          .frame(width: 1, height: 1)
-          .opacity(0.01)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, MemoraSpacing.xl)
+        .padding(MemoraSpacing.xl)
+        .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
         .memoraToneContents(.suna)
         .memoraEnter()
         .listRowBackground(MemoraToneFill(tone: .suna))
@@ -163,27 +184,9 @@ struct ProfileEditorView: View {
     .interactionFeedback(.selection, trigger: profile.avatar)
   }
 
-  @ViewBuilder
-  private var avatar: some View {
-    ZStack(alignment: .bottomTrailing) {
-      if profile.avatar != nil {
-        ProfileAvatar(profile: profile, size: 120)
-      } else {
-        MemoraFaceView(face: MemoraFaceBook.shared.face(for: faceName), size: 120, isIdle: true)
-          .memoraNod()
-      }
-      Image(icon: .pencil, size: 20)
-        .foregroundStyle(MemoraPalette.actionLabel)
-        .frame(width: 38, height: 38)
-        .background(MemoraPalette.action, in: Circle())
-        .overlay {
-          Circle().stroke(MemoraTone.suna.ink(isDark: colorScheme == .dark).surface, lineWidth: 3)
-        }
-        .offset(x: MemoraSpacing.xxs, y: MemoraSpacing.xxs)
-        .accessibilityHidden(true)
-    }
-    .frame(width: 120, height: 120)
-    .contentShape(Circle())
+  private var displayName: String {
+    let trimmed = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? "自分" : trimmed
   }
 
   private var faceName: String {

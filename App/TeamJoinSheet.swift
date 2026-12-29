@@ -15,7 +15,7 @@ struct TeamJoinSheet: View {
         Section {
           MemoraSetupHeader(illustration: .letter, title: "チームに参加",
                             message: "チームのメンバーから届いた招待コードを入力します。")
-            .listRowBackground(Color.clear)
+            .listRowBackground(MemoraToneFill(tone: .suna))
             .listRowSeparator(.hidden)
         }
         Section {

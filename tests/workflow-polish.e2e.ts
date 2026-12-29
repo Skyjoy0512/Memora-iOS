@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { focusComposer, launchMemora, openTasks, requireRootMenu, tapControl, tapTab } from './ui-helpers';
+import { isolatedDatabase, sql } from './sqlite-fixture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -111,4 +113,60 @@ test('workflow polish: empty mail drafts return to Ask AI without clearing its d
   await tapControl(screen, screen.getByRole('button', { name: 'Ask AIを開く', exact: true }));
   await expect(input).toHaveValue('Keep this draft for later.');
   await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
+});
+
+
+test('workflow polish: today sand card supports swipe completion, deletion and undo', { timeout: 240_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Today-' + randomUUID().slice(0, 8);
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('フォルダ名').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
+  await device.closeApp();
+
+  const base = Date.now() / 1000 - 978307200;
+  const completeTitle = `今日を完了 ${marker}`;
+  const deleteTitle = `今日を削除 ${marker}`;
+  const tasks = [
+    { id: randomUUID(), title: completeTitle, isCompleted: false, dueDate: base + 3600, assignee: '自分' },
+    { id: randomUUID(), title: deleteTitle, isCompleted: false, dueDate: base + 7200, assignee: '自分' },
+  ];
+  sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraTasks',X'${Buffer.from(JSON.stringify(tasks)).toString('hex')}',0);`);
+  const storedTasks = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraTasks';"));
+  const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await openTasks(screen);
+  const completeRow = screen.getByRole('button', { name: new RegExp('^' + escaped(completeTitle) + '、') });
+  const deleteRow = screen.getByRole('button', { name: new RegExp('^' + escaped(deleteTitle) + '、') });
+  await expect(completeRow).toBeVisible();
+  await expect(deleteRow).toBeVisible();
+  await expect(screen.getByText('今日', { exact: true }).first()).toBeVisible();
+  await app.screenshot('tasks-today-light');
+  await device.setAppearance('dark');
+  await app.screenshot('tasks-today-dark');
+  await device.setAppearance('light');
+
+  const completeBox = await completeRow.boundingBox();
+  if (!completeBox) throw new Error('Missing today row frame');
+  await screen.swipe({ from: { x: 40, y: completeBox.y + completeBox.height / 2 }, to: { x: 370, y: completeBox.y + completeBox.height / 2 }, duration: 650 });
+  await expect.poll(() => storedTasks().find((task: any) => task.title === completeTitle)?.isCompleted).toBe(true);
+  await expect(completeRow).toHaveCount(0);
+
+  const deleteBox = await deleteRow.boundingBox();
+  if (!deleteBox) throw new Error('Missing delete row frame');
+  await screen.swipe({ from: { x: 370, y: deleteBox.y + deleteBox.height / 2 }, to: { x: 40, y: deleteBox.y + deleteBox.height / 2 }, duration: 650 });
+  await expect(deleteRow).toHaveCount(0);
+  await expect.poll(() => storedTasks().some((task: any) => task.title === deleteTitle)).toBe(false);
+  const undo = screen.getByRole('button', { name: '元に戻す', exact: true });
+  await expect(undo).toBeVisible();
+  await tapControl(undo);
+  await expect(deleteRow).toBeVisible();
+  await expect.poll(() => storedTasks().some((task: any) => task.title === deleteTitle)).toBe(true);
 });

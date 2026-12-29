@@ -85,14 +85,14 @@ struct MeetingDetailView: View {
       if case .failed(let message) = currentMeeting?.status { return message }
       return nil
     }()
-    let showsFailure = currentMeeting.map { meeting in
-      guard case .failed = meeting.status else { return false }
-      return !hasReadableContent(meeting)
-    } ?? false
+    let showsFailure: Bool = {
+      if case .failed = currentMeeting?.status { return true }
+      return false
+    }()
     let reservesFooter = typeSize.isAccessibilitySize && !showsLocalPlaybackBar
     Group {
       if let meeting = currentMeeting {
-        if isWorking(meeting.status), !hasReadableContent(meeting) {
+        if isWorking(meeting.status) {
           waitingPage(meeting)
         } else if showsFailure, let failureMessage {
           failurePage(meeting, message: failureMessage)
@@ -106,29 +106,33 @@ struct MeetingDetailView: View {
     .memoraScreenEntrance()
     .navigationBarTitleDisplayMode(.inline)
     .navigationTitle("記録")
-    .navigationBarBackButtonHidden(showsFailure || isSheetRoot)
-    .memoraBackButton(!showsFailure && !isSheetRoot)
+    .navigationBarBackButtonHidden(isSheetRoot)
+    .memoraBackButton(!isSheetRoot)
     .toolbar {
       ToolbarItem(placement: .principal) {
-        Color.clear
-          .frame(width: 1, height: 1)
-          .accessibilityHidden(true)
+        if isCoverVisible {
+          Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement()
+            .accessibilityLabel(currentMeeting?.displayTitle ?? "記録")
+            .accessibilityAddTraits(.isHeader)
+        } else {
+          Text(currentMeeting?.displayTitle ?? "記録")
+            .font(MemoraTypography.secondary.weight(.semibold))
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+        }
       }
       if let meeting = currentMeeting {
-        if showsFailure {
-          ToolbarItem(placement: .topBarLeading) {
-            ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
+        if isSavingToNotion {
+          ToolbarItem(placement: .topBarTrailing) {
+            MemoraSpinner(label: "Notionへ保存中", immediate: true)
           }
-        } else {
-          if isSavingToNotion {
-            ToolbarItem(placement: .topBarTrailing) {
-              MemoraSpinner(label: "Notionへ保存中", immediate: true)
-            }
-          }
-          playbackAndShareActions(meeting)
         }
+        playbackAndShareActions(meeting)
         ToolbarMenuActionItem {
-          overflowMenu(meeting, includesShareAndPlayback: showsFailure)
+          overflowMenu(meeting, includesShareAndPlayback: false)
         }
       }
     }
@@ -280,17 +284,6 @@ struct MeetingDetailView: View {
     }
   }
 
-  /// A full-screen waiting or failure page is reserved for a record with
-  /// nothing else to read. Any transcript, summary, note, photo or marker
-  /// keeps the normal screen so the person can stay where they were.
-  private func hasReadableContent(_ meeting: Meeting) -> Bool {
-    !meeting.transcript.isEmpty
-      || !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      || !meeting.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      || meeting.photoFileNames?.isEmpty == false
-      || !meeting.recordingMarkers.isEmpty
-  }
-
   /// While the record is being made, or when it failed, its cover grows over the
   /// whole page. It folds back to the ordinary height when the text is ready.
   private func coverPage<Content: View>(_ meeting: Meeting,
@@ -304,13 +297,17 @@ struct MeetingDetailView: View {
           .frame(maxWidth: .infinity,
                  minHeight: max(0, geometry.size.height - model.bottomContentClearance),
                  alignment: .topLeading)
+          .onGeometryChange(for: Bool.self) { proxy in
+            proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+          } action: { _, visible in
+            if isCoverVisible != visible { isCoverVisible = visible }
+          }
           .memoraCover(tone)
           .padding(.bottom, model.bottomContentClearance)
       }
       .scrollBounceBehavior(.basedOnSize)
     }
     .background(MemoraPalette.background)
-    .onAppear { isCoverVisible = true }
   }
 
   private func waitingPage(_ meeting: Meeting) -> some View {
@@ -319,9 +316,6 @@ struct MeetingDetailView: View {
         waitingHeader(meeting)
         Spacer(minLength: MemoraSpacing.xxl)
         waitingBody(meeting)
-        Button("ホームに戻る") { returnHome() }
-          .buttonStyle(MinutesWhiteButtonStyle())
-          .padding(.top, MemoraSpacing.xxl)
       }
     }
   }

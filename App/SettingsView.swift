@@ -26,8 +26,6 @@ struct SettingsView: View {
             profileRow
           }
           .accessibilityIdentifier("settings.profile")
-          .memoraToneContents(.suna)
-          .listRowBackground(MemoraToneFill(tone: .suna))
           .memoraEnter()
         }
         ForEach(groups, id: \.0) { group, categories in
@@ -92,8 +90,10 @@ struct SettingsView: View {
       }
       Spacer(minLength: MemoraSpacing.sm)
     }
-    .padding(.vertical, MemoraSpacing.xxs)
+    .padding(.vertical, MemoraSpacing.xs)
+    .memoraToneContents(.suna)
     .memoraFormRow()
+    .listRowBackground(MemoraToneFill(tone: .suna))
     .accessibilityElement(children: .combine)
     .accessibilityLabel("プロフィール、\(profileName)")
   }

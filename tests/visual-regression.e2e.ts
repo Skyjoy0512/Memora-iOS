@@ -333,6 +333,45 @@ test('visual regression: empty and populated review surfaces in light and dark',
 });
 
 
+test('visual regression: folder colours on covers and the colour picker', { timeout: 900_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  await addFolderReviewSamples(screen);
+
+  const covers: [string, string][] = [
+    ['tsuchi', '事業戦略'],
+    ['sora', 'プロダクト開発'],
+    ['ha', '営業定例会'],
+    ['wakaba', '新規事業企画'],
+    ['ai', 'デザインレビュー'],
+    ['nendo', 'マーケティング'],
+    ['sakura', '採用面談'],
+  ];
+  for (const [tone, name] of covers) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
+    await scrollToControl(screen, row, { minimumY: 200, maximumY: 520 });
+    await tapControl(row);
+    await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+    await expect(screen.getByTestId('folder.workspace.headerTitle').first()).toBeVisible();
+    await settle();
+    await captureBothSurfaces(app, device, screen, `qa-tone-cover-${tone}`);
+    await backToLibraryRoot(screen);
+  }
+
+  const pickerFolder = screen.getByRole('button', { name: /^プロダクト開発、/ }).first();
+  await scrollToControl(screen, pickerFolder, { minimumY: 200, maximumY: 520 });
+  await tapControl(pickerFolder);
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await tapControl(screen.getByLabel('その他').last());
+  await tapControl(screen.getByRole('button', { name: '色と図柄を変更', exact: true }));
+  await expect(screen.getByText('色と図柄', { exact: true }).first()).toBeVisible();
+  await settle();
+  await captureBothSurfaces(app, device, screen, 'qa-folder-tone-picker');
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+});
+
 async function captureBothSurfaces(app: any, device: any, screen: any, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);

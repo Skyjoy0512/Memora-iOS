@@ -16,7 +16,8 @@ enum FileIconReviewSamples {
   }
 
   static let folder = MemoraSpace(id: folderID, name: "ファイルの見本（サンプル）",
-    symbol: "folder.folder", sortOrder: 0, createdAt: referenceDate, updatedAt: referenceDate)
+    symbol: "folder.folder", sortOrder: 0, createdAt: referenceDate, updatedAt: referenceDate,
+    tone: MemoraTone.sora.rawValue)
 
   private struct SourceSpec {
     var id: Int

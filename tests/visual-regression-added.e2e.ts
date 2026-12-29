@@ -27,6 +27,37 @@ async function category(screen: any, id: string) {
   const row = screen.getByTestId(`settings.category.${id}`).first();
   await revealCentered(screen, row);
   await tapControl(row);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await expect(screen.getByTestId('BackButton').first()).toBeVisible({ timeout: 4_000 });
+      return;
+    } catch {
+      const retry = screen.getByTestId(`settings.category.${id}`).first();
+      if (!(await retry.isVisible().catch(() => false))) throw new Error(`Category ${id} did not open`);
+      await tapControl(retry);
+    }
+  }
+  await expect(screen.getByTestId('BackButton').first()).toBeVisible();
+}
+
+async function openSettingsProfile(screen: any) {
+  const profile = screen.getByTestId('settings.profile').first();
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const box = await profile.boundingBox().catch(() => null);
+    if (box) {
+      const center = box.y + box.height / 2;
+      if (center >= 165 && center <= 300) break;
+      if (center < 165) {
+        await screen.swipe({ from: { x: 190, y: 300 }, to: { x: 190, y: 470 }, duration: 420 });
+        await settle(250);
+        continue;
+      }
+    }
+    break;
+  }
+  await expect(profile).toBeVisible();
+  await tapControl(profile);
+  await expect(screen.getByPlaceholder('表示する名前')).toBeVisible();
 }
 
 async function back(screen: any) {
@@ -116,8 +147,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await openSettings(screen);
 
   // Profile, appearance, summary, voice.
-  await tapControl(screen.getByTestId('settings.profile').first());
-  await expect(screen.getByPlaceholder('表示する名前')).toBeVisible();
+  await openSettingsProfile(screen);
   await captureBoth(app, device, screen, 'qa-settings-profile');
   await back(screen);
 
@@ -198,8 +228,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await back(screen);
 
   // Plan and AI credits from the profile.
-  await tapControl(screen.getByTestId('settings.profile').first());
-  await expect(screen.getByPlaceholder('表示する名前')).toBeVisible();
+  await openSettingsProfile(screen);
   const credits = screen.getByText('AIクレジット', { exact: true }).last();
   await scrollToControl(screen, credits);
   await tapControl(credits);
@@ -332,10 +361,10 @@ async function revealCentered(screen: any, control: any, tries = 14) {
       const box = await control.boundingBox().catch(() => null);
       if (box) {
         const center = box.y + box.height / 2;
-        if (center > 140 && center < 470) return;
-        if (center <= 140) {
-          await screen.swipe({ from: { x: 187, y: 250 }, to: { x: 187, y: 520 }, duration: 350 });
-          await settle(200);
+        if (center > 190 && center < 520) return;
+        if (center <= 190) {
+          await screen.swipe({ from: { x: 187, y: 300 }, to: { x: 187, y: 580 }, duration: 420 });
+          await settle(250);
           continue;
         }
       } else return;

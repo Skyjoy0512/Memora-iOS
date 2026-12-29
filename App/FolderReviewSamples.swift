@@ -51,6 +51,8 @@ enum FolderReviewSamples {
 
   static let spaces: [MemoraSpace] = specs.enumerated().map { order, spec in
     let date = referenceDate.addingTimeInterval(-Double(order) * 3_600)
+    let topLevel = specs.filter { $0.parent == nil }
+    let topLevelOrder = topLevel.firstIndex { $0.id == spec.id } ?? 0
     return MemoraSpace(
       id: id(spec.id),
       name: spec.name,
@@ -62,7 +64,10 @@ enum FolderReviewSamples {
       pinnedAt: spec.pinned ? date : nil,
       archivedAt: spec.archived ? date : nil,
       createdAt: date,
-      updatedAt: date
+      updatedAt: date,
+      tone: spec.parent == nil
+        ? MemoraTone.assignmentOrder[topLevelOrder % MemoraTone.assignmentOrder.count].rawValue
+        : nil
     )
   }
 

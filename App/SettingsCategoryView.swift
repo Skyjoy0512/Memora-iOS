@@ -311,10 +311,9 @@ struct SettingsCategoryView: View {
     Section {
       MemoraTonePanel(tone: .suna, illustration: .letter, title: "困った時は、ここから",
                       message: "知りたいことを選んでください。", minHeight: 210)
-        .listRowInsets(EdgeInsets())
-        .listRowBackground(Color.clear)
         .listRowSeparator(.hidden)
         .memoraEnter()
+        .listRowBackground(MemoraToneFill(tone: .suna))
     }
 
     Section {

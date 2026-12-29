@@ -11,7 +11,7 @@ struct LocalVoiceModelSetupView: View {
         Section {
           MemoraSetupHeader(illustration: .download, title: "端末内モデルを取得",
                             message: "会話はこのiPhone内で処理します。初回のモデル取得にはインターネット接続が必要です。")
-            .listRowBackground(Color.clear)
+            .listRowBackground(MemoraToneFill(tone: .suna))
             .listRowSeparator(.hidden)
         }
       }

@@ -11,7 +11,7 @@ extension MemoraModel {
     let addedMeetings = sampleMeetings.filter { !unavailableIDs.contains($0.id) }
     let nextMeetings = addedMeetings + meetings
     let nextSpaces = addingMissing([MemoraSpace(id: ScreenReviewSamples.spaceID,
-      name: "画面確認（サンプル）", symbol: "folder")], to: spaces)
+      name: "画面確認（サンプル）", symbol: "folder", tone: MemoraTone.ha.rawValue)], to: spaces)
     let nextPeople = addingMissing(ScreenReviewSamples.people(), to: people)
     let presentIDs = Set(nextMeetings.map(\.id))
     let nextTasks = addingMissing(ScreenReviewSamples.tasks().filter {

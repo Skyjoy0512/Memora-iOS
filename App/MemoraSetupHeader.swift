@@ -10,6 +10,5 @@ struct MemoraSetupHeader: View {
   var body: some View {
     MemoraTonePanel(tone: .suna, illustration: illustration, title: title, message: message,
                     minHeight: 220)
-      .listRowInsets(EdgeInsets())
   }
 }

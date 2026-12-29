@@ -133,3 +133,47 @@ test('source rows keep official logos only for certain services and recording en
   await expect(screen.getByText('YouTube 動画', { exact: true }).first()).toBeVisible();
   await app.screenshot('source-detail-youtube-logo');
 });
+
+test('legacy folders receive stable colours while chosen, unknown and child folders are left alone', { timeout: 240_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await tapTab(screen, 'ライブラリ');
+  const marker = 'Tone-' + randomUUID().slice(0, 8);
+  await tapControl(screen.getByTestId('library.options'));
+  await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await screen.getByPlaceholder('フォルダ名').fill(marker);
+  await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  const identity = await device.foregroundApp();
+  const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
+  const readSpaces = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';"));
+  const readRaw = () => sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';");
+
+  await device.closeApp();
+  const now = Date.now() / 1000 - 978307200;
+  const legacyOld = { id: randomUUID(), name: marker + '-old', symbol: 'folder', createdAt: now - 300, updatedAt: now - 300 };
+  const legacyNew = { id: randomUUID(), name: marker + '-new', symbol: 'folder', createdAt: now - 200, updatedAt: now - 200 };
+  const chosen = { id: randomUUID(), name: marker + '-chosen', symbol: 'folder', tone: 'nendo', createdAt: now - 100, updatedAt: now - 100 };
+  const unknown = { id: randomUUID(), name: marker + '-unknown', symbol: 'folder', tone: 'future', createdAt: now - 50, updatedAt: now - 50 };
+  const child = { id: randomUUID(), name: marker + '-child', symbol: 'folder', parentFolderID: legacyOld.id, createdAt: now - 250, updatedAt: now - 250 };
+  const legacySpaces = [legacyOld, legacyNew, chosen, unknown, child];
+  sql(database, `UPDATE documents SET data=X'${Buffer.from(JSON.stringify(legacySpaces), 'utf8').toString('hex')}' WHERE key='memoraSpaces';`);
+
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ライブラリ');
+  await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '-old、') }).first()).toBeVisible();
+  const assigned = readSpaces();
+  const toneOf = (name: string) => assigned.find((space: any) => space.name === marker + name)?.tone;
+  expect(toneOf('-old')).toBe('tsuchi');
+  expect(toneOf('-new')).toBe('sora');
+  expect(toneOf('-chosen')).toBe('nendo');
+  expect(toneOf('-unknown')).toBe('future');
+  expect(toneOf('-child')).toBeUndefined();
+  const stable = readRaw();
+
+  await app.restart();
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ライブラリ');
+  await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '-old、') }).first()).toBeVisible();
+  expect(readRaw()).toBe(stable);
+});

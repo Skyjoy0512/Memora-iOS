@@ -10,7 +10,7 @@ struct AICreditsView: View {
       Section {
         MemoraSetupHeader(illustration: .ink, title: "AIクレジット",
                           message: "利用状況と、使うクレジットの目安です。")
-          .listRowBackground(Color.clear)
+          .listRowBackground(MemoraToneFill(tone: .suna))
       }
       Section {
         LabeledContent("プラン", value: model.planName)
