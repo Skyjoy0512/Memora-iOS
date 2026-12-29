@@ -64,6 +64,7 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   const procedure = '次回の相談では、提案の読者と判断してほしい点を確認します。\n\n費用と担当は未確認です。合意した内容と分けて記載してください。';
   await expect(screen.getByLabel('スキルの手順')).toHaveValue(procedure);
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
+  await tapControl(screen, screen.getByPlaceholder('スキル名')).catch(() => {});
   await screen.getByPlaceholder('スキル名').fill('Reusable meeting brief');
   const purposeField = screen.getByPlaceholder('いつ使うか・何をするか');
   await tapControl(screen, purposeField);

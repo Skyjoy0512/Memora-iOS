@@ -79,6 +79,7 @@ test('sidebar glass: attachment glass keeps the composer mounted and preserves i
   await expect(screen.getByLabel('添付を追加')).toBeVisible();
   await tapTab(screen, 'Ask AI');
   await focusComposer(screen);
+  await tap(screen, input).catch(() => {});
   await input.fill('Keep this input.');
   await device.setAppearance('dark');
   // Ask AI's composer opens the chat attachment sheet, whose paperclip names
@@ -90,5 +91,6 @@ test('sidebar glass: attachment glass keeps the composer mounted and preserves i
   // The sheet covers the composer, so its draft is read once it is dismissed.
   await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue(/Keep this input\./);
+  await tap(screen, screen.getByTestId('ai.composer.input')).catch(() => {});
   await screen.getByTestId('ai.composer.input').fill('');
 });

@@ -19,6 +19,7 @@ async function openSavedDocument(app: any, device: any, screen: any) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
@@ -44,8 +45,10 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await openCollection(screen, '人物');
   await tapControl(screen, screen.getByRole('button', { name: '人を追加', exact: true }));
   const addField = screen.getByRole('textbox', { name: '名前で検索、または入れる' });
+  await tapControl(screen, addField).catch(() => {});
   await addField.fill('Mori');
   await tapControl(screen, screen.getByRole('button', { name: 'Moriを追加', exact: true }));
+  await tapControl(screen, addField).catch(() => {});
   await addField.fill('Sato');
   await tapControl(screen, screen.getByRole('button', { name: 'Satoを追加', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
@@ -66,6 +69,7 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   const query = screen.getByPlaceholder('名前・メモを検索');
   await expect(query).toBeVisible();
   await tapControl(query);
+  await tapControl(screen, query).catch(() => {});
   await query.fill('mori design');
   const mori = screen.getByRole('button', { name: /^Mori、/ });
   await expect(mori).toBeVisible();
@@ -103,6 +107,7 @@ test('collection polish: documents menu keeps existing actions and search empty 
   await tapControl(screen, screen.getByLabel('成果物を検索').first());
   await expect(screen.getByText(/タイトル・本文/).first()).toBeVisible();
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
+  await tapControl(screen, screen.getByPlaceholder('タイトル・本文を検索')).catch(() => {});
   await screen.getByPlaceholder('タイトル・本文を検索').fill('missing');
   await expect(screen.getByText(/見つかりません/).first()).toBeVisible();
   await app.screenshot('documents-search-empty');

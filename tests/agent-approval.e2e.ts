@@ -19,6 +19,7 @@ async function openOperationCheck(app: any, device: any, screen: any) {
 test('local agent approval edits and selects a candidate before a real SQLite save', async ({ app, device, screen }) => {
   await openOperationCheck(app, device, screen);
   await tapControl(screen, screen.getByRole('button', { name: /QA .* 見積書を確認を編集/ }));
+  await tapControl(screen, screen.getByPlaceholder('タイトル')).catch(() => {});
   await screen.getByPlaceholder('タイトル').fill('Reviewed local task');
   await tapControl(screen, screen.getByLabel('候補に反映', { exact: true }));
   // Selection is persistent state, represented by the existing button Toggle.

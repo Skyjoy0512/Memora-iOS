@@ -29,6 +29,7 @@ test('attachment menu retains the composer and capture sheet shows three actions
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(composer).toBeVisible();
+  await tapControl(screen, composer).catch(() => {});
   await composer.fill('添付メニューを開いても残す下書き');
   await tapControl(screen.getByLabel('添付を追加').first());
   await expect(screen.getByRole('button', { name: 'ファイルを選択…', exact: true })).toBeVisible();

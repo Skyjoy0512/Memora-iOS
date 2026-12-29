@@ -56,6 +56,7 @@ test('catalog detail and add controls remain separate and search returns to the 
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   const search = screen.getByTestId('collection.search.input');
   await tapControl(search);
+  await tapControl(screen, search).catch(() => {});
   await search.fill('Notion');
   await expect(screen.getByRole('button', { name: /^Notion、/ })).toBeVisible();
   await expect(screen.getByTestId('marketplace.item.service:gmail')).not.toBeVisible();

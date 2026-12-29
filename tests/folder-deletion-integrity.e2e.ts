@@ -26,6 +26,7 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
 
   await tapControl(options(screen));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(parentName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -37,6 +38,7 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await tapControl(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(noteTitle);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await body.tap({ position: { x: 12, y: 12 } });

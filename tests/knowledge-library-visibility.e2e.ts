@@ -7,6 +7,7 @@ async function createFolder(screen: any, name: string) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -17,6 +18,7 @@ async function addTextMemo(screen: any, title: string, bodyText: string) {
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await tapControl(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
@@ -76,8 +78,10 @@ test('a Library page stays in the Library after it is added to a project', { tim
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
   await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
+  await tapControl(screen, screen.getByPlaceholder('タイトル')).catch(() => {});
   await screen.getByPlaceholder('タイトル').fill(page);
   const pageBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
+  await tapControl(screen, pageBody).catch(() => {});
   await pageBody.fill('ライブラリに残るページ本文');
   await finishDocumentEditor(screen);
 
@@ -89,6 +93,7 @@ test('a Library page stays in the Library after it is added to a project', { tim
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(search).toBeVisible();
+  await tapControl(screen, search).catch(() => {});
   await search.fill(page);
   const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
   await expect(row).toBeVisible();

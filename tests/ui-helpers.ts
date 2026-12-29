@@ -168,6 +168,7 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
   await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
   const titleField = screen.getByPlaceholder('タイトル');
+  await tapControl(screen, titleField);
   await titleField.fill(title);
   // Return moves focus to the body before the keyboard toolbar can cover it.
   await titleField.press('Enter');
@@ -185,6 +186,7 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   }
   await expect(search).toBeVisible();
   await stableBounds(search);
+  await tapControl(screen, search);
   await search.fill(title);
   await search.press('Enter');
   await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false)).toBe(false);

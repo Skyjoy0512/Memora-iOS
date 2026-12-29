@@ -14,6 +14,7 @@ test('project chat save failure keeps the previous title and retries cleanly', {
   const folderName = `保存失敗確認 ${marker}`;
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -76,6 +77,7 @@ test('project chat save failure keeps the previous title and retries cleanly', {
     const retryField = screen.getByPlaceholder('チャット名');
     await expect(retryField).toBeVisible();
     await tapControl(retryField);
+    await tapControl(screen, retryField).catch(() => {});
     await retryField.fill('保存されない名前');
   }
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));

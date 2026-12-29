@@ -66,6 +66,7 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
   const title = 'ナビゲーション検証';
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(title);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
@@ -94,6 +95,7 @@ test('bottom tabs yield to the keyboard and restore the Ask AI draft on return',
   await expect(screen.getByRole('keyboard')).toBeVisible();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
   const draft = '画面を移動しても保持する下書き';
+  await tapControl(screen, input).catch(() => {});
   await input.fill(draft);
   await expect(input).toHaveValue(draft);
   await app.screenshot('ask-ai-with-keyboard');
@@ -126,6 +128,7 @@ test('bottom tabs temporarily give Library search the full screen', async ({ app
   await expect(query).toBeFocused();
   await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
+  await tapControl(screen, query).catch(() => {});
   await query.fill('一致しない記録');
   await expect(screen.getByText('見つかりませんでした', { exact: true }).first()).toBeVisible();
   await app.screenshot('library-search');
@@ -197,6 +200,7 @@ test('collapsed footer hides tabs and capture, restores when folder sections scr
   const marker = 'Scroll-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
+  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -275,6 +279,7 @@ test('collapsed footer hides tabs and capture, restores when folder sections scr
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
   const input = screen.getByTestId('ai.composer.input');
   await focusComposer(screen);
+  await tapControl(screen, input).catch(() => {});
   await input.fill('下書きの送信位置');
   await screen.tapAt({ x: 220, y: 130 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
