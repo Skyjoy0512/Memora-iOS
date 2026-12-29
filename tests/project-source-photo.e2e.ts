@@ -27,7 +27,10 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
   async function dismissKeyboard() {
     for (const label of ['キーボードを閉じる', '完了']) {
       const control = screen.getByRole('button', { name: label, exact: true }).first();
-      if (await control.isVisible()) { await tapControl(control); break; }
+      if (await control.isVisible().catch(() => false)) {
+        await tapControl(control).catch(() => {});
+        break;
+      }
     }
     await expect(screen.getByRole('keyboard')).not.toBeVisible();
   }
@@ -45,6 +48,8 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     const done = screen.getByRole('button', { name: '完了', exact: true });
     await expect(done).toBeEnabled();
     await tapControl(done);
+    await expect(screen.getByRole('tab', { name: '写真', exact: true })).not.toBeVisible({ timeout: 10_000 });
+    await new Promise(resolve => { setTimeout(resolve, 350); });
   }
   try {
     await tapTab(screen, 'ライブラリ');

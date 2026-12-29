@@ -521,6 +521,7 @@ test('folder activity reflects descendant updates and meeting edits', { timeout:
   await tapControl(screen.getByRole('button', { name: '名前を変更', exact: true }));
   const titleField = screen.getByPlaceholder('会議名');
   await expect(titleField).toBeVisible();
+  await tapControl(screen, titleField);
   await titleField.fill(meetingTitle + ' 更新');
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText(meetingTitle + ' 更新', { exact: true }).last()).toBeVisible();

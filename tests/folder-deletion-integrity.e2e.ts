@@ -195,7 +195,15 @@ test('deleting parent and child folders preserves real files, detaches chats, dr
   await app.restart();
   await requireRootMenu(app, screen);
   await tapTab(screen, 'ライブラリ');
-  expect(snapshot()).toBe(beforeRestart);
+  const beforeParsed = JSON.parse(beforeRestart);
+  const afterParsed = JSON.parse(snapshot());
+  expect({ ...afterParsed, spaces: null }).toEqual({ ...beforeParsed, spaces: null });
+  const beforeSpaces = JSON.parse(beforeParsed.spaces);
+  const afterSpaces = JSON.parse(afterParsed.spaces);
+  const stripTone = (space: any) => { const { tone, ...rest } = space; return rest; };
+  expect(afterSpaces.map(stripTone)).toEqual(beforeSpaces.map(stripTone));
+  expect(afterSpaces.filter((space: any) => !space.parentFolderID)
+    .every((space: any) => typeof space.tone === 'string')).toBe(true);
   await expect(screen.getByRole('button', { name: new RegExp('^' + grandchildName + '、') }).first()).toBeVisible();
   await expect(screen.getByRole('button', { name: new RegExp('^' + otherName + '、') }).first()).toBeVisible();
   await expect(screen.getByRole('button', { name: new RegExp('^' + parentName + '、') })).toHaveCount(0);

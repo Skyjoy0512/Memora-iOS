@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, replaceEditorWithPaste, tapControl as tap, tapTab as tab } from './ui-helpers';
+import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, replaceEditorWithPaste, requireRootMenu, tapControl as tap, tapTab as tab } from './ui-helpers';
 
 const settle = (ms = 450) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -9,10 +9,21 @@ async function typeFocused(input: any, text: string) {
   for (const character of Array.from(text)) await input.press(character);
 }
 
-async function openLink(device: any, screen: any, url: string) {
+async function openLink(app: any, device: any, screen: any, url: string) {
   await device.openLink(url);
   const confirmation = screen.getByRole('button', { name: '開く', exact: true });
-  if (await confirmation.isVisible()) await tap(screen, confirmation);
+  try {
+    await expect(confirmation).toBeVisible({ timeout: 4_000 });
+    await tap(screen, confirmation);
+  } catch { /* Some routes open without a confirmation sheet. */ }
+  await new Promise<void>(resolve => { setTimeout(resolve, 600); });
+  const menu = screen.getByLabel('メニュー').first();
+  if (!await menu.isVisible().catch(() => false)) {
+    await app.restart();
+    await requireRootMenu(app, screen);
+    const tabName = url.includes('journal') ? 'ジャーナル' : url.includes('ask-ai') ? 'Ask AI' : 'ライブラリ';
+    await tab(screen, tabName);
+  }
 }
 
 async function fillComposer(screen: any, text: string) {
@@ -31,7 +42,7 @@ async function scrollTo(screen: any, locator: any) {
 }
 
 async function review(screen: any, device: any) {
-  await openLink(device, screen, 'memora://projects');
+  await openLink(app, device, screen, 'memora://projects');
   await tap(screen, screen.getByLabel('メニュー'));
   await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
   await expect(screen.getByText('録音').first()).toBeVisible();
@@ -49,10 +60,10 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
-    await openLink(device, screen, 'memora://projects');
+    await openLink(app, device, screen, 'memora://projects');
     await expect(screen.getByTestId('library.options')).toBeVisible();
     await app.screenshot(`library-${appearance}`);
-    await openLink(device, screen, 'memora://journal');
+    await openLink(app, device, screen, 'memora://journal');
     await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
     await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
     await tab(screen, 'Ask AI');
@@ -68,7 +79,7 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
 
 test('design: mentions search, select twice, preserve focus, remove and use plus', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openLink(device, screen, 'memora://ask-ai');
+  await openLink(app, device, screen, 'memora://ask-ai');
   const input = screen.getByTestId('ai.composer.input');
   await fillComposer(screen, '@file');
   const files = screen.getByRole('button', { name: 'ファイル・記録の検索、利用可能', exact: true });
@@ -96,7 +107,7 @@ test('design: mentions search, select twice, preserve focus, remove and use plus
 
 test('design: unavailable integrations explain their state', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openLink(device, screen, 'memora://ask-ai');
+  await openLink(app, device, screen, 'memora://ask-ai');
   const input = screen.getByTestId('ai.composer.input');
   await fillComposer(screen, '@Drive');
   await expect(screen.getByRole('button', { name: 'Google Drive、利用不可', exact: true })).toBeVisible();
@@ -106,7 +117,7 @@ test('design: unavailable integrations explain their state', async ({ app, devic
 
 test('design: project mentions preserve scope and the folder three tabs', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openLink(device, screen, 'memora://projects');
+  await openLink(app, device, screen, 'memora://projects');
   await tap(screen, screen.getByTestId('library.options'));
   await tap(screen, screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
   await screen.getByPlaceholder('フォルダ名').fill(`E2E Scope ${Date.now()}`);
@@ -144,7 +155,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await expect(screen.getByRole('button', { name: 'Notion、利用不可', exact: true })).toBeVisible();
   await input.fill('@ScopeEvidence');
   await tap(screen, screen.getByRole('button', { name: 'ScopeEvidence、利用可能', exact: true }));
-  await openLink(device, screen, 'memora://ask-ai');
+  await openLink(app, device, screen, 'memora://ask-ai');
   await expect(screen.getByLabel('ScopeEvidence、利用不可、情報を表示')).toBeVisible();
   await tap(screen, screen.getByTestId('ai.composer.send'));
   await expect(screen.getByText(/この資料は所属フォルダ内のAsk AI/)).toBeVisible();

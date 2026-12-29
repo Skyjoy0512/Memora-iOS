@@ -65,14 +65,18 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   await expect(screen.getByLabel('スキルの手順')).toHaveValue(procedure);
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   await screen.getByPlaceholder('スキル名').fill('Reusable meeting brief');
-  await screen.getByPlaceholder('いつ使うか・何をするか').fill('Use when preparing a meeting brief.');
+  const purposeField = screen.getByPlaceholder('いつ使うか・何をするか');
+  await tapControl(screen, purposeField);
+  await purposeField.fill('Use when preparing a meeting brief.');
   await app.screenshot('reusable-skill-reviewed');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText('回答アクションの確認', { exact: true }).first()).toBeVisible();
   await app.restart();
   await tapControl(screen, screen.getByLabel('メニュー').first());
   await tapControl(screen, screen.getByRole('button', { name: 'マーケットプレイス', exact: true }));
-  await screen.getByTestId('collection.search.input').fill('Reusable meeting brief');
+  const marketplaceSearch = screen.getByTestId('collection.search.input');
+  await tapControl(screen, marketplaceSearch);
+  await marketplaceSearch.fill('Reusable meeting brief');
   await tapControl(screen, screen.getByRole('button', { name: /^Reusable meeting brief、/ }).first());
   // The pushed article follows the still-mounted list row in the native tree.
   await expect(screen.getByText('Use when preparing a meeting brief.', { exact: true }).last()).toBeVisible();

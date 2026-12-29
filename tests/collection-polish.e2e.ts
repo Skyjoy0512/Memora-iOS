@@ -130,7 +130,9 @@ test('collection polish: document edits confirm discard, save and restore after 
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
   const originalBody = await screen.getByLabel('成果物の本文').inputValue();
-  await screen.getByPlaceholder('タイトル').fill('Research brief');
+  const titleField = screen.getByPlaceholder('タイトル');
+  await tapControl(screen, titleField);
+  await titleField.fill('Research brief');
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeEnabled();
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
@@ -147,12 +149,15 @@ test('collection polish: document edits confirm discard, save and restore after 
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByPlaceholder('タイトル')).not.toHaveValue('Research brief');
-  await screen.getByPlaceholder('タイトル').fill('Research brief');
+  const retryTitle = screen.getByPlaceholder('タイトル');
+  await tapControl(screen, retryTitle);
+  await retryTitle.fill('Research brief');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await app.restart();
   await openCollection(screen, '成果物');
   await tapControl(screen, screen.getByLabel('成果物を検索').first());
   const query = screen.getByPlaceholder('タイトル・本文を検索');
+  await tapControl(screen, query);
   await query.fill('brief direction');
   const result = screen.getByRole('button', { name: /^Research brief、/ });
   await expect(result).toBeVisible();

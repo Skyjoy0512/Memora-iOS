@@ -129,12 +129,14 @@ test('workflow polish: today sand card supports swipe completion, deletion and u
   const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
   await device.closeApp();
 
-  const base = Date.now() / 1000 - 978307200;
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 0);
+  const dueToday = endOfToday.getTime() / 1000 - 978307200;
   const completeTitle = `今日を完了 ${marker}`;
   const deleteTitle = `今日を削除 ${marker}`;
   const tasks = [
-    { id: randomUUID(), title: completeTitle, isCompleted: false, dueDate: base + 3600, assignee: '自分' },
-    { id: randomUUID(), title: deleteTitle, isCompleted: false, dueDate: base + 7200, assignee: '自分' },
+    { id: randomUUID(), title: completeTitle, isCompleted: false, dueDate: dueToday, assignee: '自分' },
+    { id: randomUUID(), title: deleteTitle, isCompleted: false, dueDate: dueToday, assignee: '自分' },
   ];
   sql(database, `INSERT OR REPLACE INTO documents(key,data,updated_at) VALUES ('memoraTasks',X'${Buffer.from(JSON.stringify(tasks)).toString('hex')}',0);`);
   const storedTasks = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraTasks';"));

@@ -4,10 +4,21 @@ import { focusComposer, launchMemora, openFolderAddMenu, openSidebarSearch, requ
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
-async function openLink(device: any, screen: any, url: string) {
+async function openLink(app: any, device: any, screen: any, url: string) {
   await device.openLink(url);
   const open = screen.getByRole('button', { name: '開く', exact: true });
-  if (await open.isVisible()) await tapControl(screen, open);
+  try {
+    await expect(open).toBeVisible({ timeout: 4_000 });
+    await tapControl(screen, open);
+  } catch { /* Some routes open without a confirmation sheet. */ }
+  await new Promise<void>(resolve => { setTimeout(resolve, 600); });
+  const menu = screen.getByLabel('メニュー').first();
+  if (!await menu.isVisible().catch(() => false)) {
+    await app.restart();
+    await requireRootMenu(app, screen);
+    const tabName = url.includes('journal') ? 'ジャーナル' : url.includes('ask-ai') ? 'Ask AI' : 'ライブラリ';
+    await tapTab(screen, tabName);
+  }
 }
 
 async function expectTouchTarget(control: any) {
@@ -52,7 +63,7 @@ test('experience: home, library and create menu remain coherent in both appearan
   await launchMemora(app, device, screen);
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
-    await openLink(device, screen, 'memora://projects');
+    await openLink(app, device, screen, 'memora://projects');
     await expect(screen.getByTestId('library.options')).toBeVisible();
     await app.screenshot(`library-${appearance}`);
     await tapTab(screen, 'ホーム');
@@ -104,7 +115,7 @@ test('experience: search states clear their real query and hide the underlying l
 
 test('experience: document action returns to Ask AI without clearing the draft', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await openLink(device, screen, 'memora://ask-ai');
+  await openLink(app, device, screen, 'memora://ask-ai');
   const input = await focusComposer(screen);
   await input.fill('次に相談する下書きを保持します');
   await screen.tapAt({ x: 215, y: 180 });

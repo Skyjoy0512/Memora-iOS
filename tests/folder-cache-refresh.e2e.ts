@@ -136,9 +136,11 @@ test('folder and list caches refresh after move, rename, unfile and delete', { t
   // must reflect the deletion without a relaunch.
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
   const input = screen.getByTestId('collection.search.input');
+  await tapControl(screen, input);
   await input.fill(updatedTitle);
   const resultRow = () => screen.getByRole('button', { name: new RegExp('^' + escaped(updatedTitle) + '、') }).first();
   await expect(resultRow()).toBeVisible();
+  await device.dismissKeyboard();
   await resultRow().longPress({ duration: 800 });
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await expect(resultRow()).toHaveCount(0);

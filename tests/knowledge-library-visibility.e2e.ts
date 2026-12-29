@@ -46,6 +46,7 @@ test('project-only sources stay out of the Library list, remain searchable and r
 
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const query = screen.getByTestId('collection.search.input');
+  await tapControl(screen, query);
   await query.fill(title);
   await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
@@ -56,7 +57,9 @@ test('project-only sources stay out of the Library list, remain searchable and r
 
   // Deleting the folder returns its project-only source to the Library.
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
-  await screen.getByTestId('collection.search.input').fill(title);
+  const returnedSearch = screen.getByTestId('collection.search.input');
+  await tapControl(screen, returnedSearch);
+  await returnedSearch.fill(title);
   await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible({ timeout: 30_000 });
   await app.screenshot('library-returned-project-source');
 });
