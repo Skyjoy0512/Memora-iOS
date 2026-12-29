@@ -42,9 +42,9 @@ class WeeklyReportRemovedChecks(unittest.TestCase):
         self.assertIn("Kept only so documents saved by the removed weekly report", document)
 
     def test_preserved_non_report_features_remain(self):
-        journal = text("App/JournalReviewView.swift")
-        self.assertIn('weekly ? "週" : "日"', journal)
-        self.assertIn("のふりかえりを資料に保存", journal)
+        journal = text("App/JournalRecapView.swift")
+        self.assertIn("文書に残す", journal)
+        self.assertIn("ふりかえり", journal)
         workflows = text("App/MemoraSkill+Workflows.swift")
         self.assertIn('("weekly-plan", "今週の作業プラン"', workflows)
         action = "".join(path.read_text() for path in APP.rglob("*.swift"))

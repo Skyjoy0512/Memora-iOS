@@ -56,7 +56,7 @@ struct ProjectChatView: View {
               .id(message.id)
             }
             if let stage = model.projectChatStages[threadID] {
-              VStack(alignment: .leading, spacing: 24) {
+              VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
                 ProjectChatStreamingReply(threadID: threadID)
                 ProjectChatWaitingStatus(threadID: threadID, stage: stage)
                 Button("回答を停止", icon: .stopFill) { model.cancelProjectChat(threadID) }
