@@ -185,48 +185,53 @@
 ## 6. プレビュー
 
 全証跡は `docs/native-polish/intelligence-motion/` に保存している。
+2026-12-29 に朝やけパレットの本番Ask AI画面を7状態・Light/Dark・375/393/440 ptで
+取り直し、旧ブルー期の画像・コンタクトシート・録画は削除して置き換えた。
 
 - **本番Ask AI画面（実SearchView + RootTabBar + composer）**:
-  `production-askai-idle-light.png`（完全モノトーン）,
-  `production-askai-thinking-light.png`, `production-askai-thinking-dark.png`,
-  `production-askai-streaming-light.png`。下部の色面が質問欄のうしろから上がり、
-  上端は背景へ滑らかに消える。ヘッダーと本文は読みやすさを保つ。既存のLiquid Glass、
-  タブバー、停止ボタン、既存の待機表示を維持したまま動作することを確認。
-  本番確認用フィクスチャはDEBUG専用で、会話は永続化されない。
-- Lab 375 pt（iPhone 13 mini class）: `light-thinking-375.png`, `dark-thinking-375.png`,
-  `light-streaming-375.png`, `dark-streaming-375.png`, `light-cancelled-375.png`
-- 393 pt: `light-thinking-393.png`, `dark-thinking-393.png`
-- 440 pt: `light-thinking-440.png`, `dark-thinking-440.png`
-- Lab調整シート: `light-lab-inspector-375.png`, `dark-lab-inspector-375.png`
-- OS Reduce Motion設定を有効にしたシミュレータ: `reduce-motion-light.png`
-  （色・Shaderなしのモノトーン、既存の状態行のみ）
-- 12秒のライフサイクル録画: `lifecycle-light.mp4`, `lifecycle-dark.mp4`
-  （0s Idle → 入場 → Thinking → Streaming → 終了・退出 → Idle。
-  録画内の各時点は `lifecycle-contact-light.png` / `lifecycle-contact-dark.png`）
-- 15秒（Light）・12秒（Dark）の継続Thinking検証のフレーム抜粋:
-  `thinking-contact-light.png`, `thinking-contact-dark.png`
-- 推奨設定のJSON: `recommended-configuration.json`
+  `aurora-{state}-{appearance}-{width}.png` の42枚。
+  `state` = `thinking`（Thinking・停止ボタン）、`keyboard`（質問欄フォーカス＋
+  ソフトウェアキーボード）、`work`（チャット/ワーク切替をワークに）、
+  `answering`（Streaming・本文到着中で色を抑制）、`finishing`（応答終了直後の
+  退出途中）、`idle`（完全モノトーン）、`collapsed`（長文スクロールで下部
+  タブ列が折りたたまれた状態）。`appearance` = `light` / `dark`、
+  `width` = `375` / `393` / `440`。
+  `-MEMORA_UI_PREVIEW askai-motion-*` のDEBUGフィクスチャで取得し、確認用の
+  会話はメモリ上だけに置いてSQLiteへ保存しない。決定論のため Thinking /
+  Answering / Long は開始2秒後に `intelligenceMotion.pause()`、Finishing は
+  `isAIChatResponding = false` の360ms後に停止する。ヘッダー、本文、Liquid Glass、
+  タブバー、停止ボタン、既存の待機表示を維持したまま確認した。
+- **一覧シート**: `states-contact-light.png` / `states-contact-dark.png`
+  （行 = 375/393/440 pt、列 = 上記7状態を42枚から縮小して並べたレビュー用）。
+- **ライフサイクル録画**: `lifecycle-light.mp4` / `lifecycle-dark.mp4`
+  （DEBUG専用 Motion Lab の
+  `MEMORA_UI_PREVIEW=intelligence-motion-lab`, `MEMORA_MOTION_LAB_CLEAN=1`,
+  `MEMORA_MOTION_LAB_SCENARIO=lifecycle` を `xcrun simctl io recordVideo` で録画。
+  モノトーンの終了画面から入場 → Thinking → Streaming → 終了・退出）。
+  録画は状態をDEBUGフックで進めており、実際の指タップの代わりではない。
+- **推奨設定のJSON**: `recommended-configuration.json`。
 
-**目視品質レビュー（シミュレータ、375/393/440、Light/Dark、録画の複数時点）:**
+**目視品質レビュー（シミュレータ、375/393/440、Light/Dark、7状態42枚）:**
 
 - 独立した円・ぼかし玉・過剰な発光・ネオン・虹色の外周・波線は見えない。
 - 左右非対称で画面の下に色彩が集まり、上へ向かって既存背景色へ滑らかに消える。
   ヘッダーやユーザーバブルとの間に矩形境界や不自然な帯は見えない。
 - Lightは朝やけの淡いPeach/Rose/Rose-Gold/Lavender、Darkは深い
   朝やけのTerracotta/Plum/Ochre/Indigoが沈み込む低輝度の雰囲気で、単純な色反転ではない。
-- 15秒の連続Thinkingで色の重心・広がりがゆっくり変化し、短周期の往復・点滅・
-  反復は目立たない。ヘッダーのLiquid Glass、本文・入力欄・状態行の可読性は維持。
-- 6秒前後のstreamingでは色が急に消えず、Thinking時の強度から滑らかに低下する。
-- 録画は `MEMORA_UI_PREVIEW=intelligence-motion-lab` のDEBUGフックで状態を
-  進めており、実際のタップ操作の代わりではない。Android Gemini実機との
-  並べ替え比較動画は用意できていない。
+- Thinking の質問欄・下のメニュー・答えの補足は `textPrimary` に切り替わり、
+  キーボード表示中の `keyboard`、`ワーク` 切替の `work`、下部タブ列を折りたたんだ
+  `collapsed` でも文字・セグメント・タブの可読性が維持される。
+- Answering は Thinking の強度から滑らかに低下し、Finishing は赤いエラー発光を
+  使わず背景へ溶ける。Idle は色面を出さず完全モノトーンになる。
+- 実機GPU/フレーム時間・発熱・電池・実機の色は未測定（`Device Pending`）。
+  Android Gemini実機との並べ替え比較動画は用意できていない。
 
 ## 7. ライフサイクル動作確認
 
 - **Idle**: 連続描画なし。背景のみ、モノトーン、既存の待機・結果表示はそのまま。
 - **Entering (0.6s)**: 送信開始で強度0→1、spread 0.18→1。下部中央寄りから
-  下・左右へ色面が広がる。`lifecycle-contact-light.png` の1.0s付近と
-  `lifecycle-light.mp4` の連続フレームで確認。
+  下・左右へ色面が広がる。`lifecycle-light.mp4` の連続フレームと
+  `aurora-finishing-light-393.png` 付近の退出フレームで確認。
 - **Thinking**: 4場の重心・sigma・角度・domain warpが独立速度で連続変化。
   ツール実行中も `.thinking` を維持し、再入場やリセットをしない。
 - **Tool Execution**: runningの `agentSteps` は `.thinking` を維持。
@@ -241,6 +246,8 @@
   退出中の再Thinkingは現在の強度・spreadから連続復帰。連続送信で
   `motionAnchor` をリセットしない。画面非表示・バックグラウンドは
   `scenePhase`/`isVisible` で描画停止。Reduce Motionは色面を出さない。
+  旧ブルー期のReduce Motion静止画・Lab調整シート・キャンセル静止画・継続
+  Thinking抜粋は朝やけ再取得セットに含めず削除した（実装は変更していない）。
 - 数値検証: `tools/checks/IntelligenceMotionChecks.swift` が
   JSONラウンドトリップ、OKLab往復、enter 0.6s / exit 0.9s、streaming減衰、
   tool継続、短時間完了の連続性、キャンセル=終了の同一性、再入場、
