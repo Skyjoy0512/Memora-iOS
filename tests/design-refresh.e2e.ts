@@ -41,7 +41,7 @@ async function scrollTo(screen: any, locator: any) {
   throw new Error('target not reached');
 }
 
-async function review(screen: any, device: any) {
+async function review(app: any, screen: any, device: any) {
   await openLink(app, device, screen, 'memora://projects');
   await tap(screen, screen.getByLabel('メニュー'));
   await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
@@ -166,7 +166,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
 
 test('design: long Markdown edits use real SQLite persistence across restart', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await review(screen, device);
+  await review(app, screen, device);
   await scrollTo(screen, screen.getByText('検証データを片付ける'));
   await tap(screen, screen.getByText('検証データを片付ける'));
   await scrollTo(screen, screen.getByText('検証用の要約を作成'));
@@ -186,7 +186,7 @@ test('design: long Markdown edits use real SQLite persistence across restart', a
   await tap(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: 'E2E保存確認', exact: true })).toBeVisible();
   await app.restart();
-  await review(screen, device);
+  await review(app, screen, device);
   await scrollTo(screen, screen.getByText('SQLiteの保存を確認'));
   await tap(screen, screen.getByText('SQLiteの保存を確認'));
   await expect(screen.getByText('SQLite再読込一致：編集内容を保存済み')).toBeVisible();
@@ -197,7 +197,7 @@ test('design: long Markdown edits use real SQLite persistence across restart', a
 
 test('design: conversation typography renders Japanese prose in both appearances', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
-  await review(screen, device);
+  await review(app, screen, device);
   await tap(screen, screen.getByTestId('BackButton').last());
   await tap(screen, screen.getByText('OSSの部分移植（表示比較）'));
   await expect(screen.getByText('今週の方針', { exact: true })).toBeVisible();
