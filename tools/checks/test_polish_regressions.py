@@ -52,7 +52,8 @@ class HomeNoticeWiringChecks(unittest.TestCase):
         # With the system bar hidden, nothing else keeps the page from showing
         # through the title.
         for name in ("SearchView", "WebResearchDetailView", "JournalRecapView",
-                     "JournalSettingsView", "AIHistoryDetailView"):
+                     "JournalSettingsView", "AIHistoryDetailView",
+                     "ResearchProgressView", "IntelligenceMotionLabConversation"):
             source = text(f"{name}.swift")
             header = source[source.index(".safeAreaInset(edge: .top, spacing: 0)"):]
             header = header[:header.index(".toolbar(.hidden, for: .navigationBar)")]

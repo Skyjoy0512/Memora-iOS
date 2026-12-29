@@ -10,6 +10,7 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-ask-empty': 'Ask AI',
   'qa-ask-history': '画面確認用の会話（サンプル）',
   'qa-ask-offline': 'Ask AI',
+  'qa-ask-scrolled': 'Ask AI',
   'qa-ask-thinking': 'Ask AI',
   'qa-ask-work': 'Ask AI',
   'qa-attachment-sheet': 'Ask AI',

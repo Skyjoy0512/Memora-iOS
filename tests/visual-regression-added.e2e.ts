@@ -400,6 +400,20 @@ test('visual regression: quiet Ask AI aurora contexts', { timeout: 300_000 }, as
     await settle(2_600);
     await captureBoth(app, device, screen, name);
   }
+  await openLaunchFixture(app, device, screen, 'askai-motion-long-frozen');
+  await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
+  await expect(screen.getByText('Ask AI', { exact: true }).first()).toBeVisible();
+  await settle(2_700);
+  for (let swipe = 0; swipe < 12; swipe++) {
+    await screen.swipe({ from: { x: 187, y: 500 }, to: { x: 187, y: 210 }, duration: 420 });
+  }
+  await settle(1_200);
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+    await settle(900);
+    await captureTitled(app, screen, `qa-ask-scrolled-${appearance}`);
+  }
+  await device.setAppearance('light');
 });
 
 test('visual regression: cloud consent before sending', { timeout: 300_000 }, async ({ app, device, screen }) => {

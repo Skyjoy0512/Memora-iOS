@@ -12,7 +12,6 @@ struct IntelligenceMotionLabConversation: View {
   @Binding var attachment: AIAttachment?
   var onStop: () -> Void
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let fixtureDate = Date(timeIntervalSince1970: 1_792_353_600)
   private static let userID = UUID(uuidString: "A8E50000-0000-4000-8000-00000000B000")!
@@ -63,12 +62,7 @@ struct IntelligenceMotionLabConversation: View {
           )
         }
         .padding(.bottom, MemoraSpacing.sm)
-        .background {
-          MemoraPalette.background
-            .ignoresSafeArea(edges: .top)
-            .opacity(stage.isProcessing ? 0 : 1)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.9), value: stage.isProcessing)
-        }
+        .background { MemoraHeaderCover() }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         VStack(spacing: 0) {

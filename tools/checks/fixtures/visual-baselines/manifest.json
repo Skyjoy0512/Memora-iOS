@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines.",
+  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines. Added 2026-12-29 noon: qa-ask-scrolled at 393pt Light/Dark = 2 PNGs; recaptured aurora keyboard/collapsed and all state images with header cover.",
   "baselines": [
     {
       "name": "qa-library-empty-light-440",
@@ -11118,6 +11118,78 @@
       "name": "qa-ask-answering-dark-393",
       "baseline": "baselines/qa-ask-answering-dark-393.png",
       "candidateGlob": "**/*qa-ask-answering-dark.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-light-393",
+      "baseline": "baselines/qa-ask-scrolled-light-393.png",
+      "candidateGlob": "**/*qa-ask-scrolled-light.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-dark-393",
+      "baseline": "baselines/qa-ask-scrolled-dark-393.png",
+      "candidateGlob": "**/*qa-ask-scrolled-dark.png",
       "widthPoints": 393,
       "appearance": "dark",
       "ignoreRegions": [
