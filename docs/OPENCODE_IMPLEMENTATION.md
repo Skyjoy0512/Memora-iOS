@@ -354,3 +354,11 @@ progress remains in Git history. The canonical standards are
 - §4: 開閉矢印の統一（Skills / RecordAIEdit / 残るフォーム行）、検索付き画面の下部フロストと最終行マージン、参加者未選択円のダーク視認性、Undo トーストの `.alert - 1`・プライバシー非表示・キーボード回避を修正し、シート/アラート/キーボードのプローブで確認。
 - §5: `FULL_E2E_FILES` 84ファイル191テストを4台の440ptシミュレーターで一括実行。初回 `4D8BD8DF` は162/191合格（21ファイル失敗）で、原因のアプリ不具合（`Menu` 内の無効な Toggle 4箇所）と古いテスト期待を修正。最終 Debug `8EE947FD` で失敗21ファイル中15ファイル44テストを再実行し44/44合格（詳細は `docs/QUALITY_TESTING.md`）。
 - 境界: 有料AIなし。実機 VoiceOver実読み上げ・ロック画面/アプリスイッチャー実スナップショット・GPU/電池/発熱は `Device Pending`、実サービス/LLMは `Not Run`。
+
+## 2026-12-29 Memora 録音の守りと、足りない絵（午後）
+
+- §0–1: `Memora_more_kit.zip` の `deep_fix.patch`（133ファイル）を確認して `git apply --3way --index` で適用（`2650e987`、競合なし）。録音チェック10本は全合格で、新規 `RecordingInputSwitchChecks` を `run-quality-checks.py` に追加（連続切り替え1回通知、切り替え中の一時停止、2回失敗で一時停止＋通知、既存の一時停止は非再開）。実機の経路切り替えは `Device Pending`。
+- §2: 15枚の絵を使用画面で375/440pt × Light/Darkに撮影・レビューし、基準60枚を追加。用語集・ジャーナル保管・調査テーマの一覧内余白を詰め、375ptの調査テーマ題名切れを解消。Omiペアリングの2カードの2行以内を確認。`qa-glossary-393` も再取得。
+- §3: AX XXXL 393ptの9画面×Light/Dark 18枚を追加。Ask AI候補カードとコンポーザーの重なりを見出し余白調整で解消。大きい文字の録音・議事録・タスク編集・設定は追加修正不要と確認。文字起こしはスクロール後のマーカーで撮影可能にした。
+- §4: 未使用4部品（`FolderWorkspaceSummaryRow`、`LibraryKnowledgeCard`、`WorkspaceSelectionRow`、`JournalSummaryView`）を削除し、テストを現行部品へ変更、baseline JSONとdocs参照を更新。
+- §5: 最終 HEAD は `4e4b6a48`（同時追加の `e2186200` を保持）。ビルドは Debug `1798536731603-4260AC8D` / Release `1798537244011-1D205285`。ホストは `run-quality-checks.sh` 全体が他タスクの作業ツリー変更で `sourceChanged` 中断となり完走 Not Run（影響する個別スイート・契約テストは合格）、native-polish blocker 0、leak scan clean、個別契約テスト合格、視覚基準426枚（新規78・更新2）。Full E2E は試行1が178合格・7失敗・1中断・5未実行、試行2が187合格・4失敗（修正後4件を個別に4/4合格）、試行3は他タスクの再ビルドでビルドフォルダが削除され `App binary not found` で不成立。最終HEADでの全191件一括合格は Not Run（未完了）で、直近完全実行は187合格・4失敗。
