@@ -347,22 +347,30 @@ test('visual regression: folder colours on covers and the colour picker', { time
     ['nendo', 'マーケティング'],
     ['sakura', '採用面談'],
   ];
-  for (const [tone, name] of covers) {
+  const openFolder = async (name: string) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
-    await scrollToControl(screen, row, { minimumY: 200, maximumY: 520 });
-    await tapControl(row);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
+      await scrollToControl(screen, row, { minimumY: 200, maximumY: 500 });
+      await settle(300);
+      await tapControl(row);
+      try {
+        await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible({ timeout: 3_500 });
+        return;
+      } catch { /* scroll settled late; retry from the visible row */ }
+    }
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  };
+  for (const [tone, name] of covers) {
+    await openFolder(name);
     await expect(screen.getByTestId('folder.workspace.headerTitle').first()).toBeVisible();
     await settle();
     await captureBothSurfaces(app, device, screen, `qa-tone-cover-${tone}`);
     await backToLibraryRoot(screen);
+    await settle(350);
   }
 
-  const pickerFolder = screen.getByRole('button', { name: /^プロダクト開発、/ }).first();
-  await scrollToControl(screen, pickerFolder, { minimumY: 200, maximumY: 520 });
-  await tapControl(pickerFolder);
-  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  await openFolder('プロダクト開発');
   await tapControl(screen.getByLabel('その他').last());
   await tapControl(screen.getByRole('button', { name: '色と図柄を変更', exact: true }));
   await expect(screen.getByText('色と図柄', { exact: true }).first()).toBeVisible();

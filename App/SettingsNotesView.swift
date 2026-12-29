@@ -47,14 +47,18 @@ struct SettingsNotesView: View {
   var body: some View {
     MemoraForm {
       Section {
+        MemoraTonePanel(tone: .suna, illustration: .letter, title: "困った時は、ここから",
+                        message: "知りたいことを選んでください。", minHeight: 210)
+          .listRowSeparator(.hidden)
+          .memoraEnter()
+          .listRowBackground(MemoraToneFill(tone: .suna))
+      }
+
+      Section {
         // The form draws the line between rows; a drawn line here would become
         // an empty row of its own.
         ForEach(HelpTopic.allCases) { topic in
           topicRow(topic)
-        }
-      } header: {
-        MemoraFormHeader {
-          Text("知りたいことを選ぶ")
         }
       } footer: {
         MemoraFormFooter {

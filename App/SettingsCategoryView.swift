@@ -309,14 +309,6 @@ struct SettingsCategoryView: View {
   @ViewBuilder
   private var aboutSections: some View {
     Section {
-      MemoraTonePanel(tone: .suna, illustration: .letter, title: "困った時は、ここから",
-                      message: "知りたいことを選んでください。", minHeight: 210)
-        .listRowSeparator(.hidden)
-        .memoraEnter()
-        .listRowBackground(MemoraToneFill(tone: .suna))
-    }
-
-    Section {
       MemoraMenuLink(dividerLeadingInset: 0) {
         SettingsNotesView()
       } label: {

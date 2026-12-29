@@ -396,7 +396,10 @@ test('visual regression: illustration empty states across the app', { timeout: 1
       const titled = screen.getByRole('button', { name: '戻る', exact: true }).first();
       if (await titled.isVisible().catch(() => false)) await tapControl(titled);
     }
-    await settle(450);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await settle(250);
+      if (!(await button.isVisible().catch(() => false))) return;
+    }
   };
 
   // Star: empty favorites.
@@ -716,22 +719,34 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
 
     // Meeting summary and transcript.
     await tapTab(screen, 'ホーム');
+    for (let i = 0; i < 10; i++) {
+      await screen.swipe({ from: { x: 190, y: 180 }, to: { x: 190, y: 470 }, duration: 350 });
+    }
+    await settle(350);
     const readyRow = screen.getByRole('button', { name: /^06 要約済み（サンプル）、/ }).first();
-    for (let i = 0; i < 18 && !(await readyRow.isVisible().catch(() => false)); i++) {
-      await screen.swipe({ from: { x: 190, y: 520 }, to: { x: 190, y: 200 }, duration: 450 });
+    for (let i = 0; i < 30; i++) {
+      const box = await readyRow.boundingBox().catch(() => null);
+      if (box && box.y >= 130 && box.y + box.height <= 450) break;
+      if (box && box.y < 130) {
+        await screen.swipe({ from: { x: 190, y: 230 }, to: { x: 190, y: 380 }, duration: 350 });
+      } else {
+        await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 350 });
+      }
+      await settle(250);
     }
     await tapControl(readyRow);
     await settle(800);
     await captureBoth(app, device, screen, 'qa-ax-meeting-summary');
     // At accessibility sizes the section picker collapses into a menu.
     const picker = screen.getByRole('button', { name: /^表示する項目/ }).last();
-    await scrollToControl(screen, picker);
+    await scrollToControl(screen, picker, { minimumY: 180, maximumY: 460 });
     await tapControl(picker);
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }).last());
     await settle(800);
     // Scroll the transcript body above the tall composer at AX XXXL.
-    for (let i = 0; i < 4; i++) {
-      await screen.swipe({ from: { x: 195, y: 560 }, to: { x: 195, y: 240 }, duration: 450 });
+    for (let i = 0; i < 5; i++) {
+      await screen.swipe({ from: { x: 195, y: 430 }, to: { x: 195, y: 160 }, duration: 450 });
+      await settle(200);
     }
     await settle(600);
     await captureBoth(app, device, screen, 'qa-ax-transcript');
@@ -741,7 +756,7 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByRole('button', { name: 'タスク', exact: true }).last());
     const task = screen.getByRole('button', { name: /^サンプル：文字起こしと要約の画面を確認する、/ }).first();
-    await scrollToControl(screen, task);
+    await scrollToControl(screen, task, { minimumY: 180, maximumY: 440 });
     await tapControl(task);
     await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
     await captureBoth(app, device, screen, 'qa-ax-task-edit');

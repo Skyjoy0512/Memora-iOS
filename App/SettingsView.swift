@@ -10,6 +10,7 @@ struct SettingsView: View {
   @AppStorage("memora.transcriptionLanguage") private var transcriptionLanguage = RecognitionLanguage.japanese
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
+  @State private var showsProfile = false
   var showsCloseButton = true
 
   var body: some View {
@@ -20,13 +21,15 @@ struct SettingsView: View {
     NavigationStack(path: $model.settingsPath) {
       MemoraForm {
         Section {
-          MemoraMenuLink(dividerLeadingInset: MemoraSpacing.touchTarget + MemoraSpacing.md) {
-            ProfileEditorView()
+          Button {
+            showsProfile = true
           } label: {
             profileRow
           }
+          .buttonStyle(MemoraRowButtonStyle())
           .accessibilityIdentifier("settings.profile")
           .memoraEnter()
+          .listRowBackground(MemoraToneFill(tone: .suna))
         }
         ForEach(groups, id: \.0) { group, categories in
           Section {
@@ -50,6 +53,9 @@ struct SettingsView: View {
         }
       }
       .memoraSettingsPage("設定")
+      .navigationDestination(isPresented: $showsProfile) {
+        ProfileEditorView()
+      }
       .navigationDestination(for: SettingsRoute.self) { route in
         switch route {
         case .category(let category):
@@ -89,11 +95,11 @@ struct SettingsView: View {
         name
       }
       Spacer(minLength: MemoraSpacing.sm)
+      MemoraDisclosureArrow()
     }
     .padding(.vertical, MemoraSpacing.xs)
     .memoraToneContents(.suna)
     .memoraFormRow()
-    .listRowBackground(MemoraToneFill(tone: .suna))
     .accessibilityElement(children: .combine)
     .accessibilityLabel("プロフィール、\(profileName)")
   }
