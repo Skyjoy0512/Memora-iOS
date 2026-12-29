@@ -345,3 +345,12 @@ progress remains in Git history. The canonical standards are
   paid APIs/LLM, accounts/OAuth/purchases/Office drawing remain `Not Run`.
   Details are in `docs/native-polish/design-review.md` and
   `docs/QUALITY_TESTING.md`.
+
+## 2026-12-29 Memora 朝の見直し（12月29日）
+
+- §1: `morning_fix.patch` を原文保存して `git apply --3way --index` で適用（`3449c8a5`）。Debug 初回 `1798501975695-7FC41608`、手直し後 Debug `1798514931172-8EE947FD` / Release `1798518087782-EAB61EC4` が成功（`Menu` 内の無効な `Toggle` 4箇所も `.toggleStyle(.button)` に修正）。
+- §2: 朝やけの本番 Ask AI を7状態×Light/Dark×375/393/440の42枚に再取得し、旧ブルーの docs 画像・動画・contact sheetを置換。固定視覚基準 `qa-ask-thinking` / `qa-ask-answering` を4枚追加。
+- §3: 81/81 の古い視覚基準を再取得し、意図した変更・アニメーション位相57枚と新規4枚を加えて346/346合格。タイトル未確認は `notCaptured` として失敗扱い、ダーク検査は短いスイッチとノブ・トラックのコントラストも検査。要約設定のダークスイッチ、タスク空状態の湯気残像、Help→`ロックと外部送信` の戻り不具合を修正。
+- §4: 開閉矢印の統一（Skills / RecordAIEdit / 残るフォーム行）、検索付き画面の下部フロストと最終行マージン、参加者未選択円のダーク視認性、Undo トーストの `.alert - 1`・プライバシー非表示・キーボード回避を修正し、シート/アラート/キーボードのプローブで確認。
+- §5: `FULL_E2E_FILES` 84ファイル191テストを4台の440ptシミュレーターで一括実行。初回 `4D8BD8DF` は162/191合格（21ファイル失敗）で、原因のアプリ不具合（`Menu` 内の無効な Toggle 4箇所）と古いテスト期待を修正。最終 Debug `8EE947FD` で失敗21ファイル中15ファイル44テストを再実行し44/44合格（詳細は `docs/QUALITY_TESTING.md`）。
+- 境界: 有料AIなし。実機 VoiceOver実読み上げ・ロック画面/アプリスイッチャー実スナップショット・GPU/電池/発熱は `Device Pending`、実サービス/LLMは `Not Run`。
