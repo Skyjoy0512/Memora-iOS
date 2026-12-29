@@ -76,7 +76,9 @@ test('a Library page stays in the Library after it is added to a project', { tim
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいページ', exact: true }));
   await expect(screen.getByText('文書を編集', { exact: true })).toBeVisible();
-  await screen.getByPlaceholder('タイトル').fill(page);
+  const pageTitle = screen.getByPlaceholder('タイトル');
+  await tapControl(screen, pageTitle).catch(() => {});
+  await pageTitle.fill(page);
   const pageBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
   await pageBody.fill('ライブラリに残るページ本文');
   await finishDocumentEditor(screen);
@@ -89,6 +91,7 @@ test('a Library page stays in the Library after it is added to a project', { tim
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(search).toBeVisible();
+  await tapControl(screen, search).catch(() => {});
   await search.fill(page);
   const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
   await expect(row).toBeVisible();
