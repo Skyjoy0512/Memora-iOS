@@ -61,6 +61,8 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await expect(screen.getByRole('button', { name: /^Mori、/ })).not.toBeVisible();
   const query = screen.getByPlaceholder('名前・メモを検索');
+  await expect(query).toBeVisible();
+  await tapControl(query);
   await query.fill('mori design');
   const mori = screen.getByRole('button', { name: /^Mori、/ });
   await expect(mori).toBeVisible();

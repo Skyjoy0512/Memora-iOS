@@ -73,7 +73,10 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   const editFact = screen.getByTestId('summary.fact.edit.f1');
   await scrollToControl(screen, editFact);
   await tapControl(editFact);
-  await screen.getByTestId('summary.fact.content').fill('公開日は本人が別途確認する');
+  const factField = screen.getByTestId('summary.fact.content');
+  await expect(factField).toBeVisible();
+  await tapControl(factField);
+  await factField.fill('公開日は本人が別途確認する');
   await tapControl(screen.getByTestId('summary.fact.save'));
   await expect.poll(() => read('memoraMeetings')[0].summaryVersions.length).toBe(2);
   const edited = read('memoraMeetings')[0];

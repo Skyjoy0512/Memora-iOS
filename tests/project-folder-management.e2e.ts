@@ -250,9 +250,9 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await screen.swipe({ from: { x: 215, y: 700 }, to: { x: 215, y: 300 }, duration: 620 });
   await expect(sections).toBeVisible();
   await expect.poll(scrolledAway).toBe(true);
-  // This short list is not scrollable far enough for footer collapse, so the
-  // four root tabs stay expanded while the section menu remains pinned.
-  await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
+  // The long list scrolls far enough to collapse the root footer; the tabs
+  // leave the accessibility tree while the section menu remains pinned.
+  await expect(screen.getByTestId(rootTabs)).toHaveCount(0);
   await expect(screen.getByTestId('ai.composer.input')).toBeVisible();
   await expect(screen.getByRole('button', { name: /^05 要約中（サンプル）、/ })).toBeVisible();
   await app.screenshot('folder-workspace-header-scrolled');

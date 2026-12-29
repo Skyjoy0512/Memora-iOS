@@ -1,6 +1,6 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, tapControl as tap, tapTab as tab } from './ui-helpers';
+import { focusComposer, launchMemora, openFolderAddMenu, openSettingsGallery, replaceEditorWithPaste, tapControl as tap, tapTab as tab } from './ui-helpers';
 
 const settle = (ms = 450) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
@@ -169,8 +169,9 @@ test('design: long Markdown edits use real SQLite persistence across restart', a
   await app.screenshot('summary-long-dark');
   await tap(screen, heading);
   await expect(screen.getByRole('keyboard')).toBeVisible();
-  await expect(screen.getByRole('textbox')).toBeFocused();
-  await screen.getByRole('textbox').fill('E2E保存確認');
+  const summaryEditor = screen.getByRole('textbox');
+  await expect(summaryEditor).toBeFocused();
+  await replaceEditorWithPaste(screen, device, summaryEditor, 'E2E保存確認');
   await tap(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: 'E2E保存確認', exact: true })).toBeVisible();
   await app.restart();

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { createPageAndFileInFolder, launchMemora, tapControl, tapTab } from './ui-helpers';
+import { createPageAndFileInFolder, finishDocumentEditor, launchMemora, tapControl, tapTab } from './ui-helpers';
 
 async function createFolder(screen: any, name: string) {
   await tapControl(screen.getByTestId('library.options'));
@@ -33,7 +33,7 @@ test('a page keeps its previous version and can restore it', { timeout: 240_000 
   const editBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
   await editBody.fill('二番目の版');
   await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+  await finishDocumentEditor(screen);
 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '変更履歴', exact: true }));

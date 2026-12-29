@@ -74,6 +74,7 @@ test('project chat save failure keeps the previous title and retries cleanly', {
     await tapControl(screen.getByRole('button', { name: '名前を変更', exact: true }));
     const retryField = screen.getByPlaceholder('チャット名');
     await expect(retryField).toBeVisible();
+    await tapControl(retryField);
     await retryField.fill('保存されない名前');
   }
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));

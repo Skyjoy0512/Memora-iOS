@@ -22,7 +22,7 @@ test('waiting text yields to streaming, stops for approval and terminal states',
   await app.screenshot('waiting-tool-detail');
   await tapControl(history);
   const reduce = screen.getByRole('switch', { name: '動きを休止（表示検証）', exact: true });
-  await reduce.check();
+  await tapControl(reduce);
   await expect(reduce).toBeChecked();
   await app.screenshot('waiting-shimmer-paused');
   for (const state of ['本文受信中', '承認待ち', '完了', '失敗', 'やめる']) {
