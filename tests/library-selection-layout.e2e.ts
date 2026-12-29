@@ -14,7 +14,6 @@ async function createFolderAndSeed(app: any, device: any, screen: any) {
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(folderName);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -116,7 +115,6 @@ test('Folder search preserves results through selection, cancel and clearing the
 
   await tapControl(screen.getByRole('button', { name: '検索', exact: true }).first());
   const query = screen.getByTestId('collection.search.input');
-  await tapControl(screen, query).catch(() => {});
   await query.fill('定例');
   await expect(query).toHaveValue('定例');
   await expect(await rowFor(screen, longTitle)).toBeVisible();

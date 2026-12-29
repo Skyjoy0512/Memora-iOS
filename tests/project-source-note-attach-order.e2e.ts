@@ -31,7 +31,6 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
 
   async function addNote(title: string, body: string) {
     await openNoteEditor();
-    await tapControl(screen, titleField).catch(() => {});
     await titleField.fill(title);
     const bodyField = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, bodyField);
@@ -49,7 +48,6 @@ test('a note saves attached sources in tap order and keeps it after restart', { 
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(project);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();

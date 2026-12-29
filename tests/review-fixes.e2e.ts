@@ -51,7 +51,6 @@ test('deadline candidate tap applies the suggested due date and clears the sugge
   await openTasks(screen);
   const title = 'deadline-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByRole('button', { name: 'タスクを追加', exact: true }).last());
-  await tapControl(screen, screen.getByPlaceholder('すること')).catch(() => {});
   await screen.getByPlaceholder('すること').fill(title);
   await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
   await expect(screen.getByRole('button', { name: new RegExp('^' + title + '、') }).first()).toBeVisible();

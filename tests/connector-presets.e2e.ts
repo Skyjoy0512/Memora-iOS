@@ -9,7 +9,6 @@ test('GitHub and Linear have read-only setup with no empty-token connection', { 
   await tapTab(screen, 'マーケットプレイス');
   const query = screen.getByTestId('collection.search.input');
   for (const [id, name] of [['github', 'GitHub'], ['linear', 'Linear']]) {
-    await tapControl(screen, query).catch(() => {});
     await query.fill(name);
     await tapControl(screen.getByTestId('marketplace.catalog.service:' + id).first());
     await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();

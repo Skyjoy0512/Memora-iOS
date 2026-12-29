@@ -6,7 +6,6 @@ test('purpose catalogs preserve search and stage a learning skill without sendin
   await launchMemora(app, device, screen);
   await tapTab(screen, 'マーケットプレイス');
   const query = screen.getByTestId('collection.search.input');
-  await tapControl(screen, query).catch(() => {});
   await query.fill('復習クイズ');
   await tapControl(screen.getByRole('button', { name: '連携', exact: true }));
   await expect(query).toHaveValue('復習クイズ');

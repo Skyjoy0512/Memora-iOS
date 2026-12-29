@@ -55,13 +55,11 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-    await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
     await screen.getByPlaceholder('フォルダ名').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
     await selectFolderSection(screen, 'ファイル');
     await openNoteEditor();
-    await tapControl(screen, title).catch(() => {});
     await title.fill(marker);
     const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await tapControl(screen, body);
@@ -89,7 +87,6 @@ test('selected photo survives SQL failure, same-photo retry, deduplication and r
     triggerInstalled = true;
     await openNoteEditor();
     await expect(title).toBeVisible({ timeout: 10_000 });
-    await tapControl(screen, title).catch(() => {});
     await title.fill('Photo draft');
     const draftBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await expect(draftBody).toBeVisible({ timeout: 10_000 });

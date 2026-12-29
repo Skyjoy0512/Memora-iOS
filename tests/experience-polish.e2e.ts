@@ -78,7 +78,6 @@ test('experience: empty task action creates a task, completes it and keeps it af
   await openTasks(screen);
   const add = screen.getByRole('button', { name: 'タスクを追加', exact: true }).last();
   await tapControl(screen, add);
-  await tapControl(screen, screen.getByPlaceholder('すること')).catch(() => {});
   await screen.getByPlaceholder('すること').fill('E2E 操作を磨き込む');
   await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
   await expect(screen.getByRole('button', { name: /^E2E 操作を磨き込む、/ })).toBeVisible();
@@ -101,7 +100,6 @@ test('experience: search states clear their real query and hide the underlying l
   await openSidebarSearch(screen);
   const query = screen.getByTestId('collection.search.input');
   await expect(query).toBeFocused();
-  await tapControl(screen, query).catch(() => {});
   await query.fill('存在しない記録xyz');
   await expect(screen.getByText('見つかりませんでした', { exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '検索をやり直す', exact: true }));
@@ -119,7 +117,6 @@ test('experience: document action returns to Ask AI without clearing the draft',
   await launchMemora(app, device, screen);
   await openLink(app, device, screen, 'memora://ask-ai');
   const input = await focusComposer(screen);
-  await tapControl(screen, input).catch(() => {});
   await input.fill('次に相談する下書きを保持します');
   await screen.tapAt({ x: 215, y: 180 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
@@ -136,7 +133,6 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill('E2E Source Count');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -144,7 +140,6 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
   await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
-  await tapControl(screen, screen.getByRole('textbox', { name: 'タイトル', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('E2ESourceCountEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
@@ -157,7 +152,6 @@ test('experience: source-only search reports a real match instead of zero', asyn
   const fileSearch = screen.getByTestId('collection.search.input');
   await expect(fileSearch).toBeVisible();
   await expect(screen.getByText('E2ESourceCountEvidence')).not.toBeVisible();
-  await tapControl(screen, fileSearch).catch(() => {});
   await fileSearch.fill('E2ESourceCountEvidence');
   await expect(screen.getByRole('button', { name: /^E2ESourceCountEvidence、/ }).first()).toBeVisible();
   await expect(screen.getByText('1件', { exact: true }).first()).toBeVisible();
@@ -212,7 +206,6 @@ test('experience: the system memo link opens the shared editor and keeps its dra
   await device.openLink('memora://new-memo');
   const memoTitle = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await expect(memoTitle).toBeVisible();
-  await tapControl(screen, memoTitle).catch(() => {});
   await memoTitle.fill('E2E 外部から今日のメモ');
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();

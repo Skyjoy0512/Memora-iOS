@@ -16,7 +16,6 @@ test('interrupted source status recovers on launch without fetching content', { 
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-    await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
     await screen.getByPlaceholder('フォルダ名').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();

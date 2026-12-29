@@ -24,7 +24,6 @@ test('Library finds a record from an unopened photo and stops matching when the 
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
   const search = screen.getByTestId('collection.search.input');
   await expect(search).toBeFocused();
-  await tapControl(screen, search).catch(() => {});
   await search.fill('quartz');
   const match = screen.getByRole('button', { name: new RegExp('^' + title) }).first();
   await expect(match).toBeVisible({ timeout: 30_000 });
@@ -32,7 +31,6 @@ test('Library finds a record from an unopened photo and stops matching when the 
   expect(Number(position)).toBeGreaterThan(0);
 
   unlinkSync(photo);
-  await tapControl(screen, search).catch(() => {});
   await search.fill('ledger');
   await expect(screen.getByText('見つかりませんでした', { exact: true }).first()).toBeVisible();
   await expect(match).not.toBeVisible();

@@ -64,7 +64,6 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   const procedure = '次回の相談では、提案の読者と判断してほしい点を確認します。\n\n費用と担当は未確認です。合意した内容と分けて記載してください。';
   await expect(screen.getByLabel('スキルの手順')).toHaveValue(procedure);
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
-  await tapControl(screen, screen.getByPlaceholder('スキル名')).catch(() => {});
   await screen.getByPlaceholder('スキル名').fill('Reusable meeting brief');
   const purposeField = screen.getByPlaceholder('いつ使うか・何をするか');
   await tapControl(screen, purposeField);
@@ -78,7 +77,6 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   await tapControl(screen, screen.getByRole('button', { name: 'マーケットプレイス', exact: true }));
   const marketplaceSearch = screen.getByTestId('collection.search.input');
   await tapControl(screen, marketplaceSearch);
-  await tapControl(screen, marketplaceSearch).catch(() => {});
   await marketplaceSearch.fill('Reusable meeting brief');
   await tapControl(screen, screen.getByRole('button', { name: /^Reusable meeting brief、/ }).first());
   // The pushed article follows the still-mounted list row in the native tree.

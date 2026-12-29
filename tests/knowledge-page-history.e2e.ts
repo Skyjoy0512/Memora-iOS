@@ -6,7 +6,6 @@ import { createPageAndFileInFolder, finishDocumentEditor, launchMemora, tapContr
 async function createFolder(screen: any, name: string) {
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -32,7 +31,6 @@ test('a page keeps its previous version and can restore it', { timeout: 240_000 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '編集', exact: true }));
   const editBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
-  await tapControl(screen, editBody).catch(() => {});
   await editBody.fill('二番目の版');
   await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
   await finishDocumentEditor(screen);
