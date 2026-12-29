@@ -10,7 +10,7 @@ class SettingsPresentationChecks(unittest.TestCase):
     def test_root_contains_topics_not_leaf_preferences(self):
         root = (APP / "SettingsView.swift").read_text()
         self.assertIn("MemoraMenuValueLink(value: SettingsRoute.category(category))", root)
-        self.assertIn("MemoraMenuLink(", root)
+        self.assertIn(".listRowBackground(MemoraToneFill(tone: .suna))", root)
         self.assertIn("ProfileEditorView()", root)
         self.assertIn('accessibilityIdentifier("settings.profile")', root)
         self.assertNotIn("Toggle(", root)
