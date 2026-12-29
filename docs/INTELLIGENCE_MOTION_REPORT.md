@@ -187,14 +187,18 @@
 全証跡は `docs/native-polish/intelligence-motion/` に保存している。
 2026-12-29 に朝やけパレットの本番Ask AI画面を7状態・Light/Dark・375/393/440 ptで
 取り直し、旧ブルー期の画像・コンタクトシート・録画は削除して置き換えた。
+同日昼、手作りヘッダーがスクロール本文に重なる問題を `MemoraHeaderCover` で直した
+最終Debugビルドで42枚と一覧2枚を撮り直した。`keyboard` と `collapsed` でも本文は
+「Ask AI」の題名・日付・時計の後ろに重ならず、オーロラの色面はヘッダー下で
+四角く切れず、静止時の見出し下に線や色の段は出ない。
 
 - **本番Ask AI画面（実SearchView + RootTabBar + composer）**:
   `aurora-{state}-{appearance}-{width}.png` の42枚。
   `state` = `thinking`（Thinking・停止ボタン）、`keyboard`（質問欄フォーカス＋
   ソフトウェアキーボード）、`work`（チャット/ワーク切替をワークに）、
   `answering`（Streaming・本文到着中で色を抑制）、`finishing`（応答終了直後の
-  退出途中）、`idle`（完全モノトーン）、`collapsed`（長文スクロールで下部
-  タブ列が折りたたまれた状態）。`appearance` = `light` / `dark`、
+  退出途中）、`idle`（完全モノトーン）、`collapsed`（長文を下までスクロールし、
+  本文が上部ヘッダーの下を通過した状態）。`appearance` = `light` / `dark`、
   `width` = `375` / `393` / `440`。
   `-MEMORA_UI_PREVIEW askai-motion-*` のDEBUGフィクスチャで取得し、確認用の
   会話はメモリ上だけに置いてSQLiteへ保存しない。決定論のため Thinking /
@@ -219,7 +223,7 @@
 - Lightは朝やけの淡いPeach/Rose/Rose-Gold/Lavender、Darkは深い
   朝やけのTerracotta/Plum/Ochre/Indigoが沈み込む低輝度の雰囲気で、単純な色反転ではない。
 - Thinking の質問欄・下のメニュー・答えの補足は `textPrimary` に切り替わり、
-  キーボード表示中の `keyboard`、`ワーク` 切替の `work`、下部タブ列を折りたたんだ
+  キーボード表示中の `keyboard`、`ワーク` 切替の `work`、長文をスクロールした
   `collapsed` でも文字・セグメント・タブの可読性が維持される。
 - Answering は Thinking の強度から滑らかに低下し、Finishing は赤いエラー発光を
   使わず背景へ溶ける。Idle は色面を出さず完全モノトーンになる。

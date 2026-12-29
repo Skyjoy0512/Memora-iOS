@@ -45,7 +45,7 @@ Ask AI本番画面の背景フックは承認後に有効化済み
 | `answering` | 回答本文が届き始めた Streaming。本文表示中は色の強度を抑制する |
 | `finishing` | 回答が終わり `isAIChatResponding` が false になった直後、退出アニメーションの途中で停止した状態 |
 | `idle` | 何も処理していない Ask AI。色面なしの完全モノトーン |
-| `collapsed` | 長い回答をスクロールし、下部のタブ列と撮影プラスが折りたたまれた状態。折りたたみ後も色面とコンポーザーの隅・文字が保たれる |
+| `collapsed` | 長い回答を下までスクロールし、本文が上部ヘッダーの下を通った状態。ヘッダーはページと同じ色で本文を隠し、下の端だけ短くぼかす |
 
 ### 一覧シート・録画・設定
 
@@ -71,8 +71,8 @@ Ask AI本番画面の背景フックは承認後に有効化済み
   （`HardwareKeyboardLastSeen = false`）にし、Thinking 中に質問欄をタップして
   キーボードを出した状態で取得した。
 - `work` は Thinking 中に `ワーク` セグメントをタップした状態。
-- `collapsed` は長文の `askai-motion-long-frozen` を上へスワイプし、タブ列が
-  折りたたまれて `root.tab.askAI` が見えなくなったことを確認してから取得した。
+- `collapsed` は長文の `askai-motion-long-frozen` を上へスワイプして最後まで
+  スクロールし、本文がヘッダーの下を通過した状態で取得した。
 - 撮影は 2026-12-29 の Debug ビルドで行った。Release の動作は同一ソースの
   Release ビルドで別途確認し、DEBUG専用のプレビューフックや Lab は含まれない。
 - `lifecycle-*.mp4` は DEBUG専用 Motion Lab の
@@ -88,7 +88,11 @@ Ask AI本番画面の背景フックは承認後に有効化済み
 
 - 375/393/440 pt × Light/Dark の42枚で、色面が画面下部から上がり上端が背景へ
   溶けること、ヘッダー・本文・質問欄・タブバー・キーボード上の可読性が保たれること、
-  `work` 切替と `collapsed` 折りたたみ後も同じ規則が守られることを目視確認した。
+  `work` 切替と `collapsed` スクロール後も同じ規則が守られることを目視確認した。
+- 2026-12-29 昼、Ask AI ほか手作りヘッダーに `MemoraHeaderCover` を入れた最終版で
+  42枚と一覧2枚を撮り直した。`keyboard` と `collapsed` で本文が「Ask AI」の題名・
+  日付・時計の後ろに重ならないこと、色面がヘッダー下で四角く切れないこと、
+  何も動かしていない状態で見出しの下に線や色の段が出ないことを確認した。
 - `thinking` / `answering` / `finishing` / `idle` は視覚回帰の固定基準
   `qa-ask-thinking-*` / `qa-ask-answering-*` としても393ptで比較する。
 - `idle` は完全モノトーン、`answering` は Thinking より色が弱まり、`finishing` は
