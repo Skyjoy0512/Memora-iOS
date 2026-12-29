@@ -28,16 +28,16 @@ test('agent entry: suggestions stage an editable request without sending', async
   await expect(input).toHaveValue(/宛先は推測せず/);
   const stagedDraft = await input.inputValue();
   await expect(screen.getByRole('button', { name: '送信', exact: true })).toBeVisible();
-  await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
   await app.screenshot('agent-suggestion-draft');
   await app.restart();
   await requireRootMenu(app, screen);
   await tapTab(screen, 'Ask AI');
   await expect(input).toHaveValue(/宛先は推測せず/);
-  await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
   await expect(screen.getByTestId('ai.agentSuggestions')).not.toBeVisible();
   await expect(input).toHaveValue(stagedDraft);
-  await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
 });
 
 test('agent entry: chat attachment sheet preserves the draft, keyboard and attachment routes', async ({ app, device, screen }) => {
@@ -54,7 +54,7 @@ test('agent entry: chat attachment sheet preserves the draft, keyboard and attac
   await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 760 }, duration: 500 });
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('添付メニューを開いても残す下書き');
-  await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
   await input.pressSequentially(' @');
   await expect(screen.getByLabel('候補を閉じる')).toBeVisible();
 });

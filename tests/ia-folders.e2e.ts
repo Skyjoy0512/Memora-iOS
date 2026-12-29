@@ -65,7 +65,6 @@ test('folders keep a subfolder across a restart and promote it when the parent i
 
   await openFolderMenu(screen, marker);
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await expect(screen.getByText(marker, { exact: true })).toHaveCount(0);
   await expect(screen.getByText('定例会', { exact: true }).first()).toBeVisible();
 });
@@ -116,7 +115,6 @@ test('one meeting can appear in two folders, and removing one link keeps the oth
   await tapControl(screen.getByTestId('BackButton').first());
   await openFolderMenu(screen, first);
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await tapControl(screen.getByRole('button', { name: /^未分類、/ }).first());
   await expect(screen.getByRole('button', { name: new RegExp(`^${title}、`) })).toBeVisible();
 });
@@ -154,21 +152,27 @@ test('folder search includes descendant folders and stays inside the folder it w
 
   // Library-wide search finds it.
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
-  await screen.getByTestId('collection.search.input').fill(marker);
+  const librarySearch = screen.getByTestId('collection.search.input');
+  await tapControl(librarySearch);
+  await librarySearch.pressSequentially(marker);
   await expect(result()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
 
   // The parent folder includes its subfolder in search.
   await openFolder(screen, rootName);
   await tapControl(screen.getByRole('button', { name: '検索', exact: true }).first());
-  await screen.getByTestId('collection.search.input').fill(marker);
+  const folderSearch = screen.getByTestId('collection.search.input');
+  await tapControl(folderSearch);
+  await folderSearch.pressSequentially(marker);
   await expect(result()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
 
   // The subfolder finds its own file.
   await openFolder(screen, '定例会');
   await tapControl(screen.getByRole('button', { name: '検索', exact: true }).first());
-  await screen.getByTestId('collection.search.input').fill(marker);
+  const childSearch = screen.getByTestId('collection.search.input');
+  await tapControl(childSearch);
+  await childSearch.pressSequentially(marker);
   await expect(result()).toBeVisible();
   await app.screenshot('folder-search-descendants');
 });

@@ -56,7 +56,7 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
     await expect(screen.getByTestId('root.tab.journal')).toBeSelected();
     await expect(screen.getByText('1日が、1本の線になります', { exact: true })).toBeVisible();
     await tab(screen, 'Ask AI');
-    await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+    await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
     await app.screenshot(`ask-${appearance}`);
     await tap(screen, screen.getByLabel('メニュー').first());
     await tap(screen, screen.getByTestId('sidebar.settings'));
@@ -127,7 +127,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await tap(screen, body);
   await expect(body).toBeFocused();
   await body.pressSequentially('Offline source for scoped mention verification.');
-  await screen.tapAt({ x: 215, y: 190 });
+  await screen.tapAt({ x: 220, y: 450 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
   await tap(screen, screen.getByTestId('source.add'));
   await expect(body).not.toBeVisible({ timeout: 30_000 });

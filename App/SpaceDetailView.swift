@@ -246,6 +246,7 @@ struct SpaceDetailView: View {
           get: { space.includesSubfoldersInAI != false },
           set: { model.setFolderIncludesSubfoldersInAI(space.id, $0) }
         ))
+        .toggleStyle(.button)
         Button("チームで共有", icon: .personBadgePlus) {
           Task { await model.shareSpaceWithTeam(space.id) }
         }

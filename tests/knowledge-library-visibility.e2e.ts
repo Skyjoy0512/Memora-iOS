@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, openFolderAddMenu, tapControl, tapTab } from './ui-helpers';
+import { finishDocumentEditor, launchMemora, openFolderAddMenu, tapControl, tapTab } from './ui-helpers';
 
 async function createFolder(screen: any, name: string) {
   await tapTab(screen, 'ライブラリ');
@@ -52,7 +52,6 @@ test('project-only sources stay out of the Library list, remain searchable and r
 
   await tapControl(screen.getByLabel(`${project}の操作`).first());
   await tapControl(screen.getByRole('button', { name: '削除', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '削除', exact: true }).last());
   await expect(screen.getByText(project, { exact: true })).toHaveCount(0);
 
   // Deleting the folder returns its project-only source to the Library.
@@ -77,13 +76,13 @@ test('a Library page stays in the Library after it is added to a project', { tim
   await screen.getByPlaceholder('タイトル').fill(page);
   const pageBody = screen.getByRole('textbox', { name: 'ページの本文', exact: true });
   await pageBody.fill('ライブラリに残るページ本文');
-  await expect(screen.getByRole('button', { name: '完了', exact: true }).first()).toBeEnabled({ timeout: 20_000 });
-  await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
+  await finishDocumentEditor(screen);
 
   // The editor sheet can still be dismissing; retry until search is on screen.
   const search = screen.getByTestId('collection.search.input');
   for (let attempt = 0; attempt < 4 && !(await search.isVisible().catch(() => false)); attempt++) {
-    await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+    const searchButton = screen.getByRole('button', { name: 'ライブラリを検索', exact: true });
+    if (await searchButton.isVisible().catch(() => false)) await searchButton.tap();
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(search).toBeVisible();

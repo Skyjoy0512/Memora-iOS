@@ -56,7 +56,10 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   const title = screen.getByTestId('recording.title');
   await expect(title).toBeVisible();
   const recordingTitle = 'Recording ' + marker;
+  await tapControl(screen, title);
+  await expect(title).toBeFocused();
   await title.fill(recordingTitle);
+  await expect(title).toHaveValue(recordingTitle);
   await expect(screen.getByRole('textbox', { name: '録音中のメモ' })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
   await expect(title).not.toBeVisible();

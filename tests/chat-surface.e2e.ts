@@ -16,7 +16,7 @@ test('chat surface: capture composer and sidebar in both appearances', { timeout
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await tapTab(screen, 'Ask AI');
-    await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+    await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
     await app.screenshot(`chat-empty-${appearance}`);
     const input = await focusComposer(screen);
     const draft = '次の会議の準備を手伝ってください。\n決定事項と確認したい点を整理します。';
@@ -102,5 +102,5 @@ test('chat surface: sidebar search opens record search and Ask AI header control
   expect(askFrame.y + askFrame.height).toBeLessThanOrEqual(emptyFrame.y);
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
-  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
 });

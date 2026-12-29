@@ -35,6 +35,7 @@ struct ProjectTasksView: View {
         ToolbarMenuActionItem {
           Menu {
             Toggle("完了したタスクも表示", isOn: $includeCompleted)
+              .toggleStyle(.button)
           } label: {
             ToolbarMenuGlyph("表示", icon: .line3HorizontalDecrease)
           }

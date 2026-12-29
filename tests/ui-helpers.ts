@@ -84,18 +84,25 @@ export async function tapTab(screen: any, name: string) {
   if (id) {
     const tab = screen.getByTestId(`root.tab.${id}`);
     const closeMarketplace = screen.getByTestId('marketplace.close');
-    if (await closeMarketplace.isVisible()) await tapControl(closeMarketplace);
+    for (let attempt = 0; attempt < 4 && !await tab.isVisible().catch(() => false); attempt++) {
+      if (await closeMarketplace.isVisible().catch(() => false)) {
+        await closeMarketplace.tap().catch(() => {});
+        await new Promise(resolve => setTimeout(resolve, 300));
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 120));
+    }
     const back = screen.getByTestId('BackButton').first();
-    for (let depth = 0; depth < 4 && !await tab.isVisible() && await back.isVisible(); depth++) {
+    for (let depth = 0; depth < 4 && !await tab.isVisible().catch(() => false) && await back.isVisible().catch(() => false); depth++) {
       await back.tap().catch(() => {});
       await new Promise(resolve => setTimeout(resolve, 350));
     }
     // Scrolling down collapses the root tab row; scrolling back up reveals it.
-    for (let attempt = 0; attempt < 3 && !await tab.isVisible() && !await back.isVisible(); attempt++) {
+    for (let attempt = 0; attempt < 3 && !await tab.isVisible().catch(() => false) && !await back.isVisible().catch(() => false); attempt++) {
       await screen.swipe({ from: { x: 180, y: 300 }, to: { x: 180, y: 660 }, duration: 420 });
     }
     const selected = screen.getByRole('button', { name: destination, exact: true, selected: true });
-    if (!await selected.isVisible()) await tapControl(tab);
+    if (!await selected.isVisible().catch(() => false)) await tapControl(tab);
     await expect(tab).toBeSelected();
     return;
   }
@@ -129,6 +136,29 @@ export async function openNewNoteFromCapture(screen: any) {
   await tapControl(screen.getByRole('button', { name: /^ノートと資料を追加(、|$)/ }));
 }
 
+// Finishes a page editor after typing. The Markdown accessory toolbar's 完了
+// can dismiss the keyboard first, so keep tapping the save/完了 control until
+// the editor sheet has actually closed.
+export async function finishDocumentEditor(screen: any) {
+  const editorTitle = screen.getByText('文書を編集', { exact: true });
+  for (let attempt = 0; attempt < 10; attempt++) {
+    if (!(await editorTitle.isVisible().catch(() => false))) break;
+    const keyboardOpen = await screen.getByRole('keyboard').isVisible().catch(() => false);
+    const save = screen.getByRole('button', { name: '保存', exact: true });
+    const done = screen.getByRole('button', { name: '完了', exact: true }).first();
+    if (await save.isVisible().catch(() => false)) {
+      await tapControl(save);
+    } else if (keyboardOpen) {
+      await tapControl(done);
+      await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false)).toBe(false);
+    } else {
+      await tapControl(done);
+    }
+    await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  await expect(editorTitle).not.toBeVisible({ timeout: 10_000 });
+}
+
 // Creates a page from the Library's options menu, then files it into the named
 // folder through the real search and folder-picker path. The caller is at the
 // Library root before and after this helper.
@@ -146,26 +176,11 @@ export async function createPageAndFileInFolder(screen: any, folderName: string,
   // Fill the focused editor directly: keystroke typing a URL can leave an IME
   // composition that later surfaces in another field.
   await bodyField.fill(body);
-  const editorTitle = screen.getByText('文書を編集', { exact: true });
-  for (let attempt = 0; attempt < 10; attempt++) {
-    if (!(await editorTitle.isVisible().catch(() => false))) break;
-    const keyboardOpen = await screen.getByRole('keyboard').isVisible().catch(() => false);
-    const save = screen.getByRole('button', { name: '保存', exact: true });
-    if (await save.isVisible().catch(() => false)) {
-      await tapControl(save);
-    } else if (keyboardOpen) {
-      // A keyboard toolbar 完了 only dismisses the keyboard.
-      await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
-      await expect.poll(async () => await screen.getByRole('keyboard').isVisible().catch(() => false)).toBe(false);
-    } else {
-      await tapControl(screen.getByRole('button', { name: '完了', exact: true }).first());
-    }
-    await new Promise(resolve => setTimeout(resolve, 350));
-  }
-  await expect(editorTitle).not.toBeVisible({ timeout: 10_000 });
+  await finishDocumentEditor(screen);
   const search = screen.getByTestId('collection.search.input');
   for (let attempt = 0; attempt < 4 && !(await search.isVisible().catch(() => false)); attempt++) {
-    await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
+    const searchButton = screen.getByRole('button', { name: 'ライブラリを検索', exact: true });
+    if (await searchButton.isVisible().catch(() => false)) await searchButton.tap();
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(search).toBeVisible();

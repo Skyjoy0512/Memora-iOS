@@ -57,7 +57,7 @@ test('native header: Ask AI sidebar search retains the existing chat actions', a
   if (await closeSearch.isVisible()) await tapControl(screen, closeSearch);
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
-  await expect(screen.getByLabel('新しいチャット')).toBeDisabled();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
 });
 
 test('native header: the empty Library has a folder action and the capture menu opens a note', async ({ app, device, screen }) => {

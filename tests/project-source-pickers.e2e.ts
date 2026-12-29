@@ -21,7 +21,7 @@ test('source native photo and file pickers cancel without losing the note text',
   const draft = 'Picker draft ' + randomUUID();
   await title.fill(draft);
   // The sheet's outside-tap recognizer closes the keyboard from a static label.
-  await screen.getByTestId('source.destination').first().tap();
+  await screen.tapAt({ x: 220, y: 450 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
 
   const cancel = screen.getByRole('button', { name: /^(Cancel|キャンセル)$/ }).first();

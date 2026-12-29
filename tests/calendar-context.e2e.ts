@@ -25,7 +25,9 @@ test('calendar context: disabled AI use persists and re-enabling does not grant 
   await app.screenshot('calendar-unconfigured-light');
   // The switch sits at the trailing edge of its card row.
   const tapSwitch = async () => {
-    await screen.getByRole('switch').last().tap();
+    const box = await enabled.boundingBox();
+    if (!box) throw new Error('Missing calendar switch frame');
+    await screen.tapAt({ x: box.x + box.width - 18, y: box.y + box.height / 2 });
   };
   await tapSwitch();
   await expect(enabled).toBeChecked({ checked: false });

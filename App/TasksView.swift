@@ -186,7 +186,9 @@ struct TasksView: View {
       }
       Menu {
         Toggle("今日取り組む", isOn: $todayOnly)
+          .toggleStyle(.button)
         Toggle("相手待ち", isOn: $waitingOnly)
+          .toggleStyle(.button)
       } label: {
         ToolbarIconGlyph(icon: .line3HorizontalDecrease)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)

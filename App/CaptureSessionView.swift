@@ -198,6 +198,7 @@ struct CaptureSessionView: View {
           get: { model.recordingPowerMode == .lowPower },
           set: { model.recordingPowerMode = $0 ? .lowPower : .standard }
         ))
+        .toggleStyle(.button)
         Button("録音を破棄", icon: .trash, role: .destructive) {
           isDiscardConfirmationPresented = true
         }

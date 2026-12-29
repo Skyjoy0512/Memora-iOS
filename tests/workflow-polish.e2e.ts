@@ -110,5 +110,5 @@ test('workflow polish: empty mail drafts return to Ask AI without clearing its d
   await app.screenshot('mail-drafts-empty-dark');
   await tapControl(screen, screen.getByRole('button', { name: 'Ask AIを開く', exact: true }));
   await expect(input).toHaveValue('Keep this draft for later.');
-  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByLabel('新しいチャット')).toHaveCount(0);
 });

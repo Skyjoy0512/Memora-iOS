@@ -23,7 +23,7 @@ test('the tabs switch between Home, Library and Ask AI', async ({ app, device, s
   await tapTab(screen, 'ライブラリ');
   await expect(screen.getByTestId('root.tab.files')).toBeSelected();
   await tapTab(screen, 'Ask AI');
-  await expect(screen.getByLabel('新しいチャット')).toBeVisible();
+  await expect(screen.getByRole('button', { name: '履歴', exact: true })).toBeVisible();
   await tapTab(screen, 'ホーム');
   await expect(screen.getByTestId('root.tab.home')).toBeSelected();
   await expect(screen.getByTestId('recorder.toolbarStatus')).toBeVisible();

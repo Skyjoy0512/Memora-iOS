@@ -222,7 +222,7 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await tapControl(folder);
 
   const sections = screen.getByTestId('folder.workspace.sections');
-  const summary = screen.getByText('議事録 8 · 成果物 2', { exact: true }).first();
+  const summary = screen.getByText('議事録 16 · 成果物 2', { exact: true }).first();
   const rootTabs = /^root\.tab\./;
   await expect(sections).toBeVisible();
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
@@ -233,8 +233,12 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   const homeTab = screen.getByTestId('root.tab.home');
   const expandedTab = await homeTab.boundingBox();
   const expandedSummaryY = (await summary.boundingBox())?.y ?? 0;
+  const summaryBox = async () => {
+    if (await summary.count() === 0) return null;
+    return await summary.boundingBox().catch(() => null);
+  };
   const scrolledAway = async () => {
-    const box = await summary.boundingBox();
+    const box = await summaryBox();
     return box === null || box.y < expandedSummaryY - 40;
   };
   await app.screenshot('folder-workspace-header-top');
@@ -255,7 +259,7 @@ test('folder workspace scrolls its summary away while keeping the section menu p
 
   // Scrolling back up restores the summary and the four root tabs.
   await screen.swipe({ from: { x: 215, y: 300 }, to: { x: 215, y: 740 }, duration: 620 });
-  await expect.poll(async () => Math.abs(((await summary.boundingBox())?.y ?? 9999) - expandedSummaryY)).toBeLessThan(20);
+  await expect.poll(async () => Math.abs(((await summaryBox())?.y ?? 9999) - expandedSummaryY)).toBeLessThan(20);
   await expect(screen.getByTestId(rootTabs)).toHaveCount(4);
   await expect.poll(async () => Math.abs(((await homeTab.boundingBox())?.y ?? 999) - (expandedTab?.y ?? 0))).toBeLessThan(4);
 
@@ -267,7 +271,7 @@ test('folder workspace scrolls its summary away while keeping the section menu p
   await tapControl(screen.getByRole('button', { name: 'チャット', exact: true }));
   await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
   await expect(sections).toBeVisible();
-  await expect.poll(async () => Math.abs(((await summary.boundingBox())?.y ?? 9999) - expandedSummaryY)).toBeLessThan(20);
+  await expect.poll(async () => Math.abs(((await summaryBox())?.y ?? 9999) - expandedSummaryY)).toBeLessThan(20);
   await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
 

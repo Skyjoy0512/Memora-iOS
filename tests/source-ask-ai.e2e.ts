@@ -21,7 +21,8 @@ test('a saved note is answered from its text with an openable citation and survi
 
   async function pageDisclosure() {
     const bodyTab = screen.getByRole('button', { name: '本文', exact: true }).first();
-    if (await bodyTab.isVisible().catch(() => false)) await tapControl(bodyTab);
+    await expect(bodyTab).toBeVisible({ timeout: 15_000 });
+    await tapControl(bodyTab);
   }
 
   await tapTab(screen, 'ライブラリ');
