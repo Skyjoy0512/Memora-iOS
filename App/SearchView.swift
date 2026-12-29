@@ -4,6 +4,8 @@ import UIKit
 
 struct SearchView: View {
   @Environment(MemoraModel.self) private var model
+  @State private var transcriptHeight: CGFloat = 0
+  @State private var sentQuestion = false
   @State private var isSearchSheetPresented = false
   @State private var screenshotShare: AIAnswerShareContent?
   @Binding var isHistoryPresented: Bool
@@ -215,6 +217,18 @@ struct SearchView: View {
     }
   }
 
+  /// The question sent from this screen. Opening an older conversation leaves
+  /// it nil, so nothing is moved or padded there.
+  private var newestQuestionID: UUID? {
+    guard sentQuestion else { return nil }
+    return model.aiMessages.last { $0.role == .user }?.id
+  }
+
+  private var newestReplyID: UUID? {
+    guard newestQuestionID != nil, let last = model.aiMessages.last, last.role == .assistant else { return nil }
+    return last.id
+  }
+
   private var chatTranscript: some View {
     ScrollViewReader { proxy in
       ScrollView {
@@ -233,6 +247,7 @@ struct SearchView: View {
                 && message.id == model.aiMessages.last(where: { $0.role == .user })?.id
                 && model.isAIChatResponding
             )
+            .conversationReplySpace(message.id == newestReplyID, visibleHeight: transcriptHeight)
             .id(message.id)
           }
           if let pending = handoff.pending {
@@ -251,8 +266,14 @@ struct SearchView: View {
       .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .tracksRootTabScroll()
       .scrollBounceBehavior(.always)
-      .modifier(ConversationScrollFollowing(proxy: proxy, latestMessageID: model.aiMessages.last?.id ?? handoff.pending?.id,
-        isBusy: model.isAIChatResponding, bottomInset: model.bottomContentClearance))
+      .modifier(ConversationScrollFollowing(proxy: proxy, questionID: newestQuestionID,
+        isBusy: model.isAIChatResponding, bottomInset: model.bottomContentClearance, visibleHeight: $transcriptHeight))
+      .onChange(of: model.isAIChatResponding, initial: true) { _, responding in
+        if responding { sentQuestion = true }
+      }
+      .onChange(of: model.aiMessages.first?.id) { _, _ in
+        sentQuestion = model.isAIChatResponding
+      }
       .modifier(ConversationPullToNewChat {
         handoff.pending = nil
         model.startNewAIChat()

@@ -8,6 +8,7 @@ struct JournalSettingsView: View {
   @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
   @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
   @AppStorage(JournalPreferences.includePhotosKey) private var includePhotos = true
+  @AppStorage(JournalPreferences.healthReviewKey) private var includeHealth = false
   @AppStorage(JournalPreferences.recapTimeMinutesKey) private var recapTimeMinutes = JournalPreferences.defaultRecapTimeMinutes
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -25,6 +26,9 @@ struct JournalSettingsView: View {
         }
         Toggle(isOn: $includePhotos) {
           settingRow(icon: .photo, title: "写真", detail: "撮った時刻と場所を見ます")
+        }
+        Toggle(isOn: $includeHealth) {
+          settingRow(icon: .waveformPathEcg, title: "健康", detail: "歩数と睡眠。ふりかえりの中だけで見ます")
         }
         comingSoonToggle(icon: .mappin, title: "場所", detail: "着いた所と、移動した時間")
         comingSoonToggle(

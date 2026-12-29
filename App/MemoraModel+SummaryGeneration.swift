@@ -300,6 +300,7 @@ extension MemoraModel {
         // Knowledge comes after the record is readable. It never delays or
         // fails the summary.
         self.knowledgeSourceChanged(meetingID: id)
+        self.prepareTaskDrafts(meetingID: id)
       case .failure(.cancelled):
         diagnostics.record(.cancelled)
         // Cancelled without a newer request taking over: leave the record able

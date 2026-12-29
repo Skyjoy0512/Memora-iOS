@@ -58,7 +58,7 @@ struct MarkdownInlineText: View {
       revealedCharacters = Double(count)
       return
     }
-    withAnimation(.smooth(duration: 0.2)) { revealedCharacters = Double(count) }
+    withAnimation(.smooth(duration: 0.42)) { revealedCharacters = Double(count) }
   }
 }
 

@@ -1,8 +1,13 @@
 import Foundation
 
+/// The conversation never moves by itself while an answer grows. This only
+/// decides when the round arrow is offered and when a keyboard that covers the
+/// last line should be cleared.
 struct ConversationScrollState: Equatable {
-  var followsLatest = true
-  var hasUnseenContent = false
+  /// More than this much content below the screen offers the arrow.
+  static let jumpDistance = 80.0
+
+  private(set) var showsJump = false
   private var previous: Viewport?
 
   struct Viewport: Equatable {
@@ -12,34 +17,22 @@ struct ConversationScrollState: Equatable {
     var bottomInset: Double = 0
 
     var distanceToLatest: Double { contentHeight + bottomInset - offset - height }
+    var visibleHeight: Double { height - bottomInset }
   }
 
-  mutating func update(_ viewport: Viewport, isUserDriven: Bool, isStreaming: Bool = false) -> Bool {
+  /// Returns true only when the visible area shrank (the keyboard opened) while
+  /// the person was reading the last line, so that line stays in view. Growing
+  /// content always returns false.
+  mutating func update(_ viewport: Viewport, isUserDriven: Bool, isAnswering: Bool = false) -> Bool {
     guard [viewport.offset, viewport.height, viewport.contentHeight, viewport.bottomInset].allSatisfy(\.isFinite) else {
       return false
     }
-    let contentGrew = previous.map { viewport.contentHeight > $0.contentHeight } ?? false
-    let viewportChanged = previous?.height != viewport.height || previous?.bottomInset != viewport.bottomInset
-    let layoutChanged = viewportChanged || previous?.contentHeight != viewport.contentHeight
-    let offsetChanged = previous.map { $0.offset != viewport.offset } ?? true
+    let old = previous
     previous = viewport
-    // Keyboard resizing and lazy row measurement must not change reading intent.
-    if !isUserDriven || (layoutChanged && !offsetChanged) {
-      if contentGrew && !followsLatest { hasUnseenContent = true }
-      guard layoutChanged && followsLatest else { return false }
-      // Keep the visible tail in place until enough text has arrived for
-      // another line. A keyboard or footer resize still settles the viewport.
-      return viewportChanged || !isStreaming || (contentGrew && !isUserDriven && viewport.distanceToLatest >= 32)
-    }
-    followsLatest = viewport.distanceToLatest <= 80
-    if followsLatest { hasUnseenContent = false }
-    return false
+    showsJump = viewport.distanceToLatest > Self.jumpDistance
+    guard let old, !isUserDriven, !isAnswering else { return false }
+    return viewport.visibleHeight < old.visibleHeight - 1
+      && viewport.contentHeight == old.contentHeight
+      && old.distanceToLatest <= Self.jumpDistance
   }
-
-  mutating func contentArrived() -> Bool {
-    if !followsLatest { hasUnseenContent = true }
-    return followsLatest
-  }
-
-  mutating func follow() { followsLatest = true; hasUnseenContent = false }
 }

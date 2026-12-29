@@ -117,6 +117,7 @@ swiftc Shared/MemoraAppLink.swift Shared/MemoraWidgetSnapshot.swift Shared/Memor
 "$check_dir/system" "$check_dir"
 TMPDIR="$check_dir/" bash tools/checks/run-ask-ai-plugin-checks.sh
 bash tools/checks/run-ask-ai-scenario-checks.sh
+bash tools/checks/run-task-draft-checks.sh
 bash tools/checks/run-artifact-operation-checks.sh
 bash tools/checks/run-artifact-operation-checks.sh --company-reexport
 bash tools/checks/run-company-presentation-checks.sh --preview

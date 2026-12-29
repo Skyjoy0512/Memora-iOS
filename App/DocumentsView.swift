@@ -293,6 +293,7 @@ struct DocumentsView: View {
       day = Self.dayFormatter.string(from: document.updatedAt)
     }
     var parts: [String] = []
+    if document.isUntouchedDraft { parts.append("下書き") }
     if document.kind == .slides {
       parts.append("スライド \(document.slides.count)枚")
     } else {

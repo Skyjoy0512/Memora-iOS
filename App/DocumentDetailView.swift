@@ -220,6 +220,13 @@ struct DocumentDetailView: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
+      if let origin = document.draftOrigin {
+        Text(draftReason(origin))
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityIdentifier("document.draftReason")
+      }
       HStack(spacing: MemoraSpacing.sm) {
         Button {
           InteractionFeedback.shared.send(.tap)
@@ -267,6 +274,12 @@ struct DocumentDetailView: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .memoraEnter()
+  }
+
+  /// Why this exists, said once in plain words.
+  private func draftReason(_ origin: MemoraDocument.DraftOrigin) -> String {
+    let shape = origin.modelTitle.map { "形は、前の「\($0)」に合わせました。" } ?? ""
+    return "「\(origin.taskTitle)」のために、\(origin.meetingTitle)から作った下書きです。\(shape)（要確認）の所は、直してから使ってください。"
   }
 
   private func caption(_ document: MemoraDocument) -> String {

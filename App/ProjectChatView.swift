@@ -9,9 +9,13 @@ struct ProjectChatView: View {
   @State private var editingTask: MemoraTask?
   @State private var viewingPhoto: ProjectPhoto?
   @State private var sourceMissing = false
+  @State private var transcriptHeight: CGFloat = 0
+  @State private var sentQuestion = false
 
   var body: some View {
     if let thread = model.projectChat(id: threadID) {
+      let isBusy = model.projectChatBusyIDs.contains(threadID)
+      let newestReplyID = sentQuestion && !isBusy && thread.messages.last?.role == .assistant ? thread.messages.last?.id : nil
       ScrollViewReader { proxy in
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 24) {
@@ -47,13 +51,18 @@ struct ProjectChatView: View {
                   }
                   if let engine = message.engineLabel { Text(engine).font(MemoraTypography.metadata).foregroundStyle(.secondary) }
                 }
-              }.id(message.id)
+              }
+              .conversationReplySpace(message.id == newestReplyID, visibleHeight: transcriptHeight)
+              .id(message.id)
             }
-            ProjectChatStreamingReply(threadID: threadID)
             if let stage = model.projectChatStages[threadID] {
-              ProjectChatWaitingStatus(threadID: threadID, stage: stage)
-              Button("回答を停止", icon: .stopFill) { model.cancelProjectChat(threadID) }
-                .frame(minHeight: 44).tint(MemoraPalette.textPrimary)
+              VStack(alignment: .leading, spacing: 24) {
+                ProjectChatStreamingReply(threadID: threadID)
+                ProjectChatWaitingStatus(threadID: threadID, stage: stage)
+                Button("回答を停止", icon: .stopFill) { model.cancelProjectChat(threadID) }
+                  .frame(minHeight: 44).tint(MemoraPalette.textPrimary)
+              }
+              .conversationReplySpace(sentQuestion, visibleHeight: transcriptHeight)
             } else if let failure = thread.lastFailure {
               Text(failure).font(MemoraTypography.secondary).foregroundStyle(.secondary)
               Text("もう一度送る時は、下の入力欄から送ってください。")
@@ -67,8 +76,11 @@ struct ProjectChatView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(ProjectLayout.horizontalInset)
         }
-        .modifier(ConversationScrollFollowing(proxy: proxy, latestMessageID: thread.messages.last?.id,
-          isBusy: model.projectChatBusyIDs.contains(threadID), bottomInset: model.bottomContentClearance))
+        .modifier(ConversationScrollFollowing(proxy: proxy, questionID: sentQuestion ? thread.messages.last { $0.role == .user }?.id : nil,
+          isBusy: isBusy, bottomInset: model.bottomContentClearance, visibleHeight: $transcriptHeight))
+        .onChange(of: isBusy, initial: true) { _, busy in
+          if busy { sentQuestion = true }
+        }
       }
       .background(MemoraPalette.background)
       .navigationTitle(thread.title).navigationBarTitleDisplayMode(.inline)

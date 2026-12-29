@@ -95,6 +95,7 @@ extension MemoraModel {
     let webResearchReports = self.webResearchReports
     let customSkills = self.customSkills
     let skillSelections = skillLastSelectedAt.map { SkillSelection(skillID: $0.key, selectedAt: $0.value) }
+    let keptQuotes = JournalPreferences.allKeptQuotes()
     var knowledge = knowledgeSnapshot.sanitized()
     // Jobs describe this device's queue, not the person's knowledge. A package
     // never restarts an extraction or an external permission.
@@ -117,6 +118,7 @@ extension MemoraModel {
         webResearchReports: webResearchReports,
         customSkills: customSkills,
         skillSelections: skillSelections,
+        keptQuotes: keptQuotes,
         knowledge: knowledge,
         into: FileManager.default.temporaryDirectory
       )
@@ -445,6 +447,7 @@ extension MemoraModel {
       autoFilingRules = manifest.autoFilingRules ?? []
       webResearchReports = manifest.webResearchReports ?? []
       customSkills = manifest.customSkills ?? []
+      JournalPreferences.restoreKeptQuotes(manifest.keptQuotes ?? [:])
       skillLastSelectedAt = Dictionary((manifest.skillSelections ?? []).map { ($0.skillID, $0.selectedAt) }, uniquingKeysWith: max)
       installKnowledge(from: knowledgeSnapshot)
     }

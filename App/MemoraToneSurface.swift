@@ -112,6 +112,9 @@ private struct MemoraCoverBarModifier: ViewModifier {
     let ink = tone?.ink(isDark: colorScheme == .dark)
     content
       .toolbarBackground(ink?.surface ?? MemoraPalette.background, for: .navigationBar)
+      // The clock and the battery only follow the bar's scheme while its
+      // background is drawn. It has the cover's own colour, so no edge shows.
+      .toolbarBackgroundVisibility(ink == nil ? .automatic : .visible, for: .navigationBar)
       .toolbarColorScheme(ink?.hasLightText == true ? .dark : nil, for: .navigationBar)
   }
 }

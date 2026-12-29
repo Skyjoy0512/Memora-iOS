@@ -51,7 +51,7 @@ struct MotionLoadingGalleryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(18)
       }
-      .modifier(ConversationScrollFollowing(proxy: proxy, isBusy: isStreaming))
+      .modifier(ConversationScrollFollowing(proxy: proxy, isBusy: isStreaming, opensAtLatest: false))
     }
     .navigationTitle("表示の検証")
     .navigationBarTitleDisplayMode(.inline)

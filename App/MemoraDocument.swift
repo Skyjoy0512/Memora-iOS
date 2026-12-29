@@ -52,6 +52,22 @@ struct MemoraDocument: Identifiable, Hashable, Codable, Sendable {
   /// editing session ends, not on every autosave. Optional for older pages.
   var pageRevisions: [DocumentPageRevision]?
 
+  /// Set when Memora prepared this from a meeting's next step before anyone
+  /// asked. Kept after editing, so the step can still open its document.
+  var draftOrigin: DraftOrigin?
+
+  struct DraftOrigin: Codable, Hashable, Sendable {
+    var taskID: UUID
+    var meetingID: UUID
+    var taskTitle: String
+    var meetingTitle: String
+    /// The earlier document whose shape was followed.
+    var modelTitle: String?
+  }
+
+  /// True until the person changes the text.
+  var isUntouchedDraft: Bool { draftOrigin != nil && (contentRevision ?? 0) == 0 }
+
   static let maximumPageRevisions = 20
 
   var hasOutdatedArtifact: Bool {

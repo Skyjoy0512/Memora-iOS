@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The journal's stored entries, kept readable after the journal left the main
-/// tabs. It lists what was already saved; it does not create new entries or
-/// collect location, health or calendar data.
+/// Every stored journal entry, newest first. It only lists what was saved.
 struct JournalArchiveView: View {
   @Environment(MemoraModel.self) private var model
   @State private var openEntry: LifeLogEntry?
@@ -10,7 +8,7 @@ struct JournalArchiveView: View {
   var body: some View {
     List {
       Section {
-        Text("これまでに保存した記録です。新しい日記の作成と自動記録は終了しています。記録は削除されず、バックアップにも含まれます。")
+        Text("これまでに残した記録を、新しい順に並べています。バックアップにも含まれます。")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
       }
@@ -19,7 +17,7 @@ struct JournalArchiveView: View {
         MemoraEmptyState(
           illustration: .shelf,
           title: "保管された記録はありません",
-          message: "以前のジャーナルは、ここに残っています。",
+          message: "ジャーナルに書いたものが、ここに並びます。",
           verticalPadding: 0
         )
         .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: 0,

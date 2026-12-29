@@ -11,6 +11,7 @@ enum JournalPreferences {
   static let recapTimeMinutesKey = "memora.journal.recapTimeMinutes"
   static let hiddenIDsKey = "memora.journal.hiddenIDs"
   static let keptQuotesKey = "memora.journal.keptQuotes"
+  static let healthReviewKey = "memora.journal.healthReviewEnabled"
 
   static let defaultRecapTimeMinutes = 21 * 60
 
@@ -56,6 +57,17 @@ enum JournalPreferences {
     guard let data = try? JSONEncoder().encode(quotes) else { return false }
     UserDefaults.standard.set(data, forKey: keptQuotesKey)
     return storedKeptQuotes()[key] == nil
+  }
+
+  /// Every kept word, for a backup.
+  static func allKeptQuotes() -> [String: JournalKeptQuote] { storedKeptQuotes() }
+
+  /// Puts back the words a backup carried. A word already kept on this device wins.
+  static func restoreKeptQuotes(_ quotes: [String: JournalKeptQuote]) {
+    guard !quotes.isEmpty else { return }
+    let merged = quotes.merging(storedKeptQuotes()) { _, current in current }
+    guard let data = try? JSONEncoder().encode(merged) else { return }
+    UserDefaults.standard.set(data, forKey: keptQuotesKey)
   }
 
   private static func dayKey(_ date: Date, calendar: Calendar) -> String {

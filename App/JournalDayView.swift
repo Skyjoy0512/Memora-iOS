@@ -27,6 +27,7 @@ struct JournalDayView: View {
   @State private var selectedEntry: LifeLogEntry?
   @State private var selectedCalendarEvent: JournalCalendarEvent?
   @State private var selectedMovement: JournalMovement?
+  @State private var writeStart: JournalWriteSheet.Start?
 
   private let calendar = Calendar.current
   private let timeColumnWidth: CGFloat = 50
@@ -97,6 +98,11 @@ struct JournalDayView: View {
     }
     .sheet(item: $selectedMovement) { movement in
       JournalMovementSheet(movement: movement)
+    }
+    .sheet(isPresented: Binding(get: { writeStart != nil }, set: { if !$0 { writeStart = nil } })) {
+      if let writeStart {
+        JournalWriteSheet(date: selectedDate, question: nil, start: writeStart)
+      }
     }
   }
 
@@ -302,48 +308,41 @@ struct JournalDayView: View {
     }
   }
 
+  /// The line for this moment is also where something is written.
   @ViewBuilder
   private var nowMarkerRow: some View {
     if typeSize.isAccessibilitySize {
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         HStack(spacing: MemoraSpacing.sm) {
           Text("いま")
             .font(MemoraTypography.metadata.weight(.semibold))
             .foregroundStyle(MemoraPalette.textPrimary)
-          Circle()
-            .fill(MemoraPalette.textPrimary)
-            .frame(width: 12, height: 12)
-            .accessibilityHidden(true)
+          nowDot
         }
-        Text("Omiの録音は準備中")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
+        JournalNowComposer { writeStart = $0 }
       }
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel("いま、Omiの録音は準備中")
     } else {
       HStack(alignment: .center, spacing: 0) {
         Text("いま")
           .font(MemoraTypography.metadata.weight(.semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: timeColumnWidth, alignment: .leading)
-        Circle()
-          .fill(MemoraPalette.textPrimary)
-          .frame(width: 12, height: 12)
-          .overlay {
-            Circle().stroke(MemoraPalette.background, lineWidth: 2)
-          }
+        nowDot
           .frame(width: lineColumnWidth)
-          .accessibilityHidden(true)
-        Text("Omiの録音は準備中")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+        JournalNowComposer { writeStart = $0 }
           .padding(.leading, contentGap)
-          .accessibilityLabel("いま、Omiの録音は準備中")
-        Spacer(minLength: 0)
       }
     }
+  }
+
+  private var nowDot: some View {
+    Circle()
+      .fill(MemoraPalette.textPrimary)
+      .frame(width: 12, height: 12)
+      .overlay {
+        Circle().stroke(MemoraPalette.background, lineWidth: 2)
+      }
+      .accessibilityHidden(true)
   }
 
   private func timeLabel(_ text: String) -> some View {
@@ -493,8 +492,15 @@ struct JournalDayView: View {
         InteractionFeedback.shared.send(.tap)
         selectedEntry = entry
       } label: {
-        Text(entry.title)
-          .font(MemoraTypography.body.weight(.medium))
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          if let question = entry.promptQuestion {
+            Text(question)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
+          }
+          Text(entry.title)
+            .font(MemoraTypography.body.weight(.medium))
+        }
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, MemoraSpacing.md + MemoraSpacing.xxs)
@@ -504,7 +510,7 @@ struct JournalDayView: View {
       }
       .buttonStyle(MemoraRowButtonStyle())
       .accessibilityElement(children: .combine)
-      .accessibilityLabel("自分のひとこと、\(entry.title)")
+      .accessibilityLabel([entry.promptQuestion, entry.title].compactMap { $0 }.joined(separator: "、"))
       .accessibilityHint("記録を開きます")
     } else if entry.kind == .event {
       Button {

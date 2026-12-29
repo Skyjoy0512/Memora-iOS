@@ -280,7 +280,9 @@ test('folder overview covers empty, single, dense and long-name folders and the 
   const headerBox = await screen.getByTestId('folder.workspace.headerTitle').first().boundingBox();
   if (!headerBox) throw new Error('Missing long folder header');
   expect(headerBox.x).toBeGreaterThanOrEqual(0);
+  // A long name wraps or shrinks; it never runs past the edge of the 440pt screen.
   expect(headerBox.width).toBeGreaterThan(0);
+  expect(headerBox.x + headerBox.width).toBeLessThanOrEqual(440);
   expect(headerBox.height).toBeGreaterThan(0);
   await app.screenshot('folder-overview-long-name');
 });

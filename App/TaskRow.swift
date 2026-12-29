@@ -68,13 +68,22 @@ struct TaskRow: View {
 
       let line = detailLine(assignee: assignee)
       if line != nil || sourceFolder != nil {
-        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.xs) {
-          if let line {
-            line.fixedSize(horizontal: false, vertical: true)
-            if sourceFolder != nil { Text("·").accessibilityHidden(true) }
+        // The folder moves to its own line before a due date is broken in two.
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.xs) {
+            if let line {
+              line.lineLimit(1)
+              if sourceFolder != nil { Text("·").accessibilityHidden(true) }
+            }
+            if let sourceFolder {
+              MemoraFolderLabel(name: sourceFolder.name, tone: model.tone(for: sourceFolder))
+            }
           }
-          if let sourceFolder {
-            MemoraFolderLabel(name: sourceFolder.name, tone: model.tone(for: sourceFolder))
+          VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+            if let line { line.fixedSize(horizontal: false, vertical: true) }
+            if let sourceFolder {
+              MemoraFolderLabel(name: sourceFolder.name, tone: model.tone(for: sourceFolder))
+            }
           }
         }
         .font(MemoraTypography.metadata)

@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Settings is one link per destination; leaf switches and permissions stay on
+/// The state of four topics comes first, as tiles, then one link per other
+/// destination. Settings is one link per destination; leaf switches and permissions stay on
 /// the destination screens. Right-hand values come only from already-loaded
 /// local state, so opening Settings never starts an aggregation or network call.
 struct SettingsView: View {
@@ -11,6 +12,8 @@ struct SettingsView: View {
   @AppStorage("memora.appLock") private var appLockEnabled = false
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @State private var showsProfile = false
+  @AppStorage(TaskCompletionNotifier.enabledKey) private var completionNotifications = true
+  @AppStorage(BackupPreferences.lastExportedAtKey) private var lastBackup = 0.0
   var showsCloseButton = true
 
   var body: some View {
@@ -30,6 +33,18 @@ struct SettingsView: View {
           .accessibilityIdentifier("settings.profile")
           .memoraEnter()
           .listRowBackground(MemoraToneFill(tone: .suna))
+        }
+        Section {
+          SettingsOverviewTiles(items: SettingsCategory.overview.map { category in
+            let state = overviewState(for: category)
+            return .init(category: category, value: state.value, needsAttention: state.needsAttention)
+          }) { category in
+            model.settingsPath.append(.category(category))
+          }
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+          .memoraEnter()
         }
         ForEach(groups, id: \.0) { group, categories in
           Section {
@@ -104,6 +119,19 @@ struct SettingsView: View {
     .accessibilityLabel("プロフィール、\(profileName)")
   }
 
+  /// Only a missing or old backup asks for attention; the colour stays rare so
+  /// it still means something.
+  private func overviewState(for category: SettingsCategory) -> (value: String, needsAttention: Bool) {
+    if category == .data {
+      let date = lastBackup > 0 ? Date(timeIntervalSince1970: lastBackup) : nil
+      let isDue = BackupPreferences.shouldShowHomeReminder(lastBackup: date, dismissedUntil: nil, now: .now,
+                                                          hasRecords: !model.meetings.isEmpty)
+      guard let days = BackupPreferences.ageDays(since: date) else { return ("まだしていません", isDue) }
+      return (days == 0 ? "今日しました" : "\(days)日前", isDue)
+    }
+    return (value(for: category) ?? "", false)
+  }
+
   private func value(for category: SettingsCategory) -> String? {
     switch category {
     case .transcription:
@@ -129,6 +157,8 @@ struct SettingsView: View {
       return "\(connected)件"
     case .workspace:
       return model.currentWorkspace.title
+    case .notifications:
+      return completionNotifications ? "オン" : "オフ"
     case .appearance:
       return appearance.shortLabel
     case .privacy:

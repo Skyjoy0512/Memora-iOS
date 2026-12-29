@@ -44,6 +44,7 @@ struct LibraryFolderCard: View {
           Text(cardCounts)
             .multilineTextAlignment(.trailing)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
         }
         .font(MemoraTypography.metadata)
         .foregroundStyle(.memoraQuiet)

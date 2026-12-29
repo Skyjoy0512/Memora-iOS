@@ -35,8 +35,7 @@ struct FolderWorkspaceHeader: View {
       if isTall, !typeSize.isAccessibilitySize {
         Spacer(minLength: MemoraSpacing.xxl)
         HStack(alignment: .bottom, spacing: MemoraSpacing.lg) {
-          MemoraFolderGlyph(symbol: symbol, size: 78)
-            .memoraDrawIn(on: symbol)
+          MemoraFolderMotionGlyph(symbol: symbol, size: 78)
           Spacer(minLength: 0)
           VStack(alignment: .trailing, spacing: MemoraSpacing.xs) {
             Text(summary.countSummary)

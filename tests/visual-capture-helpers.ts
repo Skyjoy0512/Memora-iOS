@@ -103,7 +103,7 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-scroll-collapsed': 'ライブラリ',
   'qa-search-results': 'ライブラリを検索',
   'qa-settings-ai': '使うAI',
-  'qa-settings-appearance': '表示と触覚',
+  'qa-settings-appearance': '明るさと震え',
   'qa-settings-backup': '容量とバックアップ',
   'qa-settings-notes': 'ヘルプ',
   'qa-settings-privacy': 'ロックと外部送信',

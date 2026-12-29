@@ -170,6 +170,8 @@ extension MemoraModel {
     let candidate = documents.filter { $0.id != id }
     guard persistNow(candidate, forKey: StorageKey.documents) else { return false }
     documents = candidate
+    // A draft someone threw away is not written again for the same step.
+    if let origin = document.draftOrigin { TaskDraftPreferences.decline(origin.taskID) }
     invalidateProjectEvidence([.document(id)])
     let workspace = currentTeamID, generation = aiWorkspaceGeneration
     scheduleUndo(UndoAction(message: "「\(document.displayTitle)」を削除しました") { [weak self] in

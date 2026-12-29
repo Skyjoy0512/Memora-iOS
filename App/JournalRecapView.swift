@@ -22,7 +22,12 @@ struct JournalRecapView: View {
   @State private var calendarEvents: [JournalCalendarEvent] = []
   @State private var calendarRefresh = 0
   @State private var isCoverVisible = true
-  @State private var showsReview = false
+  @State private var openEntry: LifeLogEntry?
+  @State private var healthLoader = HealthReviewService.makeLoader()
+  @State private var healthRefreshID = 0
+  @State private var savedDocument: MemoraDocument?
+  @State private var saveError: String?
+  @AppStorage(JournalPreferences.healthReviewKey) private var healthEnabled = false
   @State private var showsAdd = false
   @State private var writeQuestion: String?
   @State private var openSource: JournalDecisionSource?
@@ -96,6 +101,13 @@ struct JournalRecapView: View {
     let shareText = shareText(recap: recap)
     let decisionSources = Dictionary(grouping: recap.context.decisionSources, by: \.statement)
     let paragraph = JournalRecapWriter.recapParagraph(for: recap)
+    let period = ReviewPeriod.day(date)
+    let statistics = ReviewStatistics.build(period: period, meetings: visible.meetings,
+                                            tasks: visible.tasks, entries: visible.entries)
+    let answers = JournalReflectionQuestion.answers(in: visible.entries, on: date, calendar: calendar)
+    let healthRequest = JournalHealthRequest(period: period, enabled: healthEnabled,
+      teamID: model.currentTeamID, isActive: scenePhase == .active, isReviewPresented: false,
+      refreshID: healthRefreshID)
 
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
@@ -171,6 +183,11 @@ struct JournalRecapView: View {
             .memoraEnter()
         }
 
+        if statistics.meetingCount + statistics.completedTaskCount > 0 {
+          JournalDayNumbers(statistics: statistics)
+            .memoraEnter()
+        }
+
         if !recap.context.decisions.isEmpty {
           decisionSection(recap.context.decisions, sources: decisionSources)
             .memoraEnter()
@@ -181,8 +198,15 @@ struct JournalRecapView: View {
             .memoraEnter()
         }
 
-        selfQuestions
+        selfQuestions(answers)
           .memoraEnter()
+
+        if healthEnabled, model.currentTeamID == nil {
+          HealthReviewStatusView(loader: healthLoader, period: period) { healthRefreshID += 1 }
+            .padding(MemoraSpacing.lg)
+            .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+            .memoraEnter()
+        }
       }
       .padding(.horizontal, MemoraSpacing.screen)
       .padding(.top, MemoraSpacing.xs)
@@ -194,7 +218,7 @@ struct JournalRecapView: View {
     .foregroundStyle(MemoraPalette.textPrimary)
     .contentMargins(.top, 0, for: .scrollContent)
     .safeAreaInset(edge: .top, spacing: 0) {
-      topBar(shareText: shareText)
+      topBar(shareText: shareText, statistics: statistics)
         .modifier(MemoraHandBarSurface(tone: isCoverVisible ? .suna : nil))
     }
     .toolbar(.hidden, for: .navigationBar)
@@ -217,9 +241,8 @@ struct JournalRecapView: View {
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
       calendarRefresh += 1
     }
-    .sheet(isPresented: $showsReview) {
-      JournalReviewView(date: date)
-    }
+    .modifier(JournalRecapDetails(period: period, healthRequest: healthRequest, healthLoader: healthLoader,
+                                  openEntry: $openEntry, savedDocument: $savedDocument, saveError: $saveError))
     .sheet(isPresented: $showsAdd) {
       LifeLogCreationSheet(date: date)
     }
@@ -239,6 +262,7 @@ struct JournalRecapView: View {
     }
     .onDisappear {
       keepTask?.cancel()
+      healthLoader.clear()
     }
   }
 
@@ -289,7 +313,7 @@ struct JournalRecapView: View {
     .contentShape(Rectangle())
   }
 
-  private func topBar(shareText: String) -> some View {
+  private func topBar(shareText: String, statistics: ReviewStatistics) -> some View {
     ZStack {
       HStack(spacing: MemoraSpacing.sm) {
         Button {
@@ -314,9 +338,11 @@ struct JournalRecapView: View {
           .accessibilityLabel("共有")
           .memoraGlass(in: Circle(), interactive: true, backed: false)
           Menu {
-            Button("詳しいふりかえり", icon: .chartBar) {
-              InteractionFeedback.shared.send(.tap)
-              showsReview = true
+            if model.currentTeamID == nil {
+              Button("文書に残す", icon: .docText) {
+                InteractionFeedback.shared.send(.tap)
+                saveDocument(statistics)
+              }
             }
             Button("記録を追加", icon: .squareAndPencil) {
               InteractionFeedback.shared.send(.tap)
@@ -420,14 +446,38 @@ struct JournalRecapView: View {
     .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
-  private var selfQuestions: some View {
+  private func saveDocument(_ statistics: ReviewStatistics) {
+    let document = MemoraDocument(
+      title: "ふりかえり \(statistics.period.label)",
+      kind: .document,
+      markdown: statistics.markdown(includesLocation: false) + "\n\n## 自分のふりかえり\n\n## 次に続けたいこと\n"
+    )
+    if model.addDocument(document) {
+      savedDocument = document
+    } else {
+      saveError = "保存先を確認して、もう一度お試しください。"
+    }
+  }
+
+  private func selfQuestions(_ answers: [String: LifeLogEntry]) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text("自分に聞く")
-        .font(MemoraTypography.sectionHeading)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.bottom, MemoraSpacing.xs)
+      HStack(alignment: .firstTextBaseline) {
+        Text("自分に聞く")
+          .font(MemoraTypography.sectionHeading)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: MemoraSpacing.sm)
+        if !answers.isEmpty {
+          Text("\(answers.count) / \(JournalReflectionQuestion.all.count)")
+            .font(MemoraTypography.metadata.monospacedDigit())
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+      .padding(.bottom, MemoraSpacing.xs)
       ForEach(JournalReflectionQuestion.all, id: \.self) { question in
+        if let answer = answers[question] {
+          answeredQuestion(question, answer: answer)
+        } else {
         Button {
           InteractionFeedback.shared.send(.tap)
           writeQuestion = question
@@ -452,8 +502,36 @@ struct JournalRecapView: View {
         .buttonStyle(MemoraRowButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("ひとことを残します")
+        }
       }
     }
+  }
+
+  /// The answer takes the question's place, on the person's own sand colour.
+  private func answeredQuestion(_ question: String, answer: LifeLogEntry) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      openEntry = answer
+    } label: {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(question)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
+        Text(answer.title)
+          .font(MemoraTypography.body)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      .multilineTextAlignment(.leading)
+      .padding(.horizontal, MemoraSpacing.lg)
+      .padding(.vertical, MemoraSpacing.md)
+      .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+      .memoraTone(.suna)
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .accessibilityElement(children: .combine)
+    .accessibilityHint("書いた答えを開きます")
   }
 
   private func quoteAttribution(_ quote: RecapQuote) -> String {
@@ -665,6 +743,37 @@ struct JournalRecapView: View {
     )
     guard !Task.isCancelled else { return }
     calendarEvents = loaded
+  }
+}
+
+/// Sheets and loading of the recap, kept apart so its body stays quick to check.
+private struct JournalRecapDetails: ViewModifier {
+  var period: ReviewPeriod
+  var healthRequest: JournalHealthRequest
+  var healthLoader: HealthReviewLoader
+  @Binding var openEntry: LifeLogEntry?
+  @Binding var savedDocument: MemoraDocument?
+  @Binding var saveError: String?
+
+  func body(content: Content) -> some View {
+    content
+      .task(id: healthRequest) {
+        guard healthRequest.canRead else { healthLoader.clear(); return }
+        await healthLoader.load(period, requestsAccess: true)
+      }
+      .sheet(item: $openEntry) { entry in
+        LifeLogEntryDetailView(entryID: entry.id)
+      }
+      .sheet(item: $savedDocument) { document in
+        NavigationStack {
+          DocumentDetailView(documentID: document.id, showsCloseButton: true)
+        }
+      }
+      .alert("保存できませんでした", isPresented: Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })) {
+        Button("閉じる", role: .cancel) { saveError = nil }
+      } message: {
+        Text(saveError ?? "")
+      }
   }
 }
 

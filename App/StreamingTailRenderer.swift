@@ -22,7 +22,10 @@ struct StreamingTailRenderer: TextRenderer {
       for run in line {
         var runContext = context
         if let range = run[StreamingTailRange.self] {
-          runContext.opacity *= StreamingTextTail.opacity(visibleCharacters: visibleCharacters, range: range.range)
+          let shown = StreamingTextTail.opacity(visibleCharacters: visibleCharacters, range: range.range)
+          runContext.opacity *= shown
+          // New words settle from just below their line.
+          runContext.translateBy(x: 0, y: (1 - shown) * 5)
         }
         runContext.draw(run)
       }

@@ -40,6 +40,12 @@ struct SettingsCategoryView: View {
         IntegrationsView()
       case .workspace:
         WorkspaceSettingsView()
+      case .notifications:
+        MemoraForm {
+          notificationSections
+        }
+        .memoraSettingsPage(category.title)
+        .memoraBackButton()
       case .appearance:
         MemoraForm {
           appearanceSections
@@ -139,8 +145,16 @@ struct SettingsCategoryView: View {
       }
       .tint(MemoraPalette.switchOn)
       .memoraEnter()
+    } footer: {
+      MemoraFormFooter {
+        Text("文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。")
+          .fixedSize(horizontal: false, vertical: true)
+      }
     }
+  }
 
+  @ViewBuilder
+  private var notificationSections: some View {
     Section {
       Toggle(isOn: $completionNotifications) {
         Text("文字起こしと要約ができた時")
@@ -150,22 +164,36 @@ struct SettingsCategoryView: View {
       .tint(MemoraPalette.switchOn)
       .memoraEnter()
 
-      upcomingSettingRow("確認が必要な時")
-      upcomingSettingRow("タスクの期限")
-    } header: {
-      MemoraFormHeader {
-        Text("お知らせ")
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("タスクの期限")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text("タスクを開いて、期限の日の知らせを入れます")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: MemoraSpacing.sm)
+        Text("\(remindingTaskCount)件")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
       }
+      .memoraFormRow()
+      .accessibilityElement(children: .combine)
+      .memoraEnter()
+
+      upcomingSettingRow("確認が必要な時")
     } footer: {
       MemoraFormFooter {
-      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
-        Text("文字の大きさと、動きを減らす設定は、iPhoneの設定に合わせます。")
-      }
- .fixedSize(horizontal: false, vertical: true)
-
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
+  }
+
+  private var remindingTaskCount: Int {
+    model.ownTasks.filter { !$0.isCompleted && $0.remindsAtDue && $0.dueDate != nil }.count
   }
 
   private func appearanceOption(_ preference: AppearancePreference) -> some View {

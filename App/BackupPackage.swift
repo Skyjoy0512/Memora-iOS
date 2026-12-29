@@ -38,6 +38,8 @@ enum BackupPackage {
     var webResearchReports: [WebResearchReport]? = nil
     var customSkills: [MemoraSkill]? = nil
     var skillSelections: [SkillSelection]? = nil
+    /// Words kept from daily reviews, by day.
+    var keptQuotes: [String: JournalKeptQuote]? = nil
     /// Audio file names, stored under the media folder on restore.
     var audioFileNames: [String]
     /// Photo file names, stored under the media folder on restore.
@@ -137,6 +139,7 @@ enum BackupPackage {
     webResearchReports: [WebResearchReport] = [],
     customSkills: [MemoraSkill] = [],
     skillSelections: [SkillSelection] = [],
+    keptQuotes: [String: JournalKeptQuote] = [:],
     knowledge: KnowledgeSnapshot = KnowledgeSnapshot(),
     into directory: URL
   ) throws -> URL {
@@ -210,6 +213,7 @@ enum BackupPackage {
       webResearchReports: webResearchReports,
       customSkills: customSkills,
       skillSelections: skillSelections,
+      keptQuotes: keptQuotes.isEmpty ? nil : keptQuotes,
       audioFileNames: audioNames,
       photoFileNames: photoNames
     )

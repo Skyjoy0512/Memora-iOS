@@ -92,6 +92,8 @@ struct SummaryStyleSettingsView: View {
         .memoraEnter()
       }
 
+      TaskDraftSettingsSection()
+
       Section {
         ForEach(recordedKeys, id: \.self) { key in
           Text(key.title)

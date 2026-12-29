@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One approved drawing with the way it moves, read from `memora-live.json`
-/// and `memora-live-states.json`.
+/// One approved drawing with the way it moves, read from `memora-live.json`,
+/// `memora-live-states.json` and `memora-live-glyphs.json`.
 /// Colours are roles, so one file serves light and dark. The numbers come from
 /// the design canvas; do not round, retime or redraw them here.
 struct MemoraLiveDrawing: Sendable {

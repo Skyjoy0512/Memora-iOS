@@ -12,8 +12,16 @@ struct JournalWriteSheet: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var colorScheme
 
+  /// How the sheet opens: listening, ready to type, or choosing a photo.
+  enum Start {
+    case voice, text, photo
+  }
+
   var date: Date
-  var question: String
+  /// A review question, stored with the answer. Without one the sheet is a
+  /// free note.
+  var question: String?
+  var start = Start.voice
 
   @State private var text = ""
   @State private var photoData: Data?
@@ -26,7 +34,8 @@ struct JournalWriteSheet: View {
   @State private var saveAttempts = 0
   @State private var showsMissing = false
   @State private var saveError = false
-  @State private var hasStartedVoice = false
+  @State private var hasStarted = false
+  @State private var choosesPhoto = false
   @FocusState private var isEditorFocused: Bool
 
   private var trimmedText: String {
@@ -48,7 +57,7 @@ struct JournalWriteSheet: View {
               .frame(maxWidth: .infinity)
               .multilineTextAlignment(.center)
 
-            Text(question)
+            Text(question ?? "今のこと")
               .memoraDrawingTitle()
               .foregroundStyle(MemoraPalette.textPrimary)
               .multilineTextAlignment(.center)
@@ -160,6 +169,7 @@ struct JournalWriteSheet: View {
       } message: {
         Text("入力内容はこの画面に残っています。保存先を確認して、もう一度お試しください。")
       }
+      .photosPicker(isPresented: $choosesPhoto, selection: $photoItem, matching: .images)
       .loadsSelectedPhoto($photoItem, isLoading: $isPhotoLoading) { data in
         editingPhoto = PhotoEditRequest(data: data)
       }
@@ -187,9 +197,13 @@ struct JournalWriteSheet: View {
       background: MemoraTone.suna.ink(isDark: colorScheme == .dark).surface
     ))
     .task {
-      guard !hasStartedVoice else { return }
-      hasStartedVoice = true
-      startVoiceIfPossible()
+      guard !hasStarted else { return }
+      hasStarted = true
+      switch start {
+      case .voice: startVoiceIfPossible()
+      case .text: isEditorFocused = true
+      case .photo: choosesPhoto = true
+      }
     }
     .onDisappear {
       speechTask?.cancel()
@@ -302,7 +316,8 @@ struct JournalWriteSheet: View {
         createdAt: createdAt,
         photoData: photoData,
         eventDate: nil,
-        locationName: nil
+        locationName: nil,
+        promptQuestion: question
       )
     }
     if saved {

@@ -8,6 +8,7 @@ struct RealtimeTranscriptView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var position = ConversationScrollState()
   @State private var isUserScrolling = false
+  @State private var followsLatest = true
 
   var body: some View {
     if service.history.lines.isEmpty, service.volatileText.isEmpty {
@@ -65,7 +66,7 @@ struct RealtimeTranscriptView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onChange(of: service.history.totalLines) { _, _ in
-          guard position.contentArrived() else { return }
+          guard followsLatest else { return }
           withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
             proxy.scrollTo("liveBottom", anchor: .bottom)
           }
@@ -74,6 +75,9 @@ struct RealtimeTranscriptView: View {
           .init(offset: geometry.contentOffset.y, height: geometry.containerSize.height,
             contentHeight: geometry.contentSize.height)
         } action: { _, viewport in
+          if isUserScrolling {
+            followsLatest = viewport.distanceToLatest <= ConversationScrollState.jumpDistance
+          }
           if position.update(viewport, isUserDriven: isUserScrolling) {
             proxy.scrollTo("liveBottom", anchor: .bottom)
           }
@@ -82,9 +86,9 @@ struct RealtimeTranscriptView: View {
           isUserScrolling = phase == .tracking || phase == .interacting || phase == .decelerating
         }
         .overlay(alignment: .bottomTrailing) {
-          if position.hasUnseenContent {
+          if position.showsJump {
             Button {
-              position.follow()
+              followsLatest = true
               withAnimation(reduceMotion ? nil : MemoraMotion.control) {
                 proxy.scrollTo("liveBottom", anchor: .bottom)
               }

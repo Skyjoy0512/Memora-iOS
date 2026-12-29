@@ -69,7 +69,7 @@ struct AIQuestionView: View {
           .animation(reduceMotion ? nil : MemoraMotion.screen, value: isAnswering)
           .animation(reduceMotion ? nil : MemoraMotion.screen, value: submitted)
         }
-        .modifier(ConversationScrollFollowing(proxy: proxy, latestMessageID: submitted?.id, isBusy: isAnswering))
+        .modifier(ConversationScrollFollowing(proxy: proxy, isBusy: isAnswering, opensAtLatest: false))
         .background(MemoraPalette.background)
         .scrollDismissesKeyboard(.immediately)
         .safeAreaInset(edge: .bottom, spacing: 8) {

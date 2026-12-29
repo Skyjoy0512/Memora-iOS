@@ -9,6 +9,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
   case askAIMemory
   case integrations
   case workspace
+  case notifications
   case appearance
   case privacy
   case data
@@ -19,14 +20,19 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
   #endif
 
   var id: String { rawValue }
-  static var groups: [String] { ["録音", "AI", "つながり", "このiPhone", "サポート"] }
+  static var groups: [String] { ["録音と要約", "AIとつながり", "このiPhone", "サポート"] }
 
-  var group: String {
+  /// The four topics whose state is worth seeing at a glance. They are the
+  /// large tiles at the top; every other topic is a row.
+  static var overview: [SettingsCategory] { [.transcription, .aiModel, .notifications, .data] }
+
+  /// The heading this topic's row stands under, or nil for an overview tile.
+  var group: String? {
     switch self {
-    case .transcription, .voice, .recorderDevice: "録音"
-    case .aiModel, .summaryStyle, .askAIMemory: "AI"
-    case .integrations, .workspace: "つながり"
-    case .appearance, .privacy, .data, .recentlyDeleted: "このiPhone"
+    case .transcription, .aiModel, .notifications, .data: nil
+    case .voice, .recorderDevice, .summaryStyle: "録音と要約"
+    case .askAIMemory, .integrations, .workspace: "AIとつながり"
+    case .privacy, .appearance, .recentlyDeleted: "このiPhone"
     case .about: "サポート"
     #if DEBUG
     case .diagnostics: "サポート"
@@ -44,7 +50,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case .askAIMemory: "Ask AIの記憶とスキル"
     case .integrations: "連携サービス"
     case .workspace: "ワークスペースと共有"
-    case .appearance: "表示と触覚"
+    case .notifications: "お知らせ"
+    case .appearance: "明るさと震え"
     case .privacy: "ロックと外部送信"
     case .data: "容量とバックアップ"
     case .recentlyDeleted: "最近削除した項目"
@@ -65,6 +72,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case .askAIMemory: .noteText
     case .integrations: .plugsConnected
     case .workspace: .person3
+    case .notifications: .bell
     case .appearance: .sliderHorizontal3
     case .privacy: .lockShield
     case .data: .internaldrive

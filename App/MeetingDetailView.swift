@@ -58,6 +58,8 @@ struct MeetingDetailView: View {
   /// Briefly shown after a working record becomes ready while on screen.
   @State private var showsFinishedFlash = false
   @State private var finishFlashTask: Task<Void, Never>?
+  /// The person chose to read what is already there instead of waiting.
+  @State private var readsWhileWorking = false
 
   private struct StatusAlert: Identifiable {
     let id = UUID()
@@ -85,14 +87,14 @@ struct MeetingDetailView: View {
       if case .failed(let message) = currentMeeting?.status { return message }
       return nil
     }()
-    let showsFailure: Bool = {
-      if case .failed = currentMeeting?.status { return true }
-      return false
-    }()
+    let showsFailure = currentMeeting.map { meeting in
+      guard case .failed = meeting.status else { return false }
+      return !hasReadableContent(meeting)
+    } ?? false
     let reservesFooter = typeSize.isAccessibilitySize && !showsLocalPlaybackBar
     Group {
       if let meeting = currentMeeting {
-        if isWorking(meeting.status) {
+        if coversWhileWorking(meeting) {
           waitingPage(meeting)
         } else if showsFailure, let failureMessage {
           failurePage(meeting, message: failureMessage)
@@ -187,6 +189,9 @@ struct MeetingDetailView: View {
     }
     .onAppear {
       detailTab = model.selectedTab
+      if initialPlaybackStart != nil, model.meeting(id: meetingID)?.transcript.isEmpty == false {
+        readsWhileWorking = true
+      }
       model.pushActiveDetail(meetingID)
       if let meeting = model.meeting(id: meetingID) {
         player.load(input: meeting.audioPlaybackInput, title: meeting.displayTitle)
@@ -203,6 +208,7 @@ struct MeetingDetailView: View {
     .onChange(of: currentMeeting?.status) { old, new in
       guard let old, let new else { return }
       if isWorking(old), !isWorking(new) {
+        readsWhileWorking = false
         if new == .ready {
           showFinishedMoment()
         } else if case .failed = new {
@@ -261,7 +267,7 @@ struct MeetingDetailView: View {
       }
     }
     .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
-    .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.12), value: currentMeeting.map { isWorking($0.status) })
+    .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.12), value: currentMeeting.map { coversWhileWorking($0) })
     .memoraCoverBar(isCoverVisible ? currentMeeting.map { model.tone(for: $0) } : nil)
     .disabled(pdfExport.isRunning)
     .accessibilityHidden(pdfExport.isRunning)
@@ -282,6 +288,23 @@ struct MeetingDetailView: View {
     case .importing, .transcribing, .organizing: true
     default: false
     }
+  }
+
+  /// Anything the person can already read or listen back to by place. A failed
+  /// step never hides it.
+  private func hasReadableContent(_ meeting: Meeting) -> Bool {
+    !meeting.transcript.isEmpty
+      || !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || !meeting.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || meeting.photoFileNames?.isEmpty == false
+      || !meeting.recordingMarkers.isEmpty
+  }
+
+  /// The tall cover is for a record whose first summary is still to come.
+  /// Making a summary again keeps the current one on the screen.
+  private func coversWhileWorking(_ meeting: Meeting) -> Bool {
+    isWorking(meeting.status) && !readsWhileWorking
+      && meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   /// While the record is being made, or when it failed, its cover grows over the
@@ -316,6 +339,15 @@ struct MeetingDetailView: View {
         waitingHeader(meeting)
         Spacer(minLength: MemoraSpacing.xxl)
         waitingBody(meeting)
+        if hasReadableContent(meeting) {
+          Button(meeting.transcript.isEmpty ? "ノートを見る" : "文字起こしを読む") {
+            selectedSection = meeting.transcript.isEmpty ? .notes : .transcript
+            readsWhileWorking = true
+          }
+          .buttonStyle(MemoraButtonStyle(height: 44))
+          .padding(.top, MemoraSpacing.xl)
+          .accessibilityIdentifier("record.readWhileWorking")
+        }
       }
     }
   }
@@ -766,6 +798,7 @@ struct MeetingDetailView: View {
   /// still identifiable.
   private func applyPlaybackRequest(_ time: TimeInterval?, meeting: Meeting, segmentID: UUID? = nil) {
     selectedSection = meeting.transcript.isEmpty ? .summary : .transcript
+    if !meeting.transcript.isEmpty { readsWhileWorking = true }
     // An untimed reference can still focus its exact transcript segment.
     if let time, meeting.hasPlaybackAudio && !model.isRecording {
       player.seek(to: time)

@@ -59,11 +59,14 @@ def main() -> int:
     if set(speaking) - {"TranscriptSegmentText.swift", "PersonFacePickerSheet.swift"}:
         problems.append(f"口が動くのは文字起こしの再生中と顔選択の反応だけ: {sorted(speaking)}")
     drawings = {}
-    for part in ("memora-live", "memora-live-states"):
+    for part in ("memora-live", "memora-live-states", "memora-live-glyphs"):
         drawings.update(json.loads((APP / f"Resources/Motion/{part}.json").read_text()))
     stills = {p.name.removesuffix(".imageset") for p in (APP / "Assets.xcassets/Illustrations").glob("*.imageset")} - {"tasks-cup"}
     for name in sorted((LIVE | stills) - drawings.keys()):
         problems.append(f"動く絵のデータがない: {name}")
+    folders = set(re.findall(r'= "(folder\.[a-z-]+)"', (APP / "FolderIcon.swift").read_text()))
+    for name in sorted(folders - drawings.keys()):
+        problems.append(f"図柄の動きがない: {name}")
     icons = APP / "Assets.xcassets/OccupationIcons"
     for name in sorted(WORK):
         if not (icons / f"{name}.imageset/{name}.svg").exists():

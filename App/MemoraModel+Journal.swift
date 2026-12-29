@@ -13,6 +13,7 @@ extension MemoraModel {
     locationName: String?,
     place: JournalPlace? = nil,
     personIDs: Set<UUID> = [],
+    promptQuestion: String? = nil,
     removingDraft draftKey: String? = nil
   ) -> Bool {
     // A restore is putting records in place; adding one now could be replaced.
@@ -51,7 +52,8 @@ extension MemoraModel {
         latitude: place?.latitude,
         longitude: place?.longitude,
         privacy: privacy,
-        personIDs: personIDs.sorted { $0.uuidString < $1.uuidString }
+        personIDs: personIDs.sorted { $0.uuidString < $1.uuidString },
+        promptQuestion: promptQuestion
       ),
       at: 0
     )
