@@ -1,6 +1,6 @@
 import { test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
-import { launchMemora, openSettingsGallery, scrollToControl, tapControl } from './ui-helpers';
+import { launchMemora, openSettingsGallery, replaceEditorWithPaste, scrollToControl, tapControl } from './ui-helpers';
 
 // The existing Debug diagnostic invokes the production dispatcher/approval/SQLite
 // path. It has no model/API call, and removes only its own saved UUIDs on exit.
@@ -21,7 +21,8 @@ test('local agent approval edits and selects a candidate before a real SQLite sa
   await tapControl(screen, screen.getByRole('button', { name: /QA .* 見積書を確認を編集/ }));
   const candidateTitle = screen.getByPlaceholder('タイトル');
   await tapControl(screen, candidateTitle);
-  await candidateTitle.fill('Reviewed local task');
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await replaceEditorWithPaste(screen, device, candidateTitle, 'Reviewed local task');
   await tapControl(screen, screen.getByLabel('候補に反映', { exact: true }));
   // Selection is persistent state, represented by the existing button Toggle.
   const omitted = screen.getByRole('switch', { name: /QA .* 次回の未決事項を整理$/, exact: true });
