@@ -367,4 +367,4 @@ progress remains in Git history. The canonical standards are
 
 - 指定の `look.patch` を `e2186200` で適用し、`909cc4a4` / `c207483e` で競合・色面・設定プロフィールカード・Helpパネル・録音待機/失敗の全面カバーを仕上げた。最終ビルドは Debug `1798543176206-FC09A7EC` / Release `1798545557100-3339D5CC`（`Shared/MemoraTone.swift` の色値と `Shared/MemoraFolderGlyphs.swift` のグリフパスは未変更）。
 - 7色カード・表紙・録音・議事録をLight/Darkで確認し、375/393/440ptのトーンカバーと色と図柄ピッカー48枚、追加画面228枚を含む視覚基準702枚へ更新（compare 702/702）。アクセシビリティ設定（Increase Contrast / Reduce Transparency / Reduce Motion）同時有効の375pt主要4画面も確認。
-- 旧フォルダ色・バックアップ・Todayスワイプ・移動時カラー更新・100フォルダ/1,000記録スクロール性能（回帰なし）を確認。Full E2Eと最終ホスト検証の結果は `docs/QUALITY_TESTING.md` に記録する。
+- 旧フォルダ色・バックアップ・Todayスワイプ・移動時カラー更新・100フォルダ/1,000記録スクロール性能（回帰なし）を確認。`run-quality-checks.sh` は36/36スイート合格（`caf2dc7a`）、視覚基準は702/702合格（`dark_control_contrast.py` 351枚）。最終Debug `1798543176206-FC09A7EC` のFull E2Eは84ファイル193テストで184合格・9失敗（フレーキー9件は同一ビルド・同一テストコミットで個別に9/9合格、単発一括は未達）。詳細とテスト安定化の記録は `docs/QUALITY_TESTING.md`。
