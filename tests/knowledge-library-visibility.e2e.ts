@@ -91,8 +91,10 @@ test('a Library page stays in the Library after it is added to a project', { tim
     await new Promise(resolve => setTimeout(resolve, 350));
   }
   await expect(search).toBeVisible();
-  await tapControl(screen, search).catch(() => {});
+  await expect(search).toBeFocused();
+  await new Promise(resolve => { setTimeout(resolve, 600); });
   await search.fill(page);
+  await expect(search).toHaveValue(page);
   const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
   await expect(row).toBeVisible();
   await row.longPress({ duration: 800 });
