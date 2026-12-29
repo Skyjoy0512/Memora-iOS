@@ -67,7 +67,8 @@ test('reusable skills: review an answer, save the procedure and reuse it after r
   await screen.getByPlaceholder('スキル名').fill('Reusable meeting brief');
   const purposeField = screen.getByPlaceholder('いつ使うか・何をするか');
   await tapControl(screen, purposeField);
-  await purposeField.fill('Use when preparing a meeting brief.');
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await purposeField.pressSequentially('Use when preparing a meeting brief.');
   await app.screenshot('reusable-skill-reviewed');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText('回答アクションの確認', { exact: true }).first()).toBeVisible();
