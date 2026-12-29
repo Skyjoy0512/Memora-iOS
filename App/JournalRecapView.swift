@@ -181,6 +181,7 @@ struct JournalRecapView: View {
     .contentMargins(.top, 0, for: .scrollContent)
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar(shareText: shareText)
+        .background { MemoraHeaderCover() }
     }
     .toolbar(.hidden, for: .navigationBar)
     .memoraScreenEntrance()

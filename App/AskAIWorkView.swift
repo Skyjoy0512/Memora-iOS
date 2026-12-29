@@ -44,7 +44,7 @@ struct AskAIWorkView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
         if activeReports.isEmpty && checkCount == 0 && model.jobStatusRows.isEmpty {
-          MemoraEmptyState(illustration: .chat, title: "任せたワークはまだありません",
+          MemoraEmptyState(illustration: .chat, title: "任せたワークはありません",
             message: "チャットで頼むか、下に任せたいことを書いてください。")
             .padding(.top, MemoraSpacing.section)
         }

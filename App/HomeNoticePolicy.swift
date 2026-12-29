@@ -38,7 +38,8 @@ enum HomeNoticePolicy {
     if calendarGranted, hasTodayEvent { return .nextEvent }
     let offersBackup = !isFirstRun && backupReminderDue && !noticeDismissedThisLaunch
     if offersBackup, recordCount >= recordsBeforeBackupLeads { return .backup }
-    if !isFirstRun, !calendarGranted, !calendarConnectDismissed { return .calendarConnect }
+    // Closing one notice must not bring up the next at once.
+    if !isFirstRun, !calendarGranted, !calendarConnectDismissed, !noticeDismissedThisLaunch { return .calendarConnect }
     if offersBackup { return .backup }
     if !isFirstRun, calendarGranted { return .noEventToday }
     return nil

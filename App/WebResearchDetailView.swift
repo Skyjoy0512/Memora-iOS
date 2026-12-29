@@ -63,6 +63,7 @@ struct WebResearchDetailView: View {
       }
       .safeAreaInset(edge: .top, spacing: 0) {
         topBar(report)
+          .background { MemoraHeaderCover() }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if canFollowUp(report) {

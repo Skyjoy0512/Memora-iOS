@@ -61,8 +61,10 @@ struct SearchView: View {
             counts: [true: activeResearchCount])
             .memoraEnter()
         }
-        // Keep the header transparent so the motion field finishes behind it
-        // without an opaque white band floating over the gradient.
+        // The motion field now rises from the bottom and has melted into the
+        // page long before it reaches here, so the header can cover the text
+        // that scrolls under it without cutting the colour.
+        .background { MemoraHeaderCover() }
       }
       .contentShape(Rectangle())
       .simultaneousGesture(TapGesture().onEnded {

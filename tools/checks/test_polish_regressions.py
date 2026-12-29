@@ -48,6 +48,19 @@ class HomeNoticeWiringChecks(unittest.TestCase):
 
 
 
+    def test_hand_built_headers_cover_the_text_scrolling_under_them(self):
+        # With the system bar hidden, nothing else keeps the page from showing
+        # through the title.
+        for name in ("SearchView", "WebResearchDetailView", "JournalRecapView",
+                     "JournalSettingsView", "AIHistoryDetailView"):
+            source = text(f"{name}.swift")
+            header = source[source.index(".safeAreaInset(edge: .top, spacing: 0)"):]
+            header = header[:header.index(".toolbar(.hidden, for: .navigationBar)")]
+            self.assertIn(".background { MemoraHeaderCover() }", header, name)
+        cover = text("MemoraHeaderCover.swift")
+        self.assertIn(".ignoresSafeArea(edges: .top)", cover)
+        self.assertIn(".allowsHitTesting(false)", cover)
+
     def test_help_rows_have_one_line_between_them(self):
         # A drawn line inside the form's ForEach becomes an empty row.
         self.assertNotIn("Rectangle()\n              .fill", text("SettingsNotesView.swift"))

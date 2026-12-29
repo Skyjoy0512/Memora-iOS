@@ -135,6 +135,7 @@ struct JournalSettingsView: View {
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar
+        .background { MemoraHeaderCover() }
     }
     .toolbar(.hidden, for: .navigationBar)
     .sheet(isPresented: $showsRecapTime) {

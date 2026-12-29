@@ -40,7 +40,9 @@ struct HomeNoticePolicyChecks {
     // An unanswered calendar invitation cannot hide a backup reminder forever.
     precondition(select(backup: true, records: 4) == .calendarConnect)
     precondition(select(backup: true, records: 5) == .backup)
-    precondition(select(backup: true, noticeDismissed: true, records: 5) == .calendarConnect)
+    // Closing it leaves the place empty until the next launch.
+    precondition(select(backup: true, noticeDismissed: true, records: 5) == nil)
+    precondition(select(noticeDismissed: true) == nil)
 
     // Dismissing calendar connect leaves the backup reminder available.
     precondition(select(granted: false, connectDismissed: true, backup: true) == .backup)

@@ -47,6 +47,7 @@ struct AIHistoryDetailView: View {
     }
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar(exchanges)
+        .background { MemoraHeaderCover() }
     }
     .toolbar(.hidden, for: .navigationBar)
     .onChange(of: handoff.continuedHistoryEntryID) { _, id in
