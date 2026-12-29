@@ -192,7 +192,11 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
 
   // Search starts from the overview and shows file results in place.
   await tapControl(screen.getByRole('button', { name: '検索', exact: true }));
-  await screen.getByTestId('collection.search.input').fill(marker);
+  const overviewSearch = screen.getByTestId('collection.search.input');
+  await expect(overviewSearch).toBeFocused();
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await overviewSearch.pressSequentially(marker);
+  await expect(overviewSearch).toHaveValue(marker);
   await expect(screen.getByRole('button', { name: new RegExp('^' + escaped(meetingTitle) + '、') }).first()).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByTestId('collection.search.cancel'));
   const recentHeading = screen.getByText('最近のファイル', { exact: true });

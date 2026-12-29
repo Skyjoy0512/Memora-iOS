@@ -46,8 +46,10 @@ test('project-only sources stay out of the Library list, remain searchable and r
 
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const query = screen.getByTestId('collection.search.input');
-  await tapControl(screen, query);
-  await query.fill(title);
+  await expect(query).toBeFocused();
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await query.pressSequentially(title);
+  await expect(query).toHaveValue(title);
   await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
 
@@ -58,8 +60,10 @@ test('project-only sources stay out of the Library list, remain searchable and r
   // Deleting the folder returns its project-only source to the Library.
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const returnedSearch = screen.getByTestId('collection.search.input');
-  await tapControl(screen, returnedSearch);
-  await returnedSearch.fill(title);
+  await expect(returnedSearch).toBeFocused();
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await returnedSearch.pressSequentially(title);
+  await expect(returnedSearch).toHaveValue(title);
   await expect(screen.getByRole('button', { name: new RegExp('^' + title) }).first()).toBeVisible({ timeout: 30_000 });
   await app.screenshot('library-returned-project-source');
 });
@@ -92,8 +96,8 @@ test('a Library page stays in the Library after it is added to a project', { tim
   }
   await expect(search).toBeVisible();
   await expect(search).toBeFocused();
-  await new Promise(resolve => { setTimeout(resolve, 600); });
-  await search.fill(page);
+  await new Promise(resolve => { setTimeout(resolve, 500); });
+  await search.pressSequentially(page);
   await expect(search).toHaveValue(page);
   const row = screen.getByRole('button', { name: new RegExp('^' + page) }).first();
   await expect(row).toBeVisible();
