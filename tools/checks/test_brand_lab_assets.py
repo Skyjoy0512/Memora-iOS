@@ -111,7 +111,7 @@ class BrandLabAssetChecks(unittest.TestCase):
                      "MemoraProjectCover.swift"):
             self.assertFalse((ROOT / "App" / name).exists(), name)
         for name in ("LibraryFolderCard.swift", "LibraryFolderRow.swift",
-                     "FolderWorkspaceSummaryRow.swift"):
+                     "FolderWorkspaceHeader.swift"):
             self.assertNotIn("MemoraProjectCover", read(f"App/{name}"))
 
         for source in LAB_SOURCES:

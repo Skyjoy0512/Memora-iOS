@@ -44,6 +44,7 @@ SUITES = (
     ("recording-chunk-writer", "bash", "run-recording-chunk-writer-checks.sh"),
     ("recording-run-coordinator", "bash", "run-recording-run-coordinator-checks.sh"),
     ("recording-microphone-input", "bash", "run-recording-microphone-input-checks.sh"),
+    ("recording-input-switch", "python3", "run-recording-input-switch-checks.py"),
     ("recording-media", "python3", "run-recording-media-checks.py"),
     ("composer-request", "python3", "run-composer-request-checks.py"),
     ("audio-playback", "python3", "run-audio-playback-checks.py"),

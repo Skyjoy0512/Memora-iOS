@@ -25,7 +25,7 @@ async function category(screen: any, id: string) {
     await screen.swipe({ from: { x: 195, y: 280 }, to: { x: 195, y: 660 }, duration: 450 });
   }
   const row = screen.getByTestId(`settings.category.${id}`).first();
-  await scrollToControl(screen, row);
+  await revealCentered(screen, row);
   await tapControl(row);
 }
 
@@ -323,6 +323,177 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await expect(screen.getByRole('button', { name: 'もう一度送る', exact: true }).last()).toBeVisible();
   await captureBoth(app, device, screen, 'qa-ask-offline');
 
+});
+
+
+async function revealCentered(screen: any, control: any, tries = 14) {
+  for (let i = 0; i < tries; i++) {
+    if (await control.isVisible().catch(() => false)) {
+      const box = await control.boundingBox().catch(() => null);
+      if (box) {
+        const center = box.y + box.height / 2;
+        if (center > 140 && center < 470) return;
+        if (center <= 140) {
+          await screen.swipe({ from: { x: 187, y: 250 }, to: { x: 187, y: 520 }, duration: 350 });
+          await settle(200);
+          continue;
+        }
+      } else return;
+    }
+    await screen.swipe({ from: { x: 187, y: 540 }, to: { x: 187, y: 240 }, duration: 450 });
+    await settle(200);
+  }
+  await expect(control).toBeVisible();
+}
+
+async function captureIllustration(app: any, device: any, screen: any, name: string) {
+  for (const appearance of ['light', 'dark'] as const) {
+    await device.setAppearance(appearance);
+    await settle(650);
+    expect(await captureTitled(app, screen, `${name}-${appearance}`)).toBe(true);
+  }
+  await device.setAppearance('light');
+}
+
+test('visual regression: illustration empty states across the app', { timeout: 1_200_000 }, async ({ app, device, screen }) => {
+  await launchMemoraFresh(app, device, screen);
+  const fixture = async (name: string) => {
+    await openLaunchFixture(app, device, screen, name);
+  };
+  const backAny = async () => {
+    const button = screen.getByTestId('BackButton').first();
+    if (await button.isVisible().catch(() => false)) await tapControl(button);
+    else {
+      const titled = screen.getByRole('button', { name: '戻る', exact: true }).first();
+      if (await titled.isVisible().catch(() => false)) await tapControl(titled);
+    }
+    await settle(450);
+  };
+
+  // Star: empty favorites.
+  await tapTab(screen, 'ライブラリ');
+  await tapControl(screen.getByRole('button', { name: /^お気に入り/ }).first());
+  await expect(screen.getByText('お気に入りはありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-star');
+  await backAny();
+
+  // Easel: empty artifacts.
+  await tapControl(screen.getByLabel('メニュー').first());
+  await tapControl(screen.getByRole('button', { name: '成果物', exact: true }).last());
+  await expect(screen.getByText('成果物はまだありません', { exact: true }).first()).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-easel');
+  await backAny();
+
+  // Glossary: list-embedded illustration.
+  await openSettings(screen);
+  await category(screen, 'transcription');
+  await tapControl(screen.getByTestId('settings.glossary'));
+  await expect(screen.getByText('用語はまだありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-glossary');
+  await backAny();
+  await backAny();
+
+  // Draft: discarded Ask AI drafts.
+  await category(screen, 'data');
+  const draft = screen.getByText('Ask AIの下書き', { exact: true }).last();
+  await revealCentered(screen, draft);
+  await tapControl(draft);
+  await expect(screen.getByText('退避した下書きはありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-draft');
+  await backAny();
+  await backAny();
+  await closeSettings(screen);
+
+  // Shelf: journal archive list-embedded illustration.
+  await tapTab(screen, 'ジャーナル');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
+  await expect(screen.getByText('保管された記録はありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-shelf');
+  await backAny();
+
+  // Telescope: research watch list.
+  await tapTab(screen, 'ホーム');
+  await openSettings(screen);
+  await category(screen, 'aiModel');
+  const webSearch = screen.getByTestId('settings.ai.webSearch').first();
+  await revealCentered(screen, webSearch);
+  await tapControl(webSearch);
+  const watch = screen.getByText('調査テーマの監視', { exact: true }).last();
+  await revealCentered(screen, watch);
+  await tapControl(watch);
+  await expect(screen.getByText('監視中のテーマはありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-telescope');
+  await backAny();
+  await backAny();
+  await backAny();
+  await closeSettings(screen);
+
+  // Omi and other recorder pairing cards (two-line text).
+  await fixture('device-select');
+  await expect(screen.getByText('Omiデバイスと接続', { exact: true })).toBeVisible();
+  await expect(screen.getByText('Bluetoothで検索', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-omi');
+  await device.setAppearance('dark');
+  await settle(650);
+  expect(await captureTitled(app, screen, 'qa-illustration-nearby-dark')).toBe(true);
+  await device.setAppearance('light');
+  await settle(650);
+  expect(await captureTitled(app, screen, 'qa-illustration-nearby-light')).toBe(true);
+
+  // Gone: missing meeting.
+  await fixture('missing-meeting-fixture');
+  await expect(screen.getByText('会議が見つかりません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-gone');
+
+  // Camera: missing photo.
+  await fixture('photo-unavailable-fixture');
+  await expect(screen.getByText('写真を表示できません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-camera');
+
+  // Phone: contacts not connected.
+  await fixture('dialer-fixture');
+  await tapControl(screen.getByRole('button', { name: '連絡先', exact: true }));
+  await expect(screen.getByText('連絡先がつながっていません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-phone');
+
+  // Flag: recording details with no important marks.
+  await fixture('recording');
+  await settle(900);
+  await screen.swipe({ from: { x: 187, y: 560 }, to: { x: 187, y: 220 }, duration: 500 });
+  const details = screen.getByTestId('recording.details');
+  await expect(details).toBeVisible();
+  await tapControl(details);
+  await tapControl(screen.getByRole('button', { name: '重要マーク', exact: true }));
+  await expect(screen.getByText('重要マークはありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-flag');
+
+  // Tape: an empty transcript.
+  await fixture('tape-empty');
+  await expect(screen.getByText('文字起こし未作成（表示確認用）', { exact: true }).last()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }).first());
+  await expect(screen.getByText('文字起こしはありません', { exact: true })).toBeVisible();
+  await settle(900);
+  await captureIllustration(app, device, screen, 'qa-illustration-tape');
+
+  // Stamp and signpost: empty decision and open-question ledgers.
+  await fixture('home-samples');
+  await tapTab(screen, 'ライブラリ');
+  const folder = screen.getByRole('button', { name: /^画面確認（サンプル）、/ }).first();
+  await revealCentered(screen, folder);
+  await tapControl(folder);
+  await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
+  const knowledge = screen.getByRole('button', { name: /決定事項と決まっていないこと/ }).first();
+  await revealCentered(screen, knowledge);
+  await tapControl(knowledge);
+  await settle(700);
+  await tapControl(screen.getByLabel('決定の履歴').last());
+  await tapControl(screen.getByRole('button', { name: '決定の履歴', exact: true }));
+  await expect(screen.getByText('決まったことはまだありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-stamp');
+  await tapControl(screen.getByRole('button', { name: 'まだ決まっていない', exact: true }));
+  await expect(screen.getByText('まだ決まっていないことはありません', { exact: true })).toBeVisible();
+  await captureIllustration(app, device, screen, 'qa-illustration-signpost');
 });
 
 async function acceptPendingNotificationAlert(app: any, screen: any) {

@@ -34,7 +34,10 @@ struct ResearchWatchSettingsView: View {
 
       Section {
         if model.researchWatches.isEmpty {
-          MemoraEmptyState(illustration: .telescope, title: "監視中のテーマはありません")
+          MemoraEmptyState(illustration: .telescope, title: "監視中のテーマはありません",
+                           verticalPadding: 0)
+            .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: 0,
+                                      bottom: MemoraSpacing.xs, trailing: 0))
         }
         ForEach(model.researchWatches) { watch in
           watchRow(watch)

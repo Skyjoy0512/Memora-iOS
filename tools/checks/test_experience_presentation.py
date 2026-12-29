@@ -273,7 +273,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertNotIn("FolderCoverSheet", space)
         self.assertNotIn("カバーを変更", space)
         # Horizontal inset belongs to the scroll content once, not each header row.
-        summary_row = (APP / "FolderWorkspaceSummaryRow.swift").read_text()
+        summary_row = (APP / "FolderWorkspaceHeader.swift").read_text()
         knowledge_row = (APP / "KnowledgeOverviewRow.swift").read_text()
         self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", summary_row)
         self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)", knowledge_row)
@@ -336,7 +336,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         folders = (APP / "MemoraModel+Folders.swift").read_text()
         self.assertNotIn("func setFolderCover", folders)
         for name in ("LibraryFolderCard.swift", "LibraryFolderRow.swift",
-                     "FolderWorkspaceSummaryRow.swift", "FavoriteFoldersView.swift",
+                     "FolderWorkspaceHeader.swift", "FavoriteFoldersView.swift",
                      "SpaceDetailView.swift", "LibraryView.swift"):
             source = (APP / name).read_text()
             self.assertNotIn("MemoraProjectCover", source, name)

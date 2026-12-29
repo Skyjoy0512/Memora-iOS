@@ -91,7 +91,7 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         self.assertNotIn(".foregroundStyle", thumbnail[thumbnail.index("let serviceAssetName"):thumbnail.index("} else {")])
         self.assertIn("ProjectSourceThumbnail(source: source", (APP / "ProjectSourceDetailView.swift").read_text())
         self.assertIn("ProjectSourceThumbnail(source: source", (APP / "LibraryFileRow.swift").read_text())
-        self.assertIn("ProjectSourceThumbnail(source: source", (APP / "LibraryKnowledgeCard.swift").read_text())
+        self.assertIn("ProjectSourceThumbnail(source: source", (APP / "ProjectSourceRow.swift").read_text())
         overview = (APP / "FolderOverviewContent.swift").read_text()
         self.assertNotIn("ProjectSourceThumbnail", overview)
         self.assertIn("serviceAssetName: value.service?.assetName", (APP / "MemoraModel+FolderOverview.swift").read_text())

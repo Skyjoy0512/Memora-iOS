@@ -19,8 +19,11 @@ struct JournalArchiveView: View {
         MemoraEmptyState(
           illustration: .shelf,
           title: "保管された記録はありません",
-          message: "以前のジャーナルは、ここに残っています。"
+          message: "以前のジャーナルは、ここに残っています。",
+          verticalPadding: 0
         )
+        .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: 0,
+                                  bottom: MemoraSpacing.xs, trailing: 0))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
       } else {

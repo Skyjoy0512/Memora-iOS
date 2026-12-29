@@ -173,7 +173,7 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         workspace = (APP / "WorkspaceSwitcher.swift").read_text()
         self.assertNotIn("Menu {", workspace)
         self.assertIn("model.selectWorkspace(workspace)", workspace)
-        row = (APP / "WorkspaceSelectionRow.swift").read_text()
+        row = (APP / "WorkspaceSwitcher.swift").read_text()
         for contract in (".checkmark", ".isSelected", "MemoraSpacing.touchTarget"):
             self.assertIn(contract, row)
         self.assertIn("ExternalRecorderSettingsView()", (APP / "SettingsCategoryView.swift").read_text())

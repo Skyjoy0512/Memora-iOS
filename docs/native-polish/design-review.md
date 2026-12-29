@@ -495,7 +495,7 @@ presentation.
   records/files. `moveFolders`/`deleteFolders` validate before writing and keep
   files untouched; multi-delete asks for confirmation and reports failures
   instead of claiming success.
-- `SpaceDetailView` now puts one compact `FolderWorkspaceSummaryRow` beneath
+- `SpaceDetailView` now puts one compact `FolderWorkspaceSummaryRow` (now `FolderWorkspaceHeader`) beneath
   the navigation bar (cover, counts, latest update, parent path when nested)
   and reuses the summary snapshot for subfolder rows instead of rebuilding a
   count dictionary for every row.
@@ -710,7 +710,7 @@ earlier protected-cover assumption no longer applies.
 
 - Removed the cover view from `LibraryFolderCard`, `LibraryFolderRow`,
   `FavoriteFoldersView`, the subfolder row in `SpaceDetailView` and
-  `FolderWorkspaceSummaryRow`.
+  `FolderWorkspaceSummaryRow` (now `FolderWorkspaceHeader`).
 - Deleted `MemoraProjectCover.swift` and `FolderCoverSheet.swift`; removed the
   `カバーを変更` menu actions/sheets and `setFolderCover` from the Library,
   workspace and model. `MemoraSpace.coverStyle` remains an optional legacy

@@ -27,8 +27,8 @@ struct AgentPromptSuggestionsView: View {
               .foregroundStyle(MemoraPalette.textPrimary)
               .multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)
-              .padding(.top, MemoraSpacing.lg)
-              .padding(.bottom, MemoraSpacing.lg)
+              .padding(.top, MemoraSpacing.xs)
+              .padding(.bottom, MemoraSpacing.xs)
               .memoraEnter()
           } else {
             Spacer(minLength: MemoraSpacing.section)

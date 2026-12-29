@@ -215,7 +215,6 @@ npx e2e run tests/sidebar-glass.e2e.ts tests/design-refresh.e2e.ts --grep 'sideb
 - [JournalMapSheet.swift](../App/JournalMapSheet.swift) — NavigationStack・ネイティブメディア
 - [JournalMovementSheet.swift](../App/JournalMovementSheet.swift) — NavigationStack / MemoraList
 - [JournalReviewView.swift](../App/JournalReviewView.swift) — NavigationStack / ScrollView
-- [JournalSummaryView.swift](../App/JournalSummaryView.swift) — NavigationStack / ScrollView
 - [LibraryDestinationView.swift](../App/LibraryDestinationView.swift) — 専用ビュー
 - [LibraryView.swift](../App/LibraryView.swift) — NavigationStack / List
 - [LicenseActivationView.swift](../App/LicenseActivationView.swift) — MemoraForm

@@ -276,7 +276,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         for name in (
             "MarketplaceDetailSheet.swift", "CommunityPostDetailView.swift",
             "SkillDetailView.swift", "SummaryTemplateDetailView.swift",
-            "KnowledgeItemDetailView.swift", "JournalSummaryView.swift",
+            "KnowledgeItemDetailView.swift", "JournalWriteSheet.swift",
         ):
             source = (APP / name).read_text()
             self.assertIn("placement: .cancellationAction", source, name)

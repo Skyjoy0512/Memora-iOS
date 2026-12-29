@@ -304,14 +304,14 @@
 | GlossaryMailSuggestionsView | シート（GlossaryView.swift） |  |  |  | 済 | 済 | 済 |
 | IntelligenceMotionLab | フルスクリーン（ContentView.swift） |  |  |  | 済 | 済 | 済 |
 | JournalMapPreview | シート（JournalPlaceField.swift） |  |  |  | 済 | 済 | 済 |
-| JournalReviewView | シート（JournalSummaryView.swift） |  |  |  | 済 | 済 | 済 |
+| JournalReviewView | シート（JournalReviewView.swift） |  |  |  | 済 | 済 | 済 |
 | KnowledgeCorrectionSheet | シート（KnowledgeItemDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | KnowledgeItemDetailView | シート（KnowledgeLedgerView.swift, KnowledgeOverviewView.swift） |  |  |  | 済 | 済 | 済 |
 | KnowledgeLedgerView | シート（KnowledgeOverviewView.swift） |  |  |  | 済 | 済 | 済 |
 | KnowledgeOverviewView | シート（SpaceDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | LegalDocumentView | フルスクリーン（AuthView.swift, ContentView.swift） |  |  |  | 済 | 済 | 済 |
 | LicenseActivationView | シート（PaywallView.swift） |  |  |  | 済 | 済 | 済 |
-| LifeLogCreationSheet | シート（JournalSummaryView.swift） |  |  |  | 済 | 済 | 済 |
+| LifeLogCreationSheet | シート（LifeLogCreationSheet.swift） |  |  |  | 済 | 済 | 済 |
 | LifeLogEditSheet | シート（LifeLogEntryDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | LifeLogEntryDetailView | シート（JournalArchiveView.swift, JournalMovementSheet.swift, PersonDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | LifeLogPhotoViewer | フルスクリーン（LifeLogEntryDetailView.swift） |  |  |  | 済 | 済 | 済 |
@@ -319,7 +319,7 @@
 | MailComposer | シート（MailDraftSheet.swift） |  |  |  | 済 | 済 | 済 |
 | MailDraftSheet | シート（MailDraftsView.swift, NativeAIInterfaceView.swift, RootTabView.swift） |  |  |  | 済 | 済 | 済 |
 | MarketplaceDetailSheet | フルスクリーン（MarketplaceItemLink.swift, MarketplaceListRow.swift） |  |  |  | 済 | 済 | 済 |
-| MeetingDetailView | シート（JournalSummaryView.swift） |  |  |  | 済 | 済 | 済 |
+| MeetingDetailView | シート（MeetingDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | MeetingHighlightsEditor | シート（MeetingDetailView.swift, SummaryExtractionView.swift） |  |  |  | 済 | 済 | 済 |
 | MeetingInfographicGenerationSheet | シート（MeetingSummaryPosterEntry.swift） |  |  |  | 済 | 済 | 済 |
 | MeetingSummaryPosterSheet | シート（MeetingSummaryPosterEntry.swift） |  |  |  | 済 | 済 | 済 |

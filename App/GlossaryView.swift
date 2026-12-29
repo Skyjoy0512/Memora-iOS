@@ -50,9 +50,12 @@ struct GlossaryView: View {
           MemoraEmptyState(
             illustration: .glossary,
             title: "用語はまだありません",
-            message: "社名や略語を登録すると、文字起こしで正しく書かれやすくなります。"
+            message: "社名や略語を登録すると、文字起こしで正しく書かれやすくなります。",
+            verticalPadding: 0
           )
           .frame(maxWidth: .infinity)
+          .listRowInsets(EdgeInsets(top: MemoraSpacing.xs, leading: 0,
+                                    bottom: MemoraSpacing.xs, trailing: 0))
           .listRowBackground(Color.clear)
           .listRowSeparator(.hidden)
         } else {

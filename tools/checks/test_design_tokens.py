@@ -61,7 +61,7 @@ class DesignTokenChecks(unittest.TestCase):
         ):
             self.assertIn(line, typography)
         self.assertNotIn(".serif", typography)
-        self.assertIn("MemoraTypography.editorialBody", (APP / "JournalSummaryView.swift").read_text())
+        self.assertIn("MemoraTypography.readingBody", (APP / "JournalRecapView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "MarkdownBlockView.swift").read_text())
         self.assertIn("@ScaledMetric", (APP / "InlineMarkdownEditor.swift").read_text())
 
@@ -117,7 +117,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertFalse((APP / "MemoraProjectCover.swift").exists())
         self.assertFalse((APP / "FolderCoverSheet.swift").exists())
         for name in ("LibraryFolderRow.swift", "LibraryFolderCard.swift",
-                     "FolderWorkspaceSummaryRow.swift", "FavoriteFoldersView.swift"):
+                     "FolderWorkspaceHeader.swift", "FavoriteFoldersView.swift"):
             self.assertNotIn("MemoraProjectCover", (APP / name).read_text(), name)
         self.assertFalse((APP / "ProjectCard.swift").exists())
         self.assertFalse((APP / "ProjectListRow.swift").exists())

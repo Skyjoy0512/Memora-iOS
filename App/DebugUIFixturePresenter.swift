@@ -11,6 +11,7 @@ struct DebugUIFixturePresenter: ViewModifier {
   @State private var previewRecordEdit: RecordAIEdit?
   @State private var previewPageHistory: PreviewPageHistoryTarget?
   @State private var previewAnswerShare: AIAnswerShareContent?
+  @State private var previewMissingPhoto = false
 
   func body(content: Content) -> some View {
     content
@@ -30,6 +31,11 @@ struct DebugUIFixturePresenter: ViewModifier {
       }
       .sheet(item: $previewAnswerShare) { content in
         AIAnswerShareSheet(content: content)
+      }
+      .sheet(isPresented: $previewMissingPhoto) {
+        ProjectPhotoViewer(photo: ProjectPhoto(name: "missing-photo.jpg",
+          date: ScreenReviewSamples.referenceDate,
+          recordID: ScreenReviewSamples.id(999), recordTitle: "表示できない写真"))
       }
   }
 
@@ -51,6 +57,8 @@ struct DebugUIFixturePresenter: ViewModifier {
       let history = ScreenReviewSamples.history()
       previewAnswerShare = AIAnswerShareContent(question: history.question,
         answer: AnswerCitations.stripped(history.answer), createdAt: history.createdAt)
+    case "photo-unavailable-fixture":
+      previewMissingPhoto = true
     case "ask-offline-fixture":
       model.selectedTab = .askAI
       let date = ScreenReviewSamples.referenceDate

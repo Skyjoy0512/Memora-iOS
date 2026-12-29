@@ -184,6 +184,19 @@ struct ContentView: View {
         }
         model.selectedTab = .home
         model.homePath = [.meeting(previewID)]
+      case "tape-empty":
+        let previewID = UUID(uuidString: "A8E50000-0000-4000-8000-00000000F010")!
+        let preview = Meeting(id: previewID, title: "文字起こし未作成（表示確認用）",
+          createdAt: ScreenReviewSamples.referenceDate, duration: 90, source: .recording, status: .ready,
+          summary: "", keyPoints: [],
+          decisions: [], openQuestions: [], transcript: [], spaceID: nil)
+        if let index = model.meetings.firstIndex(where: { $0.id == previewID }) {
+          model.meetings[index] = preview
+        } else {
+          model.meetings.append(preview)
+        }
+        model.selectedTab = .home
+        model.homePath = [.meeting(previewID)]
       case "bridge-chat":
         if let bridgeModel = model.registeredLLMs.models.first(where: \.isBridge) {
           model.registeredLLMs.select(bridgeModel.id)
@@ -293,6 +306,11 @@ struct ContentView: View {
       case "home-samples-clear":
         model.deleteSampleContent()
         model.selectedTab = .home
+      case "missing-meeting-fixture":
+        model.selectedTab = .library
+        model.libraryPath = [.meeting(UUID(uuidString: "A8E50000-0000-4000-8000-0000000FFFFF")!)]
+      case "dialer-fixture":
+        model.isDialerPresented = true
       case "device-details":
         let manager = OmiPairingManager(reviewState: .connected("Omi"))
         manager.applyReviewSnapshot(name: "Omi", firmware: "3.0.15", model: "Omi CV 1",

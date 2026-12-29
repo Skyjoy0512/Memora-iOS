@@ -182,7 +182,6 @@
     "App/WebResearchSettingsView.swift": 2,
     "App/WebhookEditor.swift": 2,
     "App/WebhookSettingsView.swift": 3,
-    "App/WorkspaceSelectionRow.swift": 1,
     "App/WorkspaceSwitcher.swift": 1
   },
   "direct_color": {
@@ -310,7 +309,6 @@
     "App/JournalMovementSheet.swift": 1,
     "App/JournalPlacePicker.swift": 1,
     "App/JournalReviewView.swift": 7,
-    "App/JournalSummaryView.swift": 10,
     "App/JournalTimelineAddRow.swift": 1,
     "App/KnowledgeItemDetailView.swift": 1,
     "App/KnowledgeOverviewRow.swift": 1,
@@ -457,7 +455,6 @@
     "App/ComposerDraftRecoveryPrompt.swift": 1,
     "App/DocumentPDFExportProgressView.swift": 1,
     "App/JournalReviewView.swift": 1,
-    "App/JournalSummaryView.swift": 1,
     "App/PhotoEditorView.swift": 3,
     "App/PresentationQualityView.swift": 1,
     "App/SummaryHistoryDetailView.swift": 1
@@ -570,7 +567,6 @@
     "App/IOSIntegrationSettingsView.swift": 4,
     "App/IntegrationCatalog.swift": 3,
     "App/IntegrationDetailView.swift": 5,
-    "App/JournalSummaryView.swift": 1,
     "App/KnowledgeItemDetailView.swift": 1,
     "App/LLMProviderPickerView.swift": 1,
     "App/LegalDocument.swift": 1,

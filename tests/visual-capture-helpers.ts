@@ -43,6 +43,21 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-home-calendar-connected': 'ホーム',
   'qa-home-empty': 'ホーム',
   'qa-integrations': '連携サービス',
+  'qa-illustration-camera': '写真を表示できません',
+  'qa-illustration-draft': 'Ask AIの下書き',
+  'qa-illustration-easel': '成果物はまだありません',
+  'qa-illustration-flag': '重要マークはありません',
+  'qa-illustration-glossary': '用語はまだありません',
+  'qa-illustration-gone': '会議が見つかりません',
+  'qa-illustration-nearby': 'Bluetoothで検索',
+  'qa-illustration-omi': 'Omiデバイスと接続',
+  'qa-illustration-phone': '連絡先がつながっていません',
+  'qa-illustration-shelf': '保管された記録はありません',
+  'qa-illustration-signpost': 'まだ決まっていないことはありません',
+  'qa-illustration-stamp': '決まったことはまだありません',
+  'qa-illustration-star': 'お気に入りはありません',
+  'qa-illustration-tape': '文字起こしはありません',
+  'qa-illustration-telescope': '監視中のテーマはありません',
   'qa-journal-day': 'ジャーナル',
   'qa-journal-month': '11月',
   'qa-journal-recap': '11月20日(金)',
@@ -103,11 +118,13 @@ export const VISUAL_TITLES: Record<string, string> = {
 };
 
 
-/** Visible sheet contents for screens whose presenting title stays on screen
- * but is excluded from accessibility while the modal sheet is up. */
-const MODAL_SHEET_MARKERS: Record<string, string[]> = {
+/** Visible screen contents for sheets whose presenting title stays on screen
+ * but is excluded from accessibility while the modal sheet is up, and for a
+ * scrolled transcript whose meeting title has left the viewport. */
+const SCREEN_MARKERS: Record<string, string[]> = {
   'qa-capture-menu': ['録音する', '音声を取り込む'],
   'qa-attachment-sheet': ['カメラ', '写真', 'ファイル', '音声'],
+  'qa-ax-transcript': ['話者3', '1:18'],
 };
 
 export function visualTitleFor(name: string): string {
@@ -137,9 +154,9 @@ async function anyVisible(locator: any): Promise<boolean> {
  */
 export async function captureTitled(app: any, screen: any, name: string): Promise<boolean> {
   const title = visualTitleFor(name);
-  const modalMarkers = MODAL_SHEET_MARKERS[name.replace(/-(light|dark)$/, '')];
-  if (modalMarkers) {
-    for (const marker of modalMarkers) {
+  const markers = SCREEN_MARKERS[name.replace(/-(light|dark)$/, '')];
+  if (markers) {
+    for (const marker of markers) {
       if (!await anyVisible(screen.getByText(marker, { exact: true }))) {
         console.log(`[visual] notCaptured ${name}: expected modal sheet marker "${marker}" is not visible`);
         return false;
