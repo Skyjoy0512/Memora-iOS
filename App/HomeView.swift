@@ -794,6 +794,7 @@ struct HomeView: View {
         HomeMeetingNoteRow(
           meeting: meeting,
           folderName: primaryFolderName(meeting),
+          folderTone: model.tone(for: meeting),
           isNewArrival: meeting.id == newlyArrivedMeetingID,
           highlighted: meeting.id == newlyArrivedMeetingID && arrivalHighlight
         )

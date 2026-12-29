@@ -29,7 +29,7 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         self.assertIn("FolderIcon(rawValue: stored) ?? .folder", icon)
         self.assertIn("var accessibilityName: String", icon)
         tile = (APP / "FolderIconTile.swift").read_text()
-        for contract in (".renderingMode(.template)", "MemoraPalette.textPrimary", "MemoraPalette.selection"):
+        for contract in ("MemoraFolderGlyph(symbol: icon.rawValue", ".memoraTone(tone", "MemoraPalette.selection"):
             self.assertIn(contract, tile)
 
     def test_folder_icon_choice_is_available_when_creating_and_from_more(self):
@@ -38,13 +38,13 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         self.assertIn("symbol: symbol.rawValue", create)
         self.assertIn("@State private var symbol: FolderIcon = .folder", create)
         space = (APP / "SpaceDetailView.swift").read_text()
-        self.assertIn('Button("図柄を変更", icon: .paintpalette)', space)
+        self.assertIn('Button("色と図柄を変更", icon: .paintpalette)', space)
         self.assertIn("FolderIconPickerSheet(space: folder)", space)
         sheet = (APP / "FolderIconPickerSheet.swift").read_text()
         self.assertIn("model.setFolderSymbol(space.id, symbol: icon.rawValue)", sheet)
         folders = (APP / "MemoraModel+Folders.swift").read_text()
         self.assertIn("func setFolderSymbol(_ id: UUID, symbol: String) -> Bool", folders)
-        self.assertIn("func addFolder(name: String, parentID: UUID?, symbol: String = FolderIcon.folder.rawValue)", folders)
+        self.assertIn("func addFolder(name: String, parentID: UUID?, symbol: String = FolderIcon.folder.rawValue,", folders)
         model = (APP / "MemoraSpace.swift").read_text()
         self.assertIn("var symbol: String", model)
         self.assertNotIn("var color", model)
@@ -54,10 +54,12 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
             "  var coverStyle: Int? = nil", ""))
         for file in ("LibraryFolderCard.swift", "LibraryFolderRow.swift", "FolderWorkspaceHeader.swift"):
             source = (APP / file).read_text()
-            self.assertIn("FolderIconTile(symbol:", source)
-            self.assertIn(".accessibilityHidden(true)", source)
+            self.assertRegex(source, r"FolderIconTile\(symbol:|MemoraFolderGlyph\(symbol:")
+            self.assertRegex(source, r"\.accessibilityHidden\(true\)|MemoraFolderGlyph\(symbol:")
+        glyph = (APP.parent / "Shared/MemoraFolderGlyphs.swift").read_text()
+        self.assertIn(".accessibilityHidden(true)", glyph)
         row = (APP / "LibraryFolderRow.swift").read_text()
-        self.assertIn("FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)\n        .accessibilityHidden(true)", row)
+        self.assertIn("FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 26, tone: tone)\n        .accessibilityHidden(true)", row)
         for contract in ("var parts = [folder.name, summary.countSummary]", "if let updateLabel",
                          'parts.append(updateLabel)', 'parts.append("ピン留め")',
                          'parts.joined(separator: "、")'):

@@ -35,7 +35,7 @@ class HomeNoticeWiringChecks(unittest.TestCase):
         self.assertEqual(home.count("HomeView.HomeScrollAnchor.top"), 1)
 
     def test_first_run_heading_and_new_note_chrome(self):
-        self.assertIn('Text("最初の会議を録ってみましょう")', text("MemoraFirstRunGuide.swift"))
+        self.assertIn('.accessibilityLabel("最初の会議を録ってみましょう")', text("MemoraFirstRunGuide.swift"))
         add = text("ProjectSourceAddSheet.swift")
         self.assertIn("Text(\"タイトル\")\n          .font(MemoraTypography.noteTitle)", add)
         self.assertIn("TextField(\"\", text: $title)\n        .font(MemoraTypography.noteTitle)", add)
@@ -57,7 +57,7 @@ class HomeNoticeWiringChecks(unittest.TestCase):
             source = text(f"{name}.swift")
             header = source[source.index(".safeAreaInset(edge: .top, spacing: 0)"):]
             header = header[:header.index(".toolbar(.hidden, for: .navigationBar)")]
-            self.assertIn(".background { MemoraHeaderCover() }", header, name)
+            self.assertRegex(header, r"\.background \{ MemoraHeaderCover\(\) \}|MemoraHandBarSurface\(tone:", name)
         cover = text("MemoraHeaderCover.swift")
         self.assertIn(".ignoresSafeArea(edges: .top)", cover)
         self.assertIn(".allowsHitTesting(false)", cover)

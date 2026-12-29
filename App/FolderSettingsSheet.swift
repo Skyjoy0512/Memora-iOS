@@ -107,19 +107,19 @@ struct FolderSettingsSheet: View {
       InteractionFeedback.shared.send(.tap)
       isIconPickerPresented = true
     } label: {
-      FolderIconTile(symbol: current.symbol, tileSize: 96, iconSize: 56)
-        .memoraDrawIn(on: FolderIcon.resolve(current.symbol))
+      FolderLookPreview(name: current.name, symbol: FolderIcon.resolve(current.symbol),
+                        tone: model.tone(for: current))
         .overlay(alignment: .bottomTrailing) {
           Image(icon: .pencil, size: 19)
             .foregroundStyle(MemoraPalette.actionLabel)
-            .frame(width: 32, height: 32)
+            .frame(width: 40, height: 40)
             .background(MemoraPalette.action, in: Circle())
-            .offset(x: 4, y: 4)
+            .padding(MemoraSpacing.lg)
         }
         .frame(maxWidth: .infinity)
     }
     .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityLabel("図柄を変更")
+    .accessibilityLabel("色と図柄を変更")
     .memoraEnter()
   }
 

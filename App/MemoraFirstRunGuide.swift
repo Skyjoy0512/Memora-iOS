@@ -20,30 +20,34 @@ struct MemoraFirstRunGuide: View {
   ]
 
   var body: some View {
-    VStack(spacing: typeSize.isAccessibilitySize ? MemoraSpacing.md : MemoraSpacing.xl) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+      Text("最初の会議を\n録ってみましょう")
+        .memoraCalmTitle(32)
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityLabel("最初の会議を録ってみましょう")
+        .accessibilityAddTraits(.isHeader)
+
       if !typeSize.isAccessibilitySize {
         MemoraLoopingDrawing(name: "first-run")
           .frame(maxWidth: 350)
+          .frame(maxWidth: .infinity)
           .memoraDrawIn()
           .accessibilityHidden(true)
         stepLabels
       }
 
-      Text("最初の会議を録ってみましょう")
-        .font(MemoraTypography.sectionHeading)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .multilineTextAlignment(.center)
-        .accessibilityAddTraits(.isHeader)
-
       Button(action: onRecord) {
         Text("録音する")
-          .frame(minWidth: MemoraSpacing.page * 2 + MemoraSpacing.xxl)
+          .frame(maxWidth: .infinity)
       }
-      .buttonStyle(MemoraButtonStyle(height: MemoraSpacing.page))
+      .buttonStyle(MemoraButtonStyle(height: 52))
+      .padding(.top, MemoraSpacing.sm)
       .accessibilityHint("録った内容は文字と要約にまとまり、あとで質問できます。")
     }
+    .padding(MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraTone(.suna)
     .padding(.horizontal, MemoraSpacing.screen)
-    .frame(maxWidth: .infinity)
   }
 
   private var stepLabels: some View {
@@ -58,7 +62,7 @@ struct MemoraFirstRunGuide: View {
             .foregroundStyle(MemoraPalette.textPrimary)
           Text(step.detail)
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
         }
         .frame(maxWidth: .infinity)
         .memoraDrawIn(delay: Double(step.id) * 0.25)

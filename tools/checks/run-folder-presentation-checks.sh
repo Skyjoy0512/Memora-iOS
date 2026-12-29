@@ -36,3 +36,6 @@ swiftc Shared/MemoraIcon.swift App/MemoraSpace.swift App/FolderIcon.swift \
 "$check_dir/folder-icons"
 swiftc App/ProjectSourceService.swift tools/checks/ProjectSourceLogoChecks.swift -o "$check_dir/source-logos"
 "$check_dir/source-logos"
+swiftc Shared/MemoraIcon.swift Shared/MemoraTone.swift App/MemoraSpace.swift App/FolderIcon.swift \
+  App/FolderToneAssigner.swift tools/checks/FolderToneChecks.swift -o "$check_dir/folder-tones"
+"$check_dir/folder-tones"

@@ -37,6 +37,12 @@ struct FileSidebarView: View {
       .prefix(4))
   }
 
+  /// Only a folder's chat has a colour; a question to everything has none.
+  private func tone(for row: SidebarChatRow) -> MemoraTone? {
+    guard case .project(let thread) = row else { return nil }
+    return model.tone(forFolder: thread.projectID)
+  }
+
   private var chatRows: [SidebarChatRow] {
     var rows: [SidebarChatRow] = model.projectChats
       .sorted { $0.updatedAt > $1.updatedAt }
@@ -74,7 +80,7 @@ struct FileSidebarView: View {
           if !recentMeetings.isEmpty {
             SidebarSectionTitle("最近の項目")
             ForEach(recentMeetings) { meeting in
-              SidebarChatRowView(title: meeting.displayTitle) {
+              SidebarChatRowView(title: meeting.displayTitle, tone: model.tone(for: meeting)) {
                 onOpenRecord(meeting.id)
               }
             }
@@ -84,7 +90,7 @@ struct FileSidebarView: View {
             SidebarSectionTitle("チャット履歴")
               .padding(.top, MemoraSpacing.xl)
             ForEach(chatRows) { row in
-              SidebarChatRowView(title: row.title) {
+              SidebarChatRowView(title: row.title, tone: tone(for: row)) {
                 switch row {
                 case .project(let thread): onOpenProjectChat(thread.id)
                 case .askAI: onOpenAskHistory()
@@ -171,6 +177,7 @@ private struct SidebarSectionTitle: View {
 
 private struct SidebarChatRowView: View {
   var title: String
+  var tone: MemoraTone?
   var action: () -> Void
 
   var body: some View {
@@ -178,11 +185,14 @@ private struct SidebarChatRowView: View {
       InteractionFeedback.shared.send(.tap)
       action()
     } label: {
-      Text(title)
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .lineLimit(1)
-        .truncationMode(.tail)
+      HStack(spacing: MemoraSpacing.sm) {
+        if let tone { MemoraToneDot(tone: tone) }
+        Text(title)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(1)
+          .truncationMode(.tail)
+      }
         .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
         .padding(.horizontal, MemoraSpacing.xxl)
         .contentShape(Rectangle())

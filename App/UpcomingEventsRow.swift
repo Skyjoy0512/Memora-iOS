@@ -15,6 +15,8 @@ struct UpcomingEventsRow: View {
   @Environment(MemoraModel.self) private var model
   @State private var chosenMeeting: UpcomingMeeting?
   @State private var pendingAction: (() -> Void)?
+  /// Resolved once per event, so redrawing Home does not query EventKit again.
+  @State private var eventFolderID: UUID?
 
   private var nearestTodayEvent: UpcomingMeeting? {
     let calendar = Calendar.current
@@ -25,7 +27,9 @@ struct UpcomingEventsRow: View {
     Group {
       if access == .granted {
         if let event = nearestTodayEvent {
-          HomeCalendarEventCard(meeting: event) {
+          let folder = eventFolderID.flatMap { model.space(id: $0) }
+          HomeCalendarEventCard(meeting: event, tone: model.tone(forFolder: folder?.id),
+                                symbol: folder?.symbol) {
             chosenMeeting = event
           }
           .padding(.horizontal, MemoraSpacing.xs)
@@ -35,10 +39,14 @@ struct UpcomingEventsRow: View {
         }
       } else if !connectDismissed {
         CalendarConnectCard(onConnect: onConnect, onDismiss: onDismissConnect)
+          .padding(.horizontal, MemoraSpacing.xs)
       }
     }
     .padding(.horizontal, MemoraSpacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .task(id: nearestTodayEvent?.id) {
+      eventFolderID = nearestTodayEvent.flatMap { model.autoFilingFolder(forEventID: $0.id) }
+    }
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in
         let context = LocalImportContext(projectID: folderID, in: model)

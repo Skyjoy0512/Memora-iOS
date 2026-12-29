@@ -49,9 +49,11 @@ struct PersonFacePickerSheet: View {
             }
               .rotationEffect(.degrees(tilt))
               .scaleEffect(faceScale)
+              .padding(MemoraSpacing.lg)
+              .memoraTone(.suna, radius: MemoraRadius.cover)
               .accessibilityHidden(true)
             Text(person.name)
-              .font(MemoraTypography.sectionHeading)
+              .memoraCalmTitle(22)
               .foregroundStyle(MemoraPalette.textPrimary)
               .multilineTextAlignment(.center)
           }

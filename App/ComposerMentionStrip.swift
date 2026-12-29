@@ -43,7 +43,7 @@ struct ComposerMentionStrip: View {
         }
         .font(MemoraTypography.metadata)
         .buttonStyle(.plain)
-        .background(MemoraPalette.secondaryBackground, in: Capsule())
+        .modifier(MentionChipSurface(tone: recordTone(mention)))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -66,6 +66,26 @@ struct ComposerMentionStrip: View {
         .navigationTitle(plugin.name).navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) { ToolbarIconButton("閉じる", icon: .xmark) { inspectedPlugin = nil } } }
       }
+    }
+  }
+
+  /// A record keeps its folder's colour here too. Files and tools stay plain.
+  private func recordTone(_ mention: ComposerMention) -> MemoraTone? {
+    guard mention.pluginID.hasPrefix("record:"),
+          let id = UUID(uuidString: String(mention.pluginID.dropFirst(7))),
+          let meeting = model.meeting(id: id) else { return nil }
+    return model.tone(for: meeting)
+  }
+}
+
+private struct MentionChipSurface: ViewModifier {
+  var tone: MemoraTone?
+
+  func body(content: Content) -> some View {
+    if let tone {
+      content.memoraTone(tone, radius: MemoraSpacing.touchTarget / 2)
+    } else {
+      content.background(MemoraPalette.secondaryBackground, in: Capsule())
     }
   }
 }

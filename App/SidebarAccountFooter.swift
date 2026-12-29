@@ -19,7 +19,7 @@ struct SidebarAccountFooter: View {
       HStack(spacing: MemoraSpacing.md) {
         ZStack {
           if model.profile.avatarKind == .none {
-            Circle().fill(MemoraPalette.selection)
+            Circle().fill(.memoraChip)
             Image(icon: .person, size: 20)
               .foregroundStyle(MemoraPalette.textPrimary)
           } else {
@@ -36,7 +36,7 @@ struct SidebarAccountFooter: View {
             .lineLimit(1)
           Text("設定")
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
         }
 
         Spacer(minLength: MemoraSpacing.sm)
@@ -45,20 +45,18 @@ struct SidebarAccountFooter: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
-      .padding(.leading, MemoraSpacing.xxl)
-      .padding(.trailing, MemoraSpacing.md)
+      .padding(.leading, MemoraSpacing.lg)
+      .padding(.trailing, MemoraSpacing.xs)
       .frame(height: MemoraSpacing.rowDetailedHeight)
-      .contentShape(Rectangle())
+      .memoraTone(.suna, radius: MemoraRadius.source)
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.source, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("設定")
     .accessibilityHint("プロフィール、AI、録音、外部連携を設定します")
     .accessibilityIdentifier("sidebar.settings")
+    .padding(.horizontal, MemoraSpacing.lg)
+    .padding(.vertical, MemoraSpacing.sm)
     .background(MemoraPalette.secondaryBackground)
-    .overlay(alignment: .top) {
-      Rectangle()
-        .fill(MemoraPalette.border)
-        .frame(height: 0.5)
-    }
   }
 }

@@ -149,14 +149,13 @@ struct OmiPairingView: View {
     HStack(spacing: MemoraSpacing.lg) {
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text(title)
-          .font(MemoraTypography.sectionHeading)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(24)
           .lineLimit(2)
           .minimumScaleFactor(0.8)
           .fixedSize(horizontal: false, vertical: true)
         Text(detail)
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -169,8 +168,8 @@ struct OmiPairingView: View {
     .padding(.trailing, MemoraSpacing.lg)
     .padding(.vertical, MemoraSpacing.lg)
     .frame(maxWidth: .infinity)
-    .frame(minHeight: 132)
-    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .frame(minHeight: 150)
+    .memoraTone(.suna)
     .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 

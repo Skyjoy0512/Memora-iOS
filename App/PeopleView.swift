@@ -16,45 +16,27 @@ struct PeopleView: View {
       CollectionSearch.matches(query, fields: [$0.name, $0.note ?? ""])
     }
 
-    MemoraList {
-      Section {
-        ForEach(people) { person in
-          NavigationLink(value: LibraryRoute.person(person.id)) {
-            HStack(spacing: MemoraSpacing.sm) {
-              let layout = typeSize.isAccessibilitySize
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
-                : AnyLayout(HStackLayout(alignment: .top, spacing: MemoraSpacing.md))
-              layout {
-                PersonAvatar(name: person.name, size: 46, photoData: person.photoData)
-                VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-                  Text(person.name)
-                    .font(MemoraTypography.rowTitle)
-                    .foregroundStyle(MemoraPalette.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                  Text(caption(for: person))
-                    .font(MemoraTypography.metadata)
-                    .foregroundStyle(MemoraPalette.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-              }
-              MemoraDisclosureArrow()
-            }
-            .padding(.vertical, MemoraSpacing.xxs)
-            .frame(maxWidth: .infinity, minHeight: ProjectLayout.minimumRowHeight, alignment: .leading)
-            .accessibilityElement(children: .combine)
-          }
-          .navigationLinkIndicatorVisibility(.hidden)
-          .memoraEnter()
-        }
-      } header: {
+    ScrollView {
+      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         if isSearching && !isAwaitingQuery && !people.isEmpty {
           Text("\(people.count)件の検索結果")
             .font(MemoraTypography.metadata)
-            .textCase(nil)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        LazyVGrid(columns: columns, spacing: MemoraSpacing.md) {
+          ForEach(people) { person in
+            NavigationLink(value: LibraryRoute.person(person.id)) { personCard(person) }
+              .buttonStyle(MemoraRowButtonStyle())
+              .memoraEnter()
+          }
         }
       }
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.top, MemoraSpacing.sm)
+      .padding(.bottom, MemoraSpacing.section)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .background(MemoraPalette.background)
     .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     .tracksRootTabScroll()
     .overlay(alignment: .top) {
@@ -94,6 +76,38 @@ struct PeopleView: View {
     .sheet(isPresented: $isManaging) {
       PeopleManagerSheet()
     }
+  }
+
+  private var columns: [GridItem] {
+    Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.md, alignment: .top),
+          count: typeSize.isAccessibilitySize ? 1 : 2)
+  }
+
+  /// People stay on white cards: a colour here would read as their folder.
+  private func personCard(_ person: Person) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(person.name)
+        .memoraCalmTitle(20)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Spacer(minLength: MemoraSpacing.xs)
+      HStack(alignment: .bottom, spacing: MemoraSpacing.xs) {
+        PersonAvatar(name: person.name, size: 52, photoData: person.photoData)
+        Spacer(minLength: 0)
+        Text(caption(for: person).replacingOccurrences(of: " · ", with: "\n"))
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+          .multilineTextAlignment(.trailing)
+      }
+    }
+    .padding(MemoraSpacing.lg)
+    .frame(maxWidth: .infinity, minHeight: 148, alignment: .topLeading)
+    .memoraCard()
+    .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .accessibilityElement(children: .combine)
   }
 
   /// Met most recently first; people never met keep their added order after.

@@ -2,7 +2,7 @@ import Foundation
 
 @MainActor
 enum MeetingPDF {
-  static func write(meeting: Meeting, tasks: [MemoraTask],
+  static func write(meeting: Meeting, tasks: [MemoraTask], band: DocumentPDFRenderer.Band? = nil,
                     onProgress: @escaping @MainActor @Sendable (DocumentPDFProgress) -> Void) async throws -> URL {
     try Task.checkCancellation()
     onProgress(.preparing)
@@ -19,7 +19,7 @@ enum MeetingPDF {
     let name = cleaned.isEmpty ? "記録" : String(cleaned.prefix(60))
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).pdf")
     let worker = Task.detached(priority: .userInitiated) {
-      try DocumentPDFRenderer.write(content.input(), to: url) { value in
+      try DocumentPDFRenderer.write(content.input(band: band), to: url) { value in
         Task { @MainActor in onProgress(value) }
       }
     }

@@ -11,6 +11,7 @@ struct AIAnswerShareSheet: View {
   @State private var image: UIImage?
   @State private var exportURL: URL?
   @State private var didCopy = false
+  @State private var chosenTone: MemoraTone?
   @State private var resetTask: Task<Void, Never>?
 
   var body: some View {
@@ -30,6 +31,9 @@ struct AIAnswerShareSheet: View {
         .padding(.top, MemoraSpacing.lg)
         .padding(.horizontal, MemoraSpacing.screen)
 
+      tonePicker
+        .padding(.top, MemoraSpacing.lg)
+
       Spacer(minLength: MemoraSpacing.md)
 
       HStack(alignment: .top, spacing: MemoraSpacing.xxl) {
@@ -47,15 +51,56 @@ struct AIAnswerShareSheet: View {
     .accessibilityIdentifier("ai.screenshotShare")
     .task(id: content.id) {
       await Task.yield()
-      if image == nil { image = AIAnswerShareCardRenderer.render(content) }
-      if let image, exportURL == nil {
-        exportURL = try? AIAnswerShareCardRenderer.export(image)
-      }
+      if image == nil { renderCard() }
     }
     .onDisappear {
       resetTask?.cancel()
       cleanUp()
     }
+  }
+
+  /// The card's colour. It starts with the folder the answer came from.
+  private var tonePicker: some View {
+    HStack(spacing: MemoraSpacing.sm) {
+      ForEach(toneChoices) { tone in
+        let isSelected = (chosenTone ?? content.tone) == tone
+        Button {
+          guard !isSelected else { return }
+          InteractionFeedback.shared.send(.selection)
+          chosenTone = tone
+          renderCard()
+        } label: {
+          tone.ink(isDark: false).surface
+            .frame(width: 32, height: 32)
+            .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.swatch, style: .continuous))
+            .padding(MemoraSpacing.xs)
+            .overlay {
+              if isSelected {
+                RoundedRectangle(cornerRadius: MemoraRadius.swatchRing, style: .continuous)
+                  .strokeBorder(MemoraPalette.textPrimary, lineWidth: 2)
+              }
+            }
+            .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("カードの色 \(tone.name)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+      }
+    }
+  }
+
+  private var toneChoices: [MemoraTone] {
+    let usual: [MemoraTone] = [.tsuchi, .sora, .ha, .suna, .nendo]
+    return usual.contains(content.tone) ? usual : [content.tone] + usual.prefix(4)
+  }
+
+  private func renderCard() {
+    var card = content
+    if let chosenTone { card.tone = chosenTone }
+    cleanUp()
+    image = AIAnswerShareCardRenderer.render(card)
+    if let image { exportURL = try? AIAnswerShareCardRenderer.export(image) }
   }
 
   @ViewBuilder

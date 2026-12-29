@@ -38,12 +38,7 @@ struct ActiveRecordingStrip: View {
       }
       .padding(.horizontal, MemoraSpacing.lg)
       .frame(maxWidth: .infinity, minHeight: 56)
-      .background(MemoraPalette.card,
-                  in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous)
-          .strokeBorder(MemoraPalette.textPrimary, lineWidth: 1.5)
-      }
+      .memoraTone(model.tone(forFolder: model.recordingSpaceID), radius: MemoraRadius.field)
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
     }
     .buttonStyle(.plain)

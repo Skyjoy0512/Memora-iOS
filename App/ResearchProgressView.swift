@@ -12,6 +12,7 @@ struct ResearchProgressView: View {
   @State private var showsDoneMessage = false
   @State private var finishTask: Task<Void, Never>?
   @State private var didWatchBusy = false
+  @State private var isCoverVisible = true
 
   private var report: WebResearchReport? { model.webResearch(id: reportID) }
   private var isBusy: Bool { model.webResearchBusyIDs.contains(reportID) }
@@ -33,7 +34,7 @@ struct ResearchProgressView: View {
       }
       .safeAreaInset(edge: .top, spacing: 0) {
         topBar(report)
-          .background { MemoraHeaderCover() }
+          .modifier(MemoraHandBarSurface(tone: isCoverVisible && report != nil ? .suna : nil))
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         bottomArea(report)
@@ -61,37 +62,48 @@ struct ResearchProgressView: View {
   private func content(_ report: WebResearchReport) -> some View {
     let steps = ResearchPlan.progress(for: report, isBusy: isBusy)
     return ScrollView {
-      VStack(spacing: MemoraSpacing.xxl) {
-        VStack(spacing: MemoraSpacing.lg) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          Text(report.query.isEmpty ? "くわしく調べる" : report.query)
+            .memoraCalmTitle(32)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+          Spacer(minLength: MemoraSpacing.xl)
           if showsFlower(report) {
             MemoraDoneFlower(width: 124)
               .frame(height: 62)
           } else {
-            MemoraDayLine(segments: [
-              .init(kind: .quiet, length: 34),
-              .init(kind: .talk, length: 50, loop: 12),
-              .init(kind: .talk, length: 46, loop: 13),
-              .init(kind: .talk, length: 54, loop: 11),
-              .init(kind: .quiet, length: 46)
-            ], axis: .horizontal, lineWidth: 3.2)
-              .frame(width: 230, height: 62)
-          }
-          VStack(spacing: MemoraSpacing.xs) {
-            Text(titleText(report, steps: steps))
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .multilineTextAlignment(.center)
-              .fixedSize(horizontal: false, vertical: true)
-              .accessibilityAddTraits(.isHeader)
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-              Text(subtitle(report, now: context.date))
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .multilineTextAlignment(.center)
+            // One bar for each step; finished and running steps are filled.
+            HStack(spacing: MemoraSpacing.xs) {
+              ForEach(steps) { step in
+                Capsule()
+                  .fill(step.state == .pending
+                    ? AnyShapeStyle(.memoraChip) : AnyShapeStyle(MemoraPalette.textPrimary))
+                  .frame(height: 4)
+              }
             }
+            .accessibilityHidden(true)
+          }
+          Text(titleText(report, steps: steps))
+            .font(MemoraTypography.rowTitle)
+            .fixedSize(horizontal: false, vertical: true)
+          TimelineView(.periodic(from: .now, by: 30)) { context in
+            Text(subtitle(report, now: context.date))
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
           }
         }
-        .padding(.top, MemoraSpacing.xl)
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.top, MemoraSpacing.xs)
+        .padding(.bottom, MemoraSpacing.xl)
+        .frame(maxWidth: .infinity, minHeight: 210, alignment: .topLeading)
+        .memoraCover(.suna)
+        .onGeometryChange(for: Bool.self) { proxy in
+          proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+        } action: { _, visible in
+          if isCoverVisible != visible { isCoverVisible = visible }
+        }
+        .padding(.horizontal, -MemoraSpacing.screen)
 
         VStack(spacing: 0) {
           ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
@@ -102,7 +114,6 @@ struct ResearchProgressView: View {
         .accessibilityElement(children: .contain)
       }
       .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.top, MemoraSpacing.lg)
       .padding(.bottom, MemoraSpacing.xxl)
       .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
       .frame(maxWidth: .infinity)
@@ -184,7 +195,7 @@ struct ResearchProgressView: View {
       glassButton("戻る", icon: .chevronLeft) {
         dismiss()
       }
-      Text(report?.query ?? "くわしく調べる")
+      Text(isCoverVisible ? "" : report?.query ?? "くわしく調べる")
         .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(1)

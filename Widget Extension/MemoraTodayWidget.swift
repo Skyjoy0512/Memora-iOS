@@ -4,7 +4,7 @@ import WidgetKit
 struct MemoraTodayWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: MemoraAppIdentity.todayWidgetKind, provider: TodayWidgetProvider()) { entry in
-      TodayWidgetContent(entry: entry).containerBackground(for: .widget) { MemoraWidgetBrand.background }
+      TodayWidgetContent(entry: entry).containerBackground(for: .widget) { MemoraWidgetToneFill(tone: .suna) }
         .widgetURL(MemoraAppLink.tasks.url)
     }
     .configurationDisplayName("今日のMemora")
@@ -15,7 +15,11 @@ struct MemoraTodayWidget: Widget {
 
 private struct TodayWidgetContent: View {
   @Environment(\.widgetFamily) private var family
+  @Environment(\.colorScheme) private var colorScheme
   var entry: TodayWidgetEntry
+
+  /// Today is sand on every surface, like the Today card in the task list.
+  private var ink: MemoraToneInk { MemoraTone.suna.ink(isDark: colorScheme == .dark) }
 
   var body: some View {
     let dateText = entry.date
@@ -26,9 +30,9 @@ private struct TodayWidgetContent: View {
       HStack(alignment: .top, spacing: 6) {
         Text(dateText)
           .font(.caption)
-          .foregroundStyle(MemoraWidgetInk.secondaryText)
+          .foregroundStyle(ink.sub)
         Spacer(minLength: 0)
-        MemoraWidgetMark(width: 24)
+        MemoraWidgetMark(width: 24, tint: ink.text)
       }
       if let snapshot = entry.snapshot {
         Spacer(minLength: 0)
@@ -38,7 +42,7 @@ private struct TodayWidgetContent: View {
               Text("未完了タスク")
                 .font(MemoraWidgetInk.heading)
               Text(snapshot.openTaskCount, format: .number)
-                .font(MemoraWidgetInk.count.weight(.semibold))
+                .font(MemoraWidgetInk.count.weight(.medium))
                 .privacySensitive()
             }
             Spacer(minLength: 0)
@@ -49,14 +53,14 @@ private struct TodayWidgetContent: View {
               }
             }
             .font(.caption)
-            .foregroundStyle(MemoraWidgetInk.secondaryText)
+            .foregroundStyle(ink.sub)
             .privacySensitive()
           }
         } else {
           Text("未完了タスク")
             .font(MemoraWidgetInk.heading)
           Text(snapshot.openTaskCount, format: .number)
-            .font(MemoraWidgetInk.count.weight(.semibold))
+            .font(MemoraWidgetInk.count.weight(.medium))
             .privacySensitive()
         }
       } else {
@@ -65,9 +69,10 @@ private struct TodayWidgetContent: View {
           .font(MemoraWidgetInk.heading)
         Text(MemoraWidgetSnapshotStore.fileURL == nil ? "このバージョンではまだ表示できません" : "アプリで最新の状態を確認")
           .font(.caption)
-          .foregroundStyle(MemoraWidgetInk.secondaryText)
+          .foregroundStyle(ink.sub)
       }
     }
+    .foregroundStyle(ink.text)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
   }
 }

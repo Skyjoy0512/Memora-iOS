@@ -5,6 +5,7 @@ import SwiftUI
 /// button, and keeps the account and plan controls that belong to the profile
 /// in the same destination.
 struct ProfileEditorView: View {
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isStickerInputActive = false
@@ -44,9 +45,10 @@ struct ProfileEditorView: View {
           .opacity(0.01)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, MemoraSpacing.sm)
+        .padding(.vertical, MemoraSpacing.xl)
+        .memoraToneContents(.suna)
         .memoraEnter()
-        .listRowBackground(Color.clear)
+        .listRowBackground(MemoraToneFill(tone: .suna))
         .listRowSeparator(.hidden)
       }
 
@@ -175,7 +177,7 @@ struct ProfileEditorView: View {
         .frame(width: 38, height: 38)
         .background(MemoraPalette.action, in: Circle())
         .overlay {
-          Circle().stroke(MemoraPalette.background, lineWidth: 3)
+          Circle().stroke(MemoraTone.suna.ink(isDark: colorScheme == .dark).surface, lineWidth: 3)
         }
         .offset(x: MemoraSpacing.xxs, y: MemoraSpacing.xxs)
         .accessibilityHidden(true)

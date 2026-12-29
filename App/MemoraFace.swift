@@ -85,6 +85,7 @@ struct MemoraFaceView: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.memoraInk) private var ink
 
   private static let rhythm: [Bool] = [true, false, true, true, false, true, false, false]
 
@@ -128,7 +129,10 @@ struct MemoraFaceView: View {
   }
 
   private func canvas(_ drawing: MemoraFaceDrawing, isOpen: Bool, eyes: CGFloat = 1) -> some View {
-    Canvas { context, canvasSize in
+    // On a coloured surface the face is the surface itself, not a white disc.
+    let paper = ink?.surface ?? MemoraPalette.card
+    let pen = ink?.text ?? MemoraPalette.textPrimary
+    return Canvas { context, canvasSize in
       let scale = min(canvasSize.width, canvasSize.height) / MemoraFace.unit
       context.scaleBy(x: scale, y: scale)
       // The last two ink layers are the eyes.
@@ -141,10 +145,10 @@ struct MemoraFaceView: View {
           part.scaleBy(x: 1, y: eyes)
           part.translateBy(x: 0, y: -middle)
         }
-        part.fill(layer.path, with: .color(layer.isInk ? MemoraPalette.textPrimary : MemoraPalette.card),
+        part.fill(layer.path, with: .color(layer.isInk ? pen : paper),
                      style: FillStyle(eoFill: true))
       }
-      context.fill(isOpen ? drawing.open : drawing.closed, with: .color(MemoraPalette.textPrimary),
+      context.fill(isOpen ? drawing.open : drawing.closed, with: .color(pen),
                    style: FillStyle(eoFill: true))
     }
   }

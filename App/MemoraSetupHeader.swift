@@ -7,26 +7,9 @@ struct MemoraSetupHeader: View {
   var title: LocalizedStringKey
   var message: LocalizedStringKey
 
-  @Environment(\.dynamicTypeSize) private var typeSize
-
   var body: some View {
-    VStack(spacing: MemoraSpacing.md) {
-      if !typeSize.isAccessibilitySize {
-        MemoraLivingIllustration(illustration: illustration)
-      }
-      Text(title)
-        .memoraDrawingTitle()
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-      Text(message)
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .lineSpacing(MemoraSpacing.xs)
-    }
-    .multilineTextAlignment(.center)
-    .fixedSize(horizontal: false, vertical: true)
-    .frame(maxWidth: MemoraSpacing.messageWidth)
-    .frame(maxWidth: .infinity)
-    .padding(.vertical, MemoraSpacing.sm)
+    MemoraTonePanel(tone: .suna, illustration: illustration, title: title, message: message,
+                    minHeight: 220)
+      .listRowInsets(EdgeInsets())
   }
 }

@@ -10,6 +10,20 @@ enum DocumentPDFRenderer {
     var markdown: String
     // Explicit blocks preserve record sections without interpreting their text as markdown headings.
     var blocks: [MarkdownBlock]? = nil
+    /// The folder's colour behind the title of the first page.
+    var band: Band? = nil
+  }
+
+  /// Plain numbers, so the PDF code stays free of SwiftUI. Red, green, blue 0...1.
+  struct Band: Sendable, Equatable {
+    var surface: [CGFloat]
+    var text: [CGFloat]
+    var quiet: [CGFloat]
+
+    static func color(_ rgb: [CGFloat]) -> CGColor {
+      guard rgb.count == 3 else { return CGColor(gray: 0.08, alpha: 1) }
+      return CGColor(srgbRed: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+    }
   }
 
   static func write(_ input: Input, to url: URL,
@@ -20,16 +34,17 @@ enum DocumentPDFRenderer {
     try Task.checkCancellation()
     onProgress(.preparing)
     var builder = DocumentPDFLayout.Builder()
-    try builder.appendTitle(input.title, date: input.date)
+    try builder.appendTitle(input.title, date: input.date, band: input.band)
     try builder.append(input.blocks ?? MarkdownBlockParser.blocks(for: input.markdown))
     try Task.checkCancellation()
-    try render(builder.pages, to: output.stagingURL, onProgress: onProgress)
+    try render(builder.pages, band: input.band, bandBottom: builder.bandBottom,
+               to: output.stagingURL, onProgress: onProgress)
     try output.commit(expectedPages: builder.pages.count)
     committed = true
     return output.url
   }
 
-  private static func render(_ pages: [DocumentPDFLayout.Page], to url: URL,
+  private static func render(_ pages: [DocumentPDFLayout.Page], band: Band?, bandBottom: CGFloat?, to url: URL,
                              onProgress: @Sendable (DocumentPDFProgress) -> Void) throws {
     var box = CGRect(origin: .zero, size: DocumentPDFLayout.pageSize)
     guard let pdf = CGContext(url as CFURL, mediaBox: &box, nil) else { throw DocumentPDFError.writeFailed }
@@ -40,7 +55,21 @@ enum DocumentPDFRenderer {
       pdf.beginPDFPage(nil)
       pdf.setFillColor(CGColor(gray: 1, alpha: 1))
       pdf.fill(box)
-      if index == 0 {
+      if index == 0, let band, let bandBottom {
+        pdf.setFillColor(Band.color(band.surface))
+        pdf.fill(CGRect(x: 0, y: box.height - bandBottom, width: box.width, height: bandBottom))
+        let markWidth: CGFloat = 44
+        pdf.saveGState()
+        pdf.setFillColor(Band.color(band.text))
+        // The pen path is authored for y growing down.
+        let markHeight = markWidth * MemoraMarkPath.compactSize.height / MemoraMarkPath.compactSize.width
+        pdf.translateBy(x: box.width - DocumentPDFLayout.margin - markWidth,
+                        y: box.height - bandBottom + 18 + markHeight)
+        pdf.scaleBy(x: 1, y: -1)
+        pdf.addPath(MemoraHandPath.cgPath(MemoraMarkPath.compact, scale: markWidth / MemoraMarkPath.compactSize.width))
+        pdf.fillPath()
+        pdf.restoreGState()
+      } else if index == 0 {
         // PDF y grows upward, while the pen path is authored for y growing down.
         pdf.saveGState()
         pdf.setStrokeColor(CGColor(gray: 0.11, alpha: 1))
@@ -78,7 +107,10 @@ enum DocumentPDFRenderer {
       let groupX = (box.width - groupWidth) / 2
       pdf.setFillColor(CGColor(gray: 0.11, alpha: 1))
       pdf.saveGState()
-      pdf.translateBy(x: groupX, y: 17)
+      // The pen path is authored for y growing down.
+      pdf.translateBy(x: groupX,
+                      y: 17 + markWidth * MemoraMarkPath.compactSize.height / MemoraMarkPath.compactSize.width)
+      pdf.scaleBy(x: 1, y: -1)
       pdf.addPath(MemoraHandPath.cgPath(MemoraMarkPath.compact, scale: markWidth / MemoraMarkPath.compactSize.width))
       pdf.fillPath()
       pdf.restoreGState()

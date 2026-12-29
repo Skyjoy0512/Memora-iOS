@@ -5,7 +5,6 @@ import SwiftUI
 struct AIAnswerFailureCard: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.memoraAuroraActive) private var auroraActive
   var failure: AIAnswerFailure
   var message: AIChatMessage
   @State private var retryFailure: String?
@@ -14,19 +13,19 @@ struct AIAnswerFailureCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       Text(failure.isUnavailableConnection ? "つながっていません" : "回答できませんでした")
-        .font(MemoraTypography.rowTitle)
+        .memoraCalmTitle(24)
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
       if !failure.isUnavailableConnection {
         Text(failure.message)
           .font(MemoraTypography.secondary)
-          .foregroundStyle(memoraAuroraSecondary(auroraActive))
+          .foregroundStyle(MemoraPalette.textSecondary)
           .lineSpacing(MemoraSpacing.xs)
           .fixedSize(horizontal: false, vertical: true)
       }
       Text("質問は残してあります")
         .font(MemoraTypography.secondary)
-        .foregroundStyle(memoraAuroraSecondary(auroraActive))
+        .foregroundStyle(MemoraPalette.textSecondary)
         .fixedSize(horizontal: false, vertical: true)
       let actionLayout = typeSize.isAccessibilitySize
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: MemoraSpacing.sm))
@@ -34,7 +33,7 @@ struct AIAnswerFailureCard: View {
       if let retryFailure {
         Text(retryFailure)
           .font(MemoraTypography.secondary)
-          .foregroundStyle(memoraAuroraSecondary(auroraActive))
+          .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("ai.failure.retryReason")
       }
@@ -64,8 +63,10 @@ struct AIAnswerFailureCard: View {
           .accessibilityIdentifier("ai.failure.settings")
         }
       }
-      .padding(.top, MemoraSpacing.xxs)
+      .padding(.top, MemoraSpacing.md)
     }
+    .padding(MemoraSpacing.xl)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCard()
   }
 }

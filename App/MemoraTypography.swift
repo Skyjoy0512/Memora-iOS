@@ -80,6 +80,12 @@ extension View {
     modifier(MemoraScaledSystemFont(size: 24, relativeTo: .title2, weight: .semibold))
   }
 
+  /// The calm, large title on a coloured surface: a cover, a card, a sheet.
+  func memoraCalmTitle(_ size: CGFloat = 28) -> some View {
+    modifier(MemoraScaledSystemFont(size: size, relativeTo: size < 26 ? .title2 : .largeTitle, weight: .medium))
+      .kerning(-0.3)
+  }
+
   /// The recording timer follows the mock's larger size and scales with the
   /// large-title curve, as the renewal typography rules allow for this screen.
   func memoraRecordingTime(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {

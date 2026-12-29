@@ -38,7 +38,7 @@ struct AgentPromptSuggestionsView: View {
               .accessibilityHidden(true)
               .memoraEnter()
             Text("なんでも聞いてください")
-              .font(MemoraTypography.sectionHeading)
+              .memoraCalmTitle(24)
               .foregroundStyle(MemoraPalette.textPrimary)
               .multilineTextAlignment(.center)
               .padding(.top, MemoraSpacing.xxl)

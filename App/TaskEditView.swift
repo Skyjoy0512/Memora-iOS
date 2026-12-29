@@ -146,24 +146,32 @@ struct TaskEditView: View {
 
   // MARK: - Cards
 
+  /// The task on the colour of its record's folder; sand when it has none.
   private var titleMemoCard: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      TextField("タイトル", text: $title, axis: .vertical)
-        .font(MemoraTypography.rowTitle)
-        .foregroundStyle(MemoraPalette.textPrimary)
+    let folder = meetingID.flatMap { model.meeting(id: $0)?.spaceID }.flatMap { model.space(id: $0) }
+    return VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      TextField("タイトル", text: $title, prompt: Text("タイトル").foregroundStyle(.memoraQuiet), axis: .vertical)
+        .memoraCalmTitle(26)
         .accessibilityLabel("タイトル")
-        .padding(.horizontal, MemoraSpacing.lg)
-        .padding(.vertical, MemoraSpacing.md)
-      MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
-      TextField("メモ・完了条件", text: $detail, axis: .vertical)
+      TextField("メモ・完了条件", text: $detail,
+                prompt: Text("メモ・完了条件").foregroundStyle(.memoraQuiet), axis: .vertical)
         .font(MemoraTypography.body)
-        .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(3...8)
         .accessibilityLabel("メモ・完了条件")
-        .padding(.horizontal, MemoraSpacing.lg)
-        .padding(.vertical, MemoraSpacing.md)
+      if let folder {
+        HStack(spacing: MemoraSpacing.sm) {
+          MemoraFolderGlyph(symbol: FolderIcon.resolve(folder.symbol).rawValue, size: 20)
+          Text(folder.name)
+            .font(MemoraTypography.secondary)
+        }
+        .padding(.top, MemoraSpacing.sm)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("フォルダ \(folder.name)")
+      }
     }
-    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .padding(MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraTone(model.tone(forFolder: folder?.id))
     .memoraEnter()
   }
 

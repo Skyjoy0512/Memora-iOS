@@ -5,6 +5,7 @@ struct CaptureSessionView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.colorScheme) private var colorScheme
   @State private var section = CaptureSessionDetails.Section.notes
   @State private var isShowingDetails = false
   @State private var isDiscardConfirmationPresented = false
@@ -31,9 +32,10 @@ struct CaptureSessionView: View {
         expanded
       }
     }
+    .memoraToneContents(tone)
     .memoraSheet(MemoraSheetConfiguration(
       detents: dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(Self.compactHeight), .large],
-      background: MemoraPalette.card))
+      background: tone.ink(isDark: colorScheme == .dark).surface))
     .presentationDetents(
       dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(Self.compactHeight), .large],
       selection: $selectedDetent
@@ -69,6 +71,9 @@ struct CaptureSessionView: View {
     }
   }
 
+  /// The sheet takes the colour of the folder the recording goes to.
+  private var tone: MemoraTone { model.tone(forFolder: model.recordingSpaceID) }
+
   private var displayTitle: String {
     let trimmed = model.recordingTitle.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? "新しい録音" : trimmed
@@ -77,39 +82,29 @@ struct CaptureSessionView: View {
   // MARK: - The compact card
 
   private var compact: some View {
-    VStack(spacing: 0) {
-      ZStack {
-        Text(displayTitle)
-          .font(MemoraTypography.rowTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineLimit(1)
-          .truncationMode(.tail)
-          .padding(.horizontal, MemoraSpacing.page)
-          .memoraEnter()
-
-        HStack {
-          Button { model.isCapturePresented = false } label: {
-            Image(icon: .xmark, size: 21)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-              .memoraGlass(in: Circle(), interactive: true)
-              .contentShape(Circle())
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("録音画面を閉じる")
-          .accessibilityHint("録音は続きます")
-          Spacer()
-        }
-        .memoraEnter()
+    VStack(alignment: .leading, spacing: 0) {
+      HStack {
+        closeButton
+        Spacer()
+        markerButton
       }
-      .padding(.top, MemoraSpacing.lg)
+      .padding(.horizontal, -MemoraSpacing.md)
+      .padding(.top, MemoraSpacing.md)
+      .memoraEnter()
+
+      Text(displayTitle)
+        .memoraCalmTitle(28)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .memoraEnter()
 
       RecordingElapsedLabel(history: $waveformHistory, style: .compactCard)
-        .padding(.top, Self.compactStatusGap)
+        .padding(.top, MemoraSpacing.xs)
         .memoraEnter()
 
+      Spacer(minLength: MemoraSpacing.sm)
+
       compactVoiceLine
-        .padding(.top, MemoraSpacing.group)
         .memoraEnter()
 
       if isQuiet {
@@ -123,21 +118,33 @@ struct CaptureSessionView: View {
       controls
         .memoraEnter()
     }
-    .padding(.horizontal, MemoraSpacing.screen)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
+  }
+
+  private var closeButton: some View {
+    Button { model.isCapturePresented = false } label: {
+      Image(icon: .xmark, size: 21)
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        .memoraGlass(in: Circle(), interactive: true, backed: false)
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("録音画面を閉じる")
+    .accessibilityHint("録音は続きます")
   }
 
   private var compactVoiceLine: some View {
     Group {
       if model.isSavingCapture {
         MemoraGatheringLine()
-          .frame(maxWidth: 300)
-          .frame(height: 75)
+          .frame(maxWidth: .infinity)
+          .frame(height: 80)
       } else {
         RecordingWaveform(history: $waveformHistory)
-          .frame(maxWidth: 300)
-          .frame(height: 75)
+          .frame(maxWidth: .infinity)
+          .frame(height: 80)
           .memoraLineIn()
           .opacity(isQuiet ? 0.4 : 1)
           .scaleEffect(x: 1, y: isQuiet ? 0.03 : 1, anchor: .center)
@@ -163,7 +170,7 @@ struct CaptureSessionView: View {
         controls
       }
     }
-    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.horizontal, MemoraSpacing.xxl)
     .padding(.top, MemoraSpacing.md)
     .padding(.bottom, MemoraSpacing.sm)
   }
@@ -178,17 +185,7 @@ struct CaptureSessionView: View {
 
   private var toolbar: some View {
     HStack(spacing: MemoraSpacing.sm) {
-      Button {
-        model.isCapturePresented = false
-      } label: {
-        Image(icon: .xmark, size: 21)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("録音画面を閉じる")
-      .accessibilityHint("録音は続きます")
+      closeButton
 
       Spacer()
 
@@ -243,14 +240,13 @@ struct CaptureSessionView: View {
   private var overview: some View {
     GeometryReader { geometry in
       ScrollView {
-        VStack(spacing: 0) {
-          Spacer(minLength: MemoraSpacing.lg)
+        VStack(alignment: .leading, spacing: 0) {
           Text(displayTitle)
-            .memoraDrawingTitle()
-            .foregroundStyle(MemoraPalette.textPrimary)
+            .memoraCalmTitle(36)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.bottom, MemoraSpacing.xxl)
+            .padding(.top, MemoraSpacing.md)
+            .padding(.bottom, MemoraSpacing.xs)
             .memoraEnter()
           RecordingElapsedLabel(history: $waveformHistory, style: .overview)
             .memoraEnter()
@@ -269,32 +265,23 @@ struct CaptureSessionView: View {
           if model.recordingConservesResources {
             Text("省電力動作中")
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+              .foregroundStyle(.memoraQuiet)
               .accessibilityHint("ライブ認識は休止します。録音品質は変わりません。")
               .padding(.top, MemoraSpacing.md)
-          }
-          if let spaceID = model.recordingSpaceID, let space = model.space(id: spaceID) {
-            HStack(spacing: MemoraSpacing.xs) {
-              Image(icon: .folder, size: 16)
-                .accessibilityHidden(true)
-              Text("保存先：\(space.name)")
-            }
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .padding(.top, MemoraSpacing.xxl)
           }
           if let message = model.recordingInterruptionMessage {
             Label(message, icon: .exclamationmarkTriangle)
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+              .foregroundStyle(.memoraQuiet)
               .fixedSize(horizontal: false, vertical: true)
               .padding(.top, MemoraSpacing.sm)
           }
           Spacer(minLength: MemoraSpacing.lg)
           detailsButton
+            .frame(maxWidth: .infinity)
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, minHeight: geometry.size.height)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
       }
       .scrollBounceBehavior(.basedOnSize)
@@ -305,12 +292,12 @@ struct CaptureSessionView: View {
     Group {
       if model.isSavingCapture {
         MemoraGatheringLine()
-          .frame(maxWidth: 340)
-          .frame(height: 85)
+          .frame(maxWidth: .infinity)
+          .frame(height: 110)
       } else {
         RecordingWaveform(history: $waveformHistory)
-          .frame(maxWidth: 340)
-          .frame(height: 85)
+          .frame(maxWidth: .infinity)
+          .frame(height: 110)
           .memoraLineIn()
           .opacity(isQuiet ? 0.4 : 1)
           .scaleEffect(x: 1, y: isQuiet ? 0.03 : 1, anchor: .center)
@@ -332,7 +319,7 @@ struct CaptureSessionView: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .foregroundStyle(MemoraPalette.textSecondary)
+    .foregroundStyle(.memoraQuiet)
     .accessibilityIdentifier("recording.details")
   }
 
@@ -374,15 +361,15 @@ private struct CaptureQuietNotice: View {
   var body: some View {
     HStack(spacing: MemoraSpacing.xs) {
       Image(icon: .mic, size: 16)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
         .rotationEffect(.degrees(tilt))
       Text("声が入っていません")
         .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
     }
     .padding(.horizontal, MemoraSpacing.md)
     .frame(minHeight: MemoraIconMetrics.slot)
-    .background(MemoraPalette.selection, in: Capsule())
+    .background(.memoraChip, in: Capsule())
     .accessibilityElement(children: .combine)
     .onAppear {
       guard !hasAnimated, !reduceMotion else { return }

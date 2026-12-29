@@ -8,6 +8,7 @@ struct AIMessageView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.memoraAuroraActive) private var auroraActive
   @Environment(\.openURL) private var openURL
+  @Environment(\.dynamicTypeSize) private var typeSize
   var message: AIChatMessage
   /// Only the latest reply streams; older ones are already settled.
   var animates = true
@@ -291,6 +292,12 @@ struct AIMessageView: View {
     return webReportSources(report)
   }
 
+  /// Two cards side by side, one per line in large text.
+  private var recordColumns: [GridItem] {
+    Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.md, alignment: .top),
+          count: typeSize.isAccessibilitySize ? 1 : 2)
+  }
+
   /// Web results and the person's own records, kept in separate groups.
   @ViewBuilder
   private var answerSources: some View {
@@ -330,30 +337,39 @@ struct AIMessageView: View {
         }
         if !records.isEmpty {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            if !web.isEmpty {
-              AIAnswerSourceViews.SectionTitle(title: "自分の記録")
-            }
-            AIAnswerSourceViews.SourceCard {
+            AIAnswerSourceViews.SectionTitle(title: web.isEmpty ? "もとの記録" : "自分の記録")
+            LazyVGrid(columns: recordColumns, alignment: .leading, spacing: MemoraSpacing.md) {
               ForEach(Array(records.enumerated()), id: \.offset) { index, source in
                 let meeting = model.meeting(id: source.meetingID)
+                let folder = meeting?.spaceID.flatMap { model.space(id: $0) }
                 let number = web.isEmpty ? nil : web.count + index + 1
                 NavigationLink {
                   MeetingDetailView(meetingID: source.meetingID)
                 } label: {
-                  AIAnswerSourceViews.RecordRow(
+                  AIAnswerSourceViews.RecordCard(
                     title: source.title,
-                    dateText: meeting.map { "\(AIAnswerSourceViews.stamp($0.createdAt)) の発言" } ?? "元の記録",
+                    dateText: meeting.map { AIAnswerSourceViews.stamp($0.createdAt) } ?? "元の記録",
                     number: number,
-                    fileKind: meeting?.source == .importFile ? .audio : nil,
-                    titleFont: web.isEmpty ? MemoraTypography.secondary.weight(.semibold) : MemoraTypography.rowTitle
+                    tone: model.tone(forFolder: folder?.id),
+                    symbol: folder?.symbol
                   )
                 }
                 .buttonStyle(MemoraRowButtonStyle())
                 .accessibilityLabel((number.map { "\($0)、" } ?? "") + AIAnswerSourceViews.spokenLabel(for: source))
                 .accessibilityHint("記録を開きます")
-                if isSourcesOpen {
+              }
+            }
+            if isSourcesOpen, !spokenSources.isEmpty {
+              AIAnswerSourceViews.SourceCard {
+                ForEach(Array(spokenSources.enumerated()), id: \.offset) { sourceIndex, source in
+                  if sourceIndex > 0 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
+                  Text(source.title)
+                    .font(MemoraTypography.secondary.weight(.semibold))
+                    .foregroundStyle(MemoraPalette.textPrimary)
+                    .padding(.horizontal, MemoraSpacing.lg)
+                    .padding(.top, MemoraSpacing.md)
+                    .accessibilityAddTraits(.isHeader)
                   ForEach(Array(source.excerpts.enumerated()), id: \.offset) { _, excerpt in
-                    MemoraRowDivider(trailingInset: MemoraSpacing.lg)
                     NavigationLink {
                       MeetingDetailView(meetingID: source.meetingID, initialPlaybackStart: excerpt.start)
                     } label: {
@@ -367,7 +383,6 @@ struct AIMessageView: View {
                     .accessibilityHint("この位置から再生します")
                   }
                 }
-                if index < records.count - 1 { MemoraRowDivider(trailingInset: MemoraSpacing.lg) }
               }
             }
           }

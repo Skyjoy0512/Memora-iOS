@@ -22,6 +22,9 @@ enum MemoraPalette {
     increasedLight: 0x7D7D7D, increasedDark: 0x8A8A8A)
   /// Transient full-screen scrim used while an export is in progress.
   static let scrim = Color.black.opacity(0.08)
+  /// Keeps a white number readable on a photo.
+  static let photoShade = fixed(0x000000).opacity(0.38)
+  static let photoLabel = fixed(0xFFFFFF)
   static let action = textPrimary
   static let actionLabel = adaptive(light: 0xFFFFFF, dark: 0x1A1A1A)
   /// Swipe buttons draw a white label, so this stays dark in both modes.
@@ -29,6 +32,10 @@ enum MemoraPalette {
   /// A switch keeps its white knob, so its track cannot be white in dark mode.
   static let switchOn = adaptive(light: 0x1A1A1A, dark: 0x8C8C8C)
   static let selection = adaptive(light: 0xE3E3E3, dark: 0x464646)
+  /// Marks a search term. The sand of `MemoraTone.suna`, light and dark.
+  static let highlight = adaptive(
+    light: MemoraTone.suna.values(isDark: false).surface,
+    dark: MemoraTone.suna.values(isDark: true).surface)
   static let focus = adaptive(light: 0x414141, dark: 0xCBCBCB)
   /// The compact calendar row: a white card with a gray hairline and a quieter
   /// date tile. Kept as tokens so dark mode is derived, not hardcoded.

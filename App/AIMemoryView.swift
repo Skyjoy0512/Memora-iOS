@@ -14,28 +14,34 @@ struct AIMemoryView: View {
 
     MemoraForm {
       Section {
-        Toggle(isOn: $model.isAIMemoryEnabled) {
-          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          Text(memories.isEmpty ? "これから覚えます" : "\(memories.count)つ覚えています")
+            .memoraCalmTitle(28)
+            .accessibilityAddTraits(.isHeader)
+          Text("覚えたことを、回答に生かします")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(.memoraQuiet)
+          Spacer(minLength: MemoraSpacing.sm)
+          MemoraLivingIllustration(illustration: .notebook, width: 130)
+          Toggle(isOn: $model.isAIMemoryEnabled) {
             Text("記憶を使う")
               .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textPrimary)
-            Text("覚えたことを、回答に生かします")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
           }
+          .tint(MemoraPalette.switchOn)
+          .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
         }
-        .memoraFormRow()
-        .tint(MemoraPalette.switchOn)
-        .accessibilityHint("オンのとき、Ask AIは覚えた内容と、関係しそうな過去の会話を参考に答えます。「〇〇を覚えておいて」と頼むと追加されます。")
+        .padding(MemoraSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .memoraTone(.suna)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
         .memoraEnter()
       }
 
       Section {
         if memories.isEmpty {
-          MemoraEmptyState(illustration: .notebook, title: "まだ何も覚えていません")
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+          MemoraEmptyNote("Ask AIで「覚えておいて」と頼むと、ここに並びます")
         } else {
           ForEach(topMemories) { memory in
             memoryRow(memory)

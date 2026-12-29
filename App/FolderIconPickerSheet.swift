@@ -1,14 +1,15 @@
 import SwiftUI
 
-/// Changes an existing folder's symbol from its workspace menu. Selecting a
-/// symbol saves it immediately; cancelling leaves the stored value untouched.
+/// Changes an existing folder's colour and symbol from its workspace menu.
+/// Each choice is saved at once and shown in the preview above.
 struct FolderIconPickerSheet: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var space: MemoraSpace
   @State private var failure = false
-  @Namespace private var iconNamespace
+
+  private var live: MemoraSpace { model.space(id: space.id) ?? space }
 
   var body: some View {
     ZStack {
@@ -16,20 +17,25 @@ struct FolderIconPickerSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           header
-          VStack(spacing: MemoraSpacing.lg) {
-            FolderIconTile(symbol: FolderIcon.resolve(space.symbol).rawValue, tileSize: 96, iconSize: 56)
-              .matchedGeometryEffect(id: "folderIcon.preview", in: iconNamespace)
-              .memoraDrawIn(on: FolderIcon.resolve(space.symbol))
-              .memoraEnter()
-              .accessibilityLabel(FolderIcon.resolve(space.symbol).accessibilityName)
-            Text(space.name)
-              .font(MemoraTypography.sectionHeading)
+          FolderLookPreview(name: live.name, symbol: FolderIcon.resolve(live.symbol),
+                            tone: model.tone(for: live))
+            .memoraEnter()
+
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text("色")
+              .font(MemoraTypography.secondary.weight(.semibold))
               .foregroundStyle(MemoraPalette.textPrimary)
-              .multilineTextAlignment(.center)
-              .memoraEnter()
+              .accessibilityAddTraits(.isHeader)
+            FolderTonePicker(selection: Binding(
+              get: { model.tone(for: live) },
+              set: { tone in
+                if !model.setFolderTone(live.id, tone: tone) { failure = true }
+              }
+            ))
+            .padding(MemoraSpacing.sm)
+            .memoraCard()
           }
-          .frame(maxWidth: .infinity)
-          .padding(.top, MemoraSpacing.md)
+          .memoraEnter()
 
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             Text("図柄")
@@ -38,20 +44,12 @@ struct FolderIconPickerSheet: View {
               .accessibilityAddTraits(.isHeader)
               .memoraEnter()
             FolderIconPicker(selection: Binding(
-              get: { FolderIcon.resolve(space.symbol) },
+              get: { FolderIcon.resolve(live.symbol) },
               set: { icon in
-                guard icon.rawValue != space.symbol else {
-                  dismiss()
-                  return
-                }
-                if model.setFolderSymbol(space.id, symbol: icon.rawValue) {
-                  dismiss()
-                } else {
-                  failure = true
-                }
+                guard icon.rawValue != live.symbol else { return }
+                if !model.setFolderSymbol(space.id, symbol: icon.rawValue) { failure = true }
               }
             ))
-            .environment(\.folderIconNamespace, iconNamespace)
             .padding(.horizontal, MemoraSpacing.sm)
             .padding(.vertical, MemoraSpacing.md)
             .background(MemoraPalette.card,
@@ -59,7 +57,7 @@ struct FolderIconPickerSheet: View {
             .memoraEnter()
           }
 
-          Text("図柄はライブラリのカードと行、フォルダの先頭に表示されます。")
+          Text("選ぶとすぐ変わります。ホーム、議事録、録音中、ウィジェットも同じ色になります。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -72,7 +70,7 @@ struct FolderIconPickerSheet: View {
       }
     }
     .memoraScreenEntrance()
-    .alert("図柄を変更できませんでした", isPresented: $failure) {
+    .alert("変更できませんでした", isPresented: $failure) {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text("保存先の状態を確認して、もう一度お試しください。")
@@ -84,7 +82,7 @@ struct FolderIconPickerSheet: View {
 
   private var header: some View {
     ZStack {
-      Text("フォルダの図柄")
+      Text("色と図柄")
         .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)

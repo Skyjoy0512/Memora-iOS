@@ -31,7 +31,7 @@ struct TaskRow: View {
       .accessibilityValue(task.isCompleted ? "完了" : "未完了")
       .buttonStyle(.plain)
       .labelStyle(.iconOnly)
-      .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
+      .foregroundStyle(task.isCompleted ? AnyShapeStyle(.memoraQuiet) : AnyShapeStyle(MemoraPalette.textPrimary))
 
       if let onOpen {
         Button {
@@ -55,34 +55,42 @@ struct TaskRow: View {
       MemoraSearchHighlight.text(task.title, query: highlightQuery)
         .font(MemoraTypography.rowTitle)
         .memoraStruck(task.isCompleted)
-        .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
+        .foregroundStyle(task.isCompleted ? AnyShapeStyle(.memoraQuiet) : AnyShapeStyle(MemoraPalette.textPrimary))
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if let context {
         Text(context)
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("task.context.\(task.id)")
       }
 
-      if let line = detailLine(assignee: assignee) {
-        line
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .fixedSize(horizontal: false, vertical: true)
+      let line = detailLine(assignee: assignee)
+      if line != nil || sourceFolder != nil {
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.xs) {
+          if let line {
+            line.fixedSize(horizontal: false, vertical: true)
+            if sourceFolder != nil { Text("·").accessibilityHidden(true) }
+          }
+          if let sourceFolder {
+            MemoraFolderLabel(name: sourceFolder.name, tone: model.tone(for: sourceFolder))
+          }
+        }
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(.memoraQuiet)
       }
       if showsMetadata, !task.isCompleted, let phrase = task.dueDatePhrase, !phrase.isEmpty {
         Text("期限の発言: \(phrase)")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
       }
       if showsMetadata, !task.isCompleted, task.dueDate == nil,
          let suggested = task.suggestedDueDate {
         Text("期限の候補: \(MemoraFormat.dueDate(suggested))")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -92,7 +100,7 @@ struct TaskRow: View {
     .accessibilityLabel(accessibilityLabel)
   }
 
-  /// "自分 · 11/20(金) 期限切れ · 製品会議" on one line, so the title stays the
+  /// "自分 · 11/20(金) 期限切れ · ■ 製品" on one line, so the title stays the
   /// loudest thing in the row. Only a passed due date is coloured.
   private func detailLine(assignee: String?) -> Text? {
     var parts: [Text] = []
@@ -103,7 +111,7 @@ struct TaskRow: View {
         ? Text("\(date) 期限切れ").foregroundStyle(MemoraPalette.danger)
         : Text("\(date)まで"))
     }
-    if showsSource, let sourceTitle {
+    if showsSource, sourceFolder == nil, let sourceTitle {
       let title = sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines)
       parts.append(Text(title.isEmpty ? "無題の記録" : title))
     }
@@ -115,6 +123,13 @@ struct TaskRow: View {
   /// not depend on the record itself.
   private var sourceTitle: String? {
     task.meetingID.flatMap { model.meetingTitles[$0] }
+  }
+
+  /// The folder of the source record, shown with its colour in place of the
+  /// record's title. VoiceOver still reads the title.
+  private var sourceFolder: MemoraSpace? {
+    guard showsSource, let id = task.meetingID.flatMap({ model.meeting(id: $0)?.spaceID }) else { return nil }
+    return model.space(id: id)
   }
 
   /// Overdue once the due day has passed. A task due today is not overdue

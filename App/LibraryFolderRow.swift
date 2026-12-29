@@ -5,6 +5,7 @@ import SwiftUI
 struct LibraryFolderRow: View {
   var folder: MemoraSpace
   var summary: FolderSummary
+  var tone: MemoraTone
   var isSelecting = false
   var isSelected = false
 
@@ -15,7 +16,7 @@ struct LibraryFolderRow: View {
   var body: some View {
     HStack(spacing: MemoraSpacing.md) {
       MemoraFavoriteMoment(isFavorite: folder.isFavorite == true) {
-        FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 28)
+        FolderIconTile(symbol: folder.symbol, tileSize: 44, iconSize: 26, tone: tone)
         .accessibilityHidden(true)
       }
       textContent

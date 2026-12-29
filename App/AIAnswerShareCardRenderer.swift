@@ -9,7 +9,7 @@ enum AIAnswerShareCardRenderer {
   static func render(_ content: AIAnswerShareContent) -> UIImage? {
     let renderer = ImageRenderer(content: AIAnswerShareCard(content: content))
     renderer.scale = 3
-    renderer.isOpaque = true
+    renderer.isOpaque = false
     return renderer.uiImage
   }
 

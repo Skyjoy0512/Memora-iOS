@@ -176,7 +176,7 @@ struct SummaryStyleSettingsView: View {
       VStack(spacing: MemoraSpacing.sm) {
         MemoraDrawnTemplateThumb(choice: item, width: 56, delay: delay)
           .frame(width: 84, height: 100)
-          .background(isSelected ? MemoraPalette.selection : Color.clear,
+          .background(isSelected ? MemoraPalette.highlight : MemoraPalette.selection,
                       in: RoundedRectangle(cornerRadius: MemoraSpacing.lg + MemoraSpacing.xxs, style: .continuous))
           .overlay {
             if isSelected {

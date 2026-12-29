@@ -118,7 +118,8 @@ struct MoveFolderSheet: View {
       move(to: parentID, destinationName: title, destinationSymbol: symbol)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        MinutesFolderTile(symbol: symbol, icon: icon)
+        MinutesFolderTile(symbol: symbol, icon: icon,
+                          tone: parentID.map { model.tone(forFolder: $0) })
         Text(title)
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)

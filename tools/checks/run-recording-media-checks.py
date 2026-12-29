@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='memora-recording-media-', dir=os.enviro
     binary = root / 'checks'
     subprocess.run(['swiftc', '-D', 'MEMORA_HOST_CHECKS', 'Shared/MemoraIcon.swift', 'App/LocalStore.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift', 'App/AudioPlaybackInput.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/Meeting+AudioFiles.swift',
                     'App/MeetingSource.swift', 'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift', 'App/MemoraSpace.swift', 'App/FolderIcon.swift', 'App/ProjectFiling.swift',
+                    'Shared/MemoraTone.swift', 'App/FolderToneAssigner.swift',
                     'App/RecordPrivacy.swift', 'App/SummarySensitivity.swift', 'App/RecordingMarker.swift', 'App/UndoAction.swift', 'App/StorageUsage.swift',
                     'App/MemoraModel+Media.swift', 'App/MemoraErrorMessage.swift', 'tools/checks/RecordingRecoveryStoreFixture.swift',
                     'tools/checks/RecordingMediaChecks.swift', str(generated), '-lsqlite3', '-o', str(binary)], check=True)

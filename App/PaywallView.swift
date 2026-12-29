@@ -98,17 +98,15 @@ struct PaywallView: View {
     return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text("無料")
-          .font(MemoraTypography.sectionHeading)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(28)
         Spacer(minLength: MemoraSpacing.sm)
         Text("¥0")
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(22)
       }
       HStack(alignment: .bottom, spacing: MemoraSpacing.sm) {
         Text("録音と文字起こし、端末内AIの要約。")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: MemoraSpacing.sm)
         if current {
@@ -118,10 +116,9 @@ struct PaywallView: View {
         }
       }
     }
-    .padding(.horizontal, MemoraSpacing.lg)
-    .padding(.vertical, MemoraSpacing.md)
+    .padding(MemoraSpacing.xl)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraTone(.suna)
     .overlay {
       if selectedPlan == nil {
         RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)

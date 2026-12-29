@@ -22,14 +22,14 @@ SCREENS = {
     "CaptureMenuSheet": (ENTRANCE, ENTER), "CaptureSessionView": (ENTRANCE, ENTER),
     "RecordingMethodSheet": (ENTRANCE, ENTER, TITLE), "CalendarEventSheet": (ENTRANCE, ENTER, TITLE),
     "SummaryGenerationSheet": (ENTRANCE, ENTER), "SummaryTemplateDetailView": (ENTRANCE, ENTER, TITLE),
-    "FolderCreationSheet": (ENTRANCE, ENTER, DRAW), "FolderPickerSheet": (ENTRANCE, ENTER),
+    "FolderCreationSheet": (ENTRANCE, ENTER), "FolderTonePicker": (DRAW,), "FolderPickerSheet": (ENTRANCE, ENTER),
     "PeopleManagerSheet": (ENTRANCE, ENTER, NOD), "PersonDetailView": (ENTRANCE, ENTER, TITLE, NOD),
     "AIHistoryView": (ENTRANCE, ENTER), "RecentlyDeletedView": (ENTRANCE, ENTER),
     "SettingsView": (ENTRANCE, ENTER), "ProfileEditorView": (ENTRANCE, ENTER, NOD),
     "OccupationSelectionView": (ENTRANCE, ENTER, DRAW), "AuthView": (ENTRANCE, ENTER),
     "CalendarConnectionSheet": (ENTRANCE, ENTER, TITLE), "OmiPairingView": (ENTRANCE, ENTER, TITLE),
-    "BridgeSettingsView": (ENTRANCE, ENTER), "VoiceProfileView": (ENTRANCE, ENTER, TITLE),
-    "LockScreenView": (ENTRANCE, ENTER, TITLE), "MemoraEmptyState": (ENTER, TITLE),
+    "BridgeSettingsView": (ENTRANCE, ENTER), "VoiceProfileView": (ENTRANCE, ENTER),
+    "LockScreenView": (ENTRANCE, ENTER, TITLE), "MemoraEmptyState": (ENTER,), "MemoraTonePanel": (TITLE,),
 }
 USES = {
     "まとめ方の紙": r"MemoraDrawnTemplateThumb\(", "行の反応": r"MemoraRowButtonStyle\(\)", "送信": r"MemoraSendGlyph\(",

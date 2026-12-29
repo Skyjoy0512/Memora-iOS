@@ -12,6 +12,7 @@ struct WebResearchDetailView: View {
   @AppStorage("memora.askAI.workMode") private var isWorkMode = false
   var reportID: UUID
   var openProjectAction: ((UUID) -> Void)?
+  @State private var isCoverVisible = true
   @State private var artifactError: String?
   @State private var creatingArtifact = false
   @State private var isSaving = false
@@ -55,7 +56,6 @@ struct WebResearchDetailView: View {
           }
           .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
           .padding(.horizontal, MemoraSpacing.screen)
-          .padding(.top, MemoraSpacing.sm)
           .padding(.bottom, MemoraSpacing.xxl)
           .frame(maxWidth: .infinity)
         }
@@ -63,7 +63,7 @@ struct WebResearchDetailView: View {
       }
       .safeAreaInset(edge: .top, spacing: 0) {
         topBar(report)
-          .background { MemoraHeaderCover() }
+          .modifier(MemoraHandBarSurface(tone: isCoverVisible ? .suna : nil))
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
         if canFollowUp(report) {
@@ -98,16 +98,26 @@ struct WebResearchDetailView: View {
   }
 
   private func reportHeader(_ report: WebResearchReport) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       Text(report.query)
-        .memoraDrawingTitle()
-        .foregroundStyle(MemoraPalette.textPrimary)
+        .memoraCalmTitle(32)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
       Text(metadataLine(report))
         .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
     }
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .padding(.top, MemoraSpacing.xs)
+    .padding(.bottom, MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCover(.suna)
+    .onGeometryChange(for: Bool.self) { proxy in
+      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+    } action: { _, visible in
+      if isCoverVisible != visible { isCoverVisible = visible }
+    }
+    .padding(.horizontal, -MemoraSpacing.screen)
   }
 
   private func metadataLine(_ report: WebResearchReport) -> String {
@@ -123,6 +133,7 @@ struct WebResearchDetailView: View {
       Text("調べたこと")
         .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
+        .opacity(isCoverVisible ? 0 : 1)
         .accessibilityAddTraits(.isHeader)
       HStack(spacing: MemoraSpacing.sm) {
         singleGlassButton("戻る", icon: .chevronLeft) { dismiss() }

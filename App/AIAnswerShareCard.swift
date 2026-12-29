@@ -19,44 +19,34 @@ struct AIAnswerShareCard: View {
       ?? AttributedString(content.answer)
   }
 
-  private let paper = MemoraPalette.exportPaper
-  private let ink = MemoraPalette.exportInk
-  private let border = MemoraPalette.exportBorder
+  private var band: MemoraToneInk { content.tone.ink(isDark: false) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       Text(content.question.isEmpty ? "Memoraの回答" : content.question)
         .font(.footnote.weight(.medium))
-        .foregroundStyle(ink.opacity(0.55))
+        .foregroundStyle(band.sub)
         .lineLimit(2)
 
       Text(excerpt)
-        .font(.system(size: 15))
-        .lineSpacing(5)
-        .foregroundStyle(ink.opacity(0.86))
-        .lineLimit(12)
+        .font(.system(size: 16))
+        .lineSpacing(6)
+        .foregroundStyle(band.text)
+        .lineLimit(13)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       Spacer(minLength: 0)
 
       HStack(alignment: .bottom, spacing: MemoraSpacing.sm) {
-        MemoraSignatureLine(loopScale: 0.95)
-          .stroke(ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-          .frame(width: 190, height: 30)
+        Text(dateText)
+          .font(.system(size: 10))
+          .foregroundStyle(band.sub)
         Spacer(minLength: 0)
-        MemoraWordmark(width: 87, color: ink)
+        MemoraWordmark(width: 87, color: band.text)
       }
-      Text(dateText)
-        .font(.system(size: 10))
-        .foregroundStyle(ink.opacity(0.55))
-        .frame(maxWidth: .infinity, alignment: .trailing)
     }
-    .padding(22)
+    .padding(24)
     .frame(width: width, height: height, alignment: .topLeading)
-    .background(paper, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: 24, style: .continuous)
-        .strokeBorder(border, lineWidth: 1)
-    }
+    .background(band.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
   }
 }

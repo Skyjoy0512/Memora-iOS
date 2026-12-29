@@ -40,7 +40,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
 
     def test_header_hides_navigation_title_until_scrolled_away(self):
         header = (APP / "FolderWorkspaceHeader.swift").read_text()
-        for contract in ("FolderIconTile(symbol: space.symbol", "space.name",
+        for contract in ("MemoraFolderGlyph(symbol: symbol", ".memoraCover(tone)", "onCoverVisibilityChange", "space.name",
                          ".lineLimit(2)", "summary.countSummary", ".accessibilityAddTraits(.isHeader)",
                          "onGeometryChange", "onNameVisibilityChange"):
             self.assertIn(contract, header)

@@ -416,12 +416,12 @@ struct LibraryView: View {
         Button {
           toggleFolderSelection(folder.id)
         } label: {
-          LibraryFolderCard(folder: folder, summary: summary, isSelecting: true, isSelected: selected)
+          LibraryFolderCard(folder: folder, summary: summary, tone: model.tone(for: folder), isSelecting: true, isSelected: selected)
         }
         .buttonStyle(MemoraQuietButtonStyle())
       } else {
         NavigationLink(value: LibraryRoute.space(folder.id)) {
-          LibraryFolderCard(folder: folder, summary: summary)
+          LibraryFolderCard(folder: folder, summary: summary, tone: model.tone(for: folder))
             .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
         }
         .buttonStyle(MemoraQuietButtonStyle())
@@ -433,9 +433,10 @@ struct LibraryView: View {
           folderActions(folder, allowsManualReorder: allowsManualReorder)
         } label: {
           Image(icon: .ellipsis)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
             .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
             .contentShape(Rectangle())
+            .memoraToneContents(model.tone(for: folder))
         }
         .accessibilityLabel("\(folder.name)の操作")
         .tint(MemoraPalette.textPrimary)
@@ -504,12 +505,12 @@ struct LibraryView: View {
         Button {
           toggleFolderSelection(folder.id)
         } label: {
-          LibraryFolderRow(folder: folder, summary: summary, isSelecting: true, isSelected: selected)
+          LibraryFolderRow(folder: folder, summary: summary, tone: model.tone(for: folder), isSelecting: true, isSelected: selected)
         }
         .buttonStyle(MemoraQuietButtonStyle())
       } else {
         NavigationLink(value: LibraryRoute.space(folder.id)) {
-          LibraryFolderRow(folder: folder, summary: summary)
+          LibraryFolderRow(folder: folder, summary: summary, tone: model.tone(for: folder))
             .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
         }
         .buttonStyle(MemoraQuietButtonStyle())
@@ -972,7 +973,8 @@ struct LibraryView: View {
       InteractionFeedback.shared.send(.tap)
       model.push(entry.route)
     } label: {
-      LibraryFileRow(entry: entry, folderName: entryFolderName(entry))
+      LibraryFileRow(entry: entry, folderName: entryFolderName(entry),
+                     folderTone: model.tone(forFolder: entry.folderIDs.first))
         .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)

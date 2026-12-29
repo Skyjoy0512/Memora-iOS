@@ -3,7 +3,8 @@ import UIKit
 
 @MainActor
 enum MeetingSummaryPosterRenderer {
-  static func render(_ content: MeetingSummaryPosterContent, infographic: MeetingInfographic? = nil) throws -> UIImage {
+  static func render(_ content: MeetingSummaryPosterContent, infographic: MeetingInfographic? = nil,
+                     tone: MemoraTone = .suna) throws -> UIImage {
     if let infographic {
       let renderer = ImageRenderer(content: MeetingInfographicCanvas(title: content.title, date: content.date, document: infographic))
       renderer.scale = 2
@@ -16,7 +17,7 @@ enum MeetingSummaryPosterRenderer {
     }
     var fitted = content
     while true {
-      let renderer = ImageRenderer(content: MeetingSummaryPosterCanvas(content: fitted))
+      let renderer = ImageRenderer(content: MeetingSummaryPosterCanvas(content: fitted, tone: tone))
       renderer.scale = 2
       renderer.isOpaque = true
       // Measure the native layout before allocating a bitmap for a long document.

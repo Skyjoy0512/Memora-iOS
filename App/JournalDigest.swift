@@ -175,7 +175,8 @@ struct JournalDigest {
           title: meeting.displayTitle,
           time: JournalDayLinePlan.clock(start),
           startHour: startHour,
-          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600)
+          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600),
+          tone: model.tone(for: meeting)
         ))
       case .calendarEvent(let event):
         guard let meetingID = event.meetingID, let meeting = model.meeting(id: meetingID),
@@ -187,7 +188,8 @@ struct JournalDigest {
           title: event.title,
           time: JournalDayLinePlan.clock(start),
           startHour: startHour,
-          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600)
+          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600),
+          tone: model.tone(for: meeting)
         ))
       case .entry(let entry):
         guard let meetingID = entry.meetingID, let meeting = model.meeting(id: meetingID),
@@ -198,7 +200,8 @@ struct JournalDigest {
           title: entry.title,
           time: JournalDayLinePlan.clock(entry.occurredAt),
           startHour: startHour,
-          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600)
+          endHour: min(24, startHour + CGFloat(meeting.duration) / 3600),
+          tone: model.tone(for: meeting)
         ))
       default:
         break

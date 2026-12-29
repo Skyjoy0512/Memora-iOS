@@ -13,6 +13,7 @@ struct FolderOverviewContent: View {
   var onOpenFiles: () -> Void
   var onRecord: () -> Void
 
+  @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -330,7 +331,8 @@ struct FolderOverviewContent: View {
         ForEach(overview.subfolders) { folder in
           Button { onOpenSubfolder(folder.id) } label: {
             HStack(alignment: .center, spacing: MemoraSpacing.md) {
-              FolderIconTile(symbol: folder.symbol, tileSize: 32, iconSize: 17)
+              FolderIconTile(symbol: folder.symbol, tileSize: 40, iconSize: 24,
+                             tone: model.tone(forFolder: folder.id))
                 .accessibilityHidden(true)
               VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
                 Text(folder.name)

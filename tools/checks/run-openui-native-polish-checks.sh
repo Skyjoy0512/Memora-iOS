@@ -76,7 +76,7 @@ swiftc -typecheck -swift-version 6 -sdk "$sdk" -target arm64-apple-ios26.0-simul
   App/AIChatSource.swift App/MemoraTask.swift App/TaskProgress.swift App/TaskRelationships.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift App/AIInterfaceTableLayout.swift \
   App/AIInterfaceTaskProgressSummary.swift App/AIInterfaceSourceRow.swift App/AIInterfaceSourceListModel.swift \
-  App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift App/MemoraPalette.swift App/MemoraSpacing.swift \
+  App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift App/MemoraPalette.swift Shared/MemoraTone.swift App/MemoraSpacing.swift \
   App/AIInterfaceComparisonTable.swift App/AIInterfaceSourceList.swift App/AIInterfaceTaskProgress.swift \
   App/MemoraFileKind.swift App/MemoraFileIcon.swift \
   App/MemoraTypography.swift App/MemoraEmptyNote.swift App/MemoraProgressLine.swift \

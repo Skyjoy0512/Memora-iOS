@@ -84,9 +84,16 @@ struct PersonDetailView: View {
                           .foregroundStyle(MemoraPalette.textPrimary)
                           .lineLimit(2)
                           .multilineTextAlignment(.leading)
-                        Text(meetingMeta(meeting))
-                          .font(MemoraTypography.metadata)
-                          .foregroundStyle(MemoraPalette.textSecondary)
+                        HStack(spacing: MemoraSpacing.xs) {
+                          Text(meetingMeta(meeting))
+                          if let folder = meeting.spaceID.flatMap({ model.space(id: $0) }) {
+                            Text("·").accessibilityHidden(true)
+                            MemoraFolderLabel(name: folder.name, tone: model.tone(for: folder))
+                          }
+                        }
+                        .font(MemoraTypography.metadata)
+                        .foregroundStyle(MemoraPalette.textSecondary)
+                        .lineLimit(1)
                       }
                       Spacer(minLength: 0)
                       MemoraDisclosureArrow()
@@ -172,36 +179,43 @@ struct PersonDetailView: View {
     .background(MemoraPalette.background)
   }
 
+  /// People stay on white, so a person is never mistaken for a folder.
   private func header(_ memory: PersonMemory) -> some View {
-    VStack(spacing: MemoraSpacing.sm) {
-      Button {
-        InteractionFeedback.shared.send(.tap)
-        isFacePickerPresented = true
-      } label: {
-        PersonAvatar(name: memory.person.name, size: 96, photoData: memory.person.photoData, isIdle: true)
-          .contentShape(Circle())
-          .memoraNod()
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("\(memory.person.name)の顔を選ぶ")
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(memory.person.name)
-        .memoraDrawingTitle()
+        .memoraCalmTitle(32)
         .foregroundStyle(MemoraPalette.textPrimary)
-        .multilineTextAlignment(.center)
         .memoraTitleReveal()
         .accessibilityAddTraits(.isHeader)
-      Text(headerCaption(memory))
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .multilineTextAlignment(.center)
       if let note = memory.person.note, !note.isEmpty {
         Text(note)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+      }
+      HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          isFacePickerPresented = true
+        } label: {
+          PersonAvatar(name: memory.person.name, size: 84, photoData: memory.person.photoData, isIdle: true)
+            .contentShape(Circle())
+            .memoraNod()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(memory.person.name)の顔を選ぶ")
+        Spacer(minLength: 0)
+        Text(headerCaption(memory).replacingOccurrences(of: " · ", with: "\n"))
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-          .multilineTextAlignment(.center)
+          .multilineTextAlignment(.trailing)
+          .accessibilityLabel(headerCaption(memory))
       }
+      .padding(.top, MemoraSpacing.lg)
     }
-    .frame(maxWidth: .infinity)
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCard()
     .accessibilityElement(children: .contain)
     .memoraEnter()
   }

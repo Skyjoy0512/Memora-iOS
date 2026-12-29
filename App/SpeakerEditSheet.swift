@@ -109,23 +109,21 @@ struct SpeakerEditSheet: View {
     return trimmed == "自分" || model.people.contains { $0.name == trimmed }
   }
 
+  /// The line being corrected, on the colour of its record.
   private var quoteCard: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(MemoraFormat.duration(segment.timestamp))
         .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
       Text(TranscriptReadability.cleaned(segment.text))
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textPrimary)
+        .font(MemoraTypography.body)
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.horizontal, MemoraSpacing.lg)
     .padding(.vertical, MemoraSpacing.md)
     .frame(maxWidth: .infinity, minHeight: MinutesLayout.quoteCardMinHeight, alignment: .leading)
-    .background(
-      MemoraPalette.selection,
-      in: RoundedRectangle(cornerRadius: MinutesLayout.quoteCardRadius, style: .continuous)
-    )
+    .memoraTone(model.meeting(id: meetingID).map { model.tone(for: $0) } ?? .suna,
+                radius: MinutesLayout.quoteCardRadius)
     .accessibilityElement(children: .combine)
   }
 

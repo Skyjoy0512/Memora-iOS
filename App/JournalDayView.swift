@@ -184,8 +184,10 @@ struct JournalDayView: View {
       day: selectedDate,
       now: now,
       targetLength: max(timelineHeight, 60),
-      calendar: calendar
+      calendar: calendar,
+      tone: { id in model.meeting(id: id).map { model.tone(for: $0) } }
     )
+    let colored = coloredMeetings(in: digest.items)
     VStack(alignment: .leading, spacing: MemoraSpacing.md) {
       if !digest.allDayEvents.isEmpty {
         allDayRow(digest.allDayEvents)
@@ -197,7 +199,7 @@ struct JournalDayView: View {
       } else if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           ForEach(digest.items) { item in
-            timelineRow(item, now: now)
+            timelineRow(item, now: now, colored: colored)
           }
         }
         .padding(.horizontal, MemoraSpacing.screen)
@@ -205,7 +207,7 @@ struct JournalDayView: View {
         ZStack(alignment: .topLeading) {
           VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
             ForEach(digest.items) { item in
-              timelineRow(item, now: now)
+              timelineRow(item, now: now, colored: colored)
             }
           }
           .padding(.horizontal, MemoraSpacing.screen)
@@ -247,7 +249,7 @@ struct JournalDayView: View {
   }
 
   @ViewBuilder
-  private func timelineRow(_ item: JournalTimelineItem, now: Date) -> some View {
+  private func timelineRow(_ item: JournalTimelineItem, now: Date, colored: Set<UUID>) -> some View {
     if case .nowMarker = item {
       nowMarkerRow
     } else if typeSize.isAccessibilitySize {
@@ -255,13 +257,13 @@ struct JournalDayView: View {
         Text(rowTime(item))
           .font(MemoraTypography.metadata)
           .foregroundStyle(MemoraPalette.textSecondary)
-        rowContent(item, now: now)
+        rowContent(item, now: now, colored: colored)
       }
     } else {
       HStack(alignment: .top, spacing: 0) {
         timeLabel(rowTime(item))
         Color.clear.frame(width: lineColumnWidth, height: 1)
-        rowContent(item, now: now)
+        rowContent(item, now: now, colored: colored)
           .padding(.leading, contentGap)
       }
     }
@@ -279,18 +281,18 @@ struct JournalDayView: View {
   }
 
   @ViewBuilder
-  private func rowContent(_ item: JournalTimelineItem, now: Date) -> some View {
+  private func rowContent(_ item: JournalTimelineItem, now: Date, colored: Set<UUID>) -> some View {
     switch item {
     case .record(let meeting):
-      meetingCard(meeting, entry: nil, event: nil, item: item)
+      meetingCard(meeting, entry: nil, item: item, isColored: colored.contains(meeting.id))
     case .calendarEvent(let event):
       if let meetingID = event.meetingID, let meeting = model.meeting(id: meetingID) {
-        meetingCard(meeting, entry: nil, event: event, item: item)
+        meetingCard(meeting, entry: nil, item: item, isColored: colored.contains(meeting.id))
       } else {
         eventRow(event, now: now, item: item)
       }
     case .entry(let entry):
-      entryRow(entry, item: item)
+      entryRow(entry, item: item, colored: colored)
     case .movement(let movement):
       movementRow(movement)
     case .completedTask(let task):
@@ -353,7 +355,23 @@ struct JournalDayView: View {
       .frame(width: timeColumnWidth, alignment: .leading)
   }
 
-  private func meetingCard(_ meeting: Meeting, entry: LifeLogEntry?, event: JournalCalendarEvent?, item: JournalTimelineItem) -> some View {
+  /// Up to two meetings a day all take their folder's colour. On a busier day
+  /// only the longest one does, so the page does not turn into a patchwork.
+  private func coloredMeetings(in items: [JournalTimelineItem]) -> Set<UUID> {
+    let meetings = items.compactMap { item -> Meeting? in
+      switch item {
+      case .record(let meeting): meeting
+      case .calendarEvent(let event): event.meetingID.flatMap { model.meeting(id: $0) }
+      case .entry(let entry): entry.meetingID.flatMap { model.meeting(id: $0) }
+      default: nil
+      }
+    }
+    guard meetings.count > 2 else { return Set(meetings.map(\.id)) }
+    return Set([meetings.max { $0.duration < $1.duration }?.id].compactMap { $0 })
+  }
+
+  private func meetingCard(_ meeting: Meeting, entry: LifeLogEntry?, item: JournalTimelineItem,
+                           isColored: Bool) -> some View {
     let folder = meeting.spaceID.flatMap { model.space(id: $0)?.name }
     let metaParts = [MemoraFormat.durationLabel(meeting.duration), folder].compactMap { $0 }
     let summarySource: String
@@ -379,8 +397,7 @@ struct JournalDayView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         HStack(alignment: .top, spacing: MemoraSpacing.sm) {
           Text(meeting.displayTitle)
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
+            .font(isColored ? MemoraTypography.sectionHeading : MemoraTypography.rowTitle)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
@@ -388,21 +405,28 @@ struct JournalDayView: View {
             PersonAvatar(name: face.name, size: 26, photoData: face.photoData)
           }
         }
-        if !metaParts.isEmpty {
+        if isColored || folder == nil {
           Text(metaParts.joined(separator: " · "))
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
             .lineLimit(1)
+        } else if let folder {
+          HStack(spacing: MemoraSpacing.xs) {
+            Text("\(MemoraFormat.durationLabel(meeting.duration)) ·")
+            MemoraFolderLabel(name: folder, tone: model.tone(for: meeting))
+          }
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
+          .lineLimit(1)
         }
         if !summary.isEmpty {
           Text(summary)
             .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            .lineLimit(typeSize.isAccessibilitySize || isColored ? 3 : 1)
             .multilineTextAlignment(.leading)
             .padding(.top, MemoraSpacing.xxs)
         }
-        if !photos.isEmpty {
+        if !photos.isEmpty, isColored {
           HStack(spacing: MemoraSpacing.sm) {
             ForEach(Array(photos.prefix(3).enumerated()), id: \.offset) { _, name in
               JournalPhotoThumb(name: name, size: CGSize(width: 68, height: 52))
@@ -413,11 +437,8 @@ struct JournalDayView: View {
       }
       .padding(.horizontal, MemoraSpacing.md + MemoraSpacing.xxs)
       .padding(.vertical, MemoraSpacing.md)
-      .frame(maxWidth: .infinity, minHeight: 97, alignment: .topLeading)
-      .background(
-        MemoraPalette.card,
-        in: RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous)
-      )
+      .frame(maxWidth: .infinity, minHeight: isColored ? 97 : 0, alignment: .topLeading)
+      .modifier(JournalCardSurface(tone: isColored ? model.tone(for: meeting) : nil))
       .contentShape(RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -464,29 +485,26 @@ struct JournalDayView: View {
   }
 
   @ViewBuilder
-  private func entryRow(_ entry: LifeLogEntry, item: JournalTimelineItem) -> some View {
+  private func entryRow(_ entry: LifeLogEntry, item: JournalTimelineItem, colored: Set<UUID>) -> some View {
     if entry.meetingID != nil, let meetingID = entry.meetingID, let meeting = model.meeting(id: meetingID) {
-      meetingCard(meeting, entry: entry, event: nil, item: item)
+      meetingCard(meeting, entry: entry, item: item, isColored: colored.contains(meeting.id))
     } else if entry.kind == .memo && entry.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       Button {
         InteractionFeedback.shared.send(.tap)
         selectedEntry = entry
       } label: {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(entry.title)
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-          Label("自分のひとこと", icon: .pencil)
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+        Text(entry.title)
+          .font(MemoraTypography.body.weight(.medium))
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, MemoraSpacing.md + MemoraSpacing.xxs)
+          .padding(.vertical, MemoraSpacing.md)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .modifier(JournalCardSurface(tone: .suna))
       }
       .buttonStyle(MemoraRowButtonStyle())
       .accessibilityElement(children: .combine)
+      .accessibilityLabel("自分のひとこと、\(entry.title)")
       .accessibilityHint("記録を開きます")
     } else if entry.kind == .event {
       Button {
@@ -535,6 +553,11 @@ struct JournalDayView: View {
       InteractionFeedback.shared.send(.tap)
       selectedEntry = entry
     } label: {
+      VStack(alignment: .leading, spacing: 0) {
+      // The photo belongs to the card and keeps the card's width.
+      if includePhotos, let name = entry.photoFileName {
+        JournalPhotoBanner(name: name)
+      }
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         HStack(alignment: .top, spacing: MemoraSpacing.sm) {
           Text(entry.title)
@@ -558,18 +581,13 @@ struct JournalDayView: View {
             .multilineTextAlignment(.leading)
             .padding(.top, MemoraSpacing.xxs)
         }
-        if includePhotos, let name = entry.photoFileName {
-          JournalPhotoThumb(name: name, size: CGSize(width: 68, height: 52))
-            .padding(.top, MemoraSpacing.sm)
-        }
       }
       .padding(.horizontal, MemoraSpacing.md + MemoraSpacing.xxs)
       .padding(.vertical, MemoraSpacing.md)
       .frame(maxWidth: .infinity, alignment: .topLeading)
-      .background(
-        MemoraPalette.card,
-        in: RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous)
-      )
+      }
+      .background(MemoraPalette.card)
+      .clipShape(RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous))
       .contentShape(RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -652,6 +670,49 @@ struct JournalDayView: View {
 
   private func cardAccessibility(title: String, meta: String, summary: String) -> String {
     [title, meta, summary].filter { !$0.isEmpty }.joined(separator: "、")
+  }
+}
+
+/// The colour of one day card: a folder's tone, sand, or the plain white card.
+private struct JournalCardSurface: ViewModifier {
+  var tone: MemoraTone?
+
+  func body(content: Content) -> some View {
+    if let tone {
+      content.memoraTone(tone, radius: JournalRadius.dayCard)
+    } else {
+      content
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .background(MemoraPalette.card,
+                    in: RoundedRectangle(cornerRadius: JournalRadius.dayCard, style: .continuous))
+    }
+  }
+}
+
+/// The photo at the top of a day card, as wide as the card.
+private struct JournalPhotoBanner: View {
+  var name: String
+  @State private var image: UIImage?
+
+  var body: some View {
+    MemoraPalette.selection
+      .frame(maxWidth: .infinity)
+      .frame(height: 122)
+      .overlay {
+        if let image {
+          Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+        } else {
+          Image(icon: .photo, size: MemoraIconMetrics.glyph)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+      .clipped()
+      .task(id: name) {
+        image = await MediaImageCache.image(named: name, maxPixelSize: 900)
+      }
+      .accessibilityHidden(true)
   }
 }
 

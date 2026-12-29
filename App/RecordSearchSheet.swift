@@ -159,21 +159,18 @@ struct RecordSearchSheet: View {
       ask(trimmed)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
-          .accessibilityHidden(true)
         Text("「\(trimmed)」をMemoraに聞く")
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(19)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
         Spacer(minLength: 0)
-        MemoraDisclosureArrow()
+        MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
+          .accessibilityHidden(true)
       }
-      .padding(.horizontal, MemoraSpacing.lg)
-      .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-      .background(MemoraPalette.card,
-                  in: RoundedRectangle(cornerRadius: Self.askRowCorner, style: .continuous))
-      .contentShape(RoundedRectangle(cornerRadius: Self.askRowCorner, style: .continuous))
+      .padding(MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+      .memoraTone(.suna)
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())
     .accessibilityLabel("検索語をMemoraに聞く")
@@ -238,7 +235,6 @@ struct RecordSearchSheet: View {
     return "\(date) · \(MemoraFormat.meetingTime(meeting.createdAt))"
   }
 
-  private static let askRowCorner: CGFloat = 18
 
   private static let resultDayFormatter: DateFormatter = {
     let formatter = DateFormatter()

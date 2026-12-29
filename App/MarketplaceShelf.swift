@@ -46,7 +46,7 @@ struct MarketplaceShelf: View {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
               MemoraDrawnTemplateThumb(width: 68)
                 .frame(width: 128, height: 128)
-                .background(MemoraPalette.selection,
+                .background(MemoraPalette.highlight,
                             in: RoundedRectangle(cornerRadius: cardRadius, style: .continuous))
               Text(item.title)
                 .font(MemoraTypography.secondary.weight(.semibold))

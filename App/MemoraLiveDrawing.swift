@@ -78,7 +78,8 @@ struct MemoraLiveDrawing: Sendable {
   var period: Double
   var layers: [Layer]
 
-  func draw(in context: GraphicsContext, size canvasSize: CGSize, elapsed: Double?) {
+  func draw(in context: GraphicsContext, size canvasSize: CGSize, elapsed: Double?,
+            on tone: MemoraToneInk? = nil) {
     let scale = min(canvasSize.width / size.width, canvasSize.height / size.height)
     // Centre inside the canvas so a view with extra travel room around the
     // approved drawing keeps the drawing itself at the same scale.
@@ -124,10 +125,10 @@ struct MemoraLiveDrawing: Sendable {
         }
       }
       for part in layer.parts {
-        if let color = Self.color(part.fill) {
+        if let color = Self.color(part.fill, on: tone) {
           ink.fill(part.path, with: .color(color), style: FillStyle(eoFill: true))
         }
-        if let color = Self.color(part.stroke) {
+        if let color = Self.color(part.stroke, on: tone) {
           let line = trim.map { $0[1] > $0[0] ? part.path.trimmedPath(from: $0[0], to: $0[1]) : Path() } ?? part.path
           ink.stroke(line, with: .color(color),
                      style: StrokeStyle(lineWidth: part.lineWidth, lineCap: .round, lineJoin: .round))
@@ -136,11 +137,14 @@ struct MemoraLiveDrawing: Sendable {
     }
   }
 
-  private static func color(_ role: Int) -> Color? {
-    switch role {
-    case 1: MemoraPalette.textPrimary
-    case 2: MemoraPalette.card
-    case 3: MemoraPalette.selection
+  /// On a dark tone the paper is the surface itself, so the drawing reads as
+  /// light lines; on a light tone the paper stays white.
+  private static func color(_ role: Int, on tone: MemoraToneInk?) -> Color? {
+    let onDark = tone?.hasLightText == true
+    return switch role {
+    case 1: onDark ? tone?.text : MemoraPalette.textPrimary
+    case 2: onDark ? tone?.surface : MemoraPalette.card
+    case 3: onDark ? tone?.hairline : MemoraPalette.selection
     default: nil
     }
   }

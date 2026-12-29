@@ -5,6 +5,8 @@ import SwiftUI
 struct LibraryFileRow: View {
   var entry: LibraryEntry
   var folderName: String?
+  /// The colour before the folder name. Sand when the record has no folder.
+  var folderTone: MemoraTone = .suna
   var isSelecting = false
   var isSelected = false
   var sharedBy: String?
@@ -36,6 +38,13 @@ struct LibraryFileRow: View {
             .foregroundStyle(MemoraPalette.textSecondary)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .fixedSize(horizontal: false, vertical: true)
+          if let folderName, !folderName.isEmpty {
+            Text("·")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .accessibilityHidden(true)
+            MemoraFolderLabel(name: folderName, tone: folderTone)
+          }
           if entry.needsAttention, case .meeting(let meeting) = entry {
             Text("·")
               .font(MemoraTypography.metadata)
@@ -90,9 +99,6 @@ struct LibraryFileRow: View {
           parts.append(relativeDay(document.updatedAt))
         }
       }
-    }
-    if let folderName, !folderName.isEmpty {
-      parts.append(folderName)
     }
     return parts.joined(separator: " · ")
   }

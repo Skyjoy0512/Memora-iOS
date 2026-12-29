@@ -5,7 +5,7 @@ import SwiftUI
 struct WhatsNewSheet: View {
   @Environment(\.dismiss) private var dismiss
 
-  static let version = 1
+  static let version = 2
   static let seenVersionKey = "memora.whatsNew.seenVersion"
 
   /// True until this version has been shown once on this iPhone.
@@ -21,24 +21,17 @@ struct WhatsNewSheet: View {
     VStack(spacing: 0) {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
-          MemoraLivingIllustration(illustration: .gift, width: 200)
-            .frame(maxWidth: .infinity)
+          MemoraTonePanel(tone: .suna, illustration: .gift, title: "Memoraが\n新しくなりました", minHeight: 280)
             .padding(.top, MemoraSpacing.xl)
-
-          Text("Memoraが新しくなりました")
-            .memoraDrawingTitle()
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, MemoraSpacing.xl)
-            .padding(.horizontal, MemoraSpacing.sm)
+            .memoraEnter()
 
           VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-            featureRow(icon: .pencil, title: "絵とアイコンを描き直しました",
-                       detail: "ぜんぶ、同じ手描きの線です")
-            featureRow(icon: .mic, title: "録音中の画面が見やすくなりました",
-                       detail: "話すと、声の線が動きます")
-            featureRow(icon: .magnifyingglass, title: "検索から、そのまま聞けます",
-                       detail: "言葉を入れて「Memoraに聞く」")
+            featureRow(icon: .folder, tone: .sora, title: "フォルダに色がつきました",
+                       detail: "どの画面でも、同じ色と絵です")
+            featureRow(icon: .mic, tone: .tsuchi, title: "録音中が見やすくなりました",
+                       detail: "画面全体が、フォルダの色になります")
+            featureRow(icon: .journal, tone: .ha, title: "ジャーナルに色と写真が入ります",
+                       detail: "1日が、1枚の流れで見られます")
           }
           .padding(.top, MemoraSpacing.xl)
           .padding(.horizontal, MemoraSpacing.sm)
@@ -60,11 +53,11 @@ struct WhatsNewSheet: View {
     .onDisappear { Self.markSeen() }
   }
 
-  private func featureRow(icon: MemoraIcon, title: String, detail: String) -> some View {
-    HStack(alignment: .top, spacing: MemoraSpacing.md) {
+  private func featureRow(icon: MemoraIcon, tone: MemoraTone, title: String, detail: String) -> some View {
+    HStack(alignment: .center, spacing: MemoraSpacing.lg) {
       Image(icon: icon, size: 26)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: 30, height: 30)
+        .frame(width: 50, height: 50)
+        .memoraTone(tone, radius: 14)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
         Text(title)

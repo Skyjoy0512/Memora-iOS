@@ -24,6 +24,9 @@ struct MemoraSpace: Identifiable, Hashable, Codable {
   /// Legacy stored field kept so older folder documents and backups decode
   /// without change. Covers are no longer displayed or edited in the app.
   var coverStyle: Int? = nil
+  /// The folder's surface colour (`MemoraTone` raw value). Missing on folders
+  /// saved before colours; a subfolder without one follows its parent.
+  var tone: String? = nil
 }
 
 extension MemoraSpace {

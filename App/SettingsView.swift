@@ -26,6 +26,8 @@ struct SettingsView: View {
             profileRow
           }
           .accessibilityIdentifier("settings.profile")
+          .memoraToneContents(.suna)
+          .listRowBackground(MemoraToneFill(tone: .suna))
           .memoraEnter()
         }
         ForEach(groups, id: \.0) { group, categories in
@@ -75,13 +77,13 @@ struct SettingsView: View {
 
   @ViewBuilder
   private var profileRow: some View {
-    let avatar = ProfileAvatar(profile: model.profile, size: 40)
+    let avatar = ProfileAvatar(profile: model.profile, size: 46)
     let title = Text("プロフィール")
       .font(MemoraTypography.body)
       .foregroundStyle(MemoraPalette.textPrimary)
     let name = Text(profileName)
       .font(MemoraTypography.metadata)
-      .foregroundStyle(MemoraPalette.textSecondary)
+      .foregroundStyle(.memoraQuiet)
     HStack(spacing: MemoraSpacing.md) {
       avatar
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {

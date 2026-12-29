@@ -10,6 +10,7 @@ struct JournalWriteSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var colorScheme
 
   var date: Date
   var question: String
@@ -43,7 +44,7 @@ struct JournalWriteSheet: View {
           VStack(spacing: 0) {
             Text(JournalPreferences.dayLabel(date, calendar: .current))
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+              .foregroundStyle(.memoraQuiet)
               .frame(maxWidth: .infinity)
               .multilineTextAlignment(.center)
 
@@ -58,9 +59,8 @@ struct JournalWriteSheet: View {
 
             VStack(alignment: .leading, spacing: MemoraSpacing.md) {
               TextField("", text: $text, prompt: Text("ひとことを書く")
-                .foregroundStyle(MemoraPalette.textSecondary), axis: .vertical)
-                .font(MemoraTypography.readingBody)
-                .foregroundStyle(MemoraPalette.textPrimary)
+                .foregroundStyle(.memoraQuiet), axis: .vertical)
+                .memoraCalmTitle(26)
                 .lineSpacing(MemoraTypography.readingLineSpacing)
                 .multilineTextAlignment(.leading)
                 .focused($isEditorFocused)
@@ -89,18 +89,15 @@ struct JournalWriteSheet: View {
                   }
               }
             }
-            .padding(.horizontal, MemoraSpacing.lg)
-            .padding(.vertical, MemoraSpacing.lg)
             .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
-            .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-            .padding(.horizontal, MemoraSpacing.xl + MemoraSpacing.xxs)
-            .padding(.top, MemoraSpacing.xxl)
+            .padding(.horizontal, MemoraSpacing.xxl)
+            .padding(.top, MemoraSpacing.xl)
             .memoraShake(on: saveAttempts)
 
             if showsMissing {
               Text("ひとことを入力するか、写真を選んでください。")
                 .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
+                .foregroundStyle(.memoraQuiet)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, MemoraSpacing.xl)
                 .padding(.top, MemoraSpacing.sm)
@@ -114,7 +111,7 @@ struct JournalWriteSheet: View {
 
             Text("話した言葉が、文字になります")
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
+              .foregroundStyle(.memoraQuiet)
               .multilineTextAlignment(.center)
               .padding(.top, MemoraSpacing.xl)
 
@@ -129,7 +126,7 @@ struct JournalWriteSheet: View {
           .padding(.top, MemoraSpacing.sm)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(MemoraPalette.background)
+        .background { MemoraToneFill(tone: .suna).ignoresSafeArea() }
       }
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(.hidden, for: .navigationBar)
@@ -183,8 +180,11 @@ struct JournalWriteSheet: View {
         if levels.count > 80 { levels.removeFirst(levels.count - 80) }
       }
     }
+    // The whole sheet is one sand page for the person's own words.
+    .memoraToneContents(.suna)
     .memoraSheet(MemoraSheetConfiguration(
-      detents: typeSize.isAccessibilitySize ? [.large] : [.fraction(0.79), .large]
+      detents: typeSize.isAccessibilitySize ? [.large] : [.fraction(0.79), .large],
+      background: MemoraTone.suna.ink(isDark: colorScheme == .dark).surface
     ))
     .task {
       guard !hasStartedVoice else { return }

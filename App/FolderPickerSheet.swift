@@ -166,7 +166,8 @@ struct FolderPickerSheet: View {
       apply(to: folderID, title: title, symbol: symbol)
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        MinutesFolderTile(symbol: symbol, icon: icon)
+        MinutesFolderTile(symbol: symbol, icon: icon,
+                          tone: folderID.map { model.tone(forFolder: $0) })
         Text(title)
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)

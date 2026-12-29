@@ -1074,6 +1074,9 @@ final class MemoraModel {
       stageRowArchive()
     }
 
+    // Folders made before colours get one, once.
+    fillMissingFolderTones()
+
     // A recording that was cut off by a stop is recovered as its own record,
     // never re-recorded.
     Task { await recoverRecordingDraft() }

@@ -9,6 +9,8 @@ struct MemoraTalkMap<Face: View>: View {
   var player: AudioPlayerService?
   /// Plays from the tapped time. Nil when the recording cannot be played.
   var onSeek: ((TimeInterval) -> Void)?
+  /// The record's folder colour, so the lanes belong to the cover above.
+  var tone: MemoraTone?
   @ViewBuilder var face: (String) -> Face
 
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -31,7 +33,7 @@ struct MemoraTalkMap<Face: View>: View {
           }
           VStack(spacing: MemoraSpacing.xs) {
             ForEach(lanes) { lane in
-              MemoraTalkLine(spans: lane.spans, duration: duration)
+              MemoraTalkLine(spans: lane.spans, duration: duration, tone: tone)
                 .frame(height: Self.faceSize)
                 .accessibilityElement()
                 .accessibilityLabel("\(lane.speaker)、合計\(MemoraFormat.duration(lane.total))")
@@ -200,8 +202,11 @@ struct MemoraTalkLane: Identifiable, Equatable, Sendable {
 private struct MemoraTalkLine: View {
   var spans: [MemoraTalkLane.Span]
   var duration: TimeInterval
+  var tone: MemoraTone?
+  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
+    let pen = tone?.ink(isDark: colorScheme == .dark).mark ?? MemoraPalette.textPrimary
     Canvas { context, size in
       let y = size.height / 2
       var base = Path()
@@ -216,7 +221,7 @@ private struct MemoraTalkLine: View {
         ink.move(to: CGPoint(x: start, y: y + drift))
         ink.addQuadCurve(to: CGPoint(x: end, y: y - drift), control: CGPoint(x: (start + end) / 2, y: y + drift * 2))
       }
-      context.stroke(ink, with: .color(MemoraPalette.textPrimary), style: StrokeStyle(lineWidth: 5.2, lineCap: .round))
+      context.stroke(ink, with: .color(pen), style: StrokeStyle(lineWidth: 5.2, lineCap: .round))
     }
   }
 }

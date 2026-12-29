@@ -13,9 +13,6 @@ extension View {
   func memoraSavedLine(_ isJustSaved: Bool, onFinish: @escaping () -> Void = {}) -> some View {
     modifier(MemoraSavedLine(isJustSaved: isJustSaved, onFinish: onFinish))
   }
-
-  /// 紙のカレンダーに丸を付けるように、日付を囲む。
-  func memoraCircled(_ isOn: Bool) -> some View { modifier(MemoraCircled(isOn: isOn)) }
 }
 
 private struct MemoraLineIn: ViewModifier {
@@ -123,51 +120,6 @@ private struct MemoraSavedStroke: Shape {
     path.addCurve(to: CGPoint(x: rect.maxX, y: rect.midY - 1),
                   control1: CGPoint(x: rect.minX + rect.width * 0.32, y: rect.midY + 2.4),
                   control2: CGPoint(x: rect.minX + rect.width * 0.66, y: rect.midY - 2.4))
-    return path.trimmedPath(from: 0, to: min(1, progress))
-  }
-}
-
-// MARK: - 次の会議
-
-private struct MemoraCircled: ViewModifier {
-  var isOn: Bool
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var progress: Double = 0
-
-  func body(content: Content) -> some View {
-    content
-      .overlay {
-        MemoraHandCircle(progress: isOn ? (reduceMotion ? 1 : progress) : 0)
-          .stroke(MemoraPalette.textPrimary, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-          .padding(-MemoraSpacing.xs)
-          .allowsHitTesting(false)
-          .accessibilityHidden(true)
-      }
-      .onChange(of: isOn, initial: true) { _, isOn in
-        guard isOn else { progress = 0; return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.65)) { progress = 1 }
-      }
-  }
-}
-
-private struct MemoraHandCircle: Shape {
-  var progress: Double
-
-  var animatableData: Double {
-    get { progress }
-    set { progress = newValue }
-  }
-
-  func path(in rect: CGRect) -> Path {
-    guard progress > 0 else { return Path() }
-    var path = Path()
-    for step in 0...96 {
-      let u = Double(step) / 96
-      let angle = -2.5 + u * 2 * .pi * 1.12
-      let point = CGPoint(x: rect.midX + rect.width / 2 * (0.95 + 0.07 * u) * cos(angle),
-                          y: rect.midY + rect.height / 2 * (0.9 + 0.14 * u) * sin(angle) - 1.5 * u)
-      if step == 0 { path.move(to: point) } else { path.addLine(to: point) }
-    }
     return path.trimmedPath(from: 0, to: min(1, progress))
   }
 }

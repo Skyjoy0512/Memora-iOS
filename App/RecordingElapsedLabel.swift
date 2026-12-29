@@ -17,14 +17,14 @@ struct RecordingElapsedLabel: View {
     Group {
       switch style {
       case .overview:
-        VStack(spacing: MemoraSpacing.xs) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           statusRow
-          RecordingTimerText(size: 68, weight: .regular)
+          RecordingTimerText(size: 76, weight: .light)
         }
       case .compactCard:
-        VStack(spacing: MemoraSpacing.xs) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           statusRow
-          RecordingTimerText(size: 52, weight: .regular)
+          RecordingTimerText(size: 58, weight: .light)
         }
       case .details:
         HStack(spacing: MemoraSpacing.md) {
@@ -44,7 +44,7 @@ struct RecordingElapsedLabel: View {
         .accessibilityLabel("\(status)、録音時間 \(MemoraFormat.duration(model.recordingElapsed))")
       }
     }
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var statusRow: some View {
@@ -52,7 +52,7 @@ struct RecordingElapsedLabel: View {
       recordingDot(size: 11)
       Text(status)
         .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
     }
   }
 
@@ -64,7 +64,9 @@ struct RecordingElapsedLabel: View {
 
   private var status: String {
     if model.isSavingCapture { return "保存しています…" }
-    return model.isRecordingPaused ? "一時停止中" : "録音中"
+    let state = model.isRecordingPaused ? "一時停止中" : "録音中"
+    guard let folder = model.recordingSpaceID.flatMap({ model.space(id: $0)?.name }) else { return state }
+    return "\(state) · \(folder)"
   }
 }
 

@@ -63,7 +63,8 @@ struct MeetingSummaryPosterEntry: View {
     do {
       let infographic = MeetingInfographicSample.resolve(current)
       let rendered = try MeetingSummaryPosterRenderer.render(MeetingSummaryPosterContent(
-        title: current.title, date: current.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))), summary: current.summary), infographic: infographic)
+        title: current.title, date: current.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))), summary: current.summary), infographic: infographic,
+        tone: model.meeting(id: current.meetingID).map { model.tone(for: $0) } ?? .suna)
       guard !Task.isCancelled, current.isCurrent(in: model) else { return }
       image = rendered
       document = infographic

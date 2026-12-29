@@ -11,7 +11,7 @@ struct CaptureSessionDetails: View {
       if let message = model.recordingStatusMessage {
         Label(message, icon: .exclamationmarkTriangle)
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
       }
       MemoraSectionPicker(items: Section.allCases, selection: $section, title: \.title,
@@ -32,7 +32,7 @@ struct CaptureSessionDetails: View {
             if let event = model.captureEvent {
               Label("\(event.title)の予定から録音しています", icon: .calendar)
                 .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
+                .foregroundStyle(.memoraQuiet)
             }
 
             TextEditor(text: $model.recordingNote)
@@ -44,7 +44,7 @@ struct CaptureSessionDetails: View {
                 if model.recordingNote.isEmpty {
                   Text("メモを追加")
                     .font(MemoraTypography.body)
-                    .foregroundStyle(MemoraPalette.textSecondary)
+                    .foregroundStyle(.memoraQuiet)
                     .padding(.horizontal, MemoraSpacing.xs)
                     .padding(.vertical, MemoraSpacing.sm)
                     .allowsHitTesting(false)

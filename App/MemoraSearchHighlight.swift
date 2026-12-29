@@ -35,7 +35,7 @@ enum MemoraSearchHighlight {
         result += AttributedString(ns.substring(with: NSRange(location: cursor, length: earliest.location - cursor)))
       }
       var match = AttributedString(ns.substring(with: earliest))
-      match.backgroundColor = MemoraPalette.selection
+      match.backgroundColor = MemoraPalette.highlight
       result += match
       cursor = earliest.location + earliest.length
     }

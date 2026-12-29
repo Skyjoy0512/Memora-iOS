@@ -9,6 +9,7 @@ enum JournalDayLinePlan {
     var time: String
     var startHour: CGFloat
     var endHour: CGFloat
+    var tone: MemoraTone? = nil
   }
 
   struct Plan {
@@ -40,7 +41,7 @@ enum JournalDayLinePlan {
       .filter { $0.endHour > $0.startHour }
       .sorted { $0.startHour == $1.startHour ? $0.id < $1.id : $0.startHour < $1.startHour }
 
-    var pieces: [(kind: MemoraDayLine.Segment.Kind, weight: CGFloat, spot: JournalLineSpot?)] = []
+    var pieces: [(kind: MemoraDayLine.Segment.Kind, weight: CGFloat, spot: JournalLineSpot?, tone: MemoraTone?)] = []
     var cursor = startHour
     let nextHour = nextFromHour.map { min(endHour, max(startHour, $0)) }
     let minimumWeight = minimumTalkShare * window
@@ -48,12 +49,12 @@ enum JournalDayLinePlan {
     func appendGap(_ from: CGFloat, _ to: CGFloat) {
       guard to > from else { return }
       if let nextHour, nextHour > from, nextHour < to {
-        pieces.append((.quiet, nextHour - from, nil))
-        pieces.append((.next, to - nextHour, nil))
+        pieces.append((.quiet, nextHour - from, nil, nil))
+        pieces.append((.next, to - nextHour, nil, nil))
       } else if let nextHour, from >= nextHour {
-        pieces.append((.next, to - from, nil))
+        pieces.append((.next, to - from, nil, nil))
       } else {
-        pieces.append((.quiet, to - from, nil))
+        pieces.append((.quiet, to - from, nil, nil))
       }
     }
 
@@ -71,7 +72,7 @@ enum JournalDayLinePlan {
         kind = .talk
         weight = max(duration, minimumWeight)
       }
-      pieces.append((kind, weight, JournalLineSpot(id: talk.id, title: talk.title, time: talk.time, center: 0)))
+      pieces.append((kind, weight, JournalLineSpot(id: talk.id, title: talk.title, time: talk.time, center: 0), talk.tone))
       cursor = talk.endHour
     }
     appendGap(cursor, endHour)
@@ -90,7 +91,8 @@ enum JournalDayLinePlan {
         segments.append(.init(
           kind: kind,
           length: max(length, lineWidth * 2),
-          loop: kind == .talk ? max(loop, lineWidth) : 0
+          loop: kind == .talk ? max(loop, lineWidth) : 0,
+          tone: kind == .talk ? piece.tone : nil
         ))
       }
       if var spot = piece.spot {
@@ -141,25 +143,26 @@ enum JournalDayLinePlan {
     targetLength: CGFloat,
     loop: CGFloat = 10.5,
     lineWidth: CGFloat = 2.5,
-    calendar: Calendar = .current
+    calendar: Calendar = .current,
+    tone: (UUID) -> MemoraTone? = { _ in nil }
   ) -> Plan {
     let dayStart = calendar.startOfDay(for: day)
     let today = calendar.startOfDay(for: now)
     let futureDay = dayStart > today
-    var pieces: [(kind: MemoraDayLine.Segment.Kind, weight: CGFloat, spot: JournalLineSpot?)] = []
+    var pieces: [(kind: MemoraDayLine.Segment.Kind, weight: CGFloat, spot: JournalLineSpot?, tone: MemoraTone?)] = []
     var isAfterNow = futureDay
     var didPlaceNow = false
 
     func appendSpacing() {
       guard !pieces.isEmpty else { return }
-      pieces.append((isAfterNow ? .next : .quiet, 14, nil))
+      pieces.append((isAfterNow ? .next : .quiet, 14, nil, nil))
     }
 
     for item in items {
       switch item {
       case .nowMarker:
         appendSpacing()
-        pieces.append((.next, 30, nil))
+        pieces.append((.next, 30, nil, nil))
         isAfterNow = true
         didPlaceNow = true
       case .record(let meeting):
@@ -167,41 +170,40 @@ enum JournalDayLinePlan {
         let weight = talkWeight(meeting.duration)
         let time = clock(meeting.createdAt)
         let spot = JournalLineSpot(id: item.id, title: meeting.displayTitle, time: time, center: 0)
-        pieces.append((isAfterNow ? .next : .talk, weight, isAfterNow ? nil : spot))
+        pieces.append((isAfterNow ? .next : .talk, weight, isAfterNow ? nil : spot, tone(meeting.id)))
       case .calendarEvent(let event):
         appendSpacing()
         let date = max(event.start, dayStart)
         let end = min(event.end, calendar.date(byAdding: .day, value: 1, to: dayStart) ?? event.end)
         let duration = max(0, end.timeIntervalSince(date))
-        if event.meetingID != nil, !event.isAllDay {
+        if let meetingID = event.meetingID, !event.isAllDay {
           let time = clock(date)
           let spot = JournalLineSpot(id: item.id, title: event.title, time: time, center: 0)
-          pieces.append((isAfterNow ? .next : .talk, talkWeight(duration), isAfterNow ? nil : spot))
+          pieces.append((isAfterNow ? .next : .talk, talkWeight(duration), isAfterNow ? nil : spot, tone(meetingID)))
         } else {
-          pieces.append((isAfterNow ? .next : .quiet, event.isAllDay ? 36 : 50, nil))
+          pieces.append((isAfterNow ? .next : .quiet, event.isAllDay ? 36 : 50, nil, nil))
         }
       case .entry(let entry):
         appendSpacing()
         if let meetingID = entry.meetingID, !futureDay {
-          _ = meetingID
           let time = clock(entry.occurredAt)
           let spot = JournalLineSpot(id: item.id, title: entry.title, time: time, center: 0)
-          pieces.append((isAfterNow ? .next : .talk, 68, isAfterNow ? nil : spot))
+          pieces.append((isAfterNow ? .next : .talk, 68, isAfterNow ? nil : spot, tone(meetingID)))
         } else {
           let weight: CGFloat = entry.kind == .location ? 48 : 54
-          pieces.append((isAfterNow ? .next : .quiet, weight, nil))
+          pieces.append((isAfterNow ? .next : .quiet, weight, nil, nil))
         }
       case .movement:
         appendSpacing()
-        pieces.append((isAfterNow ? .next : .move, 56, nil))
+        pieces.append((isAfterNow ? .next : .move, 56, nil, nil))
       case .completedTask:
         appendSpacing()
-        pieces.append((isAfterNow ? .next : .quiet, 44, nil))
+        pieces.append((isAfterNow ? .next : .quiet, 44, nil, nil))
       }
     }
 
     if !didPlaceNow, !futureDay, calendar.isDate(day, inSameDayAs: now) {
-      pieces.append((.next, 24, nil))
+      pieces.append((.next, 24, nil, nil))
     }
 
     let total = pieces.reduce(CGFloat.zero) { $0 + $1.weight }
@@ -218,7 +220,8 @@ enum JournalDayLinePlan {
         segments.append(.init(
           kind: kind,
           length: max(length, lineWidth * 2),
-          loop: kind == .talk ? loop : 0
+          loop: kind == .talk ? loop : 0,
+          tone: kind == .talk ? piece.tone : nil
         ))
       }
       if var spot = piece.spot {
@@ -239,14 +242,15 @@ enum JournalDayLinePlan {
       if abs(diff) > 0.5, !segments.isEmpty {
         var copy = segments
         let last = copy.removeLast()
-        copy.append(.init(kind: last.kind, length: max(minimum, last.length + diff), loop: last.loop))
+        copy.append(.init(kind: last.kind, length: max(minimum, last.length + diff), loop: last.loop,
+                          tone: last.tone))
         return copy
       }
       return segments
     }
     let scale = totalLength / rawTotal
     return segments.map {
-      .init(kind: $0.kind, length: max(minimum, $0.length * scale), loop: $0.loop)
+      .init(kind: $0.kind, length: max(minimum, $0.length * scale), loop: $0.loop, tone: $0.tone)
     }
   }
 

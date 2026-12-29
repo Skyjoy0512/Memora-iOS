@@ -18,13 +18,12 @@ struct HomeJournalCard: View {
         HStack(spacing: MemoraSpacing.sm) {
           Text("今日のふりかえり")
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
           Spacer(minLength: 0)
           MemoraDisclosureArrow()
         }
         Text(recap.heading)
-          .font(MemoraTypography.rowTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(26)
           .multilineTextAlignment(.leading)
           .lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
@@ -40,7 +39,7 @@ struct HomeJournalCard: View {
       .padding(.horizontal, MemoraSpacing.lg + MemoraSpacing.xs)
       .padding(.vertical, MemoraSpacing.lg)
       .frame(maxWidth: .infinity, minHeight: 121, alignment: .leading)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .memoraTone(.suna)
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())

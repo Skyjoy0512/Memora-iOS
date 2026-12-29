@@ -13,28 +13,25 @@ struct RecordProcessingStateView: View {
 
   var body: some View {
     if let drawing {
-      VStack(spacing: MemoraSpacing.xxl) {
+      VStack(spacing: MemoraSpacing.page) {
         MemoraFramePlayer(drawing: drawing, label: LocalizedStringKey(title))
           .frame(maxWidth: 320)
           .accessibilityHidden(true)
 
-        VStack(spacing: MemoraSpacing.xs) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           if !title.isEmpty {
             Text(title)
-              .font(MemoraTypography.sectionHeading)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .multilineTextAlignment(.center)
+              .memoraCalmTitle(28)
               .fixedSize(horizontal: false, vertical: true)
           }
           if !message.isEmpty {
             Text(message)
               .font(MemoraTypography.secondary)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .multilineTextAlignment(.center)
+              .foregroundStyle(.memoraQuiet)
               .fixedSize(horizontal: false, vertical: true)
           }
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ai.waitingStatus")
         .task(id: title) { AccessibilityNotification.Announcement(title).post() }
@@ -51,7 +48,7 @@ struct RecordProcessingStateView: View {
         if !message.isEmpty {
           Text(message)
             .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
             .fixedSize(horizontal: false, vertical: true)
         }
         Button(actionTitle, action: action)

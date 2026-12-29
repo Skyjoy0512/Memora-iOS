@@ -19,6 +19,9 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   const smartphone = screen.getByRole('button', { name: 'スマートフォン', exact: true });
   await tapControl(screen, smartphone);
   await expect(smartphone).toBeSelected();
+  const leaf = screen.getByTestId('folder.tone.ha');
+  await tapControl(leaf);
+  await expect(leaf).toBeSelected();
   await app.screenshot('folder-create-icon-picker');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -26,6 +29,7 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   const database = isolatedDatabase(marker, identity.bundleId!, 'memoraSpaces');
   const readSpaces = () => JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraSpaces';"));
   expect(readSpaces().find((space: any) => space.name === marker)?.symbol).toBe('folder.smartphone');
+  expect(readSpaces().find((space: any) => space.name === marker)?.tone).toBe('ha');
   await app.screenshot('folder-overview-smartphone-icon');
   await tapControl(screen.getByTestId('BackButton').first());
   await expect(screen.getByRole('button', { name: new RegExp('^' + marker + '、') }).first()).toBeVisible();
@@ -45,11 +49,15 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   expect(readSpaces().find((space: any) => space.name === marker)?.symbol).toBe('folder.smartphone');
 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
-  await tapControl(screen.getByRole('button', { name: '図柄を変更', exact: true }));
-  await expect(screen.getByText('フォルダの図柄', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: '色と図柄を変更', exact: true }));
+  await expect(screen.getByText('色と図柄', { exact: true }).first()).toBeVisible();
   const rocket = screen.getByRole('button', { name: 'ロケット', exact: true });
   await tapControl(screen, rocket);
-  await expect(screen.getByText('フォルダの図柄', { exact: true })).toHaveCount(0);
+  await expect(rocket).toBeSelected();
+  await tapControl(screen.getByTestId('folder.tone.nendo'));
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
+  await expect(screen.getByText('色と図柄', { exact: true })).toHaveCount(0);
+  expect(readSpaces().find((space: any) => space.name === marker)?.tone).toBe('nendo');
   expect(readSpaces().find((space: any) => space.name === marker)?.symbol).toBe('folder.rocket');
   await app.screenshot('folder-overview-rocket-icon');
 

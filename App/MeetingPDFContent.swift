@@ -10,7 +10,7 @@ struct MeetingPDFContent: Sendable {
   var openQuestions: [String]
   var keyPoints: [String]
 
-  func input() throws -> DocumentPDFRenderer.Input {
+  func input(band: DocumentPDFRenderer.Band? = nil) throws -> DocumentPDFRenderer.Input {
     try Task.checkCancellation()
     var blocks: [MarkdownBlock] = []
     if !summary.isEmpty {
@@ -28,6 +28,6 @@ struct MeetingPDFContent: Sendable {
       blocks.append(.heading(level: 2, text: title))
       blocks += items.map { .bullet(level: 0, marker: .dot, text: $0) }
     }
-    return DocumentPDFRenderer.Input(title: title, date: metadata, markdown: "", blocks: blocks)
+    return DocumentPDFRenderer.Input(title: title, date: metadata, markdown: "", blocks: blocks, band: band)
   }
 }

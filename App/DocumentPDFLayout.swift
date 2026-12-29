@@ -61,9 +61,25 @@ enum DocumentPDFLayout {
       }
     }
 
-    mutating func appendTitle(_ title: String, date: String) throws {
-      try appendText(title, size: 23, bold: true, gap: 6, keepNext: 36)
-      try appendText(date, size: 10, gap: 22)
+    /// Where the coloured band of the first page ends, when there is one.
+    private(set) var bandBottom: CGFloat?
+
+    mutating func appendTitle(_ title: String, date: String, band: DocumentPDFRenderer.Band? = nil) throws {
+      // A title long enough to fill the page keeps the plain first page.
+      let fits = try band != nil && Self.titleFits(title)
+      guard let band, fits else {
+        try appendText(title, size: 23, bold: true, gap: 6, keepNext: 36)
+        try appendText(date, size: 10, gap: 22)
+        return
+      }
+      try appendText(title, size: 25, gap: 6, keepNext: 36, color: DocumentPDFRenderer.Band.color(band.text))
+      try appendText(date, size: 10, gap: 0, color: DocumentPDFRenderer.Band.color(band.quiet))
+      bandBottom = y + 44
+      y += 44 + 26
+    }
+
+    private static func titleFits(_ title: String) throws -> Bool {
+      try DocumentPDFLayout.lines(title, width: bodyWidth, size: 25).count <= 6
     }
 
     mutating func append(_ block: MarkdownBlock) throws {
@@ -111,8 +127,10 @@ enum DocumentPDFLayout {
 
     private mutating func appendText(_ text: String, size: CGFloat = 13, bold: Bool = false,
                                      literal: Bool = false, inset: CGFloat = 0, gap: CGFloat = 11,
-                                     keepNext: CGFloat = 0, quoteBar: Bool = false, keepsWhole: Bool = true) throws {
-      let lines = try DocumentPDFLayout.lines(text, width: bodyWidth - inset, size: size, bold: bold, literal: literal)
+                                     keepNext: CGFloat = 0, quoteBar: Bool = false, keepsWhole: Bool = true,
+                                     color: CGColor? = nil) throws {
+      let lines = try DocumentPDFLayout.lines(text, width: bodyWidth - inset, size: size, bold: bold, literal: literal,
+                                              color: color)
       let height = lines.reduce(0) { $0 + $1.height }
       // Keep a paragraph together when it fits a page. An oversized paragraph flows by complete lines.
       if keepsWhole && height + keepNext <= bodyHeight { ensureSpace(height + keepNext) }
@@ -252,8 +270,9 @@ enum DocumentPDFLayout {
     return height + 14 <= bodyHeight / 3 ? height + 14 + 40 : 44
   }
 
-  static func lines(_ text: String, width: CGFloat, size: CGFloat, bold: Bool = false, literal: Bool = false) throws -> [Line] {
-    let attributed = styled(text, size: size, bold: bold, literal: literal)
+  static func lines(_ text: String, width: CGFloat, size: CGFloat, bold: Bool = false, literal: Bool = false,
+                    color: CGColor? = nil) throws -> [Line] {
+    let attributed = styled(text, size: size, bold: bold, literal: literal, color: color)
     let typesetter = CTTypesetterCreateWithAttributedString(attributed)
     var result: [Line] = []
     var offset = 0
@@ -278,7 +297,8 @@ enum DocumentPDFLayout {
     return result
   }
 
-  static func styled(_ text: String, size: CGFloat, bold: Bool, literal: Bool = false) -> NSAttributedString {
+  static func styled(_ text: String, size: CGFloat, bold: Bool, literal: Bool = false,
+                     color: CGColor? = nil) -> NSAttributedString {
     func typeface(_ strong: Bool) -> CTFont {
       if literal { return CTFontCreateUIFontForLanguage(.userFixedPitch, size, nil)! }
       return CTFontCreateUIFontForLanguage(strong ? .emphasizedSystem : .system, size, nil)!
@@ -299,7 +319,7 @@ enum DocumentPDFLayout {
       let piece = String(parsed[run.range].characters)
       var attributes: [NSAttributedString.Key: Any] = [
         NSAttributedString.Key(kCTFontAttributeName as String): font(bold || intent.contains(.stronglyEmphasized), intent.contains(.emphasized)),
-        NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0.08, alpha: 1)
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color ?? CGColor(gray: 0.08, alpha: 1)
       ]
       if intent.contains(.code) {
         attributes[NSAttributedString.Key(kCTFontAttributeName as String)] = CTFontCreateUIFontForLanguage(.userFixedPitch, size, nil)

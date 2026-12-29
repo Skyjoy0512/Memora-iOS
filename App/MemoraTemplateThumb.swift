@@ -49,7 +49,7 @@ struct MemoraTemplatePicker: View {
             VStack(spacing: MemoraSpacing.sm) {
               MemoraDrawnTemplateThumb(choice: item, delay: Double(index) * 0.12)
                 .frame(width: 92, height: 104)
-                .background(isSelected ? MemoraPalette.selection : .clear,
+                .background(isSelected ? MemoraPalette.highlight : MemoraPalette.selection,
                             in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
                 .overlay {
                   if isSelected {

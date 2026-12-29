@@ -145,10 +145,15 @@ struct AIHistoryView: View {
         .foregroundStyle(MemoraPalette.textPrimary)
         .lineLimit(2)
         .multilineTextAlignment(.leading)
-      Text("\(entry.scopeLabel) · \(MemoraFormat.meetingTime(entry.createdAt))")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .lineLimit(1)
+      HStack(spacing: MemoraSpacing.xs) {
+        if let folderID = entry.episode?.projectIDs.first, model.space(id: folderID) != nil {
+          MemoraToneDot(tone: model.tone(forFolder: folderID))
+        }
+        Text("\(entry.scopeLabel) · \(MemoraFormat.meetingTime(entry.createdAt))")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .lineLimit(1)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.vertical, MemoraSpacing.xs)

@@ -14,7 +14,7 @@ struct CloudAIConsentView: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             Text("\(request.company.displayName)へ送る前に確認します")
-              .font(MemoraTypography.rowTitle)
+              .memoraCalmTitle(26)
               .foregroundStyle(MemoraPalette.textPrimary)
               .fixedSize(horizontal: false, vertical: true)
               .accessibilityAddTraits(.isHeader)

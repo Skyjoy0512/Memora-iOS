@@ -144,23 +144,25 @@ struct AIChatAttachmentSheet: View {
 
   private var librarySection: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      sectionTitle("ライブラリから")
       Button {
         select(.mention)
       } label: {
-        HStack(spacing: MemoraSpacing.md) {
-          Image(icon: .folderBadgeQuestionmark, size: 22)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .accessibilityHidden(true)
-          Text("議事録と資料を選ぶ")
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
+        HStack(alignment: .center, spacing: MemoraSpacing.md) {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text("議事録と資料を選ぶ")
+              .memoraCalmTitle(20)
+              .multilineTextAlignment(.leading)
+            Text("ライブラリから")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
+          }
           Spacer(minLength: MemoraSpacing.sm)
-          MemoraDisclosureArrow()
+          Image(icon: .folderBadgeQuestionmark, size: 34)
+            .accessibilityHidden(true)
         }
-        .padding(.horizontal, MemoraSpacing.lg)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .background(MemoraPalette.card)
+        .padding(MemoraSpacing.lg)
+        .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
+        .memoraTone(.suna)
         .contentShape(Rectangle())
       }
       .buttonStyle(MemoraRowButtonStyle())

@@ -13,6 +13,9 @@ struct MemoraWidgetSnapshot: Codable, Equatable, Sendable {
     var name: String
     var openTaskCount: Int
     var lastRecordAt: Date?
+    /// Missing in a snapshot written before folder colours.
+    var tone: String?
+    var symbol: String?
   }
 
   func isValid(at now: Date, calendar: Calendar = .current) -> Bool {

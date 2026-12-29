@@ -9,6 +9,7 @@ struct HomeMeetingNoteRow: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meeting: Meeting
   var folderName: String?
+  var folderTone: MemoraTone = .suna
   var isNewArrival = false
   var highlighted = false
   @State private var hasEntered = false
@@ -85,11 +86,7 @@ struct HomeMeetingNoteRow: View {
   }
 
   private func folderLabel(_ name: String) -> some View {
-    Text(name)
-      .font(MemoraTypography.metadata)
-      .foregroundStyle(MemoraPalette.textSecondary)
-      .lineLimit(1)
-      .fixedSize(horizontal: false, vertical: true)
+    MemoraFolderLabel(name: name, tone: folderTone)
   }
 
   private var timeText: String {

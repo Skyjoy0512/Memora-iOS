@@ -56,6 +56,7 @@ extension MemoraModel {
     }
     return AIAnswerShareContent(question: question,
       answer: AnswerCitations.stripped(answerExportMarkdown(message)),
-      createdAt: message.createdAt)
+      createdAt: message.createdAt,
+      tone: message.sources.first.flatMap { meeting(id: $0.meetingID) }.map { tone(for: $0) } ?? .suna)
   }
 }

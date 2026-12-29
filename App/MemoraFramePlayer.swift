@@ -16,6 +16,7 @@ struct MemoraFramePlayer: View {
   var label: LocalizedStringKey
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraInk) private var ink
   @Environment(\.scenePhase) private var scenePhase
   @State private var clip: MemoraFrameClip?
   @State private var start = Date.now
@@ -62,8 +63,8 @@ struct MemoraFramePlayer: View {
 
   private func color(_ role: Double) -> Color? {
     switch Int(role) {
-    case 1: MemoraPalette.textPrimary
-    case 2: MemoraPalette.card
+    case 1: ink?.text ?? MemoraPalette.textPrimary
+    case 2: ink.flatMap { $0.hasLightText ? $0.surface : nil } ?? MemoraPalette.card
     default: nil
     }
   }

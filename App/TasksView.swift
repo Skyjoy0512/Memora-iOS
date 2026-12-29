@@ -91,27 +91,33 @@ struct TasksView: View {
               if showsCompleted {
                 ForEach(TaskHierarchy.ordered(completedFirst(visibleTasks))) { task in
                   taskRow(task, depth: taskDepths[task.id] ?? 0)
+                    .listRowBackground(Color.clear)
                 }
               } else {
                 ForEach(dueSections(of: visibleTasks)) { section in
-                  Section {
-                    ForEach(section.tasks) { task in
-                      taskRow(task, depth: taskDepths[task.id] ?? 0)
-                        .memoraEnter()
+                  if section.bucket == .today {
+                    todaySection(section, depths: taskDepths)
+                  } else {
+                    Section {
+                      ForEach(section.tasks) { task in
+                        taskRow(task, depth: taskDepths[task.id] ?? 0)
+                          .memoraEnter()
+                          .listRowBackground(Color.clear)
+                      }
+                    } header: {
+                      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+                        Text(section.title)
+                          .font(MemoraTypography.sectionHeading)
+                          .foregroundStyle(MemoraPalette.textPrimary)
+                          .textCase(nil)
+                        Spacer(minLength: 0)
+                        Text("\(section.tasks.count)件")
+                          .font(MemoraTypography.metadata)
+                          .foregroundStyle(MemoraPalette.textSecondary)
+                          .textCase(nil)
+                      }
+                      .memoraEnter()
                     }
-                  } header: {
-                    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
-                      Text(section.title)
-                        .font(MemoraTypography.sectionHeading)
-                        .foregroundStyle(MemoraPalette.textPrimary)
-                        .textCase(nil)
-                      Spacer(minLength: 0)
-                      Text("\(section.tasks.count)件")
-                        .font(MemoraTypography.metadata)
-                        .foregroundStyle(MemoraPalette.textSecondary)
-                        .textCase(nil)
-                    }
-                    .memoraEnter()
                   }
                 }
               }
@@ -200,6 +206,38 @@ struct TasksView: View {
     }
   }
 
+  /// Today sits on one sand card. Each row stays a real list row, so swiping to
+  /// finish or delete keeps working; the rows share the card's rounded ends.
+  private func todaySection(_ section: TaskDueSection, depths: [UUID: Int]) -> some View {
+    Section {
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+        Text(section.title)
+          .memoraCalmTitle(30)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 0)
+        Text("\(section.tasks.count)件")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
+      }
+      .memoraToneContents(.suna)
+      .listRowInsets(Self.todayInsets)
+      .listRowSeparator(.hidden)
+      .listRowBackground(TodayCardBackground(isFirst: true, isLast: section.tasks.isEmpty))
+
+      ForEach(section.tasks) { task in
+        taskRow(task, depth: depths[task.id] ?? 0)
+          .memoraToneContents(.suna)
+          .listRowInsets(Self.todayInsets)
+          .listRowSeparator(.hidden)
+          .listRowBackground(TodayCardBackground(isFirst: false, isLast: task.id == section.tasks.last?.id))
+      }
+    }
+  }
+
+  private static let todayInsets = EdgeInsets(
+    top: MemoraSpacing.sm, leading: MemoraSpacing.screen + MemoraSpacing.lg,
+    bottom: MemoraSpacing.sm, trailing: MemoraSpacing.screen + MemoraSpacing.lg)
+
   private func taskRow(_ task: MemoraTask, depth: Int) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       HStack(alignment: .top, spacing: 8) {
@@ -227,7 +265,6 @@ struct TasksView: View {
       }
     }
     .padding(.leading, CGFloat(min(depth, 4)) * 12)
-    .listRowBackground(Color.clear)
     .swipeActions(edge: .leading) {
       Button {
         model.toggleTask(task.id)
@@ -345,6 +382,20 @@ struct TasksView: View {
     return result
   }
 
+}
+
+private struct TodayCardBackground: View {
+  var isFirst: Bool
+  var isLast: Bool
+
+  var body: some View {
+    let radius = MemoraRadius.card
+    MemoraToneFill(tone: .suna)
+      .clipShape(UnevenRoundedRectangle(
+        topLeadingRadius: isFirst ? radius : 0, bottomLeadingRadius: isLast ? radius : 0,
+        bottomTrailingRadius: isLast ? radius : 0, topTrailingRadius: isFirst ? radius : 0, style: .continuous))
+      .padding(.horizontal, MemoraSpacing.screen)
+  }
 }
 
 /// A due-date heading and the tasks under it, for the tasks list.

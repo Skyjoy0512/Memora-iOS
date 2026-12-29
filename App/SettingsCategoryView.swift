@@ -237,6 +237,10 @@ struct SettingsCategoryView: View {
       Rectangle()
         .fill(isDark ? MemoraPalette.background : MemoraPalette.secondaryBackground)
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+        RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous)
+          .fill(MemoraTone.sora.ink(isDark: isDark).surface)
+          .frame(maxWidth: .infinity)
+          .frame(height: 38)
         Capsule()
           .fill(MemoraPalette.textPrimary)
           .frame(width: 36, height: 5)
@@ -245,7 +249,7 @@ struct SettingsCategoryView: View {
           .frame(width: 28, height: 4)
         Spacer(minLength: 0)
         Capsule()
-          .fill(isDark ? MemoraPalette.card : MemoraPalette.card)
+          .fill(MemoraPalette.card)
           .frame(width: 52, height: 16)
       }
       .padding(MemoraSpacing.md)
@@ -305,6 +309,15 @@ struct SettingsCategoryView: View {
   @ViewBuilder
   private var aboutSections: some View {
     Section {
+      MemoraTonePanel(tone: .suna, illustration: .letter, title: "困った時は、ここから",
+                      message: "知りたいことを選んでください。", minHeight: 210)
+        .listRowInsets(EdgeInsets())
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .memoraEnter()
+    }
+
+    Section {
       MemoraMenuLink(dividerLeadingInset: 0) {
         SettingsNotesView()
       } label: {
@@ -343,14 +356,6 @@ struct SettingsCategoryView: View {
       }
       .buttonStyle(MemoraRowButtonStyle())
       .memoraEnter()
-    } header: {
-      MemoraFormHeader {
-        MemoraLivingIllustration(illustration: .letter, width: 150)
- .frame(maxWidth: .infinity)
- .padding(.top, MemoraSpacing.sm)
- .padding(.bottom, MemoraSpacing.sm)
- .memoraEnter()
-      }
     }
 
     Section {

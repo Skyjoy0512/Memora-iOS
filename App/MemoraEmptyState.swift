@@ -4,15 +4,14 @@ import SwiftUI
 /// required, so a screen cannot ship an empty state without one.
 struct MemoraEmptyState: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.memoraInk) private var ink
   var illustration: MemoraIllustration
   var title: LocalizedStringKey
   var message: LocalizedStringKey?
   var actionTitle: LocalizedStringKey? = nil
   var actionIcon: MemoraIcon = .plus
   var action: (() -> Void)? = nil
-  /// Inside a container that already applies the 20pt page inset (the Library
-  /// browser), compact accessibility text uses that inset instead of adding a
-  /// second one that would squeeze long messages.
+  /// Kept for callers. The card now measures the inset its container applies.
   var parentProvidesInset = false
   /// List rows already carry their own vertical rhythm; an embedded empty state
   /// can remove the full-screen breathing room that would push its title below
@@ -35,43 +34,64 @@ struct MemoraEmptyState: View {
   }
 
   var body: some View {
-    let compact = typeSize.isAccessibilitySize
-    VStack(spacing: compact ? MemoraSpacing.sm : MemoraSpacing.lg) {
-      if !compact {
-        MemoraLivingIllustration(illustration: illustration)
-      }
-      VStack(spacing: compact ? MemoraSpacing.xs : MemoraSpacing.sm) {
-        Group {
-          if compact {
-            Text(title).font(MemoraTypography.rowTitle)
-          } else {
-            Text(title).memoraDrawingTitle()
+    if ink != nil {
+      // Already on a coloured surface: no card inside a card.
+      onSurface
+    } else {
+      MemoraTonePanel(tone: illustration.isOwnThing ? .suna : nil, illustration: illustration,
+                      title: title, message: message) {
+        if let actionTitle, let action {
+          Button(action: action) {
+            Label { Text(actionTitle) } icon: { Image(icon: actionIcon) }
           }
-        }
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .accessibilityAddTraits(.isHeader)
-        .memoraTitleReveal()
-        if let message {
-          Text(message)
-            .font(compact ? MemoraTypography.caption : MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .lineSpacing(compact ? 0 : MemoraSpacing.xs)
-            .memoraEnter()
+          .buttonStyle(MemoraButtonStyle(height: 44))
         }
       }
-      .multilineTextAlignment(.center)
-      .fixedSize(horizontal: false, vertical: true)
+      .memoraEnter()
+      .memoraPageInset()
+      .listRowInsets(EdgeInsets())
+      .padding(.vertical, typeSize.isAccessibilitySize ? 0 : MemoraSpacing.sm)
+    }
+  }
+
+  private var onSurface: some View {
+    VStack(spacing: MemoraSpacing.md) {
+      if !typeSize.isAccessibilitySize {
+        MemoraLivingIllustration(illustration: illustration, width: 168)
+      }
+      Text(title)
+        .font(MemoraTypography.sectionHeading)
+        .accessibilityAddTraits(.isHeader)
+      if let message {
+        Text(message)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(.memoraQuiet)
+      }
       if let actionTitle, let action {
         Button(action: action) {
           Label { Text(actionTitle) } icon: { Image(icon: actionIcon) }
         }
         .buttonStyle(MemoraButtonStyle())
-        .memoraEnter()
       }
     }
-    .frame(maxWidth: MemoraSpacing.messageWidth)
-    .padding(.horizontal, compact && parentProvidesInset ? 0 : MemoraSpacing.screen)
+    .multilineTextAlignment(.center)
+    .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity)
-    .padding(.vertical, compact ? 0 : (verticalPadding ?? MemoraSpacing.lg))
+  }
+}
+
+extension MemoraIllustration {
+  /// Sand is for the person's own things that are not there yet. What is
+  /// missing, failed or belongs to a service stays on a white card.
+  var isOwnThing: Bool {
+    switch self {
+    case .minutes, .folder, .tasks, .star, .notebook, .draft, .shelf, .chat, .flag,
+         .stamp, .signpost, .glossary, .place, .calendar, .easel, .mic, .voice, .ink,
+         .jar, .gift, .omi, .nearby, .device, .lock, .download, .mac, .link, .letter:
+      true
+    case .search, .people, .sources, .trash, .offline, .error, .tools, .done, .gone,
+         .telescope, .tape, .camera, .phone:
+      false
+    }
   }
 }

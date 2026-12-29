@@ -19,6 +19,7 @@ struct MeetingDetailView: View {
   /// True when wrapped as a sheet root with its own close control.
   var isSheetRoot = false
   @State private var selectedSection = MeetingDetailSection.summary
+  @State private var isCoverVisible = true
   @State private var isRenaming = false
   @State private var isAddingTask = false
   @State private var isEditingHighlights = false
@@ -105,7 +106,6 @@ struct MeetingDetailView: View {
     .memoraScreenEntrance()
     .navigationBarTitleDisplayMode(.inline)
     .navigationTitle("記録")
-    .toolbarBackground(MemoraPalette.background, for: .navigationBar)
     .navigationBarBackButtonHidden(showsFailure || isSheetRoot)
     .memoraBackButton(!showsFailure && !isSheetRoot)
     .toolbar {
@@ -257,6 +257,8 @@ struct MeetingDetailView: View {
       }
     }
     .animation(reduceMotion ? nil : MemoraMotion.control, value: localPlaybackStarted)
+    .animation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.12), value: currentMeeting.map { isWorking($0.status) })
+    .memoraCoverBar(isCoverVisible ? currentMeeting.map { model.tone(for: $0) } : nil)
     .disabled(pdfExport.isRunning)
     .accessibilityHidden(pdfExport.isRunning)
     .overlay {
@@ -289,39 +291,56 @@ struct MeetingDetailView: View {
       || !meeting.recordingMarkers.isEmpty
   }
 
-  private func waitingPage(_ meeting: Meeting) -> some View {
-    GeometryReader { geometry in
+  /// While the record is being made, or when it failed, its cover grows over the
+  /// whole page. It folds back to the ordinary height when the text is ready.
+  private func coverPage<Content: View>(_ meeting: Meeting,
+                                        @ViewBuilder content: @escaping () -> Content) -> some View {
+    let tone = model.tone(for: meeting)
+    return GeometryReader { geometry in
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          waitingHeader(meeting)
-          Spacer(minLength: MemoraSpacing.section)
-          waitingBody(meeting)
-          Spacer(minLength: MemoraSpacing.section)
-          Button("ホームに戻る") { returnHome() }
-            .buttonStyle(MinutesWhiteButtonStyle())
-        }
-        .padding(.bottom, model.bottomContentClearance)
-        .frame(minHeight: geometry.size.height, alignment: .top)
-        .padding(.horizontal, MemoraSpacing.screen)
+        content()
+          .padding(.horizontal, MemoraSpacing.xxl)
+          .padding(.bottom, MemoraSpacing.section)
+          .frame(maxWidth: .infinity,
+                 minHeight: max(0, geometry.size.height - model.bottomContentClearance),
+                 alignment: .topLeading)
+          .memoraCover(tone)
+          .padding(.bottom, model.bottomContentClearance)
       }
       .scrollBounceBehavior(.basedOnSize)
     }
     .background(MemoraPalette.background)
+    .onAppear { isCoverVisible = true }
+  }
+
+  private func waitingPage(_ meeting: Meeting) -> some View {
+    coverPage(meeting) {
+      VStack(alignment: .leading, spacing: 0) {
+        waitingHeader(meeting)
+        Spacer(minLength: MemoraSpacing.xxl)
+        waitingBody(meeting)
+        Button("ホームに戻る") { returnHome() }
+          .buttonStyle(MinutesWhiteButtonStyle())
+          .padding(.top, MemoraSpacing.xxl)
+      }
+    }
   }
 
   private func waitingHeader(_ meeting: Meeting) -> some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+    let folder = meeting.spaceID.flatMap { model.space(id: $0)?.name }
+    return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(meeting.displayTitle)
-        .font(MemoraTypography.screenTitle)
+        .memoraCalmTitle(34)
         .memoraTitleReveal()
         .memoraSavedLine(justSavedMeetingID == meeting.id) {
           if justSavedMeetingID == meeting.id { justSavedMeetingID = nil }
         }
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-      Text([MinutesDateFormat.relativeOrShortDateTime(meeting.createdAt), durationText(meeting)].joined(separator: " · "))
+      Text([MinutesDateFormat.relativeOrShortDateTime(meeting.createdAt), durationText(meeting), folder]
+        .compactMap { $0 }.joined(separator: " · "))
         .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .foregroundStyle(.memoraQuiet)
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(.top, MemoraSpacing.xs)
@@ -334,15 +353,14 @@ struct MeetingDetailView: View {
         MemoraPlaneProgress(value: progress)
           .frame(maxWidth: 320)
           .accessibilityHidden(true)
-        VStack(spacing: MemoraSpacing.xs) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text("音声を取り込んでいます")
-            .font(MemoraTypography.sectionHeading)
-            .foregroundStyle(MemoraPalette.textPrimary)
+            .memoraCalmTitle(28)
           Text("ほかの画面を見ていても続きます")
             .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
         }
-        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ai.waitingStatus")
         .task(id: "import") { AccessibilityNotification.Announcement("音声を取り込んでいます").post() }
@@ -381,26 +399,18 @@ struct MeetingDetailView: View {
   }
 
   private func failurePage(_ meeting: Meeting, message: String) -> some View {
-    GeometryReader { geometry in
-      ScrollView {
-        VStack(spacing: 0) {
-          Spacer(minLength: MemoraSpacing.section)
-          FailureOverview(message: message, retry: {
-            retryFailedStep(meeting)
-          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty,
-             showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
-             hasAudio: meeting.hasPlaybackAudio, isPlaying: player.isPlaying,
-             onPlayAudio: meeting.hasPlaybackAudio ? { player.toggle() } : nil)
-          Spacer(minLength: MemoraSpacing.section)
-        }
-        .padding(.bottom, model.bottomContentClearance)
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: geometry.size.height)
-        .padding(.horizontal, MemoraSpacing.screen)
+    coverPage(meeting) {
+      VStack(alignment: .leading, spacing: 0) {
+        waitingHeader(meeting)
+        Spacer(minLength: MemoraSpacing.xxl)
+        FailureOverview(message: message, retry: {
+          retryFailedStep(meeting)
+        }, showsSummaryDiagnostics: !meeting.transcript.isEmpty,
+           showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
+           hasAudio: meeting.hasPlaybackAudio, isPlaying: player.isPlaying,
+           onPlayAudio: meeting.hasPlaybackAudio ? { player.toggle() } : nil)
       }
-      .scrollBounceBehavior(.basedOnSize)
     }
-    .background(MemoraPalette.background)
   }
 
   private func returnHome() {
@@ -615,7 +625,7 @@ struct MeetingDetailView: View {
       : MemoraFormat.durationLabel(meeting.duration)
   }
 
-  /// The folder and participants share one compact metadata line under the date.
+  /// The bottom of the cover: the folder on the left, the faces on the right.
   @ViewBuilder
   private func identityRow(_ meeting: Meeting) -> some View {
     let hasPeople = !model.participants(in: meeting.id).isEmpty
@@ -624,6 +634,7 @@ struct MeetingDetailView: View {
       : AnyLayout(HStackLayout(alignment: .center, spacing: MemoraSpacing.lg))
     layout {
       folderRow(meeting)
+      if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
       if hasPeople { participantsRow(meeting) }
     }
   }
@@ -631,19 +642,24 @@ struct MeetingDetailView: View {
   private func participantsRow(_ meeting: Meeting) -> some View {
     let people = model.participants(in: meeting.id)
     let names = people.map(\.name).joined(separator: "、")
-    let visible = people.count > 2
-      ? people.prefix(2).map(\.name).joined(separator: "、") + " ほか\(people.count - 2)人"
-      : names
     return Button { isAddingPeople = true } label: {
-      HStack(spacing: MemoraSpacing.xs) {
-        Image(icon: .person2, size: 16)
-          .accessibilityHidden(true)
-        Text(visible)
-          .font(MemoraTypography.metadata)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-          .fixedSize(horizontal: false, vertical: true)
+      HStack(spacing: MemoraSpacing.xs + MemoraSpacing.xxs) {
+        if typeSize.isAccessibilitySize {
+          Text(names)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(.memoraQuiet)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          ForEach(people.prefix(4)) { person in
+            PersonAvatar(name: person.name, size: 30, photoData: person.photoData)
+          }
+          if people.count > 4 {
+            Text("+\(people.count - 4)")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
+          }
+        }
       }
-      .foregroundStyle(MemoraPalette.textSecondary)
       .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())
     }
@@ -662,13 +678,14 @@ struct MeetingDetailView: View {
     let workspaceID = model.currentTeamID
     let generation = model.aiWorkspaceGeneration
     let tasks = model.tasks.filter { $0.meetingID == meeting.id }
+    let band = DocumentPDFRenderer.Band(tone: model.tone(for: meeting))
     pdfExport.start(isCurrent: {
       model.currentTeamID == workspaceID && model.aiWorkspaceGeneration == generation
         && !model.isRestoring && !model.isStoreProtected
         && model.meeting(id: meeting.id) == meeting
         && model.tasks.filter { $0.meetingID == meeting.id } == tasks
     }, operation: { progress in
-      try await MeetingPDF.write(meeting: meeting, tasks: tasks, onProgress: progress)
+      try await MeetingPDF.write(meeting: meeting, tasks: tasks, band: band, onProgress: progress)
     }, completed: { url in
       InteractionFeedback.shared.send(.success)
       sharedPDFURL = url
@@ -853,7 +870,7 @@ struct MeetingDetailView: View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(meeting.displayTitle)
-          .font(MemoraTypography.screenTitle)
+          .memoraCalmTitle(34)
           .memoraTitleReveal()
           .memoraSavedLine(justSavedMeetingID == meeting.id) {
             if justSavedMeetingID == meeting.id { justSavedMeetingID = nil }
@@ -867,8 +884,8 @@ struct MeetingDetailView: View {
       }
 
       Text([MinutesDateFormat.shortDateTime(meeting.createdAt), durationText(meeting)].joined(separator: " · "))
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(.memoraQuiet)
         .fixedSize(horizontal: false, vertical: true)
         .memoraEnter()
 
@@ -876,16 +893,28 @@ struct MeetingDetailView: View {
         if !meeting.displayTitle.contains("（サンプル）") { SampleTag() }
       }
 
-      identityRow(meeting)
-        .memoraEnter()
-
       if !meeting.hasAudioFiles, !SampleContent.isSample(meetingID: meeting.id) {
         Label("音声なし", icon: .waveformSlash)
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
       }
+
+      identityRow(meeting)
+        .memoraEnter()
+        .padding(.top, MemoraSpacing.lg)
     }
-    .padding(.top, MemoraSpacing.sm)
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .padding(.top, MemoraSpacing.xs)
+    .padding(.bottom, MemoraSpacing.sm)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCover(model.tone(for: meeting))
+    .onGeometryChange(for: Bool.self) { proxy in
+      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+    } action: { _, visible in
+      if isCoverVisible != visible { isCoverVisible = visible }
+    }
+    // The cover reaches both edges of the screen.
+    .padding(.horizontal, -MemoraSpacing.screen)
   }
 
   /// The folder is part of the document, not a setting hidden in a menu. It
@@ -897,23 +926,21 @@ struct MeetingDetailView: View {
       isChoosingSpace = true
     } label: {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-        HStack(spacing: MemoraSpacing.xs) {
-          Image(icon: .folder, size: 16)
-            .accessibilityHidden(true)
+        HStack(spacing: MemoraSpacing.sm) {
+          MemoraFolderGlyph(symbol: FolderIcon.resolve(placements.first?.symbol ?? "").rawValue, size: 22)
           Text(title)
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.secondary)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .fixedSize(horizontal: false, vertical: true)
         }
         if placements.count > 1 {
           Text("ほか\(placements.count - 1)件のフォルダにもあります")
             .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
-      .foregroundStyle(MemoraPalette.textSecondary)
       .frame(minHeight: MemoraSpacing.touchTarget, alignment: .leading)
       .contentShape(Rectangle())
     }

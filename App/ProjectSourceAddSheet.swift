@@ -60,12 +60,14 @@ struct ProjectSourceAddSheet: View {
         .padding(.bottom, MemoraSpacing.xxl)
         .frame(maxWidth: .infinity)
       }
-      .background(MemoraPalette.background)
+      .memoraToneContents(.suna)
+      .background { MemoraToneFill(tone: .suna).ignoresSafeArea() }
       .scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
       .disabled(!isDraftReady || isSaving || model.isRestoring || model.isStoreProtected || model.currentTeamID != nil)
       .navigationTitle("新しいノート")
       .navigationBarTitleDisplayMode(.inline)
+      .memoraCoverBar(.suna)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .cancellationAction) {
           ToolbarIconButton("閉じる", icon: .xmark) { dismiss() }
@@ -155,7 +157,7 @@ struct ProjectSourceAddSheet: View {
       if title.isEmpty {
         Text("タイトル")
           .font(MemoraTypography.noteTitle)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .allowsHitTesting(false)
           .accessibilityHidden(true)
       }
@@ -203,7 +205,7 @@ struct ProjectSourceAddSheet: View {
       .overlay(alignment: .topLeading) {
         if text.isEmpty && !isNoteFocused {
           Text("メモを書くか、リンクを貼り付け")
-            .font(.body).foregroundStyle(MemoraPalette.textSecondary)
+            .font(.body).foregroundStyle(.memoraQuiet)
             .allowsHitTesting(false).accessibilityHidden(true)
         }
       }
@@ -228,10 +230,8 @@ struct ProjectSourceAddSheet: View {
       .padding(.horizontal, MemoraSpacing.screen)
       .padding(.vertical, MemoraSpacing.xs)
     }
-    .background(MemoraPalette.background.ignoresSafeArea(edges: .bottom))
-    .overlay(alignment: .top) {
-      Rectangle().fill(MemoraPalette.border).frame(height: 1)
-    }
+    .memoraToneContents(.suna)
+    .background { MemoraToneFill(tone: .suna).ignoresSafeArea(edges: .bottom) }
   }
 
   @ViewBuilder

@@ -36,7 +36,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
         }
       }
       .padding(MemoraSpacing.xxs)
-      .background(Capsule().fill(MemoraPalette.selection))
+      .background(Capsule().fill(.memoraChip))
       .padding(.horizontal, horizontalPadding)
     } else {
       ScrollViewReader { proxy in
@@ -71,7 +71,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
             ? MemoraTypography.secondary.weight(selection == item ? .semibold : .regular)
             : MemoraTypography.body.weight(selection == item ? .semibold : .regular))
           .foregroundStyle(selection == item || auroraActive
-            ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+            ? AnyShapeStyle(MemoraPalette.textPrimary) : AnyShapeStyle(.memoraQuiet))
           .lineLimit(1)
           .fixedSize(horizontal: true, vertical: false)
         MemoraSectionCountBadge(count: counts[item, default: 0])

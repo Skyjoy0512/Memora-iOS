@@ -112,37 +112,35 @@ struct AskAIWorkView: View {
   private func activeCard(_ report: WebResearchReport, now: Date) -> some View {
     let steps = ResearchPlan.progress(for: report, isBusy: model.webResearchBusyIDs.contains(report.id))
     let completed = steps.filter { $0.state == .done }.count
-    let segments = steps.map { step -> MemoraDayLine.Segment in
-      let kind: MemoraDayLine.Segment.Kind = step.state == .pending ? .quiet : .talk
-      return MemoraDayLine.Segment(kind: kind, length: 27, loop: kind == .talk ? 5 : 0)
-    }
     return Button {
       InteractionFeedback.shared.send(.tap)
       onOpenReport(ResearchPlan.ReportOpen(reportID: report.id, opensProgress: true))
     } label: {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         Text(report.query)
-          .font(MemoraTypography.rowTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .memoraCalmTitle(26)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
         Text("\(report.sources.count)件を読みました · \(remainingLabel(report, now: now))")
           .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-        HStack(spacing: MemoraSpacing.md) {
-          MemoraDayLine(segments: segments.isEmpty ? [.init(kind: .quiet, length: 108)] : segments,
-            axis: .horizontal, lineWidth: 2.6)
-            .frame(width: 110, height: 32, alignment: .leading)
-          Spacer(minLength: MemoraSpacing.sm)
-          Text("\(completed) / \(steps.count)")
-            .font(MemoraTypography.metadata.monospacedDigit())
-            .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
+        // One bar for each step; finished steps are filled.
+        HStack(spacing: MemoraSpacing.xs) {
+          ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+            Capsule()
+              .fill(step.state == .pending ? AnyShapeStyle(.memoraChip) : AnyShapeStyle(MemoraPalette.textPrimary))
+              .frame(height: 4)
+          }
         }
+        .padding(.top, MemoraSpacing.md)
+        .accessibilityHidden(true)
+        Text("\(completed) / \(steps.count)")
+          .font(MemoraTypography.metadata.monospacedDigit())
+          .foregroundStyle(.memoraQuiet)
       }
-      .padding(.horizontal, MemoraSpacing.lg)
-      .padding(.vertical, MemoraSpacing.md)
+      .padding(MemoraSpacing.xl)
       .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      .memoraTone(.suna)
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())

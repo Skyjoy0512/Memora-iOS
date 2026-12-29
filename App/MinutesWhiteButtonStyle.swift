@@ -5,6 +5,7 @@ import SwiftUI
 struct MinutesWhiteButtonStyle: ButtonStyle {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraInk) private var ink
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
@@ -12,7 +13,7 @@ struct MinutesWhiteButtonStyle: ButtonStyle {
       .multilineTextAlignment(.center)
       .frame(maxWidth: .infinity, minHeight: 48)
       .foregroundStyle(MemoraPalette.textPrimary)
-      .background(MemoraPalette.card, in: Capsule())
+      .background(ink == nil ? AnyShapeStyle(MemoraPalette.card) : AnyShapeStyle(.memoraChip), in: Capsule())
       .contentShape(Capsule())
       .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.72 : 1)
       .scaleEffect(configuration.isPressed && !reduceMotion ? 0.955 : 1)

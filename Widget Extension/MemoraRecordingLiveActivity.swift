@@ -6,8 +6,8 @@ struct MemoraRecordingLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: MemoraRecordingAttributes.self) { context in
       MemoraLiveActivityView(context: context)
-        .activityBackgroundTint(MemoraWidgetInk.card)
-        .activitySystemActionForegroundColor(MemoraWidgetInk.ink)
+        .activityBackgroundTint(liveActivityTone(context).ink(isDark: false).surface)
+        .activitySystemActionForegroundColor(liveActivityTone(context).ink(isDark: false).text)
         .widgetURL(URL(string: "memora://recording"))
     } dynamicIsland: { context in
       let paused = context.state.isPaused
@@ -107,34 +107,50 @@ private struct MemoraLiveActivityView: View {
     .background(Color.black, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
   }
 
+  /// The card takes the colour of the folder the recording goes to. It uses
+  /// the light values in both modes: the Lock Screen itself has no dark page.
   private var lockScreenContent: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(alignment: .center, spacing: 6) {
-        if paused {
-          Image(icon: .pauseFill, size: 14)
-            .foregroundStyle(MemoraWidgetInk.secondaryText)
-        } else {
-          MemoraWidgetRecordingDot(size: 9)
+    let ink = liveActivityTone(context).ink(isDark: false)
+    let state = [paused ? "一時停止中" : "録音中", context.state.folderName]
+      .compactMap { $0 }.joined(separator: " · ")
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(spacing: 6) {
+            if paused {
+              Image(icon: .pauseFill, size: 12)
+            } else {
+              MemoraWidgetRecordingDot(size: 9)
+                .environment(\.colorScheme, ink.hasLightText ? .dark : .light)
+            }
+            Text(state)
+              .font(.footnote)
+              .lineLimit(1)
+          }
+          .foregroundStyle(ink.sub)
+          Text(liveActivityTitle(context))
+            .font(MemoraWidgetInk.title)
+            .lineLimit(1)
         }
-        Text(liveActivityTitle(context))
-          .font(MemoraWidgetInk.heading)
-          .foregroundStyle(MemoraWidgetInk.ink)
-          .lineLimit(1)
-        Spacer(minLength: 8)
+        Spacer(minLength: 0)
         elapsedText(context.state)
-          .font(MemoraWidgetInk.liveTime.monospacedDigit().weight(.semibold))
-          .foregroundStyle(paused ? MemoraWidgetInk.secondaryText : MemoraWidgetInk.ink)
+          .font(MemoraWidgetInk.liveClock)
+          .monospacedDigit()
+          .foregroundStyle(paused ? ink.sub : ink.text)
+          .multilineTextAlignment(.trailing)
+          .minimumScaleFactor(0.7)
       }
-      Text(paused ? "一時停止中 · 端末に保存" : "録音中 · 端末に保存")
-        .font(.caption)
-        .foregroundStyle(MemoraWidgetInk.secondaryText)
-      MemoraWidgetVoiceLine(isPaused: paused)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 2)
+      MemoraWidgetVoiceLine(isPaused: paused, tone: ink)
+        .frame(maxWidth: 190)
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
+    .foregroundStyle(ink.text)
+    .padding(.horizontal, 20)
+    .padding(.vertical, 16)
   }
+}
+
+private func liveActivityTone(_ context: ActivityViewContext<MemoraRecordingAttributes>) -> MemoraTone {
+  context.state.tone.flatMap(MemoraTone.init(rawValue:)) ?? .suna
 }
 
 private func liveActivityTitle(_ context: ActivityViewContext<MemoraRecordingAttributes>) -> String {

@@ -13,6 +13,7 @@ struct SpaceDetailView: View {
 
   @State private var selectedTab = ProjectWorkspaceTab.overview
   @State private var isHeaderNameVisible = true
+  @State private var isCoverVisible = true
   @State private var calendarAccess = CalendarService.access
   @State private var upcoming = UpcomingMeetingStore()
   @State private var query = ""
@@ -58,7 +59,6 @@ struct SpaceDetailView: View {
       }
       .navigationTitle(isSelectionMode ? "\(selectedTargets.count)件を選択" : space.name)
       .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraBackButton()
       .toolbar { toolbar(space) }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: searchPrompt,
@@ -166,6 +166,7 @@ struct SpaceDetailView: View {
         isSearching = true
       }
       .onDisappear { endWorkspaceSearchWhenLeaving() }
+      .memoraCoverBar(isCoverVisible ? model.tone(for: space) : nil)
     } else {
       MemoraEmptyState(illustration: .gone, title: "フォルダが見つかりません",
         message: "削除されたか、このiPhoneの保存先にありません。")
@@ -238,7 +239,7 @@ struct SpaceDetailView: View {
           model.setFolderFavorite(space.id, isFavorite: space.isFavorite != true)
         }
         Button("名前を変更", icon: .pencil) { isRenaming = true }
-        Button("図柄を変更", icon: .paintpalette) { iconPickerTarget = space }
+        Button("色と図柄を変更", icon: .paintpalette) { iconPickerTarget = space }
         Button("移動", icon: .arrowUpRightSquare) { moveFolderTarget = space }
         NavigationLink("自動追加ルール", value: LibraryRoute.folderRules(space.id))
         NavigationLink("関連タスク", value: LibraryRoute.projectTasks(space.id))
@@ -319,12 +320,18 @@ struct SpaceDetailView: View {
     FolderWorkspaceHeader(
       space: space,
       summary: model.folderSummaries()[space.id],
+      tone: model.tone(for: space),
       parentPath: parentPath,
+      isTall: selectedTab == .overview && !isSearching,
       onNameVisibilityChange: { visible in
         if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
+      },
+      onCoverVisibilityChange: { visible in
+        if isCoverVisible != visible { isCoverVisible = visible }
       }
     )
-    .memoraEnter()
+    // The cover reaches both edges of the screen.
+    .padding(.horizontal, -MemoraSpacing.screen)
   }
 
   @ViewBuilder
@@ -551,27 +558,54 @@ struct SpaceDetailView: View {
           LibraryFileRow(
             entry: .document(document),
             folderName: isQuerying ? documentSpaceName(document) : nil,
+            folderTone: model.tone(forFolder: document.spaceID),
             isSelecting: true,
             isSelected: selected)
         }
         .buttonStyle(.plain)
       }
     } else {
-      ForEach(documents) { document in
-        NavigationLink(value: LibraryRoute.document(document.id)) {
-          let card = LibraryFileRow(
-            entry: .document(document),
-            folderName: isQuerying ? documentSpaceName(document) : nil)
-          if let zoomNamespace {
-            card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
-          } else {
-            card
+      LazyVGrid(columns: documentColumns, spacing: MemoraSpacing.md) {
+        ForEach(documents) { document in
+          NavigationLink(value: LibraryRoute.document(document.id)) {
+            let card = FolderDocumentCard(
+              document: document,
+              tone: model.tone(for: space),
+              folderName: isQuerying ? documentSpaceName(document) : nil)
+            if let zoomNamespace {
+              card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
+            } else {
+              card
+            }
           }
+          .buttonStyle(MemoraRowButtonStyle())
+          .navigationLinkIndicatorVisibility(.hidden)
         }
-        .buttonStyle(.plain)
-        .navigationLinkIndicatorVisibility(.hidden)
+        if !isQuerying {
+          Button {
+            aiPrompt = ProjectAIPrompt(id: "documents", question: "このフォルダの記録から資料を作って")
+          } label: {
+            VStack(spacing: MemoraSpacing.sm) {
+              MemoraSymbol(width: MemoraBrandTokens.inlineSymbolWidth, variant: .compact)
+                .accessibilityHidden(true)
+              Text("AIに作ってもらう")
+                .font(MemoraTypography.secondary.weight(.medium))
+                .foregroundStyle(MemoraPalette.textPrimary)
+            }
+            .frame(maxWidth: .infinity, minHeight: 148)
+            .memoraCard(fill: MemoraPalette.selection)
+            .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+          }
+          .buttonStyle(MemoraRowButtonStyle())
+        }
       }
+      .padding(.top, MemoraSpacing.sm)
     }
+  }
+
+  private var documentColumns: [GridItem] {
+    Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.md, alignment: .top),
+          count: typeSize.isAccessibilitySize ? 1 : 2)
   }
 
   private func subfolderRow(_ folder: MemoraSpace, summary: FolderSummary) -> some View {
@@ -643,6 +677,7 @@ struct SpaceDetailView: View {
       let card = LibraryFileRow(
         entry: entry,
         folderName: isSearching ? entryFolderName(entry) : nil,
+        folderTone: model.tone(forFolder: entry.folderIDs.first),
         isSelecting: isSelectionMode,
         isSelected: selected)
       if let zoomNamespace {

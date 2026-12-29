@@ -140,9 +140,10 @@ accidental reversal.
 - Library is a folder browser (folders, favourites, unfiled, shared shortcuts,
   files inside folders); search covers matching files across the Library. Keep
   folder-only visibility separate from privacy/workspace access. Folder cards
-  and rows lead with a monochrome `FolderIconTile` from the 18 template symbols
-  in `MemoraSpace.symbol` (legacy/unknown values show `folder.folder` without
-  rewriting stored data; no per-folder colour or cover UI). List rows hide the
+  and rows sit on the folder's own colour (`MemoraTone`, stored in
+  `MemoraSpace.tone`; the same folder has the same colour everywhere, see
+  `DESIGN.md` 色の面) with one of the 18 symbols in `MemoraSpace.symbol`
+  (legacy/unknown values show `folder.folder` without rewriting stored data). List rows hide the
   symbol and read the same name, counts, latest update and pin as grid cards;
   the icon picker uses Japanese VoiceOver names.
 - A folder opens on **概要** with the visible order 概要・ファイル・チャット・成果物

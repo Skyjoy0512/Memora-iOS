@@ -22,7 +22,7 @@ struct AIUserMessageView: View {
             }
             Text(attachmentName)
           }
-            .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
+            .font(MemoraTypography.metadata).foregroundStyle(.memoraQuiet)
             .fixedSize(horizontal: false, vertical: true)
         }
       }

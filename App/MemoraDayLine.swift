@@ -20,6 +20,9 @@ struct MemoraDayLine: View {
     var length: CGFloat
     /// Height of a loop. 10-12 on the day page, 8-10 on Home, 4-5 in the week strip.
     var loop: CGFloat = 0
+    /// The folder of the conversation. The line itself stays gray; only the
+    /// loops take the folder's colour.
+    var tone: MemoraTone? = nil
   }
 
   var segments: [Segment]
@@ -51,6 +54,9 @@ private struct DayLineInk: View, Animatable {
   var axis: Axis
   var lineWidth: CGFloat
   var progress: Double
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.memoraPageScheme) private var pageScheme
+  @Environment(\.memoraInk) private var ink
 
   nonisolated var animatableData: Double {
     get { progress }
@@ -59,6 +65,8 @@ private struct DayLineInk: View, Animatable {
 
   var body: some View {
     let strokes = Self.strokes(for: segments)
+    let isDark = (pageScheme ?? colorScheme) == .dark
+    let quiet = ink?.sub ?? MemoraPalette.textSecondary
     Canvas { context, size in
       // Loops take longer to write than a straight stretch.
       let total = strokes.reduce(0) { $0 + $1.effort }
@@ -78,8 +86,9 @@ private struct DayLineInk: View, Animatable {
         let isDashed = stroke.kind == .move || stroke.kind == .next
         let dash: [CGFloat] = stroke.kind == .move ? [5, 6] : stroke.kind == .next ? [1, 7] : []
         context.stroke(isDashed ? path : path.trimmedPath(from: 0, to: part),
-                       with: .color(stroke.kind == .talk ? MemoraPalette.textPrimary
-                                      : MemoraPalette.textSecondary.opacity(isDashed ? 0.6 * part : 0.6)),
+                       with: .color(stroke.kind == .talk
+                                      ? stroke.tone?.ink(isDark: isDark).mark ?? MemoraPalette.textPrimary
+                                      : quiet.opacity(isDashed ? 0.6 * part : 0.45)),
                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round, dash: dash))
       }
     }
@@ -89,6 +98,7 @@ private struct DayLineInk: View, Animatable {
     var kind: MemoraDayLine.Segment.Kind
     var points: [CGPoint]
     var effort: Double
+    var tone: MemoraTone?
   }
 
   /// `x` runs along the day and `y` away from it. The same curve as the
@@ -121,7 +131,8 @@ private struct DayLineInk: View, Animatable {
         }
       }
       start += length
-      return Stroke(kind: segment.kind, points: points, effort: length * (segment.kind == .talk ? 2.2 : 1))
+      return Stroke(kind: segment.kind, points: points, effort: length * (segment.kind == .talk ? 2.2 : 1),
+                    tone: segment.tone)
     }
   }
 }

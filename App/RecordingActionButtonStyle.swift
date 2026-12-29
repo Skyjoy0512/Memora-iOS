@@ -11,6 +11,7 @@ struct RecordingActionButtonStyle: ButtonStyle {
   var emphasis: Emphasis = .primary
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraInk) private var ink
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
@@ -24,8 +25,8 @@ struct RecordingActionButtonStyle: ButtonStyle {
           Capsule().fill(MemoraPalette.action)
         } else {
           Capsule()
-            .fill(MemoraPalette.card)
-            .overlay(Capsule().strokeBorder(MemoraPalette.border, lineWidth: 1))
+            .fill(ink == nil ? AnyShapeStyle(MemoraPalette.card) : AnyShapeStyle(Color.clear))
+            .overlay(Capsule().strokeBorder(ink?.sub ?? MemoraPalette.border, lineWidth: 1))
         }
       }
       .contentShape(Capsule())

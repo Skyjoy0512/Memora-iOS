@@ -17,24 +17,9 @@ struct VoiceProfileView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 0) {
-        MemoraLivingIllustration(illustration: .voice, width: 232)
-          .padding(.top, MemoraSpacing.sm)
-          .memoraEnter()
-
-        Text("自分の声を登録")
-          .memoraDrawingTitle()
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .multilineTextAlignment(.center)
-          .memoraTitleReveal()
-          .accessibilityAddTraits(.isHeader)
-          .padding(.top, MemoraSpacing.xl)
-
-        Text("録音の中から、あなたの発言を見つけやすくなります。静かな場所で20〜40秒話してください。")
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .multilineTextAlignment(.center)
-          .lineSpacing(MemoraSpacing.xs)
-          .fixedSize(horizontal: false, vertical: true)
+        MemoraTonePanel(tone: .suna, illustration: .voice, title: "自分の声を登録",
+                        message: "録音の中から、あなたの発言を見つけやすくなります。静かな場所で20〜40秒話してください。",
+                        minHeight: 240)
           .padding(.horizontal, MemoraSpacing.xl)
           .padding(.top, MemoraSpacing.sm)
           .memoraEnter()

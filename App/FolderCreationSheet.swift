@@ -13,7 +13,9 @@ struct FolderCreationSheet: View {
   @State private var symbol: FolderIcon = .folder
   @State private var failure: String?
   @FocusState private var isNameFocused: Bool
-  @Namespace private var iconNamespace
+  /// Nil until the person picks one, so a new folder starts with the least
+  /// used colour and a subfolder with its parent's.
+  @State private var chosenTone: MemoraTone?
 
   var body: some View {
     ZStack {
@@ -22,11 +24,9 @@ struct FolderCreationSheet: View {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           header
           VStack(spacing: MemoraSpacing.xl) {
-            FolderIconTile(symbol: symbol.rawValue, tileSize: 96, iconSize: 56)
-              .matchedGeometryEffect(id: "folderIcon.preview", in: iconNamespace)
-              .memoraDrawIn(on: symbol)
+            FolderLookPreview(name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                              symbol: symbol, tone: tone)
               .memoraEnter()
-              .accessibilityLabel(symbol.accessibilityName)
             TextField("フォルダ名", text: $name)
               .focused($isNameFocused)
               .font(MemoraTypography.sectionHeading)
@@ -46,13 +46,23 @@ struct FolderCreationSheet: View {
           .padding(.top, MemoraSpacing.lg)
 
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            Text("色")
+              .font(MemoraTypography.secondary.weight(.semibold))
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityAddTraits(.isHeader)
+            FolderTonePicker(selection: Binding(get: { tone }, set: { chosenTone = $0 }))
+              .padding(MemoraSpacing.sm)
+              .memoraCard()
+          }
+          .memoraEnter()
+
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
             Text("図柄")
               .font(MemoraTypography.secondary.weight(.semibold))
               .foregroundStyle(MemoraPalette.textPrimary)
               .accessibilityAddTraits(.isHeader)
               .memoraEnter()
             FolderIconPicker(selection: $symbol)
-              .environment(\.folderIconNamespace, iconNamespace)
               .padding(.horizontal, MemoraSpacing.sm)
               .padding(.vertical, MemoraSpacing.md)
               .background(MemoraPalette.card,
@@ -130,6 +140,10 @@ struct FolderCreationSheet: View {
     }
   }
 
+  private var tone: MemoraTone {
+    chosenTone ?? parent.map { model.tone(for: $0) } ?? FolderToneAssigner.next(among: model.spaces)
+  }
+
   private var parent: MemoraSpace? {
     parentID.flatMap { model.space(id: $0) }
   }
@@ -152,7 +166,8 @@ struct FolderCreationSheet: View {
   private func create() {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return }
-    guard let id = model.addFolder(name: trimmed, parentID: parentID, symbol: symbol.rawValue) else {
+    guard let id = model.addFolder(name: trimmed, parentID: parentID, symbol: symbol.rawValue,
+                                   tone: chosenTone) else {
       failure = "フォルダを作成できませんでした。保存先と階層を確認してください。"
       InteractionFeedback.shared.send(.error)
       return

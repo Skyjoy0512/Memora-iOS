@@ -40,16 +40,29 @@ struct SettingsBackupView: View {
     activeWork != nil
   }
 
+  private var backupTitle: String {
+    guard lastExportedAt > 0 else { return "まだ書き出していません" }
+    let last = Date(timeIntervalSince1970: lastExportedAt)
+    if Calendar.current.isDateInToday(last) { return "今日、書き出しました" }
+    return "\(BackupPreferences.ageText(since: last))に書き出しました"
+  }
+
   var body: some View {
     let old = oldAudio
     MemoraForm {
-      if model.isEmpty, lastExportedAt == 0, !model.isStoreProtected {
+      if !model.isStoreProtected {
         Section {
-          MemoraSetupHeader(illustration: .jar, title: "バックアップ",
-                            message: "記録と音声をこのiPhoneの外にも書き出せます。")
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .memoraEnter()
+          MemoraTonePanel(tone: .suna, illustration: .jar, title: LocalizedStringKey(backupTitle),
+                          message: "記録と音声を、iPhoneの外にも残せます。", minHeight: 230) {
+            Button("書き出す") { export() }
+              .buttonStyle(MemoraButtonStyle(height: 44))
+              .disabled(isWorking)
+              .accessibilityLabel("今すぐ書き出す")
+          }
+          .listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
+          .memoraEnter()
         }
       }
 
@@ -138,21 +151,6 @@ struct SettingsBackupView: View {
         }
 
         }
-      }
-
-      Section {
-        Button {
-          export()
-        } label: {
-          Label("今すぐ書き出す", icon: .squareAndArrowDown, size: 20)
-            .frame(maxWidth: .infinity)
-        }
-        .buttonStyle(SettingsWhiteButtonStyle(height: 52))
-        .disabled(isWorking || model.isStoreProtected)
-        .listRowBackground(Color.clear)
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .memoraEnter()
       }
 
       Section {

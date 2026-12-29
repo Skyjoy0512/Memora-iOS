@@ -1,8 +1,9 @@
 import EventKit
 import SwiftUI
+import UIKit
 
-/// One month as a paper calendar: every day with a line has something in it,
-/// the chosen day sits on a quiet rounded surface, and the people spoken with
+/// One month of small tiles: a day with meetings takes its folder's colour, a
+/// day with only a photo shows it, the chosen day has a thin ring, and the people spoken with
 /// most that month are counted below without inventing anyone.
 struct JournalMonthView: View {
   @Environment(MemoraModel.self) private var model
@@ -137,7 +138,7 @@ struct JournalMonthView: View {
   private var monthHeader: some View {
     HStack(alignment: .center, spacing: 0) {
       Text("\(calendar.component(.month, from: displayedMonth))月")
-        .font(MemoraTypography.sectionHeading)
+        .memoraCalmTitle(30)
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: 0)
@@ -168,54 +169,59 @@ struct JournalMonthView: View {
     }
   }
 
+  /// A day is a small tile: the photo of the day, or the colour of the folder
+  /// that took the most time. A day with nothing stays a plain number.
   private func dayCell(_ day: Date, activity: Set<Date>, meetings: [Meeting], now: Date) -> some View {
     let dayStart = calendar.startOfDay(for: day)
     let isSelected = calendar.isDate(day, inSameDayAs: selectedDate)
     let isFuture = dayStart > calendar.startOfDay(for: now)
-    let hasLine = activity.contains(dayStart)
-    let talks = hasLine
-      ? JournalDigest.talkHours(on: day, meetings: meetings, calendar: calendar)
-      : []
+    let isMarked = activity.contains(dayStart)
+    let tone = isMarked ? mainTone(on: dayStart, meetings: meetings) : nil
+    let photo = isMarked && tone == nil ? firstPhoto(on: dayStart) : nil
+    let side: CGFloat = typeSize.isAccessibilitySize ? 72 : 42
 
     return Button {
       onOpenDay(dayStart)
     } label: {
-      VStack(spacing: MemoraSpacing.xxs) {
-        Text(verbatim: "\(calendar.component(.day, from: day))")
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(isSelected || !isFuture ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.7)
-        Group {
-          if hasLine {
-            MemoraDayLine(
-              segments: JournalDayLinePlan.mini(talkHours: talks, length: 32, loop: 4.5),
-              axis: .horizontal,
-              lineWidth: 1.4,
-              isWritten: false
-            )
-            .frame(width: 32, height: 13)
-          } else {
-            Color.clear.frame(width: 32, height: 13)
-          }
-        }
-        .accessibilityHidden(true)
-      }
-      .padding(.bottom, MemoraSpacing.lg)
-      .frame(maxWidth: .infinity)
-      .background {
+      JournalMonthTile(
+        day: calendar.component(.day, from: day),
+        tone: tone,
+        photoName: photo,
+        isMarked: isMarked,
+        isQuiet: isFuture || !isMarked,
+        side: side
+      )
+      .overlay {
         if isSelected {
-          RoundedRectangle(cornerRadius: JournalRadius.monthCell, style: .continuous)
-            .fill(MemoraPalette.selection)
+          RoundedRectangle(cornerRadius: JournalRadius.monthTile + MemoraSpacing.xs, style: .continuous)
+            .strokeBorder(MemoraPalette.textPrimary, lineWidth: 1.5)
+            .padding(-MemoraSpacing.xs)
             .matchedGeometryEffect(id: "journal.selectedDay", in: selectionNamespace)
-            .frame(width: typeSize.isAccessibilitySize ? 64 : 40)
         }
       }
+      .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 96 : 54)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .accessibilityLabel(dayAccessibilityLabel(day, isMarked: hasLine))
+    .accessibilityLabel(dayAccessibilityLabel(day, isMarked: isMarked))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private func mainTone(on dayStart: Date, meetings: [Meeting]) -> MemoraTone? {
+    var seconds: [MemoraTone: TimeInterval] = [:]
+    for meeting in meetings where calendar.isDate(meeting.createdAt, inSameDayAs: dayStart) {
+      seconds[model.tone(for: meeting), default: 0] += max(1, meeting.duration)
+    }
+    return MemoraTone.allCases.max { seconds[$0, default: 0] < seconds[$1, default: 0] }
+      .flatMap { seconds[$0] == nil ? nil : $0 }
+  }
+
+  private func firstPhoto(on dayStart: Date) -> String? {
+    guard includePhotos else { return nil }
+    return model.lifeLogEntries.first {
+      $0.photoFileName != nil && calendar.isDate($0.occurredAt, inSameDayAs: dayStart)
+        && !hiddenIDs.contains("entry-\($0.id.uuidString)")
+    }?.photoFileName
   }
 
   private func dayAccessibilityLabel(_ day: Date, isMarked: Bool) -> String {
@@ -334,5 +340,50 @@ struct JournalMonthView: View {
       }
     }
     monthEvents = loaded
+  }
+}
+
+private struct JournalMonthTile: View {
+  var day: Int
+  var tone: MemoraTone?
+  var photoName: String?
+  var isMarked: Bool
+  var isQuiet: Bool
+  var side: CGFloat
+  @State private var image: UIImage?
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: JournalRadius.monthTile, style: .continuous)
+    let number = Text(verbatim: "\(day)")
+      .font(MemoraTypography.secondary)
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
+      .frame(width: side, height: side)
+    Group {
+      if let tone {
+        number.memoraTone(tone, radius: JournalRadius.monthTile)
+      } else if let image {
+        number
+          .fontWeight(.semibold)
+          .foregroundStyle(MemoraPalette.photoLabel)
+          .background {
+            Image(uiImage: image)
+              .resizable()
+              .scaledToFill()
+              .overlay(MemoraPalette.photoShade)
+          }
+          .clipShape(shape)
+      } else if isMarked {
+        number
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .background(MemoraPalette.selection, in: shape)
+      } else {
+        number.foregroundStyle(isQuiet ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
+      }
+    }
+    .task(id: photoName) {
+      guard let photoName else { image = nil; return }
+      image = await MediaImageCache.image(named: photoName, maxPixelSize: 160)
+    }
   }
 }

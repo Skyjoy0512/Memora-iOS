@@ -147,7 +147,8 @@ struct LibraryCollectionView: View {
         InteractionFeedback.shared.send(.tap)
         model.push(entry.route)
       } label: {
-        let card = LibraryFileRow(entry: entry, folderName: folderName(entry))
+        let card = LibraryFileRow(entry: entry, folderName: folderName(entry),
+                                  folderTone: model.tone(forFolder: entry.folderIDs.first))
         if let zoomNamespace {
           card.matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
         } else {

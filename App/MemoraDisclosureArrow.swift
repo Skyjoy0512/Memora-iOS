@@ -8,7 +8,7 @@ struct MemoraDisclosureArrow: View {
 
   var body: some View {
     Image(icon: .chevronRight, size: MemoraIconMetrics.accessory)
-      .foregroundStyle(MemoraPalette.textSecondary)
+      .foregroundStyle(.memoraQuiet)
       .offset(x: isPressed && !reduceMotion ? 5 : 0)
       .animation(reduceMotion ? nil : MemoraMotion.interactive, value: isPressed)
       .accessibilityHidden(true)

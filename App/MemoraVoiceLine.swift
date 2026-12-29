@@ -8,6 +8,7 @@ struct MemoraVoiceLine: View {
   var isPaused = false
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraInk) private var ink
   @Environment(\.scenePhase) private var scenePhase
   @State private var heightScale: CGFloat = 1
 
@@ -16,7 +17,7 @@ struct MemoraVoiceLine: View {
       Canvas { canvas, size in
         let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3_600)
         canvas.stroke(line(in: size, time: time),
-                      with: .color(isPaused ? MemoraPalette.textSecondary : MemoraPalette.textPrimary),
+                      with: .color(isPaused ? ink?.sub ?? MemoraPalette.textSecondary : ink?.text ?? MemoraPalette.textPrimary),
                       style: StrokeStyle(lineWidth: max(2, size.width * 0.0145), lineCap: .round, lineJoin: .round))
       }
     }

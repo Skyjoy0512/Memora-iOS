@@ -83,17 +83,19 @@ struct JournalWeekView: View {
         }
       }
 
-      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text("この週のこと")
-          .font(MemoraTypography.sectionHeading)
-          .foregroundStyle(MemoraPalette.textPrimary)
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
           .accessibilityAddTraits(.isHeader)
         Text(summary)
-          .font(MemoraTypography.readingBody)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .lineSpacing(MemoraTypography.readingLineSpacing)
+          .memoraCalmTitle(20)
+          .lineSpacing(MemoraSpacing.xs)
           .fixedSize(horizontal: false, vertical: true)
       }
+      .padding(MemoraSpacing.xl)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .memoraTone(.suna)
       .padding(.horizontal, MemoraSpacing.screen)
       .padding(.top, MemoraSpacing.lg)
       .memoraEnter()

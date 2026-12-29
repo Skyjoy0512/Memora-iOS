@@ -6,4 +6,6 @@ struct AIAnswerShareContent: Identifiable {
   var question: String
   var answer: String
   var createdAt: Date
+  /// Starts with the colour of the record the answer came from.
+  var tone: MemoraTone = .suna
 }

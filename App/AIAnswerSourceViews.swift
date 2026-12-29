@@ -90,6 +90,42 @@ extension AIAnswerSourceViews {
     }
   }
 
+  /// A record the answer was built from, on the colour of its folder.
+  struct RecordCard: View {
+    var title: String
+    var dateText: String
+    var number: Int?
+    var tone: MemoraTone
+    var symbol: String?
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+        Text(title)
+          .font(MemoraTypography.rowTitle)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Spacer(minLength: MemoraSpacing.xs)
+        HStack(alignment: .bottom, spacing: MemoraSpacing.xs) {
+          if let symbol {
+            MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: 28)
+          } else {
+            Image(icon: .waveform, size: 26).accessibilityHidden(true)
+          }
+          Spacer(minLength: 0)
+          Text([number.map(String.init), dateText].compactMap { $0 }.joined(separator: " · "))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(.memoraQuiet)
+            .multilineTextAlignment(.trailing)
+        }
+      }
+      .padding(MemoraSpacing.lg)
+      .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+      .memoraTone(tone, radius: MemoraRadius.source)
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.source, style: .continuous))
+    }
+  }
+
   /// A web result row, numbered to match the inline citation markers.
   struct WebRow: View {
     var source: WebResearchSource

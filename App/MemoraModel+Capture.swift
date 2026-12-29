@@ -488,12 +488,25 @@ extension MemoraModel {
     return trimmed.isEmpty ? "新しい録音" : trimmed
   }
 
+  /// A colour says nothing by itself, but with the app locked even that stays
+  /// neutral, like the title.
+  private var liveActivityTone: String {
+    guard !AppLockService.isEnabled else { return MemoraTone.suna.rawValue }
+    return tone(forFolder: recordingSpaceID).rawValue
+  }
+
+  private var liveActivityFolderName: String? {
+    guard !AppLockService.isEnabled else { return nil }
+    return recordingSpaceID.flatMap { space(id: $0)?.name }
+  }
+
   private func startLiveActivity() {
     guard ActivityAuthorizationInfo().areActivitiesEnabled,
           let startedAt = recordingStartedAt else { return }
     let title = liveActivityTitle
     let attributes = MemoraRecordingAttributes(title: title)
-    let state = MemoraRecordingAttributes.ContentState(startedAt: startedAt, isPaused: false, title: title)
+    let state = MemoraRecordingAttributes.ContentState(startedAt: startedAt, isPaused: false, title: title,
+                                                       tone: liveActivityTone, folderName: liveActivityFolderName)
     let content = ActivityContent(state: state, staleDate: nil)
     recordingActivity = try? Activity.request(attributes: attributes, content: content)
   }
@@ -507,7 +520,9 @@ extension MemoraModel {
       startedAt: Date.now.addingTimeInterval(-elapsed),
       isPaused: isRecordingPaused,
       pausedElapsed: elapsed,
-      title: liveActivityTitle
+      title: liveActivityTitle,
+      tone: liveActivityTone,
+      folderName: liveActivityFolderName
     )
     let content = ActivityContent(state: state, staleDate: nil)
     Task {
@@ -527,7 +542,9 @@ extension MemoraModel {
       startedAt: recordingStartedAt ?? .now,
       isPaused: false,
       pausedElapsed: recordingElapsed,
-      title: liveActivityTitle
+      title: liveActivityTitle,
+      tone: liveActivityTone,
+      folderName: liveActivityFolderName
     )
     let content = ActivityContent(state: state, staleDate: nil)
     await recordingActivity.end(content, dismissalPolicy: .immediate)

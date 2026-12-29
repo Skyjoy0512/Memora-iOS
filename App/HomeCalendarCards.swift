@@ -1,47 +1,52 @@
 import SwiftUI
 
-/// One compact calendar event on Home: date tile, title, time and the one
-/// recording action. The whole card opens the recording method sheet.
+/// The next event on Home: its name large on the colour of the folder it will
+/// be filed in, the time, and the one recording action. The whole card opens
+/// the recording method sheet. An event without a folder uses the sand colour.
 struct HomeCalendarEventCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   var meeting: UpcomingMeeting
+  var tone: MemoraTone = .suna
+  /// The folder's symbol, or nil when the event is not filed yet.
+  var symbol: String?
   var action: () -> Void
 
   var body: some View {
     Button(action: action) {
-      HStack(spacing: MemoraSpacing.md) {
-        CalendarDateTile(date: meeting.start)
-          .memoraCircled(HomeCalendarFormat.proximityText(meeting) != nil)
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-          Text(meeting.title)
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-          Text(HomeCalendarFormat.timingText(meeting))
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(meeting.title)
+          .memoraCalmTitle(30)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+          .minimumScaleFactor(0.7)
+          .multilineTextAlignment(.leading)
+          .fixedSize(horizontal: false, vertical: true)
+        Text(HomeCalendarFormat.timingText(meeting))
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(.memoraQuiet)
+          .monospacedDigit()
 
-        Text("録音")
-          .font(MemoraTypography.rowTitle)
-          .foregroundStyle(MemoraPalette.actionLabel)
-          .lineLimit(1)
-          .padding(.horizontal, MemoraSpacing.lg)
-          .frame(minHeight: MemoraSpacing.group)
-          .background(MemoraPalette.action, in: Capsule())
+        Spacer(minLength: MemoraSpacing.lg)
+
+        HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+          if let symbol {
+            MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: 58)
+          } else {
+            Image(icon: .calendar, size: 52)
+              .accessibilityHidden(true)
+          }
+          Spacer(minLength: 0)
+          Text("録音")
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.actionLabel)
+            .lineLimit(1)
+            .padding(.horizontal, MemoraSpacing.xl)
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .background(MemoraPalette.action, in: Capsule())
+        }
       }
-      .padding(.horizontal, MemoraSpacing.md)
-      .padding(.vertical, MemoraSpacing.sm)
-      .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-      .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-      .overlay {
-        RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous)
-          .stroke(MemoraPalette.calendarCardBorder, lineWidth: 1)
-      }
+      .padding(MemoraSpacing.xl)
+      .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+      .memoraTone(tone)
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(MemoraRowButtonStyle())
@@ -61,22 +66,31 @@ struct CalendarConnectCard: View {
   var body: some View {
     ZStack(alignment: .topTrailing) {
       Button(action: onConnect) {
-        Group {
-          if typeSize.isAccessibilitySize {
-            copy
-          } else {
-            HStack(alignment: .center, spacing: MemoraSpacing.lg) {
-              artwork
-              copy
-              Spacer(minLength: 0)
-            }
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("予定から、すぐ録音")
+            .memoraCalmTitle(26)
+            .multilineTextAlignment(.leading)
+            .padding(.trailing, MemoraSpacing.section)
+          Text("次の会議を、ここに出せます。")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(.memoraQuiet)
+            .multilineTextAlignment(.leading)
+          HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+            if !typeSize.isAccessibilitySize { artwork }
+            Spacer(minLength: 0)
+            Text("つなぐ")
+              .font(MemoraTypography.rowTitle)
+              .foregroundStyle(MemoraPalette.actionLabel)
+              .padding(.horizontal, MemoraSpacing.xl)
+              .frame(minHeight: MemoraSpacing.touchTarget)
+              .background(MemoraPalette.action, in: Capsule())
           }
+          .padding(.top, MemoraSpacing.sm)
         }
-        .padding(.leading, MemoraSpacing.lg)
-        .padding(.trailing, MemoraSpacing.xxl)
-        .padding(.vertical, typeSize.isAccessibilitySize ? MemoraSpacing.md : MemoraSpacing.lg)
-        .frame(maxWidth: .infinity, minHeight: 142, alignment: .leading)
-        .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(MemoraSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .memoraTone(.suna)
         .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
       }
       .buttonStyle(MemoraRowButtonStyle())
@@ -86,12 +100,13 @@ struct CalendarConnectCard: View {
 
       Button(action: onDismiss) {
         Image(icon: .xmark, size: 18)
-          .foregroundStyle(MemoraPalette.textSecondary)
+          .foregroundStyle(.memoraQuiet)
           .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
           .contentShape(Rectangle())
+          .memoraToneContents(.suna)
       }
       .buttonStyle(.plain)
-      .padding(.top, MemoraSpacing.xxs)
+      .padding(.top, MemoraSpacing.sm)
       .padding(.trailing, MemoraSpacing.xxs)
       .accessibilityLabel("予定の案内を閉じる")
       .accessibilityHint("もうホームに出しません")
@@ -102,28 +117,6 @@ struct CalendarConnectCard: View {
     MemoraLivingIllustration(illustration: .link, width: 116)
       .frame(width: 116, height: 87)
       .accessibilityHidden(true)
-  }
-
-  private var copy: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      Text("予定から、すぐ録音")
-        .font(MemoraTypography.rowTitle)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-      Text("次の会議をホームに出せます")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .multilineTextAlignment(.leading)
-        .fixedSize(horizontal: false, vertical: true)
-      Text("つなぐ")
-        .font(MemoraTypography.rowTitle)
-        .foregroundStyle(MemoraPalette.actionLabel)
-        .padding(.horizontal, MemoraSpacing.lg)
-        .frame(minHeight: MemoraSpacing.group)
-        .background(MemoraPalette.action, in: Capsule())
-        .padding(.top, MemoraSpacing.xs)
-    }
   }
 }
 

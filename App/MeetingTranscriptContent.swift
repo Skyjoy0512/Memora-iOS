@@ -59,7 +59,8 @@ struct MeetingTranscriptContent: View {
           lanes: talkLanes,
           duration: meeting.duration,
           player: playbackPlayer,
-          onSeek: seekAction
+          onSeek: seekAction,
+          tone: meeting.spaceID == nil ? nil : model.tone(for: meeting)
         ) { speaker in
           let person = MeetingSpeakerLookup.person(
             for: speaker,

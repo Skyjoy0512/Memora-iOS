@@ -9,6 +9,7 @@ struct MemoraLoopingDrawing: View {
 
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.memoraInk) private var ink
   @Environment(\.scenePhase) private var scenePhase
   @State private var isVisible = true
   @State private var start = Date.now
@@ -32,7 +33,8 @@ struct MemoraLoopingDrawing: View {
             TimelineView(.animation(minimumInterval: 1 / 30, paused: isStill || !isVisible || scenePhase != .active)) { context in
               Canvas { canvas, size in
                 drawing.draw(in: canvas, size: size,
-                             elapsed: isStill ? nil : max(0, context.date.timeIntervalSince(start)))
+                             elapsed: isStill ? nil : max(0, context.date.timeIntervalSince(start)),
+                             on: ink)
               }
               .frame(width: canvasSize.width, height: canvasSize.height)
               .position(x: proxy.size.width / 2, y: proxy.size.height / 2)

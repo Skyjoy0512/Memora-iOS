@@ -124,7 +124,8 @@ struct MeetingSummaryPosterSheet: View {
     do {
       let infographic = MeetingInfographicSample.resolve(snapshot)
       image = try MeetingSummaryPosterRenderer.render(MeetingSummaryPosterContent(
-        title: snapshot.title, date: snapshot.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))), summary: snapshot.summary), infographic: infographic)
+        title: snapshot.title, date: snapshot.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))), summary: snapshot.summary), infographic: infographic,
+        tone: model.meeting(id: snapshot.meetingID).map { model.tone(for: $0) } ?? .suna)
       document = infographic
     } catch { failure = "本文は残っています。もう一度お試しください。" }
   }

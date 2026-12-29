@@ -186,12 +186,12 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn(".memoraFormRow()", row)
         arrow = (APP / "MemoraDisclosureArrow.swift").read_text()
         self.assertIn("MemoraIconMetrics.accessory", arrow)
-        self.assertIn("MemoraPalette.textSecondary", arrow)
+        self.assertIn(".memoraQuiet", arrow)
         for name in ("SettingsView.swift", "SettingsCategoryView.swift", "AIChatModelSheet.swift"):
             source = (APP / name).read_text()
             self.assertIn("MemoraMenu", source, name)
             self.assertNotIn("NavigationLink", source, name)
-        for name in ("HomeView.swift", "LibraryView.swift", "CaptureMenuSheet.swift"):
+        for name in ("HomeView.swift", "LibraryView.swift"):
             self.assertIn("MemoraRowDivider", (APP / name).read_text(), name)
         for name in (
             "HomeView.swift", "LibraryView.swift", "SpaceDetailView.swift",
@@ -309,8 +309,8 @@ class DesignConsistencyChecks(unittest.TestCase):
         ):
             self.assertNotIn("chevronRight", (APP / name).read_text(), name)
         people = (APP / "PeopleView.swift").read_text()
-        self.assertIn("MemoraDisclosureArrow()", people)
-        self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", people)
+        self.assertIn("LazyVGrid(", people)
+        self.assertIn(".memoraCard()", people)
         tasks = (APP / "TasksView.swift").read_text()
         self.assertIn("MemoraDisclosureArrow()", tasks)
         self.assertIn(".memoraCenteredInlineTitle()", tasks)

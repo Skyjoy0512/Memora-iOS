@@ -14,9 +14,9 @@ struct LockScreenView: View {
   var body: some View {
     let celebrating = celebration.isCelebrating && !reduceMotion
     ZStack {
-      MemoraPalette.background.ignoresSafeArea()
+      MemoraToneFill(tone: .suna).ignoresSafeArea()
       Rectangle()
-        .fill(MemoraPalette.card)
+        .fill(MemoraPalette.background)
         .ignoresSafeArea()
         .opacity(brightened ? 1 : 0)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: brightened)
@@ -30,26 +30,23 @@ struct LockScreenView: View {
       }
 
       VStack(spacing: 0) {
-        Spacer(minLength: MemoraSpacing.section)
-
-        VStack(spacing: MemoraSpacing.md) {
-          MemoraLivingIllustration(illustration: .lock)
-            .frame(maxWidth: 232)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          Text("ロックしています")
+            .memoraCalmTitle(36)
+            .memoraTitleReveal()
+            .accessibilityAddTraits(.isHeader)
+          Text("Face IDまたはパスコードで開きます。")
+            .font(MemoraTypography.secondary)
+            .foregroundStyle(.memoraQuiet)
+            .fixedSize(horizontal: false, vertical: true)
+          MemoraLivingIllustration(illustration: .lock, width: 260)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .scaleEffect(celebrating ? 0.8 : 1)
             .opacity(celebrating ? 0 : 1)
             .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
-          Text("Memoraはロック中です")
-            .memoraDrawingTitle()
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .multilineTextAlignment(.center)
-            .memoraTitleReveal()
-            .accessibilityAddTraits(.isHeader)
-          Text("Face IDまたはパスコードで解除します")
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, MemoraSpacing.section)
         .memoraEnter()
         .opacity(celebrating ? 0 : 1)
         .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
@@ -59,7 +56,7 @@ struct LockScreenView: View {
         if let authenticationMessage {
           Text(authenticationMessage)
             .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
+            .foregroundStyle(.memoraQuiet)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, MemoraSpacing.md)
@@ -75,10 +72,10 @@ struct LockScreenView: View {
       }
       .opacity(celebrating ? 0 : 1)
       .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
-      .padding(.horizontal, MemoraSpacing.section)
+      .padding(.horizontal, MemoraSpacing.xxl)
       .padding(.bottom, MemoraSpacing.xxl)
-      .frame(maxWidth: 360)
     }
+    .memoraToneContents(.suna)
     .memoraScreenEntrance()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Memoraはロック中です")

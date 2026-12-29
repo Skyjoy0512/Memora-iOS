@@ -21,6 +21,7 @@ struct JournalRecapView: View {
 
   @State private var calendarEvents: [JournalCalendarEvent] = []
   @State private var calendarRefresh = 0
+  @State private var isCoverVisible = true
   @State private var showsReview = false
   @State private var showsAdd = false
   @State private var writeQuestion: String?
@@ -80,7 +81,7 @@ struct JournalRecapView: View {
       talks: talks,
       startHour: 8,
       endHour: 20,
-      totalLength: 350,
+      totalLength: 340,
       loop: 7.5,
       lineWidth: 2.5,
       nextFromHour: calendar.isDateInToday(date) ? JournalDayLinePlan.hour(now, calendar: calendar) : nil,
@@ -98,55 +99,68 @@ struct JournalRecapView: View {
 
     ScrollView {
       VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text(JournalPreferences.dayLabel(date, calendar: calendar))
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-          Text(recap.heading)
-            .font(MemoraTypography.screenTitle)
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-            .memoraTitleReveal()
-            .accessibilityAddTraits(.isHeader)
-        }
-        .memoraEnter()
-
-        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-          if !faces.isEmpty {
-            HStack(spacing: MemoraSpacing.xl - MemoraSpacing.xs) {
-              ForEach(faces) { face in
-                PersonAvatar(name: face.name, size: 28, photoData: face.photoData)
-              }
-            }
-            .frame(maxWidth: .infinity)
-          }
-
+        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-            JournalLineScrubber(
-              segments: plan.segments.isEmpty ? [.init(kind: .quiet, length: 350)] : plan.segments,
-              axis: .horizontal,
-              lineWidth: 2.5,
-              spots: plan.spots,
-              showsLabel: true
-            )
-            .frame(maxWidth: .infinity)
-            .allowsHitTesting(!plan.spots.isEmpty)
-            HStack(spacing: 0) {
-              Text("8:00")
-              Spacer(minLength: 0)
-              Text("12:00")
-              Spacer(minLength: 0)
-              Text("16:00")
-              Spacer(minLength: 0)
-              Text("20:00")
-            }
-            .font(MemoraTypography.caption)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
+            Text(JournalPreferences.dayLabel(date, calendar: calendar))
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
+            Text(recap.heading)
+              .memoraCalmTitle(34)
+              .fixedSize(horizontal: false, vertical: true)
+              .memoraTitleReveal()
+              .accessibilityAddTraits(.isHeader)
           }
+          .memoraEnter()
+
+          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+            if !faces.isEmpty {
+              HStack(spacing: MemoraSpacing.xl - MemoraSpacing.xs) {
+                ForEach(faces) { face in
+                  PersonAvatar(name: face.name, size: 28, photoData: face.photoData)
+                }
+              }
+              .frame(maxWidth: .infinity)
+            }
+
+            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+              JournalLineScrubber(
+                segments: plan.segments.isEmpty ? [.init(kind: .quiet, length: 340)] : plan.segments,
+                axis: .horizontal,
+                lineWidth: 2.5,
+                spots: plan.spots,
+                showsLabel: true
+              )
+              .frame(maxWidth: .infinity)
+              .allowsHitTesting(!plan.spots.isEmpty)
+              HStack(spacing: 0) {
+                Text("8:00")
+                Spacer(minLength: 0)
+                Text("12:00")
+                Spacer(minLength: 0)
+                Text("16:00")
+                Spacer(minLength: 0)
+                Text("20:00")
+              }
+              .font(MemoraTypography.caption)
+              .foregroundStyle(.memoraQuiet)
+              .lineLimit(1)
+              .minimumScaleFactor(0.5)
+            }
+          }
+          .memoraEnter()
         }
-        .memoraEnter()
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.top, MemoraSpacing.xs)
+        .padding(.bottom, MemoraSpacing.xl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .memoraCover(.suna)
+        .onGeometryChange(for: Bool.self) { proxy in
+          proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+        } action: { _, visible in
+          if isCoverVisible != visible { isCoverVisible = visible }
+        }
+        // The cover reaches both edges of the screen.
+        .padding(.horizontal, -MemoraSpacing.screen)
 
         if !paragraph.isEmpty, !recap.items.isEmpty || recap.isFuture {
           Text(paragraph)
@@ -181,7 +195,7 @@ struct JournalRecapView: View {
     .contentMargins(.top, 0, for: .scrollContent)
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar(shareText: shareText)
-        .background { MemoraHeaderCover() }
+        .modifier(MemoraHandBarSurface(tone: isCoverVisible ? .suna : nil))
     }
     .toolbar(.hidden, for: .navigationBar)
     .memoraScreenEntrance()

@@ -29,16 +29,23 @@ struct RecordAIEditSheet: View {
             .foregroundStyle(MemoraPalette.textSecondary)
         }
         if let proposal {
-          Section {
-            if !request.original.isEmpty {
+          if !request.original.isEmpty {
+            Section {
               DisclosureGroup("変更前の\(request.field.title)") {
                 MarkdownDocumentView(markdown: request.original)
               }
               .font(MemoraTypography.body)
             }
+          }
+          Section {
             MarkdownDocumentView(markdown: proposal)
+              .padding(MemoraSpacing.lg)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .memoraTone(.suna)
+              .listRowInsets(EdgeInsets())
+              .listRowBackground(Color.clear)
               .accessibilityIdentifier("record.aiEdit.proposal")
-          } header: { MemoraFormHeader { Text(request.field.title) } }
+          } header: { MemoraFormHeader { Text("新しい\(request.field.title)") } }
         }
       }
       .navigationTitle("変更案")

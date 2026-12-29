@@ -133,15 +133,15 @@ class DesignTokenChecks(unittest.TestCase):
         for name in ("MemoraTodayWidget.swift", "MemoraAskAIWidget.swift",
                      "MemoraProjectWidget.swift"):
             widget = (ROOT / "Widget Extension" / name).read_text()
-            self.assertIn("MemoraWidgetMark", widget)
-            self.assertIn("MemoraWidgetBrand.background", widget)
+            self.assertRegex(widget, r"MemoraWidgetMark|MemoraFolderGlyph\(symbol:")
+            self.assertRegex(widget, r"MemoraWidgetBrand\.background|MemoraWidgetToneFill\(tone:")
         held = (ROOT / "Widget Extension/MemoraCaptureWidget.swift").read_text()
         self.assertNotIn("MemoraWidgetMark", held)
         live = (ROOT / "Widget Extension/MemoraRecordingLiveActivity.swift").read_text()
         self.assertIn("MemoraWidgetMark", live)
         self.assertIn("MemoraWidgetVoiceLine", live)
         self.assertIn("MemoraWidgetRecordingDot", live)
-        self.assertIn("MemoraWidgetInk.card", live)
+        self.assertRegex(live, r"\.activityBackgroundTint\(")
         widget_symbol = (
             ROOT / "Widget Extension/Assets.xcassets/MemoraWidgetSymbol.imageset/memora-widget-symbol.svg"
         ).read_text()

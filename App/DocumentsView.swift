@@ -3,6 +3,7 @@ import SwiftUI
 /// Every document and slide deck, newest first. Opened from the side menu.
 struct DocumentsView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var pendingDeletion: MemoraDocument?
   @State private var createdPage: MemoraDocument?
   @State private var operationError: String?
@@ -74,7 +75,28 @@ struct DocumentsView: View {
             message: "タイトル・本文・フォルダ名から探せます。")
             .accessibilityIdentifier("documents.search.state")
         } else {
-          ForEach(Array(documents.enumerated()), id: \.element.id) { index, document in
+          // The two newest stand out on their folder's colour; a search or a
+          // filter shows one plain list.
+          let featured = kindFilter == .all && !isSearching && documents.count > 2 ? Array(documents.prefix(2)) : []
+          let listed = Array(documents.dropFirst(featured.count))
+          if !featured.isEmpty {
+            LazyVGrid(columns: featuredColumns, alignment: .leading, spacing: MemoraSpacing.md) {
+              ForEach(featured) { document in
+                NavigationLink(value: LibraryRoute.document(document.id)) {
+                  featuredCard(document)
+                }
+                .buttonStyle(MemoraRowButtonStyle())
+                .navigationLinkIndicatorVisibility(.hidden)
+                .contextMenu {
+                  Button("削除", icon: .trash, role: .destructive) { pendingDeletion = document }
+                }
+              }
+            }
+            .padding(.horizontal, MemoraSpacing.screen)
+            .padding(.bottom, MemoraSpacing.sm)
+            .memoraEnter()
+          }
+          ForEach(Array(listed.enumerated()), id: \.element.id) { index, document in
             NavigationLink(value: LibraryRoute.document(document.id)) {
               documentRow(document)
             }
@@ -84,7 +106,7 @@ struct DocumentsView: View {
               Button("削除", icon: .trash, role: .destructive) { pendingDeletion = document }
             }
             .memoraEnter()
-            if index < documents.count - 1 || !drafts.isEmpty {
+            if index < listed.count - 1 || !drafts.isEmpty {
               MemoraRowDivider().padding(.horizontal, MemoraSpacing.screen)
             }
           }
@@ -185,6 +207,36 @@ struct DocumentsView: View {
     }
   }
 
+  private var featuredColumns: [GridItem] {
+    Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.md, alignment: .top),
+          count: typeSize.isAccessibilitySize ? 1 : 2)
+  }
+
+  private func featuredCard(_ document: MemoraDocument) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text(document.displayTitle)
+        .memoraCalmTitle(19)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 3)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Spacer(minLength: MemoraSpacing.sm)
+      HStack(alignment: .bottom, spacing: MemoraSpacing.xs) {
+        Image(icon: document.kind.symbol, size: 28)
+          .accessibilityHidden(true)
+        Spacer(minLength: 0)
+        Text(document.kind == .slides ? "スライド" : "文書")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
+      }
+    }
+    .padding(MemoraSpacing.lg)
+    .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+    .memoraTone(model.tone(forFolder: document.spaceID))
+    .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(document.displayTitle)、\(documentMeta(document, showsFolder: true))")
+  }
+
   private func documentRow(_ document: MemoraDocument) -> some View {
     HStack(alignment: .center, spacing: MemoraSpacing.md) {
       documentThumbnail(document)
@@ -194,10 +246,16 @@ struct DocumentsView: View {
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
-        Text(documentMeta(document))
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(2)
+        HStack(spacing: MemoraSpacing.xs) {
+          Text(documentMeta(document))
+          if let folder = document.spaceID.flatMap({ model.space(id: $0) }) {
+            Text("·").accessibilityHidden(true)
+            MemoraFolderLabel(name: folder.name, tone: model.tone(for: folder))
+          }
+        }
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .lineLimit(1)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       MemoraDisclosureArrow()
@@ -224,7 +282,7 @@ struct DocumentsView: View {
     }
   }
 
-  private func documentMeta(_ document: MemoraDocument) -> String {
+  private func documentMeta(_ document: MemoraDocument, showsFolder: Bool = false) -> String {
     let calendar = Calendar.current
     let day: String
     if calendar.isDateInToday(document.updatedAt) {
@@ -241,7 +299,7 @@ struct DocumentsView: View {
       parts.append(document.isPage == true ? "ページ" : "文書")
     }
     parts.append(day)
-    if let spaceID = document.spaceID, let space = model.space(id: spaceID) {
+    if showsFolder, let spaceID = document.spaceID, let space = model.space(id: spaceID) {
       parts.append(space.name)
     }
     return parts.joined(separator: " · ")

@@ -398,7 +398,8 @@ extension MemoraModel {
   // MARK: - Mutations
 
   @discardableResult
-  func addFolder(name: String, parentID: UUID?, symbol: String = FolderIcon.folder.rawValue) -> UUID? {
+  func addFolder(name: String, parentID: UUID?, symbol: String = FolderIcon.folder.rawValue,
+                 tone: MemoraTone? = nil) -> UUID? {
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), !trimmed.isEmpty else { return nil }
     if let parentID {
@@ -413,7 +414,8 @@ extension MemoraModel {
       parentFolderID: parentID,
       sortOrder: (siblings.compactMap(\.sortOrder).max() ?? -1) + 1,
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
+      tone: (tone ?? (parentID == nil ? FolderToneAssigner.next(among: spaces) : nil))?.rawValue
     )
     let candidate = [space] + spaces
     guard persistNow(candidate, forKey: StorageKey.spaces) else { return nil }

@@ -17,7 +17,7 @@ struct MemoraButtonStyle: ButtonStyle {
       .padding(.vertical, MemoraSpacing.sm)
       .frame(minHeight: height)
       .foregroundStyle(emphasis == .primary ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
-      .background(emphasis == .primary ? MemoraPalette.action : MemoraPalette.selection, in: Capsule())
+      .background(emphasis == .primary ? AnyShapeStyle(MemoraPalette.action) : AnyShapeStyle(.memoraChip), in: Capsule())
       .contentShape(Capsule())
       .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.72 : 1)
       .scaleEffect(configuration.isPressed && !reduceMotion ? 0.955 : 1)
