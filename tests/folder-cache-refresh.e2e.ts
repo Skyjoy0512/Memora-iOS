@@ -96,6 +96,7 @@ test('folder and list caches refresh after move, rename, unfile and delete', { t
   const titleField = screen.getByPlaceholder('会議名');
   await expect(titleField).toBeVisible();
   const updatedTitle = `${titleB} 更新`;
+  await tapControl(screen, titleField);
   await titleField.fill(updatedTitle);
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByText(updatedTitle, { exact: true }).last()).toBeVisible();
