@@ -64,7 +64,7 @@ test('a saved note is answered from its text with an openable citation and survi
   await expect(composer).toBeFocused();
   await composer.pressSequentially('予算はいくらですか？');
   await expect(composer).toHaveValue('予算はいくらですか？');
-  await tapControl(screen.getByRole('button', { name: '送信', exact: true }));
+  await tapControl(screen.getByTestId('ai.composer.send'));
   // On-device generation can take a while; the answer must be grounded in the
   // note, not a generic reply.
   await expect(screen.getByText(/1,?200/).first()).toBeVisible({ timeout: 120_000 });

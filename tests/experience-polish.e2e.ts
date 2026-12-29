@@ -92,8 +92,11 @@ test('experience: search states clear their real query and hide the underlying l
   await query.fill('存在しない記録xyz');
   await expect(screen.getByText('見つかりませんでした', { exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '検索をやり直す', exact: true }));
+  const searchHint = screen.getByText('フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。', { exact: true });
+  await expect(searchHint).toBeVisible();
+  await expect(query).toBeVisible();
+  await new Promise(resolve => setTimeout(resolve, 400));
   await expect(query).not.toHaveValue('存在しない記録xyz');
-  await expect(screen.getByText('フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。', { exact: true })).toBeVisible();
   await app.screenshot('library-search-empty');
   await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('library.options')).toBeVisible();

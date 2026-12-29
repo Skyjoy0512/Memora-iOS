@@ -117,6 +117,9 @@ test('a source added in the folder stays in the files tab', async ({ app, device
   await expect(screen.getByText(title, { exact: true })).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }));
   const query = screen.getByTestId('collection.search.input');
+  await expect(query).toBeVisible();
+  await tapControl(query);
+  await expect(query).toBeFocused();
   await query.fill(title);
   await expect(screen.getByText(title).first()).toBeVisible();
 });

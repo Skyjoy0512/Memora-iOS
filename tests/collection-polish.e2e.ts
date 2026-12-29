@@ -52,7 +52,10 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await tapControl(screen, screen.getByRole('button', { name: /^Mori、/ }));
   await tapControl(screen, screen.getByLabel('その他'));
   await tapControl(screen, screen.getByRole('button', { name: '編集', exact: true }));
-  await screen.getByPlaceholder('メモ').fill('Design team');
+  const memo = screen.getByPlaceholder('メモ');
+  await expect(memo).toBeVisible();
+  await tapControl(screen, memo);
+  await memo.fill('Design team');
   await tapControl(screen, screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByPlaceholder('メモ')).not.toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '戻る', exact: true }).first());
