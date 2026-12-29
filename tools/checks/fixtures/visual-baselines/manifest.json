@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines. Added 2026-12-29 noon: qa-ask-scrolled at 393pt Light/Dark = 2 PNGs; recaptured aurora keyboard/collapsed and all state images with header cover. Added 2026-12-29 afternoon: 15 new illustration empty states at 375/440pt Light/Dark = 60 PNGs, and 9 AX XXXL key screens Light/Dark at 393pt = 18 PNGs.",
+  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines. Added 2026-12-29 noon: qa-ask-scrolled at 393pt Light/Dark = 2 PNGs; recaptured aurora keyboard/collapsed and all state images with header cover. Added 2026-12-29 afternoon: 15 new illustration empty states at 375/440pt Light/Dark = 60 PNGs, and 9 AX XXXL key screens Light/Dark at 393pt = 18 PNGs. Added 2026-12-29 evening: Memora new look (folder colour covers, sand panels, settings profile card, Help panel, full-page processing/failure cover) across all review surfaces; 57 added screens captured at 375/440pt Light/Dark for the first time (= 228 PNGs); 7 folder tone covers and the colour-and-icon picker added at 375/393/440pt Light/Dark (= 48 PNGs); total 702 PNGs. Home calendar review mask now follows the width defaults because the new card has no dynamic date badge.",
   "baselines": [
     {
       "name": "qa-library-empty-light-440",
@@ -6620,18 +6620,6 @@
           0,
           100,
           50
-        ],
-        [
-          20,
-          164,
-          52,
-          60
-        ],
-        [
-          78,
-          196,
-          120,
-          22
         ]
       ],
       "pixelThreshold": 12,
@@ -6668,18 +6656,6 @@
           0,
           100,
           50
-        ],
-        [
-          20,
-          164,
-          52,
-          60
-        ],
-        [
-          78,
-          196,
-          120,
-          22
         ]
       ],
       "pixelThreshold": 12,
@@ -11705,7 +11681,7 @@
     {
       "name": "qa-illustration-tape-dark-375",
       "baseline": "baselines/qa-illustration-tape-dark-375.png",
-      "candidateGlob": "**/*002-qa-illustration-tape-dark.png",
+      "candidateGlob": "**/*qa-illustration-tape-dark-375.png",
       "widthPoints": 375,
       "appearance": "dark",
       "ignoreRegions": [
@@ -11723,7 +11699,7 @@
     {
       "name": "qa-illustration-tape-light-375",
       "baseline": "baselines/qa-illustration-tape-light-375.png",
-      "candidateGlob": "**/*001-qa-illustration-tape-light.png",
+      "candidateGlob": "**/*qa-illustration-tape-light-375.png",
       "widthPoints": 375,
       "appearance": "light",
       "ignoreRegions": [
@@ -13373,7 +13349,7 @@
     {
       "name": "qa-illustration-tape-dark-440",
       "baseline": "baselines/qa-illustration-tape-dark-440.png",
-      "candidateGlob": "**/*002-qa-illustration-tape-dark.png",
+      "candidateGlob": "**/*qa-illustration-tape-dark-440.png",
       "widthPoints": 440,
       "appearance": "dark",
       "ignoreRegions": [
@@ -13409,7 +13385,7 @@
     {
       "name": "qa-illustration-tape-light-440",
       "baseline": "baselines/qa-illustration-tape-light-440.png",
-      "candidateGlob": "**/*001-qa-illustration-tape-light.png",
+      "candidateGlob": "**/*qa-illustration-tape-light-440.png",
       "widthPoints": 440,
       "appearance": "light",
       "ignoreRegions": [
@@ -13508,6 +13484,7602 @@
           0,
           120,
           54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-credits-dark-440",
+      "baseline": "baselines/qa-ai-credits-dark-440.png",
+      "candidateGlob": "**/*qa-ai-credits-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-credits-light-440",
+      "baseline": "baselines/qa-ai-credits-light-440.png",
+      "candidateGlob": "**/*qa-ai-credits-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-memory-skills-dark-440",
+      "baseline": "baselines/qa-ai-memory-skills-dark-440.png",
+      "candidateGlob": "**/*qa-ai-memory-skills-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-memory-skills-light-440",
+      "baseline": "baselines/qa-ai-memory-skills-light-440.png",
+      "candidateGlob": "**/*qa-ai-memory-skills-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-dark-440",
+      "baseline": "baselines/qa-ai-settings-dark-440.png",
+      "candidateGlob": "**/*qa-ai-settings-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-light-440",
+      "baseline": "baselines/qa-ai-settings-light-440.png",
+      "candidateGlob": "**/*qa-ai-settings-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-answer-share-image-dark-440",
+      "baseline": "baselines/qa-answer-share-image-dark-440.png",
+      "candidateGlob": "**/*qa-answer-share-image-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-answer-share-image-light-440",
+      "baseline": "baselines/qa-answer-share-image-light-440.png",
+      "candidateGlob": "**/*qa-answer-share-image-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-api-key-dark-440",
+      "baseline": "baselines/qa-api-key-dark-440.png",
+      "candidateGlob": "**/*qa-api-key-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-api-key-light-440",
+      "baseline": "baselines/qa-api-key-light-440.png",
+      "candidateGlob": "**/*qa-api-key-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-answering-dark-440",
+      "baseline": "baselines/qa-ask-answering-dark-440.png",
+      "candidateGlob": "**/*qa-ask-answering-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-answering-light-440",
+      "baseline": "baselines/qa-ask-answering-light-440.png",
+      "candidateGlob": "**/*qa-ask-answering-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-offline-dark-440",
+      "baseline": "baselines/qa-ask-offline-dark-440.png",
+      "candidateGlob": "**/*qa-ask-offline-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-offline-light-440",
+      "baseline": "baselines/qa-ask-offline-light-440.png",
+      "candidateGlob": "**/*qa-ask-offline-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-dark-440",
+      "baseline": "baselines/qa-ask-scrolled-dark-440.png",
+      "candidateGlob": "**/*qa-ask-scrolled-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-light-440",
+      "baseline": "baselines/qa-ask-scrolled-light-440.png",
+      "candidateGlob": "**/*qa-ask-scrolled-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-thinking-dark-440",
+      "baseline": "baselines/qa-ask-thinking-dark-440.png",
+      "candidateGlob": "**/*qa-ask-thinking-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-thinking-light-440",
+      "baseline": "baselines/qa-ask-thinking-light-440.png",
+      "candidateGlob": "**/*qa-ask-thinking-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-dark-440",
+      "baseline": "baselines/qa-ask-work-dark-440.png",
+      "candidateGlob": "**/*qa-ask-work-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-light-440",
+      "baseline": "baselines/qa-ask-work-light-440.png",
+      "candidateGlob": "**/*qa-ask-work-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-ask-ai-dark-440",
+      "baseline": "baselines/qa-ax-ask-ai-dark-440.png",
+      "candidateGlob": "**/*qa-ax-ask-ai-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-ask-ai-light-440",
+      "baseline": "baselines/qa-ax-ask-ai-light-440.png",
+      "candidateGlob": "**/*qa-ax-ask-ai-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-dark-440",
+      "baseline": "baselines/qa-ax-home-dark-440.png",
+      "candidateGlob": "**/*qa-ax-home-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-light-440",
+      "baseline": "baselines/qa-ax-home-light-440.png",
+      "candidateGlob": "**/*qa-ax-home-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-populated-dark-440",
+      "baseline": "baselines/qa-ax-home-populated-dark-440.png",
+      "candidateGlob": "**/*qa-ax-home-populated-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-populated-light-440",
+      "baseline": "baselines/qa-ax-home-populated-light-440.png",
+      "candidateGlob": "**/*qa-ax-home-populated-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-library-dark-440",
+      "baseline": "baselines/qa-ax-library-dark-440.png",
+      "candidateGlob": "**/*qa-ax-library-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-library-light-440",
+      "baseline": "baselines/qa-ax-library-light-440.png",
+      "candidateGlob": "**/*qa-ax-library-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-meeting-summary-dark-440",
+      "baseline": "baselines/qa-ax-meeting-summary-dark-440.png",
+      "candidateGlob": "**/*qa-ax-meeting-summary-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-meeting-summary-light-440",
+      "baseline": "baselines/qa-ax-meeting-summary-light-440.png",
+      "candidateGlob": "**/*qa-ax-meeting-summary-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-recording-dark-440",
+      "baseline": "baselines/qa-ax-recording-dark-440.png",
+      "candidateGlob": "**/*qa-ax-recording-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-recording-light-440",
+      "baseline": "baselines/qa-ax-recording-light-440.png",
+      "candidateGlob": "**/*qa-ax-recording-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-settings-dark-440",
+      "baseline": "baselines/qa-ax-settings-dark-440.png",
+      "candidateGlob": "**/*qa-ax-settings-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-settings-light-440",
+      "baseline": "baselines/qa-ax-settings-light-440.png",
+      "candidateGlob": "**/*qa-ax-settings-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-task-edit-dark-440",
+      "baseline": "baselines/qa-ax-task-edit-dark-440.png",
+      "candidateGlob": "**/*qa-ax-task-edit-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-task-edit-light-440",
+      "baseline": "baselines/qa-ax-task-edit-light-440.png",
+      "candidateGlob": "**/*qa-ax-task-edit-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-transcript-dark-440",
+      "baseline": "baselines/qa-ax-transcript-dark-440.png",
+      "candidateGlob": "**/*qa-ax-transcript-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-transcript-light-440",
+      "baseline": "baselines/qa-ax-transcript-light-440.png",
+      "candidateGlob": "**/*qa-ax-transcript-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-dark-440",
+      "baseline": "baselines/qa-calendar-connection-dark-440.png",
+      "candidateGlob": "**/*qa-calendar-connection-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-light-440",
+      "baseline": "baselines/qa-calendar-connection-light-440.png",
+      "candidateGlob": "**/*qa-calendar-connection-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-dark-440",
+      "baseline": "baselines/qa-cloud-consent-dark-440.png",
+      "candidateGlob": "**/*qa-cloud-consent-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-light-440",
+      "baseline": "baselines/qa-cloud-consent-light-440.png",
+      "candidateGlob": "**/*qa-cloud-consent-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-dark-440",
+      "baseline": "baselines/qa-face-picker-dark-440.png",
+      "candidateGlob": "**/*qa-face-picker-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-light-440",
+      "baseline": "baselines/qa-face-picker-light-440.png",
+      "candidateGlob": "**/*qa-face-picker-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-dark-440",
+      "baseline": "baselines/qa-file-icons-artifacts-dark-440.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-light-440",
+      "baseline": "baselines/qa-file-icons-artifacts-light-440.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-dark-440",
+      "baseline": "baselines/qa-file-icons-attachment-dark-440.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-light-440",
+      "baseline": "baselines/qa-file-icons-attachment-light-440.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-dark-440",
+      "baseline": "baselines/qa-file-icons-folder-dark-440.png",
+      "candidateGlob": "**/*qa-file-icons-folder-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-light-440",
+      "baseline": "baselines/qa-file-icons-folder-light-440.png",
+      "candidateGlob": "**/*qa-file-icons-folder-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-dark-440",
+      "baseline": "baselines/qa-file-icons-library-dark-440.png",
+      "candidateGlob": "**/*qa-file-icons-library-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-light-440",
+      "baseline": "baselines/qa-file-icons-library-light-440.png",
+      "candidateGlob": "**/*qa-file-icons-library-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-glossary-dark-440",
+      "baseline": "baselines/qa-glossary-dark-440.png",
+      "candidateGlob": "**/*qa-glossary-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-glossary-light-440",
+      "baseline": "baselines/qa-glossary-light-440.png",
+      "candidateGlob": "**/*qa-glossary-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-dark-440",
+      "baseline": "baselines/qa-home-calendar-connected-dark-440.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-light-440",
+      "baseline": "baselines/qa-home-calendar-connected-light-440.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-dark-440",
+      "baseline": "baselines/qa-integrations-dark-440.png",
+      "candidateGlob": "**/*qa-integrations-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-light-440",
+      "baseline": "baselines/qa-integrations-light-440.png",
+      "candidateGlob": "**/*qa-integrations-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-dark-440",
+      "baseline": "baselines/qa-journal-day-dark-440.png",
+      "candidateGlob": "**/*qa-journal-day-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-light-440",
+      "baseline": "baselines/qa-journal-day-light-440.png",
+      "candidateGlob": "**/*qa-journal-day-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-dark-440",
+      "baseline": "baselines/qa-journal-month-dark-440.png",
+      "candidateGlob": "**/*qa-journal-month-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-light-440",
+      "baseline": "baselines/qa-journal-month-light-440.png",
+      "candidateGlob": "**/*qa-journal-month-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-dark-440",
+      "baseline": "baselines/qa-journal-recap-dark-440.png",
+      "candidateGlob": "**/*qa-journal-recap-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-light-440",
+      "baseline": "baselines/qa-journal-recap-light-440.png",
+      "candidateGlob": "**/*qa-journal-recap-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-dark-440",
+      "baseline": "baselines/qa-journal-settings-dark-440.png",
+      "candidateGlob": "**/*qa-journal-settings-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-light-440",
+      "baseline": "baselines/qa-journal-settings-light-440.png",
+      "candidateGlob": "**/*qa-journal-settings-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-dark-440",
+      "baseline": "baselines/qa-journal-week-dark-440.png",
+      "candidateGlob": "**/*qa-journal-week-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-light-440",
+      "baseline": "baselines/qa-journal-week-light-440.png",
+      "candidateGlob": "**/*qa-journal-week-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-mic-permission-denied-dark-440",
+      "baseline": "baselines/qa-mic-permission-denied-dark-440.png",
+      "candidateGlob": "**/*qa-mic-permission-denied-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-mic-permission-denied-light-440",
+      "baseline": "baselines/qa-mic-permission-denied-light-440.png",
+      "candidateGlob": "**/*qa-mic-permission-denied-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-model-capabilities-dark-440",
+      "baseline": "baselines/qa-model-capabilities-dark-440.png",
+      "candidateGlob": "**/*qa-model-capabilities-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-model-capabilities-light-440",
+      "baseline": "baselines/qa-model-capabilities-light-440.png",
+      "candidateGlob": "**/*qa-model-capabilities-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-note-compose-dark-440",
+      "baseline": "baselines/qa-note-compose-dark-440.png",
+      "candidateGlob": "**/*qa-note-compose-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-note-compose-light-440",
+      "baseline": "baselines/qa-note-compose-light-440.png",
+      "candidateGlob": "**/*qa-note-compose-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-page-history-dark-440",
+      "baseline": "baselines/qa-page-history-dark-440.png",
+      "candidateGlob": "**/*qa-page-history-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-page-history-light-440",
+      "baseline": "baselines/qa-page-history-light-440.png",
+      "candidateGlob": "**/*qa-page-history-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-pdf-partition-dark-440",
+      "baseline": "baselines/qa-pdf-partition-dark-440.png",
+      "candidateGlob": "**/*qa-pdf-partition-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-pdf-partition-light-440",
+      "baseline": "baselines/qa-pdf-partition-light-440.png",
+      "candidateGlob": "**/*qa-pdf-partition-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-people-picker-dark-440",
+      "baseline": "baselines/qa-people-picker-dark-440.png",
+      "candidateGlob": "**/*qa-people-picker-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-people-picker-light-440",
+      "baseline": "baselines/qa-people-picker-light-440.png",
+      "candidateGlob": "**/*qa-people-picker-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-dark-440",
+      "baseline": "baselines/qa-person-detail-dark-440.png",
+      "candidateGlob": "**/*qa-person-detail-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-light-440",
+      "baseline": "baselines/qa-person-detail-light-440.png",
+      "candidateGlob": "**/*qa-person-detail-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-edit-dark-440",
+      "baseline": "baselines/qa-person-edit-dark-440.png",
+      "candidateGlob": "**/*qa-person-edit-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-edit-light-440",
+      "baseline": "baselines/qa-person-edit-light-440.png",
+      "candidateGlob": "**/*qa-person-edit-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-photo-editor-dark-440",
+      "baseline": "baselines/qa-photo-editor-dark-440.png",
+      "candidateGlob": "**/*qa-photo-editor-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-photo-editor-light-440",
+      "baseline": "baselines/qa-photo-editor-light-440.png",
+      "candidateGlob": "**/*qa-photo-editor-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-plan-dark-440",
+      "baseline": "baselines/qa-plan-dark-440.png",
+      "candidateGlob": "**/*qa-plan-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-plan-light-440",
+      "baseline": "baselines/qa-plan-light-440.png",
+      "candidateGlob": "**/*qa-plan-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-recently-deleted-dark-440",
+      "baseline": "baselines/qa-recently-deleted-dark-440.png",
+      "candidateGlob": "**/*qa-recently-deleted-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-recently-deleted-light-440",
+      "baseline": "baselines/qa-recently-deleted-light-440.png",
+      "candidateGlob": "**/*qa-recently-deleted-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-record-edit-dark-440",
+      "baseline": "baselines/qa-record-edit-dark-440.png",
+      "candidateGlob": "**/*qa-record-edit-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-record-edit-light-440",
+      "baseline": "baselines/qa-record-edit-light-440.png",
+      "candidateGlob": "**/*qa-record-edit-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-dark-440",
+      "baseline": "baselines/qa-research-completed-dark-440.png",
+      "candidateGlob": "**/*qa-research-completed-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-light-440",
+      "baseline": "baselines/qa-research-completed-light-440.png",
+      "candidateGlob": "**/*qa-research-completed-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-dark-440",
+      "baseline": "baselines/qa-research-progress-dark-440.png",
+      "candidateGlob": "**/*qa-research-progress-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-light-440",
+      "baseline": "baselines/qa-research-progress-light-440.png",
+      "candidateGlob": "**/*qa-research-progress-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-appearance-dark-440",
+      "baseline": "baselines/qa-settings-appearance-dark-440.png",
+      "candidateGlob": "**/*qa-settings-appearance-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-appearance-light-440",
+      "baseline": "baselines/qa-settings-appearance-light-440.png",
+      "candidateGlob": "**/*qa-settings-appearance-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-backup-dark-440",
+      "baseline": "baselines/qa-settings-backup-dark-440.png",
+      "candidateGlob": "**/*qa-settings-backup-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-backup-light-440",
+      "baseline": "baselines/qa-settings-backup-light-440.png",
+      "candidateGlob": "**/*qa-settings-backup-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notes-dark-440",
+      "baseline": "baselines/qa-settings-notes-dark-440.png",
+      "candidateGlob": "**/*qa-settings-notes-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notes-light-440",
+      "baseline": "baselines/qa-settings-notes-light-440.png",
+      "candidateGlob": "**/*qa-settings-notes-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-privacy-dark-440",
+      "baseline": "baselines/qa-settings-privacy-dark-440.png",
+      "candidateGlob": "**/*qa-settings-privacy-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-privacy-light-440",
+      "baseline": "baselines/qa-settings-privacy-light-440.png",
+      "candidateGlob": "**/*qa-settings-privacy-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-profile-dark-440",
+      "baseline": "baselines/qa-settings-profile-dark-440.png",
+      "candidateGlob": "**/*qa-settings-profile-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-profile-light-440",
+      "baseline": "baselines/qa-settings-profile-light-440.png",
+      "candidateGlob": "**/*qa-settings-profile-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-summary-dark-440",
+      "baseline": "baselines/qa-settings-summary-dark-440.png",
+      "candidateGlob": "**/*qa-settings-summary-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-summary-light-440",
+      "baseline": "baselines/qa-settings-summary-light-440.png",
+      "candidateGlob": "**/*qa-settings-summary-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-voice-dark-440",
+      "baseline": "baselines/qa-settings-voice-dark-440.png",
+      "candidateGlob": "**/*qa-settings-voice-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-voice-light-440",
+      "baseline": "baselines/qa-settings-voice-light-440.png",
+      "candidateGlob": "**/*qa-settings-voice-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-skills-dark-440",
+      "baseline": "baselines/qa-skills-dark-440.png",
+      "candidateGlob": "**/*qa-skills-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-skills-light-440",
+      "baseline": "baselines/qa-skills-light-440.png",
+      "candidateGlob": "**/*qa-skills-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-slide-editor-dark-440",
+      "baseline": "baselines/qa-slide-editor-dark-440.png",
+      "candidateGlob": "**/*qa-slide-editor-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-slide-editor-light-440",
+      "baseline": "baselines/qa-slide-editor-light-440.png",
+      "candidateGlob": "**/*qa-slide-editor-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-credits-dark-375",
+      "baseline": "baselines/qa-ai-credits-dark-375.png",
+      "candidateGlob": "**/*qa-ai-credits-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-credits-light-375",
+      "baseline": "baselines/qa-ai-credits-light-375.png",
+      "candidateGlob": "**/*qa-ai-credits-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-memory-skills-dark-375",
+      "baseline": "baselines/qa-ai-memory-skills-dark-375.png",
+      "candidateGlob": "**/*qa-ai-memory-skills-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-memory-skills-light-375",
+      "baseline": "baselines/qa-ai-memory-skills-light-375.png",
+      "candidateGlob": "**/*qa-ai-memory-skills-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-dark-375",
+      "baseline": "baselines/qa-ai-settings-dark-375.png",
+      "candidateGlob": "**/*qa-ai-settings-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ai-settings-light-375",
+      "baseline": "baselines/qa-ai-settings-light-375.png",
+      "candidateGlob": "**/*qa-ai-settings-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-answer-share-image-dark-375",
+      "baseline": "baselines/qa-answer-share-image-dark-375.png",
+      "candidateGlob": "**/*qa-answer-share-image-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-answer-share-image-light-375",
+      "baseline": "baselines/qa-answer-share-image-light-375.png",
+      "candidateGlob": "**/*qa-answer-share-image-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-api-key-dark-375",
+      "baseline": "baselines/qa-api-key-dark-375.png",
+      "candidateGlob": "**/*qa-api-key-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-api-key-light-375",
+      "baseline": "baselines/qa-api-key-light-375.png",
+      "candidateGlob": "**/*qa-api-key-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-answering-dark-375",
+      "baseline": "baselines/qa-ask-answering-dark-375.png",
+      "candidateGlob": "**/*qa-ask-answering-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-answering-light-375",
+      "baseline": "baselines/qa-ask-answering-light-375.png",
+      "candidateGlob": "**/*qa-ask-answering-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-offline-dark-375",
+      "baseline": "baselines/qa-ask-offline-dark-375.png",
+      "candidateGlob": "**/*qa-ask-offline-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-offline-light-375",
+      "baseline": "baselines/qa-ask-offline-light-375.png",
+      "candidateGlob": "**/*qa-ask-offline-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-dark-375",
+      "baseline": "baselines/qa-ask-scrolled-dark-375.png",
+      "candidateGlob": "**/*qa-ask-scrolled-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-scrolled-light-375",
+      "baseline": "baselines/qa-ask-scrolled-light-375.png",
+      "candidateGlob": "**/*qa-ask-scrolled-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-thinking-dark-375",
+      "baseline": "baselines/qa-ask-thinking-dark-375.png",
+      "candidateGlob": "**/*qa-ask-thinking-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-thinking-light-375",
+      "baseline": "baselines/qa-ask-thinking-light-375.png",
+      "candidateGlob": "**/*qa-ask-thinking-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-dark-375",
+      "baseline": "baselines/qa-ask-work-dark-375.png",
+      "candidateGlob": "**/*qa-ask-work-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-work-light-375",
+      "baseline": "baselines/qa-ask-work-light-375.png",
+      "candidateGlob": "**/*qa-ask-work-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-ask-ai-dark-375",
+      "baseline": "baselines/qa-ax-ask-ai-dark-375.png",
+      "candidateGlob": "**/*qa-ax-ask-ai-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-ask-ai-light-375",
+      "baseline": "baselines/qa-ax-ask-ai-light-375.png",
+      "candidateGlob": "**/*qa-ax-ask-ai-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-dark-375",
+      "baseline": "baselines/qa-ax-home-dark-375.png",
+      "candidateGlob": "**/*qa-ax-home-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-light-375",
+      "baseline": "baselines/qa-ax-home-light-375.png",
+      "candidateGlob": "**/*qa-ax-home-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-populated-dark-375",
+      "baseline": "baselines/qa-ax-home-populated-dark-375.png",
+      "candidateGlob": "**/*qa-ax-home-populated-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-home-populated-light-375",
+      "baseline": "baselines/qa-ax-home-populated-light-375.png",
+      "candidateGlob": "**/*qa-ax-home-populated-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-library-dark-375",
+      "baseline": "baselines/qa-ax-library-dark-375.png",
+      "candidateGlob": "**/*qa-ax-library-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-library-light-375",
+      "baseline": "baselines/qa-ax-library-light-375.png",
+      "candidateGlob": "**/*qa-ax-library-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-meeting-summary-dark-375",
+      "baseline": "baselines/qa-ax-meeting-summary-dark-375.png",
+      "candidateGlob": "**/*qa-ax-meeting-summary-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-meeting-summary-light-375",
+      "baseline": "baselines/qa-ax-meeting-summary-light-375.png",
+      "candidateGlob": "**/*qa-ax-meeting-summary-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-recording-dark-375",
+      "baseline": "baselines/qa-ax-recording-dark-375.png",
+      "candidateGlob": "**/*qa-ax-recording-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-recording-light-375",
+      "baseline": "baselines/qa-ax-recording-light-375.png",
+      "candidateGlob": "**/*qa-ax-recording-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-settings-dark-375",
+      "baseline": "baselines/qa-ax-settings-dark-375.png",
+      "candidateGlob": "**/*qa-ax-settings-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-settings-light-375",
+      "baseline": "baselines/qa-ax-settings-light-375.png",
+      "candidateGlob": "**/*qa-ax-settings-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-task-edit-dark-375",
+      "baseline": "baselines/qa-ax-task-edit-dark-375.png",
+      "candidateGlob": "**/*qa-ax-task-edit-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-task-edit-light-375",
+      "baseline": "baselines/qa-ax-task-edit-light-375.png",
+      "candidateGlob": "**/*qa-ax-task-edit-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-transcript-dark-375",
+      "baseline": "baselines/qa-ax-transcript-dark-375.png",
+      "candidateGlob": "**/*qa-ax-transcript-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ax-transcript-light-375",
+      "baseline": "baselines/qa-ax-transcript-light-375.png",
+      "candidateGlob": "**/*qa-ax-transcript-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-dark-375",
+      "baseline": "baselines/qa-calendar-connection-dark-375.png",
+      "candidateGlob": "**/*qa-calendar-connection-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-calendar-connection-light-375",
+      "baseline": "baselines/qa-calendar-connection-light-375.png",
+      "candidateGlob": "**/*qa-calendar-connection-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-dark-375",
+      "baseline": "baselines/qa-cloud-consent-dark-375.png",
+      "candidateGlob": "**/*qa-cloud-consent-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-cloud-consent-light-375",
+      "baseline": "baselines/qa-cloud-consent-light-375.png",
+      "candidateGlob": "**/*qa-cloud-consent-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-dark-375",
+      "baseline": "baselines/qa-face-picker-dark-375.png",
+      "candidateGlob": "**/*qa-face-picker-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-face-picker-light-375",
+      "baseline": "baselines/qa-face-picker-light-375.png",
+      "candidateGlob": "**/*qa-face-picker-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-dark-375",
+      "baseline": "baselines/qa-file-icons-artifacts-dark-375.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-artifacts-light-375",
+      "baseline": "baselines/qa-file-icons-artifacts-light-375.png",
+      "candidateGlob": "**/*qa-file-icons-artifacts-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-dark-375",
+      "baseline": "baselines/qa-file-icons-attachment-dark-375.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-attachment-light-375",
+      "baseline": "baselines/qa-file-icons-attachment-light-375.png",
+      "candidateGlob": "**/*qa-file-icons-attachment-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-dark-375",
+      "baseline": "baselines/qa-file-icons-folder-dark-375.png",
+      "candidateGlob": "**/*qa-file-icons-folder-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-folder-light-375",
+      "baseline": "baselines/qa-file-icons-folder-light-375.png",
+      "candidateGlob": "**/*qa-file-icons-folder-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-dark-375",
+      "baseline": "baselines/qa-file-icons-library-dark-375.png",
+      "candidateGlob": "**/*qa-file-icons-library-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-file-icons-library-light-375",
+      "baseline": "baselines/qa-file-icons-library-light-375.png",
+      "candidateGlob": "**/*qa-file-icons-library-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-glossary-dark-375",
+      "baseline": "baselines/qa-glossary-dark-375.png",
+      "candidateGlob": "**/*qa-glossary-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-glossary-light-375",
+      "baseline": "baselines/qa-glossary-light-375.png",
+      "candidateGlob": "**/*qa-glossary-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-dark-375",
+      "baseline": "baselines/qa-home-calendar-connected-dark-375.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-home-calendar-connected-light-375",
+      "baseline": "baselines/qa-home-calendar-connected-light-375.png",
+      "candidateGlob": "**/*qa-home-calendar-connected-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-dark-375",
+      "baseline": "baselines/qa-integrations-dark-375.png",
+      "candidateGlob": "**/*qa-integrations-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-integrations-light-375",
+      "baseline": "baselines/qa-integrations-light-375.png",
+      "candidateGlob": "**/*qa-integrations-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-dark-375",
+      "baseline": "baselines/qa-journal-day-dark-375.png",
+      "candidateGlob": "**/*qa-journal-day-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-day-light-375",
+      "baseline": "baselines/qa-journal-day-light-375.png",
+      "candidateGlob": "**/*qa-journal-day-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-dark-375",
+      "baseline": "baselines/qa-journal-month-dark-375.png",
+      "candidateGlob": "**/*qa-journal-month-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-month-light-375",
+      "baseline": "baselines/qa-journal-month-light-375.png",
+      "candidateGlob": "**/*qa-journal-month-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-dark-375",
+      "baseline": "baselines/qa-journal-recap-dark-375.png",
+      "candidateGlob": "**/*qa-journal-recap-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-recap-light-375",
+      "baseline": "baselines/qa-journal-recap-light-375.png",
+      "candidateGlob": "**/*qa-journal-recap-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-dark-375",
+      "baseline": "baselines/qa-journal-settings-dark-375.png",
+      "candidateGlob": "**/*qa-journal-settings-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-settings-light-375",
+      "baseline": "baselines/qa-journal-settings-light-375.png",
+      "candidateGlob": "**/*qa-journal-settings-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-dark-375",
+      "baseline": "baselines/qa-journal-week-dark-375.png",
+      "candidateGlob": "**/*qa-journal-week-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-journal-week-light-375",
+      "baseline": "baselines/qa-journal-week-light-375.png",
+      "candidateGlob": "**/*qa-journal-week-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-mic-permission-denied-dark-375",
+      "baseline": "baselines/qa-mic-permission-denied-dark-375.png",
+      "candidateGlob": "**/*qa-mic-permission-denied-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-mic-permission-denied-light-375",
+      "baseline": "baselines/qa-mic-permission-denied-light-375.png",
+      "candidateGlob": "**/*qa-mic-permission-denied-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-model-capabilities-dark-375",
+      "baseline": "baselines/qa-model-capabilities-dark-375.png",
+      "candidateGlob": "**/*qa-model-capabilities-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-model-capabilities-light-375",
+      "baseline": "baselines/qa-model-capabilities-light-375.png",
+      "candidateGlob": "**/*qa-model-capabilities-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-note-compose-dark-375",
+      "baseline": "baselines/qa-note-compose-dark-375.png",
+      "candidateGlob": "**/*qa-note-compose-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-note-compose-light-375",
+      "baseline": "baselines/qa-note-compose-light-375.png",
+      "candidateGlob": "**/*qa-note-compose-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-page-history-dark-375",
+      "baseline": "baselines/qa-page-history-dark-375.png",
+      "candidateGlob": "**/*qa-page-history-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-page-history-light-375",
+      "baseline": "baselines/qa-page-history-light-375.png",
+      "candidateGlob": "**/*qa-page-history-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-pdf-partition-dark-375",
+      "baseline": "baselines/qa-pdf-partition-dark-375.png",
+      "candidateGlob": "**/*qa-pdf-partition-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-pdf-partition-light-375",
+      "baseline": "baselines/qa-pdf-partition-light-375.png",
+      "candidateGlob": "**/*qa-pdf-partition-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-people-picker-dark-375",
+      "baseline": "baselines/qa-people-picker-dark-375.png",
+      "candidateGlob": "**/*qa-people-picker-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-people-picker-light-375",
+      "baseline": "baselines/qa-people-picker-light-375.png",
+      "candidateGlob": "**/*qa-people-picker-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-dark-375",
+      "baseline": "baselines/qa-person-detail-dark-375.png",
+      "candidateGlob": "**/*qa-person-detail-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-detail-light-375",
+      "baseline": "baselines/qa-person-detail-light-375.png",
+      "candidateGlob": "**/*qa-person-detail-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-edit-dark-375",
+      "baseline": "baselines/qa-person-edit-dark-375.png",
+      "candidateGlob": "**/*qa-person-edit-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-edit-light-375",
+      "baseline": "baselines/qa-person-edit-light-375.png",
+      "candidateGlob": "**/*qa-person-edit-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-photo-editor-dark-375",
+      "baseline": "baselines/qa-photo-editor-dark-375.png",
+      "candidateGlob": "**/*qa-photo-editor-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-photo-editor-light-375",
+      "baseline": "baselines/qa-photo-editor-light-375.png",
+      "candidateGlob": "**/*qa-photo-editor-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-plan-dark-375",
+      "baseline": "baselines/qa-plan-dark-375.png",
+      "candidateGlob": "**/*qa-plan-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-plan-light-375",
+      "baseline": "baselines/qa-plan-light-375.png",
+      "candidateGlob": "**/*qa-plan-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-recently-deleted-dark-375",
+      "baseline": "baselines/qa-recently-deleted-dark-375.png",
+      "candidateGlob": "**/*qa-recently-deleted-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-recently-deleted-light-375",
+      "baseline": "baselines/qa-recently-deleted-light-375.png",
+      "candidateGlob": "**/*qa-recently-deleted-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-record-edit-dark-375",
+      "baseline": "baselines/qa-record-edit-dark-375.png",
+      "candidateGlob": "**/*qa-record-edit-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-record-edit-light-375",
+      "baseline": "baselines/qa-record-edit-light-375.png",
+      "candidateGlob": "**/*qa-record-edit-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-dark-375",
+      "baseline": "baselines/qa-research-completed-dark-375.png",
+      "candidateGlob": "**/*qa-research-completed-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-completed-light-375",
+      "baseline": "baselines/qa-research-completed-light-375.png",
+      "candidateGlob": "**/*qa-research-completed-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-dark-375",
+      "baseline": "baselines/qa-research-progress-dark-375.png",
+      "candidateGlob": "**/*qa-research-progress-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-research-progress-light-375",
+      "baseline": "baselines/qa-research-progress-light-375.png",
+      "candidateGlob": "**/*qa-research-progress-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-appearance-dark-375",
+      "baseline": "baselines/qa-settings-appearance-dark-375.png",
+      "candidateGlob": "**/*qa-settings-appearance-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-appearance-light-375",
+      "baseline": "baselines/qa-settings-appearance-light-375.png",
+      "candidateGlob": "**/*qa-settings-appearance-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-backup-dark-375",
+      "baseline": "baselines/qa-settings-backup-dark-375.png",
+      "candidateGlob": "**/*qa-settings-backup-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-backup-light-375",
+      "baseline": "baselines/qa-settings-backup-light-375.png",
+      "candidateGlob": "**/*qa-settings-backup-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notes-dark-375",
+      "baseline": "baselines/qa-settings-notes-dark-375.png",
+      "candidateGlob": "**/*qa-settings-notes-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notes-light-375",
+      "baseline": "baselines/qa-settings-notes-light-375.png",
+      "candidateGlob": "**/*qa-settings-notes-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-privacy-dark-375",
+      "baseline": "baselines/qa-settings-privacy-dark-375.png",
+      "candidateGlob": "**/*qa-settings-privacy-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-privacy-light-375",
+      "baseline": "baselines/qa-settings-privacy-light-375.png",
+      "candidateGlob": "**/*qa-settings-privacy-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-profile-dark-375",
+      "baseline": "baselines/qa-settings-profile-dark-375.png",
+      "candidateGlob": "**/*qa-settings-profile-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-profile-light-375",
+      "baseline": "baselines/qa-settings-profile-light-375.png",
+      "candidateGlob": "**/*qa-settings-profile-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-summary-dark-375",
+      "baseline": "baselines/qa-settings-summary-dark-375.png",
+      "candidateGlob": "**/*qa-settings-summary-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-summary-light-375",
+      "baseline": "baselines/qa-settings-summary-light-375.png",
+      "candidateGlob": "**/*qa-settings-summary-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-voice-dark-375",
+      "baseline": "baselines/qa-settings-voice-dark-375.png",
+      "candidateGlob": "**/*qa-settings-voice-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-voice-light-375",
+      "baseline": "baselines/qa-settings-voice-light-375.png",
+      "candidateGlob": "**/*qa-settings-voice-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-skills-dark-375",
+      "baseline": "baselines/qa-skills-dark-375.png",
+      "candidateGlob": "**/*qa-skills-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-skills-light-375",
+      "baseline": "baselines/qa-skills-light-375.png",
+      "candidateGlob": "**/*qa-skills-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-slide-editor-dark-375",
+      "baseline": "baselines/qa-slide-editor-dark-375.png",
+      "candidateGlob": "**/*qa-slide-editor-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-slide-editor-light-375",
+      "baseline": "baselines/qa-slide-editor-light-375.png",
+      "candidateGlob": "**/*qa-slide-editor-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-light-440",
+      "baseline": "baselines/qa-tone-cover-tsuchi-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-dark-440",
+      "baseline": "baselines/qa-tone-cover-tsuchi-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-light-440",
+      "baseline": "baselines/qa-tone-cover-sora-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-dark-440",
+      "baseline": "baselines/qa-tone-cover-sora-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-light-440",
+      "baseline": "baselines/qa-tone-cover-ha-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-dark-440",
+      "baseline": "baselines/qa-tone-cover-ha-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-light-440",
+      "baseline": "baselines/qa-tone-cover-wakaba-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-dark-440",
+      "baseline": "baselines/qa-tone-cover-wakaba-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-light-440",
+      "baseline": "baselines/qa-tone-cover-ai-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-dark-440",
+      "baseline": "baselines/qa-tone-cover-ai-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-light-440",
+      "baseline": "baselines/qa-tone-cover-nendo-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-dark-440",
+      "baseline": "baselines/qa-tone-cover-nendo-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-light-440",
+      "baseline": "baselines/qa-tone-cover-sakura-light-440.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-dark-440",
+      "baseline": "baselines/qa-tone-cover-sakura-dark-440.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-light-440",
+      "baseline": "baselines/qa-folder-tone-picker-light-440.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-light-440.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-dark-440",
+      "baseline": "baselines/qa-folder-tone-picker-dark-440.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-dark-440.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-light-393",
+      "baseline": "baselines/qa-tone-cover-tsuchi-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-dark-393",
+      "baseline": "baselines/qa-tone-cover-tsuchi-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-light-393",
+      "baseline": "baselines/qa-tone-cover-sora-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-dark-393",
+      "baseline": "baselines/qa-tone-cover-sora-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-light-393",
+      "baseline": "baselines/qa-tone-cover-ha-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-dark-393",
+      "baseline": "baselines/qa-tone-cover-ha-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-light-393",
+      "baseline": "baselines/qa-tone-cover-wakaba-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-dark-393",
+      "baseline": "baselines/qa-tone-cover-wakaba-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-light-393",
+      "baseline": "baselines/qa-tone-cover-ai-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-dark-393",
+      "baseline": "baselines/qa-tone-cover-ai-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-light-393",
+      "baseline": "baselines/qa-tone-cover-nendo-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-dark-393",
+      "baseline": "baselines/qa-tone-cover-nendo-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-light-393",
+      "baseline": "baselines/qa-tone-cover-sakura-light-393.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-dark-393",
+      "baseline": "baselines/qa-tone-cover-sakura-dark-393.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-light-393",
+      "baseline": "baselines/qa-folder-tone-picker-light-393.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-light-393.png",
+      "widthPoints": 393,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-dark-393",
+      "baseline": "baselines/qa-folder-tone-picker-dark-393.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-dark-393.png",
+      "widthPoints": 393,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          160,
+          46
+        ],
+        [
+          240,
+          0,
+          160,
+          46
+        ],
+        [
+          0,
+          836,
+          393,
+          16
+        ],
+        [
+          150,
+          0,
+          100,
+          50
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-light-375",
+      "baseline": "baselines/qa-tone-cover-tsuchi-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-tsuchi-dark-375",
+      "baseline": "baselines/qa-tone-cover-tsuchi-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-tsuchi-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-light-375",
+      "baseline": "baselines/qa-tone-cover-sora-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sora-dark-375",
+      "baseline": "baselines/qa-tone-cover-sora-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-sora-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-light-375",
+      "baseline": "baselines/qa-tone-cover-ha-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ha-dark-375",
+      "baseline": "baselines/qa-tone-cover-ha-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-ha-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-light-375",
+      "baseline": "baselines/qa-tone-cover-wakaba-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-wakaba-dark-375",
+      "baseline": "baselines/qa-tone-cover-wakaba-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-wakaba-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-light-375",
+      "baseline": "baselines/qa-tone-cover-ai-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-ai-dark-375",
+      "baseline": "baselines/qa-tone-cover-ai-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-ai-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-light-375",
+      "baseline": "baselines/qa-tone-cover-nendo-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-nendo-dark-375",
+      "baseline": "baselines/qa-tone-cover-nendo-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-nendo-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-light-375",
+      "baseline": "baselines/qa-tone-cover-sakura-light-375.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-tone-cover-sakura-dark-375",
+      "baseline": "baselines/qa-tone-cover-sakura-dark-375.png",
+      "candidateGlob": "**/*qa-tone-cover-sakura-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-light-375",
+      "baseline": "baselines/qa-folder-tone-picker-light-375.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-light-375.png",
+      "widthPoints": 375,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-folder-tone-picker-dark-375",
+      "baseline": "baselines/qa-folder-tone-picker-dark-375.png",
+      "candidateGlob": "**/*qa-folder-tone-picker-dark-375.png",
+      "widthPoints": 375,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          375,
+          19
         ]
       ],
       "pixelThreshold": 12,

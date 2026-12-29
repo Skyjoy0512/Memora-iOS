@@ -724,15 +724,18 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     }
     await settle(350);
     const readyRow = screen.getByRole('button', { name: /^06 要約済み（サンプル）、/ }).first();
-    for (let i = 0; i < 30; i++) {
-      const box = await readyRow.boundingBox().catch(() => null);
+    for (let i = 0; i < 36; i++) {
+      let box: any = null;
+      if (await readyRow.isVisible().catch(() => false)) {
+        box = await readyRow.boundingBox().catch(() => null);
+      }
       if (box && box.y >= 130 && box.y + box.height <= 450) break;
       if (box && box.y < 130) {
-        await screen.swipe({ from: { x: 190, y: 230 }, to: { x: 190, y: 380 }, duration: 350 });
+        await screen.swipe({ from: { x: 190, y: 230 }, to: { x: 190, y: 380 }, duration: 300 });
       } else {
-        await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 350 });
+        await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 300 });
       }
-      await settle(250);
+      await settle(180);
     }
     await tapControl(readyRow);
     await settle(800);
@@ -754,10 +757,30 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     // Task edit.
     await backToRoot(screen);
     await tapControl(screen.getByLabel('メニュー').first());
-    await tapControl(screen.getByRole('button', { name: 'タスク', exact: true }).last());
+    await expect(screen.getByTestId('sidebar.navigation')).toBeVisible();
+    const taskDestination = screen.getByRole('button', { name: 'タスク', exact: true }).last();
+    for (let i = 0; i < 10 && !await taskDestination.isVisible().catch(() => false); i++) {
+      await screen.swipe({ from: { x: 150, y: 520 }, to: { x: 150, y: 260 }, duration: 400 });
+      await settle(350);
+    }
+    await tapControl(taskDestination);
+    await expect(screen.getByRole('button', { name: 'タスクを追加', exact: true }).last()).toBeVisible();
     const task = screen.getByRole('button', { name: /^サンプル：文字起こしと要約の画面を確認する、/ }).first();
-    await scrollToControl(screen, task, { minimumY: 180, maximumY: 440 });
-    await tapControl(task);
+    for (let i = 0; i < 8; i++) {
+      if (await task.isVisible().catch(() => false)) {
+        const box = await task.boundingBox().catch(() => null);
+        if (box && box.y >= 140 && box.y <= 320) break;
+      }
+      await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 300 });
+      await settle(200);
+    }
+    const taskBox = await task.boundingBox();
+    if (!taskBox) throw new Error('Task row is not measurable');
+    if (taskBox.height > 250) {
+      await screen.tapAt({ x: taskBox.x + 60, y: taskBox.y + 24 });
+    } else {
+      await tapControl(task);
+    }
     await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
     await captureBoth(app, device, screen, 'qa-ax-task-edit');
     await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());

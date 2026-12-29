@@ -362,3 +362,9 @@ progress remains in Git history. The canonical standards are
 - §3: AX XXXL 393ptの9画面×Light/Dark 18枚を追加。Ask AI候補カードとコンポーザーの重なりを見出し余白調整で解消。大きい文字の録音・議事録・タスク編集・設定は追加修正不要と確認。文字起こしはスクロール後のマーカーで撮影可能にした。
 - §4: 未使用4部品（`FolderWorkspaceSummaryRow`、`LibraryKnowledgeCard`、`WorkspaceSelectionRow`、`JournalSummaryView`）を削除し、テストを現行部品へ変更、baseline JSONとdocs参照を更新。
 - §5: 最終 HEAD は `4e4b6a48`（同時追加の `e2186200` を保持）。ビルドは Debug `1798536731603-4260AC8D` / Release `1798537244011-1D205285`。ホストは `run-quality-checks.sh` 全体が他タスクの作業ツリー変更で `sourceChanged` 中断となり完走 Not Run（影響する個別スイート・契約テストは合格）、native-polish blocker 0、leak scan clean、個別契約テスト合格、視覚基準426枚（新規78・更新2）。Full E2E は試行1が178合格・7失敗・1中断・5未実行、試行2が187合格・4失敗（修正後4件を個別に4/4合格）、試行3は他タスクの再ビルドでビルドフォルダが削除され `App binary not found` で不成立。最終HEADでの全191件一括合格は Not Run（未完了）で、直近完全実行は187合格・4失敗。
+
+## 2026-12-29 Memora 新しい見た目（全ページ）
+
+- 指定の `look.patch` を `e2186200` で適用し、`909cc4a4` / `c207483e` で競合・色面・設定プロフィールカード・Helpパネル・録音待機/失敗の全面カバーを仕上げた。最終ビルドは Debug `1798543176206-FC09A7EC` / Release `1798545557100-3339D5CC`（`Shared/MemoraTone.swift` の色値と `Shared/MemoraFolderGlyphs.swift` のグリフパスは未変更）。
+- 7色カード・表紙・録音・議事録をLight/Darkで確認し、375/393/440ptのトーンカバーと色と図柄ピッカー48枚、追加画面228枚を含む視覚基準702枚へ更新（compare 702/702）。アクセシビリティ設定（Increase Contrast / Reduce Transparency / Reduce Motion）同時有効の375pt主要4画面も確認。
+- 旧フォルダ色・バックアップ・Todayスワイプ・移動時カラー更新・100フォルダ/1,000記録スクロール性能（回帰なし）を確認。Full E2Eと最終ホスト検証の結果は `docs/QUALITY_TESTING.md` に記録する。

@@ -347,17 +347,35 @@ test('visual regression: folder colours on covers and the colour picker', { time
     ['nendo', 'マーケティング'],
     ['sakura', '採用面談'],
   ];
+  const optionsBox = await screen.getByTestId('library.options').first().boundingBox();
+  const centerX = Math.round(((optionsBox?.x ?? 355) + (optionsBox?.width ?? 32) + 16) / 2);
   const openFolder = async (name: string) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     for (let attempt = 0; attempt < 4; attempt++) {
-      const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
-      await scrollToControl(screen, row, { minimumY: 200, maximumY: 500 });
+      for (let i = 0; i < 8; i++) {
+        await screen.swipe({ from: { x: centerX, y: 250 }, to: { x: centerX, y: 430 }, duration: 280 });
+      }
       await settle(300);
-      await tapControl(row);
-      try {
-        await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible({ timeout: 3_500 });
-        return;
-      } catch { /* scroll settled late; retry from the visible row */ }
+      for (let step = 0; step < 32; step++) {
+        const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
+        if (await row.isVisible().catch(() => false)) {
+          const box = await row.boundingBox().catch(() => null);
+          if (box && box.y >= 120 && box.y + box.height <= 570) {
+            await tapControl(row);
+            try {
+              await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible({ timeout: 3_500 });
+              return;
+            } catch {
+              const back = screen.getByTestId('BackButton').first();
+              if (await back.isVisible().catch(() => false)) await tapControl(back);
+              await settle(300);
+              break;
+            }
+          }
+        }
+        await screen.swipe({ from: { x: centerX, y: 470 }, to: { x: centerX, y: 380 }, duration: 280 });
+        await settle(120);
+      }
     }
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   };

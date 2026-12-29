@@ -273,13 +273,15 @@ export async function primeNotificationPermission(app: any, device: any, screen:
   await tapControl(screen.getByRole('button', { name: '録音する', exact: true }).first());
   const allow = screen.getByRole('button', { name: '許可', exact: true });
   const pause = screen.getByRole('button', { name: '一時停止', exact: true });
-  try {
-    await expect(allow).toBeVisible({ timeout: 4_000 });
-    await tapControl(screen, allow);
-  } catch {
-    await expect(pause).toBeVisible();
+  await expect.poll(async () =>
+    await allow.isVisible().catch(() => false) || await pause.isVisible().catch(() => false),
+  { timeout: 6_000 }).toBe(true);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (!await allow.isVisible().catch(() => false)) break;
+    await allow.tap().catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 700));
   }
-  await expect(pause).toBeVisible();
+  await expect(pause).toBeVisible({ timeout: 10_000 });
   await screen.swipe({ from: { x: 220, y: 600 }, to: { x: 220, y: 200 }, duration: 500 });
   await expect(screen.getByTestId('recording.options')).toBeVisible();
   await tapControl(screen.getByTestId('recording.options'));
