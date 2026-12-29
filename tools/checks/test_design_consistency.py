@@ -347,7 +347,10 @@ class DesignConsistencyChecks(unittest.TestCase):
         for path in APP.rglob("*.swift"):
             source = path.read_text(errors="ignore")
             if ".disclosureGroupStyle(" in source:
-                self.assertIn(path.name, {"App.swift", "WebResearchDetailView.swift"}, path.name)
+                self.assertIn(path.name, {
+                    "App.swift", "WebResearchDetailView.swift", "MemoraGroupedList.swift",
+                    "MemoraPlainList.swift", "MemoraSheetConfiguration.swift",
+                }, path.name)
         transcript = (APP / "VideoTranscriptImportSheet.swift").read_text()
         for contract in ('Button("字幕を再取得")', 'Button("YouTubeの接続を解除", role: .destructive)', "captions.disconnect()"):
             self.assertIn(contract, transcript)
@@ -458,7 +461,12 @@ class DesignConsistencyChecks(unittest.TestCase):
         shared_form = (APP / "MemoraForm.swift").read_text()
         self.assertIn("minHeight: MemoraSpacing.formDetailContentHeight", shared_form)
         skills = (APP / "SkillsView.swift").read_text()
-        self.assertIn(".memoraFormRow()", skills)
+        # SkillsView uses the shared menu row; MemoraMenuRowContent applies
+        # .memoraFormRow() and the disclosure arrow instead of a native link.
+        self.assertIn("MemoraMenuLink(dividerLeadingInset: 0)", skills)
+        row_content_skills = (APP / "MemoraMenuRowContent.swift").read_text()
+        self.assertIn(".memoraFormRow()", row_content_skills)
+        self.assertIn("MemoraDisclosureArrow()", row_content_skills)
         self.assertNotIn('"有効"', skills)
         self.assertIn('Text("無効")', skills)
         spacer = (APP / "MemoraSpacing.swift").read_text()

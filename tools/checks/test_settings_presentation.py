@@ -90,7 +90,8 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn("PrivacyStorageView()", leaf)
         help_view = (APP / "SettingsNotesView.swift").read_text()
         self.assertIn('"iPhoneの外に送るもの"', help_view)
-        self.assertIn("NavigationLink(value: SettingsRoute.category(topic.settings.category))", help_view)
+        self.assertIn("SettingsCategoryView(category: topic.settings.category)", help_view)
+        self.assertNotIn("NavigationLink(value: SettingsRoute.category(topic.settings.category))", help_view)
         self.assertIn("(.privacy, \"ロックと外部送信を開く\")", help_view)
         about = leaf[leaf.index("private var aboutSections"):leaf.index("private var diagnosticsSections")]
         self.assertNotIn("PrivacyStorageView()", about)

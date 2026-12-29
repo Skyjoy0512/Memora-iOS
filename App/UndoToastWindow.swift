@@ -144,10 +144,10 @@ private struct UndoToastOverlayView: View {
       .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
         guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         let overlap = max(0, proxy.frame(in: .global).maxY - frame.minY)
-        withAnimation(.easeOut(duration: 0.22)) { keyboardOverlap = overlap }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { keyboardOverlap = overlap }
       }
       .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
-        withAnimation(.easeOut(duration: 0.22)) { keyboardOverlap = 0 }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { keyboardOverlap = 0 }
       }
     }
     .ignoresSafeArea(.keyboard, edges: .bottom)
