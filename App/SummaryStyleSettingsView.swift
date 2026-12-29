@@ -78,6 +78,7 @@ struct SummaryStyleSettingsView: View {
         Toggle("文字起こしのあと、すぐ要約する", isOn: $autoSummaryAfterTranscription)
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
+          .tint(MemoraPalette.switchOn)
           .memoraEnter()
         Toggle("仕事・活動に合わせる", isOn: Binding {
           model.followsOccupationSummaryTemplates
@@ -87,6 +88,7 @@ struct SummaryStyleSettingsView: View {
         })
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)
+        .tint(MemoraPalette.switchOn)
         .memoraEnter()
       }
 

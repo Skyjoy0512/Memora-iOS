@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, primeNotificationPermission, scrollToControl, tapControl, tapTab } from './ui-helpers';
+import { captureTitled } from './visual-capture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -83,11 +84,11 @@ async function backToRoot(screen: any) {
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();
 }
 
-async function captureBoth(app: any, device: any, name: string) {
+async function captureBoth(app: any, device: any, screen: any, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await settle(650);
-    await app.screenshot(`${name}-${appearance}`);
+    await captureTitled(app, screen, `${name}-${appearance}`);
   }
   await device.setAppearance('light');
 }
@@ -117,22 +118,22 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   // Profile, appearance, summary, voice.
   await tapControl(screen.getByTestId('settings.profile').first());
   await expect(screen.getByPlaceholder('表示する名前')).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-profile');
+  await captureBoth(app, device, screen, 'qa-settings-profile');
   await back(screen);
 
   await category(screen, 'appearance');
   await expect(screen.getByText('明るさ', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-appearance');
+  await captureBoth(app, device, screen, 'qa-settings-appearance');
   await back(screen);
 
   await category(screen, 'summaryStyle');
   await expect(screen.getByText('要約のしかた', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-summary');
+  await captureBoth(app, device, screen, 'qa-settings-summary');
   await back(screen);
 
   await category(screen, 'voice');
   await expect(screen.getByText('自分の声', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-voice');
+  await captureBoth(app, device, screen, 'qa-settings-voice');
   await back(screen);
 
   // Help -> question and its settings link.
@@ -142,14 +143,14 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   for (const question of ['録音するには', '文字起こしがうまくいかない時', '記録をなくさないために', 'iPhoneの外に送るもの', 'ロック']) {
     await expect(screen.getByRole('button', { name: question, exact: true })).toBeVisible();
   }
-  await captureBoth(app, device, 'qa-settings-notes');
+  await captureBoth(app, device, screen, 'qa-settings-notes');
   await tapControl(screen.getByRole('button', { name: 'iPhoneの外に送るもの', exact: true }));
   await expect(screen.getByText(/ロックと外部送信.*クラウドAI/)).toBeVisible();
   const privacyLink = screen.getByRole('button', { name: 'ロックと外部送信を開く', exact: true });
   await scrollToControl(screen, privacyLink);
   await tapControl(privacyLink);
   await expect(screen.getByText('iPhoneの外へ送るもの', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-privacy');
+  await captureBoth(app, device, screen, 'qa-settings-privacy');
   await back(screen);
   await back(screen);
   await back(screen);
@@ -157,20 +158,20 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   // Backup and recently deleted.
   await category(screen, 'data');
   await expect(screen.getByText('容量とバックアップ', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-settings-backup');
+  await captureBoth(app, device, screen, 'qa-settings-backup');
   await back(screen);
   await category(screen, 'recentlyDeleted');
   await expect(screen.getByText('最近削除した項目はありません', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-recently-deleted');
+  await captureBoth(app, device, screen, 'qa-recently-deleted');
   await back(screen);
 
   // Memory & skills, then the skills list.
   await category(screen, 'askAIMemory');
   await expect(screen.getByText('記憶を使う', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-ai-memory-skills');
+  await captureBoth(app, device, screen, 'qa-ai-memory-skills');
   await tapControl(screen.getByTestId('settings.memory.addSkill'));
   await expect(screen.getByPlaceholder('スキルを検索')).toBeVisible();
-  await captureBoth(app, device, 'qa-skills');
+  await captureBoth(app, device, screen, 'qa-skills');
   await back(screen);
   await back(screen);
 
@@ -180,17 +181,17 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await expect(screen.getByText('AIサービスとモデル', { exact: true }).last()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'キーを入れる', exact: true }));
   await expect(screen.getByText('APIキー', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-api-key');
+  await captureBoth(app, device, screen, 'qa-api-key');
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());
   await settle(500);
   const capabilities = screen.getByRole('button', { name: /長い会議もそのまま読めます/ }).first();
   await scrollToControl(screen, capabilities);
   await tapControl(capabilities);
   await expect(screen.getByText('選択中のモデル', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-model-capabilities');
+  await captureBoth(app, device, screen, 'qa-model-capabilities');
   await tapControl(screen.getByTestId('modelCapabilities.details'));
   await expect(screen.getByText('このモデルの数値', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-model-capabilities-details');
+  await captureBoth(app, device, screen, 'qa-model-capabilities-details');
   await back(screen);
   await back(screen);
   await expect(screen.getByText('モデルの上限', { exact: true })).toHaveCount(0);
@@ -203,13 +204,13 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await scrollToControl(screen, credits);
   await tapControl(credits);
   await expect(screen.getByText('利用状況', { exact: true }).first()).toBeVisible();
-  await captureBoth(app, device, 'qa-ai-credits');
+  await captureBoth(app, device, screen, 'qa-ai-credits');
   await back(screen);
   const planRow = screen.getByRole('button', { name: /^プラン、/ }).first();
   await scrollToControl(screen, planRow);
   await tapControl(planRow);
   await expect(screen.getByText('これから出るプラン', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-plan');
+  await captureBoth(app, device, screen, 'qa-plan');
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).first());
   await settle(500);
   await back(screen);
@@ -229,7 +230,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   const participants = screen.getByRole('button', { name: /^参加者、/ }).first();
   await tapControl(participants);
   await expect(screen.getByText('参加者', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-people-picker');
+  await captureBoth(app, device, screen, 'qa-people-picker');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
   await backToRoot(screen);
 
@@ -243,7 +244,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await tapControl(screen.getByLabel('その他').last());
   await tapControl(screen.getByRole('button', { name: '編集', exact: true }));
   await expect(screen.getByText('人物を編集', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-person-edit');
+  await captureBoth(app, device, screen, 'qa-person-edit');
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());
   await settle(450);
   await backToRoot(screen);
@@ -261,7 +262,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await expect(screen.getByRole('textbox', { name: 'ノート本文', exact: true })).toBeFocused();
-  await captureBoth(app, device, 'qa-note-compose');
+  await captureBoth(app, device, screen, 'qa-note-compose');
   await backToRoot(screen);
 
   // Glossary from transcription settings.
@@ -269,7 +270,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await category(screen, 'transcription');
   await tapControl(screen.getByTestId('settings.glossary'));
   await expect(screen.getByText('用語集', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-glossary');
+  await captureBoth(app, device, screen, 'qa-glossary');
   await back(screen);
   await back(screen);
   await closeSettings(screen);
@@ -289,38 +290,38 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await expect(screen.getByText('この1枚', { exact: true }).last()).toBeVisible();
   await tapControl(screen.getByText('並べ方', { exact: true }).last());
   await expect(screen.getByText('スライドを編集', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-slide-editor');
+  await captureBoth(app, device, screen, 'qa-slide-editor');
 
   // Display fixtures for screens that require a large PDF / chosen photo /
   // existing proposal / earlier page revisions.
   await openLaunchFixture(app, device, screen, 'page-history-fixture');
   await expect(screen.getByText('変更履歴', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-page-history');
+  await captureBoth(app, device, screen, 'qa-page-history');
 
   await openLaunchFixture(app, device, screen, 'record-edit-fixture');
   await expect(screen.getByText('変更案', { exact: true }).last()).toBeVisible();
   await expect(screen.getByRole('button', { name: '変更を保存', exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-record-edit');
+  await captureBoth(app, device, screen, 'qa-record-edit');
 
   await openLaunchFixture(app, device, screen, 'answer-share-fixture');
   await expect(screen.getByText('整えた回答を共有', { exact: true }).last()).toBeVisible();
   await settle(1200);
-  await captureBoth(app, device, 'qa-answer-share-image');
+  await captureBoth(app, device, screen, 'qa-answer-share-image');
 
   await openLaunchFixture(app, device, screen, 'photo-edit-fixture');
   await expect(screen.getByText('写真を直す', { exact: true }).last()).toBeVisible();
   await settle(1000);
-  await captureBoth(app, device, 'qa-photo-editor');
+  await captureBoth(app, device, screen, 'qa-photo-editor');
 
   await openLaunchFixture(app, device, screen, 'pdf-partition-fixture');
   await expect(screen.getByText('PDFを分けて追加', { exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-pdf-partition');
+  await captureBoth(app, device, screen, 'qa-pdf-partition');
 
   await openLaunchFixture(app, device, screen, 'ask-offline-fixture');
   await expect(screen.getByText('つながっていません', { exact: true }).last()).toBeVisible();
   await expect(screen.getByText('質問は残してあります', { exact: true }).last()).toBeVisible();
   await expect(screen.getByRole('button', { name: 'もう一度送る', exact: true }).last()).toBeVisible();
-  await captureBoth(app, device, 'qa-ask-offline');
+  await captureBoth(app, device, screen, 'qa-ask-offline');
 
 });
 
@@ -351,12 +352,12 @@ test('visual regression: file icon review samples in library, folder, artifacts 
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
   const query = screen.getByTestId('collection.search.input');
   await expect(query).toBeFocused();
-  await query.fill('見本');
+  await query.pressSequentially('見本');
   await query.press('Enter');
   await expect(screen.getByText('売上表（サンプル）.xlsx', { exact: false }).first()).toBeVisible();
   await expect(screen.getByText('提案書（サンプル）.pdf', { exact: false }).first()).toBeVisible();
   await settle(1_000);
-  await captureBoth(app, device, 'qa-file-icons-library');
+  await captureBoth(app, device, screen, 'qa-file-icons-library');
   await tapControl(screen.getByTestId('collection.search.cancel'));
   await expect(screen.getByTestId('collection.search.input')).not.toBeVisible();
 
@@ -368,7 +369,7 @@ test('visual regression: file icon review samples in library, folder, artifacts 
   await screen.swipe({ from: { x: 195, y: 520 }, to: { x: 195, y: 300 }, duration: 500 });
   await expect(screen.getByText('会議の録音（サンプル）.m4a', { exact: true })).toBeVisible();
   await settle();
-  await captureBoth(app, device, 'qa-file-icons-folder');
+  await captureBoth(app, device, screen, 'qa-file-icons-folder');
   await tapControl(screen.getByTestId('BackButton').first());
 
   // Artifacts list uses the same file tiles for generated file formats.
@@ -377,14 +378,28 @@ test('visual regression: file icon review samples in library, folder, artifacts 
   await expect(screen.getByText('見積書（サンプル）.xlsx', { exact: false }).first()).toBeVisible();
   await expect(screen.getByText('説明資料（サンプル）.pdf', { exact: false }).first()).toBeVisible();
   await settle();
-  await captureBoth(app, device, 'qa-file-icons-artifacts');
+  await captureBoth(app, device, screen, 'qa-file-icons-artifacts');
 
   // Ask AI composer attachment strip shows the file icon instead of a paperclip.
   await openLaunchFixture(app, device, screen, 'file-icons-attachment');
   await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
   await expect(screen.getByText('メモ（サンプル）.txt', { exact: true })).toBeVisible({ timeout: 20_000 });
   await settle(1_000);
-  await captureBoth(app, device, 'qa-file-icons-attachment');
+  await captureBoth(app, device, screen, 'qa-file-icons-attachment');
+});
+
+test('visual regression: quiet Ask AI aurora contexts', { timeout: 300_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  for (const [fixture, name] of [
+    ['askai-motion-thinking-frozen', 'qa-ask-thinking'],
+    ['askai-motion-answering-frozen', 'qa-ask-answering'],
+  ] as const) {
+    await openLaunchFixture(app, device, screen, fixture);
+    await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
+    await expect(screen.getByText('Ask AI', { exact: true }).first()).toBeVisible();
+    await settle(2_600);
+    await captureBoth(app, device, screen, name);
+  }
 });
 
 test('visual regression: cloud consent before sending', { timeout: 300_000 }, async ({ app, device, screen }) => {
@@ -404,7 +419,7 @@ test('visual regression: cloud consent before sending', { timeout: 300_000 }, as
   expect(agreeBox && agreeBox.y > 500 && agreeBox.height >= 44).toBe(true);
   expect(cancelBox && cancelBox.y > agreeBox!.y && cancelBox.height >= 44).toBe(true);
   await settle();
-  await captureBoth(app, device, 'qa-cloud-consent');
+  await captureBoth(app, device, screen, 'qa-cloud-consent');
   await tapControl(cancel);
   await expect(consentSheet).not.toBeVisible();
   await expect(screen.getByText('DeepSeekへ送る前に確認します', { exact: true })).toHaveCount(0);
@@ -419,7 +434,7 @@ test('visual regression: microphone denied alert', { timeout: 300_000 }, async (
   await tapControl(screen.getByLabel('追加メニュー').first());
   await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
   await expect(screen.getByText('マイクへのアクセスが必要です', { exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-mic-permission-denied');
+  await captureBoth(app, device, screen, 'qa-mic-permission-denied');
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
 });
 
@@ -465,24 +480,24 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     // Home, Library and Ask AI with the deterministic review samples.
     await expect(screen.getByTestId('root.tab.home')).toBeSelected();
     await settle(900);
-    await captureBoth(app, device, 'qa-ax-home');
+    await captureBoth(app, device, screen, 'qa-ax-home');
     await tapTab(screen, 'ライブラリ');
     await expect(screen.getByTestId('root.tab.files')).toBeSelected();
     await settle(800);
-    await captureBoth(app, device, 'qa-ax-library');
+    await captureBoth(app, device, screen, 'qa-ax-library');
 
     await addScreenReviewSamples(screen);
     await tapTab(screen, 'ホーム');
     await settle(900);
     await expect(screen.getByTestId('root.tab.home')).toBeSelected();
-    await captureBoth(app, device, 'qa-ax-home-populated');
+    await captureBoth(app, device, screen, 'qa-ax-home-populated');
 
     await tapTab(screen, 'Ask AI');
     await expect(screen.getByTestId('ai.agentSuggestions')).toBeVisible();
-    await captureBoth(app, device, 'qa-ax-ask-ai');
+    await captureBoth(app, device, screen, 'qa-ax-ask-ai');
 
     await openSettings(screen);
-    await captureBoth(app, device, 'qa-ax-settings');
+    await captureBoth(app, device, screen, 'qa-ax-settings');
     await closeSettings(screen);
 
     // Meeting summary and transcript.
@@ -493,7 +508,7 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     }
     await tapControl(readyRow);
     await settle(800);
-    await captureBoth(app, device, 'qa-ax-meeting-summary');
+    await captureBoth(app, device, screen, 'qa-ax-meeting-summary');
     // At accessibility sizes the section picker collapses into a menu.
     const picker = screen.getByRole('button', { name: /^表示する項目/ }).last();
     await scrollToControl(screen, picker);
@@ -505,7 +520,7 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
       await screen.swipe({ from: { x: 195, y: 560 }, to: { x: 195, y: 240 }, duration: 450 });
     }
     await settle(600);
-    await captureBoth(app, device, 'qa-ax-transcript');
+    await captureBoth(app, device, screen, 'qa-ax-transcript');
 
     // Task edit.
     await backToRoot(screen);
@@ -515,7 +530,7 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     await scrollToControl(screen, task);
     await tapControl(task);
     await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
-    await captureBoth(app, device, 'qa-ax-task-edit');
+    await captureBoth(app, device, screen, 'qa-ax-task-edit');
     await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());
     await settle(500);
     await tapTab(screen, 'ホーム');
@@ -526,7 +541,7 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
     await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
     await settle(900);
-    await captureBoth(app, device, 'qa-ax-recording');
+    await captureBoth(app, device, screen, 'qa-ax-recording');
     await screen.swipe({ from: { x: 200, y: 600 }, to: { x: 200, y: 200 }, duration: 500 });
     await expect(screen.getByTestId('recording.options')).toBeVisible();
     await tapControl(screen.getByTestId('recording.options'));

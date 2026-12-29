@@ -15,13 +15,21 @@ struct AIPluginSetupView: View {
           Text(plugin.state.reason ?? "利用可能です。")
         }
         if plugin.id.hasPrefix("skill:") {
-          NavigationLink("スキルを設定") { SkillsView() }
+          MemoraMenuLink(dividerLeadingInset: 0) { SkillsView() } label: {
+            SettingsLabel("スキルを設定", icon: .sliderHorizontal3)
+          }
         } else if plugin.id.contains("search_web") || plugin.id.contains("deep_research") {
-          NavigationLink("Web検索を設定") { WebResearchSettingsView() }
+          MemoraMenuLink(dividerLeadingInset: 0) { WebResearchSettingsView() } label: {
+            SettingsLabel("Web検索を設定", icon: .gCircle)
+          }
         } else if let id = plugin.sourceID {
-          NavigationLink("資料を確認") { ProjectSourceDetailView(sourceID: id) }
+          MemoraMenuLink(dividerLeadingInset: 0) { ProjectSourceDetailView(sourceID: id) } label: {
+            SettingsLabel("資料を確認", icon: .docText)
+          }
         } else {
-          NavigationLink("AI設定を確認") { AISettingsView() }
+          MemoraMenuLink(dividerLeadingInset: 0) { AISettingsView() } label: {
+            SettingsLabel("AI設定を確認", icon: .cpu)
+          }
         }
       }
       .navigationTitle(plugin.name)

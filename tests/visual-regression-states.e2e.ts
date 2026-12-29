@@ -1,6 +1,7 @@
 import { afterEach, test } from '@e2e-dev/mobile';
 import { expect } from 'e2e';
 import { launchMemora, primeNotificationPermission, tapControl, tapTab } from './ui-helpers';
+import { captureTitled } from './visual-capture-helpers';
 
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
@@ -69,11 +70,11 @@ async function openSampleFromHome(screen: any, title: string) {
   await settle(900);
 }
 
-async function captureBoth(app: any, device: any, name: string) {
+async function captureBoth(app: any, device: any, screen: any, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await settle(650);
-    await app.screenshot(`${name}-${appearance}`);
+    await captureTitled(app, screen, `${name}-${appearance}`);
   }
   await device.setAppearance('light');
 }
@@ -88,12 +89,12 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
     await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toHaveCount(0);
     await settle();
-    await app.screenshot(`qa-home-empty-${appearance}`);
+    await captureTitled(app, screen, `qa-home-empty-${appearance}`);
 
     await openSidebarDestination(screen, 'タスク');
     await expect(screen.getByText('タスクはありません', { exact: true })).toBeVisible();
     await settle();
-    await app.screenshot(`qa-tasks-empty-${appearance}`);
+    await captureTitled(app, screen, `qa-tasks-empty-${appearance}`);
     await backToRoot(screen);
   }
   await device.setAppearance('light');
@@ -105,16 +106,16 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     await device.setAppearance(appearance);
 
     await openSampleFromHome(screen, '04 文字起こし中（サンプル）');
-    await app.screenshot(`qa-transcribing-${appearance}`);
+    await captureTitled(app, screen, `qa-transcribing-${appearance}`);
     await backToRoot(screen);
 
     await openSampleFromHome(screen, '05 要約中（サンプル）');
-    await app.screenshot(`qa-summarizing-${appearance}`);
+    await captureTitled(app, screen, `qa-summarizing-${appearance}`);
     await backToRoot(screen);
 
     await openSampleFromHome(screen, '07 文字起こし失敗（サンプル）');
     await expect(screen.getByText('うまくいきませんでした', { exact: true })).toBeVisible();
-    await app.screenshot(`qa-error-${appearance}`);
+    await captureTitled(app, screen, `qa-error-${appearance}`);
     await backToRoot(screen);
   }
   await device.setAppearance('light');
@@ -129,18 +130,18 @@ test('visual regression: recording sheet normal, paused and large states', { tim
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   await settle(900);
 
-  await captureBoth(app, device, 'qa-recording-normal');
+  await captureBoth(app, device, screen, 'qa-recording-normal');
 
   await tapControl(screen.getByRole('button', { name: '一時停止', exact: true }));
   await expect(screen.getByRole('button', { name: '再開', exact: true })).toBeVisible();
-  await captureBoth(app, device, 'qa-recording-paused');
+  await captureBoth(app, device, screen, 'qa-recording-paused');
 
   await tapControl(screen.getByRole('button', { name: '再開', exact: true }));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
   await settle(500);
   await screen.swipe({ from: { x: 187, y: 600 }, to: { x: 187, y: 210 }, duration: 500 });
   await expect(screen.getByTestId('recording.options')).toBeVisible();
-  await captureBoth(app, device, 'qa-recording-large');
+  await captureBoth(app, device, screen, 'qa-recording-large');
 
   await tapControl(screen.getByTestId('recording.options'));
   await tapControl(screen.getByText('録音を破棄', { exact: true }));

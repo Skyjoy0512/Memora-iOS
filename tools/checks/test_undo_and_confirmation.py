@@ -16,7 +16,13 @@ class UndoToastLayerChecks(unittest.TestCase):
     def test_toast_lives_in_a_passthrough_window_above_sheets_and_alerts(self):
         window = text("UndoToastWindow.swift")
         self.assertIn("final class UndoToastWindowController", window)
-        self.assertIn("window.windowLevel = .alert + 1", window)
+        self.assertIn("window.windowLevel = .alert - 1", window)
+        self.assertIn("willResignActiveNotification", window)
+        self.assertIn("protectedDataWillBecomeUnavailableNotification", window)
+        self.assertIn("didBecomeActiveNotification", window)
+        self.assertIn("setHiddenForPrivacy(true)", window)
+        self.assertIn("keyboardWillChangeFrameNotification", window)
+        self.assertIn("keyboardOverlap", window)
         self.assertIn("override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView?", window)
         self.assertIn("guard let region = UndoToastRegion.shared.frame, region.contains(point) else { return nil }", window)
         self.assertIn("let frame = view.convert(view.bounds, to: nil)", window)
@@ -26,6 +32,11 @@ class UndoToastLayerChecks(unittest.TestCase):
         root = text("RootTabView.swift")
         self.assertNotIn("UndoToast(action:", root)
         self.assertNotIn(".overlay(alignment: .bottom) {\n        if let undo = model.pendingUndo", root)
+
+    def test_assistive_technologies_get_a_longer_undo_window(self):
+        undo = text("MemoraModel+Undo.swift")
+        self.assertIn("UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning", undo)
+        self.assertIn("static var undoDisplaySeconds", undo)
 
     def test_toast_window_style_follows_the_selected_appearance(self):
         window = text("UndoToastWindow.swift")

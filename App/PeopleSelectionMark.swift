@@ -13,7 +13,7 @@ struct PeopleSelectionMark: View {
         Image(icon: .checkmark, size: size * 0.62)
           .foregroundStyle(MemoraPalette.actionLabel)
       } else {
-        Circle().strokeBorder(MemoraPalette.border, lineWidth: 1.5)
+        Circle().strokeBorder(MemoraPalette.textSecondary, lineWidth: 1.5)
       }
     }
     .frame(width: size, height: size)

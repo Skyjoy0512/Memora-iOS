@@ -241,7 +241,9 @@ def command_compare(args: argparse.Namespace) -> int:
             results.append({
                 "name": entry["name"],
                 "passed": True,
+                "captured": False,
                 "skipped": True,
+                "status": "skipped",
                 "reason": f"capture width {width_key} not requested",
             })
             continue
@@ -250,6 +252,8 @@ def command_compare(args: argparse.Namespace) -> int:
             results.append({
                 "name": entry["name"],
                 "passed": False,
+                "captured": False,
+                "status": "notCaptured",
                 "error": "candidateGlobDidNotMatchExactlyOnce",
                 "captureRoot": str(capture_root),
             })
@@ -257,7 +261,10 @@ def command_compare(args: argparse.Namespace) -> int:
         baseline = (baseline_root / entry["baseline"]).resolve()
         if baseline_root not in baseline.parents:
             raise SystemExit(f"Baseline path escapes manifest directory: {entry['baseline']}")
-        results.append(compare_pair(baseline, candidate, entry, diff_dir))
+        result = compare_pair(baseline, candidate, entry, diff_dir)
+        result["captured"] = True
+        result["status"] = "passed" if result["passed"] else "failed"
+        results.append(result)
 
     report = {
         "schemaVersion": 1,
@@ -265,9 +272,10 @@ def command_compare(args: argparse.Namespace) -> int:
         "baselines": results,
         "summary": {
             "total": len(results),
-            "passed": sum(1 for item in results if item["passed"] and not item.get("skipped")),
-            "failed": sum(1 for item in results if not item["passed"]),
-            "skipped": sum(1 for item in results if item.get("skipped")),
+            "passed": sum(1 for item in results if item.get("status") == "passed"),
+            "failed": sum(1 for item in results if item.get("status") == "failed"),
+            "notCaptured": sum(1 for item in results if item.get("status") == "notCaptured"),
+            "skipped": sum(1 for item in results if item.get("status") == "skipped"),
         },
     }
     output = json.dumps(report, ensure_ascii=False, indent=2)
@@ -277,7 +285,7 @@ def command_compare(args: argparse.Namespace) -> int:
     print(output)
     if report["summary"]["passed"] == 0:
         return 1
-    return 0 if report["summary"]["failed"] == 0 else 1
+    return 0 if report["summary"]["failed"] == 0 and report["summary"]["notCaptured"] == 0 else 1
 
 
 def main() -> int:

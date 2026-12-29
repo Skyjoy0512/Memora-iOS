@@ -109,10 +109,71 @@ class DarkControlContrastChecks(unittest.TestCase):
         self.assertTrue(good_controls)
         self.assertTrue(all(control["darkPixels"] >= module.MIN_DARK_PIXELS for control in good_controls))
 
+        # A short white switch track/knob sample must fail even though its
+        # height is below the 36pt minimum for primary buttons.
+        white_switch = Image.new("RGB", (393, 852), (43, 43, 43))
+        ImageDraw.Draw(white_switch).rounded_rectangle((302, 520, 363, 547), radius=14, fill=(248, 248, 248))
+        switch_controls = module.white_controls(white_switch)
+        self.assertTrue(switch_controls)
+        self.assertTrue(any(control.get("kind") == "switchTrack" and control["darkPixels"] < module.MIN_DARK_PIXELS
+                            for control in switch_controls), switch_controls)
+
+        # A white knob on a near-white track is also rejected.
+        bright_track = Image.new("RGB", (393, 852), (43, 43, 43))
+        draw_track = ImageDraw.Draw(bright_track)
+        draw_track.rounded_rectangle((302, 518, 353, 549), radius=15, fill=(220, 220, 220))
+        draw_track.ellipse((326, 522, 363, 545), fill=(255, 255, 255))
+        knob_controls = module.white_controls(bright_track)
+        self.assertTrue(knob_controls)
+        self.assertTrue(any(control.get("kind") == "switchKnob" for control in knob_controls), knob_controls)
+
         # Every current dark baseline must pass the same guard.
         checked, failures = module.scan()
         self.assertGreater(checked, 0)
         self.assertEqual(failures, [])
+
+
+class TitledCaptureAndCoverageChecks(unittest.TestCase):
+    def test_visual_e2e_checks_titles_before_saving(self):
+        root = Path(__file__).resolve().parents[2]
+        helpers = (root / "tests/visual-capture-helpers.ts").read_text()
+        self.assertIn("export async function captureTitled", helpers)
+        self.assertIn("notCaptured ${name}", helpers)
+        self.assertIn("VISUAL_TITLES", helpers)
+        for name in ("qa-ask-thinking", "qa-ask-answering"):
+            self.assertIn(f"'{name}':", helpers)
+        for test_name in ("visual-regression.e2e.ts", "visual-regression-states.e2e.ts", "visual-regression-added.e2e.ts"):
+            source = (root / "tests" / test_name).read_text()
+            self.assertIn("captureTitled", source)
+            self.assertNotIn("app.screenshot(", source)
+
+    def test_missing_capture_is_counted_as_not_captured(self):
+        import argparse
+        import contextlib
+        import io
+        import json
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            baseline = root / "baselines" / "probe.png"
+            baseline.parent.mkdir()
+            base_image().save(baseline)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"baselines": [{
+                "name": "qa-probe-light-393", "baseline": "baselines/probe.png",
+                "candidateGlob": "**/qa-probe-light.png", "widthPoints": 393,
+            }]}))
+            captures = root / "captures"
+            captures.mkdir()
+            report = root / "report.json"
+            args = argparse.Namespace(manifest=str(manifest), capture=[f"393={captures}"],
+                                      report=str(report), diff_dir=None)
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = VISUAL.command_compare(args)
+            self.assertEqual(code, 1)
+            summary = json.loads(report.read_text())["summary"]
+            self.assertEqual(summary["notCaptured"], 1)
+            self.assertEqual(summary["passed"], 0)
+            self.assertEqual(summary["failed"], 0)
 
 
 if __name__ == "__main__":

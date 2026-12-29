@@ -104,7 +104,9 @@ struct SettingsNotesView: View {
             .lineSpacing(MemoraSpacing.xs)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("help.answer.\(topic.rawValue)")
-          NavigationLink(value: SettingsRoute.category(topic.settings.category)) {
+          NavigationLink {
+            SettingsCategoryView(category: topic.settings.category)
+          } label: {
             Label(topic.settings.title, icon: .gearshape)
               .font(MemoraTypography.secondary.weight(.semibold))
               .foregroundStyle(MemoraPalette.textPrimary)

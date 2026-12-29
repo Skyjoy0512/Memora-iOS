@@ -1,0 +1,167 @@
+/** Expected visible screen identity for every reviewed visual capture. */
+export const VISUAL_TITLES: Record<string, string> = {
+  'qa-ai-credits': 'AIクレジット',
+  'qa-ai-memory-skills': 'Ask AIの記憶とスキル',
+  'qa-ai-model-sheet': 'モデルを選択',
+  'qa-ai-settings': '使うAI',
+  'qa-answer-share-image': '整えた回答を共有',
+  'qa-api-key': 'APIキー',
+  'qa-ask-answering': 'Ask AI',
+  'qa-ask-empty': 'Ask AI',
+  'qa-ask-history': '画面確認用の会話（サンプル）',
+  'qa-ask-offline': 'Ask AI',
+  'qa-ask-thinking': 'Ask AI',
+  'qa-ask-work': 'Ask AI',
+  'qa-attachment-sheet': 'Ask AI',
+  'qa-auth': 'Memora',
+  'qa-ax-ask-ai': 'Ask AI',
+  'qa-ax-home': 'ホーム',
+  'qa-ax-home-populated': 'ホーム',
+  'qa-ax-library': 'ライブラリ',
+  'qa-ax-meeting-summary': '06 要約済み（サンプル）',
+  'qa-ax-recording': '新しい録音',
+  'qa-ax-settings': '設定',
+  'qa-ax-task-edit': 'タスクを直す',
+  'qa-ax-transcript': '06 要約済み（サンプル）',
+  'qa-calendar-connection': '予定と議事録を、ひとつに',
+  'qa-capture-menu': 'ライブラリ',
+  'qa-cloud-consent': 'DeepSeekへ送る前に確認します',
+  'qa-documents': '成果物',
+  'qa-error': '07 文字起こし失敗（サンプル）',
+  'qa-face-picker': '顔を選ぶ',
+  'qa-file-icons-artifacts': '成果物',
+  'qa-file-icons-attachment': 'Ask AI',
+  'qa-file-icons-folder': 'ファイルの見本（サンプル）',
+  'qa-file-icons-library': 'ライブラリを検索',
+  'qa-folder-chat': '画面確認（サンプル）',
+  'qa-folder-detail': '画面確認（サンプル）',
+  'qa-folder-overview': '画面確認（サンプル）',
+  'qa-folder-settings': 'フォルダの設定',
+  'qa-glossary': '用語集',
+  'qa-home': 'ホーム',
+  'qa-home-calendar-connected': 'ホーム',
+  'qa-home-empty': 'ホーム',
+  'qa-integrations': '連携サービス',
+  'qa-journal-day': 'ジャーナル',
+  'qa-journal-month': '11月',
+  'qa-journal-recap': '11月20日(金)',
+  'qa-journal-settings': 'ジャーナルに残すもの',
+  'qa-journal-week': 'この週のこと',
+  'qa-library-empty': 'ライブラリ',
+  'qa-library-list': 'ライブラリ',
+  'qa-library-pinned': 'ライブラリ',
+  'qa-library-populated': 'ライブラリ',
+  'qa-library-review-grid': 'ライブラリ',
+  'qa-library-review-list': 'ライブラリ',
+  'qa-library-selection': '1件を選択',
+  'qa-marketplace': 'マーケットプレイス',
+  'qa-meeting-notes': '06 要約済み（サンプル）',
+  'qa-meeting-summary': '06 要約済み（サンプル）',
+  'qa-mic-permission-denied': 'マイクへのアクセスが必要です',
+  'qa-model-capabilities': 'モデルの上限',
+  'qa-model-capabilities-details': 'このモデルの数値',
+  'qa-note-compose': '新しいノート',
+  'qa-page-history': '変更履歴',
+  'qa-pdf-partition': 'PDFを分けて追加',
+  'qa-people': '人物',
+  'qa-people-picker': '参加者',
+  'qa-person-detail': '田中（サンプル）',
+  'qa-person-edit': '人物を編集',
+  'qa-photo-editor': '写真を直す',
+  'qa-plan': 'プラン',
+  'qa-recently-deleted': '最近削除した項目',
+  'qa-record-edit': '変更案',
+  'qa-recording-large': '新しい録音',
+  'qa-recording-normal': '新しい録音',
+  'qa-recording-paused': '新しい録音',
+  'qa-research-completed': '調べたこと',
+  'qa-research-progress': '箱根の日帰り温泉と交通アクセス',
+  'qa-scroll-collapsed': 'ライブラリ',
+  'qa-search-results': 'ライブラリを検索',
+  'qa-settings-ai': '使うAI',
+  'qa-settings-appearance': '表示と触覚',
+  'qa-settings-backup': '容量とバックアップ',
+  'qa-settings-notes': 'ヘルプ',
+  'qa-settings-privacy': 'ロックと外部送信',
+  'qa-settings-profile': 'プロフィール',
+  'qa-settings-root': '設定',
+  'qa-settings-services': '連携サービス',
+  'qa-settings-summary': '要約のしかた',
+  'qa-settings-voice': '話者と声',
+  'qa-sidebar': 'Memora',
+  'qa-skills': 'スキル',
+  'qa-slide-editor': 'スライドを編集',
+  'qa-speaker-edit': '話者を直す',
+  'qa-summarizing': '05 要約中（サンプル）',
+  'qa-summary-settings': '要約する',
+  'qa-task-edit': 'タスクを直す',
+  'qa-tasks': 'タスク',
+  'qa-tasks-empty': 'タスク',
+  'qa-transcribing': '04 文字起こし中（サンプル）',
+  'qa-transcript': '06 要約済み（サンプル）',
+};
+
+
+/** Visible sheet contents for screens whose presenting title stays on screen
+ * but is excluded from accessibility while the modal sheet is up. */
+const MODAL_SHEET_MARKERS: Record<string, string[]> = {
+  'qa-capture-menu': ['録音する', '音声を取り込む'],
+  'qa-attachment-sheet': ['カメラ', '写真', 'ファイル', '音声'],
+};
+
+export function visualTitleFor(name: string): string {
+  const base = name.replace(/-(light|dark)$/, '');
+  const title = VISUAL_TITLES[base];
+  if (!title) throw new Error(`No expected screen title registered for visual capture ${name}`);
+  return title;
+}
+
+async function anyVisible(locator: any): Promise<boolean> {
+  // SwiftUI can keep hidden copies of a navigation title in the tree, and a
+  // title can briefly leave the accessibility tree while the appearance
+  // changes. `first()` / `last()` also work where `all()`-returned locators
+  // under-report visibility for a single text node.
+  for (let attempt = 0; attempt < 16; attempt++) {
+    if (await locator.first().isVisible().catch(() => false)) return true;
+    if (await locator.last().isVisible().catch(() => false)) return true;
+    await new Promise((resolve) => { setTimeout(resolve, 150); });
+  }
+  return false;
+}
+
+/**
+ * Saves a reviewed visual capture only after its screen identity is actually
+ * visible. Returning false leaves no PNG behind, so comparison reports the
+ * baseline as not captured instead of accidentally passing.
+ */
+export async function captureTitled(app: any, screen: any, name: string): Promise<boolean> {
+  const title = visualTitleFor(name);
+  const modalMarkers = MODAL_SHEET_MARKERS[name.replace(/-(light|dark)$/, '')];
+  if (modalMarkers) {
+    for (const marker of modalMarkers) {
+      if (!await anyVisible(screen.getByText(marker, { exact: true }))) {
+        console.log(`[visual] notCaptured ${name}: expected modal sheet marker "${marker}" is not visible`);
+        return false;
+      }
+    }
+    await app.screenshot(name);
+    return true;
+  }
+  const byText = await anyVisible(screen.getByText(title, { exact: true }));
+  // A long heading can wrap at a different character in one appearance. Match
+  // the same visible title with flexible whitespace instead of accepting a
+  // different screen or skipping the capture.
+  const flexible = new RegExp('^' + title.split('').map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*') + '$');
+  const byWrappedText = byText || await anyVisible(screen.getByText(flexible));
+  let byLabel = byWrappedText;
+  if (!byLabel) {
+    byLabel = await anyVisible(screen.getByLabel(title, { exact: true }))
+      || await anyVisible(screen.getByLabel(flexible));
+  }
+  if (!byLabel) {
+    console.log(`[visual] notCaptured ${name}: expected screen title "${title}" is not visible`);
+    return false;
+  }
+  await app.screenshot(name);
+  return true;
+}

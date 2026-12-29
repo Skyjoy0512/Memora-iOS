@@ -13,5 +13,6 @@ extension View {
     presentationDetents(configuration.detents)
       .presentationDragIndicator(configuration.showsDragIndicator ? .visible : .hidden)
       .presentationBackground(configuration.background)
+      .disclosureGroupStyle(MemoraDisclosureGroupStyle())
   }
 }

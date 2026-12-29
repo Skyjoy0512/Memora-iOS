@@ -112,6 +112,12 @@ struct ContentView: View {
         previewAskAIMotion(streaming: false)
       case "askai-motion-streaming":
         previewAskAIMotion(streaming: true)
+      case "askai-motion-thinking-frozen":
+        previewAskAIMotion(streaming: false)
+      case "askai-motion-answering-frozen", "askai-motion-finishing-frozen":
+        previewAskAIMotion(streaming: true)
+      case "askai-motion-long-frozen":
+        previewAskAIMotion(streaming: true, long: true)
       case "auth":
         model.isAuthPresented = true
       case "journal-samples":
@@ -531,18 +537,21 @@ struct ContentView: View {
   /// In-memory Ask AI fixture for checking the production background hook.
   /// Conversation persistence is suspended around the assignment, so the
   /// preview is never written to SQLite or treated as a real answer.
-  private func previewAskAIMotion(streaming: Bool) {
+  private func previewAskAIMotion(streaming: Bool, long: Bool = false) {
     let question = "来週の打ち合わせに向けて、決まったことを整理して。"
     let partial = """
     来週の打ち合わせに向けて、記録から確認できた点を整理しました。
 
     - 公開範囲は社内に限定し、来週水曜までに田中さんが最終確認します。
     """
-    var reply = AIChatMessage(role: .assistant, text: streaming ? partial : "", isThinking: true)
+    let longTail = long ? "\n\n" + Array(repeating: "確認できた点を整理し、担当と期限を記録に残しています。", count: 28).joined(separator: "\n\n") : ""
+    let previewDate = Date(timeIntervalSince1970: 1_792_353_600)
+    var reply = AIChatMessage(role: .assistant, text: streaming ? partial + longTail : "", isThinking: true)
     reply.isAgentReply = true
     reply.traceQuery = question
-    reply.createdAt = .now
-    let user = AIChatMessage(role: .user, text: question)
+    reply.createdAt = previewDate
+    var user = AIChatMessage(role: .user, text: question)
+    user.createdAt = previewDate
     let wasReady = model.conversationPersistenceReady
     model.conversationPersistenceReady = false
     model.aiMessages = [user, reply]

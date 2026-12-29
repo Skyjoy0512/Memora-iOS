@@ -60,15 +60,12 @@ struct BridgeSharingView: View {
         }
 
         Section {
-          NavigationLink {
+          MemoraMenuLink(dividerLeadingInset: 0) {
             BridgeFolderSelectionView()
           } label: {
-            LabeledContent {
-              Text(store.settings.folderIDs.isEmpty ? "すべて" : "\(store.settings.folderIDs.count)フォルダ")
-                .foregroundStyle(.secondary)
-            } label: {
-              SettingsLabel("対象フォルダ", icon: .folder)
-            }
+            SettingsValue(title: "対象フォルダ",
+              value: store.settings.folderIDs.isEmpty ? "すべて" : "\(store.settings.folderIDs.count)フォルダ",
+              icon: .folder)
           }
         } footer: {
           MemoraFormFooter {

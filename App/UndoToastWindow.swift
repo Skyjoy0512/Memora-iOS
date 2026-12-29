@@ -10,14 +10,26 @@ final class UndoToastWindowController {
 
   private var window: UndoToastPassthroughWindow?
   private weak var model: MemoraModel?
-  private var appearanceObserver: NSObjectProtocol?
+  private var observers: [NSObjectProtocol] = []
 
   private init() {
-    appearanceObserver = NotificationCenter.default.addObserver(
+    let center = NotificationCenter.default
+    observers.append(center.addObserver(
       forName: UserDefaults.didChangeNotification, object: nil, queue: .main
     ) { [weak self] _ in
       Task { @MainActor in self?.applyAppearance() }
+    })
+    for name in [UIApplication.willResignActiveNotification,
+                 UIApplication.protectedDataWillBecomeUnavailableNotification] {
+      observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        Task { @MainActor in self?.setHiddenForPrivacy(true) }
+      })
     }
+    observers.append(center.addObserver(
+      forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      Task { @MainActor in self?.setHiddenForPrivacy(false) }
+    })
   }
 
   func attach(model: MemoraModel) {
@@ -29,7 +41,9 @@ final class UndoToastWindowController {
     guard let scene = Self.activeWindowScene() else { return }
     let window = UndoToastPassthroughWindow(windowScene: scene)
     window.frame = scene.effectiveGeometry.coordinateSpace.bounds
-    window.windowLevel = .alert + 1
+    // Above sheets in the app window, below system alerts and confirmation
+    // dialogs so their buttons are never covered by the undo offer.
+    window.windowLevel = .alert - 1
     window.backgroundColor = .clear
     window.isOpaque = false
     let host = UIHostingController(
@@ -40,7 +54,7 @@ final class UndoToastWindowController {
     host.view.backgroundColor = .clear
     host.view.isOpaque = false
     window.rootViewController = host
-    window.isHidden = false
+    window.isHidden = UIApplication.shared.applicationState != .active
     self.window = window
     applyAppearance()
   }
@@ -49,6 +63,13 @@ final class UndoToastWindowController {
     guard let window else { return }
     window.overrideUserInterfaceStyle = AppearancePreference.stored.userInterfaceStyle
     window.rootViewController?.overrideUserInterfaceStyle = AppearancePreference.stored.userInterfaceStyle
+  }
+
+  /// The separate window must not appear above the app switcher cover or the
+  /// lock screen. Hiding on resignation also keeps the record name out of the
+  /// system's snapshot.
+  private func setHiddenForPrivacy(_ hidden: Bool) {
+    window?.isHidden = hidden
   }
 
   private static func activeWindowScene() -> UIWindowScene? {
@@ -101,21 +122,35 @@ private final class UndoToastPassthroughWindow: UIWindow {
 private struct UndoToastOverlayView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var keyboardOverlap: CGFloat = 0
 
   var body: some View {
-    ZStack(alignment: .bottom) {
-      Color.clear
-        .allowsHitTesting(false)
-      if let undo = model.pendingUndo {
-        UndoToast(action: undo)
-          .id(undo.id)
-          .background(UndoToastWindowFrameReader())
-          .padding(.horizontal, MemoraSpacing.md)
-          .padding(.bottom, max(model.bottomControlsHeight, MemoraSpacing.xxl) + MemoraSpacing.sm)
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+    GeometryReader { proxy in
+      ZStack(alignment: .bottom) {
+        Color.clear
+          .allowsHitTesting(false)
+        if let undo = model.pendingUndo {
+          UndoToast(action: undo)
+            .id(undo.id)
+            .background(UndoToastWindowFrameReader())
+            .padding(.horizontal, MemoraSpacing.md)
+            .padding(.bottom,
+              max(model.bottomControlsHeight, keyboardOverlap > 0 ? keyboardOverlap : MemoraSpacing.xxl)
+                + MemoraSpacing.sm)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        }
+      }
+      .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+        guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+        let overlap = max(0, proxy.frame(in: .global).maxY - frame.minY)
+        withAnimation(.easeOut(duration: 0.22)) { keyboardOverlap = overlap }
+      }
+      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+        withAnimation(.easeOut(duration: 0.22)) { keyboardOverlap = 0 }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    .ignoresSafeArea(.keyboard, edges: .bottom)
     .animation(reduceMotion ? nil : MemoraMotion.control, value: model.pendingUndo?.id)
     .onChange(of: model.pendingUndo?.id) { _, id in
       if id == nil { UndoToastRegion.shared.view = nil }

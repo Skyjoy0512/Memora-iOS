@@ -102,6 +102,7 @@ struct IntegrationsView: View {
       MCPServersView()
     }
     .searchable(text: $query, prompt: "サービスを検索")
+    .memoraFloatingSearchChrome()
     .onAppear { refreshTick += 1 }
   }
 

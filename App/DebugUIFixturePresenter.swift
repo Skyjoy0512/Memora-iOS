@@ -53,10 +53,14 @@ struct DebugUIFixturePresenter: ViewModifier {
         answer: AnswerCitations.stripped(history.answer), createdAt: history.createdAt)
     case "ask-offline-fixture":
       model.selectedTab = .askAI
-      model.aiMessages = [
-        AIChatMessage(role: .user, text: "この記録の要点を教えて"),
-        .failed(.network)
-      ]
+      let date = ScreenReviewSamples.referenceDate
+      var question = AIChatMessage(role: .user, text: "この記録の要点を教えて")
+      question.createdAt = date
+      var failureMessage = AIChatMessage(role: .assistant, text: "")
+      failureMessage.failure = .network
+      failureMessage.createdAt = date
+      failureMessage.finishedAt = date
+      model.aiMessages = [question, failureMessage]
     default:
       break
     }

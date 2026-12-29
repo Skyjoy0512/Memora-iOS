@@ -58,14 +58,12 @@ struct MCPServersView: View {
       }
 
       Section {
-        NavigationLink {
+        MemoraMenuLink(dividerLeadingInset: 0) {
           MCPSettingsView()
         } label: {
-          LabeledContent {
-            Text(MCPIntegration.isConfigured ? "設定済み" : "未設定")
-          } label: {
-            SettingsLabel("Memoraへの接続", icon: .plugsConnected)
-          }
+          SettingsValue(title: "Memoraへの接続",
+            value: MCPIntegration.isConfigured ? "設定済み" : "未設定",
+            icon: .plugsConnected)
         }
       } header: {
         MemoraFormHeader {

@@ -16,18 +16,19 @@ struct SkillsView: View {
     MemoraForm {
       Section {
         ForEach(skills) { skill in
-          NavigationLink { SkillDetailView(skillID: skill.id) } label: {
+          MemoraMenuLink(dividerLeadingInset: 0) {
+            SkillDetailView(skillID: skill.id)
+          } label: {
             HStack(alignment: .center, spacing: MemoraSpacing.md) {
               VStack(alignment: .leading, spacing: 4) {
                 Text(skill.name)
-                Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(.secondary)
+                Text(skill.summary).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
               }
               Spacer(minLength: MemoraSpacing.sm)
               if model.disabledSkillIDs.contains(skill.id) {
-                Text("無効").font(MemoraTypography.metadata).foregroundStyle(.secondary)
+                Text("無効").font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
               }
             }
-            .memoraFormRow()
           }
         }
       } footer: {
@@ -38,6 +39,7 @@ struct SkillsView: View {
       }
     }
     .searchable(text: $query, prompt: "スキルを検索")
+    .memoraFloatingSearchChrome()
     .navigationTitle("スキル").navigationBarTitleDisplayMode(.inline)
     .memoraBackButton(!isSheetRoot)
     .toolbar {

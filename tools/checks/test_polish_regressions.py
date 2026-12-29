@@ -83,7 +83,10 @@ class HomeNoticeWiringChecks(unittest.TestCase):
         self.assertIn('Text("無効")', skills)
         live = text("MemoraLiveDrawing.swift")
         self.assertIn("let span = v[1] - v[0]", live)
-        self.assertIn("let line = span > 0.06 ?", live)
+        self.assertIn("let visibleLength = max(0, span) * motion.guideLength", live)
+        self.assertIn("let fade = min(1, max(0, (visibleLength - 2) / 14))", live)
+        self.assertIn("ink.opacity *= fade", live)
+        self.assertIn("guideLength: Self.pathLength(guide.cgPath)", text("MemoraLiveDrawing+Store.swift"))
         space = text("SpaceDetailView.swift")
         self.assertIn("folderChatEmptyState(space)\n          .padding(.top, MemoraSpacing.xl)", space)
 

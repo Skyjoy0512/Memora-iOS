@@ -18,6 +18,7 @@ private struct MemoraPlainList: ViewModifier {
       .headerProminence(.increased)
       .textCase(nil)
       .tint(MemoraPalette.textPrimary)
+      .disclosureGroupStyle(MemoraDisclosureGroupStyle())
       .navigationBarTitleDisplayMode(.inline)
       .toolbarBackground(MemoraPalette.background, for: .navigationBar)
   }

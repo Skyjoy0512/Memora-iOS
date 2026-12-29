@@ -319,6 +319,27 @@ struct RootTabView: View {
     .onAppear {
       UndoToastWindowController.shared.attach(model: model)
     }
+    #if DEBUG
+    .task(id: DebugUIPreview.requested) {
+      guard let requested = DebugUIPreview.requested else { return }
+      switch requested {
+      case "askai-motion-thinking-frozen", "askai-motion-answering-frozen",
+           "askai-motion-long-frozen":
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled else { return }
+        intelligenceMotion.pause()
+      case "askai-motion-finishing-frozen":
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled else { return }
+        model.isAIChatResponding = false
+        try? await Task.sleep(for: .milliseconds(360))
+        guard !Task.isCancelled else { return }
+        intelligenceMotion.pause()
+      default:
+        break
+      }
+    }
+    #endif
   }
 
   private var isAuroraActive: Bool {

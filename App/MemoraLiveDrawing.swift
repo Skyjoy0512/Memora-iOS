@@ -28,6 +28,7 @@ struct MemoraLiveDrawing: Sendable {
     /// `[time, easing x1 y1 x2 y2, values...]`
     var steps: [[Double]]
     var guide: Path
+    var guideLength: CGFloat
     var guideWidth: CGFloat
     /// Plays through once and stays, while the rest keeps going round.
     var isOnce: Bool
@@ -104,10 +105,15 @@ struct MemoraLiveDrawing: Sendable {
             ink.clip(to: Path(CGRect(x: box.minX + box.width * v[0], y: box.minY - box.height * 0.1,
                                      width: max(0, box.width * (v[1] - v[0])), height: box.height * 1.2)))
           case .trace where v.count == 2:
-            // The last sliver of a retracting trace reads as a stray dash
-            // above the drawing, so finish it once the visible span is tiny.
+            // Hide the last sliver by its drawn length, not a fixed fraction:
+            // each drawing's guide has a different length, and even a few
+            // points read as a stray dash above the illustration.
             let span = v[1] - v[0]
-            let line = span > 0.06 ? motion.guide.trimmedPath(from: v[0], to: v[1]) : Path()
+            let visibleLength = max(0, span) * motion.guideLength
+            let fade = min(1, max(0, (visibleLength - 2) / 14))
+            ink.opacity *= fade
+            let line = fade > 0
+              ? motion.guide.trimmedPath(from: v[0], to: v[1]) : Path()
             ink.clip(to: line.strokedPath(StrokeStyle(lineWidth: motion.guideWidth, lineCap: .butt, lineJoin: .round)))
           case .trim where v.count == 2:
             trim = v

@@ -35,7 +35,7 @@ struct FeatureAIModelSettingsView: View {
       }
 
       Section {
-        NavigationLink {
+        MemoraMenuLink(dividerLeadingInset: 0) {
           RegisteredLLMsView()
         } label: {
           SettingsLabel("登録済みモデルを管理", icon: .cpu)
