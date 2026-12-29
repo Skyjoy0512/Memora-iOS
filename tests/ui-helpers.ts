@@ -14,8 +14,15 @@ export async function tapControl(screenOrLocator: any, locator: any = screenOrLo
 // after the caret. Exercise UIKit's actual selection/paste actions instead.
 export async function replaceEditorWithPaste(screen: any, device: any, editor: any, value: string) {
   await device.setClipboard(value);
-  await selectAllEditorText(screen, editor);
-  await tapControl(await nativeEditMenuItem(screen, /^(ペースト|Paste)$/));
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await selectAllEditorText(screen, editor);
+    const paste = await nativeEditMenuItem(screen, /^(ペースト|Paste)$/);
+    await paste.tap().catch(() => {});
+    try {
+      await expect(editor).toHaveValue(value, { timeout: 2_500 });
+      return;
+    } catch { /* The system edit menu can redraw while the paste lands. */ }
+  }
   await expect(editor).toHaveValue(value);
 }
 
