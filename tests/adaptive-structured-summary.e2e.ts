@@ -62,7 +62,7 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
   await expect.poll(() => read('memoraTasks').some((task: any) => task.title === taskTitle)).toBe(true);
   const complete = screen.getByRole('button', { name: taskTitle + 'を完了にする', exact: true });
-  await scrollToControl(screen, complete);
+  await scrollToControl(screen, complete, { minimumY: 140, maximumY: 620 });
   await tapControl(complete);
   await expect.poll(() => read('memoraTasks').find((task: any) => task.title === taskTitle)?.isCompleted).toBe(true);
   expect(read('memoraMeetings')[0].summary).toBe(summary);

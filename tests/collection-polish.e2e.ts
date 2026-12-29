@@ -78,6 +78,7 @@ test('collection polish: people search keeps notes, detail navigation and cancel
   await expect(query).toHaveValue('mori design');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await tapControl(screen, screen.getByLabel('検索語を消去'));
+  await tapControl(screen, query);
   await query.fill('zz-no-person');
   await device.setAppearance('dark');
   await expect(screen.getByText(/見つかりません/).first()).toBeVisible();
