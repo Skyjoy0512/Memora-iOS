@@ -44,7 +44,6 @@ test('agent entry: chat attachment sheet preserves the draft, keyboard and attac
   await launchMemora(app, device, screen);
   await tapTab(screen, 'Ask AI');
   const input = await focusComposer(screen);
-  await tapControl(screen, input).catch(() => {});
   await input.fill('添付メニューを開いても残す下書き');
   await tapControl(screen, screen.getByTestId('ai.composer.add'));
   for (const name of ['カメラ', '写真', 'ファイル', '音声']) {

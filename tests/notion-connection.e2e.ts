@@ -27,7 +27,6 @@ test('unconfigured Notion keeps native parent editing durable without claiming a
       await expect(screen.getByText('未設定', { exact: true })).toBeVisible();
       await app.screenshot('notion-unconfigured-' + appearance);
       // Not a credential or real destination. Never save a token or send a page.
-      await tapControl(screen, parent).catch(() => {});
       await parent.fill('local-fixture-parent');
       await expect(parent).toHaveValue('local-fixture-parent');
       await app.restart();

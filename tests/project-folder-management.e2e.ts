@@ -28,7 +28,6 @@ async function createRootFolder(screen: any, name: string) {
   await backToLibraryRoot(screen);
   await tapControl(options(screen));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(name);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -117,14 +116,12 @@ test('folder grid switches to list, persists the choice, pins, sorts and renames
   await tapControl(screen.getByRole('button', { name: '名前を変更', exact: true }));
   const field = screen.getByPlaceholder('フォルダ名');
   await expect(field).toBeFocused();
-  await tapControl(screen, field).catch(() => {});
   await field.fill('長い名前のプロジェクト Folder Alpha');
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await expect(screen.getByRole('button', { name: /^長い名前のプロジェクト Folder Alpha、/ }).first()).toBeVisible();
 
   // Library search finds the folder by name.
   await tapControl(screen.getByRole('button', { name: 'ライブラリを検索', exact: true }).first());
-  await tapControl(screen, screen.getByTestId('collection.search.input')).catch(() => {});
   await screen.getByTestId('collection.search.input').fill('長い名前のプロジェクト');
   await expect(screen.getByRole('button', { name: /^長い名前のプロジェクト Folder Alpha、/ }).first()).toBeVisible();
   await tapControl(screen.getByTestId('collection.search.cancel'));
@@ -199,7 +196,6 @@ test('subfolder row menu creates a child under the selected folder', { timeout: 
   await selectFolderSection(screen, 'ファイル');
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(child);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();
@@ -207,7 +203,6 @@ test('subfolder row menu creates a child under the selected folder', { timeout: 
   await tapControl(screen.getByLabel(`${child}の操作`).first());
   await tapControl(screen.getByRole('button', { name: 'サブフォルダを作成', exact: true }));
   await expect(screen.getByText(`「${child}」の中に作成します。あと2階層まで作成できます。`, { exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(grandchild);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByRole('button', { name: exactText(child) }).first()).toBeVisible();

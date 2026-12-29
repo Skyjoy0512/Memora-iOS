@@ -58,7 +58,6 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'タスクを追加', exact: true }));
   const taskTitle = '原文を確認する・適応型UI検証';
-  await tapControl(screen, screen.getByRole('textbox', { name: 'すること', exact: true })).catch(() => {});
   await screen.getByRole('textbox', { name: 'すること', exact: true }).fill(taskTitle);
   await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
   await expect.poll(() => read('memoraTasks').some((task: any) => task.title === taskTitle)).toBe(true);
@@ -77,7 +76,6 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   const factField = screen.getByTestId('summary.fact.content');
   await expect(factField).toBeVisible();
   await tapControl(factField);
-  await tapControl(screen, factField).catch(() => {});
   await factField.fill('公開日は本人が別途確認する');
   await tapControl(screen.getByTestId('summary.fact.save'));
   await expect.poll(() => read('memoraMeetings')[0].summaryVersions.length).toBe(2);

@@ -39,7 +39,6 @@ test('transcript and purpose catalogs remain usable at largest Dynamic Type', { 
     await tapTab(screen, 'マーケットプレイス');
     await expect(screen.getByRole('button', { name: /表示する項目/ }).first()).toBeVisible();
     const query = screen.getByTestId('collection.search.input');
-    await tapControl(screen, query).catch(() => {});
     await query.fill('復習クイズ');
     await tapControl(screen.getByTestId('Search'));
     await tapControl(screen.getByTestId('marketplace.catalog.skill:study-quiz').first());

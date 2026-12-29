@@ -12,7 +12,6 @@ test('folder symbol is chosen on create, changed from More and survives restart 
   const marker = 'Icon-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   const standard = screen.getByTestId('folder.icon.folder.folder');
   await expect(standard).toBeVisible();
@@ -90,7 +89,6 @@ test('source rows keep official logos only for certain services and recording en
   const marker = 'Logo-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -142,7 +140,6 @@ test('legacy folders receive stable colours while chosen, unknown and child fold
   const marker = 'Tone-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();

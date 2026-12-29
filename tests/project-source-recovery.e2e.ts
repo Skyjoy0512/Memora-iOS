@@ -31,9 +31,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
   }
 
   async function fillNote(name: string, text: string) {
-    await reveal(title);
-    await tapControl(screen, title).catch(() => {});
-    await title.fill(name);
+    await reveal(title); await title.fill(name);
     const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
     await reveal(body); await tapControl(screen, body); await expect(body).toBeFocused();
     await body.pressSequentially(text);
@@ -83,7 +81,6 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByTestId('library.options'));
     await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-    await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
     await screen.getByPlaceholder('フォルダ名').fill(project);
     await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -116,9 +113,7 @@ test('project source notes retain failed creates and edits, persist drafts, and 
     await tapControl(screen.getByRole('button', { name: 'メモを編集', exact: true }));
     const editTitle = screen.getByRole('textbox', { name: 'タイトル', exact: true });
     const editBody = screen.getByRole('textbox', { name: 'メモ本文', exact: true });
-    await tapControl(screen, editTitle).catch(() => {});
     await editTitle.fill('Recovered source edit');
-    await tapControl(screen, editBody).catch(() => {});
     await editBody.fill('Edited body survives failed save');
     await device.setAppearance('dark');
     recover = failSourceWrites();

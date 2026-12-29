@@ -10,7 +10,6 @@ test('workflow polish: task planning, active filters and completion remain clear
   await launchMemora(app, device, screen);
   await openTasks(screen);
   await tapControl(screen, screen.getByRole('button', { name: 'タスクを追加', exact: true }).last());
-  await tapControl(screen, screen.getByPlaceholder('すること')).catch(() => {});
   await screen.getByPlaceholder('すること').fill('Review proposal');
   await tapControl(screen, screen.getByRole('button', { name: '追加', exact: true }));
   const row = screen.getByRole('button', { name: /^Review proposal、/ });
@@ -63,7 +62,6 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   await openLibrary(device, screen);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill('Polish project');
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -74,7 +72,6 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   const name = screen.getByPlaceholder('フォルダ名');
   await expect(name).toBeFocused();
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
-  await tapControl(screen, name).catch(() => {});
   await name.fill('Renamed project');
   await tapControl(screen, screen.getByRole('button', { name: 'やめる', exact: true }));
   await tapControl(screen, screen.getByRole('button', { name: '編集を続ける', exact: true }));
@@ -84,10 +81,8 @@ test('workflow polish: project rename keeps edits until confirmed and saves from
   await expect(screen.getByLabel('Polish projectの操作')).toBeVisible();
   await tapControl(screen, screen.getByLabel('Polish projectの操作'));
   await tapControl(screen, screen.getByRole('button', { name: '名前を変更', exact: true }));
-  await tapControl(screen, name).catch(() => {});
   await name.fill('   ');
   await expect(screen.getByRole('button', { name: '保存', exact: true })).toBeDisabled();
-  await tapControl(screen, name).catch(() => {});
   await name.fill('Renamed project');
   await tapControl(screen, screen.getByRole('keyboard').getByTestId('Done'));
   await expect(screen.getByLabel('Renamed projectの操作')).toBeVisible();
@@ -103,7 +98,6 @@ test('workflow polish: empty mail drafts return to Ask AI without clearing its d
   await launchMemora(app, device, screen);
   await tapTab(screen, 'Ask AI');
   const input = await focusComposer(screen);
-  await tapControl(screen, input).catch(() => {});
   await input.fill('Keep this draft for later.');
   await screen.tapAt({ x: 220, y: 260 });
   await expect(screen.getByRole('keyboard')).not.toBeVisible();
@@ -128,7 +122,6 @@ test('workflow polish: today sand card supports swipe completion, deletion and u
   const marker = 'Today-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();

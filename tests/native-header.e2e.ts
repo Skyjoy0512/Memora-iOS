@@ -39,7 +39,6 @@ test('native header: library sidebar search preserves its destination', async ({
   await openSidebarSearch(screen);
   const query = screen.getByTestId('collection.search.input');
   await expect(query).toBeFocused();
-  await tapControl(screen, query).catch(() => {});
   await query.fill('存在しないライブラリの検索');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
   await app.screenshot('native-library-sidebar-search-query');

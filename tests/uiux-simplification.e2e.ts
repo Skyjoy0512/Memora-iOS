@@ -22,7 +22,6 @@ test('secondary collections have native back navigation and only the AI composer
   await tapTab(screen, 'Ask AI');
   const input = await focusComposer(screen);
   const draft = '画面を切り替えても残る確認用の下書き';
-  await tapControl(screen, input).catch(() => {});
   await input.fill(draft);
   await tapTab(screen, 'マーケットプレイス');
   await expect(screen.getByTestId('ai.composer.input')).not.toBeVisible();
@@ -43,7 +42,6 @@ test('catalog articles keep a single content title and toolbar management action
   await launchMemora(app, device, screen);
   await tapTab(screen, 'マーケットプレイス');
   const query = screen.getByTestId('collection.search.input');
-  await tapControl(screen, query).catch(() => {});
   await query.fill('会議フォローアップ');
   await tapControl(screen.getByTestId('marketplace.catalog.skill:meeting-followup').first());
   await expect(screen.getByTestId('marketplace.detail.hero').getByText('会議フォローアップ', { exact: true })).toBeVisible();
@@ -54,7 +52,6 @@ test('catalog articles keep a single content title and toolbar management action
   await app.screenshot('minimal-skill-detail');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
 
-  await tapControl(screen, query).catch(() => {});
   await query.fill('動画・配信の要約');
   await tapControl(screen.getByTestId('marketplace.catalog.template:content.video').first());
   await expect(screen.getByTestId('marketplace.detail.useTemplate')).toBeVisible();
@@ -64,7 +61,6 @@ test('catalog articles keep a single content title and toolbar management action
   await app.screenshot('minimal-template-detail');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
 
-  await tapControl(screen, query).catch(() => {});
   await query.fill('Gmail');
   await tapControl(screen.getByTestId('marketplace.catalog.service:gmail').first());
   await expect(screen.getByText('まだつながっていません', { exact: true })).toBeVisible();

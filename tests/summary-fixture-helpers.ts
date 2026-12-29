@@ -14,9 +14,7 @@ export async function seedSummaryFixture(app: any, device: any, screen: any,
   const confirmOpen = screen.getByRole('button', { name: '開く', exact: true });
   await expect.poll(async () => await titleField.isVisible() || await confirmOpen.isVisible()).toBe(true);
   if (await confirmOpen.isVisible()) await tapControl(confirmOpen);
-  const markerTitle = screen.getByRole('textbox', { name: 'タイトル', exact: true });
-  await tapControl(screen, markerTitle);
-  await markerTitle.fill(marker);
+  await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(body);
   // UITextView can have a visible insertion caret without exposing AX focus.

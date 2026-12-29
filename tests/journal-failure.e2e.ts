@@ -14,7 +14,6 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   if (await open.isVisible()) await tapControl(open);
   // Library is the folder browser now; create the marker folder through it.
   await tapControl(screen.getByRole('button', { name: 'フォルダを作成', exact: true }).first());
-  await tapControl(screen, screen.getByPlaceholder('フォルダ名')).catch(() => {});
   await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(marker, { exact: true }).first()).toBeVisible();
@@ -53,7 +52,6 @@ test('journal archive keeps stored entries after the main tab is removed', { tim
   await tapControl(screen.getByRole('button', { name: '編集', exact: true }));
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await expect(title).toHaveValue('Archive entry survives the journal tab');
-  await tapControl(screen, title).catch(() => {});
   await title.fill('Archive entry edited');
   await tapControl(screen.getByRole('button', { name: '保存', exact: true }));
   await app.restart();
