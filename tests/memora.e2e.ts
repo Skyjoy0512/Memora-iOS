@@ -75,7 +75,7 @@ test('Settings opens from the side menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await screen.getByLabel('メニュー').tap();
   await screen.getByTestId('sidebar.settings').tap();
-  await expect(screen.getByText('録音').first()).toBeVisible();
+  await expect(screen.getByText('録音と要約').first()).toBeVisible();
   await expect(screen.getByText('文字起こし', { exact: true }).first()).toBeVisible();
 });
 
@@ -83,7 +83,7 @@ test('the footer settings control opens settings', async ({ app, device, screen 
   await launchMemora(app, device, screen);
   await screen.getByLabel('メニュー').tap();
   await screen.getByTestId('sidebar.settings').tap();
-  await expect(screen.getByText('録音').first()).toBeVisible();
+  await expect(screen.getByText('録音と要約').first()).toBeVisible();
 });
 
 test('the journal owns its tab and opens the first-run page without a create action', async ({ app, device, screen }) => {

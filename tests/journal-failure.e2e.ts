@@ -70,5 +70,5 @@ test('the journal archive shows its empty state from the journal menu', async ({
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'これまでの記録', exact: true }));
   await expect(screen.getByText('保管された記録はありません', { exact: true })).toBeVisible();
-  await expect(screen.getByText('これまでに保存した記録です。新しい日記の作成と自動記録は終了しています。記録は削除されず、バックアップにも含まれます。', { exact: true })).toBeVisible();
+  await expect(screen.getByText('これまでに残した記録を、新しい順に並べています。バックアップにも含まれます。', { exact: true })).toBeVisible();
 });

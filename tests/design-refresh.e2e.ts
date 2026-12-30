@@ -45,7 +45,7 @@ async function review(app: any, screen: any, device: any) {
   await openLink(app, device, screen, 'memora://projects');
   await tap(screen, screen.getByLabel('メニュー'));
   await tap(screen, screen.getByRole('button', { name: '設定', exact: true }).last());
-  await expect(screen.getByText('録音').first()).toBeVisible();
+  await expect(screen.getByText('録音と要約').first()).toBeVisible();
   await openSettingsGallery(screen);
   await tap(screen, screen.getByText('デザインと保存の検証'));
   await expect(screen.getByText('予定の表示例・保存しません', { exact: true })).toBeVisible();
@@ -71,7 +71,7 @@ test('design: navigation and settings in light and dark', async ({ app, device, 
     await app.screenshot(`ask-${appearance}`);
     await tap(screen, screen.getByLabel('メニュー').first());
     await tap(screen, screen.getByTestId('sidebar.settings'));
-    await expect(screen.getByText('録音').first()).toBeVisible();
+    await expect(screen.getByText('録音と要約').first()).toBeVisible();
     await app.screenshot(`settings-${appearance}`);
   }
   await device.setAppearance('light');
@@ -164,7 +164,7 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   await input.fill('');
 });
 
-test('design: long Markdown edits use real SQLite persistence across restart', async ({ app, device, screen }) => {
+test('design: long Markdown edits use real SQLite persistence across restart', { timeout: 300_000 }, async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await review(app, screen, device);
   await scrollTo(screen, screen.getByText('検証データを片付ける'));

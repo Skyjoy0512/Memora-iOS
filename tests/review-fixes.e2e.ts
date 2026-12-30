@@ -88,7 +88,7 @@ test('cancelled backup share leaves the last backup timestamp unchanged', { time
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   const data = screen.getByTestId('settings.category.data').first();
-  await scrollToControl(screen, data);
+  await expect(data).toBeVisible();
   await tapControl(data);
   await expect(screen.getByText('最後のバックアップ', { exact: true })).toBeVisible();
   const status = () => screen.getByText('まだありません', { exact: true }).last();
@@ -106,7 +106,7 @@ test('cancelled backup share leaves the last backup timestamp unchanged', { time
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByTestId('sidebar.settings'));
   const dataAgain = screen.getByTestId('settings.category.data').first();
-  await scrollToControl(screen, dataAgain);
+  await expect(dataAgain).toBeVisible();
   await tapControl(dataAgain);
   await expect(screen.getByText('最後のバックアップ', { exact: true })).toBeVisible();
   await expect(status()).toBeVisible();

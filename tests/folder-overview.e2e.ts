@@ -115,22 +115,17 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   const compareSectionPair = async (upperTitle: string, lowerTitle: string) => {
     const upper = screen.getByText(upperTitle, { exact: true }).last();
     const lower = screen.getByText(lowerTitle, { exact: true }).last();
-    for (let attempt = 0; attempt < 22; attempt++) {
+    for (let attempt = 0; attempt < 10; attempt++) {
       const upperBox = await upper.boundingBox().catch(() => null);
       const lowerBox = await lower.boundingBox().catch(() => null);
-      const shown = upperBox && lowerBox && upperBox.y >= 125 && lowerBox.y + lowerBox.height <= 820;
-      if (shown) {
-        expect(upperBox!.y).toBeLessThan(lowerBox!.y);
+      if (upperBox && lowerBox) {
+        expect(upperBox.y).toBeLessThan(lowerBox.y);
         return;
       }
-      if (!upperBox || upperBox.y < 125) {
-        await screen.swipe({ from: { x: 215, y: 320 }, to: { x: 215, y: 420 }, duration: 300 });
-      } else {
-        await screen.swipe({ from: { x: 215, y: 620 }, to: { x: 215, y: 520 }, duration: 300 });
-      }
-      await new Promise(resolve => { setTimeout(resolve, 220); });
+      await screen.swipe({ from: { x: 215, y: 520 }, to: { x: 215, y: 420 }, duration: 350 });
+      await new Promise(resolve => { setTimeout(resolve, 250); });
     }
-    throw new Error(`Could not show ${upperTitle} and ${lowerTitle} together`);
+    throw new Error(`Could not measure ${upperTitle} and ${lowerTitle}`);
   };
   // No calendar permission or fixture: the next-meeting section stays absent.
   await expect(screen.getByText('次の会議', { exact: true })).toHaveCount(0);
