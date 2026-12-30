@@ -46,7 +46,8 @@ enum SummaryResponseParser {
           title: resolvedTitle,
           detail: title.isEmpty ? "" : detail,
           owner: SummaryActionItem.normalized(item.owner),
-          due: SummaryActionItem.normalized(item.due)
+          due: SummaryActionItem.normalized(item.due),
+          sourceSegmentIDs: item.sourceSegmentIDs.map { Array($0.prefix(3)) }
         )
       }
     }
@@ -117,8 +118,7 @@ enum SummaryResponseParser {
 
   /// How two task titles are compared: case, width and spacing do not matter.
   static func taskKey(_ title: String) -> String {
-    let half = title.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? title
-    return half.lowercased().filter { !$0.isWhitespace }
+    SummaryActionItem.titleKey(title)
   }
 
   private struct DataBlock: Decodable {
@@ -135,6 +135,19 @@ enum SummaryResponseParser {
       var detail: String?
       var owner: String?
       var due: String?
+      var sourceSegmentIDs: [String]?
+
+      private enum CodingKeys: String, CodingKey { case title, detail, owner, due, sourceSegmentIDs }
+
+      init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        title = try values.decodeIfPresent(String.self, forKey: .title)
+        detail = try values.decodeIfPresent(String.self, forKey: .detail)
+        owner = try values.decodeIfPresent(String.self, forKey: .owner)
+        due = try values.decodeIfPresent(String.self, forKey: .due)
+        // A badly written reference never costs the action itself.
+        sourceSegmentIDs = try? values.decode([String].self, forKey: .sourceSegmentIDs)
+      }
     }
 
     private enum CodingKeys: String, CodingKey {

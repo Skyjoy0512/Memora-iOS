@@ -9,6 +9,8 @@ struct TasksView: View {
   @State private var showsTeamBoard = false
   @State private var query = ""
   @State private var isSearching = false
+  @State private var isConfirming = false
+  @State private var showsResting = false
 
   var body: some View {
     @Bindable var model = model
@@ -63,8 +65,8 @@ struct TasksView: View {
 
           if visibleTasks.isEmpty {
             let isQuerying = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            let allDone = !isFiltered && !isQuerying && !showsCompleted && !model.tasks.isEmpty
-              && model.tasks.contains { $0.isCompleted }
+            let allDone = !isFiltered && !isQuerying && !showsCompleted && model.restingTasks.isEmpty
+              && model.ownTasks.contains { $0.isCompleted }
             ScrollView {
               MemoraEmptyState(illustration: isFiltered || isQuerying ? .search : (allDone ? .done : .tasks),
                 title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "今日は、ここまで" : "タスクはありません")))),
@@ -83,7 +85,12 @@ struct TasksView: View {
                 }
               }
               .padding(.top, MemoraSpacing.section)
-              .padding(.bottom, model.bottomContentClearance)
+              if showsAsideRows {
+                VStack(spacing: 0) { asideRows }
+                  .padding(.horizontal, MemoraSpacing.screen)
+                  .padding(.top, MemoraSpacing.section)
+              }
+              Color.clear.frame(height: model.bottomContentClearance)
             }
             .memoraEnter()
             .tracksRootTabScroll()
@@ -122,6 +129,9 @@ struct TasksView: View {
                     }
                   }
                 }
+                if showsAsideRows {
+                  Section { asideRows }
+                }
               }
             }
             .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
@@ -157,6 +167,8 @@ struct TasksView: View {
       .sheet(item: $editingTask) { task in
         TaskEditView(task: task)
       }
+      .sheet(isPresented: $isConfirming) { TaskOwnerReviewView() }
+      .sheet(isPresented: $showsResting) { RestingTasksView() }
       .onAppear { openPendingTaskIfNeeded() }
       .onChange(of: model.pendingTaskEditID) { _, _ in openPendingTaskIfNeeded() }
       .onChange(of: model.systemTaskFilterToday, initial: true) { _, request in
@@ -260,11 +272,6 @@ struct TasksView: View {
           .accessibilityLabel("「\(model.meetingTitles[meetingID] ?? "記録")」を開く")
         }
       }
-
-      if task.ownerNeedsConfirmation == true {
-        TaskOwnerConfirmation(task: task)
-          .padding(.leading, MemoraSpacing.touchTarget + 12)
-      }
     }
     .padding(.leading, CGFloat(min(depth, 4)) * 12)
     .swipeActions(edge: .leading) {
@@ -313,6 +320,55 @@ struct TasksView: View {
     }
   }
 
+  /// What is kept apart from the list, at its end: nothing disappears without
+  /// a way back.
+  private var showsAsideRows: Bool {
+    !showsCompleted && !todayOnly && !waitingOnly && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && !(model.tasksToConfirm().isEmpty && model.restingTasks.isEmpty)
+  }
+
+  @ViewBuilder
+  private var asideRows: some View {
+    let waiting = model.tasksToConfirm().count
+    let resting = model.restingTasks.count
+    if waiting > 0 {
+      asideRow("自分のものか確かめる", detail: "一覧には、まだ入れていない", count: waiting) { isConfirming = true }
+        .accessibilityIdentifier("tasks.confirm")
+    }
+    if resting > 0 {
+      asideRow("しばらく動いていない", detail: "2週間さわっていないもの", count: resting) { showsResting = true }
+        .accessibilityIdentifier("tasks.resting")
+    }
+  }
+
+  private func asideRow(_ title: String, detail: String, count: Int, action: @escaping () -> Void) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      HStack(spacing: MemoraSpacing.md) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          Text(title)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(detail)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: MemoraSpacing.sm)
+        Text("\(count)件")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        MemoraDisclosureArrow()
+      }
+      .frame(minHeight: MemoraSpacing.rowDetailedHeight)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .listRowBackground(Color.clear)
+  }
+
   private func openPendingTaskIfNeeded() {
     guard let id = model.pendingTaskEditID, let task = model.tasks.first(where: { $0.id == id }) else { return }
     model.pendingTaskEditID = nil
@@ -323,8 +379,11 @@ struct TasksView: View {
 
   private var visibleTasks: [MemoraTask] {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-    return model.tasks.filter {
-      (model.isOwnTask($0) || $0.ownerNeedsConfirmation == true) && $0.isCompleted == showsCompleted
+    // Searching and filtering look everywhere; the plain list leaves out what
+    // has not moved for two weeks.
+    let hidesResting = !showsCompleted && trimmed.isEmpty && !todayOnly && !waitingOnly
+    return model.ownTasks.filter {
+      $0.isCompleted == showsCompleted && !(hidesResting && model.isResting($0))
         && (trimmed.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmed))
         && (!todayOnly || $0.workDate.map { Calendar.current.isDateInToday($0) } == true)
         && (!waitingOnly || $0.progress == .waiting)
@@ -359,11 +418,8 @@ struct TasksView: View {
       ($0.dueDate ?? .distantFuture) < ($1.dueDate ?? .distantFuture)
     }
     let grouped = Dictionary(grouping: ordered) { task -> TaskDueBucket in
-      // An owner the person has not settled is asked about before any date.
-      guard task.ownerNeedsConfirmation != true else { return .needsConfirmation }
-      return TaskDueBucket(task.dueDate, today: today, tomorrow: tomorrow, weekEnd: weekEnd, calendar: calendar)
+      TaskDueBucket(task.dueDate, today: today, tomorrow: tomorrow, weekEnd: weekEnd, calendar: calendar)
     }
-    let confirmation = grouped[.needsConfirmation] ?? []
     let overdueTasks = grouped[.overdue] ?? []
     let todayTasks = grouped[.today] ?? []
     let aheadTasks = (grouped[.tomorrow] ?? []) + (grouped[.week] ?? [])
@@ -371,9 +427,6 @@ struct TasksView: View {
     var result: [TaskDueSection] = []
     if !overdueTasks.isEmpty {
       result.append(TaskDueSection(bucket: .overdue, tasks: TaskHierarchy.ordered(overdueTasks)))
-    }
-    if !confirmation.isEmpty {
-      result.append(TaskDueSection(bucket: .needsConfirmation, tasks: TaskHierarchy.ordered(confirmation)))
     }
     if !todayTasks.isEmpty {
       result.append(TaskDueSection(bucket: .today, tasks: TaskHierarchy.ordered(todayTasks)))
@@ -412,7 +465,7 @@ private struct TaskDueSection: Identifiable {
 /// When a task is due, relative to today. Declared in the order the sections
 /// read.
 private enum TaskDueBucket: CaseIterable {
-  case needsConfirmation, overdue, today, tomorrow, week, later, undated
+  case overdue, today, tomorrow, week, later, undated
 
   init(_ due: Date?, today: Date, tomorrow: Date, weekEnd: Date, calendar: Calendar) {
     guard let due else {
@@ -435,7 +488,6 @@ private enum TaskDueBucket: CaseIterable {
 
   var title: String {
     switch self {
-    case .needsConfirmation: "要確認"
     case .overdue: "期限切れ"
     case .today: "今日"
     case .tomorrow: "明日"

@@ -43,7 +43,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
   var title: String {
     switch self {
     case .transcription: "文字起こし"
-    case .voice: "話者と声"
+    case .voice: "声と人"
     case .recorderDevice: "録音デバイス"
     case .aiModel: "使うAI"
     case .summaryStyle: "要約のしかた"

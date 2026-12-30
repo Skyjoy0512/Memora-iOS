@@ -42,7 +42,7 @@ SOURCES = [
     "App/Person.swift",
     "App/TaskProgress.swift",
     "App/TaskRelationships.swift",
-    "App/MemoraTask.swift",
+    "App/MemoraTask.swift", "App/TaskTrail.swift",
     "App/GroundedTaskContext.swift",
     "App/HomeMinutes.swift",
     "App/MeetingRanking.swift",

@@ -10,7 +10,7 @@ trap 'rm -rf "$check_dir"' EXIT
 swiftc App/ToolInputValidator.swift App/NativeAIInterface.swift App/JSONRenderPrompt.swift App/JSONRenderEnvelope.swift App/NativeAIInterface+JSONRender.swift App/NativeAIComponentStream.swift \
   App/AIInterfaceTableLayout.swift App/AIInterfaceTaskProgressSummary.swift App/AIInterfaceSourceRow.swift \
   App/AIInterfaceSourceListModel.swift App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift \
-  App/AIChatSource.swift App/MemoraTask.swift App/TaskProgress.swift \
+  App/AIChatSource.swift App/MemoraTask.swift App/TaskTrail.swift App/TaskProgress.swift \
   App/TaskRelationships.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   tools/checks/OpenUINativePolishChecks.swift -o "$check_dir/polish"
 "$check_dir/polish"
@@ -73,7 +73,7 @@ STUBS
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 swiftc -typecheck -swift-version 6 -sdk "$sdk" -target arm64-apple-ios26.0-simulator \
   App/ToolInputValidator.swift App/NativeAIInterface.swift App/JSONRenderPrompt.swift App/JSONRenderEnvelope.swift App/NativeAIInterface+JSONRender.swift App/NativeAIComponentStream.swift \
-  App/AIChatSource.swift App/MemoraTask.swift App/TaskProgress.swift App/TaskRelationships.swift \
+  App/AIChatSource.swift App/MemoraTask.swift App/TaskTrail.swift App/TaskProgress.swift App/TaskRelationships.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift App/AIInterfaceTableLayout.swift \
   App/AIInterfaceTaskProgressSummary.swift App/AIInterfaceSourceRow.swift App/AIInterfaceSourceListModel.swift \
   App/AIInterfaceEvidence.swift App/AIInterfaceReferenceTarget.swift App/MemoraPalette.swift Shared/MemoraTone.swift App/MemoraSpacing.swift \

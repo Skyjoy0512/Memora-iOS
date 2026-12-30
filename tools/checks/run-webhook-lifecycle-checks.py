@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory(prefix='memora-webhooks-', dir=os.environ.get('
     subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
                     'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift',
                     'App/RecordingMarker.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift',
-                    'App/MemoraTask.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',
+                    'App/MemoraTask.swift', 'App/TaskTrail.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',
                     'App/RecordPrivacy.swift', 'App/RecordAccessPolicy.swift', 'App/SummarySensitivity.swift',
                     'App/WebhookEndpoint.swift', 'App/WebhookDeliveryJob.swift', 'App/WebhookResult.swift',
                     'App/WebhookDelivery.swift', 'App/WebhookRedirectPolicy.swift', str(production),

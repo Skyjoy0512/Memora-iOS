@@ -30,6 +30,8 @@ extension MemoraModel {
     let revision = ProcessingService.inputRevision(record.transcript)
     let generation = aiWorkspaceGeneration
     let enrollmentRevision = speakerEnrollmentRevision
+    // Locked storage at launch leaves the list empty.
+    if knownVoices.isEmpty { reloadKnownVoices() }
     speakerAnalysisIDs.insert(id)
     speakerAnalysisMessages[id] = "端末内で話者を解析しています…"
     defer {
@@ -52,7 +54,7 @@ extension MemoraModel {
         speakerAnalysisMessages[id] = "記録が変わったため解析結果は反映しませんでした。"
         return
       }
-      let aligned = SpeakerTranscriptAligner.align(current.transcript, intervals: result.intervals, minimumDuration: 1)
+      let aligned = SpeakerTranscriptAligner.realigned(current.transcript, intervals: result.intervals, minimumDuration: 1)
       var updated = current
       updated.transcript = aligned
       updated.updatedAt = .now
@@ -88,6 +90,10 @@ extension MemoraModel {
             message += " 声のモデルが変わったため再登録が必要です。"
           } catch { }
         }
+        let limits = Self.speakerTaskMatchLimits
+        storeSpeakerNameHints(KnownVoiceMatcher.suggestions(knownVoices, result: result,
+          minimumSimilarity: limits.similarity, minimumLead: limits.lead, minimumSpeech: limits.speech)
+          .filter { $0.key != candidate?.speakerID }, recordID: id)
         if let entries = replacingSpeakerTaskEvidence(recordID: id, candidate: candidate),
            persistNow(entries, forKey: SpeakerTaskOwnershipEvidence.storageKey) {
           storedCandidate = candidate != nil
@@ -95,6 +101,7 @@ extension MemoraModel {
       }
       if storedCandidate { message += " 登録した声と一致する話者の候補があります。" }
       speakerAnalysisMessages[id] = message
+      reconsiderTaskOwners(in: id)
     } catch is CancellationError {
       speakerAnalysisMessages[id] = "解析を止めました。音声と文字起こしは残っています。"
     } catch {
@@ -102,14 +109,17 @@ extension MemoraModel {
     }
   }
 
-  /// Whether an action the summary credited to the person was said by the
-  /// cluster the registered voice matched. Nil leaves the name-based rule in
-  /// charge, which is also what happens before a voice analysis has run.
-  func speakerActionOwnership(owner: String?, title: String, in record: Meeting) -> ActionTaskOwner.Ownership? {
-    guard let evidence = currentSpeakerTaskEvidence(for: record) else { return nil }
-    return ActionTaskOwner.ownership(
-      owner: owner, names: [profile.name, account?.displayName ?? ""],
-      actionTitle: title, transcript: record.transcript, ownSpeakerID: evidence.speakerID)
+  /// Naming one voice changes the transcript the evidence was tied to. The
+  /// person's own voice is still the same cluster unless that one was named.
+  func keepSpeakerTaskEvidence(_ evidence: SpeakerTaskOwnershipEvidence?, in meetingID: UUID) {
+    guard var evidence, let record = meeting(id: meetingID),
+          let fingerprint = SummaryEvidence.fingerprint(record.transcript),
+          record.transcript.contains(where: { $0.identificationStatus == .anonymous && $0.speakerID == evidence.speakerID }),
+          !record.transcript.contains(where: { $0.identificationStatus == .manual && $0.speakerID == evidence.speakerID }) else { return }
+    evidence.transcriptFingerprint = fingerprint
+    if let entries = replacingSpeakerTaskEvidence(recordID: meetingID, candidate: evidence) {
+      persistNow(entries, forKey: SpeakerTaskOwnershipEvidence.storageKey)
+    }
   }
 
   func currentSpeakerTaskEvidence(for record: Meeting) -> SpeakerTaskOwnershipEvidence? {

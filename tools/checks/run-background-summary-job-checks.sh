@@ -26,11 +26,11 @@ swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift \
   App/MeetingStatus.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift App/AIAnswerFailure.swift \
   App/MeetingSummary.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift App/GeneratedSummaryEvidence.swift \
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift \
-  App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift App/TaskOwnership.swift \
-  App/ActionSpeakerMatch.swift App/ActionTaskOwner.swift \
+  App/MemoraTask.swift App/TaskTrail.swift App/TaskRelationships.swift App/TaskProgress.swift App/TaskOwnership.swift \
+  App/ActionSpeakerMatch.swift App/TaskIntake.swift App/TaskIntakePlan.swift \
   App/SourceMediaFailure.swift App/SpeakerProcessingFailure.swift App/SpeakerEmbeddingMath.swift App/VoiceQualityMetadata.swift \
   App/SpeakerProfile.swift App/SpeakerInterval.swift App/SpeakerAnalysisResult.swift App/SpeakerDiarizationService.swift \
-  App/SpeakerTranscriptAligner.swift App/SpeakerIdentificationService.swift App/SpeakerTaskOwnershipEvidence.swift \
+  App/SpeakerTranscriptAligner.swift App/SpeakerIdentificationService.swift App/KnownVoiceMatcher.swift App/SpeakerTaskOwnershipEvidence.swift \
   App/SummaryEvidenceLink.swift App/SummaryEvidence.swift App/RecordingAudioPart.swift App/RecordingAudioManifest.swift \
   App/SummaryDiagnostics.swift App/LocalStore.swift App/ProcessingService.swift App/SummaryBackgroundScheduling.swift App/SummaryJobFingerprint.swift \
   App/BridgeCancelReason.swift App/BridgeCancellationRegistry.swift \

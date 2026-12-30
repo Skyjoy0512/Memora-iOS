@@ -158,7 +158,7 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
 
   await category(screen, 'voice');
   await expect(screen.getByText('自分の声', { exact: true })).toBeVisible();
-  await expect(screen.getByRole('switch', { name: '録音のあとに話者を分ける', exact: true })).toBeVisible();
+  await expect(screen.getByRole('switch', { name: '録音のあとに声ごとに分ける', exact: true })).toBeVisible();
   await app.screenshot('recording-voice');
   await back(screen);
 

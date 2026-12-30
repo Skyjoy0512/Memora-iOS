@@ -15,11 +15,15 @@ struct SpeakerProfile: Codable, Identifiable, Hashable, Sendable {
   var qualityMetadata: VoiceQualityMetadata
   var isEnabled = true
   var enrollmentSamples: [VoiceQualityMetadata]?
+  /// Whose voice it is, for anyone but the person themselves.
+  var personID: UUID?
+  var confirmedCount: Int?
+  var mistakenCount: Int?
 
   var sampleCount: Int { enrollmentSamples?.count ?? 1 }
 
   var isValid: Bool {
-    isCurrentUser && embeddingDimension == 256 && embeddingData.count == embeddingDimension
+    isCurrentUser == (personID == nil) && embeddingDimension == 256 && embeddingData.count == embeddingDimension
       && SpeakerEmbeddingMath.cosine(embeddingData, embeddingData) != nil
       && !embeddingModelID.isEmpty && !embeddingModelVersion.isEmpty
       && enrollmentDuration.isFinite && enrollmentDuration > 0

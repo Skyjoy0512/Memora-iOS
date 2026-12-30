@@ -11,19 +11,46 @@ extension MemoraModel {
     TaskOwnership.isMine(task, names: [profile.name, account?.displayName ?? ""])
   }
 
-  /// Records the person's decision on an owner the summary could not confirm, so
-  /// the name rule does not decide it later.
+  /// Records the person's answer about whose task it is, so neither the name
+  /// rule nor a later meeting decides it again. `name` is nil for nobody.
   @discardableResult
-  func confirmTaskOwner(_ id: UUID, isMine: Bool) -> Bool {
+  func confirmTaskOwner(_ id: UUID, isMine: Bool, name: String? = nil) -> Bool {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(),
           let index = tasks.firstIndex(where: { $0.id == id }) else { return false }
     var candidate = tasks
     candidate[index].ownedByMe = isMine
     candidate[index].ownerNeedsConfirmation = nil
-    if isMine { candidate[index].assignee = nil }
+    candidate[index].assignee = isMine ? nil : name
+    var trail = candidate[index].trail ?? TaskTrail()
+    trail.ownerSetByHand = true
+    trail.movedAt = .now
+    candidate[index].trail = trail
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return false }
     tasks = candidate
     return true
+  }
+
+  /// "まだやる": back among the tasks that are moving.
+  @discardableResult
+  func keepTaskMoving(_ id: UUID) -> Bool {
+    guard !isRestoring, currentTeamID == nil, isStoreWritable(),
+          let index = tasks.firstIndex(where: { $0.id == id }) else { return false }
+    var candidate = tasks
+    candidate[index].markMoved()
+    guard persistNow(candidate, forKey: StorageKey.tasks) else { return false }
+    tasks = candidate
+    return true
+  }
+
+  /// Homework that waits for the person to say whose it is.
+  func tasksToConfirm(in meetingID: UUID? = nil) -> [MemoraTask] {
+    tasks.filter { $0.ownerNeedsConfirmation == true && !$0.isCompleted && (meetingID == nil || $0.meetingID == meetingID) }
+  }
+
+  var restingTasks: [MemoraTask] { ownTasks.filter(isResting) }
+
+  func isResting(_ task: MemoraTask) -> Bool {
+    task.isResting(recordedAt: task.meetingID.flatMap { meeting(id: $0)?.createdAt })
   }
 
   func toggleTask(_ id: UUID) {
@@ -32,6 +59,7 @@ extension MemoraModel {
     var candidate = tasks
     candidate[index].isCompleted.toggle()
     candidate[index].completedAt = candidate[index].isCompleted ? .now : nil
+    candidate[index].markMoved()
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return }
     tasks = candidate
     TaskReminderScheduler.refresh(tasks[index])
@@ -43,6 +71,7 @@ extension MemoraModel {
       var restored = self.tasks
       restored[current].isCompleted = previous.isCompleted
       restored[current].completedAt = previous.completedAt
+      restored[current].trail = previous.trail
       guard self.persistNow(restored, forKey: StorageKey.tasks) else { return false }
       self.tasks = restored
       TaskReminderScheduler.refresh(restored[current])
@@ -116,6 +145,9 @@ extension MemoraModel {
       candidate[index].remindsAtDue = remindsAtDue
     }
     candidate[index].reminderTime = reminderTime
+    candidate[index].markMoved()
+    if dueDate != tasks[index].dueDate { candidate[index].trail?.dueSetByHand = true }
+    if ownedByMe != nil || trimmedAssignee != (tasks[index].assignee ?? "") { candidate[index].trail?.ownerSetByHand = true }
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return false }
     tasks = candidate
     // A due-date change or a completion moves or clears the reminder.
@@ -129,6 +161,8 @@ extension MemoraModel {
     var candidate = tasks
     candidate[index].dueDate = date
     if date != nil { candidate[index].suggestedDueDate = nil }
+    candidate[index].markMoved()
+    candidate[index].trail?.dueSetByHand = true
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return }
     tasks = candidate
     TaskReminderScheduler.refresh(tasks[index])
@@ -138,6 +172,7 @@ extension MemoraModel {
     guard !isRestoring, currentTeamID == nil, isStoreWritable(), let index = tasks.firstIndex(where: { $0.id == id }) else { return }
     var candidate = tasks
     candidate[index].workDate = date.map { Calendar.current.startOfDay(for: $0) }
+    candidate[index].markMoved()
     guard persistNow(candidate, forKey: StorageKey.tasks) else { return }
     tasks = candidate
   }
@@ -210,7 +245,8 @@ extension MemoraModel {
       remindsAtDue: remindsAtDue,
       reminderTime: reminderTime,
       ownedByMe: ownedByMe,
-      relationships: TaskRelationships(parentID: parentID, assigneePersonID: assigneePersonID)
+      relationships: TaskRelationships(parentID: parentID, assigneePersonID: assigneePersonID),
+      trail: TaskTrail(ownerSetByHand: true, createdAt: .now)
     )
     var taskWithNote = task
     if let assigneePersonID {

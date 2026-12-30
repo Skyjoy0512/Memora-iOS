@@ -13,6 +13,7 @@ struct SpeakerIdentificationSettingsView: View {
   @State private var probeResult: String?
   @State private var showsModelSetup = false
   @State private var showsVoiceProfile = false
+  @State private var forgetting: SpeakerProfile?
 
   var body: some View {
     @Bindable var model = model
@@ -40,7 +41,32 @@ struct SpeakerIdentificationSettingsView: View {
       }
 
       Section {
-        Toggle("録音のあとに話者を分ける", isOn: $model.automaticallyAnalyzesSpeakers)
+        NavigationLink { OwnVoicePickView() } label: {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text("録音の中から自分の声を選ぶ")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Text("文を読み上げなくても登録できます")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
+          .memoraFormRow()
+        }
+        .accessibilityIdentifier("settings.ownVoicePick")
+      }
+
+      if !model.knownVoices.isEmpty {
+        Section {
+          ForEach(model.knownVoices) { voice in knownVoiceRow(voice) }
+        } header: {
+          MemoraFormHeader { Text("見分ける人") }
+        } footer: {
+          MemoraFormFooter { Text("本人がいいと言った人だけです。名前を長く押すと、声を消せます。") }
+        }
+      }
+
+      Section {
+        Toggle("録音のあとに声ごとに分ける", isOn: $model.automaticallyAnalyzesSpeakers)
           .font(MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
           .memoraEnter()
@@ -52,12 +78,12 @@ struct SpeakerIdentificationSettingsView: View {
         }
       } footer: {
         MemoraFormFooter {
-          Text("初めの名前は「話者1」「話者2」です。文字起こしの画面で、人の名前に直せます。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
+          Text("分けたあと、名前を付ける画面を1回だけ出します。似た声でも、勝手に名前は決めません。声の情報は、このiPhoneの中だけに置きます。バックアップやチームの共有にも入りません。")
  .fixedSize(horizontal: false, vertical: true)
         }
       }
     }
-    .navigationTitle("話者と声")
+    .navigationTitle("声と人")
     .navigationBarTitleDisplayMode(.inline)
     .navigationDestination(isPresented: $showsVoiceProfile) { VoiceProfileView() }
     .memoraBackButton()
@@ -67,7 +93,47 @@ struct SpeakerIdentificationSettingsView: View {
     } message: {
       Text("モデル取得のためHugging Faceへ接続します。録音や声の特徴は送信しません。")
     }
+    .confirmationDialog("声を消しますか？", isPresented: Binding(get: { forgetting != nil }, set: { if !$0 { forgetting = nil } }),
+                        titleVisibility: .visible, presenting: forgetting) { voice in
+      Button("消す", role: .destructive) {
+        if let id = voice.personID { model.forgetVoice(of: id) }
+      }
+    } message: { voice in
+      Text("\(voice.displayName)さんの声の特徴だけを消します。録音と、付けた名前は残ります。")
+    }
+    .task { model.reloadKnownVoices() }
     .onDisappear { downloadTask?.cancel() }
+  }
+
+  private func knownVoiceRow(_ voice: SpeakerProfile) -> some View {
+    let person = voice.personID.flatMap { model.person(id: $0) }
+    let name = person?.name ?? voice.displayName
+    return Toggle(isOn: Binding(get: { voice.isEnabled }, set: { model.setKnownVoice(voice.id, enabled: $0) })) {
+      HStack(spacing: MemoraSpacing.md) {
+        PersonAvatar(name: name, size: 36, photoData: person?.photoData)
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          Text(name)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+          Text(knownVoiceNote(voice))
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+    }
+    .contextMenu {
+      Button("声を消す", icon: .trash, role: .destructive) { forgetting = voice }
+    }
+    .accessibilityAction(named: "声を消す") { forgetting = voice }
+  }
+
+  /// Only what was counted; no guess about how well it works.
+  private func knownVoiceNote(_ voice: SpeakerProfile) -> String {
+    guard voice.isEnabled else { return "毎回名前を付ける" }
+    let right = voice.confirmedCount ?? 0
+    let wrong = voice.mistakenCount ?? 0
+    if right + wrong == 0 { return "次の録音から見分けます" }
+    return wrong == 0 ? "\(right)回見分けた" : "\(right)回見分けた · \(wrong)回まちがえた"
   }
 
   private var voiceStatus: String {

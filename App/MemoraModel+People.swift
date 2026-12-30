@@ -97,6 +97,7 @@ extension MemoraModel {
       (key: StorageKey.tasks, data: try RecordStore.encoded(updatedTasks)),
       (key: StorageKey.lifeLogEntries, data: try encodedPersistableLifeLogEntries(updatedJournal))
     ] }) else { return false }
+    forgetVoice(of: source)
     people = updatedPeople; tasks = updatedTasks; meetings = updatedMeetings; lifeLogEntries = updatedJournal
     return true
   }
@@ -123,6 +124,9 @@ extension MemoraModel {
     guard persistBatch(meetings: updatedMeetings, { [
       (key: StorageKey.people, data: try RecordStore.encoded(updatedPeople))
     ] }) else { return false }
+    // Undo brings the person back, not their voice: it is learned again only
+    // if they agree again.
+    forgetVoice(of: id)
     // Retain task/journal IDs so a new person with the same name cannot inherit them.
     people = updatedPeople; meetings = updatedMeetings
     scheduleUndo(UndoAction(message: "「\(removed.name)」を削除しました") { [weak self] in

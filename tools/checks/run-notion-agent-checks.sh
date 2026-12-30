@@ -8,7 +8,7 @@ swiftc App/MemoraErrorMessage.swift App/SummaryContentProjection.swift App/Markd
   App/AgentStep.swift App/AgentApproval.swift App/AgentTaskDraft.swift App/ReviewPeriod.swift App/AIChatScope.swift \
   App/AIPluginExecutionPolicy.swift App/ToolInputValidator.swift App/AIToolDefinition.swift App/AIToolRegistry.swift \
   App/IntegrationProvider.swift App/IntegrationToolResult.swift App/MCPTool.swift App/MCPServerConfig.swift App/MCPOAuthSettings.swift \
-  App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift \
+  App/MemoraTask.swift App/TaskTrail.swift App/TaskRelationships.swift App/TaskProgress.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift \
   App/SummarySensitivity.swift App/RecordPrivacyTarget.swift App/AIAnswerFailure.swift App/GmailError.swift App/ExternalToolFailure.swift App/MCPClientError.swift App/MCPOAuthError.swift \
   App/IntegrationConfigurationRevision.swift App/NotionSaveConfiguration.swift App/NotionSaveEnvironment.swift App/NotionService.swift \
   App/CloudHTTPTransport.swift App/BridgeTrustStore.swift App/SummaryRequestAdmission.swift App/SummaryRetryDelay.swift App/SummaryDiagnostics.swift \

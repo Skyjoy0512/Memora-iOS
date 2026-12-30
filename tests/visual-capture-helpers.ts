@@ -112,7 +112,7 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-settings-root': '設定',
   'qa-settings-services': '連携サービス',
   'qa-settings-summary': '要約のしかた',
-  'qa-settings-voice': '話者と声',
+  'qa-settings-voice': '声と人',
   'qa-settings-notifications': 'お知らせ',
   'qa-task-draft-offer': '記録',
   'qa-task-draft-card': '記録',

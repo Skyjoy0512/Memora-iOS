@@ -203,7 +203,7 @@ accidental reversal.
   journal data without a request. `TasksView` stays in Library's stack. Settings is reached only from the
   sidebar footer gear. Its root has the profile row first (name/photo, sign-in,
   plan, AI credits, corporate license) followed by five link groups: 録音
-  (文字起こし・話者と声・録音デバイス), AI (使うAI・要約のしかた・
+  (文字起こし・声と人・録音デバイス), AI (使うAI・要約のしかた・
   Ask AIの記憶とスキル), つながり (連携サービス・ワークスペースと共有),
   このiPhone (表示と触覚・ロックと外部送信・容量とバックアップ・最近削除した項目)
   and サポート (ヘルプ・規約・ライセンス). Right-side values use already-loaded

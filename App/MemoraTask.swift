@@ -27,6 +27,7 @@ struct MemoraTask: Identifiable, Hashable, Codable {
   /// The time of day the reminder fires. nil means the default, 9:00.
   var reminderTime: Date?
   var privacy: RecordPrivacy?
+  var trail: TaskTrail?
 
   var statusLabel: String { isCompleted ? "完了" : progress.label }
 
@@ -48,7 +49,8 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     ownedByMe: Bool? = nil,
     relationships: TaskRelationships = TaskRelationships(),
     ownerNeedsConfirmation: Bool? = nil,
-    privacy: RecordPrivacy? = nil
+    privacy: RecordPrivacy? = nil,
+    trail: TaskTrail? = nil
   ) {
     self.id = id
     self.title = title
@@ -68,10 +70,11 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     self.remindsAtDue = remindsAtDue
     self.reminderTime = reminderTime
     self.privacy = privacy
+    self.trail = trail
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, title, detail, workDate, progress, meetingID, assignee, dueDate, dueDatePhrase, suggestedDueDate, isCompleted, completedAt, remindsAtDue, reminderTime, ownedByMe, ownerNeedsConfirmation, relationships, privacy
+    case id, title, detail, workDate, progress, meetingID, assignee, dueDate, dueDatePhrase, suggestedDueDate, isCompleted, completedAt, remindsAtDue, reminderTime, ownedByMe, ownerNeedsConfirmation, relationships, privacy, trail
   }
 
   init(from decoder: Decoder) throws {
@@ -94,6 +97,7 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     remindsAtDue = try container.decodeIfPresent(Bool.self, forKey: .remindsAtDue) ?? false
     reminderTime = try container.decodeIfPresent(Date.self, forKey: .reminderTime)
     privacy = try container.decodeIfPresent(RecordPrivacy.self, forKey: .privacy)
+    trail = try? container.decodeIfPresent(TaskTrail.self, forKey: .trail)
   }
 
   func encode(to encoder: Encoder) throws {
@@ -116,5 +120,6 @@ struct MemoraTask: Identifiable, Hashable, Codable {
     try container.encode(remindsAtDue, forKey: .remindsAtDue)
     try container.encodeIfPresent(reminderTime, forKey: .reminderTime)
     try container.encodeIfPresent(privacy, forKey: .privacy)
+    try container.encodeIfPresent(trail, forKey: .trail)
   }
 }

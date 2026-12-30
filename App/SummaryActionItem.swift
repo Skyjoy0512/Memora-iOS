@@ -7,12 +7,20 @@ struct SummaryActionItem: Hashable, Codable {
   var detail: String = ""
   var owner: String?
   var due: String?
+  /// The lines where someone took it on, or was asked to.
+  var sourceSegmentIDs: [String]?
 
   /// The words the engines use for "not said". Treated as no value, so a task
   /// never gets "未定" as its assignee.
   static let unknownMarkers: Set<String> = [
     "", "-", "—", "未定", "未指定", "不明", "なし", "記載なし", "期日未記載", "未記載", "tbd", "unknown", "n/a"
   ]
+
+  /// How two titles are compared: case, width and spacing do not matter.
+  static func titleKey(_ title: String) -> String {
+    let half = title.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? title
+    return half.lowercased().filter { !$0.isWhitespace }
+  }
 
   /// Nil for anything that means "not said", with a leading @ removed.
   static func normalized(_ value: String?) -> String? {

@@ -11,7 +11,7 @@ struct SettingsNavigationChecks {
     precondition(SettingsCategory.overview.map(\.title) == ["文字起こし", "使うAI", "お知らせ", "容量とバックアップ"])
     precondition(SettingsCategory.overview.allSatisfy { $0.group == nil })
     precondition(categories.allSatisfy { ($0.group == nil) == SettingsCategory.overview.contains($0) })
-    precondition(categories.filter { $0.group == "録音と要約" }.map(\.title) == ["話者と声", "録音デバイス", "要約のしかた"])
+    precondition(categories.filter { $0.group == "録音と要約" }.map(\.title) == ["声と人", "録音デバイス", "要約のしかた"])
     precondition(categories.filter { $0.group == "AIとつながり" }.map(\.title) == ["Ask AIの記憶とスキル", "連携サービス", "ワークスペースと共有"])
     precondition(categories.filter { $0.group == "このiPhone" }.map(\.title) == ["明るさと震え", "ロックと外部送信", "最近削除した項目"])
     precondition(categories.filter { $0.group == "サポート" }.map(\.title) == ["ヘルプと規約", "診断とプレビュー"])

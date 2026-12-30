@@ -23,6 +23,8 @@ SUITES = (
     ("brand-renewal", "python3", "test_brand_renewal.py", ("--strict",)),
     ("brand-addition", "python3", "test_brand_addition.py", ("--strict",)),
     ("background-summary", "bash", "run-background-summary-job-checks.sh"),
+    ("task-intake", "bash", "run-task-intake-checks.sh"),
+    ("speaker-voice", "bash", "run-speaker-voice-checks.sh"),
     ("bridge-job-runner", "bash", "run-bridge-job-runner-checks.sh"),
     ("summary-reliability", "bash", "run-summary-reliability-checks.sh"),
     ("adaptive-summary", "bash", "run-adaptive-summary-checks.sh"),

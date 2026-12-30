@@ -249,6 +249,9 @@ final class MemoraModel {
   var voiceProfile: VoiceProfile?
   var speakerProfile: SpeakerProfile?
   var speakerProfileReference: SpeakerProfileReference?
+  /// Other people's voices, each remembered with their consent.
+  var knownVoices: [SpeakerProfile] = []
+  var speakerNameHints: [SpeakerNameHint] = []
   var speakerAnalysisIDs: Set<UUID> = []
   var isEnrollingSpeaker = false
   @ObservationIgnored var speakerEnrollmentRevision = UUID()
@@ -942,13 +945,18 @@ final class MemoraModel {
     integrationUsage = load([IntegrationUsage].self, forKey: "memora.integrations.usage.v1", fallback: [])
     lifeLogEntries = load([LifeLogEntry].self, forKey: StorageKey.lifeLogEntries, fallback: [])
     tasks = load([MemoraTask].self, forKey: StorageKey.tasks, fallback: [])
-    people = load([Person].self, forKey: StorageKey.people, fallback: [])
+    let loadedPeople = load([Person].self, forKey: StorageKey.people, fallback: [])
+    people = loadedPeople
     voiceProfile = load([VoiceProfile].self, forKey: StorageKey.voiceProfile, fallback: []).first
     let loadedSpeakerReference = load([SpeakerProfileReference].self, forKey: StorageKey.speakerProfile, fallback: []).first
     speakerProfileReference = loadedSpeakerReference
     var loadedSpeakerProfile = loadedSpeakerReference.flatMap { try? SpeakerProfileStore.load($0.id) }
     if let reference = loadedSpeakerReference { loadedSpeakerProfile?.isEnabled = reference.isEnabled }
     speakerProfile = loadedSpeakerProfile
+    speakerNameHints = load([SpeakerNameHint].self, forKey: SpeakerNameHint.storageKey, fallback: [])
+    knownVoices = KnownVoiceStore.loadAll().filter { voice in
+      voice.personID.map { id in loadedPeople.contains { $0.id == id } } == true
+    }
     let activeJobIDs = load([String].self, forKey: StorageKey.activeJobs, fallback: [])
     processing.restoreInterrupted(activeJobIDs)
     pendingSummaryJobs = load([PendingSummaryJob].self, forKey: StorageKey.pendingSummaryJobs, fallback: [])

@@ -8,7 +8,7 @@ struct MeetingTasksSection: View {
   @State private var showsCompleted = false
 
   var body: some View {
-    let meetingTasks = model.tasks(forMeeting: meetingID)
+    let meetingTasks = model.tasksShown(inMeeting: meetingID)
     let activeTasks = meetingTasks.filter { !$0.isCompleted }
     let completedTasks = meetingTasks.filter(\.isCompleted)
     let firstDraftStep = model.taskDraftCandidates(meetingID: meetingID).first?.id
@@ -78,7 +78,7 @@ struct MeetingTasksSection: View {
         editingTask = task
       })
       if task.ownerNeedsConfirmation == true {
-        TaskOwnerConfirmation(task: task)
+        TaskOwnerQuestion(task: task, showsTitle: false)
           .padding(.leading, MemoraSpacing.touchTarget)
       }
     }

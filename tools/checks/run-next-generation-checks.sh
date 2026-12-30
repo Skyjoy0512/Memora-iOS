@@ -42,7 +42,7 @@ swiftc -D MEMORA_HOST_CHECKS App/AIMemory.swift App/AIMemory+Editing.swift App/M
 "$check_dir/memory"
 swiftc App/MemoryRetrievalItem.swift App/MemoryRetrievalOrchestrator.swift tools/checks/MemoryRetrievalEvaluation.swift -lsqlite3 -o "$check_dir/memory-evaluation"
 "$check_dir/memory-evaluation" tools/checks/fixtures/memory-retrieval-evaluation.json
-swiftc App/GroundedTaskContext.swift App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift \
+swiftc App/GroundedTaskContext.swift App/MemoraTask.swift App/TaskTrail.swift App/TaskRelationships.swift App/TaskProgress.swift \
   App/RecordPrivacy.swift App/SummarySensitivity.swift tools/checks/GroundedTaskContextChecks.swift -o "$check_dir/grounded-tasks"
 "$check_dir/grounded-tasks"
 bash tools/checks/run-memory-editing-checks.sh
@@ -67,7 +67,7 @@ bash tools/checks/run-mcp-pinned-http-checks.sh
 bash tools/checks/run-answer-presentation-checks.sh
 swiftc App/Person.swift App/RecordPrivacy.swift App/SummarySensitivity.swift App/PersonIdentity.swift tools/checks/PersonIdentityChecks.swift -o "$check_dir/person-identity"
 "$check_dir/person-identity"
-swiftc App/ProjectTaskList.swift App/MemoraTask.swift App/TaskRelationships.swift App/TaskProgress.swift App/RecordPrivacy.swift App/SummarySensitivity.swift tools/checks/ProjectTaskListChecks.swift -o "$check_dir/project-tasks"
+swiftc App/ProjectTaskList.swift App/MemoraTask.swift App/TaskTrail.swift App/TaskRelationships.swift App/TaskProgress.swift App/RecordPrivacy.swift App/SummarySensitivity.swift tools/checks/ProjectTaskListChecks.swift -o "$check_dir/project-tasks"
 "$check_dir/project-tasks"
 swiftc App/ProjectCitation.swift App/ProjectEvidenceChunk.swift App/ProjectContextBuilder.swift tools/checks/ProjectContextChecks.swift -o "$check_dir/project-context"
 "$check_dir/project-context"

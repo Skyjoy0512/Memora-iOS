@@ -1,6 +1,22 @@
 import Foundation
 
 enum SpeakerTranscriptAligner {
+  /// Aligns again after an earlier analysis. Names given by hand stay, but
+  /// their cluster is taken from the new result: "1" may be someone else now.
+  static func realigned(_ transcript: [TranscriptSegment], intervals: [SpeakerInterval], minimumDuration: TimeInterval) -> [TranscriptSegment] {
+    let fresh = align(transcript.map { segment in
+      var open = segment
+      open.identificationStatus = .unassigned
+      return open
+    }, intervals: intervals, minimumDuration: minimumDuration)
+    return zip(transcript, fresh).map { original, found in
+      guard original.identificationStatus == .manual else { return found }
+      var kept = original
+      kept.speakerID = found.speakerID
+      return kept
+    }
+  }
+
   static func align(_ transcript: [TranscriptSegment], intervals: [SpeakerInterval], minimumDuration: TimeInterval) -> [TranscriptSegment] {
     let valid = intervals.filter(\.isValid).sorted { $0.start < $1.start }
     return transcript.map { original in

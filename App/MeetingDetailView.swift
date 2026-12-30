@@ -31,6 +31,7 @@ struct MeetingDetailView: View {
   @State private var isPrivacyPresented = false
   @State private var isAddingPeople = false
   @State private var isChoosingSpace = false
+  @State private var isNamingVoices = false
   @State private var sharePayload: SharePayload?
   @State private var sharedPDFURL: URL?
 
@@ -161,6 +162,7 @@ struct MeetingDetailView: View {
     .sheet(isPresented: $isAddingTask) { AddTaskView(meetingID: meetingID) }
     .fullScreenCover(isPresented: $isReviewingExtraction) { SummaryExtractionView(meetingID: meetingID) }
     .sheet(isPresented: $isEditingHighlights) { MeetingHighlightsEditor(meetingID: meetingID) }
+    .sheet(isPresented: $isNamingVoices) { SpeakerNamingSheet(meetingID: meetingID) }
     .sheet(isPresented: $isAddingPeople) {
       AddPeopleSheet(meetingID: meetingID)
     }
@@ -546,7 +548,10 @@ struct MeetingDetailView: View {
       Button("要点・決定事項を編集", icon: .pencil) { isEditingHighlights = true }
       Button("参加者を編集", icon: .personBadgePlus) { isAddingPeople = true }
       if !meeting.transcript.isEmpty, meeting.audioURL != nil {
-        Button("話者を端末内で解析", icon: .person2) {
+        if SpeakerVoice.inRecord(meeting.transcript).contains(where: { $0.name == nil }) {
+          Button("声に名前を付ける", icon: .personBadgePlus) { isNamingVoices = true }
+        }
+        Button("声ごとに分け直す", icon: .person2) {
           Task { await model.analyzeSpeakers(meeting.id) }
         }
         .disabled(model.speakerAnalysisIDs.contains(meeting.id) || model.processing.isActive(meeting.id))
@@ -876,6 +881,10 @@ struct MeetingDetailView: View {
         }
         insightContent(meeting, proxy: proxy)
       case .ready:
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          MeetingOwnTasksStrip(meetingID: meeting.id)
+          MeetingVoicePrompt(meetingID: meeting.id)
+        }
         insightContent(meeting, proxy: proxy)
       }
     case .transcript:
@@ -998,7 +1007,7 @@ struct MeetingDetailView: View {
     // Offered only when the records give a reason; otherwise nothing shows.
     let suggestions = model.projectSuggestions(for: meeting)
     let diff = model.meetingKnowledgeDiff(for: meeting)
-    let tasks = model.tasks(forMeeting: meeting.id)
+    let tasks = model.tasksShown(inMeeting: meeting.id)
     let projection = SummaryBodyProjection.make(markdown: meeting.summary, meeting: meeting, tasks: tasks)
     let displayMarkdown = projection.hasHiddenSections ? projection.displayMarkdown : meeting.summary
     let hasSummaryText = !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -1056,7 +1065,7 @@ struct MeetingDetailView: View {
 
   @ViewBuilder
   private func structuredSummary(_ meeting: Meeting) -> some View {
-    let tasks = model.tasks(forMeeting: meeting.id)
+    let tasks = model.tasksShown(inMeeting: meeting.id)
     if !meeting.decisions.isEmpty || !tasks.isEmpty || !meeting.openQuestions.isEmpty {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
         ForEach(meeting.summarySectionOrder, id: \.self) { key in

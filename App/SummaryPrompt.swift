@@ -90,7 +90,7 @@ enum SummaryPrompt {
   <memora-data>
   {"templateID":"指定または候補のID","keyPoints":[],"decisions":[],"openQuestions":[],"actions":[],"sourceReferences":[],"knowledge":{"schemaVersion":1,"selectedProfileIDs":[],"contentType":"unknown","topics":[],"facts":[],"coverage":[]}}
   </memora-data>
-  actionsは実際に合意した行動のみ。各項目は {"title":"件名","detail":"内容","owner":null,"due":null}。担当・期限に未言及ならnull、明示保留ならnullに加えてknowledgeにpendingの事実を保持する。発言者を担当にしない。
+  actionsは実際に合意した行動のみ。各項目は {"title":"件名","detail":"内容","owner":null,"due":null,"sourceSegmentIDs":[]}。sourceSegmentIDsは、その行動を引き受けた発言と、頼んだ発言の入力ID（最大3つ、分からなければ空配列）。ownerは話に出た呼び方のまま書き、「私」を名前に直さない。担当・期限に未言及ならnull、明示保留ならnullに加えてknowledgeにpendingの事実を保持する。発言者を担当にしない。
   knowledgeは本文の形と独立した抽出。contentTypeはmeeting/sales/brainstorming/oneOnOne/learning/dailyLife/news/technical/document/video/mixed/unknown。複数用途はmixed。
   topicsは最大64件の {"id":"t1","title":"実際の話題"}。factsは最大256件の {"id":"f1","category":"decision","content":"原文の事実","status":"confirmed","relatedTopicID":"t1","relatedFactIDs":[],"sourceReferences":[{"sourceSegmentID":"入力のID","quote":"短い逐語引用"}],"speakerIDs":[],"temporalContext":null}。
   categoryはoverview/background/purpose/keyFact/number/date/decision/rationale/alternative/rejectedOption/proposal/agreement/disagreement/issue/risk/constraint/dependency/action/owner/due/openQuestion/entity。関連する決定・理由・条件・行動をrelatedFactIDsで結ぶ。原文にある項目だけを抽出し、空欄を埋めない。人物IDは入力にないものを作らない。

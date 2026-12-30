@@ -7,9 +7,10 @@ struct SpeakerProfileStorage {
   private let defaults: UserDefaults
   private let service: String
   private let account = "encryption-key-v1"
-  private let revokedKey = "memora.speakerProfileRevoked"
+  private let revokedKey: String
 
-  init(directory: URL, defaults: UserDefaults, keychainService: String) {
+  init(directory: URL, defaults: UserDefaults, keychainService: String, revokedKey: String = "memora.speakerProfileRevoked") {
+    self.revokedKey = revokedKey
     self.directory = directory
     self.defaults = defaults
     self.service = keychainService
@@ -19,9 +20,14 @@ struct SpeakerProfileStorage {
     [kSecClass as String: kSecClassGenericPassword,
      kSecAttrService as String: service, kSecAttrAccount as String: account]
   }
-  var hasStoredProfile: Bool {
+  var storedIDs: [UUID] {
     ((try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? [])
-      .contains { $0.hasSuffix(".encrypted") }
+      .filter { $0.hasSuffix(".encrypted") }.compactMap { UUID(uuidString: String($0.dropLast(10))) }
+  }
+  var hasStoredProfile: Bool { !storedIDs.isEmpty }
+
+  func remove(_ id: UUID) throws {
+    if FileManager.default.fileExists(atPath: file(id).path) { try FileManager.default.removeItem(at: file(id)) }
   }
 
   func load(_ id: UUID) throws -> SpeakerProfile? {

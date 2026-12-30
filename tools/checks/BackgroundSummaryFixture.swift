@@ -80,6 +80,15 @@ final class MemoraModel {
   func insertTasks(_ additions: [MemoraTask]) -> Bool { tasks = additions + tasks; return true }
   func summaryChoice(_ id: String) -> SummaryTemplateChoice? { nil }
   func person(id: UUID) -> FixturePerson? { nil }
+  var knownVoices: [SpeakerProfile] = []
+  var nameHints: [UUID: [String: UUID]] = [:]
+  func reloadKnownVoices() {}
+  func storeSpeakerNameHints(_ found: [String: UUID], recordID: UUID) { nameHints[recordID] = found }
+  func task(id: UUID) -> MemoraTask? { tasks.first { $0.id == id } }
+  func participants(in meetingID: UUID) -> [FixturePerson] { [] }
+  func earlierRecords(seriesID: String?, eventID: String?, title: String, folderID: UUID? = nil) -> [Meeting] {
+    meetings.filter { $0.title == title }
+  }
   func processingVocabulary(external: Bool) -> [String] { [] }
   func automaticSummaryCandidates(for meeting: Meeting, fallback: SummaryTemplateChoice) -> [SummaryTemplateChoice] { [fallback] }
   func automaticSummaryChoice(for meeting: Meeting, useCaseID: String?) -> SummaryTemplateChoice { .standard }
@@ -170,6 +179,7 @@ struct FixtureOwnerProfile { var name = "本人" }
 struct FixtureAccount { var displayName: String? = nil }
 enum MemoraFormat { static func duration(_ value: Double) -> String { String(Int(value)) } }
 struct FixturePerson { var name: String }
+@MainActor enum TaskReminderScheduler { static func refresh(_ task: MemoraTask) {} }
 struct FixturePerformance { func record(_ name: String, milliseconds: Double) {} }
 struct Meeting: Codable, Equatable {
   var id = UUID()
@@ -187,6 +197,9 @@ struct Meeting: Codable, Equatable {
   var privacy = RecordPrivacy()
   var derivedSensitivity: SummarySensitivity?
   var spaceID: UUID?
+  var calendarSeriesID: String?
+  var calendarEventID: String?
+  var folderIDs: [UUID] { [spaceID].compactMap { $0 } }
   var audioURL: URL? = nil
   var recordingAudioManifest: RecordingAudioManifest? = nil
   var participantIDs: [UUID]?

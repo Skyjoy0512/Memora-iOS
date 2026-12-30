@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory(prefix='memora-cloud-share-', dir=os.environ.ge
     subprocess.run(['swiftc', 'Shared/MemoraIcon.swift', 'App/LibraryVisibility.swift', 'App/Meeting.swift', 'App/MeetingSource.swift',
                     'App/MeetingStatus.swift', 'App/TranscriptSegment.swift', 'App/SpeakerIdentificationStatus.swift',
                     'App/RecordingMarker.swift', 'App/RecordingAudioPart.swift', 'App/RecordingAudioManifest.swift',
-                    'App/MemoraTask.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',
+                    'App/MemoraTask.swift', 'App/TaskTrail.swift', 'App/TaskProgress.swift', 'App/TaskRelationships.swift',
                     'App/MemoraSpace.swift', 'App/TeamShareSnapshot.swift', 'App/CloudSharePreparation.swift',
                     'App/CloudSharingError.swift', 'App/TeamShareError.swift', 'App/RecordPrivacy.swift',
                     'App/RecordAccessPolicy.swift', 'App/SummarySensitivity.swift', str(production),

@@ -267,8 +267,8 @@ extension MemoraModel {
           }
           candidateMeetings[index] = meeting
         }
-        let extracted = self.extractedTasks(summary.actions, meetingID: id, meetingDate: current.createdAt)
-        let candidateTasks = extracted + self.tasks
+        let intake = self.taskIntake(summary.actions, meetingID: id, meetingDate: current.createdAt)
+        let candidateTasks = intake.tasks
         let candidateJobs = self.pendingSummaryJobs.filter { $0.id != job.id }
         diagnostics.record(.saveStarted)
         self.updateMeetingTransiently(id) { $0.status = .organizing("結果を保存しています") }
@@ -285,16 +285,18 @@ extension MemoraModel {
         self.meetingSearchTexts.removeValue(forKey: id)
         self.publishMeetingUpdate(candidateMeetings, at: index, previous: self.meetings[index])
         self.tasks = candidateTasks
+        for taskID in intake.changedIDs {
+          if let task = self.task(id: taskID) { TaskReminderScheduler.refresh(task) }
+        }
         self.pendingSummaryJobs = candidateJobs
         diagnostics.record(.saveCompleted)
         diagnostics.record(.completed)
         delivered = true
         self.scheduleBackgroundSummary()
-        let added = extracted.count
         let permitsAutomaticDelivery = self.allowsRecordAccess(id, purpose: .automaticWebhook)
         if permitsAutomaticDelivery { self.deliverSummaryToWebhooks(id) }
         self.offerPlusIfNeeded()
-        self.announce(added > 0 ? "要約ができました。タスクを\(added)件追加しました。" : "要約ができました。")
+        self.announce(intake.mineCount > 0 ? "要約ができました。自分の宿題が\(intake.mineCount)件あります。" : "要約ができました。")
         let finishedTitle = self.meeting(id: id)?.title ?? ""
         Task { await TaskCompletionNotifier.notify(kind: "summary", meetingID: id, meetingTitle: finishedTitle, success: true) }
         // Knowledge comes after the record is readable. It never delays or

@@ -673,7 +673,8 @@ struct TaskEditView: View {
       progress: progress,
       remindsAtDue: hasDueDate && remindsAtDue,
       reminderTime: hasDueDate && remindsAtDue ? reminderTime : nil,
-      ownedByMe: ownedByMe,
+      // Editing something else does not answer whose task it is.
+      ownedByMe: task.ownerNeedsConfirmation == true && !ownedByMe && assignee == (task.assignee ?? "") && assigneePersonID == nil ? nil : ownedByMe,
       relationships: TaskRelationships(parentID: parentID, documentIDs: documentIDs, assigneePersonID: ownedByMe ? nil : assigneePersonID)
     )
     if saved {
