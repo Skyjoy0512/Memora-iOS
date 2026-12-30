@@ -9,6 +9,7 @@ struct ProjectRecordRow: View {
   var minimumHeight: CGFloat = MemoraSpacing.rowDetailedHeight
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let layout = typeSize.isAccessibilitySize
@@ -49,7 +50,7 @@ struct ProjectRecordRow: View {
               }
             }
             .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.glyph)
-            .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: selectionState)
+            .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 200, damping: 19), value: selectionState)
             .transition(.scale.combined(with: .opacity))
             .accessibilityHidden(true)
           }

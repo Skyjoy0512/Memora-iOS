@@ -37,10 +37,10 @@ struct MemoraLivingIllustration: View {
               InteractionFeedback.shared.send(.selection)
               resetTask?.cancel()
               resetTask = Task { @MainActor in
-                withAnimation(.interpolatingSpring(stiffness: 150, damping: 10)) { hop = -14 }
+                withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 150, damping: 10)) { hop = -14 }
                 try? await Task.sleep(for: .milliseconds(110))
-                guard !Task.isCancelled else { return }
-                withAnimation(.interpolatingSpring(stiffness: 260, damping: 9)) { hop = 0 }
+                guard !Task.isCancelled, !reduceMotion else { return }
+                withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 260, damping: 9)) { hop = 0 }
               }
             }
         )

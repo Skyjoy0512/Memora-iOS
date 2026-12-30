@@ -12,6 +12,7 @@ struct LibraryFileRow: View {
   var sharedBy: String?
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
@@ -69,8 +70,8 @@ struct LibraryFileRow: View {
           .accessibilityHidden(true)
       }
     }
-    .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: isSelecting)
-    .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: isSelected)
+    .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 200, damping: 19), value: isSelecting)
+    .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 200, damping: 19), value: isSelected)
     .padding(.vertical, MemoraSpacing.md)
     .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())

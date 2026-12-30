@@ -16,10 +16,7 @@ struct SidebarAccountFooter: View {
   }
 
   var body: some View {
-    Button {
-      settingsTaps += 1
-      onSettings()
-    } label: {
+    Button(action: onSettings) {
       HStack(spacing: MemoraSpacing.md) {
         ZStack {
           if model.profile.avatarKind == .none {
@@ -58,6 +55,7 @@ struct SidebarAccountFooter: View {
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.source, style: .continuous))
     }
     .buttonStyle(.plain)
+    .simultaneousGesture(TapGesture().onEnded { settingsTaps += 1 })
     .accessibilityLabel("設定")
     .accessibilityHint("プロフィール、AI、録音、外部連携を設定します")
     .accessibilityIdentifier("sidebar.settings")

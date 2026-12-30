@@ -6,6 +6,7 @@ import SwiftUI
 struct HomeCalendarEventCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meeting: UpcomingMeeting
   var tone: MemoraTone = .suna
   /// The folder's symbol, or nil when the event is not filed yet.
@@ -64,7 +65,7 @@ struct HomeCalendarEventCard: View {
           .frame(minHeight: MemoraSpacing.touchTarget)
           .background(MemoraPalette.action, in: Capsule())
           .contentTransition(.opacity)
-          .animation(.easeOut(duration: 0.2), value: started)
+          .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: started)
       }
     }
     .padding(MemoraSpacing.xl)

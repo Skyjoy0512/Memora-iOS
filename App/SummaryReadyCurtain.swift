@@ -6,6 +6,7 @@ import SwiftUI
 struct SummaryReadyCurtain: View {
   var tone: MemoraTone
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var raised = false
 
   var body: some View {
@@ -20,7 +21,8 @@ struct SummaryReadyCurtain: View {
           style: .continuous))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
-          withAnimation(.easeInOut(duration: 0.64)) { raised = true }
+          if reduceMotion { raised = true }
+          else { withAnimation(.easeInOut(duration: 0.64)) { raised = true } }
         }
     }
     .ignoresSafeArea()

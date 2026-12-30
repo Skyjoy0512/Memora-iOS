@@ -7,6 +7,7 @@ struct AnswerSpeechHighlightView: View {
   var phrases: [String]
   var currentIndex: Int
   var onSelect: (Int) -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     AnswerSpeechFlowLayout(spacing: 0, lineSpacing: 4) {
@@ -27,7 +28,7 @@ struct AnswerSpeechHighlightView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(index == currentIndex ? "\(phrase)、読み上げ中" : "\(phrase)、ここから読む")
-        .animation(.easeOut(duration: 0.2), value: currentIndex)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: currentIndex)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

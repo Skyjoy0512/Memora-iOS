@@ -36,7 +36,7 @@ struct FolderTonePicker: View {
           rippleTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(480))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.2)) { rippleOpacity = 0 }
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { rippleOpacity = 0 }
             try? await Task.sleep(for: .milliseconds(220))
             guard !Task.isCancelled else { return }
             rippleTone = nil
