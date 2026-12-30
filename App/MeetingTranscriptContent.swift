@@ -161,7 +161,7 @@ struct MeetingTranscriptContent: View {
         return segment.speaker == rename.newName
       }()
       guard matches else { continue }
-      delays[segment.id] = Double(position) * 0.12
+      delays[segment.id] = Double(position) * 0.085
       position += 1
     }
     renamePulse = SpeakerRenamePulse(

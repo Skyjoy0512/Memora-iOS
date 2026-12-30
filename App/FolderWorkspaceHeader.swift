@@ -14,16 +14,30 @@ struct FolderWorkspaceHeader: View {
   var onCoverVisibilityChange: (Bool) -> Void = { _ in }
 
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var symbol: String { FolderIcon.resolve(space.symbol).rawValue }
 
+  private nonisolated func shrink(_ proxy: GeometryProxy, reduceMotion: Bool) -> CGFloat {
+    guard !reduceMotion else { return 0 }
+    let minY = proxy.frame(in: .scrollView).minY
+    return min(1, max(0, -minY / 170))
+  }
+
   var body: some View {
+    let isReduced = reduceMotion
     VStack(alignment: .leading, spacing: 0) {
       Text(space.name)
         .memoraCalmTitle(isTall ? 44 : 36)
         .lineLimit(2)
         .minimumScaleFactor(0.6)
         .fixedSize(horizontal: false, vertical: true)
+        .visualEffect { content, proxy in
+          let progress = shrink(proxy, reduceMotion: isReduced)
+          return content
+            .scaleEffect(1 - 0.42 * progress, anchor: .topLeading)
+            .opacity(1 - 0.2 * progress)
+        }
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("folder.workspace.headerTitle")
         .onGeometryChange(for: Bool.self) { proxy in
@@ -36,6 +50,12 @@ struct FolderWorkspaceHeader: View {
         Spacer(minLength: MemoraSpacing.xxl)
         HStack(alignment: .bottom, spacing: MemoraSpacing.lg) {
           MemoraFolderMotionGlyph(symbol: symbol, size: 78)
+            .visualEffect { content, proxy in
+              let progress = shrink(proxy, reduceMotion: isReduced)
+              return content
+                .scaleEffect(1 - 0.5 * progress, anchor: .topTrailing)
+                .offset(x: 18 * progress, y: 8 * progress)
+            }
           Spacer(minLength: 0)
           VStack(alignment: .trailing, spacing: MemoraSpacing.xs) {
             Text(summary.countSummary)

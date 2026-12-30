@@ -122,6 +122,12 @@ extension MemoraModel {
     }
     document.spaceID = meeting.spaceID
     document.sourceRecordIDs = [meetingID]
+    #if DEBUG
+    if TaskDraftDebugFixture.isEnabled {
+      document.createdAt = TaskDraftDebugFixture.referenceDate
+      document.updatedAt = TaskDraftDebugFixture.referenceDate
+    }
+    #endif
     document.draftOrigin = MemoraDocument.DraftOrigin(taskID: taskID, meetingID: meetingID,
       taskTitle: task.title, meetingTitle: meeting.displayTitle, modelTitle: material.previous?.displayTitle)
     return addDocument(document) ? nil : "保存できませんでした。"

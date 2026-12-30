@@ -20,12 +20,24 @@ struct ToolbarIconButton: View {
       taps += 1
       action()
     } label: {
-      MemoraTapDrawing(name: "top-\(icon.glyphKey)", size: MemoraIconMetrics.glyph, trigger: taps) {
+      MemoraTapDrawing(name: liveName, size: MemoraIconMetrics.glyph, trigger: taps) {
         ToolbarIconGlyph(icon: icon)
       }
         .frame(width: controlSize, height: controlSize)
         .contentShape(Rectangle())
     }
     .accessibilityLabel(title)
+  }
+
+  private var liveName: String {
+    switch icon {
+    case .bell, .bellFill: "tap-bell"
+    case .trash, .trashFill: "tap-trash"
+    case .arrowClockwise, .arrowTriangle2Circlepath: "tap-refresh"
+    case .gearshape, .gearshapeFill: "tap-settings"
+    case .speakerWave2Fill: "tap-volume"
+    case .squareAndArrowDown, .arrowDownDoc: "tap-download"
+    default: "top-\(icon.glyphKey)"
+    }
   }
 }

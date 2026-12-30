@@ -41,9 +41,12 @@ struct JournalLineScrubber: View {
 
       if let markerFraction {
         marker(at: markerFraction)
+          .transition(reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity))
       }
     }
     .frame(width: width, height: height, alignment: .topLeading)
+    .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 190, damping: 14),
+               value: markerFraction != nil)
     .overlay(alignment: isVertical ? .topLeading : .top) {
       if showsLabel, let displayedSpot, markerFraction != nil {
         scrubLabel(displayedSpot)
@@ -96,13 +99,13 @@ struct JournalLineScrubber: View {
   }
 
   private func marker(at fraction: CGFloat) -> some View {
-    VStack(spacing: MemoraSpacing.xxs) {
-      Capsule()
-        .fill(MemoraPalette.danger)
-        .frame(width: 2, height: isVertical ? MemoraSpacing.xxl : MemoraSpacing.group)
+    ZStack {
+      Circle()
+        .stroke(MemoraPalette.danger.opacity(0.45), lineWidth: 2)
+        .frame(width: 26, height: 26)
       Circle()
         .fill(MemoraPalette.danger)
-        .frame(width: 12, height: 12)
+        .frame(width: 9, height: 9)
     }
     .position(
       x: isVertical ? (width - depth) / 2 + lineWidth : fraction * length,

@@ -12,6 +12,11 @@ extension MemoraModel {
     answerSpeech.speakingMessageID == messageID
   }
 
+  func startAnswerSpeech(_ message: AIChatMessage, fromPhrase phrase: Int) {
+    guard !message.text.isEmpty else { return }
+    answerSpeech.speak(messageID: message.id, text: Self.spokenAnswerText(message.text), from: phrase)
+  }
+
   func stopAnswerSpeech() {
     answerSpeech.stop()
   }

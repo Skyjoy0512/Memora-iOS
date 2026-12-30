@@ -105,6 +105,12 @@ struct MeetingDetailView: View {
         MemoraEmptyState(illustration: .gone, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
       }
     }
+    .overlay(alignment: .top) {
+      if showsFinishedFlash, !reduceMotion, let currentMeeting {
+        SummaryReadyCurtain(tone: model.tone(for: currentMeeting))
+          .id(currentMeeting.id)
+      }
+    }
     .memoraScreenEntrance()
     .navigationBarTitleDisplayMode(.inline)
     .navigationTitle("記録")
@@ -309,7 +315,7 @@ struct MeetingDetailView: View {
 
   /// While the record is being made, or when it failed, its cover grows over the
   /// whole page. It folds back to the ordinary height when the text is ready.
-  private func coverPage<Content: View>(_ meeting: Meeting,
+  private func coverPage<Content: View>(_ meeting: Meeting, fill: Double? = nil,
                                         @ViewBuilder content: @escaping () -> Content) -> some View {
     let tone = model.tone(for: meeting)
     return GeometryReader { geometry in
@@ -325,6 +331,12 @@ struct MeetingDetailView: View {
           } action: { _, visible in
             if isCoverVisible != visible { isCoverVisible = visible }
           }
+          .background {
+            if let fill {
+              MemoraWaitingCoverFill(tone: tone, progress: fill)
+                .ignoresSafeArea(edges: .top)
+            }
+          }
           .memoraCover(tone)
           .padding(.bottom, model.bottomContentClearance)
       }
@@ -333,8 +345,13 @@ struct MeetingDetailView: View {
     .background(MemoraPalette.background)
   }
 
+  private func waitingFill(_ meeting: Meeting) -> Double? {
+    if case .importing(let progress) = meeting.status { return progress }
+    return nil
+  }
+
   private func waitingPage(_ meeting: Meeting) -> some View {
-    coverPage(meeting) {
+    coverPage(meeting, fill: waitingFill(meeting)) {
       VStack(alignment: .leading, spacing: 0) {
         waitingHeader(meeting)
         Spacer(minLength: MemoraSpacing.xxl)

@@ -235,8 +235,11 @@ struct JournalItemSheet: View {
 
   private func photoRow(_ meeting: Meeting) -> some View {
     let photos = meeting.photoFileNames ?? []
-    return HStack(spacing: MemoraSpacing.sm + MemoraSpacing.xxs) {
-      photoTile(name: photos.first)
+    return HStack(alignment: .top, spacing: MemoraSpacing.sm + MemoraSpacing.xxs) {
+      JournalPhotoFan(names: photos) {
+        InteractionFeedback.shared.send(.tap)
+        openRecord(meeting)
+      }
       Button {
         InteractionFeedback.shared.send(.tap)
         openRecord(meeting)

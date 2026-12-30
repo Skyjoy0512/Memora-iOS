@@ -136,9 +136,15 @@ struct AIResponseActionBar: View {
 }
 
 private struct AIResponseActionStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.font(.system(size: MemoraIconMetrics.glyph, weight: .regular))
       .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget).contentShape(Rectangle())
       .opacity(configuration.isPressed ? 0.5 : 1)
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.955 : 1)
+      .animation(reduceMotion ? nil
+        : (configuration.isPressed ? MemoraMotion.press : MemoraMotion.release),
+        value: configuration.isPressed)
   }
 }

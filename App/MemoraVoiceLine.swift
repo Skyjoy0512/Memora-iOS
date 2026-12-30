@@ -13,15 +13,25 @@ struct MemoraVoiceLine: View {
   @State private var heightScale: CGFloat = 1
 
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1 / 30, paused: isPaused || reduceMotion || scenePhase != .active)) { context in
-      Canvas { canvas, size in
-        let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3_600)
-        canvas.stroke(line(in: size, time: time),
-                      with: .color(isPaused ? ink?.sub ?? MemoraPalette.textSecondary : ink?.text ?? MemoraPalette.textPrimary),
-                      style: StrokeStyle(lineWidth: max(2, size.width * 0.0145), lineCap: .round, lineJoin: .round))
+    ZStack {
+      TimelineView(.animation(minimumInterval: 1 / 30, paused: isPaused || reduceMotion || scenePhase != .active)) { context in
+        Canvas { canvas, size in
+          let time = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3_600)
+          canvas.stroke(line(in: size, time: time),
+                        with: .color(isPaused ? ink?.sub ?? MemoraPalette.textSecondary : ink?.text ?? MemoraPalette.textPrimary),
+                        style: StrokeStyle(lineWidth: max(2, size.width * 0.0145), lineCap: .round, lineJoin: .round))
+        }
       }
+      .scaleEffect(x: isPaused ? 0.04 : 1, y: heightScale, anchor: .center)
+      .opacity(isPaused && !reduceMotion ? 0 : 1)
+
+      Circle()
+        .fill(ink?.sub ?? MemoraPalette.textSecondary)
+        .frame(width: 7, height: 7)
+        .scaleEffect(isPaused ? 1 : 0.01)
+        .opacity(isPaused ? 1 : 0)
+        .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 70, damping: 13), value: isPaused)
     }
-    .scaleEffect(x: 1, y: heightScale, anchor: .center)
     .onAppear {
       heightScale = isPaused ? 0.03 : 1
     }
@@ -30,10 +40,8 @@ struct MemoraVoiceLine: View {
         heightScale = paused ? 0.03 : 1
         return
       }
-      if paused {
-        withAnimation(.easeOut(duration: 0.40)) { heightScale = 0.03 }
-      } else {
-        withAnimation(.spring(duration: 0.45, bounce: 0.35)) { heightScale = 1 }
+      withAnimation(.interpolatingSpring(stiffness: 70, damping: 13)) {
+        heightScale = paused ? 0.03 : 1
       }
     }
     .onChange(of: reduceMotion) { _, reduced in

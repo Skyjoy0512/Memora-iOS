@@ -33,7 +33,7 @@ struct MemoraTonePanel<Action: View>: View {
         action()
       } else {
         HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
-          MemoraLivingIllustration(illustration: illustration, width: 168)
+          MemoraLivingIllustration(illustration: illustration, width: 168, interactive: true)
             .layoutPriority(-1)
           Spacer(minLength: 0)
           action()

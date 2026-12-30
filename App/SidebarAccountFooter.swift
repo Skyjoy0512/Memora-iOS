@@ -6,6 +6,7 @@ import SwiftUI
 struct SidebarAccountFooter: View {
   @Environment(MemoraModel.self) private var model
   var onSettings: () -> Void
+  @State private var settingsTaps = 0
 
   private var name: String {
     let profile = model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -15,7 +16,10 @@ struct SidebarAccountFooter: View {
   }
 
   var body: some View {
-    Button(action: onSettings) {
+    Button {
+      settingsTaps += 1
+      onSettings()
+    } label: {
       HStack(spacing: MemoraSpacing.md) {
         ZStack {
           if model.profile.avatarKind == .none {
@@ -41,9 +45,11 @@ struct SidebarAccountFooter: View {
 
         Spacer(minLength: MemoraSpacing.sm)
 
-        Image(icon: .gearshape, size: 22)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+        MemoraTapDrawing(name: "tap-settings", size: 22, trigger: settingsTaps) {
+          Image(icon: .gearshape, size: 22)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
       .padding(.leading, MemoraSpacing.lg)
       .padding(.trailing, MemoraSpacing.xs)

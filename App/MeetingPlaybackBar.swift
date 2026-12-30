@@ -100,21 +100,9 @@ struct MeetingPlaybackBar: View {
 
       Spacer(minLength: 0)
 
-      Button {
-        InteractionFeedback.shared.send(.selection)
-        player.rate = nextRate
-      } label: {
-        Text(rateLabel(player.rate))
-          .font(MemoraTypography.secondary.weight(.semibold))
-          .monospacedDigit()
-          .contentTransition(reduceMotion ? .identity : .numericText())
-          .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
-          .contentShape(Rectangle())
+      MeetingPlaybackSpeedDial(rate: player.rate) { newRate in
+        player.rate = newRate
       }
-      .buttonStyle(.plain)
-      .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: player.rate)
-      .accessibilityLabel("再生速度")
-      .accessibilityValue(rateLabel(player.rate))
     }
     .buttonStyle(.plain)
     .disabled(model.isRecording)
@@ -128,16 +116,5 @@ struct MeetingPlaybackBar: View {
 
   private func toggleControls() {
     showsControls.toggle()
-  }
-
-  private var nextRate: Float {
-    let rates = MinutesLayout.playbackRates
-    guard let index = rates.firstIndex(where: { abs($0 - player.rate) < 0.001 }) else { return 1 }
-    return rates[(index + 1) % rates.count]
-  }
-
-  private func rateLabel(_ rate: Float) -> String {
-    let number = rate == rate.rounded() ? String(Int(rate)) : String(format: "%g", rate)
-    return "\(number)倍"
   }
 }

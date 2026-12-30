@@ -40,11 +40,17 @@ struct ProjectRecordRow: View {
               if selectionState == true {
                 Image(icon: .checkmarkCircleFill, size: MemoraIconMetrics.glyph)
                   .foregroundStyle(MemoraPalette.textPrimary)
+                  .scaleEffect(selectionState == true ? 1 : 0.6)
+              } else if selectionState == false {
+                Image(icon: .circle, size: MemoraIconMetrics.glyph)
+                  .foregroundStyle(MemoraPalette.textSecondary)
               } else {
                 Color.clear
               }
             }
             .frame(width: MemoraIconMetrics.slot, height: MemoraIconMetrics.glyph)
+            .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: selectionState)
+            .transition(.scale.combined(with: .opacity))
             .accessibilityHidden(true)
           }
         }

@@ -61,7 +61,9 @@ struct AIMessageView: View {
 
   private var answerBody: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      if isQuietWaiting {
+      if message.isThinking, !message.sources.isEmpty, message.agentSteps.isEmpty {
+        AIReadingSourcesView(sources: message.sources, isAnswering: !message.text.isEmpty)
+      } else if isQuietWaiting {
         quietWaiting
       } else if ThinkingTraceView.hasTrace(message) {
         ThinkingTraceView(message: message)
@@ -205,31 +207,40 @@ struct AIMessageView: View {
     }
   }
 
-  /// The answer, with the records it really cited as inline links.
+  /// The answer, with the records it really cited as inline links. While it is
+  /// read aloud the same phrases stay in place and the current one is in full ink.
+  @ViewBuilder
   private var answerText: some View {
-    let report = message.webResearchReportIDs.last.flatMap { model.webResearch(id: $0) }
-    let sent = webReportSources(report)
-    let markdownTransform: (String) -> String = { markdown in
-      let researched = !sent.isEmpty ? WebResearchContext.markdownLinked(markdown, sent: sent) : markdown
-      return AnswerCitations.linked(researched, sources: message.sources,
-        allowedTargets: model.answerCitationTargets(for: message))
-    }
+    if model.isSpeakingAnswer(message.id), !model.answerSpeech.phrases.isEmpty {
+      AnswerSpeechHighlightView(phrases: model.answerSpeech.phrases,
+                                currentIndex: model.answerSpeech.phraseIndex) { index in
+        model.startAnswerSpeech(message, fromPhrase: index)
+      }
+    } else {
+      let report = message.webResearchReportIDs.last.flatMap { model.webResearch(id: $0) }
+      let sent = webReportSources(report)
+      let markdownTransform: (String) -> String = { markdown in
+        let researched = !sent.isEmpty ? WebResearchContext.markdownLinked(markdown, sent: sent) : markdown
+        return AnswerCitations.linked(researched, sources: message.sources,
+          allowedTargets: model.answerCitationTargets(for: message))
+      }
 
-    return AIResponseText(text: message.text, isStreaming: message.isThinking, messageID: message.id, animates: animates, markdownTransform: markdownTransform)
-      .environment(\.openURL, OpenURLAction { url in
-        if url.scheme == WebResearchContext.citationScheme {
-          guard let source = WebResearchContext.source(for: url, sent: sent) else { return .discarded }
-          reactToWebSource(source)
-          return .handled
-        }
-        if url.scheme == AnswerCitations.scheme || url.scheme?.lowercased() == "memora" {
-          guard let target = model.answerCitationTarget(for: url, message: message) else { return .discarded }
-          InteractionFeedback.shared.send(.tap)
-          citedSource = target
-          return .handled
-        }
-        return .systemAction
-      })
+      AIResponseText(text: message.text, isStreaming: message.isThinking, messageID: message.id, animates: animates, markdownTransform: markdownTransform)
+        .environment(\.openURL, OpenURLAction { url in
+          if url.scheme == WebResearchContext.citationScheme {
+            guard let source = WebResearchContext.source(for: url, sent: sent) else { return .discarded }
+            reactToWebSource(source)
+            return .handled
+          }
+          if url.scheme == AnswerCitations.scheme || url.scheme?.lowercased() == "memora" {
+            guard let target = model.answerCitationTarget(for: url, message: message) else { return .discarded }
+            InteractionFeedback.shared.send(.tap)
+            citedSource = target
+            return .handled
+          }
+          return .systemAction
+        })
+    }
   }
 
   private func reactToWebSource(_ source: WebResearchSource) {

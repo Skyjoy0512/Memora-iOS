@@ -17,6 +17,8 @@ struct MinutesWhiteButtonStyle: ButtonStyle {
       .contentShape(Capsule())
       .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.72 : 1)
       .scaleEffect(configuration.isPressed && !reduceMotion ? 0.955 : 1)
-      .animation(reduceMotion ? nil : MemoraMotion.press, value: configuration.isPressed)
+      .animation(reduceMotion ? nil
+        : (configuration.isPressed ? MemoraMotion.press : MemoraMotion.release),
+        value: configuration.isPressed)
   }
 }

@@ -57,7 +57,7 @@ struct MemoraEmptyState: View {
   private var onSurface: some View {
     VStack(spacing: MemoraSpacing.md) {
       if !typeSize.isAccessibilitySize {
-        MemoraLivingIllustration(illustration: illustration, width: 168)
+        MemoraLivingIllustration(illustration: illustration, width: 168, interactive: true)
       }
       Text(title)
         .font(MemoraTypography.sectionHeading)

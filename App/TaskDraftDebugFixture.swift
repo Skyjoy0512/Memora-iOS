@@ -51,5 +51,8 @@ enum TaskDraftDebugFixture {
     guard mode == .slow else { return }
     try? await Task.sleep(for: .seconds(6))
   }
+
+  /// Stable time for visual baselines of the debug draft flow.
+  static let referenceDate = Date(timeIntervalSince1970: 1_798_614_600)
 }
 #endif

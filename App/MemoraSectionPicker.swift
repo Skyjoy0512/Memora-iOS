@@ -61,7 +61,7 @@ struct MemoraSectionPicker<Item: Hashable>: View {
     Button {
       guard selection != item else { return }
       InteractionFeedback.shared.send(.selection)
-      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+      withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 260, damping: 24)) {
         selection = item
       }
     } label: {

@@ -5,6 +5,7 @@ import SwiftUI
 /// the recording method sheet. An event without a folder uses the sand colour.
 struct HomeCalendarEventCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var colorScheme
   var meeting: UpcomingMeeting
   var tone: MemoraTone = .suna
   /// The folder's symbol, or nil when the event is not filed yet.
@@ -12,47 +13,75 @@ struct HomeCalendarEventCard: View {
   var action: () -> Void
 
   var body: some View {
-    Button(action: action) {
-      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text(meeting.title)
-          .memoraCalmTitle(30)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-          .minimumScaleFactor(0.7)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-        Text(HomeCalendarFormat.timingText(meeting))
-          .font(MemoraTypography.secondary)
-          .foregroundStyle(.memoraQuiet)
-          .monospacedDigit()
+    TimelineView(.periodic(from: .now, by: 30)) { context in
+      let now = context.date
+      let started = now >= meeting.start
+      let fill = fillFraction(at: now)
+      Button(action: action) {
+        card(now: now, started: started, fill: fill)
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timingText(meeting, now: now))、\(started ? "録音を始める" : "録音")")
+      .accessibilityHint("録音方法を選びます")
+    }
+  }
 
-        Spacer(minLength: MemoraSpacing.lg)
+  private func fillFraction(at now: Date) -> Double {
+    let seconds = meeting.start.timeIntervalSince(now)
+    guard seconds > 0, seconds < 30 * 60 else { return seconds <= 0 ? 1.05 : 0 }
+    return 1.05 * (1 - seconds / (30 * 60))
+  }
 
-        HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
-          if let symbol {
-            MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: 58)
-          } else {
-            Image(icon: .calendar, size: 52)
-              .accessibilityHidden(true)
-          }
+  private func card(now: Date, started: Bool, fill: Double) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text(meeting.title)
+        .memoraCalmTitle(30)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+      Text(HomeCalendarFormat.timingText(meeting, now: now))
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(.memoraQuiet)
+        .monospacedDigit()
+
+      Spacer(minLength: MemoraSpacing.lg)
+
+      HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+        if let symbol {
+          MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: 58)
+        } else {
+          Image(icon: .calendar, size: 52)
+            .accessibilityHidden(true)
+        }
+        Spacer(minLength: 0)
+        Text(started ? "録音を始める" : "録音")
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.actionLabel)
+          .lineLimit(1)
+          .padding(.horizontal, MemoraSpacing.xl)
+          .frame(minHeight: MemoraSpacing.touchTarget)
+          .background(MemoraPalette.action, in: Capsule())
+          .contentTransition(.opacity)
+          .animation(.easeOut(duration: 0.2), value: started)
+      }
+    }
+    .padding(MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+    .background(alignment: .bottom) {
+      GeometryReader { geometry in
+        VStack(spacing: 0) {
           Spacer(minLength: 0)
-          Text("録音")
-            .font(MemoraTypography.rowTitle)
-            .foregroundStyle(MemoraPalette.actionLabel)
-            .lineLimit(1)
-            .padding(.horizontal, MemoraSpacing.xl)
-            .frame(minHeight: MemoraSpacing.touchTarget)
-            .background(MemoraPalette.action, in: Capsule())
+          Rectangle()
+            .fill(tone.ink(isDark: colorScheme == .dark).text.opacity(0.12))
+            .frame(height: geometry.size.height * CGFloat(min(1.05, max(0, fill))))
         }
       }
-      .padding(MemoraSpacing.xl)
-      .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-      .memoraTone(tone)
-      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
-    .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timingText(meeting))、録音")
-    .accessibilityHint("録音方法を選びます")
+    .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+    .memoraTone(tone)
+    .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 }
 

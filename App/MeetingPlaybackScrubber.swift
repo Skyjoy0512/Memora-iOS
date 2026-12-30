@@ -13,6 +13,7 @@ struct MeetingPlaybackScrubber: View {
   @State private var dragTime: TimeInterval?
   @State private var snappedStart: TimeInterval?
   @State private var tagX: CGFloat = 0
+  @State private var isPinching = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let snapDistance: CGFloat = 8
@@ -25,16 +26,32 @@ struct MeetingPlaybackScrubber: View {
       GeometryReader { geometry in
         let width = max(1, geometry.size.width)
         ZStack(alignment: .leading) {
-          Capsule()
-            .fill(MemoraPalette.border)
-            .frame(height: 3)
-          Capsule()
-            .fill(MemoraPalette.textPrimary)
-            .frame(width: max(2, width * fraction), height: 3)
+          if isPinching {
+            waveforms(width: width, height: geometry.size.height, fraction: fraction)
+              .transition(.opacity)
+          } else {
+            Capsule()
+              .fill(MemoraPalette.border)
+              .frame(height: 3)
+            Capsule()
+              .fill(MemoraPalette.textPrimary)
+              .frame(width: max(2, width * fraction), height: 3)
+          }
         }
-        .frame(maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .gesture(dragGesture(width: width))
+        .simultaneousGesture(
+          MagnifyGesture(minimumScaleDelta: 0.05)
+            .onChanged { value in
+              guard !reduceMotion else { return }
+              if value.magnification > 1.06, !isPinching { isPinching = true }
+            }
+            .onEnded { _ in
+              guard !reduceMotion else { return }
+              withAnimation(.interpolatingSpring(stiffness: 220, damping: 20)) { isPinching = false }
+            }
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("再生位置")
         .accessibilityValue(MinutesDateFormat.clock(activeTime))
@@ -48,7 +65,8 @@ struct MeetingPlaybackScrubber: View {
           }
         }
       }
-      .frame(height: MinutesLayout.playbackHeight)
+      .frame(height: isPinching ? 64 : MinutesLayout.playbackHeight)
+      .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 220, damping: 20), value: isPinching)
       .overlay(alignment: .topLeading) {
         if dragTime != nil {
           Text(MinutesDateFormat.clock(activeTime))
@@ -117,6 +135,29 @@ struct MeetingPlaybackScrubber: View {
         dragTime = nil
         snappedStart = nil
       }
+  }
+
+  private func waveforms(width: CGFloat, height: CGFloat, fraction: Double) -> some View {
+    Canvas { context, size in
+      let centerY = size.height * 0.58
+      let count = max(8, Int(size.width / 4.2))
+      for index in 0..<count {
+        let u = CGFloat(index) / CGFloat(max(count - 1, 1))
+        let phase = Double(index)
+        let amp = 0.28 + 0.72 * abs(sin(phase * 1.7) * sin(phase * 0.61 + 1) * cos(phase * 0.23))
+        let barHeight = 4 + amp * Double(size.height) * 0.34
+        let x = 2 + u * (size.width - 4)
+        let rect = CGRect(x: x - 1.1, y: centerY - CGFloat(barHeight) / 2,
+                          width: 2.2, height: CGFloat(barHeight))
+        let played = Double(u) <= fraction
+        context.fill(Path(roundedRect: rect, cornerRadius: 1.2),
+                     with: .color(MemoraPalette.textPrimary.opacity(played ? 1 : 0.25)))
+      }
+      let playX = 2 + CGFloat(fraction) * (size.width - 4)
+      context.fill(Path(ellipseIn: CGRect(x: playX - 3, y: centerY - 3, width: 6, height: 6)),
+                   with: .color(MemoraPalette.textPrimary))
+    }
+    .frame(width: width, height: height)
   }
 
   private func nearestSpeechStart(to time: TimeInterval, width: CGFloat) -> TimeInterval? {

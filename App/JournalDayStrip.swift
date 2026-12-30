@@ -43,7 +43,7 @@ struct JournalDayStrip: View {
         }
       }
       .frame(maxWidth: .infinity)
-      .animation(reduceMotion ? nil : .spring(duration: 0.3), value: selectedDate)
+      .animation(reduceMotion ? nil : .timingCurve(0.4, 0.1, 0.3, 1, duration: 0.44), value: selectedDate)
     } else {
       HStack(alignment: .top, spacing: 0) {
         ForEach(days, id: \.self) { day in
@@ -52,7 +52,7 @@ struct JournalDayStrip: View {
       }
       .padding(.horizontal, MemoraSpacing.md)
       .frame(maxWidth: .infinity)
-      .animation(reduceMotion ? nil : .spring(duration: 0.3), value: selectedDate)
+      .animation(reduceMotion ? nil : .timingCurve(0.4, 0.1, 0.3, 1, duration: 0.44), value: selectedDate)
     }
   }
 

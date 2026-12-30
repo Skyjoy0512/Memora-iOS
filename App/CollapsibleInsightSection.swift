@@ -30,7 +30,7 @@ struct CollapsibleInsightSection<Content: View>: View {
       }
 
       Button {
-        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+        withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 210, damping: 21)) {
           isCollapsed.toggle()
         }
       } label: {
@@ -51,7 +51,9 @@ struct CollapsibleInsightSection<Content: View>: View {
 
       if !isCollapsed {
         content
-          .transition(.opacity)
+          .transition(.asymmetric(
+            insertion: .opacity.combined(with: .offset(y: -4)),
+            removal: .opacity))
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -10,6 +10,8 @@ struct LockScreenView: View {
   @State private var celebration = AppUnlockCelebration.shared
   @State private var showsFace = false
   @State private var brightened = false
+  @State private var showsCurtain = false
+  @State private var curtainLifted = false
 
   var body: some View {
     let celebrating = celebration.isCelebrating && !reduceMotion
@@ -41,6 +43,11 @@ struct LockScreenView: View {
             .fixedSize(horizontal: false, vertical: true)
           MemoraLivingIllustration(illustration: .lock, width: 260)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay {
+              MemoraTapDrawing(name: "swap-lock", size: 52, trigger: celebration.generation) {
+                Color.clear
+              }
+            }
             .scaleEffect(celebrating ? 0.8 : 1)
             .opacity(celebrating ? 0 : 1)
             .animation(reduceMotion ? nil : .easeIn(duration: 0.15), value: celebrating)
@@ -75,6 +82,18 @@ struct LockScreenView: View {
       .padding(.horizontal, MemoraSpacing.xxl)
       .padding(.bottom, MemoraSpacing.xxl)
     }
+    .overlay {
+      if showsCurtain, !reduceMotion {
+        GeometryReader { geometry in
+          MemoraToneFill(tone: .suna)
+            .frame(width: geometry.size.width, height: geometry.size.height + 140)
+            .offset(y: curtainLifted ? -(geometry.size.height + 160) : 0)
+            .ignoresSafeArea()
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+      }
+    }
     .memoraToneContents(.suna)
     .memoraScreenEntrance()
     .accessibilityElement(children: .contain)
@@ -83,13 +102,23 @@ struct LockScreenView: View {
       guard !reduceMotion else { return }
       showsFace = false
       brightened = false
+      showsCurtain = true
+      curtainLifted = false
       Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(150))
+        try? await Task.sleep(for: .milliseconds(60))
+        guard !Task.isCancelled, celebration.isCelebrating else { return }
+        withAnimation(.timingCurve(0.5, 0.05, 0.2, 1, duration: 0.62)) {
+          curtainLifted = true
+        }
+        try? await Task.sleep(for: .milliseconds(160))
         guard !Task.isCancelled, celebration.isCelebrating else { return }
         showsFace = true
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled, celebration.isCelebrating else { return }
         brightened = true
+        try? await Task.sleep(for: .milliseconds(300))
+        showsCurtain = false
+        curtainLifted = false
       }
     }
   }

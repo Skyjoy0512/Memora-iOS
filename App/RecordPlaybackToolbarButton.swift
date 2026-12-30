@@ -7,20 +7,16 @@ struct RecordPlaybackToolbarButton: View {
   var isDisabled: Bool
   var action: () -> Void
   @Environment(\.memoraToolbarControlSize) private var controlSize
-  @State private var taps = 0
 
   var body: some View {
     Button {
       InteractionFeedback.shared.send(.tap)
-      taps += 1
       action()
     } label: {
-      MemoraTapDrawing(name: "top-play", size: MemoraIconMetrics.glyph, trigger: taps) {
-        MemoraPlayPauseIcon(isPlaying: isPlaying)
-          .foregroundStyle(MemoraPalette.textPrimary)
-      }
-      .frame(width: controlSize, height: controlSize)
-      .contentShape(Rectangle())
+      MemoraPlayPauseIcon(isPlaying: isPlaying)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .frame(width: controlSize, height: controlSize)
+        .contentShape(Rectangle())
     }
     .accessibilityLabel(isPlaying ? "一時停止" : "再生")
     .accessibilityIdentifier(isPlaying ? MemoraIcon.pauseFill.rawValue : MemoraIcon.playFill.rawValue)

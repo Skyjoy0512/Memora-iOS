@@ -66,16 +66,18 @@ struct TasksView: View {
             let allDone = !isFiltered && !isQuerying && !showsCompleted && !model.tasks.isEmpty
               && model.tasks.contains { $0.isCompleted }
             ScrollView {
-              MemoraEmptyState(illustration: isFiltered || isQuerying ? .search : .tasks,
-                title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "全部終わりました" : "タスクはありません")))),
-                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "新しいタスクができると、ここに出ます" : "タスクを追加するか、記録から\n自分の担当を確認してください。")))),
-                actionTitle: isQuerying ? "検索語を消す" : (isFiltered ? "絞り込みを解除" : (showsCompleted || allDone ? nil : "タスクを追加")),
+              MemoraEmptyState(illustration: isFiltered || isQuerying ? .search : (allDone ? .done : .tasks),
+                title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "今日は、ここまで" : "タスクはありません")))),
+                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "終えたタスクは「完了」から戻せます。" : "タスクを追加するか、記録から\n自分の担当を確認してください。")))),
+                actionTitle: isQuerying ? "検索語を消す" : (isFiltered ? "絞り込みを解除" : (allDone ? "完了したタスクを見る" : (showsCompleted ? nil : "タスクを追加"))),
                 actionIcon: isQuerying || isFiltered ? .xmark : .plus) {
                 if isQuerying {
                   query = ""
                 } else if isFiltered {
                   todayOnly = false
                   waitingOnly = false
+                } else if allDone {
+                  showsCompleted = true
                 } else {
                   model.isAddTaskPresented = true
                 }

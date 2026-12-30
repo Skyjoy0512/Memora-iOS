@@ -121,6 +121,8 @@ struct TranscriptSegmentText: View {
       }
     }
     .frame(width: MinutesLayout.segmentFace, height: MinutesLayout.segmentFace)
+    .scaleEffect(isActive ? 1.08 : 1)
+    .animation(reduceMotion ? nil : .interpolatingSpring(stiffness: 190, damping: 14), value: isActive)
     .padding(.top, MemoraSpacing.xs)
     .accessibilityHidden(true)
   }
@@ -141,12 +143,12 @@ struct TranscriptSegmentText: View {
     displayedSpeaker = pulse.oldName
     nameAngle = 0
     renameTask = Task { @MainActor in
-      try? await Task.sleep(for: .seconds(delay + 0.12))
+      try? await Task.sleep(for: .seconds(delay + 0.02))
       guard !Task.isCancelled else { return }
-      withAnimation(reduceMotion ? nil : .easeIn(duration: 0.12)) {
+      withAnimation(reduceMotion ? nil : .easeIn(duration: 0.15)) {
         nameAngle = 90
       }
-      try? await Task.sleep(for: .seconds(0.12))
+      try? await Task.sleep(for: .seconds(0.15))
       guard !Task.isCancelled else { return }
       var transaction = Transaction(animation: nil)
       transaction.disablesAnimations = true
@@ -154,10 +156,10 @@ struct TranscriptSegmentText: View {
         displayedSpeaker = segment.speaker
         nameAngle = -90
       }
-      withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35)) {
+      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.26)) {
         nameAngle = 0
       }
-      try? await Task.sleep(for: .seconds(0.3))
+      try? await Task.sleep(for: .seconds(0.26))
       if !Task.isCancelled { renameTask = nil }
     }
   }

@@ -20,28 +20,38 @@ struct MemoraRowButtonStyle: ButtonStyle {
       .contentShape(Rectangle())
       .background(configuration.isPressed ? MemoraPalette.selection : .clear)
       .opacity(isEnabled ? 1 : 0.4)
-      .animation(reduceMotion ? nil : MemoraMotion.press, value: configuration.isPressed)
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+      .animation(reduceMotion ? nil
+        : (configuration.isPressed ? MemoraMotion.press : MemoraMotion.release),
+        value: configuration.isPressed)
   }
 }
 
-/// 送信ボタンの中。矢印が上へ飛び、次のアイコンが下から入る。
+/// 送信ボタンの中。新しい送信/停止の図柄が、前の形からつながって1回だけ替わる。
 struct MemoraSendGlyph: View {
   var icon: MemoraIcon
   var size: CGFloat = MemoraIconMetrics.glyph
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var previous: MemoraIcon?
+  @State private var trigger = 0
+
+  private var liveName: String? {
+    guard let previous, previous != icon else { return nil }
+    if previous == .arrowUp, icon == .stopFill { return "swap-send-stop" }
+    if previous == .stopFill, icon == .arrowUp { return "swap-stop-send" }
+    return nil
+  }
 
   var body: some View {
-    ZStack {
+    MemoraTapDrawing(name: liveName ?? "", size: size, trigger: trigger) {
       Image(icon: icon, size: size)
-        .id(icon)
-        .transition(reduceMotion ? .opacity : .asymmetric(
-          insertion: .move(edge: .bottom).combined(with: .opacity),
-          removal: .move(edge: .top).combined(with: .opacity)))
     }
     .frame(width: MemoraIconMetrics.touchTarget, height: MemoraIconMetrics.touchTarget)
     .clipShape(Circle())
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: icon)
+    .onChange(of: icon) { old, _ in
+      previous = old
+      trigger += 1
+    }
   }
 }
 
@@ -156,22 +166,28 @@ struct MemoraOpenArrow: View {
   }
 }
 
-/// 再生と一時停止。片方が小さくなって消え、もう片方がふくらむ。
+/// 再生と一時停止。前の形から次の形へ、図柄の線がつながって1回だけ替わる。
 struct MemoraPlayPauseIcon: View {
   var isPlaying: Bool
   var size: CGFloat = MemoraIconMetrics.glyph
 
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var previous: Bool?
+  @State private var trigger = 0
+
+  private var liveName: String {
+    guard let previous, previous != isPlaying else { return "" }
+    return isPlaying ? "swap-play-pause" : "swap-pause-play"
+  }
 
   var body: some View {
-    ZStack {
-      Image(icon: .playFill, size: size)
-        .scaleEffect(isPlaying ? 0.6 : 1).opacity(isPlaying ? 0 : 1)
-      Image(icon: .pauseFill, size: size)
-        .scaleEffect(isPlaying ? 1 : 0.6).opacity(isPlaying ? 1 : 0)
+    MemoraTapDrawing(name: liveName, size: size, trigger: trigger) {
+      Image(icon: isPlaying ? .pauseFill : .playFill, size: size)
     }
-    .animation(reduceMotion ? nil : MemoraMotion.control, value: isPlaying)
     .accessibilityHidden(true)
+    .onChange(of: isPlaying) { old, _ in
+      previous = old
+      trigger += 1
+    }
   }
 }
 
@@ -251,12 +267,13 @@ private struct MemoraSentBubble: ViewModifier {
   func body(content: Content) -> some View {
     let isThere = hasArrived || !isNew || reduceMotion
     content
-      .scaleEffect(isThere ? 1 : 0.9, anchor: .bottomTrailing)
-      .offset(y: isThere ? 0 : 46)
+      .scaleEffect(isThere ? 1 : 0.86, anchor: .bottomTrailing)
+      .offset(y: isThere ? 0 : 38)
       .opacity(isThere ? 1 : 0)
       .onAppear {
         guard !hasArrived else { return }
-        withAnimation(reduceMotion || !isNew ? nil : MemoraMotion.screenPart) { hasArrived = true }
+        withAnimation(reduceMotion || !isNew
+          ? nil : .timingCurve(0.3, 1.25, 0.45, 1, duration: 0.46)) { hasArrived = true }
       }
   }
 }

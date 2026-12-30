@@ -886,11 +886,26 @@ struct AIComposerBar: View {
 
   private func dictationButton(_ title: LocalizedStringKey, icon: MemoraIcon,
                                action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(icon: icon, size: MemoraIconMetrics.glyph)
-        .foregroundStyle(MemoraPalette.actionLabel)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .contentShape(Rectangle())
+    let expands = speechInput.isListening && (icon == .mic || icon == .stopFill)
+    let expansion = expands && !reduceMotion
+      ? CGFloat(0.12 + speechInput.audioLevel * 0.55) : 0
+    return Button(action: action) {
+      ZStack {
+        Circle()
+          .fill(MemoraPalette.selection)
+          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+          .scaleEffect(1 + expansion)
+          .opacity(expands ? 0.65 : 0)
+        Image(icon: icon, size: MemoraIconMetrics.glyph)
+          .foregroundStyle(MemoraPalette.actionLabel)
+          .scaleEffect(1 + expansion * 0.22)
+      }
+      .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+      .contentShape(Rectangle())
+      .animation(reduceMotion ? nil
+        : .interpolatingSpring(stiffness: 120, damping: 15), value: speechInput.audioLevel)
+      .animation(reduceMotion ? nil
+        : .interpolatingSpring(stiffness: 120, damping: 15), value: speechInput.isListening)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)

@@ -63,10 +63,14 @@ struct LibraryFileRow: View {
         Image(icon: isSelected ? .checkmarkCircleFill : .circle,
               size: MemoraIconMetrics.glyph)
           .foregroundStyle(isSelected ? MemoraPalette.textPrimary : MemoraPalette.textSecondary)
+          .scaleEffect(isSelected ? 1.08 : 1)
+          .transition(.scale(scale: 0.45).combined(with: .opacity))
           .padding(.top, MemoraSpacing.xs)
           .accessibilityHidden(true)
       }
     }
+    .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: isSelecting)
+    .animation(.interpolatingSpring(stiffness: 200, damping: 19), value: isSelected)
     .padding(.vertical, MemoraSpacing.md)
     .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
     .contentShape(Rectangle())
