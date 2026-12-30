@@ -368,3 +368,10 @@ progress remains in Git history. The canonical standards are
 - 指定の `look.patch` を `e2186200` で適用し、`909cc4a4` / `c207483e` で競合・色面・設定プロフィールカード・Helpパネル・録音待機/失敗の全面カバーを仕上げた。最終ビルドは Debug `1798543176206-FC09A7EC` / Release `1798545557100-3339D5CC`（`Shared/MemoraTone.swift` の色値と `Shared/MemoraFolderGlyphs.swift` のグリフパスは未変更）。
 - 7色カード・表紙・録音・議事録をLight/Darkで確認し、375/393/440ptのトーンカバーと色と図柄ピッカー48枚、追加画面228枚を含む視覚基準702枚へ更新（compare 702/702）。アクセシビリティ設定（Increase Contrast / Reduce Transparency / Reduce Motion）同時有効の375pt主要4画面も確認。
 - 旧フォルダ色・バックアップ・Todayスワイプ・移動時カラー更新・100フォルダ/1,000記録スクロール性能（回帰なし）を確認。`run-quality-checks.sh` は36/36スイート合格（`caf2dc7a`）、視覚基準は702/702合格（`dark_control_contrast.py` 351枚）。最終Debug `1798543176206-FC09A7EC` のFull E2Eは84ファイル193テストで184合格・9失敗（フレーキー9件は同一ビルド・同一テストコミットで個別に9/9合格、単発一括は未達）。詳細とテスト安定化の記録は `docs/QUALITY_TESTING.md`。
+
+## 2026-12-30 Memora 次の一式（最終）
+
+- `Memora_next_kit.zip` を `f2621578` で適用し、`62f60c00`〜`ce908c84` で不具合・テスト期待・視覚基準を修正。最終アプリ修正は `ab6af19b`（Ask AIの読書位置をタブ復帰で保持）、最終テスト修正は `0f6b8218`。最終ビルドは Debug `1798609253202-E51EAF03` / Release `1798609803287-7C738A5F`（成功、既知の AppIntents metadata warning 1件）。`bitrig preview -platform iOS` も成功。
+- 指示により全E2E一括は途中から停止し、最終ビルドでは `next-kit` 6/7（残り1件は単独再実行で合格＝たまに落ちる）、`review-fixes --grep backup` 3/3、`recording-power` 1/1、`recording-lifecycle` 3/3、`cloud-consent` 1/1（1回再実行で合格）、`root-tab` 読書位置 1/1（1回再実行で合格）を確認。最終ビルドでの全85ファイル201テスト一括は公開前の1回だけ実施予定で **Not Run**。
+- ホスト `run-quality-checks.sh` は 35/36 合格後、同時実行負荷で落ちた `next-generation` を単独再実行して exit 0、`run-task-draft-checks.sh` も exit 0、`run-native-polish-checks.sh` も exit 0。視覚は702/702 compare合格・190枚更新済み（追加撮り直しなし）、`dark_control_contrast.py` 351枚合格。
+- 実機・実サービス・有料AIは未使用。実機項目は `Device Pending`、実LLM/アカウント/課金/Office実描画は `Not Run`。

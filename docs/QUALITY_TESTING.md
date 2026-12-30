@@ -1406,3 +1406,18 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **7. Full E2E**: 最終アプリビルド `1798543176206-FC09A7EC`（テストコミット `e4c7d17c`）で84ファイル・193テストを4台の440ptシミュレーターで一括実行し、**184合格・9失敗・skipped 0**（単発一括合格は未達）。失敗9件は `chat-surface`（capture composer）、`design-refresh`（mentions search / long Markdown）、`markdown-replacement`（formatting list/table）、`ui-polish`（candidate names）、`workflow-polish`（project rename）、`root-tab-navigation`（bottom tabs keyboard）、`polish-accessibility`（transcript/purpose catalogs AX）、`skill-polish`（search Tools）で、いずれもソフトウェアキーボード／アクセシビリティのタイミング起因。同じ最終ビルド・同じテストコミットで9件をクリーンなシミュレーター上で個別に再実行し **9/9合格**した（フレーキー9件として別集計、アプリ不具合の再現なし）。試行回数はインフラ過負荷・シミュレーターのキーボード初期化不良・テスト入力フォーカス修正のため複数回に及び、単発一括実行の3回以内合格は満たしていない。
 - **8. E2E安定化**: 追加したToday砂カードのスワイプテスト、フォルダ色・AX・検索フィールドのフォーカス待ち、ディープリンク復帰、編集メニューのペースト再試行、削除後のトーン補完を許容するスナップショット比較へ更新。これらはアプリの挙動を変えずにテスト側の待ち合わせと期待値を現行UIへ合わせたもの。
 - **境界**: 有料AIは未使用。実機のマイク・音声・触覚・Liquid Glass・VoiceOver実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`、実LLM・実アカウント/OAuth・課金・Office実描画は `Not Run`。
+
+## 2026-12-30 Memora 次の一式（最終検証・テスト方針変更後）
+
+- **適用とビルド**: `Memora_next_kit.zip` の一式を `f2621578` で適用し、`62f60c00`〜`ce908c84` で不具合・テスト期待・視覚基準を修正。最終アプリ修正は `ab6af19b`（Ask AI の読書位置をタブ復帰で保持）、最終テスト修正は `0f6b8218`。最終 Debug `1798609253202-E51EAF03` / Release `1798609803287-7C738A5F` が iOS Simulator 向けに成功（既知の AppIntents metadata warning 1件のみ、エラー0）。`bitrig preview -platform iOS` も成功（ビルド成功・1 warning）。`run-native-polish-checks.sh` は最終ソースで exit 0（Generation audit failures 0）。
+- **テスト方針の変更**: 途中から指示により全E2Eの一括実行を停止し、最終ビルドでは変更箇所と必須シナリオだけを確認した。最終ビルドでの全85ファイル201テスト一括は **Not Run（公開前に1回だけ実施）**。テストだけの修正は約20分（30分以内）。
+- **ホスト検査**: `bash tools/checks/run-quality-checks.sh --output-dir .../next-quality-final3` は初回 35/36 合格。`next-generation` だけが E2E 同時実行中の負荷で `RecordedAudioTranscriptionChecks.swift:30`（音声準備の一時ファイル検証）に失敗（exit 133）。シミュレーターを止めた単独再実行 `run-next-generation-checks.sh` は exit 0、`run-task-draft-checks.sh` も `TaskDraftChecks: passed`（exit 0）、`TaskProposalExecutionChecks` を含む全検査が合格した。これで36スイートすべての合格を確認（初回ログと再実行ログを保持）。
+- **視覚基準**: 702枚を6枚のコンタクトシートで全件確認し、変更画面と指定の「違う画面」「時刻が黒いまま」の基準だけを190枚更新（`c09599a7`）。702枚すべてを撮り直してはいない。`visual_regression.py compare` は **702/702合格**、`dark_control_contrast.py` は **351枚合格**。追加の撮り直しはしていない。
+- **最終ビルドのE2E（Debug `E51EAF03`、440ptシミュレーター、有料AIなし）**:
+  - `next-kit.e2e.ts` **6/7合格**。Ask AIスクロール1件はキーボードが前面に出てアプリ画面が取れない一時失敗で、同じビルドでその1件だけ再実行し **1/1合格（たまに落ちる）**。
+  - `review-fixes.e2e.ts --grep backup` **3/3**、`recording-power.e2e.ts` **1/1**、`recording-lifecycle.e2e.ts` **3/3**。
+  - `cloud-consent.e2e.ts` は初回 `device.installApp` の25秒タイムアウト → 同じビルドで1回再実行し **1/1合格（たまに落ちる）**。
+  - `root-tab-navigation.e2e.ts --grep "bottom tabs and the keyboard preserve"` は初回180秒のテストタイムアウト（読書位置保持のアサーションは合格済み、CPU負荷で末尾スワイプが期限超過）→ 同じビルドで1回再実行し **1/1合格（たまに落ちる）**。
+  - 変更箇所の追加確認（同一アプリソースの Debug `E6DBC5B9`）: `next-kit` Ask AI 1/1、`root-tab` 1/1、`design-refresh` 設定・会話タイポグラフィ 2/2 と長文Markdown 1/1（440pt、テストのタイムアウトを300秒に修正後）、`memora` 設定 2/2、`journal-failure` 1/1、`ui-polish` メタデータ 1/1、`folder-overview` 2/2、`library-photo-ocr` 1/1、`skill-polish` 検索 1/1、`review-fixes` バックアップ共有キャンセル 1/1。`settings-polish.e2e.ts` 7/7 は `37963ED7`（設定コード変更後、以降設定コード未変更）で合格。
+  - 全一括の初回（`37963ED7`、85ファイル201テスト）は **188合格・13失敗**（10ファイル）。内訳は設定・日誌のコピー期待7件、Ask AIと読書位置2件（`ConversationScrollFollowing` の初回のみ最新へ移動する修正で解消）、フォルダ概要の待合1件、入力・タップの一時失敗3件。テスト期待更新とアプリ修正後、上記の個別再実行で解消を確認した。全件一括の再実行は方針変更のため **Not Run**。
+- **していないこと/境界**: 最終ビルドでの全85ファイル201テスト一括は `Not Run`。実機のマイク・音声・触覚・Liquid Glass・VoiceOver実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`、実LLM・有料AI・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーターの結果は実機の結果ではない。
