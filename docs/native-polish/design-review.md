@@ -1096,3 +1096,11 @@ Reviewer: OpenCode with the configured DeepSeek model on `main` (base `33c051a3`
 - E2E（最終 Debug、440pt 専用シミュレーター、有料AIなし）: `fix-list` **6/6**、`next-kit` **7/7**、`task-voice` **6/6**、`recording-lifecycle` **3/3**、`cloud-consent` **1/1**。バックアップ書き出し/復元は next-kit と task-voice で確認。全E2E一括は **Not Run**。
 - 視覚: 440pt Light/Darkで新規58枚＋既存更新36枚＝94 PNG（manifest 800枚）。古い375/393ptの全基準比較は **Not Run**。取得画像は `.e2e/` に残し、Git には基準 PNG と manifest だけを置いた。
 - 境界: 実機の時計/電池・本番 Ask AI の最下部・声/触覚/Liquid Glass/VoiceOver実読み上げ/IME/発熱/電池は `Device Pending`。有料AI・実LLM・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーターの結果は実機の結果ではない。
+
+
+## 2026-12-31 Memora 直しの仕上げ
+
+- `直しの仕上げ.patch` を適用し、13項目を確認した。アプリの型修正なしで Debug `1798667723915-C5EBE3FB` / Release `1798668967078-C0A827C3` が成功、`bitrig preview -platform iOS` 成功。
+- 視覚の判断: 選択行は `memoraZoomSource` に選択色を渡して単一の面にした（`qa-fix-select` Light/Darkを確認）。ボタンなしの予定カードは絵を右下に重ね、下の空きを詰めた（`qa-fix-calendar-ended` / `off` を確認）。タスクの止まる見出しは画面色の不透明面＋短い下端のぼかしにし、下の行の字が見出しに重ならないことを `qa-fix-tasks-scrolled` で確認した。`qa-fix-calendar-next` は「明日 10:00」と「準備を見る」を確認した。
+- 動作: 宿題4件、停止理由、日付、リネーム保持、斜めスワイプ復帰、開いている行のタップ閉じを `fix-list.e2e.ts` 7/7と `task-voice.e2e.ts` 6/6で確認。ホストは `run-quality-checks.sh` 38/38、`test_sidebar_brand_assets.py` 9/9、デザイン整合12/12、モーション方針合格、視覚ガード6/6、ダーク基準400枚合格。
+- 境界: 有料AI・実機・指示外のE2Eは未実行。シミュレーターの結果は実機の結果ではない。

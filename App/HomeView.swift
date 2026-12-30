@@ -944,7 +944,9 @@ struct HomeView: View {
           onSelect: { selectNote(meeting.id) },
           drawsSelectionBackground: false
         )
-          .memoraZoomSource(id: entry.transitionID, in: zoomNamespace)
+          .memoraZoomSource(id: entry.transitionID, in: zoomNamespace,
+                            surface: isNoteSelectionMode && isSelected
+                              ? MemoraPalette.selection : MemoraPalette.background)
       }
       .buttonStyle(.plain)
 

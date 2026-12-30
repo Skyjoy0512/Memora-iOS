@@ -67,6 +67,13 @@ final class OmiPairingManager: NSObject {
   }
 
   private(set) var state: ConnectionState
+  /// A recorder low on battery is still connected.
+  var linkedName: String? {
+    switch state {
+    case .connected(let name), .lowBattery(let name): name
+    default: nil
+    }
+  }
   private(set) var devices: [Device] = []
   /// Populated once a device is connected and it reports its own details.
   private(set) var details: DeviceDetails?
@@ -344,10 +351,11 @@ extension OmiPairingManager: CBCentralManagerDelegate {
     guard connectedPeripheral === peripheral else { return }
     batteryState.disconnected(from: peripheral.identifier)
     connectedPeripheral = nil
+    let lostName = details?.name
     details = nil
     peripherals[peripheral.identifier] = nil
     if error != nil {
-      state = .lost(details?.name ?? UserDefaults.standard.string(forKey: Self.rememberedNameKey) ?? "Omi")
+      state = .lost(lostName ?? UserDefaults.standard.string(forKey: Self.rememberedNameKey) ?? "Omi")
     } else {
       state = rememberedState
     }
@@ -398,12 +406,14 @@ extension OmiPairingManager: CBPeripheralDelegate {
   }
 
   func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-    guard connectedPeripheral === peripheral, case .connected = state else { return }
+    guard connectedPeripheral === peripheral, linkedName != nil else { return }
     if characteristic.uuid == Self.batteryLevelCharacteristic {
       guard characteristic.service?.uuid == Self.batteryService else { return }
       batteryState.receive(error == nil ? characteristic.value : nil, from: peripheral.identifier)
-      if let percentage = batteryState.percentage, percentage <= 10, case .connected(let name) = state {
-        state = .lowBattery(name)
+      if let percentage = batteryState.percentage, let name = linkedName {
+        // Charging must pass 15% before the warning goes, so it does not flicker.
+        if percentage <= 10 { state = .lowBattery(name) }
+        else if percentage > 15 { state = .connected(name) }
       }
       return
     }

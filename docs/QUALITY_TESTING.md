@@ -1459,3 +1459,16 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **必須回帰（同じ最終 Debug）**: `next-kit.e2e.ts` **7/7**（バックアップ書き出し/復元を含む）、`task-voice.e2e.ts` **6/6**（バックアップに声の特徴が入らないことを含む）、`recording-lifecycle.e2e.ts` **3/3**（録音・保存・SIGKILL復旧）、`cloud-consent.e2e.ts` **1/1**（同意と拒否で送らない）。有料AIは使っていない。全E2E一括は **Not Run**。
 - **視覚**: 440pt Light/Darkで新規58枚（参照状態1〜6、選ぶ、カレンダー4状態、タスク空/スクロール、サイドメニュー、最大文字の一覧/要約前、人の概要、要約前/要約待ち/停止/文字起こし前、質問カード3か所、録音機12状態）を追加し、既存36枚（サイドメニュー、タスク空、Ask AI空、タスクと声の30枚）を撮り直した。manifest は742→**800枚**、変更は新規58＋更新36＝**94 PNG**。取得画像を照合し、`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。古い375/393pt及び未変更の既存基準の全視覚回帰一括比較は **Not Run**。
 - **差分・境界**: 人のページと検索結果のスワイプは未実装（行の共通化・長押し/VoiceOver の「選ぶ」は実装）。行内の要素間は4ptグリッドの4pt。項目8の本番 Ask AI を実機で答えている間の最下部と、項目20の濃い表紙上の時計/電池の白は **Device Pending**。有料AI・実LLM・実サービス・実機の声/触覚/Liquid Glass/VoiceOver実読み上げ/IME/発熱/電池は **Not Run / Device Pending**。シミュレーターの結果は実機の結果ではない。
+
+
+## 2026-12-31 Memora 直しの仕上げ 最終検証
+
+- **ビルド**: パッチ適用後、アプリのコンパイル手直しなしで Debug `1798667723915-C5EBE3FB` / Release `1798668967078-C0A827C3` が成功（既知の AppIntents metadata と `VoiceClipExporter` warning 2件、エラー0）。`bitrig preview -platform iOS` 成功。
+- **ホスト**: `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-finish-1798669559` は **38/38スイート合格（exit 0）**。`test_sidebar_brand_assets.py` は9/9合格（シンボルのみのサイドバーを正とする）、`test_design_consistency.py` 12/12、`check-motion-policy.py` 合格、`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。
+- **E2E（最終 Debug、440pt 専用シミュレーター、有料AIなし）**: `fix-list.e2e.ts` **7/7合格**、`task-voice.e2e.ts` **6/6合格**。fix-list の既存6シナリオは保持し、7つめに4確認を追加した:
+  1. 自分の宿題4件のノートで帯に3つ、4つめが「次にすること」に見えること（実際は既存シナリオ2に斜めスワイプ復帰と開いている行のタップ閉じも追加）。
+  2. 停止理由「通信がつながりませんでした」と残っている文字起こしの表示。
+  3. `1-1 佐藤さん` が `録音日_1-1 佐藤さん` になり、`04-08_定例` のリネーム後も `20260408_` が残ること。
+  4. ライブラリの行を横に少し引いてから下へ動かして離した後に `選ぶ`/`削除` が残らず、行の x 位置が元に戻ること。開いている行を押すとノートを開かず閉じることも確認。
+- **視覚**: 440pt Light/Dark で9画面×2＝18枚を撮り直し、1枚ずつ目視確認した。`qa-fix-select` は選択行全体が1つの濃さの面、`qa-fix-calendar-next` は「次の予定／明日 10:00／準備を見る」、`qa-fix-calendar-ended` と `qa-fix-calendar-off` は絵が文の右下にあり下の余白が詰まり、`qa-fix-tasks-scrolled` は見出しに画面色の面と短い下端ぼかしがあり下の行の字が見出しに重ならず、`qa-fix-waiting-stopped` は理由→残っている物の順、`qa-meeting-own-tasks-one/three` は帯の表示を確認した。
+- **Not Run**: 指示により fix-list と task-voice 以外のE2E、実機確認、有料AI。実機・実サービスは `Not Run` / 実機未確認。シミュレーターの結果は実機の結果ではない。

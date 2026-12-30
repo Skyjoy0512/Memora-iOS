@@ -23,15 +23,15 @@ struct MeetingOwnTasksStrip: View {
               .opacity(0.72)
               .padding(.top, MemoraSpacing.xs)
           }
-          ForEach(mine.prefix(3)) { task in
+          ForEach(mine.prefix(MemoraModel.ownTaskStripLimit)) { task in
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
               row(task, isOnly: mine.count == 1)
               TaskDraftRow(task: task, offersChoice: task.id == firstDraftStep)
                 .padding(.leading, MemoraSpacing.touchTarget - MinutesLayout.checkTouchOverlap)
             }
           }
-          if mine.count > 3 {
-            Text("ほか\(mine.count - 3)つは「次にすること」にあります")
+          if mine.count > MemoraModel.ownTaskStripLimit {
+            Text("ほか\(mine.count - MemoraModel.ownTaskStripLimit)つは「次にすること」にあります")
               .font(MemoraTypography.metadata)
               .opacity(0.72)
               .padding(.bottom, MemoraSpacing.xs)
@@ -72,6 +72,7 @@ struct MeetingOwnTasksStrip: View {
     .animation(reduceMotion ? nil : MemoraMotion.control, value: mine.map(\.id))
     .sheet(item: $editingTask) { TaskEditView(task: $0) }
     .sheet(isPresented: $isReviewing) { TaskOwnerReviewView(meetingID: meetingID) }
+    .task(id: meetingID) { model.prepareTaskDrafts(meetingID: meetingID) }
   }
 
   private func row(_ task: MemoraTask, isOnly: Bool) -> some View {
@@ -124,5 +125,21 @@ struct MeetingOwnTasksStrip: View {
   private func note(_ task: MemoraTask, isOnly: Bool) -> String {
     if let earlier = task.trail?.earlierDueDate { return "\(MemoraFormat.dueDate(earlier))から変わった" }
     return isOnly ? "自分の宿題はこの1つ" : ""
+  }
+}
+
+extension MemoraModel {
+  /// How many of the person's own tasks the strip on top of a note shows.
+  static let ownTaskStripLimit = 3
+
+  /// The tasks for 次にすること: everything the strip above does not already
+  /// show. The strip is drawn only on a finished note, so any other state
+  /// keeps the person's own tasks here instead of losing them.
+  func tasksBelowOwnStrip(inMeeting id: UUID) -> [MemoraTask] {
+    let shown = tasksShown(inMeeting: id)
+    guard meeting(id: id)?.status == .ready else { return shown }
+    let above = Set(shown.filter { isOwnTask($0) && !$0.isCompleted }
+      .prefix(Self.ownTaskStripLimit).map(\.id))
+    return shown.filter { !above.contains($0.id) }
   }
 }

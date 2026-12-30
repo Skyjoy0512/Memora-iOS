@@ -150,8 +150,9 @@ class BrandAssetChecks(unittest.TestCase):
 
     def test_shared_components_are_wired(self):
         sidebar = read("App/SidebarHeaderView.swift")
-        self.assertIn("MemoraSymbol(width: 40, variant: .compact)", sidebar)
-        self.assertIn("MemoraWordmark(width: 100)", sidebar)
+        self.assertIn("MemoraSymbol(width: 44, variant: .compact)", sidebar)
+        # The sidebar shows the symbol alone; the serif wordmark was removed on purpose.
+        self.assertNotIn("MemoraWordmark", sidebar)
         self.assertNotIn('Text("Memora")', sidebar)
         self.assertNotIn("MemoraTypography.screenTitle", sidebar)
         self.assertIn("sidebar.logo", sidebar)

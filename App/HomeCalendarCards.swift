@@ -166,6 +166,9 @@ struct HomeCalendarDayCard: View {
 
   var body: some View {
     let content = content()
+    // With no button the drawing sits beside the lines, so the card does not
+    // grow an empty band under the text.
+    let overlaysDrawing = content.actionTitle == nil && !typeSize.isAccessibilitySize
     return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(content.eyebrow)
         .font(MemoraTypography.metadata)
@@ -194,28 +197,41 @@ struct HomeCalendarDayCard: View {
               .lineLimit(2)
           }
         }
+        .padding(.trailing, overlaysDrawing ? Self.drawingWidth + MemoraSpacing.sm : 0)
       }
 
-      Spacer(minLength: MemoraSpacing.md)
+      if !overlaysDrawing {
+        Spacer(minLength: MemoraSpacing.md)
 
-      HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
-        if let actionTitle = content.actionTitle {
-          Button(actionTitle) {
-            InteractionFeedback.shared.send(.tap)
-            content.action?()
+        HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+          if let actionTitle = content.actionTitle {
+            Button(actionTitle) {
+              InteractionFeedback.shared.send(.tap)
+              content.action?()
+            }
+            .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
           }
-          .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
+          Spacer(minLength: 0)
+          drawing(content.drawing)
         }
-        Spacer(minLength: 0)
-        MemoraLoopingDrawing(name: content.drawing)
-          .frame(width: 124)
-          .accessibilityHidden(true)
       }
     }
     .padding(MemoraSpacing.xl)
     .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+    .overlay(alignment: .bottomTrailing) {
+      if overlaysDrawing { drawing(content.drawing).padding(MemoraSpacing.xl) }
+    }
     .memoraTone(.suna)
     .accessibilityElement(children: .contain)
+  }
+
+  private static let drawingWidth: CGFloat = 124
+
+  private func drawing(_ name: String) -> some View {
+    MemoraLoopingDrawing(name: name)
+      .frame(width: Self.drawingWidth)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 
   private struct Content {
@@ -238,7 +254,7 @@ struct HomeCalendarDayCard: View {
       let duration = MemoraFormat.durationLabel(max(0, meeting.end.timeIntervalSince(meeting.start)))
       return Content(eyebrow: "次の予定",
         title: "\(day) \(MemoraFormat.meetingTime(meeting.start))",
-        message: "\(meeting.title)・\(duration)",
+        message: "\(meeting.title) · \(duration)",
         next: nil,
         actionTitle: "準備を見る",
         action: { onPrepare(meeting) },
@@ -247,7 +263,7 @@ struct HomeCalendarDayCard: View {
       var lines: [String] = []
       if ownTasks > 0 { lines.append("自分の宿題が\(ownTasks)つ") }
       return Content(eyebrow: "今日の会議は終わりました",
-        title: "\(count)件・\(MemoraFormat.durationLabel(duration))",
+        title: "\(count)件 · \(MemoraFormat.durationLabel(duration))",
         message: lines.joined(separator: "\n"),
         next: next,
         actionTitle: nil,

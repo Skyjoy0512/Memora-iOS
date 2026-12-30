@@ -16,7 +16,10 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
   @ViewBuilder var content: () -> Content
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var dragOffset: CGFloat = 0
+  /// Falls back to zero by itself when the scroll view takes the touch over,
+  /// so a row can never stay half open.
+  @GestureState(resetTransaction: Transaction(animation: MemoraMotion.control))
+  private var dragOffset: CGFloat = 0
   @State private var openedSide = Side.leading
 
   private let actionWidth = MemoraSpacing.page * 2
@@ -33,6 +36,15 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
     withAccessibilityActions(
       content()
         .background(offset == 0 ? Color.clear : surface)
+        .overlay {
+          // While a row is open, a tap on it closes it instead of opening the note.
+          if restingOffset != 0 {
+            Color.clear
+              .contentShape(Rectangle())
+              .onTapGesture { close() }
+              .accessibilityHidden(true)
+          }
+        }
         .offset(x: offset)
     )
     .background(alignment: .leading) {
@@ -49,9 +61,10 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
     }
     .clipped()
     .simultaneousGesture(swipeGesture)
-    .onChange(of: openID) { _, current in
-      if current != id, dragOffset != 0 { dragOffset = 0 }
-    }
+  }
+
+  private func close() {
+    withAnimation(reduceMotion ? nil : MemoraMotion.control) { openID = nil }
   }
 
   private var restingOffset: CGFloat {
@@ -74,10 +87,7 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
   private func actionButton(_ action: MemoraSwipeAction) -> some View {
     Button {
       InteractionFeedback.shared.send(.tap)
-      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
-        openID = nil
-        dragOffset = 0
-      }
+      close()
       action.action()
     } label: {
       VStack(spacing: MemoraSpacing.xs) {
@@ -97,19 +107,14 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
 
   private var swipeGesture: some Gesture {
     DragGesture(minimumDistance: 14, coordinateSpace: .local)
-      .onChanged { value in
+      .updating($dragOffset) { value, offset, _ in
         guard abs(value.translation.width) > abs(value.translation.height) else { return }
-        dragOffset = value.translation.width
+        offset = value.translation.width
       }
       .onEnded { value in
         let horizontal = abs(value.translation.width) > abs(value.translation.height)
         guard horizontal else {
-          if openID == id {
-            withAnimation(reduceMotion ? nil : MemoraMotion.control) {
-              openID = nil
-              dragOffset = 0
-            }
-          }
+          if openID == id { close() }
           return
         }
         let projected = restingOffset + value.translation.width
@@ -125,7 +130,6 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
           } else {
             openID = nil
           }
-          dragOffset = 0
         }
       }
   }

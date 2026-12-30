@@ -23,7 +23,7 @@ struct UpcomingEventsRow: View {
 
   private var nearestTodayEvent: UpcomingMeeting? {
     let calendar = Calendar.current
-    return meetings.first { calendar.isDateInToday($0.start) }
+    return meetings.first { calendar.isDate($0.start, inSameDayAs: nowOverride ?? .now) }
   }
 
   var body: some View {
@@ -62,10 +62,11 @@ struct UpcomingEventsRow: View {
   @ViewBuilder
   private func calendarContent(now: Date) -> some View {
     let calendar = Calendar.current
-    let today = todayMeetings.isEmpty ? meetings.filter { calendar.isDateInToday($0.start) } : todayMeetings
-    let futureToday = meetings.filter { calendar.isDateInToday($0.start) && $0.end > now }
+    let isToday = { (date: Date) in calendar.isDate(date, inSameDayAs: now) }
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) ?? now
+    let today = todayMeetings.isEmpty ? meetings.filter { isToday($0.start) } : todayMeetings
+    let futureToday = meetings.filter { isToday($0.start) && $0.end > now }
     let nextFuture = meetings.filter { $0.start >= now || $0.end > now }
-      .filter { !calendar.isDateInToday($0.start) || $0.end > now }
       .sorted { $0.start < $1.start }
       .first
     Group {
@@ -82,7 +83,7 @@ struct UpcomingEventsRow: View {
           let ownTasks = model.ownTasks.filter { task in
             guard !task.isCompleted else { return false }
             guard let meetingID = task.meetingID, let meeting = model.meeting(id: meetingID) else { return false }
-            return calendar.isDateInToday(meeting.createdAt)
+            return isToday(meeting.createdAt)
           }.count
           HomeCalendarDayCard(
             kind: .ended(count: today.count, duration: duration, ownTasks: ownTasks, next: nextFuture),
@@ -91,14 +92,18 @@ struct UpcomingEventsRow: View {
             onRecord: { onRecord?() }
           )
           .padding(.horizontal, MemoraSpacing.xs)
+        } else if let next = nextFuture, calendar.isDate(next.start, inSameDayAs: tomorrow) {
+          // Before the weekend card: a Saturday with a meeting on Sunday is not
+          // a week without plans.
+          HomeCalendarDayCard(kind: .next(next), now: now,
+            onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
+            .padding(.horizontal, MemoraSpacing.xs)
         } else if calendar.isDateInWeekend(now), today.isEmpty {
           HomeCalendarDayCard(kind: .dayOff, now: now,
             onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
             .padding(.horizontal, MemoraSpacing.xs)
         } else if let next = nextFuture {
-          let isTomorrow = calendar.isDateInTomorrow(next.start)
-          let kind: HomeCalendarDayCard.Kind = isTomorrow ? .next(next) : .freeDay(next: next)
-          HomeCalendarDayCard(kind: kind, now: now,
+          HomeCalendarDayCard(kind: .freeDay(next: next), now: now,
             onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
             .padding(.horizontal, MemoraSpacing.xs)
         } else {

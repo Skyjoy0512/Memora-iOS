@@ -26,7 +26,7 @@ struct RenameMeetingSheet: View {
         }
         ToolbarActionItem(usesSystemBackground: false, placement: .confirmationAction) {
           MinutesConfirmButton("保存") {
-            model.renameMeeting(meeting.id, title: title)
+            model.renameMeeting(meeting.id, title: meeting.storedTitle(renamedTo: title))
             dismiss()
           }
           .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

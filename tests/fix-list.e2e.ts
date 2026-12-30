@@ -28,6 +28,11 @@ function baseMeeting(id: string, title: string, overrides: Record<string, unknow
   };
 }
 
+
+function baseTask(id: string, title: string, meetingID: string, overrides: Record<string, unknown> = {}) {
+  return { id, title, meetingID, detail: '', isCompleted: false, ...overrides };
+}
+
 async function freshApp(app: any, device: any, screen: any) {
   await launchMemora(app, device, screen);
   const identity = await device.foregroundApp();
@@ -179,6 +184,109 @@ test('fix list: right swipe selects notes, bottom actions and batch delete confi
   await expect(librarySingleUndo).toBeVisible({ timeout: 5_000 });
   await tapControl(librarySingleUndo);
   await expect(screen.getByRole('button', { name: new RegExp('^' + escaped(titles[2])) }).first()).toBeVisible({ timeout: 10_000 });
+
+  // Tapping an open row closes it instead of opening the note.
+  const closeRow = screen.getByRole('button', { name: new RegExp('^' + escaped(titles[0])) }).first();
+  const closeBox = await closeRow.boundingBox();
+  if (!closeBox) throw new Error('Missing row to close');
+  await screen.swipe({ from: { x: closeBox.x + 36, y: closeBox.y + closeBox.height / 2 }, to: { x: closeBox.x + 180, y: closeBox.y + closeBox.height / 2 }, duration: 350 });
+  await expect(screen.getByRole('button', { name: '選ぶ', exact: true }).first()).toBeVisible({ timeout: 5_000 });
+  await tapControl(closeRow);
+  await expect(screen.getByRole('button', { name: '選ぶ', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: 'ファイルを検索', exact: true }).first()).toBeVisible();
+
+  // A sideways pull that turns into a vertical scroll returns to its resting place.
+  const beforeScroll = await closeRow.boundingBox();
+  if (!beforeScroll) throw new Error('Missing row before diagonal swipe');
+  await screen.swipe({
+    from: { x: beforeScroll.x + 120, y: beforeScroll.y + beforeScroll.height / 2 },
+    to: { x: beforeScroll.x + 90, y: beforeScroll.y + beforeScroll.height / 2 + 110 },
+    duration: 500,
+  });
+  await settle(500);
+  await expect(screen.getByRole('button', { name: '選ぶ', exact: true })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: '削除', exact: true })).toHaveCount(0);
+  const afterScroll = await screen.getByRole('button', { name: new RegExp('^' + escaped(titles[0])) }).first().boundingBox();
+  if (!afterScroll) throw new Error('Row disappeared after diagonal swipe');
+  expect(Math.abs(afterScroll.x - beforeScroll.x)).toBeLessThanOrEqual(1.5);
+});
+
+test('fix list: finish checks for own task overflow, stop reason and dated titles', { timeout: 480_000 }, async ({ app, device, screen }) => {
+  const { identity, database } = await freshApp(app, device, screen);
+  const suffix = randomUUID().slice(0, 5);
+  const tasksTitle = `宿題4件 ${suffix}`;
+  const stoppedTitle = `停止理由 ${suffix}`;
+  const ambiguousTitle = '1-1 佐藤さん';
+  const datedTitle = '04-08_定例';
+  const now = new Date();
+  const day = (offset: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, 10, 0);
+  const apple = (date: Date) => date.getTime() / 1000 - 978307200;
+  const tasksID = randomUUID();
+  const stoppedID = randomUUID();
+  const todayKey = dateKey(day(0));
+  const april = new Date(day(0).getFullYear(), 3, 8);
+  const datedYear = april <= day(0) ? day(0).getFullYear() : day(0).getFullYear() - 1;
+  const tasks = [1, 2, 3, 4].map((index) =>
+    baseTask(randomUUID(), `宿題${index}`, tasksID, {
+      ownedByMe: true, trail: { reason: 'tookItOn', createdAt: referenceNow(-60) },
+    }));
+  writeMeetings(database, [
+    baseMeeting(tasksID, tasksTitle, { createdAt: apple(day(0)), summary: '## 会議の概要\n宿題を4つに分けました。' }),
+    baseMeeting(stoppedID, stoppedTitle, {
+      createdAt: apple(day(-1)), status: { failed: { _0: '通信がつながりませんでした' } },
+      summary: '', transcript: [segment('止まっても残る文字起こしです。')],
+    }),
+    baseMeeting(randomUUID(), ambiguousTitle, { createdAt: apple(day(0)) }),
+    baseMeeting(randomUUID(), datedTitle, { createdAt: apple(day(0)) }),
+  ]);
+  seedDocuments(database, { memoraTasks: tasks });
+  await device.openApp(identity.bundleId!, { relaunch: true });
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ホーム');
+
+  // A name that looks like a date but is not one keeps its name after today's date.
+  await expect(screen.getByText(`${todayKey}_${ambiguousTitle}`, { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+  await expect(screen.getByText(`${datedYear}0408_定例`, { exact: true }).first()).toBeVisible();
+
+  // The stopped summary explains why before what remains.
+  const stoppedRow = screen.getByRole('button', { name: new RegExp('^' + escaped(stoppedTitle)) }).first();
+  await scrollToControl(screen, stoppedRow, { minimumY: 130, maximumY: 760 });
+  await tapControl(stoppedRow);
+  await expect(screen.getByText('要約が止まりました', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText(/通信がつながりませんでした/).first()).toBeVisible();
+  await expect(screen.getByText(/文字起こしは残っています/).first()).toBeVisible();
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  // Three own tasks sit in the strip; the fourth appears under 次にすること.
+  const tasksRow = screen.getByRole('button', { name: new RegExp('^' + escaped(tasksTitle)) }).first();
+  await scrollToControl(screen, tasksRow, { minimumY: 130, maximumY: 760 });
+  await tapControl(tasksRow);
+  await expect(screen.getByText('自分の宿題は4つ', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText('ほか1つは「次にすること」にあります', { exact: true })).toBeVisible();
+  for (const index of [1, 2, 3]) {
+    await expect(screen.getByRole('button', { name: `宿題${index}を完了にする` }).first()).toBeVisible();
+  }
+  const sectionHeading = screen.getByText('次にすること', { exact: true }).first();
+  await scrollToControl(screen, sectionHeading, { minimumY: 130, maximumY: 760 });
+  await expect(sectionHeading).toBeVisible();
+  const fourthTask = screen.getByRole('button', { name: '宿題4を完了にする' }).first();
+  await scrollToControl(screen, fourthTask, { minimumY: 130, maximumY: 760 });
+  await expect(fourthTask).toBeVisible();
+  await expect(screen.getByText('宿題4', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByTestId('BackButton').first());
+
+  // Renaming edits the base name and keeps the date the title carried.
+  const datedRow = screen.getByRole('button', { name: new RegExp('^' + escaped(datedTitle)) }).first();
+  await scrollToControl(screen, datedRow, { minimumY: 130, maximumY: 760 });
+  await datedRow.longPress({ duration: 800 });
+  await tapControl(screen.getByRole('button', { name: '名前を変更', exact: true }).first());
+  const nameField = screen.getByPlaceholder('ノート名');
+  await expect(nameField).toBeVisible({ timeout: 10_000 });
+  await expect(nameField).toHaveValue('定例');
+  await nameField.fill('定例改');
+  await tapControl(screen.getByRole('button', { name: '保存', exact: true }).first());
+  await expect(screen.getByPlaceholder('ノート名')).toHaveCount(0);
+  await expect(screen.getByText(`${datedYear}0408_定例改`, { exact: true }).first()).toBeVisible({ timeout: 10_000 });
 });
 
 test('fix list: waiting states, Memoraに聞く copy and question cards send through the composer', { timeout: 420_000 }, async ({ app, device, screen }) => {

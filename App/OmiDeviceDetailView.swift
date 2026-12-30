@@ -251,13 +251,12 @@ struct OmiDeviceDetailView: View {
   }
 
   private var isConnected: Bool {
-    if case .connected = manager.state { return true }
-    return false
+    manager.linkedName != nil
   }
 
   private var deviceName: String {
     if let details { return details.name }
-    if case .connected(let name) = manager.state { return name }
+    if let name = manager.linkedName { return name }
     if case .remembered(let name) = manager.state { return name }
     return "Omi"
   }

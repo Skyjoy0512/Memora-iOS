@@ -8,8 +8,9 @@ struct MeetingTasksSection: View {
   @State private var showsCompleted = false
 
   var body: some View {
-    let meetingTasks = model.tasksShown(inMeeting: meetingID)
-    let activeTasks = meetingTasks.filter { !$0.isCompleted && !model.isOwnTask($0) }
+    let meetingTasks = model.tasksBelowOwnStrip(inMeeting: meetingID)
+    let activeTasks = meetingTasks.filter { !$0.isCompleted }
+    let firstDraftStep = model.taskDraftCandidates(meetingID: meetingID).first?.id
     let completedTasks = meetingTasks.filter(\.isCompleted)
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       if meetingTasks.isEmpty {
@@ -18,11 +19,15 @@ struct MeetingTasksSection: View {
         if !activeTasks.isEmpty {
           VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
             ForEach(activeTasks) { task in
-              taskRow(task)
+              VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+                taskRow(task)
+                if model.isOwnTask(task) {
+                  TaskDraftRow(task: task, offersChoice: task.id == firstDraftStep)
+                    .padding(.leading, MemoraSpacing.touchTarget - MinutesLayout.checkTouchOverlap)
+                }
+              }
             }
           }
-        } else if completedTasks.isEmpty {
-          MemoraEmptyNote("ほかの人の宿題はありません")
         }
         if !completedTasks.isEmpty {
           Button {
@@ -59,7 +64,6 @@ struct MeetingTasksSection: View {
     .sheet(item: $editingTask) { task in
       TaskEditView(task: task)
     }
-    .task(id: meetingID) { model.prepareTaskDrafts(meetingID: meetingID) }
   }
 
   private func taskRow(_ task: MemoraTask) -> some View {

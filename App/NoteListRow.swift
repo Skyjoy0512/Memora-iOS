@@ -44,6 +44,7 @@ struct NoteListRow: View {
           .fixedSize(horizontal: false, vertical: true)
 
         statusAndFolder
+          .padding(.vertical, MemoraSpacing.xs)
 
         if let sharedBy {
           SharedOwnerBadge(ownerName: sharedBy)

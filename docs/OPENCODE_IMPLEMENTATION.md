@@ -404,3 +404,13 @@ progress remains in Git history. The canonical standards are
 - E2E（最終 Debug、440pt 専用シミュレーター、有料AIなし）: `fix-list.e2e.ts` **6/6**、`next-kit.e2e.ts` **7/7**、`task-voice.e2e.ts` **6/6**、`recording-lifecycle.e2e.ts` **3/3**、`cloud-consent.e2e.ts` **1/1**。バックアップ書き出し/復元は next-kit と task-voice 内で確認。全E2E一括は指示どおり **Not Run**。
 - 視覚基準は440pt Light/Darkで新規58枚（ノート一覧4状態・カレンダー4状態・選ぶ・サイドメニュー・タスク空/スクロール・AX一覧/要約前・人の概要・要約前/待ち/停止/文字起こし前・質問カード3か所・録音機12状態）を追加し、既存36枚を撮り直して計94枚を更新（manifest 800枚）。最終取得分を照合し、`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。古い375/393ptの全基準と全視覚回帰の一括比較は **Not Run**。
 - 実機・実サービスは未使用。実機の時計/電池、本番 Ask AI の最下部、声・触覚・Liquid Glass・VoiceOver 実読み上げ・IME は `Device Pending`、有料AI・実LLM・実アカウント/課金/Office実描画は `Not Run`。
+
+
+## 2026-12-31 Memora 直しの仕上げ
+
+- `直しの仕上げ.patch`（16ファイル）を `git apply --3way --index` で適用（競合なし）。アプリの型修正は不要で、パッチ適用後に Debug/Release がそのまま成功した。要約停止理由、宿題4件以上の帯/次にすること、日付の厳密な解釈とリネーム時の日付保持、選択行の単一面、ライブラリ/フォルダのスワイプ復帰と開いている行のタップ閉じ、低電池時の接続維持、土曜の翌日予定優先、ボタンなしカードの絵配置、止まるタスク見出しの不透明面と下端ぼかし、状態面の上下余白、`test_sidebar_brand_assets.py` を反映した。
+- 最終ビルドは Debug `1798667723915-C5EBE3FB` / Release `1798668967078-C0A827C3`（iOS Simulator、エラー0、既知の warning 2件）。`bitrig preview -platform iOS` 成功。
+- `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-finish-1798669559` は **38/38スイート合格（exit 0）**。`test_sidebar_brand_assets.py` は9/9、`test_design_consistency.py` 12/12、`check-motion-policy.py` 合格。
+- `tests/fix-list.e2e.ts` に4確認を追加して **7/7合格**（最終 Debug、440pt、有料AIなし）: 宿題4件の帯3つ＋4つめが「次にすること」、停止理由の表示、`1-1 佐藤さん` の日付付与と `04-08_定例` のリネーム後日付保持、ライブラリでの斜めスワイプ復帰と開いている行のタップ閉じ。`task-voice.e2e.ts` は **6/6合格**。ほかのE2Eは指示どおり実行していない。
+- 440pt Light/Dark 18枚（`qa-fix-select`, `qa-fix-calendar-next/ended/off`, `qa-fix-tasks-scrolled`, `qa-fix-list-home`, `qa-fix-waiting-stopped`, `qa-meeting-own-tasks-one/three`）を撮り直し、1枚ずつ目視確認した。6の選択行は単一の濃さ、10のボタンなしカードは絵が右下、11のタスク見出しは不透明な面と短い下端ぼかし、`qa-fix-calendar-next` は「明日 10:00」と「準備を見る」になっている。`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。
+- 実機・有料AI・実サービスは未使用。シミュレーターの結果を実機の結果としては扱わない。

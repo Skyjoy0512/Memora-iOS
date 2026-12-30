@@ -920,12 +920,19 @@ struct MeetingDetailView: View {
   private func stoppedSummaryState(_ meeting: Meeting) -> some View {
     let hasTranscript = !meeting.transcript.isEmpty
     let hasAudio = meeting.hasAudioFiles || meeting.hasPlaybackAudio
-    let message: String = {
+    // Why it stopped comes first: a missing key or no connection needs a
+    // different next step than simply pressing the button again.
+    let reason: String? = switch meeting.status {
+    case .failed(let message), .partialFailure(let message): message
+    default: nil
+    }
+    let kept: String = {
       if hasAudio, hasTranscript { return "録音と文字起こしは残っています" }
       if hasTranscript { return "文字起こしは残っています" }
       if hasAudio { return "録音は残っています" }
       return "要約はまだありません"
     }()
+    let message = [reason, kept].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
     return NoteWaitingStateView(
       drawing: "sum-stop",
       title: "要約が止まりました",
@@ -1108,7 +1115,7 @@ struct MeetingDetailView: View {
 
   @ViewBuilder
   private func structuredSummary(_ meeting: Meeting) -> some View {
-    let tasks = model.tasksShown(inMeeting: meeting.id)
+    let tasks = model.tasksBelowOwnStrip(inMeeting: meeting.id)
     if !meeting.decisions.isEmpty || !tasks.isEmpty || !meeting.openQuestions.isEmpty {
       VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
         ForEach(meeting.summarySectionOrder, id: \.self) { key in

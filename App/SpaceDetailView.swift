@@ -711,7 +711,9 @@ struct SpaceDetailView: View {
           }
         })
       if let zoomNamespace {
-        content.memoraZoomSource(id: entry.transitionID, in: zoomNamespace)
+        content.memoraZoomSource(id: entry.transitionID, in: zoomNamespace,
+                                 surface: isSelectionMode && selected
+                                   ? MemoraPalette.selection : MemoraPalette.background)
       } else {
         content
       }

@@ -127,6 +127,7 @@ struct TasksView: View {
                           .textCase(nil)
                       }
                       .memoraEnter()
+                      .modifier(PinnedTaskHeader())
                     }
                   }
                 }
@@ -496,5 +497,26 @@ private enum TaskDueBucket: CaseIterable {
     case .later: "これから"
     case .undated: "期限なし"
     }
+  }
+}
+
+/// A header that stays under the bar while its rows pass. The system draws a
+/// see-through material there, and the blurred row text read as part of the
+/// title, so the header carries the page colour and a short fade below it.
+private struct PinnedTaskHeader: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, MemoraSpacing.screen)
+      .padding(.vertical, MemoraSpacing.md)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(MemoraPalette.background)
+      .overlay(alignment: .bottom) {
+        LinearGradient(colors: [MemoraPalette.background, MemoraPalette.background.opacity(0)],
+                       startPoint: .top, endPoint: .bottom)
+          .frame(height: MemoraSpacing.sm)
+          .offset(y: MemoraSpacing.sm)
+          .allowsHitTesting(false)
+      }
+      .listRowInsets(EdgeInsets())
   }
 }

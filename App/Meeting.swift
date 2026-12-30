@@ -294,11 +294,13 @@ extension Meeting {
     return displayTitle
   }
 
-  /// Removes a leading date so a rename stores only the base name.
-  static func baseTitle(from value: String) -> String {
-    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-    if let parsed = splitDatedTitle(trimmed) { return parsed.name }
-    return trimmed
+  /// The title to store after the name was edited. A date the title already
+  /// carried stays with it, because it can be older than the recording date.
+  func storedTitle(renamedTo value: String) -> String {
+    let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty, name != editableBaseTitle else { return displayTitle }
+    guard Self.splitDatedTitle(displayTitle) != nil, Self.splitDatedTitle(name) == nil else { return name }
+    return "\(dateTitleKey)_\(name)"
   }
 
   /// The list name: `yyyymmdd_name`, using the recording date. A name that
@@ -347,8 +349,12 @@ extension Meeting {
       (#"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[\s_・:-]+(.+)$"#, 1, 2, 3, 4),
       (#"^(\d{4})年(\d{1,2})月(\d{1,2})日[\s_・]*[:：]?\s*(.+)$"#, 1, 2, 3, 4),
       (#"^(\d{4})(\d{2})(\d{2})[\s_・:-]+(.+)$"#, 1, 2, 3, 4),
-      (#"^(\d{1,2})[-/.](\d{1,2})[\s_・:-]+(.+)$"#, 0, 1, 2, 3),
-      (#"^(\d{2})(\d{2})[\s_・:-]+(.+)$"#, 0, 1, 2, 3)
+      // Without a year a title only counts as dated when it is written like a
+      // date: `04-08_`, `12/3 `, `1230_`. `1-1 佐藤さん`, `3-5 年の計画` and
+      // `10.5 インチ` are names.
+      (#"^(\d{2})[-.](\d{2})[\s_]+(.+)$"#, 0, 1, 2, 3),
+      (#"^(\d{1,2})/(\d{1,2})[\s_]+(.+)$"#, 0, 1, 2, 3),
+      (#"^(\d{2})(\d{2})_+(.+)$"#, 0, 1, 2, 3)
     ]
     let ns = value as NSString
     let full = NSRange(location: 0, length: ns.length)
