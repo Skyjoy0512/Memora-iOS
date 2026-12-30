@@ -23,6 +23,9 @@ struct SettingsBackupView: View {
   @AppStorage(BackupPreferences.lastAutoExportErrorKey) private var lastAutoExportError = ""
   @AccessibilityFocusState private var isProgressFocused: Bool
   @State private var oldAudio: (count: Int, bytes: Int64)?
+  #if DEBUG
+  @State private var didRestoreDebugFixture = false
+  #endif
 
   private enum BackupWork {
     case exporting
@@ -294,6 +297,9 @@ struct SettingsBackupView: View {
     .onAppear {
       refreshUsage()
       refreshOldAudio()
+      #if DEBUG
+      restoreDebugFixtureIfRequested()
+      #endif
     }
     .task(id: weeklyEnabled) {
       guard weeklyEnabled else { return }
@@ -482,6 +488,23 @@ struct SettingsBackupView: View {
       }
     }
   }
+
+  #if DEBUG
+  /// UI checks can supply an already prepared package in Documents through
+  /// `-MEMORA_RESTORE_FIXTURE <folder name>` without driving the system picker.
+  private func restoreDebugFixtureIfRequested() {
+    guard !didRestoreDebugFixture, !isWorking else { return }
+    let name = ProcessInfo.processInfo.environment["MEMORA_RESTORE_FIXTURE"]
+      ?? UserDefaults.standard.string(forKey: "MEMORA_RESTORE_FIXTURE")
+    guard let name, !name.isEmpty,
+          name.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil,
+          let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let folder = documents.appendingPathComponent(name, isDirectory: true)
+    guard FileManager.default.fileExists(atPath: folder.appendingPathComponent(BackupPackage.manifestName).path) else { return }
+    didRestoreDebugFixture = true
+    restore(.success(folder))
+  }
+  #endif
 
   private func restore(_ result: Result<URL, any Error>) {
     guard case .success(let url) = result else {

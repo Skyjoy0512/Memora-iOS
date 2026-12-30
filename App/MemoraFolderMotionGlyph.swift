@@ -7,6 +7,8 @@ struct MemoraFolderMotionGlyph: View {
   var size: CGFloat
   /// Lets a zoomed cover arrive before its symbol answers.
   var arrivalDelay: Double = 0.45
+  /// A colour or other choice that also replays the glyph once.
+  var replayKey = ""
   @State private var plays = 0
 
   var body: some View {
@@ -19,7 +21,7 @@ struct MemoraFolderMotionGlyph: View {
     .buttonStyle(.plain)
     // The symbol only decorates the folder's name.
     .accessibilityHidden(true)
-    .task(id: symbol) {
+    .task(id: "\(symbol)|\(replayKey)") {
       try? await Task.sleep(for: .seconds(arrivalDelay))
       guard !Task.isCancelled else { return }
       plays += 1

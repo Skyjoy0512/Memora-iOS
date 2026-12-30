@@ -54,7 +54,7 @@ struct FolderLookPreview: View {
         .minimumScaleFactor(0.7)
         .opacity(name.isEmpty ? 0.45 : 1)
       Spacer(minLength: MemoraSpacing.md)
-      MemoraFolderMotionGlyph(symbol: symbol.rawValue, size: 56, arrivalDelay: 0.05)
+      MemoraFolderMotionGlyph(symbol: symbol.rawValue, size: 56, arrivalDelay: 0.05, replayKey: tone.rawValue)
     }
     .padding(MemoraSpacing.xl)
     .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)

@@ -41,13 +41,11 @@ struct LibraryFolderCard: View {
             Image(icon: .pin, size: MemoraIconMetrics.accessory)
               .accessibilityHidden(true)
           }
-          Text(cardCounts)
-            .multilineTextAlignment(.trailing)
-            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-            .fixedSize(horizontal: false, vertical: true)
+          countLines
         }
         .font(MemoraTypography.metadata)
         .foregroundStyle(.memoraQuiet)
+        .layoutPriority(1)
       }
     }
     .padding(MemoraSpacing.lg)
@@ -74,12 +72,34 @@ struct LibraryFolderCard: View {
     summary.latestActivity.map { "\(MemoraFormat.shortDate($0))更新" }
   }
 
-  /// At most two short lines, one count on each.
+  /// At most two short lines, one count on each. At smaller widths a line
+  /// shrinks slightly rather than cutting off its number with an ellipsis.
   private var cardCounts: String {
     summary.cardCountSummary
       .components(separatedBy: " · ")
       .prefix(2)
       .joined(separator: "\n")
+  }
+
+  @ViewBuilder
+  private var countLines: some View {
+    if typeSize.isAccessibilitySize {
+      Text(cardCounts)
+        .multilineTextAlignment(.trailing)
+        .fixedSize(horizontal: false, vertical: true)
+    } else {
+      let lines = cardCounts.components(separatedBy: "\n")
+      VStack(alignment: .trailing, spacing: 0) {
+        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+          Text(line)
+            .lineLimit(1)
+            .minimumScaleFactor(0.72)
+            .allowsTightening(true)
+            .multilineTextAlignment(.trailing)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
   }
 
   private var selectionMark: some View {

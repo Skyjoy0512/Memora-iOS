@@ -41,10 +41,12 @@ struct SettingsView: View {
           }) { category in
             model.settingsPath.append(.category(category))
           }
-          .listRowInsets(EdgeInsets())
-          .listRowBackground(Color.clear)
-          .listRowSeparator(.hidden)
           .memoraEnter()
+          .listRowInsets(EdgeInsets())
+          // A real view keeps the form's cell styler from painting one white
+          // slab behind the grid; the page colour shows in the gaps instead.
+          .listRowBackground(Rectangle().fill(MemoraPalette.background))
+          .listRowSeparator(.hidden)
         }
         ForEach(groups, id: \.0) { group, categories in
           Section {

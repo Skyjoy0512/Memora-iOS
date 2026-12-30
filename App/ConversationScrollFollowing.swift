@@ -17,6 +17,8 @@ struct ConversationScrollFollowing: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var position = ConversationScrollState()
   @State private var isUserDriven = false
+  @State private var jumpTask: Task<Void, Never>?
+  @State private var isJumping = false
 
   func body(content: Content) -> some View {
     content
@@ -27,7 +29,8 @@ struct ConversationScrollFollowing: ViewModifier {
         .init(offset: geometry.contentOffset.y, height: geometry.containerSize.height,
           contentHeight: geometry.contentSize.height, bottomInset: geometry.contentInsets.bottom)
       } action: { _, viewport in
-        if position.update(viewport, isUserDriven: isUserDriven, isAnswering: isBusy) {
+        if position.update(viewport, isUserDriven: isUserDriven, isAnswering: isBusy,
+                           suppressJump: isJumping) {
           scrollToLatest(animated: false)
         }
         let height = max(0, viewport.visibleHeight)
@@ -45,19 +48,41 @@ struct ConversationScrollFollowing: ViewModifier {
       }
       .onAppear { if opensAtLatest { scrollToLatest(animated: false) } }
       .overlay(alignment: .bottom) {
-        ConversationJumpButton(isBusy: isBusy) {
-          InteractionFeedback.shared.send(.tap)
-          scrollToLatest(animated: true)
+        if position.showsJump {
+          ConversationJumpButton(isBusy: isBusy) {
+            InteractionFeedback.shared.send(.tap)
+            jumpToLatest()
+          }
+          .transition(reduceMotion ? .identity
+            : .opacity.combined(with: .scale(scale: 0.7, anchor: .bottom)))
+          .padding(.bottom, bottomInset + MemoraSpacing.sm)
         }
-        .opacity(position.showsJump ? 1 : 0)
-        .scaleEffect(position.showsJump || reduceMotion ? 1 : 0.7)
-        .offset(y: position.showsJump || reduceMotion ? 0 : 10)
-        .allowsHitTesting(position.showsJump)
-        .accessibilityHidden(!position.showsJump)
-        .animation(reduceMotion ? .linear(duration: 0.12) : .spring(response: 0.34, dampingFraction: 0.72),
-                   value: position.showsJump)
-        .padding(.bottom, bottomInset + MemoraSpacing.sm)
       }
+      .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.72),
+                 value: position.showsJump)
+      .onDisappear {
+        jumpTask?.cancel()
+        jumpTask = nil
+        isJumping = false
+      }
+  }
+
+  private func jumpToLatest() {
+    isJumping = true
+    position.collapseJump()
+    scrollToLatest(animated: true)
+    jumpTask?.cancel()
+    jumpTask = Task { @MainActor in
+      // A tap anywhere also clears the keyboard, which can interrupt the
+      // first scroll. Repeat once after that layout change has settled.
+      try? await Task.sleep(for: .milliseconds(300))
+      guard !Task.isCancelled else { return }
+      scrollToLatest(animated: true)
+      try? await Task.sleep(for: .milliseconds(550))
+      guard !Task.isCancelled else { return }
+      isJumping = false
+      position.collapseJump()
+    }
   }
 
   private func scrollToLatest(animated: Bool) {

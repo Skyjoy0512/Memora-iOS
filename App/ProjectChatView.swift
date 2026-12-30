@@ -76,9 +76,12 @@ struct ProjectChatView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(ProjectLayout.horizontalInset)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          Color.clear.frame(height: model.bottomContentClearance)
+        }
         .modifier(ConversationScrollFollowing(proxy: proxy, questionID: sentQuestion ? thread.messages.last { $0.role == .user }?.id : nil,
           isBusy: isBusy, bottomInset: model.bottomContentClearance, visibleHeight: $transcriptHeight))
-        .onChange(of: isBusy, initial: true) { _, busy in
+        .onChange(of: isBusy) { _, busy in
           if busy { sentQuestion = true }
         }
       }
@@ -112,7 +115,6 @@ struct ProjectChatView: View {
       .sheet(item: $editingTask) { task in TaskEditView(task: task) }
       .sheet(item: $viewingPhoto) { ProjectPhotoViewer(photo: $0) }
       .alert("元の資料が見つかりません", isPresented: $sourceMissing) { Button("閉じる", role: .cancel) {} }
-      .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
     } else { MemoraEmptyState(illustration: .gone, title: "チャットが見つかりません") }
   }
 

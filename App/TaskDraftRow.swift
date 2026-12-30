@@ -5,6 +5,7 @@ import SwiftUI
 struct TaskDraftRow: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   var task: MemoraTask
   /// Only the first suitable step of a meeting carries the question.
   var offersChoice: Bool
@@ -99,7 +100,7 @@ struct TaskDraftRow: View {
       Text(offerDetail)
         .font(MemoraTypography.metadata)
         .foregroundStyle(.memoraQuiet)
-      HStack(spacing: MemoraSpacing.sm) {
+      let buttons = Group {
         Button("作っておく") {
           InteractionFeedback.shared.send(.success)
           center.choose(.on)
@@ -119,6 +120,11 @@ struct TaskDraftRow: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("meeting.task.draft.refuse")
       }
+      if typeSize.isAccessibilitySize {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) { buttons }
+      } else {
+        HStack(spacing: MemoraSpacing.sm) { buttons }
+      }
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(MemoraSpacing.lg)
@@ -129,30 +135,42 @@ struct TaskDraftRow: View {
 
   /// Names where the words go before the first draft is made.
   private var offerDetail: String {
-    let configuration = model.settingsAIConfiguration
-    let effective = AIEngineService.effectiveEngine(configuration.engine)
-    let place = effective == .cloud || effective == .memora
-      ? "会議の要約と発言の一部を、\(configuration.llm.summaryDestination)へ送ります。1か月に\(TaskDraftPreferences.limit())件までです。"
-      : "このiPhoneの中で作ります。"
+    let place: String
+    switch model.taskDraftDestination(for: task, userInitiated: true) {
+    case .cloud:
+      place = "会議の要約と発言の一部を、\(model.settingsAIConfiguration.llm.summaryDestination)へ送ります。1か月に\(TaskDraftPreferences.limit())件までです。"
+    case .onDevice:
+      place = "このiPhoneの中で作ります。"
+    case .unavailable:
+      place = "この記録はクラウドに送れず、このiPhoneのAIも使えないため、今は作れません。"
+    }
     return "これからの会議でも、必要な宿題にだけ付けます。\(place)人に送ることはありません。"
   }
 
   private func failureRow(_ failure: String) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-      Text("下書きは作れませんでした。\(failure)")
-        .font(MemoraTypography.metadata)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
-      Button("もう一度") {
-        InteractionFeedback.shared.send(.tap)
-        model.makeTaskDraft(task.id, userInitiated: true)
+    let message = Text("下書きは作れませんでした。\(failure)")
+      .font(MemoraTypography.metadata)
+      .foregroundStyle(MemoraPalette.textSecondary)
+      .fixedSize(horizontal: false, vertical: true)
+    let retry = Button("もう一度") {
+      InteractionFeedback.shared.send(.tap)
+      model.makeTaskDraft(task.id, userInitiated: true)
+    }
+    .font(MemoraTypography.metadata.weight(.semibold))
+    .foregroundStyle(MemoraPalette.textPrimary)
+    .frame(minHeight: MemoraSpacing.touchTarget)
+    .contentShape(Rectangle())
+    .buttonStyle(.plain)
+    return ViewThatFits(in: .horizontal) {
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+        message
+        Spacer(minLength: 0)
+        retry
       }
-      .font(MemoraTypography.metadata.weight(.semibold))
-      .foregroundStyle(MemoraPalette.textPrimary)
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .contentShape(Rectangle())
-      .buttonStyle(.plain)
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        message
+        retry
+      }
     }
   }
 }

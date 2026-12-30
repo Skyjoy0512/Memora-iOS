@@ -259,13 +259,14 @@ struct SearchView: View {
         .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
         .padding(.horizontal, MemoraSpacing.screen)
         .padding(.top, MemoraSpacing.xl)
-        .padding(.bottom, MemoraSpacing.xxl)
         .frame(maxWidth: .infinity)
       }
       .scrollDismissesKeyboard(.interactively)
-      .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
       .tracksRootTabScroll()
       .scrollBounceBehavior(.always)
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        Color.clear.frame(height: model.bottomContentClearance)
+      }
       .modifier(ConversationScrollFollowing(proxy: proxy, questionID: newestQuestionID,
         isBusy: model.isAIChatResponding, bottomInset: model.bottomContentClearance, visibleHeight: $transcriptHeight))
       .onChange(of: model.isAIChatResponding, initial: true) { _, responding in

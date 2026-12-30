@@ -349,6 +349,36 @@ extension MemoraModel {
 
     BridgeCancellationRegistry.shared.mark(operationID: previousRequestID?.uuidString, reason: .superseded)
     aiChatTask?.cancel()
+    #if DEBUG
+    if AIStreamDebugFixture.isSlow {
+      let chunks = AIStreamDebugFixture.chunks
+      aiChatTask = Task { [weak self] in
+        guard let self else { return }
+        var written = ""
+        for (index, chunk) in chunks.enumerated() {
+          if Task.isCancelled { return }
+          try? await Task.sleep(for: .milliseconds(160))
+          guard !Task.isCancelled, self.aiChatRequestID == requestID else { return }
+          written += chunk
+          self.updateAgentMessage(placeholder.id) { $0.text = written }
+          if index == 5 {
+            try? await Task.sleep(for: .seconds(12))
+            guard !Task.isCancelled, self.aiChatRequestID == requestID else { return }
+          }
+        }
+        guard self.aiChatRequestID == requestID else { return }
+        self.updateAgentMessage(placeholder.id) {
+          $0.text = written
+          $0.isThinking = false
+          $0.finishedAt = .now
+        }
+        self.isAIChatResponding = false
+        self.aiChatTask = nil
+        self.aiChatRequestID = nil
+      }
+      return true
+    }
+    #endif
     aiChatTask = Task { [weak self] in
       guard let self else { return }
       guard !Task.isCancelled, self.aiChatRequestID == requestID else { return }

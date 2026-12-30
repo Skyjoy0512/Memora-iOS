@@ -16,23 +16,29 @@ struct ConversationScrollState: Equatable {
     var contentHeight: Double
     var bottomInset: Double = 0
 
-    var distanceToLatest: Double { contentHeight + bottomInset - offset - height }
+    /// The scroll view's container already excludes the safe areas it lays
+    /// content inside, so the distance below is the raw content end.
+    var distanceToLatest: Double { contentHeight - offset - height }
     var visibleHeight: Double { height - bottomInset }
   }
 
   /// Returns true only when the visible area shrank (the keyboard opened) while
   /// the person was reading the last line, so that line stays in view. Growing
   /// content always returns false.
-  mutating func update(_ viewport: Viewport, isUserDriven: Bool, isAnswering: Bool = false) -> Bool {
+  mutating func update(_ viewport: Viewport, isUserDriven: Bool, isAnswering: Bool = false,
+                       suppressJump: Bool = false) -> Bool {
     guard [viewport.offset, viewport.height, viewport.contentHeight, viewport.bottomInset].allSatisfy(\.isFinite) else {
       return false
     }
     let old = previous
     previous = viewport
-    showsJump = viewport.distanceToLatest > Self.jumpDistance
+    if !suppressJump { showsJump = viewport.distanceToLatest > Self.jumpDistance }
     guard let old, !isUserDriven, !isAnswering else { return false }
     return viewport.visibleHeight < old.visibleHeight - 1
       && viewport.contentHeight == old.contentHeight
       && old.distanceToLatest <= Self.jumpDistance
   }
+
+  /// A jump to the end is in progress; the arrow stays out of the way.
+  mutating func collapseJump() { showsJump = false }
 }

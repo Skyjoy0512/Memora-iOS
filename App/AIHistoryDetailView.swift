@@ -15,35 +15,50 @@ struct AIHistoryDetailView: View {
   @State private var sharingText: AIAnswerTextPresentation?
   @State private var reportToOpen: UUID?
   @State private var handoff = AskAIHandoffCard.Store.shared
+  private static let bottomID = "memora-ai-history-bottom"
 
   var body: some View {
     let live = model.aiHistory.first { $0.id == self.entry.id } ?? self.entry
     let exchanges = relatedEntries(to: live)
     ZStack {
       MemoraPalette.background.ignoresSafeArea()
-      ScrollView {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
-          if let first = exchanges.first {
-            Text(dayTime(first.createdAt))
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .frame(maxWidth: .infinity)
+      ScrollViewReader { proxy in
+        ScrollView {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+            if let first = exchanges.first {
+              Text(dayTime(first.createdAt))
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .frame(maxWidth: .infinity)
+                .memoraEnter()
+            }
+            ForEach(exchanges) { exchange in
+              exchangeView(exchange)
+            }
+            continueHint
               .memoraEnter()
+            Color.clear.frame(height: 1).id(Self.bottomID)
           }
-          ForEach(exchanges) { exchange in
-            exchangeView(exchange)
-          }
-          continueHint
-            .memoraEnter()
+          .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
+          .padding(.horizontal, MemoraSpacing.screen)
+          .padding(.top, MemoraSpacing.md)
+          .padding(.bottom, MemoraSpacing.xxl)
+          .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
-        .padding(.horizontal, MemoraSpacing.screen)
-        .padding(.top, MemoraSpacing.md)
-        .padding(.bottom, MemoraSpacing.xxl)
-        .frame(maxWidth: .infinity)
+        .tracksRootTabScroll()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          Color.clear.frame(height: model.bottomContentClearance)
+        }
+        // A saved conversation opens at its last exchange; nothing is added
+        // below it for the composer, so the end has no large blank space.
+        .onAppear {
+          Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(50))
+            guard !Task.isCancelled else { return }
+            proxy.scrollTo(Self.bottomID, anchor: .bottom)
+          }
+        }
       }
-      .contentMargins(.bottom, model.bottomContentClearance, for: .scrollContent)
-      .tracksRootTabScroll()
     }
     .safeAreaInset(edge: .top, spacing: 0) {
       topBar(exchanges)

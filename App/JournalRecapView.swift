@@ -144,19 +144,20 @@ struct JournalRecapView: View {
               )
               .frame(maxWidth: .infinity)
               .allowsHitTesting(!plan.spots.isEmpty)
-              HStack(spacing: 0) {
+              HStack(spacing: MemoraSpacing.xs) {
                 Text("8:00")
-                Spacer(minLength: 0)
+                Spacer(minLength: MemoraSpacing.xs)
                 Text("12:00")
-                Spacer(minLength: 0)
+                Spacer(minLength: MemoraSpacing.xs)
                 Text("16:00")
-                Spacer(minLength: 0)
+                Spacer(minLength: MemoraSpacing.xs)
                 Text("20:00")
               }
               .font(MemoraTypography.caption)
               .foregroundStyle(.memoraQuiet)
               .lineLimit(1)
               .minimumScaleFactor(0.5)
+              .frame(maxWidth: .infinity)
             }
           }
           .memoraEnter()
@@ -248,7 +249,7 @@ struct JournalRecapView: View {
     }
     .sheet(isPresented: Binding(get: { writeQuestion != nil }, set: { if !$0 { writeQuestion = nil } })) {
       if let writeQuestion {
-        JournalWriteSheet(date: date, question: writeQuestion)
+        JournalWriteSheet(date: date, question: writeQuestion, start: .text)
       }
     }
     .sheet(item: $openSource) { source in
