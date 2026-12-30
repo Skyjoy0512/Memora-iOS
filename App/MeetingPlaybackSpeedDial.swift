@@ -21,7 +21,7 @@ struct MeetingPlaybackSpeedDial: View {
     Button {
       commit(nearest(to: nextRate(from: rate)))
     } label: {
-      VStack(spacing: 2) {
+      VStack(spacing: MemoraSpacing.xxs) {
         Text(label(shown))
           .font(MemoraTypography.metadata.weight(.semibold))
           .monospacedDigit()

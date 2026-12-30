@@ -59,11 +59,15 @@ struct AIReadingSourcesView: View {
       Text("読んでいます")
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
-        .padding(.leading, 8)
-        .padding(.top, CGFloat(min(3, sources.count)) * 58 + 12)
+        .padding(.leading, MemoraSpacing.sm)
+        .padding(.top, labelTop)
         .accessibilityHidden(true)
     }
     .frame(maxWidth: .infinity, minHeight: CGFloat(min(3, sources.count)) * 54 + 34, alignment: .topLeading)
+  }
+
+  private var labelTop: CGFloat {
+    CGFloat(min(3, sources.count)) * 58 + MemoraSpacing.md
   }
 
   private func card(_ source: AIChatSource, index: Int) -> some View {
@@ -72,28 +76,28 @@ struct AIReadingSourcesView: View {
       .foregroundStyle(MemoraPalette.textPrimary)
       .lineLimit(2)
       .multilineTextAlignment(.leading)
-      .padding(.horizontal, 14)
-      .padding(.vertical, 12)
+      .padding(.horizontal, MemoraSpacing.md)
+      .padding(.vertical, MemoraSpacing.md)
       .frame(maxWidth: 300, minHeight: 50, alignment: .leading)
-      .memoraTone(tone(for: source, index: index), radius: 14)
+      .memoraTone(tone(for: source, index: index), radius: MemoraRadius.field)
       .offset(y: CGFloat(index * -7))
       .scaleEffect(1 - CGFloat(index) * 0.07, anchor: .topLeading)
       .opacity(1 - Double(index) * 0.28)
   }
 
   private var completed: some View {
-    HStack(spacing: 4) {
+    HStack(spacing: MemoraSpacing.xs) {
       ForEach(Array(sources.prefix(3).enumerated()), id: \.offset) { index, source in
         MemoraToneFill(tone: tone(for: source, index: index))
           .frame(width: 12, height: 12)
-          .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
       }
       Text("\(sources.count)件を読みました")
         .font(MemoraTypography.metadata)
         .foregroundStyle(MemoraPalette.textSecondary)
-        .padding(.leading, 4)
+        .padding(.leading, MemoraSpacing.xs)
     }
-    .padding(.vertical, 3)
+    .padding(.vertical, MemoraSpacing.xxs)
   }
 
   private func tone(for source: AIChatSource, index: Int) -> MemoraTone {

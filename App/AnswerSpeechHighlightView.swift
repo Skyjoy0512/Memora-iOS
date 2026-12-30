@@ -23,7 +23,7 @@ struct AnswerSpeechHighlightView: View {
             .lineSpacing(MemoraTypography.readingLineSpacing)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 2)
+            .padding(.vertical, MemoraSpacing.xxs)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(index == currentIndex ? "\(phrase)、読み上げ中" : "\(phrase)、ここから読む")

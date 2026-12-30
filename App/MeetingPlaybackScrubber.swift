@@ -150,7 +150,8 @@ struct MeetingPlaybackScrubber: View {
         let rect = CGRect(x: x - 1.1, y: centerY - CGFloat(barHeight) / 2,
                           width: 2.2, height: CGFloat(barHeight))
         let played = Double(u) <= fraction
-        context.fill(Path(roundedRect: rect, cornerRadius: 1.2),
+        let corner = rect.width * 0.5
+        context.fill(Path(roundedRect: rect, cornerRadius: corner),
                      with: .color(MemoraPalette.textPrimary.opacity(played ? 1 : 0.25)))
       }
       let playX = 2 + CGFloat(fraction) * (size.width - 4)

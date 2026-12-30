@@ -14,7 +14,7 @@ struct JournalPhotoFan: View {
   private var extraCount: Int { max(0, names.count - 5) }
 
   var body: some View {
-    VStack(spacing: 2) {
+    VStack(spacing: MemoraSpacing.xxs) {
       ZStack {
         if names.isEmpty {
           Image(icon: .photo, size: 22)
@@ -34,10 +34,10 @@ struct JournalPhotoFan: View {
                     Text("+\(extraCount)")
                       .font(MemoraTypography.metadata.weight(.semibold))
                       .foregroundStyle(MemoraPalette.actionLabel)
-                      .padding(.horizontal, 5)
-                      .padding(.vertical, 1)
+                      .padding(.horizontal, MemoraSpacing.xs)
+                      .padding(.vertical, MemoraSpacing.xxs)
                       .background(MemoraPalette.action, in: Capsule())
-                      .padding(4)
+                      .padding(MemoraSpacing.xs)
                   }
                 }
                 .overlay {
@@ -64,7 +64,7 @@ struct JournalPhotoFan: View {
           Text(isExpanded ? "まとめる" : "ひろげる")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textPrimary)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, MemoraSpacing.sm)
             .frame(minHeight: 24)
             .contentShape(Rectangle())
         }
