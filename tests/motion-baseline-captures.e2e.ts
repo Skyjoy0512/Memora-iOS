@@ -52,7 +52,14 @@ test('visual regression: Ask AI jump arrow during a growing answer', { timeout: 
   const arrow = screen.getByTestId('conversation.jumpToLatest');
   await expect(arrow).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByRole('button', { name: '回答を停止', exact: true })).toBeVisible();
-  await settle(500);
+  // Pin the reading position to the top while the answer pauses mid-stream, so
+  // the capture does not depend on how far the one-time question scroll ran.
+  for (let swipe = 0; swipe < 5; swipe++) {
+    await screen.swipe({ from: { x: 390, y: 250 }, to: { x: 390, y: 540 }, duration: 320 });
+    await settle(120);
+  }
+  await expect(arrow).toBeVisible();
+  await settle(400);
   await captureBoth(app, device, screen, 'qa-ask-jump');
 });
 
