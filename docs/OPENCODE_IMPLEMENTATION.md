@@ -375,3 +375,10 @@ progress remains in Git history. The canonical standards are
 - 指示により全E2E一括は途中から停止し、最終ビルドでは `next-kit` 6/7（残り1件は単独再実行で合格＝たまに落ちる）、`review-fixes --grep backup` 3/3、`recording-power` 1/1、`recording-lifecycle` 3/3、`cloud-consent` 1/1（1回再実行で合格）、`root-tab` 読書位置 1/1（1回再実行で合格）を確認。最終ビルドでの全85ファイル201テスト一括は公開前の1回だけ実施予定で **Not Run**。
 - ホスト `run-quality-checks.sh` は 35/36 合格後、同時実行負荷で落ちた `next-generation` を単独再実行して exit 0、`run-task-draft-checks.sh` も exit 0、`run-native-polish-checks.sh` も exit 0。視覚は702/702 compare合格・190枚更新済み（追加撮り直しなし）、`dark_control_contrast.py` 351枚合格。
 - 実機・実サービス・有料AIは未使用。実機項目は `Device Pending`、実LLM/アカウント/課金/Office実描画は `Not Run`。
+
+## 2026-12-30 Memora 動きの仕上げ
+
+- `Memora_motion_kit.zip` の `motion.html` を確認し、`small.patch` を `8fe1ee6b` で適用。動き本体 `0ccc558f`、基準画像 `f03711d3`、デザイン token 修正 `78c0bc9a`、Reduce Motion ガード／サイドバー修正 `831c8c94`、基準取得安定化 `c16d3858`。最終ビルドは Debug `1798618583625-D3E0D5D5` / Release `1798618891625-58980764`（成功、既知の AppIntents metadata warning 1件）。`bitrig preview -platform iOS` 成功。
+- 実装: Ask AI 読書カード・送信質問・声入力マイク・読み上げ強調、待機表紙の実進捗、録音の点／再開、要約完成カーテン、フォルダヘッダー縮小、話者名パルス、見出しばね、再生バーのピンチ波形、再生速度ダイヤル、色リップル、日ストリップ、会議カード、1日の線、タスク完了、選択丸、写真の手札、空状態の絵、ロック解除の幕、押し込み統一、アイコンの swap/tap 接続。7・9・19・20の伸び・22・27 の一部は理由付きで見送り／簡略化（詳細は `docs/QUALITY_TESTING.md`）。
+- 検証: 新規基準10枚（440pt Light/Dark×5画面、manifest 712枚）を追加し10/10合格。`motion-baseline-captures` 3/3、`recording-power` 1/1、`next-kit` 6/7（Ask AI 1件を再実行し1/1合格、たまに落ちる）、`C7630693` で `folder-icons-and-source-logos` 3/3・`library-selection-layout` 2/2。`run-quality-checks.sh` 最終は36/36合格（exit 0）、デザイン整合12/12、motion policy 合格。全E2E一括と速さ実測は `Not Run`。
+- 境界: 有料AI未使用。実機項目は `Device Pending`、実サービス／実LLM等は `Not Run`。
