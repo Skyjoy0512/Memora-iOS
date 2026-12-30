@@ -607,8 +607,10 @@ test('visual regression: quiet Ask AI aurora contexts', { timeout: 300_000 }, as
   await expect(screen.getByTestId('root.tab.askAI')).toBeSelected();
   await expect(screen.getByText('Ask AI', { exact: true }).first()).toBeVisible();
   await settle(2_700);
-  for (let swipe = 0; swipe < 12; swipe++) {
-    await screen.swipe({ from: { x: 187, y: 500 }, to: { x: 187, y: 210 }, duration: 420 });
+  for (let swipe = 0; swipe < 20; swipe++) {
+    // Start above the centred jump arrow (48 pt plus its bottom offset) so a
+    // swipe on the 375 pt phone scrolls the conversation instead of pressing it.
+    await screen.swipe({ from: { x: 187, y: 430 }, to: { x: 187, y: 150 }, duration: 420 });
   }
   await settle(1_200);
   for (const appearance of ['light', 'dark'] as const) {

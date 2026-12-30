@@ -203,11 +203,11 @@ struct JournalWriteSheet: View {
       case .voice: startVoiceIfPossible()
       case .text:
         // Let the sheet finish presenting before claiming focus.
-        try? await Task.sleep(for: .milliseconds(250))
+        try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
         isEditorFocused = true
       case .photo:
-        try? await Task.sleep(for: .milliseconds(350))
+        try? await Task.sleep(for: .milliseconds(500))
         guard !Task.isCancelled else { return }
         choosesPhoto = true
       }

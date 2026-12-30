@@ -206,13 +206,13 @@ test('journal: the now line saves a typed note for the day and reflection answer
   await expect(screen.getByText('健康と活動', { exact: true })).toHaveCount(0);
 
   // 文書に残す stays in the top-right menu and opens the saved review.
-  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).last());
+  await tapControl(screen.getByLabel('その他').last());
   await tapControl(screen.getByRole('button', { name: '文書に残す', exact: true }));
   await expect(screen.getByRole('button', { name: '閉じる', exact: true }).last()).toBeVisible({ timeout: 10_000 });
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
 
   // Health is shown only after it is chosen in ジャーナルに残すもの.
-  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).last());
+  await tapControl(screen.getByLabel('その他').last());
   await tapControl(screen.getByRole('button', { name: 'ジャーナルに残すもの', exact: true }));
   const healthSwitch = screen.getByRole('switch', { name: /健康/ }).first();
   await scrollToControl(screen, healthSwitch, { minimumY: 130, maximumY: 760 });
@@ -451,7 +451,7 @@ test('backup restore: a package from before the new journal fields and a current
 test('ask AI: an existing conversation opens at its last line without a large blank gap', { timeout: 240_000 }, async ({ app, device, screen }) => {
   const { identity, database } = await freshDatabase(app, device, screen);
   await device.closeApp();
-  const base = refNow(-600);
+  const base = referenceNow(-600);
   const turns: any[] = [];
   for (let index = 0; index < 12; index++) {
     turns.push({
