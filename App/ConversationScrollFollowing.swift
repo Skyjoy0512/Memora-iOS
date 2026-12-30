@@ -19,6 +19,7 @@ struct ConversationScrollFollowing: ViewModifier {
   @State private var isUserDriven = false
   @State private var jumpTask: Task<Void, Never>?
   @State private var isJumping = false
+  @State private var didOpenAtLatest = false
 
   func body(content: Content) -> some View {
     content
@@ -46,7 +47,11 @@ struct ConversationScrollFollowing: ViewModifier {
           }
         }
       }
-      .onAppear { if opensAtLatest { scrollToLatest(animated: false) } }
+      .onAppear {
+        guard opensAtLatest, !didOpenAtLatest else { return }
+        didOpenAtLatest = true
+        scrollToLatest(animated: false)
+      }
       .overlay(alignment: .bottom) {
         if position.showsJump {
           ConversationJumpButton(isBusy: isBusy) {

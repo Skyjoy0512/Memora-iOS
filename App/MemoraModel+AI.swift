@@ -361,7 +361,7 @@ extension MemoraModel {
           guard !Task.isCancelled, self.aiChatRequestID == requestID else { return }
           written += chunk
           self.updateAgentMessage(placeholder.id) { $0.text = written }
-          if index == 5 {
+          if index == 13 {
             try? await Task.sleep(for: .seconds(12))
             guard !Task.isCancelled, self.aiChatRequestID == requestID else { return }
           }
