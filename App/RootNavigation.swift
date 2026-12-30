@@ -42,10 +42,11 @@ enum RootNavigation {
     // both give the bottom edge to the selection bar.
     if isSelectingFiles, tab == .library {
       switch path.last {
-      case nil, .space: return true
+      case nil, .space, .allFiles, .unfiled, .favoriteFolders, .allMeetings: return true
       default: break
       }
     }
+    if isSelectingFiles, tab == .home, path.isEmpty { return true }
     return false
   }
 

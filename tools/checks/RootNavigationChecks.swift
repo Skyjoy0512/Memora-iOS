@@ -72,7 +72,8 @@ struct RootNavigationChecks {
       }
     }
     precondition(RootNavigation.searchCoversScreen(tab: .library, path: [], isSearching: false, isSelectingFiles: true))
-    precondition(!RootNavigation.searchCoversScreen(tab: .home, path: [], isSearching: false, isSelectingFiles: true))
+    precondition(RootNavigation.searchCoversScreen(tab: .home, path: [], isSearching: false, isSelectingFiles: true))
+    precondition(RootNavigation.searchCoversScreen(tab: .library, path: [.allMeetings], isSearching: false, isSelectingFiles: true))
     precondition(!RootNavigation.searchCoversScreen(tab: .askAI, path: [], isSearching: true, isSelectingFiles: true))
     let documentPath = projectPath + [.document(UUID())]
     precondition(RootNavigation.projectID(in: documentPath) == nil)

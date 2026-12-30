@@ -125,7 +125,7 @@ extension MemoraModel {
 
     let trashIDs = candidateTrash.prefix(removed.count).map(\.id)
     scheduleUndo(
-      UndoAction(message: "\(removed.count)件の記録を削除しました") { [weak self] in
+      UndoAction(message: "\(removed.count)件のノートを削除しました") { [weak self] in
         self?.restoreTrashedRecords(Set(trashIDs), preservingPosition: true) ?? false
       } finalize: {}
     )

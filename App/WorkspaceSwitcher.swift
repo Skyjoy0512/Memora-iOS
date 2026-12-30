@@ -34,7 +34,7 @@ struct WorkspaceSwitcher: View {
             .padding(.vertical, MemoraSpacing.xxs)
             .background(MemoraPalette.selection, in: Capsule())
         }
-        Text("同じ議事録を、みんなで見て直せるようになります。個人の記録は、チームに入りません。")
+        Text("同じノートを、みんなで見て直せるようになります。個人の記録は、チームに入りません。")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.center)

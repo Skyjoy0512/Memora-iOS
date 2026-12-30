@@ -49,7 +49,7 @@ struct FolderPresentationChecks {
     empty.meetingCount = 4
     empty.sourceCount = 1
     empty.documentCount = 3
-    precondition(empty.countSummary == "議事録 4 · 資料 1 · 成果物 3 · フォルダ 2")
+    precondition(empty.countSummary == "ノート 4 · 資料 1 · 成果物 3 · フォルダ 2")
 
     var index = FolderSummaryIndex()
     let old = Date(timeIntervalSince1970: 100)
@@ -68,7 +68,7 @@ struct FolderPresentationChecks {
     // Entry counts are built without materializing entries; a deletion's
     // descendant activity reaches every ancestor but never changes counts.
     let cardCounts = FolderSummary(meetingCount: 6, sourceCount: 2, documentCount: 2)
-    precondition(cardCounts.countSummary == "議事録 6 · 資料 2 · 成果物 2")
+    precondition(cardCounts.countSummary == "ノート 6 · 資料 2 · 成果物 2")
     precondition(cardCounts.cardCountSummary.contains("\u{00A0}"))
 
     var counts = FolderSummaryIndex()

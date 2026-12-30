@@ -38,7 +38,7 @@ test('workflow polish: task planning, active filters and completion remain clear
   await tapControl(screen, screen.getByRole('button', { name: /を完了にする$/ }));
   await tapControl(screen, screen.getByLabel('タスクを絞り込み'));
   await tapControl(screen, screen.getByRole('button', { name: '相手待ち', exact: true }));
-  await expect(screen.getByText('条件に合うタスクはありません')).toBeVisible();
+  await expect(screen.getByText('条件に合うタスクはまだありません')).toBeVisible();
   await tapControl(screen, screen.getByLabel('絞り込みを解除'));
   await tapControl(screen, screen.getByRole('button', { name: '完了', exact: true }));
   await expect(row).toBeVisible();

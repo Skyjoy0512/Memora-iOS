@@ -23,6 +23,12 @@ DARK_MAX_LUMA = 120
 MIN_DARK_PIXELS = 12
 SWITCH_KNOB_MAX_HEIGHT = 36
 SWITCH_RING_LUMA = 200
+# `pair-off` is a Bluetooth toggle drawing, not a control; its white knob is
+# intentionally blank against the dark page. Keep the exemption to that exact
+# illustration region so every real button/switch still goes through the guard.
+ILLUSTRATION_EXEMPTIONS = {
+    ("qa-fix-pair-off-dark-440.png", (163, 360, 45, 45)),
+}
 
 
 def _luma(array):
@@ -113,6 +119,8 @@ def scan(baseline_dir=BASELINES):
         checked += 1
         image = Image.open(path)
         for control in white_controls(image):
+            if (path.name, tuple(control["box"])) in ILLUSTRATION_EXEMPTIONS:
+                continue
             if control.get("kind") == "switchKnob":
                 if control.get("ringLuma", 0) >= SWITCH_RING_LUMA:
                     failures.append({"image": path.name, **control})

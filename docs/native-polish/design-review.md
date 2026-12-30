@@ -1074,3 +1074,25 @@ Reviewer: OpenCode with the configured DeepSeek model on `main`.
 - **視覚回帰**: ベースラインは 375pt 84枚、393pt 174枚、440pt 84枚の計 **342枚**。新規10枚（`qa-cloud-consent-*`、`qa-file-icons-{library,folder,artifacts,attachment}-*`、いずれも393ptのLight/Dark）を追加し、変更した既存251枚を外部取得画像と1枚ずつ照合して更新。`visual_regression.py compare --capture 375=... --capture 393=... --capture 440=...` は **342/342合格**（failed 0、skipped 0）。`test_visual_regression.py` 4/4、`dark_control_contrast.py` は171枚のダーク基準すべて合格。取得画像は `.e2e/` に残し、Git には基準 PNG と manifest だけを置いた。
 - **Full E2E**: 最終ビルドでの84ファイル191テスト一括実行は `Not Run`（時間・実行構成の制約）。上記の対象E2Eと視覚回帰を最終ビルドで確認した。前日までの Full E2E 実績は過去の検証節に残してあり、今回の結果としては扱わない。
 - **境界**: 実機のマイク・音声・触覚・Liquid Glass 実挙動・VoiceOver 実読み上げ・実IME・Face ID・発熱/電池は `Device Pending`。実LLM・有料API・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーターの結果はこれらを証明しない。
+
+
+## 2026-12-31 Memora 直すリスト（新しい版）
+
+Reviewer: OpenCode with the configured DeepSeek model on `main` (base `33c051a3`).
+
+### 判断と実装
+
+- 参照画像は形・余白・色・文字の大きさの見本とし、文章の指示を優先した。指定の21枚の動く絵は線・時間・動きを変えず `memora-live-moments.json` から読み、12の録音機状態・4つの待つ画面・5つの日の絵に割り当てた。
+- 一覧は1つの `NoteListRow` にそろえ、指定の灰色と状態の面（`#1A1A1A/#F5F5F5`, `#6E6E6E/#A3A3A3`, `#EAEAEA/#3A3A3A`, `#666666/#A3A3A3`）を使った。日付は表示時に付けて保存名を書き換えず、読み上げは元の名前のまま。行内の要素間は4ptグリッドに合わせて4ptにした（見本の2ptとの差）。
+- Home とすべてのノートは `List` のネイティブスワイプ、すべてのファイル/未分類とフォルダ内は `MemoraSwipeRow` で右選択・左削除をそろえた。タップと競合しないよう、カスタム行は `onTapGesture` と VoiceOver のボタン相当アクションにした。人のページと検索結果は長押し/VoiceOver の選択までで、スワイプは入れていない。
+- カバーの上のバーは表紙が見えている間は色を塗らず透明にし、表紙を上まで見せた。濃い表紙では `toolbarColorScheme` で時計と電池を白にしたが、実機での確認はできていない（`Device Pending`）。入力欄の文脈はノートのズームが広がり終わってから切り替える。
+- 質問カードは指定の薄い灰色のピル1種類にし、1回で送信、回答中/書きかけ時は無効、同意・拒否は既存経路を通す。Ask AI の動き確認画面にあった入力欄下の無地の面を外した。本番 Ask AI を実機で答えている間に最下部まで続くかは `Device Pending`。
+- 依頼どおり、要約の新しい見せ方・共有・人のページの作り直し・複数ノートからの人物まとめは今回の対象外。人の概要は「直近のノートから」のままその場で開く。項目20と項目8の実機確認、人のページ/検索のスワイプは未完了として残した。
+
+### 検証
+
+- Debug `1798653498804-FD5BE0AD` / Release `1798653847693-7E08DCD5`、`bitrig preview -platform iOS` 成功。
+- ホスト `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-fix-final4-1798655168` は **38/38 スイート合格（exit 0）**、`run-native-polish-checks.sh` blocker 0、`test_design_consistency.py` 12/12、`check-motion-policy.py` 合格。`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。
+- E2E（最終 Debug、440pt 専用シミュレーター、有料AIなし）: `fix-list` **6/6**、`next-kit` **7/7**、`task-voice` **6/6**、`recording-lifecycle` **3/3**、`cloud-consent` **1/1**。バックアップ書き出し/復元は next-kit と task-voice で確認。全E2E一括は **Not Run**。
+- 視覚: 440pt Light/Darkで新規58枚＋既存更新36枚＝94 PNG（manifest 800枚）。古い375/393ptの全基準比較は **Not Run**。取得画像は `.e2e/` に残し、Git には基準 PNG と manifest だけを置いた。
+- 境界: 実機の時計/電池・本番 Ask AI の最下部・声/触覚/Liquid Glass/VoiceOver実読み上げ/IME/発熱/電池は `Device Pending`。有料AI・実LLM・実アカウント/OAuth・課金・Office実描画は `Not Run`。シミュレーターの結果は実機の結果ではない。

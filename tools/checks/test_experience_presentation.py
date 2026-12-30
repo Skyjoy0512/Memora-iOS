@@ -320,7 +320,10 @@ class ExperiencePresentationChecks(unittest.TestCase):
                          "recordingDraft = updatedDraft", "remainingRecent", "finishProjectChatExecution",
                          "lastFailure = \"フォルダを削除したため、回答を停止しました"):
             self.assertIn(contract, deletion)
-        self.assertIn('needsRetry ? "要約が途中で止まりました" : "要約待ち"', (APP / "MeetingDetailView.swift").read_text())
+        detail = (APP / "MeetingDetailView.swift").read_text()
+        for contract in ('drawing: "stt-ready"', 'drawing: "sum-ready"', 'drawing: "sum-wait"',
+                         'drawing: "sum-stop"', 'title: "要約待ち"', 'title: "要約が止まりました"'):
+            self.assertIn(contract, detail)
         self.assertIn("var completionAnnouncement: String", (APP / "MemoraModel+BackgroundSummary.swift").read_text())
         composer = (APP / "QuickAIComposer.swift").read_text()
         self.assertIn("if let createdID { _ = model.deleteProjectChat(createdID) }", composer)

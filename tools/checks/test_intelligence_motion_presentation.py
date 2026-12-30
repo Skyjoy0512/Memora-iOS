@@ -59,8 +59,11 @@ class IntelligenceMotionPresentationChecks(unittest.TestCase):
         self.assertTrue(gallery.startswith('#if DEBUG\n'))
         preview = text('IntelligenceMotionLabConversation.swift')
         for component in ('AskAIHeader(', 'AIMessageView(', 'AIComposerBar(',
-                          'MemoraPalette.background', 'IntelligenceMotionBackdrop('):
+                          'IntelligenceMotionBackdrop('):
             self.assertIn(component, preview)
+        # The preview composer sits directly over the motion field; no plain
+        # page-colour slab may cut the gradient off beneath the input.
+        self.assertNotIn('.background(MemoraPalette.background)', preview)
         self.assertNotIn('SearchView(', preview)
         self.assertNotIn('sendAIChat(', preview)
 

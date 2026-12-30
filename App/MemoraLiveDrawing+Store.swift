@@ -37,7 +37,7 @@ extension MemoraLiveDrawing {
     var all: [String: File] = [:]
     // The second file holds the drawings that say exactly what is missing, the
     // third the folder symbols and the icons that turn into another icon.
-    for name in ["memora-live", "memora-live-states", "memora-live-glyphs"] {
+    for name in ["memora-live", "memora-live-states", "memora-live-glyphs", "memora-live-moments"] {
       guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
             let data = try? Data(contentsOf: url),
             let drawings = try? JSONDecoder().decode([String: File].self, from: data) else { continue }

@@ -38,6 +38,7 @@ extension MemoraModel {
     }
 
     let fileExtension = sourceURL.pathExtension.isEmpty ? "m4a" : sourceURL.pathExtension
+    let sourceRecordedAt = try? sourceURL.resourceValues(forKeys: [.creationDateKey]).creationDate
     let outcome = await Task.detached(priority: .userInitiated) { () -> ImportOutcome in
       let directory = MediaFiles.directory
       do {
@@ -62,7 +63,8 @@ extension MemoraModel {
           try? FileManager.default.removeItem(at: destination)
           return .failed
         }
-        return .imported(destination, duration)
+        let recordedAt = sourceRecordedAt.flatMap { $0 <= Date.now.addingTimeInterval(60) ? $0 : nil }
+        return .imported(destination, duration, recordedAt)
       } catch {
         return .failed
       }
@@ -70,7 +72,7 @@ extension MemoraModel {
 
     let title = sourceURL.deletingPathExtension().lastPathComponent
     switch outcome {
-    case .imported(let destination, let duration):
+    case .imported(let destination, let duration, let recordedAt):
       var meeting = Meeting(
         id: UUID(),
         title: title.isEmpty ? "取り込んだ音声" : title,
@@ -86,6 +88,7 @@ extension MemoraModel {
         spaceID: ProjectFiling.existingProject(spaceID, in: spaces),
         audioURL: destination
       )
+      meeting.recordedAt = recordedAt
       meeting.libraryVisibility = meeting.spaceID == nil ? .visible : .projectOnly
       let candidate = [meeting] + meetings
       guard context.isCurrent(in: self, allowsRemovedProject: true),
@@ -121,7 +124,7 @@ extension MemoraModel {
   }
 
   private enum ImportOutcome {
-    case imported(URL, TimeInterval)
+    case imported(URL, TimeInterval, Date?)
     case unreadable
     case failed
   }

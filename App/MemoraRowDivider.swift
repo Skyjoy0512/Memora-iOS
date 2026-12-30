@@ -10,6 +10,7 @@ struct MemoraRowDivider: View {
   var body: some View {
     Rectangle()
       .fill(MemoraPalette.border)
+      .opacity(0.62)
       .frame(height: 1)
       .padding(.leading, leadingInset)
       .padding(.trailing, trailingInset)

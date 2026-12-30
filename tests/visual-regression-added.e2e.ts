@@ -287,8 +287,8 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await tapControl(screen.getByRole('button', { name: '追加', exact: true }));
   const attachRow = screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true });
   await tapControl(attachRow);
-  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await expect(screen.getByText('メモと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'メモを書く', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await expect(screen.getByRole('textbox', { name: 'ノート本文', exact: true })).toBeFocused();
   await captureBoth(app, device, screen, 'qa-note-compose');

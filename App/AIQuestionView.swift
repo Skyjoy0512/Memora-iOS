@@ -120,7 +120,7 @@ struct AIQuestionView: View {
 
   private var intro: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(focusedSourceID == nil ? "資料をまたいで、答えを探します" : "この資料について質問")
+      Text(focusedSourceID == nil ? "資料をまたいで、答えを探します" : "この資料について聞く")
         .font(MemoraTypography.editorialTitle.bold())
       Text(focusedSourceID == nil ? "保存した本文・文字起こし・要約から、関係する部分を探して答えます。" : "この資料の原文から、根拠のある箇所を探して答えます。")
         .font(.subheadline)
@@ -298,7 +298,7 @@ struct AIQuestionView: View {
     AIComposerBar(
       text: $question,
       attachment: $attachment,
-      placeholder: focusedSourceID == nil ? "資料について質問" : "この資料について質問",
+      placeholder: focusedSourceID == nil ? "資料について聞く" : "この資料について聞く",
       isBusy: isAnswering,
       onSubmit: { submittedAttachment in ask(attachment: submittedAttachment) }
     )

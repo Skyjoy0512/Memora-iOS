@@ -13,7 +13,7 @@ struct AutoFilingOfferSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-            Text("次回以降も、この定例会の議事録を同じフォルダに追加しますか？")
+            Text("次回以降も、この定例会のノートを同じフォルダに追加しますか？")
               .font(MemoraTypography.sectionHeading)
               .fixedSize(horizontal: false, vertical: true)
             Text("「\(offer.folderName)」に保存します。")
@@ -41,7 +41,7 @@ struct AutoFilingOfferSheet: View {
           VStack(spacing: MemoraSpacing.sm) {
             Button("自動追加する") { accept() }
               .buttonStyle(MemoraButtonStyle())
-              .accessibilityHint("この定例会の次回以降の議事録を、このフォルダに自動で追加します")
+              .accessibilityHint("この定例会の次回以降のノートを、このフォルダに自動で追加します")
             Button("今回のみ") { dismiss() }
               .buttonStyle(MemoraButtonStyle(emphasis: .secondary))
           }

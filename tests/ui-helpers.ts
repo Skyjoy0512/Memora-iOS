@@ -140,7 +140,7 @@ export async function openFolderAddMenu(screen: any) {
 
 export async function openNewNoteFromCapture(screen: any) {
   await tapControl(screen.getByRole('button', { name: '追加メニュー', exact: true }));
-  await tapControl(screen.getByRole('button', { name: /^ノートと資料を追加(、|$)/ }));
+  await tapControl(screen.getByRole('button', { name: /^メモと資料を追加(、|$)/ }));
 }
 
 // Finishes a page editor after typing. The Markdown accessory toolbar's 完了

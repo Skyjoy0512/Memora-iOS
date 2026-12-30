@@ -51,7 +51,9 @@ struct SpeakerNamingSheet: View {
         }
       }
       .navigationDestination(item: $memory) { request in
-        VoiceMemoryView(request: request) { dismiss() }
+        VoiceMemoryView(request: request) {
+          memory = nil
+        }
       }
     }
     .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
@@ -62,6 +64,11 @@ struct SpeakerNamingSheet: View {
       SpeakerNamingPreferences.markOffered(meetingID)
       // Only the person's own registered voice starts chosen; it can be undone.
       if let own = model.speakerSuggestions(in: meetingID).first(where: { $0.value == .me }) { choices[own.key] = .me }
+    }
+    .onChange(of: memory) { previous, current in
+      // Once a voice has been named, going back must close the whole sheet:
+      // the naming list no longer contains that voice and would read as empty.
+      if previous != nil, current == nil { dismiss() }
     }
     .onDisappear {
       stopTask?.cancel()
@@ -123,16 +130,16 @@ struct SpeakerNamingSheet: View {
           refused.insert(voice.id)
           InteractionFeedback.shared.send(.tap)
         }
-        .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44))
+        .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44, fillsWidth: false))
       } else if case .person(let id) = suggestion, let person = model.person(id: id) {
         FlowLayout(spacing: MemoraSpacing.sm, lineSpacing: MemoraSpacing.sm) {
           Button("\(person.name)さんです") { choose(.person(id), for: voice) }
-            .buttonStyle(MemoraButtonStyle(height: 44))
+            .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
           Button("ちがう") {
             refused.insert(voice.id)
             InteractionFeedback.shared.send(.tap)
           }
-          .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44))
+          .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44, fillsWidth: false))
         }
       } else {
         options(voice)
@@ -163,7 +170,7 @@ struct SpeakerNamingSheet: View {
         InteractionFeedback.shared.send(.tap)
       }
     }
-    .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44))
+    .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 44, fillsWidth: false))
   }
 
   private func nameField(_ voice: SpeakerVoice) -> some View {
@@ -177,7 +184,7 @@ struct SpeakerNamingSheet: View {
         .frame(minHeight: MemoraSpacing.touchTarget)
         .background(MemoraPalette.background, in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
       Button("決める") { finishName(voice) }
-        .buttonStyle(MemoraButtonStyle(height: 44))
+        .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
         .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }

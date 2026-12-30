@@ -149,7 +149,7 @@ struct AIChatAttachmentSheet: View {
       } label: {
         HStack(alignment: .center, spacing: MemoraSpacing.md) {
           VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-            Text("議事録と資料を選ぶ")
+            Text("ノートと資料を選ぶ")
               .memoraCalmTitle(20)
               .multilineTextAlignment(.leading)
             Text("ライブラリから")
@@ -167,7 +167,7 @@ struct AIChatAttachmentSheet: View {
       }
       .buttonStyle(MemoraRowButtonStyle())
       .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-      .accessibilityLabel("議事録と資料を選ぶ")
+      .accessibilityLabel("ノートと資料を選ぶ")
     }
   }
 

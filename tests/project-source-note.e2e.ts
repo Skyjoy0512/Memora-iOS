@@ -30,8 +30,8 @@ test('a note is saved, extracted, listed as text and restored after restart', { 
   await createFolder();
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await expect(screen.getByText('メモと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'メモを書く', exact: true }));
   await expect(screen.getByLabel('資料を追加', { exact: true }).first()).toBeVisible();
   const title = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await title.fill(marker);

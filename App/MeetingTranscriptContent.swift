@@ -80,8 +80,14 @@ struct MeetingTranscriptContent: View {
       if meeting.transcript.isEmpty {
         switch meeting.status {
         case .waitingForTranscription:
-          ManualAIProcessingCard(symbol: .textBubble, title: "", detail: "",
-            actionTitle: "文字起こしする") { model.startTranscription(meeting.id) }
+          NoteWaitingStateView(
+            drawing: "stt-ready",
+            title: "文字起こし前",
+            message: "だれが何を話したか、読めるようにします",
+            primaryTitle: "文字起こしする",
+            primaryAction: { model.startTranscription(meeting.id) }
+          )
+          .padding(.top, MemoraSpacing.xl)
         case .importing, .transcribing:
           ProcessingOverview(meeting: meeting)
         case .failed(let message):

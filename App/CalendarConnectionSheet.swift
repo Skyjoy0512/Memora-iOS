@@ -77,7 +77,7 @@ struct CalendarConnectionSheet: View {
         .memoraEnter()
 
       VStack(spacing: MemoraSpacing.sm) {
-        Text("予定と議事録を、ひとつに")
+        Text("予定とノートを、ひとつに")
           .memoraDrawingTitle()
           .foregroundStyle(MemoraPalette.textPrimary)
           .multilineTextAlignment(.center)

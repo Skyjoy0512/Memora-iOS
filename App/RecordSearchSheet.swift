@@ -120,7 +120,13 @@ struct RecordSearchSheet: View {
               NavigationLink {
                 MeetingDetailView(meetingID: meeting.id)
               } label: {
-                meetingResultRow(meeting)
+                let folder = meeting.spaceID.flatMap { model.space(id: $0) }
+                NoteListRow(
+                  meeting: meeting,
+                  folderName: folder?.name,
+                  folderTone: model.tone(forFolder: folder?.id),
+                  highlightQuery: query
+                )
               }
               .buttonStyle(MemoraRowButtonStyle())
               .navigationLinkIndicatorVisibility(.hidden)

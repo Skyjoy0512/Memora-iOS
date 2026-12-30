@@ -26,7 +26,7 @@ struct SpeakerIdentificationSettingsView: View {
           } label: {
             Text(voiceStatus == "まだ" ? "始める" : voiceStatus)
           }
-          .buttonStyle(MemoraButtonStyle(height: 44))
+          .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
           .accessibilityIdentifier("settings.voiceProfile")
         }
         .listRowSeparator(.hidden)

@@ -166,7 +166,7 @@ struct ProfileEditorView: View {
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("このiPhoneの録音と議事録はそのまま残ります。")
+      Text("このiPhoneの録音とノートはそのまま残ります。")
     }
     .confirmationDialog("アカウントを削除しますか？", isPresented: $isAccountDeletionPresented, titleVisibility: .visible) {
       Button("削除", role: .destructive) {

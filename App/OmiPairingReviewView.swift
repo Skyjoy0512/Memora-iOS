@@ -8,11 +8,25 @@ struct OmiPairingReviewView: View {
     MemoraList {
       Section {
         Button("準備中") { review(.preparing) }
-        Button("候補なしの検索") { review(.scanning) }
-        Button("接続中") { review(.connecting("Omi（表示例）")) }
+        Button("探している") { review(.scanning) }
+        Button("1台見つかった") {
+          review(.scanFinished, devices: [.init(id: UUID(), name: "Omi", signalStrength: -48)])
+        }
+        Button("3台見つかった") {
+          review(.scanFinished, devices: [
+            .init(id: UUID(), name: "Omi A", signalStrength: -46),
+            .init(id: UUID(), name: "Omi B", signalStrength: -58),
+            .init(id: UUID(), name: "Omi C", signalStrength: -70)
+          ])
+        }
+        Button("つないでいる") { review(.connecting("Omi")) }
+        Button("つながった") { review(.connected("Omi")) }
+        Button("見つからない") { review(.scanFinished) }
+        Button("つながらない") { review(.failed("つながりませんでした")) }
         Button("Bluetoothオフ") { review(.bluetoothOff) }
-        Button("アクセス未許可") { review(.unauthorized) }
-        Button("接続失敗") { review(.failed("電源を確認してから、接続し直してください。")) }
+        Button("許可がない") { review(.unauthorized) }
+        Button("途中で切れた") { review(.lost("Omi")) }
+        Button("電池が少ない") { review(.lowBattery("Omi")) }
       } footer: {
         Text("架空の状態を使います。Bluetoothの検索や接続は行いません。")
       }
@@ -24,8 +38,9 @@ struct OmiPairingReviewView: View {
     }
   }
 
-  private func review(_ state: OmiPairingManager.ConnectionState) {
-    presentedReview = Review(manager: OmiPairingManager(reviewState: state))
+  private func review(_ state: OmiPairingManager.ConnectionState,
+                      devices: [OmiPairingManager.Device] = []) {
+    presentedReview = Review(manager: OmiPairingManager(reviewState: state, reviewDevices: devices))
   }
 
   private struct Review: Identifiable {

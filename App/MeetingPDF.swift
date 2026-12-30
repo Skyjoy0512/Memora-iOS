@@ -14,7 +14,7 @@ enum MeetingPDF {
         if let assignee = task.assignee, !assignee.isEmpty { return "[\(state)] \(task.title)（\(assignee)）" }
         return "[\(state)] \(task.title)"
       }, openQuestions: meeting.openQuestions, keyPoints: meeting.keyPoints)
-    let cleaned = meeting.displayTitle.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>"))
+    let cleaned = meeting.datedListTitle.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>"))
       .joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines)
     let name = cleaned.isEmpty ? "記録" : String(cleaned.prefix(60))
     let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).pdf")

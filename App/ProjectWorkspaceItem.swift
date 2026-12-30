@@ -24,7 +24,7 @@ enum ProjectWorkspaceItem: Identifiable {
   var title: String {
     switch self {
     case .source(let value): value.title
-    case .recording(let value): value.displayTitle
+    case .recording(let value): value.datedListTitle
     case .document(let value): value.displayTitle
     }
   }

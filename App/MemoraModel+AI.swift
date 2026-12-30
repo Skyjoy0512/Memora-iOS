@@ -1188,7 +1188,7 @@ extension MemoraModel {
   /// The text a record is searched by, without any cache, so the same result can
   /// be produced outside the model.
   static func searchableText(of meeting: Meeting) -> String {
-    ([meeting.title, meeting.notes, meeting.summary, meeting.summaryKnowledgeText]
+    ([meeting.displayTitle, meeting.datedListTitle, meeting.dateTitleKey, meeting.notes, meeting.summary, meeting.summaryKnowledgeText]
       + meeting.decisions
       + meeting.openQuestions
       + meeting.keyPoints

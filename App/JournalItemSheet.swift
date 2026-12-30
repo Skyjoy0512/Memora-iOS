@@ -250,7 +250,7 @@ struct JournalItemSheet: View {
           .contentShape(RoundedRectangle(cornerRadius: JournalRadius.tile, style: .continuous))
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("議事録を開く")
+      .accessibilityLabel("ノートを開く")
 
       PhotosPicker(selection: $photoItem, matching: .images) {
         Image(icon: .photoBadgePlus, size: 22)
@@ -294,12 +294,12 @@ struct JournalItemSheet: View {
         InteractionFeedback.shared.send(.tap)
         openRecord(meeting)
       } label: {
-        Text("議事録を開く")
+        Text("ノートを開く")
           .frame(maxWidth: .infinity)
       }
       .buttonStyle(MemoraButtonStyle(height: 52))
       .frame(maxWidth: .infinity)
-      .accessibilityHint("この記録の議事録と文字起こしを開きます")
+      .accessibilityHint("この記録のノートと文字起こしを開きます")
 
       Button("ジャーナルから外す") {
         InteractionFeedback.shared.send(.tap)

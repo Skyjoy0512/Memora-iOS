@@ -12,7 +12,7 @@ struct RootTabCollapsingFrost: View {
 
   var body: some View {
     RootTabFrost(lettingColorThrough: lettingColorThrough)
-      .frame(height: 140)
+      .frame(height: 112)
       .offset(y: state.displayProgress(reduceMotion: reduceMotion) * travel)
       .allowsHitTesting(false)
       .ignoresSafeArea(edges: .bottom)

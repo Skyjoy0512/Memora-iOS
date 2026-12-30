@@ -21,7 +21,7 @@ struct VoiceMemoryView: View {
         PersonAvatar(name: isOwn ? "自分" : person?.name ?? "", size: 120, photoData: person?.photoData)
           .padding(.top, MemoraSpacing.lg)
         VStack(spacing: MemoraSpacing.sm) {
-          Text("次の録音からも、\(called)の声を見分けますか？")
+          Text("次の録音からも、\n\(called)の声を見分けますか？")
             .memoraCalmTitle(26)
             .accessibilityAddTraits(.isHeader)
           Text(isOwn ? "自分の宿題だけを、タスクに入れられます。" : "名前を付ける手間がなくなります。")
@@ -105,19 +105,21 @@ struct VoiceMemoryView: View {
   }
 
   private var actions: some View {
-    HStack(spacing: MemoraSpacing.md) {
-      Button("今回だけ") {
-        learning?.cancel()
-        SpeakerNamingPreferences.markAsked(request.personID)
-        onDone()
-      }
-      .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 52))
-      Button { learn() } label: {
-        Text(isLearning ? "覚えています…" : "見分ける").frame(maxWidth: .infinity)
-      }
-      .buttonStyle(MemoraButtonStyle(height: 52))
-      .disabled(isLearning || (!isOwn && !hasConsent))
-      .accessibilityIdentifier("voice.memory.learn")
+    let later = Button("今回だけ") {
+      learning?.cancel()
+      SpeakerNamingPreferences.markAsked(request.personID)
+      onDone()
+    }
+    .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 52))
+    let learnButton = Button { learn() } label: {
+      Text(isLearning ? "覚えています…" : "見分ける").frame(maxWidth: .infinity)
+    }
+    .buttonStyle(MemoraButtonStyle(height: 52))
+    .disabled(isLearning || (!isOwn && !hasConsent))
+    .accessibilityIdentifier("voice.memory.learn")
+    return ViewThatFits(in: .horizontal) {
+      HStack(spacing: MemoraSpacing.md) { later; learnButton }
+      VStack(spacing: MemoraSpacing.md) { learnButton; later }
     }
     .padding(.horizontal, MemoraSpacing.screen)
     .padding(.vertical, MemoraSpacing.md)

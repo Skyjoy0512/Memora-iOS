@@ -73,7 +73,7 @@ struct LockScreenView: View {
           Label(isAuthenticating ? "認証しています…" : "ロックを解除", icon: .faceid)
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(MemoraButtonStyle(height: 48))
+        .buttonStyle(MemoraButtonStyle(height: 52))
         .disabled(isAuthenticating)
         .memoraEnter()
       }

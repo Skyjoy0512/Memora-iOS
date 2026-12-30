@@ -1,15 +1,13 @@
 import SwiftUI
 
-/// The next event on Home: its name large on the colour of the folder it will
-/// be filed in, the time, and the one recording action. The whole card opens
-/// the recording method sheet. An event without a folder uses the sand colour.
+/// The next event on Home for today: its name large on the colour of the
+/// folder it will be filed in, the time, and the one recording action.
 struct HomeCalendarEventCard: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meeting: UpcomingMeeting
   var tone: MemoraTone = .suna
-  /// The folder's symbol, or nil when the event is not filed yet.
   var symbol: String?
   var action: () -> Void
 
@@ -150,33 +148,151 @@ struct CalendarConnectCard: View {
   }
 }
 
-/// A day with nothing else on the calendar. The next known event is the only
-/// second line and is left out when there is none.
+/// The calendar's non-event states. One sand card, one looping day drawing
+/// chosen by the current clock, and only the useful action.
+struct HomeCalendarDayCard: View {
+  enum Kind {
+    case next(UpcomingMeeting)
+    case ended(count: Int, duration: TimeInterval, ownTasks: Int, next: UpcomingMeeting?)
+    case freeDay(next: UpcomingMeeting?)
+    case dayOff
+  }
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+  var kind: Kind
+  var now: Date
+  var onPrepare: (UpcomingMeeting) -> Void
+  var onRecord: () -> Void
+
+  var body: some View {
+    let content = content()
+    return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text(content.eyebrow)
+        .font(MemoraTypography.metadata)
+        .foregroundStyle(.memoraQuiet)
+      Text(content.title)
+        .memoraCalmTitle(30)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        .minimumScaleFactor(0.7)
+        .multilineTextAlignment(.leading)
+        .fixedSize(horizontal: false, vertical: true)
+      if let message = content.message, !message.isEmpty {
+        Text(message)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(.memoraQuiet)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if let next = content.next {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+          Text("次は \(HomeCalendarFormat.nextDateText(next))")
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(.memoraQuiet)
+          if content.showsNextTitle {
+            Text(next.title)
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(.memoraQuiet)
+              .lineLimit(2)
+          }
+        }
+      }
+
+      Spacer(minLength: MemoraSpacing.md)
+
+      HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+        if let actionTitle = content.actionTitle {
+          Button(actionTitle) {
+            InteractionFeedback.shared.send(.tap)
+            content.action?()
+          }
+          .buttonStyle(MemoraButtonStyle(height: 44, fillsWidth: false))
+        }
+        Spacer(minLength: 0)
+        MemoraLoopingDrawing(name: content.drawing)
+          .frame(width: 124)
+          .accessibilityHidden(true)
+      }
+    }
+    .padding(MemoraSpacing.xl)
+    .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+    .memoraTone(.suna)
+    .accessibilityElement(children: .contain)
+  }
+
+  private struct Content {
+    var eyebrow: String
+    var title: String
+    var message: String?
+    var next: UpcomingMeeting?
+    var showsNextTitle = true
+    var actionTitle: String?
+    var action: (() -> Void)?
+    var drawing: String
+  }
+
+  private func content() -> Content {
+    let calendar = Calendar.current
+    let drawing = HomeCalendarDayDrawing.name(at: now, calendar: calendar)
+    switch kind {
+    case .next(let meeting):
+      let day = HomeCalendarFormat.relativeDay(meeting.start, now: now, calendar: calendar)
+      let duration = MemoraFormat.durationLabel(max(0, meeting.end.timeIntervalSince(meeting.start)))
+      return Content(eyebrow: "次の予定",
+        title: "\(day) \(MemoraFormat.meetingTime(meeting.start))",
+        message: "\(meeting.title)・\(duration)",
+        next: nil,
+        actionTitle: "準備を見る",
+        action: { onPrepare(meeting) },
+        drawing: drawing)
+    case .ended(let count, let duration, let ownTasks, let next):
+      var lines: [String] = []
+      if ownTasks > 0 { lines.append("自分の宿題が\(ownTasks)つ") }
+      return Content(eyebrow: "今日の会議は終わりました",
+        title: "\(count)件・\(MemoraFormat.durationLabel(duration))",
+        message: lines.joined(separator: "\n"),
+        next: next,
+        actionTitle: nil,
+        action: nil,
+        drawing: drawing)
+    case .freeDay(let next):
+      return Content(eyebrow: HomeCalendarFormat.fullDay(now),
+        title: "予定のない日",
+        message: next == nil ? "予定は入っていません" : nil,
+        next: next,
+        showsNextTitle: false,
+        actionTitle: "録音",
+        action: onRecord,
+        drawing: drawing)
+    case .dayOff:
+      return Content(eyebrow: HomeCalendarFormat.fullDay(now),
+        title: "お休み",
+        message: "今週はもう予定がありません",
+        next: nil,
+        actionTitle: nil,
+        action: nil,
+        drawing: "day-off")
+    }
+  }
+}
+
+enum HomeCalendarDayDrawing {
+  static func name(at date: Date, calendar: Calendar = .current) -> String {
+    let hour = calendar.component(.hour, from: date)
+    switch hour {
+    case 4..<10: return "day-morning"
+    case 10..<16: return "day-noon"
+    case 16..<19: return "day-evening"
+    default: return "day-night"
+    }
+  }
+}
+
+/// Compatibility wrapper for any caller that only needs the simple row.
 struct HomeCalendarNoEventRow: View {
   var next: UpcomingMeeting?
 
   var body: some View {
-    HStack(alignment: .center, spacing: MemoraSpacing.md) {
-      CalendarDateTile(date: .now)
-      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
-        Text("今日はもう予定がありません")
-          .font(MemoraTypography.rowTitle)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .multilineTextAlignment(.leading)
-          .fixedSize(horizontal: false, vertical: true)
-        if let next {
-          Text(HomeCalendarFormat.nextText(next))
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    .padding(.horizontal, MemoraSpacing.xs)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityElement(children: .combine)
+    HomeCalendarDayCard(kind: .freeDay(next: next), now: .now, onPrepare: { _ in }, onRecord: {})
+      .padding(.horizontal, MemoraSpacing.xs)
   }
 }
 
@@ -198,37 +314,30 @@ struct CalendarDateTile: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      // The date tile is a fixed 42 pt object, not body copy. Its text must fit
-      // the tile instead of growing out of it.
       Text(month)
         .font(.system(size: 10, weight: .medium)) // unslop-anything-ignore fixed-text-size
         .foregroundStyle(MemoraPalette.calendarMonth)
       Text(day)
-        .font(.system(size: 20)) // unslop-anything-ignore fixed-text-size
+        .font(.system(size: 18, weight: .semibold)) // unslop-anything-ignore fixed-text-size
         .foregroundStyle(MemoraPalette.textPrimary)
-        .monospacedDigit()
     }
     .frame(width: 42, height: 42)
     .background(MemoraPalette.calendarTile,
-                in: RoundedRectangle(cornerRadius: MemoraRadius.small, style: .continuous))
+                in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
     .accessibilityHidden(true)
   }
 }
 
 enum HomeCalendarFormat {
-  /// The compact 24-hour range on Home: 13:00〜14:00.
   static func timeRange(_ meeting: UpcomingMeeting) -> String {
     "\(MemoraFormat.meetingTime(meeting.start))〜\(MemoraFormat.meetingTime(meeting.end))"
   }
 
-  /// The main Home card reads as a start time and length.
   static func durationText(_ meeting: UpcomingMeeting) -> String {
     let duration = meeting.end.timeIntervalSince(meeting.start)
     return "\(MemoraFormat.meetingTime(meeting.start)) · \(MemoraFormat.durationLabel(duration))"
   }
 
-  /// Within the last hour before the start, or while it is running, the time
-  /// line says where the meeting is. Before that it stays quiet.
   static func proximityText(_ meeting: UpcomingMeeting, now: Date = .now) -> String? {
     if now >= meeting.start {
       return now < meeting.end ? "いま" : nil
@@ -244,15 +353,36 @@ enum HomeCalendarFormat {
     return "\(base) · \(proximity)"
   }
 
-  /// `次は 12/28(月) 10:00 週の打ち合わせ`.
+  static func nextDateText(_ meeting: UpcomingMeeting) -> String {
+    "\(nextDateFormatter.string(from: meeting.start)) \(MemoraFormat.meetingTime(meeting.start))"
+  }
+
   static func nextText(_ meeting: UpcomingMeeting) -> String {
-    "次は \(nextDateFormatter.string(from: meeting.start)) \(MemoraFormat.meetingTime(meeting.start)) \(meeting.title)"
+    "次は \(nextDateText(meeting)) \(meeting.title)"
+  }
+
+  static func relativeDay(_ date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+    if calendar.isDate(date, inSameDayAs: now) { return "今日" }
+    if let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)),
+       calendar.isDate(date, inSameDayAs: tomorrow) { return "明日" }
+    return nextDateFormatter.string(from: date)
+  }
+
+  static func fullDay(_ date: Date) -> String {
+    fullDayFormatter.string(from: date)
   }
 
   private static let nextDateFormatter: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "ja_JP")
     formatter.dateFormat = "M/d(E)"
+    return formatter
+  }()
+
+  private static let fullDayFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "ja_JP")
+    formatter.dateFormat = "M月d日（E）"
     return formatter
   }()
 }

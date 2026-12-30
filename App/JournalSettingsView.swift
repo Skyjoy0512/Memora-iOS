@@ -19,7 +19,7 @@ struct JournalSettingsView: View {
     MemoraForm {
       Section {
         Toggle(isOn: $includeRecordings) {
-          settingRow(icon: .waveform, title: "議事録と録音", detail: "今あるものをそのまま並べます")
+          settingRow(icon: .waveform, title: "ノートと録音", detail: "今あるものをそのまま並べます")
         }
         Toggle(isOn: $includeCalendar) {
           settingRow(icon: .calendar, title: "予定", detail: "つないだカレンダーから")

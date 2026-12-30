@@ -105,6 +105,11 @@ struct QuickAIComposer: View {
     }
     .onChange(of: mentionInput.value) { _, _ in openMentionMenuIfReady() }
     .onChange(of: model.composerDismissRequests) { _, _ in dismissedMention = activeMention }
+    .onChange(of: model.composerSubmitRequest) { _, request in
+      guard request != nil else { return }
+      model.composerSubmitRequest = nil
+      submitFromCard()
+    }
     .onChange(of: model.selectedTab) { _, _ in
       usesWebSearch = false
       cancelStaleAttachmentPreparation()
@@ -207,29 +212,29 @@ struct QuickAIComposer: View {
     if typeSize.isAccessibilitySize { return "質問する" }
     return switch scope {
     case .file:
-      "この記録に質問"
+      "このノートについて聞く"
     case .space:
-      "このフォルダに質問"
+      "このフォルダについて聞く"
     case .journal(let period):
       period.placeholder
     case .global:
       // On Ask AI itself the hint follows the mode the switch is set to.
       if model.selectedTab == .askAI {
         if isWorkMode { "任せたいことを書く" }
-        else if model.aiMessages.isEmpty { "Memoraに質問" }
-        else { "続けて質問" }
+        else if model.aiMessages.isEmpty { "Memoraに聞く" }
+        else { "続けて聞く" }
       } else if model.selectedTab == .library {
         switch model.activeNavigationPath.last {
-        case .tasks: "タスクについて質問"
+        case .tasks: "タスクについて聞く"
         case .projectSource(let id) where model.source(id: id) != nil && model.source(id: id)?.projectID == nil:
-          "この資料に質問"
+          "この資料について聞く"
         case .projectPDF(let id, _) where model.source(id: id) != nil && model.source(id: id)?.projectID == nil:
-          "この資料に質問"
-        case .person, .people: "Memoraに質問"
-        default: "ライブラリに質問"
+          "この資料について聞く"
+        case .person, .people: "Memoraに聞く"
+        default: "ライブラリについて聞く"
         }
       } else {
-        "Memoraに質問"
+        "Memoraに聞く"
       }
     }
   }
@@ -296,6 +301,16 @@ struct QuickAIComposer: View {
 
   /// True when the send is accepted; the composer clears the field only then,
   /// so a question typed while an answer is on its way is not lost.
+  private func submitFromCard() {
+    guard canSend else { return }
+    let attached = attachment
+    if submit(attachment: attached) {
+      model.composerDraft = ""
+      model.composerAttachment = nil
+      preparedAttachment = nil
+    }
+  }
+
   private func submit(attachment submitted: AIAttachment?) -> Bool {
     guard canSend else { return false }
 

@@ -19,7 +19,7 @@ struct HomeView: View {
   @State private var homeSearchMatches: [UUID] = []
   @State private var completedHomeSearch: HomeSearchRequest?
   /// How much of the older history Home shows before the person asks for more.
-  /// The whole archive stays one tap away under すべての議事録.
+  /// The whole archive stays one tap away under すべてのノート.
   @State private var visiblePastCount = HomeMinutes.pageSize
   @State private var calendarAccess = CalendarService.access
   @State private var isCalendarConnectionPresented = false
@@ -47,6 +47,11 @@ struct HomeView: View {
   @State private var noticeNow = Date.now
   @State private var arrivalHighlight = false
   @State private var arrivalTask: Task<Void, Never>?
+  @State private var isNoteSelectionMode = false
+  @State private var selectedMeetingIDs: Set<UUID> = []
+  @State private var isNoteMovePresented = false
+  @State private var noteSharePayload: NoteSharePayload?
+  @State private var isNoteDeleteConfirmationPresented = false
   @Namespace private var zoomNamespace
   var onOpenSidebar: () -> Void
 
@@ -95,7 +100,7 @@ struct HomeView: View {
       List {
         if isSearching && !CollectionSearch.hasQuery(query) {
           CollectionSearchState(
-            title: "議事録を検索",
+            title: "ノートを検索",
             message: "タイトル、文字起こし、決定事項、タスクから探せます。",
             isEmbedded: true
           )
@@ -177,14 +182,50 @@ struct HomeView: View {
             .accessibilityAddTraits(.isStaticText)
         }
       }
-      .navigationTitle("ホーム")
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if isNoteSelectionMode {
+          NoteSelectionBar(
+            count: selectedMeetingIDs.count,
+            onMove: { isNoteMovePresented = true },
+            onShare: {
+              if let payload = NoteSelectionActions.sharePayload(for: selectedMeetingIDs, in: model) {
+                noteSharePayload = payload
+              }
+            },
+            onAsk: { NoteSelectionActions.ask(about: selectedMeetingIDs, in: model); endNoteSelection() },
+            onDelete: { isNoteDeleteConfirmationPresented = true }
+          )
+        }
+      }
+      .navigationTitle(isNoteSelectionMode ? "\(selectedMeetingIDs.count)件を選択" : "ホーム")
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
         homeListHeight = height
       }
       .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbar { homeToolbar }
-      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "議事録を検索", selection: nil)
+      .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ノートを検索", selection: nil)
+      .sheet(isPresented: $isNoteMovePresented) {
+        BulkSpacePickerSheet(meetingIDs: selectedMeetingIDs) {
+          endNoteSelection()
+        }
+      }
+      .sheet(item: $noteSharePayload) { payload in
+        ActivityView(items: payload.items) { _ in }
+      }
+      .alert("\(selectedMeetingIDs.count)件のノートを削除しますか？",
+             isPresented: $isNoteDeleteConfirmationPresented) {
+        Button("削除", role: .destructive) { deleteSelectedNotes() }
+        Button("やめる", role: .cancel) {}
+      } message: {
+        Text("選んだノートを「最近削除した項目」に移します。元に戻せます。")
+      }
+      .onChange(of: model.selectedTab) { _, tab in
+        if tab != .home { endNoteSelection() }
+      }
+      .onChange(of: model.isFileSelectionActive) { _, active in
+        if !active, isNoteSelectionMode { endNoteSelection() }
+      }
       .navigationDestination(for: LibraryRoute.self) { route in
         destinationView(route)
       }
@@ -228,6 +269,43 @@ struct HomeView: View {
           isCalendarConnectionPresented = true
           try? await Task.sleep(for: .seconds(2))
           isCalendarConnectionPresented = false
+        }
+        switch DebugUIPreview.requested {
+        case "calendar-next", "calendar-ended", "calendar-free", "calendar-off":
+          let calendar = Calendar.current
+          func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)) ?? .now
+          }
+          func event(_ title: String, _ start: Date, _ minutes: Int, _ id: String) -> UpcomingMeeting {
+            UpcomingMeeting(id: id, title: title, start: start,
+                            end: start.addingTimeInterval(TimeInterval(minutes * 60)))
+          }
+          switch DebugUIPreview.requested {
+          case "calendar-next":
+            upcoming.setPreviewMeetings(
+              [event("製品会議", at(2026, 12, 31, 10), 48, "preview-next")],
+              now: at(2026, 12, 30, 9))
+          case "calendar-ended":
+            upcoming.setPreviewMeetings([
+              event("製品会議", at(2026, 12, 30, 10), 45, "preview-ended-1"),
+              event("採用の相談", at(2026, 12, 30, 13), 45, "preview-ended-2"),
+              event("店舗の打ち合わせ", at(2026, 12, 30, 15), 45, "preview-ended-3"),
+              event("製品会議", at(2027, 1, 4, 10), 48, "preview-ended-next")
+            ], now: at(2026, 12, 30, 20))
+          case "calendar-free":
+            upcoming.setPreviewMeetings(
+              [event("製品会議", at(2027, 1, 4, 10), 48, "preview-free")],
+              now: at(2026, 12, 30, 14))
+          default:
+            upcoming.setPreviewMeetings(
+              [event("製品会議", at(2027, 1, 4, 10), 48, "preview-off")],
+              now: at(2027, 1, 2, 10))
+          }
+          calendarAccess = .granted
+          try? await Task.sleep(for: .seconds(1))
+          calendarAccess = .granted
+        default:
+          break
         }
         if DebugUIPreview.isRequested("calendar-event") {
           let today = Calendar.current.startOfDay(for: .now)
@@ -322,7 +400,7 @@ struct HomeView: View {
         FolderPickerSheet(target: .meeting(meeting.id), initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
-        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) { _ in }
+        ActivityView(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))]) { _ in }
       }
       .alert("サンプルを開けませんでした", isPresented: $sampleUnavailable) {
         Button("閉じる", role: .cancel) {}
@@ -410,6 +488,8 @@ struct HomeView: View {
   private var upcomingRow: some View {
     UpcomingEventsRow(
       meetings: upcoming.meetings,
+      todayMeetings: upcoming.todayMeetings,
+      nowOverride: upcoming.previewNow,
       access: calendarAccess,
       connectDismissed: calendarConnectDismissed,
       onConnect: { isCalendarConnectionPresented = true },
@@ -417,7 +497,10 @@ struct HomeView: View {
       onRecordInPerson: { meeting, context in
         Task { await model.startCapture(event: meeting, context: context) }
       },
-      onRecordOnline: recordOnline
+      onRecordOnline: recordOnline,
+      onRecord: {
+        Task { await model.performCaptureMenuAction(.recording, projectID: model.visibleProjectID) }
+      }
     )
     .sheet(isPresented: $isCalendarConnectionPresented) {
       CalendarConnectionSheet(
@@ -448,15 +531,38 @@ struct HomeView: View {
 
   @ToolbarContentBuilder
   private var homeToolbar: some ToolbarContent {
-    ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
-      ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
-    }
-    ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-      RecorderStatusToolbarButton(compactWhenDisconnected: true)
-    }
-    if !typeSize.isAccessibilitySize {
+    if isNoteSelectionMode {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+        ToolbarIconButton("選択を終了", icon: .xmark) { endNoteSelection() }
+      }
+      ToolbarItem(placement: .topBarTrailing) {
+        Button {
+          InteractionFeedback.shared.send(.selection)
+          selectedMeetingIDs = Set(visibleHomeMeetings.map(\.id))
+        } label: {
+          Text("すべて")
+            .font(MemoraTypography.rowTitle)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .padding(.horizontal, MemoraSpacing.md)
+            .frame(minHeight: MemoraSpacing.touchTarget)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .memoraGlass(in: Capsule(), interactive: true, backed: false)
+        .accessibilityLabel("すべて選ぶ")
+      }
+      .sharedBackgroundVisibility(.hidden)
+    } else {
+      ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
+        ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
+      }
       ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
-        ToolbarIconButton("議事録を検索", icon: .magnifyingglass) { isSearching = true }
+        RecorderStatusToolbarButton(compactWhenDisconnected: true)
+      }
+      if !typeSize.isAccessibilitySize {
+        ToolbarActionItem(usesSystemBackground: false, placement: .topBarTrailing) {
+          ToolbarIconButton("ノートを検索", icon: .magnifyingglass) { isSearching = true }
+        }
       }
     }
   }
@@ -647,7 +753,7 @@ struct HomeView: View {
       .listRowSeparator(.hidden)
       .listRowBackground(Color.clear)
 
-    Text("議事録")
+    Text("ノート")
       .font(MemoraTypography.sectionHeading)
       .foregroundStyle(MemoraPalette.textPrimary)
       .accessibilityAddTraits(.isHeader)
@@ -682,8 +788,7 @@ struct HomeView: View {
     } else {
       minutesHeading
         .homeTopAnchor(anchorsTop)
-      minuteSections(groups.recent)
-      minuteSections(groups.past)
+      minuteList((groups.recent + groups.past).flatMap(\.meetings))
       if groups.hasMorePast, !isSearching {
         pastHistoryLink
       }
@@ -734,7 +839,7 @@ struct HomeView: View {
     return Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text("議事録")
+          Text("ノート")
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -742,7 +847,7 @@ struct HomeView: View {
         }
       } else {
         HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-          Text("議事録")
+          Text("ノート")
             .font(MemoraTypography.sectionHeading)
             .foregroundStyle(MemoraPalette.textPrimary)
             .accessibilityAddTraits(.isHeader)
@@ -758,47 +863,88 @@ struct HomeView: View {
     .listRowBackground(Color.clear)
   }
 
-  private func minuteSections(_ sections: [HomeMinuteGroup]) -> some View {
-    ForEach(Array(sections.enumerated()), id: \.element.id) { sectionIndex, section in
-      Section {
-        ForEach(Array(section.meetings.enumerated()), id: \.element.id) { index, meeting in
-          minuteRow(meeting, showsDivider: !(sectionIndex == sections.count - 1
-            && index == section.meetings.count - 1))
-        }
-      } header: {
-        Text(sectionHeading(section))
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .textCase(nil)
-          .memoraEnter()
-          .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
-                                    bottom: 0, trailing: ProjectLayout.horizontalInset))
-      }
+  private func minuteList(_ meetings: [Meeting]) -> some View {
+    ForEach(Array(meetings.enumerated()), id: \.element.id) { index, meeting in
+      minuteRow(meeting, showsDivider: index < meetings.count - 1)
     }
   }
 
-  private func sectionHeading(_ section: HomeMinuteGroup) -> String {
-    let calendar = Calendar.current
-    if calendar.isDateInToday(section.id) { return "今日" }
-    if calendar.isDateInYesterday(section.id) { return "昨日" }
-    return section.title
+  private var visibleHomeMeetings: [Meeting] {
+    let request = model.homeSearchRequest(for: query)
+    let groups = HomeMinutes.groups(filteredMeetings(for: request),
+                                    pastLimit: isSearching ? nil : visiblePastCount)
+    return (groups.recent + groups.past).flatMap(\.meetings)
+  }
+
+  private func beginNoteSelection(_ id: UUID) {
+    InteractionFeedback.shared.send(.selection)
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      isNoteSelectionMode = true
+      selectedMeetingIDs = [id]
+      model.isFileSelectionActive = true
+    }
+  }
+
+  private func toggleNoteSelection(_ id: UUID) {
+    InteractionFeedback.shared.send(.selection)
+    if selectedMeetingIDs.contains(id) { selectedMeetingIDs.remove(id) }
+    else { selectedMeetingIDs.insert(id) }
+  }
+
+  private func selectNote(_ id: UUID) {
+    if isNoteSelectionMode {
+      if !selectedMeetingIDs.contains(id) { toggleNoteSelection(id) }
+    } else {
+      beginNoteSelection(id)
+    }
+  }
+
+  private func endNoteSelection() {
+    guard isNoteSelectionMode || model.isFileSelectionActive else { return }
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction) {
+      isNoteSelectionMode = false
+      selectedMeetingIDs = []
+      if model.isFileSelectionActive { model.isFileSelectionActive = false }
+    }
+  }
+
+  private func deleteSelectedNotes() {
+    guard !selectedMeetingIDs.isEmpty else { return }
+    let ids = selectedMeetingIDs
+    withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
+      model.deleteMeetings(ids)
+    }
+    endNoteSelection()
   }
 
   private func minuteRow(_ meeting: Meeting, showsDivider: Bool) -> some View {
     let entry = LibraryEntry.meeting(meeting)
+    let isSelected = selectedMeetingIDs.contains(meeting.id)
     return VStack(spacing: 0) {
       Button {
-        InteractionFeedback.shared.send(.tap)
-        model.push(.meeting(meeting.id))
+        if isNoteSelectionMode {
+          toggleNoteSelection(meeting.id)
+        } else {
+          InteractionFeedback.shared.send(.tap)
+          model.push(.meeting(meeting.id))
+        }
       } label: {
-        HomeMeetingNoteRow(
+        NoteListRow(
           meeting: meeting,
           folderName: primaryFolderName(meeting),
           folderTone: model.tone(for: meeting),
+          isSelecting: isNoteSelectionMode,
+          isSelected: isSelected,
           isNewArrival: meeting.id == newlyArrivedMeetingID,
-          highlighted: meeting.id == newlyArrivedMeetingID && arrivalHighlight
+          highlighted: meeting.id == newlyArrivedMeetingID && arrivalHighlight,
+          onSelect: { selectNote(meeting.id) },
+          drawsSelectionBackground: false
         )
-          .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+          .memoraZoomSource(id: entry.transitionID, in: zoomNamespace)
       }
       .buttonStyle(.plain)
 
@@ -810,7 +956,7 @@ struct HomeView: View {
     .listRowInsets(EdgeInsets(top: 0, leading: ProjectLayout.horizontalInset,
                               bottom: 0, trailing: ProjectLayout.horizontalInset))
     .listRowSeparator(.hidden)
-    .listRowBackground(Color.clear)
+    .listRowBackground(isNoteSelectionMode && isSelected ? MemoraPalette.selection : Color.clear)
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
       Button(role: .destructive) {
         withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
@@ -820,23 +966,41 @@ struct HomeView: View {
         Label("削除", icon: .trash)
       }
     }
+    .swipeActions(edge: .leading, allowsFullSwipe: false) {
+      if !isNoteSelectionMode {
+        Button {
+          beginNoteSelection(meeting.id)
+        } label: {
+          Label("選ぶ", icon: .checkmarkCircle)
+        }
+        .tint(MemoraPalette.action)
+        .accessibilityLabel("選ぶ")
+      }
+    }
     .contextMenu {
-      Button("開く", icon: .arrowUpRightSquare) { model.push(.meeting(meeting.id)) }
-      Button("名前を変更", icon: .pencil) { renameTarget = meeting }
-      Button("フォルダへ移動", icon: .folder) { moveTarget = meeting }
-      Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
-      Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
+      if isNoteSelectionMode {
+        Button(isSelected ? "選択を解除" : "選択", icon: .checkmarkCircle) {
+          toggleNoteSelection(meeting.id)
+        }
+      } else {
+        Button("開く", icon: .arrowUpRightSquare) { model.push(.meeting(meeting.id)) }
+        Button("選ぶ", icon: .checkmarkCircle) { beginNoteSelection(meeting.id) }
+        Button("名前を変更", icon: .pencil) { renameTarget = meeting }
+        Button("フォルダへ移動", icon: .folder) { moveTarget = meeting }
+        Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
+        Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
+      }
     }
   }
 
   /// The next page of older records. Home stays fast without hiding the
-  /// archive: this is bounded by the page size and すべての議事録 remains.
+  /// archive: this is bounded by the page size and すべてのノート remains.
   private var pastHistoryLink: some View {
     Button {
       visiblePastCount += HomeMinutes.pageSize
     } label: {
       HStack(spacing: MemoraSpacing.sm) {
-        Text("過去の議事録をさらに表示")
+        Text("過去のノートをさらに表示")
           .font(MemoraTypography.secondary.weight(.medium))
         Spacer(minLength: 0)
         Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
@@ -857,7 +1021,7 @@ struct HomeView: View {
   private var allMinutesLink: some View {
     NavigationLink(value: LibraryRoute.allMeetings) {
       HStack(spacing: MemoraSpacing.sm) {
-        Text("すべての議事録")
+        Text("すべてのノート")
           .font(MemoraTypography.secondary.weight(.medium))
         Spacer(minLength: 0)
         MemoraDisclosureArrow()
@@ -878,7 +1042,7 @@ struct HomeView: View {
     VStack(spacing: typeSize.isAccessibilitySize ? MemoraSpacing.sm : MemoraSpacing.lg) {
       MemoraEmptyState(
         illustration: .minutes,
-        title: "まだ議事録がありません",
+        title: "まだノートがありません",
         message: "会議を録音すると、文字起こしと\n要約がひとつにまとまります"
       )
       Button {

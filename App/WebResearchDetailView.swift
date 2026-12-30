@@ -476,7 +476,7 @@ struct WebResearchDetailView: View {
       AIComposerBar(
         text: $followUp,
         attachment: $followUpAttachment,
-        placeholder: "この内容に質問",
+        placeholder: "この内容について聞く",
         isConversation: false,
         offersIdleVoiceInput: false,
         allowsAttachments: false,

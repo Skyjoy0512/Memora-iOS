@@ -238,7 +238,7 @@ async function capturePopulatedState(
   await expect(screen.getByRole('button', { name: /^録音する(、|$)/ })).toBeVisible();
   await settle();
   await captureTitled(app, screen, `qa-capture-menu-${appearance}`);
-  await tapControl(screen.getByRole('button', { name: /^ノートと資料を追加(、|$)/ }));
+  await tapControl(screen.getByRole('button', { name: /^メモと資料を追加(、|$)/ }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(screen.getByLabel('メニュー').first()).toBeVisible();

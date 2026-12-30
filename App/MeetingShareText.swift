@@ -1,12 +1,13 @@
 import Foundation
+import UIKit
 
 /// A plain-text summary of a meeting for the system share sheet — Messages,
 /// Mail, Notion, or anything else the person has.
 enum MeetingShareText {
   static func make(meeting: Meeting, tasks: [MemoraTask]) -> String {
     var lines: [String] = [
-      meeting.displayTitle,
-      "\(meeting.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) · \(MemoraFormat.duration(meeting.duration))"
+      meeting.datedListTitle,
+      "\(meeting.recordingDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) · \(MemoraFormat.duration(meeting.duration))"
     ]
 
     if !meeting.summary.isEmpty {
@@ -40,5 +41,30 @@ enum MeetingShareText {
 
     lines.append(contentsOf: ["", "Memora で共有"])
     return lines.joined(separator: "\n")
+  }
+}
+
+
+/// Carries the dated note name as the mail subject while the readable text
+/// stays the shared item.
+final class MeetingShareItem: NSObject, UIActivityItemSource {
+  let meeting: Meeting
+  let text: String
+
+  init(meeting: Meeting, text: String) {
+    self.meeting = meeting
+    self.text = text
+  }
+
+  func activityViewControllerPlaceholderItem(_ controller: UIActivityViewController) -> Any { text }
+
+  func activityViewController(_ controller: UIActivityViewController,
+                              itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+    text
+  }
+
+  func activityViewController(_ controller: UIActivityViewController,
+                              subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
+    meeting.datedListTitle
   }
 }

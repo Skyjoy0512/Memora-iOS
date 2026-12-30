@@ -1,0 +1,147 @@
+import SwiftUI
+
+/// Reveals the same right-select and left-delete actions as `List` rows on
+/// screens whose mixed content stays in a `ScrollView`/`LazyVStack`.
+struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
+  private enum Side {
+    case leading
+    case trailing
+  }
+
+  var id: ID
+  @Binding var openID: ID?
+  var leading: MemoraSwipeAction?
+  var trailing: MemoraSwipeAction?
+  var surface: Color = MemoraPalette.background
+  @ViewBuilder var content: () -> Content
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var dragOffset: CGFloat = 0
+  @State private var openedSide = Side.leading
+
+  private let actionWidth = MemoraSpacing.page * 2
+
+  @ViewBuilder var body: some View {
+    if leading == nil && trailing == nil {
+      content()
+    } else {
+      swipeableContent
+    }
+  }
+
+  private var swipeableContent: some View {
+    withAccessibilityActions(
+      content()
+        .background(offset == 0 ? Color.clear : surface)
+        .offset(x: offset)
+    )
+    .background(alignment: .leading) {
+      if offset > 0, let leading {
+        actionButton(leading)
+          .frame(width: actionWidth)
+      }
+    }
+    .background(alignment: .trailing) {
+      if offset < 0, let trailing {
+        actionButton(trailing)
+          .frame(width: actionWidth)
+      }
+    }
+    .clipped()
+    .simultaneousGesture(swipeGesture)
+    .onChange(of: openID) { _, current in
+      if current != id, dragOffset != 0 { dragOffset = 0 }
+    }
+  }
+
+  private var restingOffset: CGFloat {
+    guard openID == id else { return 0 }
+    switch openedSide {
+    case .leading:
+      return leading == nil ? 0 : actionWidth
+    case .trailing:
+      return trailing == nil ? 0 : -actionWidth
+    }
+  }
+
+  private var offset: CGFloat {
+    let raw = restingOffset + dragOffset
+    if raw > 0 { return leading == nil ? 0 : min(raw, actionWidth) }
+    if raw < 0 { return trailing == nil ? 0 : max(raw, -actionWidth) }
+    return 0
+  }
+
+  private func actionButton(_ action: MemoraSwipeAction) -> some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+        openID = nil
+        dragOffset = 0
+      }
+      action.action()
+    } label: {
+      VStack(spacing: MemoraSpacing.xs) {
+        Image(icon: action.icon, size: 18)
+        Text(action.title)
+          .font(MemoraTypography.metadata.weight(.medium))
+          .lineLimit(1)
+      }
+      .foregroundStyle(MemoraPalette.actionLabel)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(action.kind == .destructive ? MemoraPalette.danger : MemoraPalette.action)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(action.title)
+  }
+
+  private var swipeGesture: some Gesture {
+    DragGesture(minimumDistance: 14, coordinateSpace: .local)
+      .onChanged { value in
+        guard abs(value.translation.width) > abs(value.translation.height) else { return }
+        dragOffset = value.translation.width
+      }
+      .onEnded { value in
+        let horizontal = abs(value.translation.width) > abs(value.translation.height)
+        guard horizontal else {
+          if openID == id {
+            withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+              openID = nil
+              dragOffset = 0
+            }
+          }
+          return
+        }
+        let projected = restingOffset + value.translation.width
+        let opensLeading = projected > actionWidth * 0.4 && leading != nil
+        let opensTrailing = projected < -actionWidth * 0.4 && trailing != nil
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+          if opensLeading {
+            openedSide = .leading
+            openID = id
+          } else if opensTrailing {
+            openedSide = .trailing
+            openID = id
+          } else {
+            openID = nil
+          }
+          dragOffset = 0
+        }
+      }
+  }
+
+  @ViewBuilder
+  private func withAccessibilityActions<Row: View>(_ view: Row) -> some View {
+    if let leading, let trailing {
+      view
+        .accessibilityAction(named: Text(leading.title)) { leading.action() }
+        .accessibilityAction(named: Text(trailing.title)) { trailing.action() }
+    } else if let leading {
+      view.accessibilityAction(named: Text(leading.title)) { leading.action() }
+    } else if let trailing {
+      view.accessibilityAction(named: Text(trailing.title)) { trailing.action() }
+    } else {
+      view
+    }
+  }
+}

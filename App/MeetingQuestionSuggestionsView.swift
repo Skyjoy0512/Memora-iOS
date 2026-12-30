@@ -9,29 +9,23 @@ struct MeetingQuestionSuggestionsView: View {
   var body: some View {
     let snapshot = MeetingSummaryPosterSnapshot(meetingID: meetingID, model: model)
     let hasInput = !model.composerDraft.isEmpty || model.composerAttachment != nil || !model.composerMentions.isEmpty
-    VStack(alignment: .leading, spacing: 0) {
+    let isDisabled = hasInput || model.isAIChatResponding
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       if let snapshot, preparedSnapshot == snapshot, !questions.isEmpty {
-      VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-        Text("AIに聞く").font(MemoraTypography.body.weight(.semibold))
-        ForEach(Array(questions.enumerated()), id: \.offset) { index, question in
-          Button {
-            _ = model.stageMeetingQuestion(question, snapshot: snapshot)
-          } label: {
-            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
-              Text(question).font(MemoraTypography.secondary).multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-              Image(icon: .arrowUpRight, size: MemoraIconMetrics.accessory).accessibilityHidden(true)
+        Text("Memoraに聞く")
+          .font(MemoraTypography.body.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textPrimary)
+        VStack(spacing: MemoraSpacing.sm) {
+          ForEach(Array(questions.enumerated()), id: \.offset) { index, question in
+            QuestionCard(title: question) {
+              guard model.stageMeetingQuestion(question, snapshot: snapshot) else { return }
+              InteractionFeedback.shared.send(.tap)
+              model.composerSubmitRequest = UUID()
             }
-            .padding(.vertical, MemoraSpacing.sm).frame(minHeight: MemoraSpacing.touchTarget).contentShape(Rectangle())
+            .disabled(isDisabled)
+            .accessibilityIdentifier("summary.question.\(index)")
           }
-          .buttonStyle(MemoraQuietButtonStyle())
-          .disabled(hasInput || model.isAIChatResponding)
-          .accessibilityHint("この記録への質問として入力欄に入れます。自動送信しません")
-          .accessibilityIdentifier("summary.question.\(questions.firstIndex(of: question) ?? 0)")
-          if index < questions.count - 1 { MemoraRowDivider() }
         }
-
-      }
       }
     }
     .task(id: snapshot) {

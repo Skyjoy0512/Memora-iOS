@@ -4,6 +4,9 @@ struct Meeting: Identifiable, Hashable, Codable {
   var id: UUID
   var title: String
   var createdAt: Date
+  /// The original recording date when an imported file knows it. Older records
+  /// and new recordings leave this nil and use `createdAt`.
+  var recordedAt: Date? = nil
   /// Last time the record's content or filing changed. Optional so existing
   /// records decode and fall back to createdAt without touching stored dates.
   var updatedAt: Date? = nil
@@ -75,6 +78,7 @@ extension Meeting {
     case id
     case title
     case createdAt
+    case recordedAt
     case updatedAt
     case duration
     case source
@@ -108,6 +112,7 @@ extension Meeting {
     id = try container.decode(UUID.self, forKey: .id)
     title = try container.decode(String.self, forKey: .title)
     createdAt = try container.decode(Date.self, forKey: .createdAt)
+    recordedAt = try container.decodeIfPresent(Date.self, forKey: .recordedAt)
     updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt)
     duration = try container.decode(TimeInterval.self, forKey: .duration)
     source = try container.decode(MeetingSource.self, forKey: .source)
@@ -169,6 +174,7 @@ extension Meeting {
     try container.encode(id, forKey: .id)
     try container.encode(title, forKey: .title)
     try container.encode(createdAt, forKey: .createdAt)
+    try container.encodeIfPresent(recordedAt, forKey: .recordedAt)
     try container.encodeIfPresent(updatedAt, forKey: .updatedAt)
     try container.encode(duration, forKey: .duration)
     try container.encode(source, forKey: .source)
@@ -273,4 +279,106 @@ extension Meeting {
 extension Meeting {
   /// True only when the recording was started inside a project.
   var isProjectOnlyInLibrary: Bool { LibraryVisibility.restored(from: libraryVisibility) == .projectOnly }
+}
+
+
+extension Meeting {
+  /// The date the recording was made. Imported audio can keep the original
+  /// file date; older records fall back to their stored creation date.
+  var recordingDate: Date { recordedAt ?? createdAt }
+
+  /// The title without a date prefix, used where the person edits or reads the
+  /// name itself (open note, accessibility labels, rename).
+  var editableBaseTitle: String {
+    if let parsed = Self.splitDatedTitle(displayTitle) { return parsed.name }
+    return displayTitle
+  }
+
+  /// Removes a leading date so a rename stores only the base name.
+  static func baseTitle(from value: String) -> String {
+    let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let parsed = splitDatedTitle(trimmed) { return parsed.name }
+    return trimmed
+  }
+
+  /// The list name: `yyyymmdd_name`, using the recording date. A name that
+  /// already starts with a date keeps that date instead of showing two.
+  var datedListTitle: String {
+    let base = displayTitle
+    if let parsed = Self.splitDatedTitle(base) {
+      let date = Self.resolvedTitleDate(parsed, recordingDate: recordingDate)
+      return "\(Self.dayKeyFormatter.string(from: date))_\(parsed.name)"
+    }
+    return "\(dateTitleKey)_\(base)"
+  }
+
+  /// `20261230`, matching both the list title prefix and date searches.
+  var dateTitleKey: String {
+    if let parsed = Self.splitDatedTitle(displayTitle) {
+      return Self.dayKeyFormatter.string(from: Self.resolvedTitleDate(parsed, recordingDate: recordingDate))
+    }
+    return Self.dayKeyFormatter.string(from: recordingDate)
+  }
+
+  private struct DatedTitle {
+    var year: Int?
+    var month: Int
+    var day: Int
+    var name: String
+  }
+
+  private static func resolvedTitleDate(_ parsed: DatedTitle, recordingDate: Date) -> Date {
+    let calendar = Calendar(identifier: .gregorian)
+    if let year = parsed.year {
+      return calendar.date(from: DateComponents(year: year, month: parsed.month, day: parsed.day)) ?? recordingDate
+    }
+    let recordingYear = calendar.component(.year, from: recordingDate)
+    let sameYear = calendar.date(from: DateComponents(year: recordingYear, month: parsed.month, day: parsed.day))
+    let startOfRecording = calendar.startOfDay(for: recordingDate)
+    if let sameYear, sameYear <= startOfRecording { return sameYear }
+    return calendar.date(from: DateComponents(year: recordingYear - 1, month: parsed.month, day: parsed.day)) ?? sameYear ?? recordingDate
+  }
+
+  /// Recognises common dates people already put in titles (`20261230_`,
+  /// `2026-12-30 `, `2026/12/30_`, `2026年12月30日 `, `04-08_`). The suffix
+  /// after the date is the base name.
+  private static func splitDatedTitle(_ value: String) -> DatedTitle? {
+    let patterns: [(pattern: String, year: Int?, month: Int, day: Int, name: Int)] = [
+      (#"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})[\s_・:-]+(.+)$"#, 1, 2, 3, 4),
+      (#"^(\d{4})年(\d{1,2})月(\d{1,2})日[\s_・]*[:：]?\s*(.+)$"#, 1, 2, 3, 4),
+      (#"^(\d{4})(\d{2})(\d{2})[\s_・:-]+(.+)$"#, 1, 2, 3, 4),
+      (#"^(\d{1,2})[-/.](\d{1,2})[\s_・:-]+(.+)$"#, 0, 1, 2, 3),
+      (#"^(\d{2})(\d{2})[\s_・:-]+(.+)$"#, 0, 1, 2, 3)
+    ]
+    let ns = value as NSString
+    let full = NSRange(location: 0, length: ns.length)
+    for entry in patterns {
+      guard let regex = try? NSRegularExpression(pattern: entry.pattern),
+            let match = regex.firstMatch(in: value, range: full) else { continue }
+      func group(_ index: Int) -> String? {
+        guard index > 0, index < match.numberOfRanges else { return nil }
+        let range = match.range(at: index)
+        guard range.location != NSNotFound else { return nil }
+        return ns.substring(with: range)
+      }
+      guard let monthText = group(entry.month), let dayText = group(entry.day),
+            let month = Int(monthText), let day = Int(dayText),
+            (1...12).contains(month), (1...31).contains(day),
+            let rawName = group(entry.name) else { continue }
+      let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !name.isEmpty else { continue }
+      let year = (entry.year ?? 0) > 0 ? group(entry.year ?? 0).flatMap(Int.init) : nil
+      if let year, !(1900...2200).contains(year) { continue }
+      return DatedTitle(year: year, month: month, day: day, name: name)
+    }
+    return nil
+  }
+
+  private static let dayKeyFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "yyyyMMdd"
+    return formatter
+  }()
 }

@@ -162,7 +162,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("else if shouldShowComposer {", root)
         self.assertIn(".ignoresSafeArea(edges: isKeyboardVisible ? [] : .bottom)", root)
         collapsing = (APP / "RootTabCollapsingFrost.swift").read_text()
-        self.assertIn(".frame(height: 140)", collapsing)
+        self.assertIn(".frame(height: 112)", collapsing)
         self.assertIn("displayProgress(reduceMotion: reduceMotion)", collapsing)
         self.assertNotIn("tabBarSlotPlaceholder", root)
         self.assertNotIn("collapseProgress", root)

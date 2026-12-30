@@ -75,7 +75,7 @@ final class RootTabFrostView: UIView {
   }
 
   override var intrinsicContentSize: CGSize {
-    CGSize(width: UIView.noIntrinsicMetric, height: 140)
+    CGSize(width: UIView.noIntrinsicMetric, height: 112)
   }
 
   override func layoutSubviews() {

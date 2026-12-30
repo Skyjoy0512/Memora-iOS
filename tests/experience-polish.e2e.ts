@@ -138,8 +138,8 @@ test('experience: source-only search reports a real match instead of zero', asyn
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await expect(screen.getByText('メモと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'メモを書く', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('E2ESourceCountEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, body);
@@ -173,7 +173,7 @@ test('experience: capture menu offers its enabled entries without a header', asy
   await tapControl(screen, screen.getByRole('button', { name: '追加メニュー', exact: true }));
   // Online meeting capture is compiled off (FeatureFlags.isOnlineMeetingCaptureEnabled),
   // and the sheet deliberately has no title or close header.
-  for (const title of ['録音する', '音声を取り込む', 'ノートと資料を追加']) {
+  for (const title of ['録音する', '音声を取り込む', 'メモと資料を追加']) {
     const item = screen.getByRole('button', { name: title, exact: true });
     await expect(item).toBeVisible();
     await expectTouchTarget(item);
@@ -185,7 +185,7 @@ test('experience: capture menu offers its enabled entries without a header', asy
 test('experience: task, people and document screens retain their working actions', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openTasks(screen);
-  await expect(screen.getByText('タスクはありません')).toBeVisible();
+  await expect(screen.getByText('タスクはまだありません')).toBeVisible();
   await app.screenshot('tasks-empty');
   await tapTab(screen, 'ライブラリ');
   await popToLibraryRoot(screen);

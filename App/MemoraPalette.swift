@@ -18,6 +18,17 @@ enum MemoraPalette {
   static let textSecondary = adaptive(light: 0x616161, dark: 0xB9B9B9,
     increasedLight: 0x414141, increasedDark: 0xDEDEDE)
   static let cardTextSecondary = textSecondary
+  /// List supporting text (time, length, folder, preview) and the quiet
+  /// status chip. Exact reference values; high contrast darkens the text.
+  static let listSecondary = adaptive(light: 0x6E6E6E, dark: 0xA3A3A3,
+    increasedLight: 0x4A4A4A, increasedDark: 0xC8C8C8)
+  static let selectedListSecondary = adaptive(light: 0x5A5A5A, dark: 0xC4C4C4,
+    increasedLight: 0x3F3F3F, increasedDark: 0xDADADA)
+  static let statusChipBackground = adaptive(light: 0xEAEAEA, dark: 0x3A3A3A)
+  /// Question pills under a note, in Ask AI and in folder chat.
+  static let questionCardBackground = adaptive(light: 0xE6E6E6, dark: 0x3A3A3A)
+  static let statusChipText = adaptive(light: 0x666666, dark: 0xA3A3A3,
+    increasedLight: 0x454545, increasedDark: 0xC8C8C8)
   static let border = adaptive(light: 0xE1E1E1, dark: 0x464646,
     increasedLight: 0x7D7D7D, increasedDark: 0x8A8A8A)
   /// Transient full-screen scrim used while an export is in progress.

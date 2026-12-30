@@ -13,9 +13,9 @@ enum MeetingStatus: Hashable, Codable {
   var shortLabel: String {
     switch self {
     case .waitingForTranscription:
-      "未処理"
+      "文字起こし前"
     case .waitingForSummary:
-      "要約待ち"
+      "要約前"
     case .importing:
       "取り込み中"
     case .transcribing:
@@ -23,11 +23,11 @@ enum MeetingStatus: Hashable, Codable {
     case .organizing:
       "要約中"
     case .ready:
-      "整理済み"
+      "要約済み"
     case .partialFailure:
-      "一部未完了"
+      "要約が止まりました"
     case .failed:
-      "要確認"
+      "要約が止まりました"
     }
   }
 

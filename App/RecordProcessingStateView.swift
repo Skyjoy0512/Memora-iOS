@@ -21,7 +21,7 @@ struct RecordProcessingStateView: View {
           .frame(maxWidth: availableWidth > 0 && availableWidth < 350 ? 230 : 320)
           .accessibilityHidden(true)
 
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        VStack(spacing: MemoraSpacing.xs) {
           if !title.isEmpty {
             Text(title)
               .memoraCalmTitle(28)
@@ -34,7 +34,8 @@ struct RecordProcessingStateView: View {
               .fixedSize(horizontal: false, vertical: true)
           }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("ai.waitingStatus")
         .task(id: title) { AccessibilityNotification.Announcement(title).post() }

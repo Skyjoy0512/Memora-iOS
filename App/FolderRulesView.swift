@@ -17,7 +17,7 @@ struct FolderRulesView: View {
           MemoraEmptyState(
             illustration: .calendar,
             title: "自動追加はまだありません",
-            message: "カレンダーの定例会を選ぶか、定例会の議事録をこのフォルダに移動すると、次回以降も自動で追加できます。",
+            message: "カレンダーの定例会を選ぶか、定例会のノートをこのフォルダに移動すると、次回以降も自動で追加できます。",
             actionTitle: "カレンダーから追加",
             actionIcon: .calendarBadgePlus
           ) {

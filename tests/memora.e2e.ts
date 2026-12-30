@@ -55,7 +55,7 @@ test('the capture control opens the shared create actions', async ({ app, device
   await tapControl(screen, screen.getByLabel('追加メニュー').first());
   await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: '音声を取り込む', exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'メモと資料を追加', exact: true })).toBeVisible();
   await app.screenshot('capture-menu');
 });
 
@@ -101,7 +101,7 @@ test('the journal owns its tab and opens the first-run page without a create act
 test('the tasks list opens from the side menu', async ({ app, device, screen }) => {
   await launchMemora(app, device, screen);
   await openTasks(screen);
-  await expect(screen.getByText('タスクはありません')).toBeVisible();
+  await expect(screen.getByText('タスクはまだありません')).toBeVisible();
   await expect(screen.getByText('未完了')).toBeVisible();
 });
 

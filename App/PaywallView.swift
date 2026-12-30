@@ -185,7 +185,7 @@ struct PaywallView: View {
     case .unlimited:
       "会議の多い人に。月\(plan.monthlyCredits.formatted())クレジット"
     case .team:
-      "チームで同じ議事録を見る"
+      "チームで同じノートを見る"
     }
   }
 

@@ -1443,3 +1443,19 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **バックアップ**: UIから書き出したパッケージの全ファイルを検査し、`KnownVoices`・`.encrypted`・`embeddingData` が manifest にも media にも無いことを確認。偽の暗号化音声特徴ファイルはアプリの `Library/Application Support/KnownVoices/` にだけ残り、パッケージには入らなかった。書き出したパッケージを空のデータベースへ `-MEMORA_RESTORE_FIXTURE` で復元し、会議とタスクが戻ること、音声特徴ファイルがバックアップ外のままであることも確認した。
 - **ホスト検査**: 初回の `run-quality-checks.sh` は32/38合格。新規画面・依存の検査追従（`MeetingSpeakerTaskStub.swift`、`run-optimization-checks.py` の `TaskTrail`、`test_design_tokens.py` のフロスト契約、`docs/DESIGN_CONSISTENCY.md` の画面一覧4行、`RestingTasksView` の `MemoraEmptyNote`、`VoiceMemoryView` の戻る操作）を直し、最終 `run-quality-checks.sh --output-dir .../taskvoice-quality-final2` は **38/38スイート合格（exit 0）**。`run-native-polish-checks.sh` は blocker 0。
 - **境界**: 実機の本物の声での見分けは **実機でまだ（Device Pending）**。有料AI・実LLM・実サービスは未使用／`Not Run`。シミュレーターの結果は実機の結果ではない。
+
+
+## 2026-12-31 Memora 直すリスト（新しい版）最終検証
+
+- **ビルド**: Debug `1798653498804-FD5BE0AD` / Release `1798653847693-7E08DCD5` が iOS Simulator 向けに成功（エラー0、既知の AppIntents metadata warning と `VoiceClipExporter` の並行性 warning 1件）。`bitrig preview -platform iOS` 成功。
+- **ホスト**: `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-fix-final4-1798655168` が **38/38 スイート合格（exit 0）**。`run-design-refresh-checks.sh` 単独でも合格、`test_design_consistency.py` 12/12、`check-motion-policy.py` 合格、`test_visual_regression.py` 6/6、`dark_control_contrast.py` は400枚のダーク基準すべて合格、`run-native-polish-checks.sh` は blocker 0。新規 `MemoraSwipeRow` はデザイン整合・モーション方針・ブランド追加検査を通した。
+- **新規 E2E** `tests/fix-list.e2e.ts`（最終 Debug、440pt 専用シミュレーター、有料AIなし、6シナリオ）: 6/6合格。
+  1. 日付つき題名・日時・状態・要約、要約前、日付/題名検索。
+  2. Home とライブラリ「すべてのファイル」で右スワイプ選択→2件まとめて削除→確認→Undo、左スワイプ削除→Undo、長押しの「選ぶ」。
+  3. 要約前の絵と52ptボタン、文字起こし前の絵、Memoraに聞くコピー、ノート下/Ask AI/フォルダの質問カード、1回送信、同意未了時に送らないこと。
+  4. サイドメニューのシンボルだけのロゴ、人の概要を押しても遷移せずその場で開くこと、空タスクと「しばらく動いていない」がある時の文言。
+  5. 録音機12状態の絵・文言・操作（Light/Dark撮影は別ファイル）。
+  6. 声の名前付け後の「見分けますか？」から戻るとシートごと閉じ、「0人の声がありました」が出ないこと、題名の改行。
+- **必須回帰（同じ最終 Debug）**: `next-kit.e2e.ts` **7/7**（バックアップ書き出し/復元を含む）、`task-voice.e2e.ts` **6/6**（バックアップに声の特徴が入らないことを含む）、`recording-lifecycle.e2e.ts` **3/3**（録音・保存・SIGKILL復旧）、`cloud-consent.e2e.ts` **1/1**（同意と拒否で送らない）。有料AIは使っていない。全E2E一括は **Not Run**。
+- **視覚**: 440pt Light/Darkで新規58枚（参照状態1〜6、選ぶ、カレンダー4状態、タスク空/スクロール、サイドメニュー、最大文字の一覧/要約前、人の概要、要約前/要約待ち/停止/文字起こし前、質問カード3か所、録音機12状態）を追加し、既存36枚（サイドメニュー、タスク空、Ask AI空、タスクと声の30枚）を撮り直した。manifest は742→**800枚**、変更は新規58＋更新36＝**94 PNG**。取得画像を照合し、`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。古い375/393pt及び未変更の既存基準の全視覚回帰一括比較は **Not Run**。
+- **差分・境界**: 人のページと検索結果のスワイプは未実装（行の共通化・長押し/VoiceOver の「選ぶ」は実装）。行内の要素間は4ptグリッドの4pt。項目8の本番 Ask AI を実機で答えている間の最下部と、項目20の濃い表紙上の時計/電池の白は **Device Pending**。有料AI・実LLM・実サービス・実機の声/触覚/Liquid Glass/VoiceOver実読み上げ/IME/発熱/電池は **Not Run / Device Pending**。シミュレーターの結果は実機の結果ではない。

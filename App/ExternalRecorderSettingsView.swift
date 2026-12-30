@@ -7,6 +7,24 @@ struct ExternalRecorderSettingsView: View {
 
   var body: some View {
     MemoraForm {
+      if let notice = managerNotice {
+        Section {
+          HStack(alignment: .center, spacing: MemoraSpacing.md) {
+            MemoraLoopingDrawing(name: notice.drawing)
+              .frame(width: 64)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+              Text(notice.title)
+                .font(MemoraTypography.body.weight(.semibold))
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Text(notice.message)
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+          }
+        }
+      }
       Section {
         Button {
           forcePairing = false
@@ -122,11 +140,22 @@ struct ExternalRecorderSettingsView: View {
     }
   }
 
+  private var managerNotice: (drawing: String, title: String, message: String)? {
+    switch model.omiPairingManager.state {
+    case .lost(let name):
+      return ("pair-lost", "\(name)との接続が切れました", "近くに戻すと、またつながります。")
+    case .lowBattery(let name):
+      return ("pair-battery", "\(name)の電池が少なくなっています", "録音の前に充電してください。")
+    default:
+      return nil
+    }
+  }
+
   private var deviceTitle: String {
     let manager = model.omiPairingManager
     if let details = manager.details, !details.name.isEmpty { return details.name }
     switch manager.state {
-    case .connected(let name), .remembered(let name), .connecting(let name):
+    case .connected(let name), .remembered(let name), .connecting(let name), .lowBattery(let name), .lost(let name):
       return name
     default:
       return "Omi"
@@ -136,11 +165,13 @@ struct ExternalRecorderSettingsView: View {
   private var deviceSubtitle: String {
     let manager = model.omiPairingManager
     switch manager.state {
-    case .connected:
+    case .connected(let name), .lowBattery(let name):
       if let battery = manager.batteryState.percentage {
-        return "つながっています · 電池 \(battery)%"
+        return "\(name)とつながっています · 電池 \(battery)%"
       }
-      return "つながっています"
+      return manager.state == .connected(name) ? "つながっています" : "Omiの電池が少なくなっています"
+    case .lost(let name):
+      return "\(name)との接続が切れました"
     default:
       return manager.state.shortLabel
     }

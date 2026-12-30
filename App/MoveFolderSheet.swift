@@ -36,7 +36,7 @@ struct MoveFolderSheet: View {
             .padding(.top, MemoraSpacing.lg)
             .memoraEnter()
 
-          Text("フォルダを移動しても、中の議事録・資料・チャット・成果物は変わりません。")
+          Text("フォルダを移動しても、中のノート・資料・チャット・成果物は変わりません。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)

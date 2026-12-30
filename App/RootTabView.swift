@@ -17,6 +17,8 @@ struct RootTabView: View {
   @State private var rootTabInteraction = RootTabInteraction()
   @State private var isComposing = false
   @State private var recordAIEdit: RecordAIEdit.Destination?
+  @State private var settledComposerScope: AIQueryScope?
+  @State private var composerScopeTask: Task<Void, Never>?
   @State private var isSidebarOpen = false
   @State private var pendingSidebarAction: (() -> Void)?
   @State private var isKeyboardVisible = false
@@ -149,7 +151,10 @@ struct RootTabView: View {
       recordAIEdit = request
       model.recordAIEditRequest = nil
     }
-    .onChange(of: composerScope) { _, _ in recordAIEdit = nil }
+    .onChange(of: composerScope, initial: true) { _, scope in
+      recordAIEdit = nil
+      settleComposerScope(scope)
+    }
     .onChange(of: showsPrimaryTabs) { _, _ in rootTabScroll.reset() }
     .onChange(of: voiceOverEnabled, initial: true) { _, enabled in
       rootTabScroll.setCollapseEnabled(!enabled)
@@ -430,7 +435,7 @@ struct RootTabView: View {
         // without a tab row either. The same frost keeps answer text from
         // showing below the floating question field while the glass stays as is.
         RootTabFrost()
-          .frame(height: 112)
+          .frame(height: 96)
           .allowsHitTesting(false)
           .ignoresSafeArea(edges: isKeyboardVisible ? [] : .bottom)
           .accessibilityHidden(true)
@@ -530,7 +535,7 @@ struct RootTabView: View {
               .frame(maxWidth: .infinity, alignment: .leading)
           } else {
             QuickAIComposer(
-              scope: composerScope,
+              scope: settledComposerScope ?? composerScope,
               isComposing: $isComposing,
               keepsFocusAfterSubmit: model.selectedTab == .askAI || model.activeProjectChatID != nil,
               compactIdle: true,
@@ -797,6 +802,27 @@ struct RootTabView: View {
     closeSidebar { model.openSettings() }
   }
 
+  /// The composer on a note changes its prompt only after the zoom has
+  /// finished expanding the row into the page.
+  private func settleComposerScope(_ scope: AIQueryScope) {
+    composerScopeTask?.cancel()
+    let entersNote: Bool = {
+      if case .file = scope { return true }
+      return false
+    }()
+    guard entersNote, !reduceMotion else {
+      settledComposerScope = scope
+      return
+    }
+    composerScopeTask = Task { @MainActor in
+      try? await Task.sleep(for: .milliseconds(420))
+      guard !Task.isCancelled else { return }
+      withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+        settledComposerScope = scope
+      }
+    }
+  }
+
   private var composerScope: AIQueryScope {
     if let id = model.activeProjectChatID, let projectID = model.projectChat(id: id)?.projectID,
        model.space(id: projectID) != nil { return .space(projectID) }
@@ -815,7 +841,8 @@ struct RootTabView: View {
   /// failure page. Only then do the question field and bottom glass step
   /// aside; an ordinary record with an inline wait keeps them.
   private var isWholeRecordWaitingOrFailurePage: Bool {
-    guard isShowingMeetingDetail, let id = model.activeDetailMeetingID,
+    let pathID: UUID? = if case .meeting(let id) = model.activeNavigationPath.last { id } else { nil }
+    guard isShowingMeetingDetail, let id = pathID ?? model.activeDetailMeetingID,
           let meeting = model.meeting(id: id) else { return false }
     let working: Bool = {
       switch meeting.status {

@@ -84,7 +84,7 @@ struct CaptureSessionDetails: View {
 
     var title: String {
       switch self {
-      case .notes: "ノート"
+      case .notes: "メモ"
       case .transcript: "文字起こし"
       case .markers: "重要マーク"
       }

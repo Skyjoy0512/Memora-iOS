@@ -7,7 +7,7 @@ struct RecordAIEdit: Identifiable {
     case summary, notes
 
     var id: Self { self }
-    var title: String { self == .summary ? "要約" : "ノート" }
+    var title: String { self == .summary ? "要約" : "メモ" }
     var value: WritableKeyPath<Meeting, String> { self == .summary ? \.summary : \.notes }
 
     func isEditable(in meeting: Meeting) -> Bool {

@@ -654,6 +654,8 @@ final class MemoraModel {
     activeDetailMeetingIDs.contains(id)
   }
   var composerFocusRequest: UUID?
+  /// Lets a suggestion card use the composer’s real send, consent and refusal path.
+  var composerSubmitRequest: UUID?
   var systemTaskFilterToday: Bool?
   /// Bumped by a screen to ask the focused composer to put the keyboard away.
   var composerDismissRequests = 0

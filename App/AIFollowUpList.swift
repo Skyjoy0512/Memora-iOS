@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Questions to ask next, under the latest answer. Tapping one asks it.
 struct AIFollowUpList: View {
+  @Environment(MemoraModel.self) private var model
   var prompts: [String]
   var title = "続けて聞く"
   var onSelect: (String) -> Void
@@ -10,30 +11,17 @@ struct AIFollowUpList: View {
   @State private var isShown = false
 
   var body: some View {
+    let isDisabled = model.isAIChatResponding || !model.composerDraft.isEmpty
+      || model.composerAttachment != nil || !model.composerMentions.isEmpty
     VStack(alignment: .leading, spacing: 2) {
       Text(title)
         .font(MemoraTypography.metadata.weight(.medium))
         .foregroundStyle(memoraAuroraSecondary(auroraActive))
         .padding(.bottom, MemoraSpacing.xxs)
-      ForEach(Array(prompts.enumerated()), id: \.element) { index, prompt in
-        Button {
-          onSelect(prompt)
-        } label: {
-          HStack(spacing: 8) {
-            Image(icon: .arrowTurnDownRight, size: 11)
-              .foregroundStyle(auroraActive ? MemoraPalette.textPrimary : Color.secondary)
-            Text(prompt)
-              .font(.subheadline)
-              .foregroundStyle(.primary)
-              .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-          }
-          .padding(.vertical, MemoraSpacing.sm)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        if index < prompts.count - 1 {
-          Divider()
+      VStack(spacing: MemoraSpacing.sm) {
+        ForEach(prompts, id: \.self) { prompt in
+          QuestionCard(title: prompt, compact: true) { onSelect(prompt) }
+            .disabled(isDisabled)
         }
       }
     }

@@ -86,6 +86,35 @@ enum CalendarService {
     }
   }
 
+
+  /// Every timed event on the current day, including ones that already ended,
+  /// so Home can say how much of today is finished.
+  static func todayEvents(calendarIdentifiers: [String]? = nil) async -> [UpcomingMeeting] {
+    guard access == .granted else { return [] }
+    let store = EKEventStore()
+    let calendar = Calendar.current
+    let start = calendar.startOfDay(for: .now)
+    guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+    let calendars: [EKCalendar]? = calendarIdentifiers.map { ids in
+      store.calendars(for: .event).filter { ids.contains($0.calendarIdentifier) }
+    }
+    let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
+    return store.events(matching: predicate)
+      .filter { !$0.isAllDay }
+      .sorted { $0.startDate < $1.startDate }
+      .map { event in
+        UpcomingMeeting(
+          id: event.eventIdentifier ?? UUID().uuidString,
+          title: event.title ?? "会議",
+          start: event.startDate,
+          end: event.endDate,
+          isOnline: hasMeetingLink(event),
+          calendarColor: event.calendar?.cgColor.map { Color(cgColor: $0) },
+          attendees: attendeeNames(event)
+        )
+      }
+  }
+
   /// Recurring series in the coming weeks, one row per series rather than one
   /// per occurrence. Used when a folder adopts a regular meeting manually.
   static func recurringSeries(limit: Int = 20, withinDays days: Int = 60) -> [UpcomingCalendarSeries] {

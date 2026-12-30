@@ -9,7 +9,7 @@ enum MeetingDetailSection: String, CaseIterable, Identifiable {
     switch self {
     case .summary: "要約"
     case .transcript: "文字起こし"
-    case .notes: "ノート"
+    case .notes: "メモ"
     }
   }
 }

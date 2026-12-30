@@ -38,7 +38,8 @@ assert 'tabBarSlotPlaceholder' not in root
 assert 'var collapseState: RootTabScrollState?' in (app / "QuickAIComposer.swift").read_text()
 assert 'collapseState: rootTabScroll' in (app / "RootTabView.swift").read_text()
 assert "navigationTransition" in (app / "LibraryView.swift").read_text()
-assert "matchedTransitionSource" in (app / "LibraryView.swift").read_text()
+assert "memoraZoomSource" in (app / "LibraryView.swift").read_text()
+assert "matchedTransitionSource" in (app / "MatchedTransitionSourceIfAvailable.swift").read_text()
 
 # Shared motion tokens and one-shot entrance rules.
 for token in ("enum Duration", "static let tabFade", "static let entrance",

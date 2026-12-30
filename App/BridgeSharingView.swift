@@ -41,7 +41,7 @@ struct BridgeSharingView: View {
 
       if store.settings.isEnabled {
         Section {
-          Toggle("議事録の要約", isOn: policyBinding(\.includeSummaries))
+          Toggle("ノートの要約", isOn: policyBinding(\.includeSummaries))
           Toggle("文字起こし", isOn: policyBinding(\.includeTranscripts))
           Toggle("ノート", isOn: policyBinding(\.includeNotes))
           Toggle("決定事項と決まっていないこと", isOn: policyBinding(\.includeKnowledge))

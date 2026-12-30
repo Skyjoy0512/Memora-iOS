@@ -23,7 +23,7 @@ enum FolderTarget: Hashable, Identifiable {
 
   var title: String {
     switch self {
-    case .meeting: "議事録"
+    case .meeting: "ノート"
     case .document: "成果物"
     case .source: "資料"
     }

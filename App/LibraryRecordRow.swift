@@ -9,42 +9,14 @@ struct LibraryRecordRow: View {
   var sharedBy: String?
   var highlightQuery = ""
 
-  @Environment(\.dynamicTypeSize) private var typeSize
-
   var body: some View {
-    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      ProjectRecordRow(meeting: meeting, showsReadyStatus: false, showsSourceIcon: false,
-        reservesSelectionSpace: reservesSelectionSpace,
-        selectionState: isSelecting ? isSelected : nil,
-        minimumHeight: ProjectLayout.minimumRowHeight)
-      if let sharedBy {
-        SharedOwnerBadge(ownerName: sharedBy)
-      }
-      if SampleContent.isSample(meetingID: meeting.id), !meeting.displayTitle.contains("（サンプル）") {
-        SampleTag()
-      }
-      if showsPreview, hasPreview {
-        MemoraSearchHighlight.text(meeting.shortSummaryPreview, query: highlightQuery)
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
-      }
-    }
+    NoteListRow(
+      meeting: meeting,
+      isSelecting: isSelecting,
+      isSelected: isSelected,
+      highlightQuery: highlightQuery,
+      sharedBy: sharedBy
+    )
     .padding(.horizontal, ProjectLayout.horizontalInset)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .fixedSize(horizontal: false, vertical: true)
-    .foregroundStyle(MemoraPalette.textPrimary)
-    .contentShape(Rectangle())
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(isSelected ? [.isSelected] : [])
-    .accessibilityValue(isSelecting ? (isSelected ? "選択済み" : "未選択") : "")
-    .accessibilityHint(isSelecting ? "タップして選択を切り替えます" : "記録を開きます")
-  }
-
-  private var hasPreview: Bool {
-    switch meeting.status {
-    case .ready, .partialFailure: !meeting.shortSummaryPreview.isEmpty
-    default: false
-    }
   }
 }

@@ -27,7 +27,7 @@ struct FolderBulkMoveSheet: View {
           }
         } footer: {
           MemoraFormFooter {
-            Text("選択した\(folderIDs.count)件のフォルダを移動します。中の議事録・資料・チャット・成果物は変わりません。")
+            Text("選択した\(folderIDs.count)件のフォルダを移動します。中のノート・資料・チャット・成果物は変わりません。")
           }
         }
       }

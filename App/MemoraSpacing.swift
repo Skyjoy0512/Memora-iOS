@@ -16,6 +16,9 @@ enum MemoraSpacing {
   static let card = lg
   static let row = md
   static let touchTarget: CGFloat = 44
+  /// Question pills have 22pt side padding, 18pt in the smaller follow-up form.
+  static let questionInset: CGFloat = 22
+  static let questionCompactInset: CGFloat = 18
   /// Shared list-row contract: one-line rows and rows with supporting text.
   static let rowMinHeight: CGFloat = 52
   static let rowDetailedHeight: CGFloat = 64

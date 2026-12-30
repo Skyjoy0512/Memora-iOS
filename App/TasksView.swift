@@ -65,12 +65,13 @@ struct TasksView: View {
 
           if visibleTasks.isEmpty {
             let isQuerying = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let onlyResting = !isFiltered && !isQuerying && !showsCompleted && !model.restingTasks.isEmpty
             let allDone = !isFiltered && !isQuerying && !showsCompleted && model.restingTasks.isEmpty
               && model.ownTasks.contains { $0.isCompleted }
             ScrollView {
               MemoraEmptyState(illustration: isFiltered || isQuerying ? .search : (allDone ? .done : .tasks),
-                title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "今日は、ここまで" : "タスクはありません")))),
-                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "終えたタスクは「完了」から戻せます。" : "タスクを追加するか、記録から\n自分の担当を確認してください。")))),
+                title: LocalizedStringKey(isQuerying ? "見つかりません" : (isFiltered ? "条件に合うタスクはありません" : (showsCompleted ? "完了したタスクはありません" : (allDone ? "今日は、ここまで" : (onlyResting ? "今やるタスクはありません" : "タスクはまだありません"))))),
+                message: LocalizedStringKey(isQuerying ? "別の語句で検索してください。" : (isFiltered ? "条件を解除すると、ほかのタスクを確認できます。" : (showsCompleted ? "完了にした自分のタスクがここに残ります。" : (allDone ? "終えたタスクは「完了」から戻せます。" : (onlyResting ? "2週間さわっていないものが、下にあります。" : "追加したタスクや、記録から見つかった\n自分の宿題がここに並びます。"))))),
                 actionTitle: isQuerying ? "検索語を消す" : (isFiltered ? "絞り込みを解除" : (allDone ? "完了したタスクを見る" : (showsCompleted ? nil : "タスクを追加"))),
                 actionIcon: isQuerying || isFiltered ? .xmark : .plus) {
                 if isQuerying {

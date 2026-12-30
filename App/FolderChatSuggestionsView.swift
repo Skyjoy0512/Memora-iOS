@@ -1,17 +1,20 @@
 import SwiftUI
 
-/// Quiet prompt candidates shown in a folder chat. Choosing one only stages the
-/// text in the shared composer; sending creates the first chat.
+/// Quiet prompt candidates shown in a folder chat. Choosing one sends through
+/// the shared composer; a refusal leaves the question in the composer.
 struct FolderChatSuggestionsView: View {
+  @Environment(MemoraModel.self) private var model
   var suggestions: [FolderChatSuggestion]
   var scopeNote = "このフォルダの中だけを見て答えます"
   var onSelect: (FolderChatSuggestion) -> Void
 
   var body: some View {
+    let hasInput = !model.composerDraft.isEmpty || model.composerAttachment != nil || !model.composerMentions.isEmpty
+    let isDisabled = hasInput || model.isAIChatResponding
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-        Text("聞いてみる")
-          .font(MemoraTypography.sectionHeading)
+        Text("Memoraに聞く")
+          .font(MemoraTypography.body.weight(.semibold))
           .foregroundStyle(MemoraPalette.textPrimary)
           .accessibilityAddTraits(.isHeader)
         Text(scopeNote)
@@ -27,32 +30,15 @@ struct FolderChatSuggestionsView: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("folder.chat.empty")
       } else {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: MemoraSpacing.sm) {
           ForEach(Array(suggestions.enumerated()), id: \.element.id) { index, suggestion in
-            Button {
-              InteractionFeedback.shared.send(.selection)
+            QuestionCard(title: suggestion.text) {
+              InteractionFeedback.shared.send(.tap)
               onSelect(suggestion)
-            } label: {
-              HStack(alignment: .center, spacing: MemoraSpacing.md) {
-                Text(suggestion.text)
-                  .font(MemoraTypography.body)
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .multilineTextAlignment(.leading)
-                  .fixedSize(horizontal: false, vertical: true)
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                Image(icon: .arrowUpRight, size: 17)
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .accessibilityHidden(true)
-              }
-              .padding(.vertical, MemoraSpacing.md)
-              .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget, alignment: .leading)
-              .contentShape(Rectangle())
+              model.composerSubmitRequest = UUID()
             }
-            .buttonStyle(MemoraRowButtonStyle())
-            .accessibilityHint("入力欄に提案を入れます。自動では送信しません。")
+            .disabled(isDisabled)
             .accessibilityIdentifier("folder.chat.suggestion.\(index)")
-            .memoraEnter()
-            if index < suggestions.count - 1 { MemoraRowDivider() }
           }
         }
         .accessibilityElement(children: .contain)

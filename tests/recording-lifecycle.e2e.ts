@@ -29,7 +29,7 @@ async function startIsolatedRecording(app: any, device: any, screen: any) {
       throw new Error('Unexpected capture plus frame before note creation');
     }
     await tapControl(screen, plus);
-    await tapControl(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
+    await tapControl(screen.getByRole('button', { name: 'メモと資料を追加', exact: true }));
   }
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
@@ -249,7 +249,7 @@ test('a finalized AAC staged as a recovery draft still offers manual transcripti
     await tapTab(screen, 'ライブラリ');
     await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
     await tapControl(screen.getByRole('button', { name: new RegExp('^' + draft.title) }).first());
-    await expect(screen.getByText('文字起こし前', { exact: true })).toHaveCount(0);
+    await expect(screen.getByText('文字起こし前', { exact: true }).first()).toBeVisible();
     await expect(screen.getByRole('button', { name: '文字起こしする', exact: true })).toBeEnabled();
     await app.screenshot('recording-readable-recovery');
     await app.restart();

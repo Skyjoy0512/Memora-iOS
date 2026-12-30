@@ -31,6 +31,8 @@ final class OmiPairingManager: NSObject {
     case unauthorized
     case unsupported
     case failed(String)
+    case lost(String)
+    case lowBattery(String)
 
     var shortLabel: String {
       switch self {
@@ -56,6 +58,10 @@ final class OmiPairingManager: NSObject {
         "実機のみ"
       case .failed:
         "接続できません"
+      case .lost:
+        "接続が切れました"
+      case .lowBattery:
+        "電池が少ない"
       }
     }
   }
@@ -103,9 +109,10 @@ final class OmiPairingManager: NSObject {
   }
 
   #if DEBUG
-  convenience init(reviewState: ConnectionState) {
+  convenience init(reviewState: ConnectionState, reviewDevices: [Device] = []) {
     self.init()
     isReview = true
+    devices = reviewDevices
     state = reviewState
     if reviewState == .scanning { startScanning() }
   }
@@ -339,8 +346,8 @@ extension OmiPairingManager: CBCentralManagerDelegate {
     connectedPeripheral = nil
     details = nil
     peripherals[peripheral.identifier] = nil
-    if let error {
-      state = .failed(error.memoraUserMessage)
+    if error != nil {
+      state = .lost(details?.name ?? UserDefaults.standard.string(forKey: Self.rememberedNameKey) ?? "Omi")
     } else {
       state = rememberedState
     }
@@ -395,6 +402,9 @@ extension OmiPairingManager: CBPeripheralDelegate {
     if characteristic.uuid == Self.batteryLevelCharacteristic {
       guard characteristic.service?.uuid == Self.batteryService else { return }
       batteryState.receive(error == nil ? characteristic.value : nil, from: peripheral.identifier)
+      if let percentage = batteryState.percentage, percentage <= 10, case .connected(let name) = state {
+        state = .lowBattery(name)
+      }
       return
     }
     guard error == nil, let data = characteristic.value else { return }

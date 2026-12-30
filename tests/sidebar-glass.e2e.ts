@@ -43,18 +43,18 @@ test('sidebar glass: create menu keeps the capture choices working', async ({ ap
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await tap(screen, screen.getByLabel('追加メニュー'));
-    for (const name of ['録音する', '音声を取り込む', 'ノートと資料を追加']) {
+    for (const name of ['録音する', '音声を取り込む', 'メモと資料を追加']) {
       await expect(screen.getByRole('button', { name, exact: true })).toBeVisible();
     }
     await app.screenshot(`capture-glass-${appearance}`);
-    await tap(screen, screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
+    await tap(screen, screen.getByRole('button', { name: 'メモと資料を追加', exact: true }));
     await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
     await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
     await expect(screen.getByLabel('追加メニュー')).toBeVisible();
   }
   await tapTab(screen, 'プロジェクト');
   await tap(screen, screen.getByLabel('追加メニュー'));
-  await tap(screen, screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
+  await tap(screen, screen.getByRole('button', { name: 'メモと資料を追加', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tap(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await tapTab(screen, 'ライブラリ');

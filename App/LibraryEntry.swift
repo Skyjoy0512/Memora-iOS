@@ -18,7 +18,7 @@ enum LibraryEntry: Identifiable {
 
   var title: String {
     switch self {
-    case .meeting(let value): value.displayTitle
+    case .meeting(let value): value.datedListTitle
     case .source(let value): value.title
     case .document(let value): value.displayTitle
     }
@@ -42,7 +42,7 @@ enum LibraryEntry: Identifiable {
 
   var kindLabel: String {
     switch self {
-    case .meeting: "議事録"
+    case .meeting: "ノート"
     case .source(let value): value.kindLabel
     case .document(let value): value.kind == .slides ? "スライド" : "成果物"
     }
@@ -96,7 +96,7 @@ enum LibraryEntry: Identifiable {
     guard !query.isEmpty else { return true }
     switch self {
     case .meeting(let value):
-      return CollectionSearch.matches(query, fields: [value.displayTitle, value.notes])
+      return CollectionSearch.matches(query, fields: [value.displayTitle, value.datedListTitle, value.dateTitleKey, value.notes])
     case .source(let value):
       return CollectionSearch.matches(query, fields: [value.title, value.summary ?? ""])
     case .document(let value):

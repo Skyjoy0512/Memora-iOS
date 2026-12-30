@@ -12,6 +12,7 @@ struct MeetingOwnTasksStrip: View {
 
   var body: some View {
     let mine = model.tasksShown(inMeeting: meetingID).filter { model.isOwnTask($0) && !$0.isCompleted }
+    let firstDraftStep = model.taskDraftCandidates(meetingID: meetingID).first?.id
     let waiting = model.tasksToConfirm(in: meetingID)
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       if !mine.isEmpty {
@@ -22,7 +23,13 @@ struct MeetingOwnTasksStrip: View {
               .opacity(0.72)
               .padding(.top, MemoraSpacing.xs)
           }
-          ForEach(mine.prefix(3)) { row($0, isOnly: mine.count == 1) }
+          ForEach(mine.prefix(3)) { task in
+            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+              row(task, isOnly: mine.count == 1)
+              TaskDraftRow(task: task, offersChoice: task.id == firstDraftStep)
+                .padding(.leading, MemoraSpacing.touchTarget - MinutesLayout.checkTouchOverlap)
+            }
+          }
           if mine.count > 3 {
             Text("ほか\(mine.count - 3)つは「次にすること」にあります")
               .font(MemoraTypography.metadata)

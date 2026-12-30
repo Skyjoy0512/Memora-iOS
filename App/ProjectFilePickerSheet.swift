@@ -53,7 +53,7 @@ struct ProjectFilePickerSheet: View {
                   fileKind: nil, isSelected: selected.contains(.meeting(meeting.id)))
             }
           } header: {
-            sectionHeader("議事録", showsCount: true, count: visibleSelection.count)
+            sectionHeader("ノート", showsCount: true, count: visibleSelection.count)
           }
         }
         if !sources.isEmpty {

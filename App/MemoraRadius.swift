@@ -13,4 +13,6 @@ enum MemoraRadius {
   /// Smaller coloured cards inside a page: sources, journal records.
   static let source: CGFloat = 20
   static let composer = bubble
+  static let question: CGFloat = 26
+  static let questionCompact: CGFloat = 22
 }

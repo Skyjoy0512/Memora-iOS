@@ -376,7 +376,7 @@ struct VoiceProfileView: View {
             Label("録音を終了", icon: .stopFill)
               .frame(maxWidth: .infinity)
           }
-          .buttonStyle(MemoraButtonStyle(height: 48))
+          .buttonStyle(MemoraButtonStyle(height: 52))
         } else if isGeneratingEmbedding {
           Button("登録処理を中止", role: .cancel) {
             registrationTask?.cancel()
@@ -398,7 +398,7 @@ struct VoiceProfileView: View {
                   icon: .mic)
               .frame(maxWidth: .infinity)
           }
-          .buttonStyle(MemoraButtonStyle(height: 48))
+          .buttonStyle(MemoraButtonStyle(height: 52))
           .disabled(model.isRecording || model.isPreparingCapture || model.isRestoring || model.isStoreProtected)
           .accessibilityHint("静かな場所で20〜40秒話してください。音声はこのiPhoneの中だけに置きます。")
           .memoraEnter()

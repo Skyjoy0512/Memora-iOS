@@ -9,9 +9,8 @@ struct MeetingTasksSection: View {
 
   var body: some View {
     let meetingTasks = model.tasksShown(inMeeting: meetingID)
-    let activeTasks = meetingTasks.filter { !$0.isCompleted }
+    let activeTasks = meetingTasks.filter { !$0.isCompleted && !model.isOwnTask($0) }
     let completedTasks = meetingTasks.filter(\.isCompleted)
-    let firstDraftStep = model.taskDraftCandidates(meetingID: meetingID).first?.id
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
       if meetingTasks.isEmpty {
         MemoraEmptyNote("この会議からタスクは見つかりませんでした")
@@ -19,13 +18,11 @@ struct MeetingTasksSection: View {
         if !activeTasks.isEmpty {
           VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
             ForEach(activeTasks) { task in
-              VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-                taskRow(task)
-                TaskDraftRow(task: task, offersChoice: task.id == firstDraftStep)
-                  .padding(.leading, MemoraSpacing.touchTarget - MinutesLayout.checkTouchOverlap)
-              }
+              taskRow(task)
             }
           }
+        } else if completedTasks.isEmpty {
+          MemoraEmptyNote("ほかの人の宿題はありません")
         }
         if !completedTasks.isEmpty {
           Button {

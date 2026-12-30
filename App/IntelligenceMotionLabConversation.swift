@@ -84,7 +84,6 @@ struct IntelligenceMotionLabConversation: View {
         .frame(maxWidth: .infinity)
         .padding(.top, MemoraSpacing.xs)
         .padding(.bottom, MemoraSpacing.sm)
-        .background(MemoraPalette.background)
       }
       .toolbar(.hidden, for: .navigationBar)
     }

@@ -4,8 +4,11 @@ import SwiftUI
 struct MemoraButtonStyle: ButtonStyle {
   enum Emphasis { case primary, secondary }
   var emphasis: Emphasis = .primary
-  /// 52 at the bottom of a screen, 48 under a drawing, 44 inside a card.
-  var height: CGFloat = 48
+  /// 52 at the bottom of a screen or under a drawing, 44 inside a card. A
+  /// single action fills the available width and centres its label.
+  var height: CGFloat = 52
+  /// Small choice chips and trailing row actions keep their own width.
+  var fillsWidth = true
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -15,7 +18,7 @@ struct MemoraButtonStyle: ButtonStyle {
       .multilineTextAlignment(.center)
       .padding(.horizontal, MemoraSpacing.xl)
       .padding(.vertical, MemoraSpacing.sm)
-      .frame(minHeight: height)
+      .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: height)
       .foregroundStyle(emphasis == .primary ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
       .background(emphasis == .primary ? AnyShapeStyle(MemoraPalette.action) : AnyShapeStyle(.memoraChip), in: Capsule())
       .contentShape(Capsule())

@@ -100,7 +100,7 @@ struct PrivacyStorageView: View {
             Text("このiPhone")
               .font(MemoraTypography.body)
               .foregroundStyle(MemoraPalette.textPrimary)
-            Text("録音、文字起こし、議事録")
+            Text("録音、文字起こし、ノート")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }
@@ -266,7 +266,7 @@ struct PrivacyStorageView: View {
         }
       } footer: {
         MemoraFormFooter {
-        Text("記録ごとに送ってよいかを変える時は、議事録の右上の「…」から。")
+        Text("記録ごとに送ってよいかを変える時は、ノートの右上の「…」から。")
 
         }
       }

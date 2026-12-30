@@ -83,9 +83,15 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertNotIn("chevronRight", identity)
         self.assertNotIn("chevronRight", participants)
         self.assertNotIn("chevronRight", folder)
-        # The waiting label is gone; only the real action remains.
-        self.assertNotIn('title: "文字起こし前"', detail)
-        self.assertNotIn('title: "文字起こし前"', (APP / "MeetingTranscriptContent.swift").read_text())
+        # Both the summary and transcript tabs show the waiting state with its
+        # drawing, title, explanation and real action.
+        transcript = (APP / "MeetingTranscriptContent.swift").read_text()
+        for source in (detail, transcript):
+            self.assertIn("NoteWaitingStateView(", source)
+            self.assertIn('drawing: "stt-ready"', source)
+            self.assertIn('title: "文字起こし前"', source)
+            self.assertIn("だれが何を話したか、読めるようにします", source)
+            self.assertIn("startTranscription(meeting.id)", source)
         # Record toolbar controls each render their own circular glass shape.
         # AI edit moved into the overflow menu so playback, share and more stay
         # within three independent circles.

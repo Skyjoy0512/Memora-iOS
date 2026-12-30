@@ -538,7 +538,7 @@ struct ProjectSourceDetailView: View {
             }
           } label: {
             ProjectSourceRow(source: attachment)
-              .matchedTransitionSource(id: attachment.id, in: attachmentZoom)
+              .memoraZoomSource(id: attachment.id, in: attachmentZoom)
           }
           .buttonStyle(.plain)
           Menu {

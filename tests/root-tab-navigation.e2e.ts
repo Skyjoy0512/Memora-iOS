@@ -70,7 +70,7 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   const input = screen.getByTestId('ai.composer.input');
-  await expect(input).toHaveValue('このフォルダに質問');
+  await expect(input).toHaveValue('このフォルダについて聞く');
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'ファイル', exact: true }));
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
@@ -80,11 +80,11 @@ test('bottom tabs keep a folder workspace and its AI scope separate from Home', 
   await tapTab(screen, 'ホーム');
   await expect(screen.getByText(title, { exact: true })).toHaveCount(0);
   await tapTab(screen, 'Ask AI');
-  await expect(input).toHaveValue('Memoraに質問');
+  await expect(input).toHaveValue('Memoraに聞く');
   await tapTab(screen, 'ライブラリ');
   await expect(screen.getByText(title, { exact: true }).first()).toBeVisible();
   await expect(screen.getByRole('button', { name: 'チャット', exact: true, selected: true })).toBeVisible();
-  await expect(input).toHaveValue('このフォルダに質問');
+  await expect(input).toHaveValue('このフォルダについて聞く');
 });
 
 test('bottom tabs yield to the keyboard and restore the Ask AI draft on return', { timeout: 120_000 }, async ({ app, device, screen }) => {
@@ -312,7 +312,7 @@ test('dragging the tab lens commits one destination on release', async ({ app, d
   await screen.swipe({ from: leading, to: trailing, duration: 460 });
   await expect(askAI).toBeSelected();
   await expect(home).not.toBeSelected();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに質問');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに聞く');
   await screen.swipe({ from: trailing, to: leading, duration: 180 });
   await expect(library).toBeSelected();
 });
@@ -327,7 +327,7 @@ test('long pressing a tab selects it without opening a shortcut menu', async ({ 
   await askAI.longPress({ duration: 750 });
   await expect(askAI).toBeSelected();
   await expect(library).not.toBeSelected();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに質問');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに聞く');
   await expect(screen.getByText('チャット履歴', { exact: true })).toHaveCount(0);
 });
 

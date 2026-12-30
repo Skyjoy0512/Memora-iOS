@@ -62,7 +62,7 @@ struct AutoFilingSeriesPickerSheet: View {
             }
           } footer: {
             MemoraFormFooter {
-            Text("同じ定例会の次回以降の議事録を、このフォルダへ自動で追加します。")
+            Text("同じ定例会の次回以降のノートを、このフォルダへ自動で追加します。")
 
             }
           }

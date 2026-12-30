@@ -16,7 +16,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   const plusFrame = await plus.boundingBox();
   if (!plusFrame) throw new Error('Missing capture plus frame before note creation');
   await tapControl(plus);
-  await tapControl(screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'メモと資料を追加', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill(marker);
   const noteBody = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tapControl(screen, noteBody);

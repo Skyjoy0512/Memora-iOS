@@ -29,6 +29,9 @@ struct SpaceDetailView: View {
   @State private var moveEntryTarget: FolderTarget?
   @State private var relocateEntryTarget: FolderTarget?
   @State private var shareTarget: Meeting?
+  @State private var noteSharePayload: NoteSharePayload?
+  @State private var isNoteDeleteConfirmationPresented = false
+  @State private var openSwipeRow: String?
   @State private var isSelectionMode = false
   @State private var selectedTargets: Set<FolderTarget> = []
   @State private var folderSearchState = SearchResultState<FolderSearchRequest, LibraryEntry>()
@@ -105,7 +108,21 @@ struct SpaceDetailView: View {
         FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
-        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) { _ in }
+        ActivityView(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))]) { _ in }
+      }
+      .sheet(item: $noteSharePayload) { payload in
+        ActivityView(items: payload.items) { _ in }
+      }
+      .alert("\(selectedMeetingIDs.count)件のノートを削除しますか？",
+             isPresented: $isNoteDeleteConfirmationPresented) {
+        Button("削除", role: .destructive) {
+          let ids = selectedMeetingIDs
+          withAnimation(reduceMotion ? nil : MemoraMotion.screen) { model.deleteMeetings(ids) }
+          endSelection()
+        }
+        Button("やめる", role: .cancel) {}
+      } message: {
+        Text("選んだノートを「最近削除した項目」に移します。元に戻せます。")
       }
       .sheet(item: $bulkAction) { action in
         FolderSelectionSheet(
@@ -573,7 +590,7 @@ struct SpaceDetailView: View {
               tone: model.tone(for: space),
               folderName: isQuerying ? documentSpaceName(document) : nil)
             if let zoomNamespace {
-              card.matchedTransitionSource(id: AnyHashable(document.id), in: zoomNamespace)
+              card.memoraZoomSource(id: AnyHashable(document.id), in: zoomNamespace)
             } else {
               card
             }
@@ -666,47 +683,76 @@ struct SpaceDetailView: View {
   private func entryRow(_ entry: LibraryEntry, in space: MemoraSpace, isSearching: Bool) -> some View {
     let target = folderTarget(for: entry)
     let selected = target.map { selectedTargets.contains($0) } ?? false
-    return Button {
+    let meetingID: UUID? = if case .meeting(let meeting) = entry { meeting.id } else { nil }
+    let leadingAction: MemoraSwipeAction? = {
+      guard let meetingID, !isSelectionMode else { return nil }
+      return MemoraSwipeAction(title: "選ぶ", icon: .checkmarkCircle) {
+        beginSelectionMode(with: .meeting(meetingID))
+      }
+    }()
+    let trailingAction: MemoraSwipeAction? = {
+      guard let meetingID, !isSelectionMode else { return nil }
+      return MemoraSwipeAction(title: "削除", icon: .trash, kind: .destructive) {
+        model.deleteMeeting(meetingID)
+      }
+    }()
+    @ViewBuilder func card() -> some View {
+      let content = LibraryFileRow(
+        entry: entry,
+        folderName: isSearching ? entryFolderName(entry) : nil,
+        folderTone: model.tone(forFolder: entry.folderIDs.first),
+        isSelecting: isSelectionMode,
+        isSelected: selected,
+        onSelect: {
+          if isSelectionMode {
+            if let target { toggleSelection(target) }
+          } else if let target {
+            beginSelectionMode(with: target)
+          }
+        })
+      if let zoomNamespace {
+        content.memoraZoomSource(id: entry.transitionID, in: zoomNamespace)
+      } else {
+        content
+      }
+    }
+    func openEntry() {
       if isSelectionMode {
         if let target { toggleSelection(target) }
       } else {
         InteractionFeedback.shared.send(.tap)
         model.push(entry.route)
       }
-    } label: {
-      let card = LibraryFileRow(
-        entry: entry,
-        folderName: isSearching ? entryFolderName(entry) : nil,
-        folderTone: model.tone(forFolder: entry.folderIDs.first),
-        isSelecting: isSelectionMode,
-        isSelected: selected)
-      if let zoomNamespace {
-        card.matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
-      } else {
-        card
-      }
     }
-    .buttonStyle(.plain)
-    .contextMenu {
-      if isSelectionMode {
-        Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {
-          if let target { toggleSelection(target) }
-        }
-      } else {
-        Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
-        if let target {
-          Button("フォルダに追加", icon: .folder) { moveEntryTarget = target }
-          Button("フォルダへ移動", icon: .arrowUpRightSquare) { relocateEntryTarget = target }
-          Button("フォルダから外す", icon: .tray) {
-            if target.remove(from: space.id, in: model) { }
+    return MemoraSwipeRow(id: entry.id, openID: $openSwipeRow,
+                          leading: leadingAction, trailing: trailingAction) {
+      card()
+        .contentShape(Rectangle())
+        .onTapGesture { openEntry() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { openEntry() }
+        .contextMenu {
+          if isSelectionMode {
+            Button(selected ? "選択を解除" : "選択", icon: .checkmarkCircle) {
+              if let target { toggleSelection(target) }
+            }
+          } else {
+            Button("開く", icon: .arrowUpRightSquare) { model.push(entry.route) }
+            if let target {
+              Button("フォルダに追加", icon: .folder) { moveEntryTarget = target }
+              Button("フォルダへ移動", icon: .arrowUpRightSquare) { relocateEntryTarget = target }
+              Button("フォルダから外す", icon: .tray) {
+                if target.remove(from: space.id, in: model) { }
+              }
+            }
+            if case .meeting(let meeting) = entry {
+              Button("選ぶ", icon: .checkmarkCircle) { beginSelectionMode(with: .meeting(meeting.id)) }
+              Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
+              Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
+            }
           }
         }
-        if case .meeting(let meeting) = entry {
-          Button("共有", icon: .squareAndArrowUp) { shareTarget = meeting }
-          Button("選択", icon: .checkmarkCircle) { beginSelectionMode(with: .meeting(meeting.id)) }
-          Button("削除", icon: .trash, role: .destructive) { model.deleteMeeting(meeting.id) }
-        }
-      }
     }
   }
 
@@ -756,7 +802,7 @@ struct SpaceDetailView: View {
 
   private var searchScopeMessage: String {
     switch selectedTab {
-    case .overview, .files, .sources, .images: "このフォルダとサブフォルダの議事録・資料のタイトルと本文から探せます。"
+    case .overview, .files, .sources, .images: "このフォルダとサブフォルダのノート・資料のタイトルと本文から探せます。"
     case .chat: "チャット名と最後のメッセージから探せます。"
     case .documents: "成果物のタイトルと短いプレビューから探せます。"
     }
@@ -926,27 +972,54 @@ struct SpaceDetailView: View {
     })
   }
 
+  private var allSelectedAreNotes: Bool {
+    !selectedTargets.isEmpty && selectedTargets.allSatisfy { target in
+      if case .meeting = target { return true }
+      return false
+    }
+  }
+
   private var selectionBar: some View {
-    HStack(spacing: MemoraSpacing.sm) {
-      selectionAction("移動", icon: .arrowUpRightSquare, isEnabled: !selectedTargets.isEmpty) {
-        bulkAction = .move
-      }
-      selectionAction("フォルダから外す", icon: .tray, isEnabled: !selectedTargets.isEmpty) {
-        bulkAction = .remove
-      }
-      selectionAction("削除", icon: .trash, isDestructive: true,
-                     isEnabled: !selectedMeetingIDs.isEmpty && selectedMeetingIDs.count == selectedTargets.count) {
-        let ids = selectedMeetingIDs
-        model.deleteMeetings(ids)
-        endSelection()
+    Group {
+      if allSelectedAreNotes {
+        NoteSelectionBar(
+          count: selectedMeetingIDs.count,
+          onMove: { bulkAction = .move },
+          onShare: {
+            if let payload = NoteSelectionActions.sharePayload(for: selectedMeetingIDs, in: model) {
+              noteSharePayload = payload
+            }
+          },
+          onAsk: {
+            let ids = selectedMeetingIDs
+            endSelection()
+            NoteSelectionActions.ask(about: ids, in: model)
+          },
+          onDelete: { isNoteDeleteConfirmationPresented = true }
+        )
+      } else {
+        HStack(spacing: MemoraSpacing.sm) {
+          selectionAction("移動", icon: .arrowUpRightSquare, isEnabled: !selectedTargets.isEmpty) {
+            bulkAction = .move
+          }
+          selectionAction("フォルダから外す", icon: .tray, isEnabled: !selectedTargets.isEmpty) {
+            bulkAction = .remove
+          }
+          selectionAction("削除", icon: .trash, isDestructive: true,
+                         isEnabled: !selectedMeetingIDs.isEmpty && selectedMeetingIDs.count == selectedTargets.count) {
+            let ids = selectedMeetingIDs
+            model.deleteMeetings(ids)
+            endSelection()
+          }
+        }
+        .padding(MemoraSpacing.sm)
+        .memoraGlass(in: Capsule())
+        .padding(.horizontal, MemoraSpacing.screen)
+        .padding(.vertical, MemoraSpacing.sm)
+        .background(MemoraPalette.background, ignoresSafeAreaEdges: .bottom)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
       }
     }
-    .padding(MemoraSpacing.sm)
-    .memoraGlass(in: Capsule())
-    .padding(.horizontal, MemoraSpacing.screen)
-    .padding(.vertical, MemoraSpacing.sm)
-    .background(MemoraPalette.background, ignoresSafeAreaEdges: .bottom)
-    .transition(.move(edge: .bottom).combined(with: .opacity))
   }
 
   private func selectionAction(

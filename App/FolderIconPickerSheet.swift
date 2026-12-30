@@ -57,7 +57,7 @@ struct FolderIconPickerSheet: View {
             .memoraEnter()
           }
 
-          Text("選ぶとすぐ変わります。ホーム、議事録、録音中、ウィジェットも同じ色になります。")
+          Text("選ぶとすぐ変わります。ホーム、ノート、録音中、ウィジェットも同じ色になります。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)

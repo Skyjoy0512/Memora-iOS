@@ -77,7 +77,7 @@ struct MeetingDetailView: View {
       isRecording: model.isRecording,
       play: { player.toggle() },
       share: {
-        sharePayload = SharePayload(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)])
+        sharePayload = SharePayload(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))])
       }
     )
   }
@@ -363,7 +363,7 @@ struct MeetingDetailView: View {
             selectedSection = meeting.transcript.isEmpty ? .notes : .transcript
             readsWhileWorking = true
           }
-          .buttonStyle(MemoraButtonStyle(height: 44))
+          .buttonStyle(MemoraButtonStyle(emphasis: .secondary, height: 52))
           .padding(.top, MemoraSpacing.xl)
           .accessibilityIdentifier("record.readWhileWorking")
         }
@@ -427,8 +427,9 @@ struct MeetingDetailView: View {
 
   private func waitingLabel(_ status: MeetingStatus) -> String {
     switch status {
-    case .transcribing: "文字に起こしています"
-    case .organizing: "一冊にまとめています"
+    case .transcribing: "文字起こし中"
+    case .organizing: "要約中"
+    case .importing: "取り込み中"
     default: "準備しています"
     }
   }
@@ -506,7 +507,7 @@ struct MeetingDetailView: View {
       }
       if includesShareAndPlayback {
         Button("共有", icon: .squareAndArrowUp) {
-          sharePayload = SharePayload(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)])
+          sharePayload = SharePayload(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))])
         }
       }
       if let field = aiEditField(meeting) {
@@ -838,22 +839,40 @@ struct MeetingDetailView: View {
     case .summary:
       switch meeting.status {
       case .waitingForTranscription:
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-          ManualAIProcessingCard(symbol: .textBubble, title: "",
-            detail: "", actionTitle: "文字起こしする") {
-            model.startTranscription(meeting.id)
-          }
-          insightContent(meeting, proxy: proxy)
-        }
+        NoteWaitingStateView(
+          drawing: "stt-ready",
+          title: "文字起こし前",
+          message: "だれが何を話したか、読めるようにします",
+          primaryTitle: "文字起こしする",
+          primaryAction: { model.startTranscription(meeting.id) }
+        )
+        .padding(.top, MemoraSpacing.xl)
+        insightContent(meeting, proxy: proxy)
       case .waitingForSummary:
         let pendingJob = model.pendingSummaryJobs.first { $0.meetingID == meeting.id }
-        let needsRetry = pendingJob?.requiresUserRetry == true
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
-          ManualAIProcessingCard(symbol: .sparkles,
-            title: pendingJob == nil ? "要約前" : needsRetry ? "要約が途中で止まりました" : "要約待ち",
-            detail: "", actionTitle: needsRetry ? "もう一度要約する" : "要約する") {
-            isSummaryGenerationPresented = true
-          }
+        if pendingJob?.requiresUserRetry == true {
+          stoppedSummaryState(meeting)
+          insightContent(meeting, proxy: proxy)
+        } else if pendingJob != nil {
+          NoteWaitingStateView(
+            drawing: "sum-wait",
+            title: "要約待ち",
+            message: "順番が来たら始まります",
+            primaryTitle: nil,
+            primaryAction: nil,
+            secondaryTitle: nil,
+            secondaryAction: nil
+          )
+          .padding(.top, MemoraSpacing.xl)
+        } else {
+          NoteWaitingStateView(
+            drawing: "sum-ready",
+            title: "要約前",
+            message: "決まったことと、次にすることをまとめます",
+            primaryTitle: "要約する",
+            primaryAction: { isSummaryGenerationPresented = true }
+          )
+          .padding(.top, MemoraSpacing.xl)
           insightContent(meeting, proxy: proxy)
         }
       case .importing, .transcribing, .organizing:
@@ -866,19 +885,19 @@ struct MeetingDetailView: View {
           insightContent(meeting, proxy: proxy)
         }
       case .failed(let message):
-        VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+        if meeting.transcript.isEmpty {
           FailureOverview(message: message, retry: {
             retryFailedStep(meeting)
-          }, showsSummaryDiagnostics: !meeting.transcript.isEmpty,
+          }, showsSummaryDiagnostics: false,
              showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
              hasAudio: meeting.hasPlaybackAudio, isPlaying: player.isPlaying,
              onPlayAudio: meeting.hasPlaybackAudio ? { player.toggle() } : nil)
-          insightContent(meeting, proxy: proxy)
+        } else {
+          stoppedSummaryState(meeting)
         }
-      case .partialFailure(let message):
-        PartialFailureBanner(message: message) {
-          retryFailedStep(meeting)
-        }
+        insightContent(meeting, proxy: proxy)
+      case .partialFailure:
+        stoppedSummaryState(meeting)
         insightContent(meeting, proxy: proxy)
       case .ready:
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
@@ -896,6 +915,30 @@ struct MeetingDetailView: View {
     case .notes:
       MeetingNotesContent(meetingID: meeting.id)
     }
+  }
+
+  private func stoppedSummaryState(_ meeting: Meeting) -> some View {
+    let hasTranscript = !meeting.transcript.isEmpty
+    let hasAudio = meeting.hasAudioFiles || meeting.hasPlaybackAudio
+    let message: String = {
+      if hasAudio, hasTranscript { return "録音と文字起こしは残っています" }
+      if hasTranscript { return "文字起こしは残っています" }
+      if hasAudio { return "録音は残っています" }
+      return "要約はまだありません"
+    }()
+    return NoteWaitingStateView(
+      drawing: "sum-stop",
+      title: "要約が止まりました",
+      message: message,
+      primaryTitle: "もう一度要約する",
+      primaryAction: { retryFailedStep(meeting) },
+      secondaryTitle: hasTranscript ? "文字起こしを読む" : nil,
+      secondaryAction: hasTranscript ? {
+        selectedSection = .transcript
+        readsWhileWorking = true
+      } : nil
+    )
+    .padding(.top, MemoraSpacing.xl)
   }
 
   /// A record that already has its transcript failed at the summary, so the

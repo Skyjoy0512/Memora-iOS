@@ -12,6 +12,8 @@ struct PersonDetailView: View {
   @State private var isFacePickerPresented = false
   @State private var editingTask: MemoraTask?
   @State private var selectedJournal: LifeLogEntry?
+  @State private var isOverviewExpanded = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     let memory = model.personMemory(of: personID)
@@ -50,60 +52,32 @@ struct PersonDetailView: View {
                 .foregroundStyle(MemoraPalette.textPrimary)
                 .accessibilityAddTraits(.isHeader)
                 .memoraEnter()
-              NavigationLink(value: LibraryRoute.meeting(latest.id)) {
-                Text(latest.summary)
-                  .font(MemoraTypography.readingBody)
-                  .foregroundStyle(MemoraPalette.textPrimary)
-                  .multilineTextAlignment(.leading)
-                  .fixedSize(horizontal: false, vertical: true)
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                  .padding(MemoraSpacing.lg)
-                  .background(MemoraPalette.card,
-                              in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-              }
-              .buttonStyle(.plain)
-              .memoraEnter()
+              overviewCard(latest, memory: memory)
+                .memoraEnter()
             }
           }
           VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            Text("関連する記録")
+            Text("一緒に出たノート")
               .font(MemoraTypography.secondary.weight(.semibold))
               .foregroundStyle(MemoraPalette.textPrimary)
               .accessibilityAddTraits(.isHeader)
               .memoraEnter()
             if memory.meetings.isEmpty {
-              MemoraEmptyNote("関連する記録はありません。記録を開いて参加者に追加できます。")
+              MemoraEmptyNote("一緒に出たノートはありません。記録を開いて参加者に追加できます。")
             } else {
               VStack(spacing: 0) {
                 ForEach(Array(memory.meetings.enumerated()), id: \.element.id) { index, meeting in
+                  let folder = meeting.spaceID.flatMap { model.space(id: $0) }
                   NavigationLink(value: LibraryRoute.meeting(meeting.id)) {
-                    HStack(alignment: .center, spacing: MemoraSpacing.md) {
-                      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-                        Text(meeting.displayTitle)
-                          .font(MemoraTypography.rowTitle)
-                          .foregroundStyle(MemoraPalette.textPrimary)
-                          .lineLimit(2)
-                          .multilineTextAlignment(.leading)
-                        HStack(spacing: MemoraSpacing.xs) {
-                          Text(meetingMeta(meeting))
-                          if let folder = meeting.spaceID.flatMap({ model.space(id: $0) }) {
-                            Text("·").accessibilityHidden(true)
-                            MemoraFolderLabel(name: folder.name, tone: model.tone(for: folder))
-                          }
-                        }
-                        .font(MemoraTypography.metadata)
-                        .foregroundStyle(MemoraPalette.textSecondary)
-                        .lineLimit(1)
-                      }
-                      Spacer(minLength: 0)
-                      MemoraDisclosureArrow()
-                    }
+                    NoteListRow(
+                      meeting: meeting,
+                      folderName: folder?.name,
+                      folderTone: model.tone(forFolder: folder?.id)
+                    )
                     .padding(.horizontal, MemoraSpacing.lg)
-                    .padding(.vertical, MemoraSpacing.md)
-                    .frame(minHeight: 68, alignment: .leading)
                     .contentShape(Rectangle())
                   }
-                  .buttonStyle(MemoraRowButtonStyle())
+                  .buttonStyle(.plain)
                   .navigationLinkIndicatorVisibility(.hidden)
                   .memoraEnter()
                   if index < memory.meetings.count - 1 {
@@ -161,7 +135,7 @@ struct PersonDetailView: View {
       Spacer(minLength: 0)
       if let memory {
         Menu {
-          Button("この人物についてAIに聞く", icon: .sparkles) { askAgent(about: memory.person) }
+          Button("この人物についてMemoraに聞く", icon: .sparkles) { askAgent(about: memory.person) }
           Button("編集", icon: .pencil) { isEditing = true }
           Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
         } label: {
@@ -177,6 +151,76 @@ struct PersonDetailView: View {
     .padding(.horizontal, MemoraSpacing.lg)
     .padding(.bottom, MemoraSpacing.xs)
     .background(MemoraPalette.background)
+  }
+
+  private func overviewCard(_ topic: PersonConversationSummary.Topic,
+                            memory: PersonMemory) -> some View {
+    let source = memory.meetings.first { $0.id == topic.id } ?? memory.meetings.first
+    return VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      Button {
+        InteractionFeedback.shared.send(.selection)
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
+          isOverviewExpanded.toggle()
+        }
+      } label: {
+        VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+          Text(topic.summary)
+            .font(MemoraTypography.readingBody)
+            .foregroundStyle(MemoraPalette.textPrimary)
+            .multilineTextAlignment(.leading)
+            .lineLimit(isOverviewExpanded ? nil : 4)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: MemoraSpacing.sm) {
+            Text(isOverviewExpanded ? "もとになったノート" : "直近のノートから")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.listSecondary)
+            Spacer(minLength: 0)
+            if !isOverviewExpanded {
+              Image(icon: .chevronDown, size: 14)
+                .foregroundStyle(MemoraPalette.listSecondary)
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .padding(MemoraSpacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MemoraPalette.card,
+                    in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("\(topic.summary)、\(isOverviewExpanded ? "もとになったノート" : "直近のノートから")")
+      .accessibilityHint(isOverviewExpanded ? "概要を閉じます" : "もとになったノートを表示します")
+
+      if isOverviewExpanded, let source {
+        VStack(alignment: .leading, spacing: 0) {
+          NavigationLink(value: LibraryRoute.meeting(source.id)) {
+            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+              Text(source.displayTitle)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+              Spacer(minLength: MemoraSpacing.sm)
+              Text(MinutesDateFormat.relativeOrShortDateTime(source.createdAt))
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.listSecondary)
+                .lineLimit(1)
+              MemoraDisclosureArrow()
+                .foregroundStyle(MemoraPalette.listSecondary)
+            }
+            .padding(.horizontal, MemoraSpacing.lg)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .navigationLinkIndicatorVisibility(.hidden)
+        }
+        .background(MemoraPalette.card,
+                    in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .transition(.opacity)
+      }
+    }
   }
 
   /// People stay on white, so a person is never mistaken for a folder.
@@ -222,9 +266,9 @@ struct PersonDetailView: View {
 
   private func headerCaption(_ memory: PersonMemory) -> String {
     guard let date = memory.lastMet else {
-      return "記録\(memory.meetings.count)件"
+      return "ノート\(memory.meetings.count)件"
     }
-    return "記録\(memory.meetings.count)件 · 最新 \(MemoraFormat.dueDate(date))"
+    return "ノート\(memory.meetings.count)件 · 最新 \(MemoraFormat.dueDate(date))"
   }
 
   private func meetingMeta(_ meeting: Meeting) -> String {

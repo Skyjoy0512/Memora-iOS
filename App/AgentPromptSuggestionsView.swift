@@ -14,7 +14,8 @@ struct AgentPromptSuggestionsView: View {
       ? [AgentPromptSuggestion.knowledge] + baseline
       : baseline
     let shown = Array(suggestions.prefix(typeSize.isAccessibilitySize ? 1 : 3))
-    let showsSuggestions = !isComposing && model.composerDraft.isEmpty && model.composerAttachment == nil
+    let hasDraft = !model.composerDraft.isEmpty || model.composerAttachment != nil || !model.composerMentions.isEmpty
+    let showsSuggestions = !isComposing
     GeometryReader { proxy in
       let bottomInset = model.bottomContentClearance
       ScrollView {
@@ -47,24 +48,43 @@ struct AgentPromptSuggestionsView: View {
           }
           if showsSuggestions && !shown.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              ForEach(shown) { suggestion in
-                let isRevealed = revealedSuggestionIDs.contains(suggestion.id) || reduceMotion
-                AgentPromptSuggestionRow(suggestion: suggestion) {
-                  InteractionFeedback.shared.send(.selection)
-                  if suggestion.kind == .knowledge {
-                    if !model.selectKnowledgeSuggestion() {
-                      refusal = model.aiRequestRefusalMessage
+              if let source = shown.first?.sourceTitle {
+                Text("\(source) から")
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                  .lineLimit(2)
+              }
+              VStack(spacing: MemoraSpacing.sm) {
+                ForEach(shown) { suggestion in
+                  let isRevealed = revealedSuggestionIDs.contains(suggestion.id) || reduceMotion
+                  VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+                    AgentPromptSuggestionRow(suggestion: suggestion) {
+                      InteractionFeedback.shared.send(.tap)
+                      if suggestion.kind == .knowledge {
+                        if !model.selectKnowledgeSuggestion() {
+                          refusal = model.aiRequestRefusalMessage
+                        }
+                      } else if model.selectAgentSuggestion(suggestion) {
+                        if !suggestion.sendsOnSelection { model.composerSubmitRequest = UUID() }
+                      } else if suggestion.sendsOnSelection {
+                        refusal = model.aiRequestRefusalMessage
+                      }
                     }
-                  } else if !model.selectAgentSuggestion(suggestion), suggestion.sendsOnSelection {
-                    refusal = model.aiRequestRefusalMessage
+                    if let source = suggestion.sourceTitle, source != shown.first?.sourceTitle {
+                      Text(source)
+                        .font(MemoraTypography.metadata)
+                        .foregroundStyle(MemoraPalette.textSecondary)
+                        .lineLimit(2)
+                        .padding(.horizontal, MemoraSpacing.questionInset)
+                    }
                   }
+                  .opacity(isRevealed ? 1 : 0)
+                  .offset(y: isRevealed ? 0 : 10)
+                  .allowsHitTesting(isRevealed)
+                  .accessibilityHidden(!isRevealed)
+                  .disabled(model.isAIChatResponding || hasDraft)
+                  .memoraEnter()
                 }
-                .opacity(isRevealed ? 1 : 0)
-                .offset(y: isRevealed ? 0 : 10)
-                .allowsHitTesting(isRevealed)
-                .accessibilityHidden(!isRevealed)
-                .disabled(model.isAIChatResponding)
-                .memoraEnter()
               }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

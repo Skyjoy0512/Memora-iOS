@@ -212,7 +212,7 @@ struct KnowledgeItemDetailView: View {
   private func sourceTitle(_ evidence: KnowledgeEvidence) -> String {
     switch evidence.sourceType {
     case .meeting:
-      model.meeting(id: evidence.sourceID)?.displayTitle ?? "議事録"
+      model.meeting(id: evidence.sourceID)?.displayTitle ?? "ノート"
     case .document:
       model.documents.first { $0.id == evidence.sourceID }?.displayTitle ?? "成果物"
     case .source:

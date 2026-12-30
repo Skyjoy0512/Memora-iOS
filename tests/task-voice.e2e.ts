@@ -212,7 +212,7 @@ test('voice memory needs consent, and this-time-only saves no voice feature', { 
   await expect(later).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByRole('button', { name: '佐藤', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'これで決める', exact: true }));
-  await expect(screen.getByText(/次の録音からも、佐藤さんの声を見分けますか/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText(/次の録音からも、[\s\S]*?佐藤さんの声を見分けますか/)).toBeVisible({ timeout: 15_000 });
   const learn = screen.getByTestId('voice.memory.learn');
   await expect(learn).toBeDisabled();
   await tapControl(screen.getByTestId('voice.memory.consent'));

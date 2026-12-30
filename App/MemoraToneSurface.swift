@@ -108,14 +108,19 @@ private struct MemoraCoverBarModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   var tone: MemoraTone?
 
-  func body(content: Content) -> some View {
-    let ink = tone?.ink(isDark: colorScheme == .dark)
-    content
-      .toolbarBackground(ink?.surface ?? MemoraPalette.background, for: .navigationBar)
-      // The clock and the battery only follow the bar's scheme while its
-      // background is drawn. It has the cover's own colour, so no edge shows.
-      .toolbarBackgroundVisibility(ink == nil ? .automatic : .visible, for: .navigationBar)
-      .toolbarColorScheme(ink?.hasLightText == true ? .dark : nil, for: .navigationBar)
+  @ViewBuilder func body(content: Content) -> some View {
+    if let ink = tone?.ink(isDark: colorScheme == .dark) {
+      content
+        // The cover itself runs under the navigation bar, so an opaque bar
+        // would paint its colour before the zoom has expanded the surface.
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbarColorScheme(ink.hasLightText ? .dark : .light, for: .navigationBar)
+    } else {
+      content
+        .toolbarBackground(MemoraPalette.background, for: .navigationBar)
+        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+        .toolbarColorScheme(colorScheme, for: .navigationBar)
+    }
   }
 }
 

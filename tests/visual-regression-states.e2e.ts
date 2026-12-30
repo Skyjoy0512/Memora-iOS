@@ -100,7 +100,7 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     expect(await captureTitled(app, screen, `qa-home-empty-${appearance}`)).toBe(true);
 
     await openSidebarDestination(screen, 'タスク');
-    await expect(screen.getByText('タスクはありません', { exact: true })).toBeVisible();
+    await expect(screen.getByText('タスクはまだありません', { exact: true })).toBeVisible();
     await settle();
     expect(await captureTitled(app, screen, `qa-tasks-empty-${appearance}`)).toBe(true);
     await backToRoot(screen);

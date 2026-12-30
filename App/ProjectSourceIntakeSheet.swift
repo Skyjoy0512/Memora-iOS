@@ -25,7 +25,7 @@ struct ProjectSourceIntakeSheet: View {
 
     var title: String {
       switch self {
-      case .note: "ノートを書く"
+      case .note: "メモを書く"
       case .link: "リンクを貼る"
       case .files: "ファイルを選ぶ"
       case .photos: "写真を選ぶ"
@@ -129,7 +129,7 @@ struct ProjectSourceIntakeSheet: View {
 
   private var header: some View {
     ZStack {
-      Text("ノートと資料")
+      Text("メモと資料")
         .font(MemoraTypography.rowTitle)
         .foregroundStyle(MemoraPalette.textPrimary)
         .accessibilityAddTraits(.isHeader)

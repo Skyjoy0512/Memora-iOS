@@ -66,7 +66,7 @@ test('catalog detail and add controls remain separate and search returns to the 
 
 test('document hierarchy and person details retain real content', { timeout: 180_000 }, async ({ app, device, screen }) => {
   const { database } = await seedSummaryFixture(app, device, screen);
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('この記録に質問');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('このノートについて聞く');
   await device.closeApp();
   const title = '検証用：来週の打ち合わせと担当者への確認事項';
   const body = '承認されるまで公開せず、担当者と次の確認日を記録します。';

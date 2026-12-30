@@ -391,3 +391,16 @@ progress remains in Git history. The canonical standards are
 - E2E（最終 Debug `578BF31B`、440pt、有料AIなし）: `task-voice.e2e.ts` の5シナリオ合格＋バックアップ検査はテスト側の一時書き出しコピー順を直して1件再実行1/1合格（6/6）。`next-kit` 7/7、`settings-polish` 7/7、`recording-power` 1/1、`cloud-consent` 1/1。バックアップは書き出しパッケージに `KnownVoices` / `.encrypted` / `embeddingData` が無いことを全ファイルで確認し、空DBへの復元で会議・タスクが戻ることも確認。全E2E一括は `Not Run`。
 - ホスト検査: 初回 32/38 → 依存スタブ・`TaskTrail` 依存・フロスト契約・画面一覧4行・UI監査 blocker を修正し、最終 `run-quality-checks.sh` は **38/38合格（exit 0）**、`run-native-polish-checks.sh` blocker 0。
 - 境界: 本物の声での見分けは `Device Pending`（実機でまだ）。実機・実サービス・有料AIは未使用、実LLM等は `Not Run`。シミュレーターの結果は実機の結果ではない。
+
+
+## 2026-12-31 Memora 直すリスト（新しい版）
+
+- `Memora_fix_kit.zip` の見本13枚・`memora-live-moments.json` を確認し、`33c051a3` を土台に25項目を指定順（一覧 → 引く向き/選ぶ → ノートの中 → ホーム/サイド → 録音機 → 開く動き/上のバー → 残り）で実装した。既存のタスク分け・声の判断・Liquid Glass・色の面・書体・録音/保存/バックアップ/同意は変えていない。
+- 一覧は `NoteListRow` に統一し、日付つき題名・状態の出し分け・要約済みだけの2行プレビュー・指定の灰色と状態の面・最大文字の縦並びを入れた。右スワイプ「選ぶ」/左スワイプ「削除」は Home・すべてのノート・すべてのファイル/未分類・フォルダ内に実装し、まとめて消す時は件数を確認して Undo を出す。人のページと検索結果は共通行と長押し/VoiceOver の「選ぶ」まで。
+- 要約前/要約待ち/要約が止まりました/文字起こし前を出し分け、`NoteWaitingStateView` と指定の4つの動く絵を要約・文字起こしの両タブに置いた。Home の予定がない日は4状態と時刻別の5つの絵、質問は `QuestionCard` に統一して1回で送信（同意・拒否・入力中の無効化は既存経路のまま）、ボタンは標準で左右いっぱい。録音機は12状態を指定の絵で実装し、人の概要はその場で開き、宿題の重複を除いて下書きを帯の下に残し、声の記憶は戻る時にシートごと閉じる。
+- 見本との違い・境界: (1) 行内の要素間は4ptグリッドに合わせて4pt（見本の2ptより僅かに広い）。(2) 複数ノートをまとめる人の概要は今回の対象外として「直近のノートから」の1件表示のまま。(3) 人のページと検索結果のスワイプ操作は未実装（長押し/VoiceOver の「選ぶ」は可）。(4) 項目20の実機時計/電池の色と項目8の本番 Ask AI を実機で答える間の最下部は `Device Pending`。
+- 最終ビルドは Debug `1798653498804-FD5BE0AD` / Release `1798653847693-7E08DCD5`（iOS Simulator、既知の AppIntents metadata と `VoiceClipExporter` の warning 2件、エラー0）。`bitrig preview -platform iOS` 成功。
+- ホスト `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-fix-final4-1798655168` は **38/38 スイート合格（exit 0）**。`run-native-polish-checks.sh` は blocker 0（既知の許容 warning を除く）、デザイン整合12/12、モーション方針合格、視覚ガード6/6、ダーク基準400枚合格。
+- E2E（最終 Debug、440pt 専用シミュレーター、有料AIなし）: `fix-list.e2e.ts` **6/6**、`next-kit.e2e.ts` **7/7**、`task-voice.e2e.ts` **6/6**、`recording-lifecycle.e2e.ts` **3/3**、`cloud-consent.e2e.ts` **1/1**。バックアップ書き出し/復元は next-kit と task-voice 内で確認。全E2E一括は指示どおり **Not Run**。
+- 視覚基準は440pt Light/Darkで新規58枚（ノート一覧4状態・カレンダー4状態・選ぶ・サイドメニュー・タスク空/スクロール・AX一覧/要約前・人の概要・要約前/待ち/停止/文字起こし前・質問カード3か所・録音機12状態）を追加し、既存36枚を撮り直して計94枚を更新（manifest 800枚）。最終取得分を照合し、`test_visual_regression.py` 6/6、`dark_control_contrast.py` 400枚合格。古い375/393ptの全基準と全視覚回帰の一括比較は **Not Run**。
+- 実機・実サービスは未使用。実機の時計/電池、本番 Ask AI の最下部、声・触覚・Liquid Glass・VoiceOver 実読み上げ・IME は `Device Pending`、有料AI・実LLM・実アカウント/課金/Office実描画は `Not Run`。

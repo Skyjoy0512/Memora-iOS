@@ -10,7 +10,7 @@ enum AIFunction: String, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .meetingSummary: "議事録の要約"
+    case .meetingSummary: "ノートの要約"
     case .askAI: "Ask AI"
     case .sourceSummary: "Web・PDF・動画の要約"
     }

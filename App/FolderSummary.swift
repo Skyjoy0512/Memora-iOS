@@ -14,7 +14,7 @@ struct FolderSummary: Equatable, Sendable {
 
   var countParts: [String] {
     var parts: [String] = []
-    if meetingCount > 0 { parts.append("議事録 \(meetingCount)") }
+    if meetingCount > 0 { parts.append("ノート \(meetingCount)") }
     if sourceCount > 0 { parts.append("資料 \(sourceCount)") }
     if documentCount > 0 { parts.append("成果物 \(documentCount)") }
     if childFolderCount > 0 { parts.append("フォルダ \(childFolderCount)") }

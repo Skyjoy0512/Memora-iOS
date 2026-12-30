@@ -40,7 +40,7 @@ enum ProjectWorkspaceTab: String, CaseIterable, Identifiable {
     case .overview, .files: "録音や資料をこのフォルダにまとめると、ここから開けます。"
     case .documents: "頼むと、このフォルダの記録から文書やスライドを作れます。"
     case .sources: "リンク・ファイル・メモをまとめられます。"
-    case .chat: "このフォルダの記録をAIに聞けます。"
+    case .chat: "このフォルダのノートをMemoraに聞けます。"
     case .images: "記録のノートに写真を追加すると、ここにまとまります。"
     }
   }

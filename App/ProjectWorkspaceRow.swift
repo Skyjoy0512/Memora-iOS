@@ -8,7 +8,7 @@ struct ProjectWorkspaceRow: View {
   var body: some View {
     NavigationLink(value: item.route) {
       if let zoomNamespace, let transitionID {
-        rowContent.matchedTransitionSource(id: transitionID, in: zoomNamespace)
+        rowContent.memoraZoomSource(id: transitionID, in: zoomNamespace)
       } else {
         rowContent
       }

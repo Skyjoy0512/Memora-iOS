@@ -11,7 +11,7 @@ test('agent entry: the task suggestion sends immediately and leaves an empty com
   await expect(screen.getByText(/参照できる記録から決定事項と次にやることを整理/).first()).toBeVisible();
   await app.screenshot('ask-ai-task-suggestion-sent');
   await expect(screen.getByTestId('ai.agentSuggestions')).not.toBeVisible();
-  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('続けて質問');
+  await expect(screen.getByTestId('ai.composer.input')).toHaveValue('続けて聞く');
   await expect(screen.getByLabel('新しいチャット')).toBeEnabled();
 });
 
@@ -105,30 +105,30 @@ test('agent entry: recorder review states time out, retry and stop without claim
   await tapControl(reviewEntry);
   await tapControl(screen.getByRole('button', { name: '候補なしの検索', exact: true }));
   await expect(screen.getByRole('button', { name: 'やめる', exact: true })).toBeVisible();
-  await expect(screen.getByText('デバイスを探しています', { exact: true })).toBeVisible();
+  await expect(screen.getByText('録音機を探しています', { exact: true })).toBeVisible();
   await app.screenshot('omi-review-scanning');
-  await expect(screen.getByRole('button', { name: 'もう一度検索する', exact: true })).toBeVisible({ timeout: 22_000 });
-  await expect(screen.getByText('デバイスが見つからない場合', { exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'もう一度探す', exact: true })).toBeVisible({ timeout: 22_000 });
+  await expect(screen.getByText('録音機が見つかりません', { exact: true })).toBeVisible();
   await app.screenshot('omi-review-empty');
-  await tapControl(screen.getByRole('button', { name: 'もう一度検索する', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'もう一度探す', exact: true }));
   await expect(screen.getByRole('button', { name: 'やめる', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('device.select.omi')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 
   await tapControl(screen.getByRole('button', { name: '接続中', exact: true }));
-  await expect(screen.getByText('接続しています…', { exact: true })).toBeVisible();
+  await expect(screen.getByText('Omiとつないでいます', { exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }));
   await expect(screen.getByTestId('device.select.omi')).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 
   await tapControl(screen.getByRole('button', { name: 'Bluetoothオフ', exact: true }));
   await expect(screen.getByText('Bluetoothがオフです', { exact: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: 'もう一度検索する', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: 'もう一度探す', exact: true })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }));
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());
 
   await tapControl(screen.getByRole('button', { name: 'アクセス未許可', exact: true }));
-  await expect(screen.getByText('Bluetoothへのアクセスが必要です', { exact: true })).toBeVisible();
+  await expect(screen.getByText('Bluetoothの許可が必要です', { exact: true })).toBeVisible();
   await expect(screen.getByRole('button', { name: '設定を開く', exact: true })).toBeVisible();
 });

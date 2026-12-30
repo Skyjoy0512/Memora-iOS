@@ -34,8 +34,8 @@ test('a saved note is answered from its text with an openable citation and survi
   await selectFolderSection(screen, 'ファイル');
   await openFolderAddMenu(screen);
   await tapControl(screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await expect(screen.getByText('メモと資料', { exact: true }).first()).toBeVisible();
+  await tapControl(screen.getByRole('button', { name: 'メモを書く', exact: true }));
   const titleField = screen.getByRole('textbox', { name: 'タイトル', exact: true });
   await titleField.fill(title);
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });

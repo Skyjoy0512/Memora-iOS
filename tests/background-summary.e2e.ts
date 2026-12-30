@@ -25,8 +25,8 @@ test('paused background summary preserves text and offers explicit retry after r
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
-  await scrollToControl(screen, screen.getByText('要約が途中で止まりました', { exact: true }));
-  await expect(screen.getByText('要約が途中で止まりました', { exact: true })).toBeVisible();
+  await scrollToControl(screen, screen.getByText('要約が止まりました', { exact: true }));
+  await expect(screen.getByText('要約が止まりました', { exact: true })).toBeVisible();
   expect(storedJobs()).toHaveLength(1);
   expect(storedJobs()[0].requiresUserRetry).toBe(true);
   expect(storedJobs()[0].attemptStartedAt ?? null).toBe(null);
@@ -47,8 +47,8 @@ test('paused background summary preserves text and offers explicit retry after r
   await tapTab(screen, 'ライブラリ');
   await tapControl(screen.getByRole('button', { name: /^すべてのファイル、/ }));
   await tapControl(screen.getByRole('button', { name: new RegExp('^' + title) }).first());
-  await scrollToControl(screen, screen.getByText('要約が途中で止まりました', { exact: true }));
-  await expect(screen.getByText('要約が途中で止まりました', { exact: true })).toBeVisible();
+  await scrollToControl(screen, screen.getByText('要約が止まりました', { exact: true }));
+  await expect(screen.getByText('要約が止まりました', { exact: true })).toBeVisible();
   expect(storedJobs()).toHaveLength(1);
   expect(storedJobs()[0].requiresUserRetry).toBe(true);
   expect(storedJobs()[0].attemptStartedAt ?? null).toBe(null);

@@ -6,23 +6,28 @@ struct RecorderStatusToolbarButton: View {
 
   var body: some View {
     let state = model.omiPairingManager.state
-    let isConnected: Bool = if case .connected = state { true } else { false }
+    let isConnected: Bool = if case .connected = state { true } else if case .lowBattery = state { true } else { false }
+    let showsSmallNotice: Bool = if case .lost = state { true } else if case .lowBattery = state { true } else { false }
     let battery = isConnected ? model.omiPairingManager.batteryState.percentage : nil
     let status: String = switch state {
     case .idle, .remembered: "未接続"
     default: state.shortLabel
     }
     let batteryText: String? = battery.map { "\($0)%" }
-    let labelTitle: String = batteryText ?? status
+    let labelTitle: String = switch state {
+    case .lowBattery: status
+    default: batteryText ?? status
+    }
     Button {
       model.isRecorderConnectionPresented = true
     } label: {
       HStack(spacing: MemoraSpacing.xs) {
         ToolbarIconGlyph(icon: isConnected ? .dotRadiowavesLeftAndRight : .link)
-        if !compactWhenDisconnected {
+        if !compactWhenDisconnected || showsSmallNotice {
           Text(labelTitle)
             .font(MemoraTypography.metadata.weight(.medium))
             .monospacedDigit()
+            .lineLimit(1)
         }
       }
       .frame(minHeight: compactWhenDisconnected ? MemoraSpacing.touchTarget : MemoraIconMetrics.slot,
@@ -42,7 +47,7 @@ struct RecorderStatusMenuButton: View {
 
   var body: some View {
     let state = model.omiPairingManager.state
-    let isConnected: Bool = if case .connected = state { true } else { false }
+    let isConnected: Bool = if case .connected = state { true } else if case .lowBattery = state { true } else { false }
     let battery = isConnected ? model.omiPairingManager.batteryState.percentage : nil
     let status: String = switch state {
     case .idle, .remembered: "未接続"

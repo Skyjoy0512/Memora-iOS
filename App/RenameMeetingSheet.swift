@@ -8,13 +8,13 @@ struct RenameMeetingSheet: View {
 
   init(meeting: Meeting) {
     self.meeting = meeting
-    _title = State(initialValue: meeting.title)
+    _title = State(initialValue: meeting.editableBaseTitle)
   }
 
   var body: some View {
     NavigationStack {
       MemoraForm {
-        TextField("会議名", text: $title)
+        TextField("ノート名", text: $title)
       }
       .navigationTitle("名前を変更")
       .navigationBarTitleDisplayMode(.inline)

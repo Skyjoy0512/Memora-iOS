@@ -426,7 +426,7 @@ struct SettingsCategoryView: View {
               .foregroundStyle(MemoraPalette.textPrimary)
               .frame(width: MemoraIconMetrics.slot)
               .accessibilityHidden(true)
-            Text("見本の議事録を見る")
+            Text("見本のノートを見る")
               .font(MemoraTypography.body)
               .foregroundStyle(MemoraPalette.textPrimary)
           }

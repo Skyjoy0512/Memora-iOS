@@ -166,7 +166,7 @@ struct JournalRootView: View {
         .memoraEnter()
 
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          emptyFeatureRow(icon: .waveform, title: "議事録と録音", detail: "今あるものを、時間の順に並べます")
+          emptyFeatureRow(icon: .waveform, title: "ノートと録音", detail: "今あるものを、時間の順に並べます")
           emptyFeatureRow(icon: .calendar, title: "予定", detail: "カレンダーをつなぐと入ります")
           emptyFeatureRow(icon: .mappin, title: "写真と場所", detail: "仕事の日も、休みの日も残ります")
         }

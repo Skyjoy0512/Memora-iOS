@@ -10,11 +10,28 @@ struct LibraryFileRow: View {
   var isSelecting = false
   var isSelected = false
   var sharedBy: String?
+  var onSelect: (() -> Void)? = nil
 
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  var body: some View {
+  @ViewBuilder var body: some View {
+    if case .meeting(let meeting) = entry {
+      NoteListRow(
+        meeting: meeting,
+        folderName: folderName,
+        folderTone: folderTone,
+        isSelecting: isSelecting,
+        isSelected: isSelected,
+        sharedBy: sharedBy,
+        onSelect: onSelect
+      )
+    } else {
+      nonMeetingRow
+    }
+  }
+
+  private var nonMeetingRow: some View {
     HStack(alignment: .top, spacing: MemoraSpacing.md) {
       Group {
         if case .source(let source) = entry {
@@ -45,13 +62,6 @@ struct LibraryFileRow: View {
               .foregroundStyle(MemoraPalette.textSecondary)
               .accessibilityHidden(true)
             MemoraFolderLabel(name: folderName, tone: folderTone)
-          }
-          if entry.needsAttention, case .meeting(let meeting) = entry {
-            Text("·")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .accessibilityHidden(true)
-            MeetingStatusLabel(status: meeting.status)
           }
         }
         if let sharedBy {

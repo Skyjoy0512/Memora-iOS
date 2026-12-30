@@ -32,7 +32,7 @@ struct ProjectChatRow: View {
       .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)
       .contentShape(Rectangle())
       .accessibilityElement(children: .combine)
-      .matchedTransitionSource(id: thread.id, in: zoom)
+      .memoraZoomSource(id: thread.id, in: zoom)
     }
     .buttonStyle(MemoraRowButtonStyle())
     .memoraEnter()

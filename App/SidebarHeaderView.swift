@@ -9,13 +9,10 @@ struct SidebarHeaderView: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      HStack(spacing: MemoraSpacing.sm + MemoraSpacing.xxs) {
-        MemoraSymbol(width: 40, variant: .compact)
-        MemoraWordmark(width: 100)
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Memora")
-      .accessibilityIdentifier("sidebar.logo")
+      MemoraSymbol(width: 44, variant: .compact)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Memora")
+        .accessibilityIdentifier("sidebar.logo")
       Spacer(minLength: MemoraSpacing.sm)
       Button {
         InteractionFeedback.shared.send(.tap)

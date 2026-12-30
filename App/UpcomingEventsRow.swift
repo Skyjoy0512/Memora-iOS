@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// The one calendar card on Home. Disconnected, a real event and a day with
-/// nothing left are distinct states. Only the nearest event is shown; the
-/// fixed sample date is never drawn.
+/// The one calendar card on Home. Disconnected, a real event, tomorrow's
+/// next meeting, a finished day, a free weekday and a weekend are distinct
+/// states. Only real calendar entries are used; a fixed sample date is never drawn.
 struct UpcomingEventsRow: View {
   var meetings: [UpcomingMeeting]
+  var todayMeetings: [UpcomingMeeting] = []
+  var nowOverride: Date? = nil
   var access: CalendarAccess
   var connectDismissed: Bool
   var onConnect: () -> Void
   var onDismissConnect: () -> Void
   var onRecordInPerson: (UpcomingMeeting, LocalImportContext) -> Void
   var onRecordOnline: (UpcomingMeeting, UUID?) -> Void
+  var onRecord: (() -> Void)? = nil
 
   @Environment(MemoraModel.self) private var model
   @State private var chosenMeeting: UpcomingMeeting?
@@ -24,26 +27,9 @@ struct UpcomingEventsRow: View {
   }
 
   var body: some View {
-    Group {
-      if access == .granted {
-        if let event = nearestTodayEvent {
-          let folder = eventFolderID.flatMap { model.space(id: $0) }
-          HomeCalendarEventCard(meeting: event, tone: model.tone(forFolder: folder?.id),
-                                symbol: folder?.symbol) {
-            chosenMeeting = event
-          }
-          .padding(.horizontal, MemoraSpacing.xs)
-        } else {
-          HomeCalendarNoEventRow(next: meetings.first)
-            .padding(.horizontal, MemoraSpacing.xs)
-        }
-      } else if !connectDismissed {
-        CalendarConnectCard(onConnect: onConnect, onDismiss: onDismissConnect)
-          .padding(.horizontal, MemoraSpacing.xs)
-      }
+    TimelineView(.periodic(from: .now, by: 30)) { context in
+      calendarContent(now: nowOverride ?? context.date)
     }
-    .padding(.horizontal, MemoraSpacing.lg)
-    .frame(maxWidth: .infinity, alignment: .leading)
     .task(id: nearestTodayEvent?.id) {
       eventFolderID = nearestTodayEvent.flatMap { model.autoFilingFolder(forEventID: $0.id) }
     }
@@ -71,6 +57,62 @@ struct UpcomingEventsRow: View {
         chosenMeeting = nil
       })
     }
+  }
+
+  @ViewBuilder
+  private func calendarContent(now: Date) -> some View {
+    let calendar = Calendar.current
+    let today = todayMeetings.isEmpty ? meetings.filter { calendar.isDateInToday($0.start) } : todayMeetings
+    let futureToday = meetings.filter { calendar.isDateInToday($0.start) && $0.end > now }
+    let nextFuture = meetings.filter { $0.start >= now || $0.end > now }
+      .filter { !calendar.isDateInToday($0.start) || $0.end > now }
+      .sorted { $0.start < $1.start }
+      .first
+    Group {
+      if access == .granted {
+        if let event = futureToday.first {
+          let folder = eventFolderID.flatMap { model.space(id: $0) }
+          HomeCalendarEventCard(meeting: event, tone: model.tone(forFolder: folder?.id),
+                                symbol: folder?.symbol) {
+            chosenMeeting = event
+          }
+          .padding(.horizontal, MemoraSpacing.xs)
+        } else if !today.isEmpty, today.allSatisfy({ $0.end <= now }) {
+          let duration = today.reduce(0) { $0 + max(0, $1.end.timeIntervalSince($1.start)) }
+          let ownTasks = model.ownTasks.filter { task in
+            guard !task.isCompleted else { return false }
+            guard let meetingID = task.meetingID, let meeting = model.meeting(id: meetingID) else { return false }
+            return calendar.isDateInToday(meeting.createdAt)
+          }.count
+          HomeCalendarDayCard(
+            kind: .ended(count: today.count, duration: duration, ownTasks: ownTasks, next: nextFuture),
+            now: now,
+            onPrepare: { chosenMeeting = $0 },
+            onRecord: { onRecord?() }
+          )
+          .padding(.horizontal, MemoraSpacing.xs)
+        } else if calendar.isDateInWeekend(now), today.isEmpty {
+          HomeCalendarDayCard(kind: .dayOff, now: now,
+            onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
+            .padding(.horizontal, MemoraSpacing.xs)
+        } else if let next = nextFuture {
+          let isTomorrow = calendar.isDateInTomorrow(next.start)
+          let kind: HomeCalendarDayCard.Kind = isTomorrow ? .next(next) : .freeDay(next: next)
+          HomeCalendarDayCard(kind: kind, now: now,
+            onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
+            .padding(.horizontal, MemoraSpacing.xs)
+        } else {
+          HomeCalendarDayCard(kind: .freeDay(next: nil), now: now,
+            onPrepare: { chosenMeeting = $0 }, onRecord: { onRecord?() })
+            .padding(.horizontal, MemoraSpacing.xs)
+        }
+      } else if !connectDismissed {
+        CalendarConnectCard(onConnect: onConnect, onDismiss: onDismissConnect)
+          .padding(.horizontal, MemoraSpacing.xs)
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func finishDismissal() {

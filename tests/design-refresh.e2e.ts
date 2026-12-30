@@ -131,8 +131,8 @@ test('design: project mentions preserve scope and the folder three tabs', async 
   const input = screen.getByTestId('ai.composer.input');
   await openFolderAddMenu(screen);
   await tap(screen, screen.getByRole('button', { name: 'ファイル・リンク・写真', exact: true }));
-  await expect(screen.getByText('ノートと資料', { exact: true }).first()).toBeVisible();
-  await tap(screen, screen.getByRole('button', { name: 'ノートを書く', exact: true }));
+  await expect(screen.getByText('メモと資料', { exact: true }).first()).toBeVisible();
+  await tap(screen, screen.getByRole('button', { name: 'メモを書く', exact: true }));
   await screen.getByRole('textbox', { name: 'タイトル', exact: true }).fill('ScopeEvidence');
   const body = screen.getByRole('textbox', { name: 'ノート本文', exact: true });
   await tap(screen, body);

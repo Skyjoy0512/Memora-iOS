@@ -11,6 +11,7 @@ import { captureTitled } from './visual-capture-helpers';
 afterEach(async ({ device }) => { await device.setAppearance('light'); });
 
 const settle = (ms = 500) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
+const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const appleSeconds = (date: Date) => date.getTime() / 1000 - 978_307_200;
 const fixedDate = (year: number, month: number, day: number, hour = 10, minute = 0) =>
   appleSeconds(new Date(Date.UTC(year, month - 1, day, hour - 9, minute)));
@@ -212,7 +213,7 @@ function seedTaskFixture(database: string, container: string) {
 
 async function openMeetingByTitle(app: any, device: any, screen: any, title: string) {
   await tapTab(screen, 'ホーム');
-  const row = screen.getByText(title, { exact: true }).first();
+  const row = screen.getByText(new RegExp('(?:^|_)' + escaped(title) + '$')).first();
   await expect(row).toBeVisible({ timeout: 20_000 });
   await tapControl(row);
   await expect(screen.getByTestId('BackButton').first()).toBeVisible({ timeout: 10_000 });
@@ -369,7 +370,7 @@ test('visual regression: voice memory for own voice', { timeout: 600_000 }, asyn
   await expect(screen.getByRole('button', { name: 'あとで', exact: true })).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByRole('button', { name: '自分', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'これで決める', exact: true }));
-  await expect(screen.getByText(/次の録音からも、自分の声を見分けますか/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText(/次の録音からも、[\s\S]*?自分の声を見分けますか/)).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByText('自分の宿題だけを、タスクに入れられます。', { exact: true })).toBeVisible();
   await settle(500);
   await captureBoth(app, device, screen, 'qa-voice-memory-own');
@@ -383,7 +384,7 @@ test('visual regression: voice memory for someone else', { timeout: 600_000 }, a
   await expect(screen.getByRole('button', { name: 'あとで', exact: true })).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByRole('button', { name: '佐藤', exact: true }).first());
   await tapControl(screen.getByRole('button', { name: 'これで決める', exact: true }));
-  await expect(screen.getByText(/次の録音からも、佐藤さんの声を見分けますか/)).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByText(/次の録音からも、[\s\S]*?佐藤さんの声を見分けますか/)).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByText('佐藤さんに伝えて、いいと言われた', { exact: true })).toBeVisible();
   await expect(screen.getByTestId('voice.memory.learn')).toBeDisabled();
   await settle(500);

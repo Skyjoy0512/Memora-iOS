@@ -1,9 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// The device connection flow. The Omi path is backed by
-/// `OmiPairingManager`; the generic Bluetooth path is not implemented in this
-/// build, so its card explains that instead of showing a fake scan.
+/// The device connection flow. Every pairing state uses its own looping
+/// drawing: ready, search, found, many, connecting, done, none, fail, off,
+/// locked, lost and low battery. No example data is shown outside DEBUG.
 struct OmiPairingView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -20,8 +20,10 @@ struct OmiPairingView: View {
       Group {
         if isTroubleshooting {
           troubleshooting
+        } else if shouldShowStateScreen {
+          stateScreen
         } else {
-          mainScreen
+          select
         }
       }
       .navigationTitle(navigationTitleText)
@@ -49,8 +51,10 @@ struct OmiPairingView: View {
       celebrateIfConnected()
     }
     .onDisappear {
-      if case .connected = manager.state { return }
-      manager.cancelPairing()
+      switch manager.state {
+      case .connected, .lowBattery, .lost: return
+      default: manager.cancelPairing()
+      }
     }
     .onChange(of: manager.state) { _, state in
       switch state {
@@ -58,9 +62,10 @@ struct OmiPairingView: View {
         hasStartedScan = true
         showsHelp = false
         celebrateIfConnected()
-      case .scanning, .preparing, .connecting, .scanFinished:
+      case .scanning, .preparing, .connecting, .scanFinished, .failed, .bluetoothOff,
+           .unauthorized, .unsupported, .lost, .lowBattery:
         hasStartedScan = true
-      default:
+      case .idle, .remembered:
         break
       }
     }
@@ -68,6 +73,16 @@ struct OmiPairingView: View {
       Button("閉じる", role: .cancel) {}
     } message: {
       Text("Bluetoothレコーダーの直接接続はまだ対応していません。書き出した音声は、設定 › 録音 › 録音デバイスから取り込めます。")
+    }
+  }
+
+  private var shouldShowStateScreen: Bool {
+    if !hasStartedScan { return false }
+    switch manager.state {
+    case .idle, .remembered:
+      return false
+    default:
+      return true
     }
   }
 
@@ -84,18 +99,8 @@ struct OmiPairingView: View {
   }
 
   private var showsCloseIcon: Bool {
-    isConnected || !hasStartedScan
-  }
-
-  @ViewBuilder
-  private var mainScreen: some View {
-    if isConnected, hasStartedScan {
-      connected
-    } else if hasStartedScan {
-      searching
-    } else {
-      select
-    }
+    if isConnected || isLowBattery { return true }
+    return !hasStartedScan
   }
 
   private func celebrateIfConnected() {
@@ -173,225 +178,155 @@ struct OmiPairingView: View {
     .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
   }
 
-  private var searching: some View {
-    GeometryReader { proxy in
-      ScrollView {
-        VStack(spacing: 0) {
-          Spacer(minLength: MemoraSpacing.section)
-
-          MemoraLivingIllustration(illustration: .device)
-            .frame(maxWidth: 232)
-            .memoraEnter()
-
-          Text(searchTitle)
-            .memoraDrawingTitle()
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .multilineTextAlignment(.center)
-            .memoraTitleReveal()
-            .accessibilityAddTraits(.isHeader)
-            .padding(.top, MemoraSpacing.xl)
-
-          Text(searchMessage)
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .multilineTextAlignment(.center)
-            .lineSpacing(MemoraSpacing.xs)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, MemoraSpacing.xs)
-            .memoraEnter()
-
-          if !manager.devices.isEmpty {
-            VStack(spacing: MemoraSpacing.sm) {
-              ForEach(manager.devices) { device in
-                Button {
-                  InteractionFeedback.shared.send(.selection)
-                  manager.connect(to: device)
-                } label: {
-                  HStack(spacing: MemoraSpacing.md) {
-                    Image(icon: .dotRadiowavesLeftAndRight, size: 20)
-                      .foregroundStyle(MemoraPalette.textPrimary)
-                    Text(device.name)
-                      .font(MemoraTypography.body.weight(.medium))
-                      .foregroundStyle(MemoraPalette.textPrimary)
-                    Spacer(minLength: MemoraSpacing.sm)
-                    Text(signalLabel(for: device.signalStrength))
-                      .font(MemoraTypography.metadata)
-                      .foregroundStyle(MemoraPalette.textSecondary)
-                  }
-                  .padding(.horizontal, MemoraSpacing.lg)
-                  .padding(.vertical, MemoraSpacing.sm)
-                  .frame(minHeight: 52)
-                  .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-                  .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
-                }
-                .buttonStyle(MemoraRowButtonStyle())
-              }
-            }
-            .padding(.top, MemoraSpacing.xl)
-          }
-
-          Spacer(minLength: MemoraSpacing.section)
-
-          VStack(spacing: MemoraSpacing.sm) {
-            Button {
-              manager.cancelPairing()
-              hasStartedScan = false
-            } label: {
-              Text("やめる")
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SettingsWhiteButtonStyle(height: 48))
-
-            Button("デバイスが見つからない場合") {
-              showsHelp = true
-            }
-            .font(MemoraTypography.secondary)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .frame(minHeight: MemoraSpacing.touchTarget)
-          }
-          .memoraEnter()
-        }
-        .frame(minHeight: proxy.size.height, alignment: .top)
-        .padding(.horizontal, MemoraSpacing.xxl)
-        .padding(.bottom, MemoraSpacing.sm)
-      }
-      .scrollBounceBehavior(.basedOnSize)
-    }
-    .background(MemoraPalette.background)
+  private var stateScreen: some View {
+    let state = pairingState
+    return OmiPairingStateScreen(
+      drawing: state.drawing,
+      title: state.title,
+      message: state.message,
+      primaryTitle: state.primaryTitle,
+      primaryAction: state.primaryAction,
+      secondaryTitle: state.secondaryTitle,
+      secondaryAction: state.secondaryAction,
+      devices: state.allowsDeviceList ? manager.devices : [],
+      onConnect: { device in
+        InteractionFeedback.shared.send(.selection)
+        manager.connect(to: device)
+      },
+      signalLabel: signalLabel(for:)
+    )
   }
 
-  private var connected: some View {
-    VStack(spacing: 0) {
-      Spacer(minLength: MemoraSpacing.section)
+  private struct PairingPresentation {
+    var drawing: String
+    var title: String
+    var message: String
+    var primaryTitle: String?
+    var primaryAction: (() -> Void)?
+    var secondaryTitle: String?
+    var secondaryAction: (() -> Void)?
+    var allowsDeviceList = false
+  }
 
-      MemoraDoneFlower(width: 232)
-        .memoraEnter()
-
-      Text("接続できました")
-        .memoraDrawingTitle()
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .multilineTextAlignment(.center)
-        .memoraTitleReveal()
-        .accessibilityAddTraits(.isHeader)
-        .padding(.top, MemoraSpacing.xl)
-
-      Text("\(connectedName) が Memora に接続されました")
-        .font(MemoraTypography.secondary)
-        .foregroundStyle(MemoraPalette.textSecondary)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, MemoraSpacing.sm)
-        .memoraEnter()
-
-      Spacer(minLength: MemoraSpacing.section)
-
-      Button {
-        dismiss()
-      } label: {
-        Text("完了")
-          .frame(maxWidth: .infinity)
+  private var pairingState: PairingPresentation {
+    let devices = manager.devices
+    switch manager.state {
+    case .preparing:
+      return PairingPresentation(drawing: "pair-ready",
+        title: "Bluetoothの準備をしています", message: "少し待ってください",
+        primaryTitle: nil, primaryAction: nil, secondaryTitle: nil, secondaryAction: nil)
+    case .scanning:
+      if devices.count == 1, let device = devices.first {
+        return foundPresentation(device)
       }
-      .buttonStyle(MemoraButtonStyle(height: 48))
-      .memoraEnter()
+      if devices.count > 1 {
+        return manyPresentation(devices)
+      }
+      return PairingPresentation(drawing: "pair-search",
+        title: "録音機を探しています", message: "電源を入れて、iPhoneの近くに置いてください",
+        primaryTitle: nil, primaryAction: nil,
+        secondaryTitle: "やめる", secondaryAction: { stopScanning() })
+    case .scanFinished:
+      if devices.count == 1, let device = devices.first {
+        return foundPresentation(device)
+      }
+      if devices.count > 1 {
+        return manyPresentation(devices)
+      }
+      return PairingPresentation(drawing: "pair-none",
+        title: "録音機が見つかりません", message: "電源が入っているか、近くにあるかを確かめてください",
+        primaryTitle: "もう一度探す", primaryAction: { manager.startScanning() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .connecting(let name):
+      return PairingPresentation(drawing: "pair-connecting",
+        title: "\(name)とつないでいます", message: "そのまま近くに置いてください",
+        primaryTitle: nil, primaryAction: nil,
+        secondaryTitle: "やめる", secondaryAction: { stopScanning() })
+    case .connected(let name):
+      return PairingPresentation(drawing: "pair-done",
+        title: "つながりました", message: "\(name)で録音できます",
+        primaryTitle: "完了", primaryAction: { dismiss() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .failed:
+      return PairingPresentation(drawing: "pair-fail",
+        title: "つながりませんでした", message: "ほかの機器とつながっている時は、先に切ってください",
+        primaryTitle: "もう一度つなぐ", primaryAction: { manager.startScanning() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .bluetoothOff:
+      return PairingPresentation(drawing: "pair-off",
+        title: "Bluetoothがオフです", message: "iPhoneの設定でオンにしてください",
+        primaryTitle: "もう一度探す", primaryAction: { manager.startScanning() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .unauthorized:
+      return PairingPresentation(drawing: "pair-locked",
+        title: "Bluetoothの許可が必要です", message: "設定で、MemoraのBluetoothをオンにしてください",
+        primaryTitle: "設定を開く", primaryAction: { openSettings() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .lost(let name):
+      return PairingPresentation(drawing: "pair-lost",
+        title: "\(name)との接続が切れました", message: "近くに戻すと、またつながります",
+        primaryTitle: "もう一度つなぐ", primaryAction: { manager.startScanning() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .lowBattery(let name):
+      return PairingPresentation(drawing: "pair-battery",
+        title: "\(name)の電池が少なくなっています", message: "録音の前に充電してください",
+        primaryTitle: nil, primaryAction: nil, secondaryTitle: nil, secondaryAction: nil)
+    case .unsupported:
+      return PairingPresentation(drawing: "pair-off",
+        title: "この環境ではBluetoothを検索できません",
+        message: "Bluetooth接続はiPhone実機で利用できます。書き出した音声は、設定 › 録音 › 録音デバイスから取り込めます。",
+        primaryTitle: "閉じる", primaryAction: { dismiss() },
+        secondaryTitle: nil, secondaryAction: nil)
+    case .idle, .remembered:
+      return PairingPresentation(drawing: "pair-search",
+        title: "録音機を探しています", message: "電源を入れて、iPhoneの近くに置いてください",
+        primaryTitle: nil, primaryAction: nil,
+        secondaryTitle: "やめる", secondaryAction: { stopScanning() })
     }
-    .padding(.horizontal, MemoraSpacing.xxl)
-    .padding(.bottom, MemoraSpacing.xxl)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(MemoraPalette.background)
+  }
+
+  private func foundPresentation(_ device: OmiPairingManager.Device) -> PairingPresentation {
+    PairingPresentation(drawing: "pair-found",
+      title: "\(device.name)が見つかりました", message: "すぐ近くにあります",
+      primaryTitle: "つなぐ", primaryAction: { manager.connect(to: device) },
+      secondaryTitle: nil, secondaryAction: nil)
+  }
+
+  private func manyPresentation(_ devices: [OmiPairingManager.Device]) -> PairingPresentation {
+    PairingPresentation(drawing: "pair-many",
+      title: "\(devices.count)台見つかりました", message: "つなぐものを選んでください",
+      primaryTitle: nil, primaryAction: nil, secondaryTitle: nil, secondaryAction: nil,
+      allowsDeviceList: true)
+  }
+
+  private func stopScanning() {
+    manager.cancelPairing()
+    hasStartedScan = false
+    showsHelp = false
+  }
+
+  private func openSettings() {
+    if let url = URL(string: UIApplication.openSettingsURLString) {
+      openURL(url)
+    }
   }
 
   private var isTroubleshooting: Bool {
-    guard hasStartedScan else { return false }
     if showsHelp { return true }
-    switch manager.state {
-    case .failed, .bluetoothOff, .unauthorized, .unsupported:
-      return true
-    case .scanFinished:
-      return manager.devices.isEmpty
-    default:
-      return false
-    }
+    if case .unsupported = manager.state { return hasStartedScan }
+    return false
   }
 
   private var troubleshooting: some View {
     DeviceTroubleshootingView(
-      heading: troubleshootingHeading,
-      message: troubleshootingMessage,
-      actionTitle: troubleshootingActionTitle,
-      action: troubleshootingAction
-    )
-  }
-
-  private var troubleshootingHeading: String {
-    switch manager.state {
-    case .bluetoothOff: "Bluetoothがオフです"
-    case .unauthorized: "Bluetoothへのアクセスが必要です"
-    case .unsupported: "この環境ではBluetoothを検索できません"
-    case .failed: "接続できませんでした"
-    default: "デバイスが見つからない場合"
-    }
-  }
-
-  private var troubleshootingMessage: String {
-    switch manager.state {
-    case .bluetoothOff:
-      "iPhoneの設定 › Bluetoothでオンにしてから、もう一度検索してください。"
-    case .unauthorized:
-      "設定からMemoraのBluetoothアクセスを許可してください。"
-    case .unsupported:
-      "Bluetooth接続はiPhone実機で利用できます。書き出した音声は、設定 › 録音 › 録音デバイスから取り込めます。"
-    case .failed(let message):
-      message
-    default:
-      "以下の項目を確認して、もう一度デバイスを検索してください。"
-    }
-  }
-
-  private var troubleshootingActionTitle: String {
-    switch manager.state {
-    case .unauthorized: "設定を開く"
-    case .unsupported: "閉じる"
-    default: "もう一度検索する"
-    }
-  }
-
-  private func troubleshootingAction() {
-    switch manager.state {
-    case .unauthorized:
-      if let url = URL(string: UIApplication.openSettingsURLString) {
-        openURL(url)
+      heading: "デバイスが見つからない場合",
+      message: "以下の項目を確認して、もう一度デバイスを検索してください。",
+      actionTitle: "もう一度検索する",
+      action: {
+        showsHelp = false
+        manager.startScanning()
       }
-    case .unsupported:
-      dismiss()
-    default:
-      showsHelp = false
-      manager.startScanning()
-    }
-  }
-
-  private var isConnected: Bool {
-    if case .connected = manager.state { return true }
-    return false
-  }
-
-  private var connectedName: String {
-    if case .connected(let name) = manager.state { return name }
-    return "Omi"
-  }
-
-  private var searchTitle: String {
-    switch manager.state {
-    case .connecting: "接続しています…"
-    case .scanFinished where !manager.devices.isEmpty: "デバイスが見つかりました"
-    default: "デバイスを探しています"
-    }
-  }
-
-  private var searchMessage: String {
-    switch manager.state {
-    case .connecting: "しばらくお待ちください。"
-    default: "Omiの電源を入れて、\niPhoneの近くに置いてください"
-    }
+    )
   }
 
   private func signalLabel(for strength: Int) -> String {
@@ -402,11 +337,23 @@ struct OmiPairingView: View {
     }
   }
 
+  private var isConnected: Bool {
+    if case .connected = manager.state { return true }
+    return false
+  }
+
+  private var isLowBattery: Bool {
+    if case .lowBattery = manager.state { return true }
+    return false
+  }
+
   private func goBack() {
-    if hasStartedScan, !isConnected {
-      manager.cancelPairing()
-      hasStartedScan = false
-      showsHelp = false
+    if hasStartedScan, !isConnected, !isLowBattery {
+      if case .lost = manager.state {
+        dismiss()
+        return
+      }
+      stopScanning()
     } else {
       dismiss()
     }

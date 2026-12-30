@@ -196,7 +196,7 @@ enum SampleContent {
         createdAt: Calendar.current.date(byAdding: .day, value: -1, to: .now)!,
         duration: 1_842,
         source: .recording,
-        status: .partialFailure("議事録の生成だけ完了できませんでした"),
+        status: .partialFailure("要約の生成だけ完了できませんでした"),
         summary: "文字起こしは利用できます。AIによる要約を再試行してください。",
         keyPoints: [],
         decisions: [],
@@ -212,7 +212,7 @@ enum SampleContent {
         duration: 3_186,
         source: .importFile,
         status: .ready,
-        summary: "現場での議事録共有に時間がかかっており、発言根拠付きの要約と担当者別タスクが求められています。",
+        summary: "現場でのノート共有に時間がかかっており、発言根拠付きの要約と担当者別タスクが求められています。",
         keyPoints: [
           "毎週8件ほどの顧客会議を実施",
           "共有先は営業とカスタマーサクセス"

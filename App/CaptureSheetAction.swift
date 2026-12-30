@@ -13,7 +13,7 @@ enum CaptureSheetAction: CaseIterable, Identifiable {
     case .recording: "録音する"
     case .importAudio: "音声を取り込む"
     case .onlineMeeting: "オンライン会議を録音"
-    case .newNote: "ノートと資料を追加"
+    case .newNote: "メモと資料を追加"
     }
   }
 
@@ -22,7 +22,7 @@ enum CaptureSheetAction: CaseIterable, Identifiable {
     case .recording: "このiPhoneのマイクで録音します"
     case .importAudio: "保存済みの音声ファイルを読み込みます"
     case .onlineMeeting: "会議URLから録音を開始"
-    case .newNote: "ノート、リンク、ファイル、写真"
+    case .newNote: "メモ、リンク、ファイル、写真"
     default: nil
     }
   }

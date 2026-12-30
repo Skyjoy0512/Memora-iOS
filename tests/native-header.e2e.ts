@@ -67,7 +67,7 @@ test('native header: the empty Library has a folder action and the capture menu 
   await expect(screen.getByRole('button', { name: 'フォルダを作成', exact: true }).last()).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '追加メニュー', exact: true }));
   await expect(screen.getByRole('button', { name: '音声を取り込む', exact: true })).toBeVisible();
-  await tapControl(screen, screen.getByRole('button', { name: 'ノートと資料を追加', exact: true }));
+  await tapControl(screen, screen.getByRole('button', { name: 'メモと資料を追加', exact: true }));
   await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
   await tapControl(screen, screen.getByRole('button', { name: '閉じる', exact: true }));
   await expect(screen.getByTestId('library.options')).toBeVisible();

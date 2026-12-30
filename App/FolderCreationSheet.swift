@@ -77,7 +77,7 @@ struct FolderCreationSheet: View {
             Text(placementMessage)
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
-            Text("フォルダには議事録・PDF・Web・ノート・成果物をまとめられます。")
+            Text("フォルダにはノート・PDF・Web・メモ・成果物をまとめられます。")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
           }

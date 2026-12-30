@@ -48,7 +48,7 @@ struct LibraryView: View {
             if isSearching && !CollectionSearch.hasQuery(query) {
               CollectionSearchState(
                 title: "ライブラリを検索",
-                message: "フォルダ名、議事録のタイトルと本文、資料、成果物から探せます。",
+                message: "フォルダ名、ノートのタイトルと本文、資料、成果物から探せます。",
                 isEmbedded: true
               )
               .padding(.top, MemoraSpacing.lg)
@@ -145,7 +145,7 @@ struct LibraryView: View {
         FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
-        ActivityView(items: [MeetingShareText.make(meeting: meeting, tasks: model.tasks)]) { _ in }
+        ActivityView(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))]) { _ in }
       }
       .sheet(item: $pageEditTarget) { page in
         DocumentEditSheet(document: page)
@@ -279,13 +279,13 @@ struct LibraryView: View {
       }
 
       if !model.cloudSharing.sharedRecords.isEmpty {
-        sectionHeading("チームから共有された議事録")
+        sectionHeading("チームから共有されたノート")
         LazyVStack(spacing: 0) {
           ForEach(model.cloudSharing.sharedRecords) { record in
             NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
               LibraryFileRow(entry: .meeting(record.meeting), folderName: nil,
                                sharedBy: record.ownerName)
-                .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
+                .memoraZoomSource(id: AnyHashable(record.id), in: zoomNamespace)
             }
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
@@ -422,7 +422,7 @@ struct LibraryView: View {
       } else {
         NavigationLink(value: LibraryRoute.space(folder.id)) {
           LibraryFolderCard(folder: folder, summary: summary, tone: model.tone(for: folder))
-            .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+            .memoraZoomSource(id: AnyHashable(folder.id), in: zoomNamespace)
         }
         .buttonStyle(MemoraQuietButtonStyle())
         .contextMenu {
@@ -511,7 +511,7 @@ struct LibraryView: View {
       } else {
         NavigationLink(value: LibraryRoute.space(folder.id)) {
           LibraryFolderRow(folder: folder, summary: summary, tone: model.tone(for: folder))
-            .matchedTransitionSource(id: AnyHashable(folder.id), in: zoomNamespace)
+            .memoraZoomSource(id: AnyHashable(folder.id), in: zoomNamespace)
         }
         .buttonStyle(MemoraQuietButtonStyle())
         .contextMenu {
@@ -810,7 +810,7 @@ struct LibraryView: View {
           NavigationLink(value: LibraryRoute.sharedRecord(record.id)) {
             LibraryFileRow(entry: .meeting(record.meeting), folderName: nil,
                              sharedBy: record.ownerName)
-              .matchedTransitionSource(id: AnyHashable(record.id), in: zoomNamespace)
+              .memoraZoomSource(id: AnyHashable(record.id), in: zoomNamespace)
           }
           .buttonStyle(.plain)
           .navigationLinkIndicatorVisibility(.hidden)
@@ -975,7 +975,7 @@ struct LibraryView: View {
     } label: {
       LibraryFileRow(entry: entry, folderName: entryFolderName(entry),
                      folderTone: model.tone(forFolder: entry.folderIDs.first))
-        .matchedTransitionSource(id: entry.transitionID, in: zoomNamespace)
+        .memoraZoomSource(id: entry.transitionID, in: zoomNamespace)
     }
     .buttonStyle(.plain)
     .contextMenu {
@@ -1027,7 +1027,7 @@ enum LibraryKindFilter: String, CaseIterable, Identifiable {
   var title: String {
     switch self {
     case .all: "すべて"
-    case .minutes: "議事録"
+    case .minutes: "ノート"
     case .documents: "成果物"
     case .sources: "資料"
     }
