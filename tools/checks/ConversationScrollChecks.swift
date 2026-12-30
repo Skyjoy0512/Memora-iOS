@@ -14,6 +14,9 @@ enum ConversationScrollChecks {
         isUserDriven: false, isAnswering: true))
     }
     precondition(state.showsJump)
+    var collapsed = state
+    collapsed.collapseJump()
+    precondition(!collapsed.showsJump)
 
     // The arrow brings the person to the end; it returns when the answer grows on.
     precondition(!state.update(View(offset: 3_400, height: 700, contentHeight: 4_000, bottomInset: 100),

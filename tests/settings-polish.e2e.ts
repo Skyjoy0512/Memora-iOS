@@ -58,7 +58,7 @@ test('settings polish: topic hierarchy, profile editing and shared sidebar icons
     await expect(screen.getByText('Gmail', { exact: true })).not.toBeVisible();
     await expect(screen.getByText('AIモデル', { exact: true })).not.toBeVisible();
     await app.screenshot(`settings-topics-${appearance}`);
-    for (const id of ['transcription', 'voice', 'recorderDevice', 'aiModel', 'summaryStyle', 'askAIMemory', 'integrations', 'workspace', 'appearance', 'privacy', 'data', 'recentlyDeleted', 'about', 'diagnostics']) {
+    for (const id of ['transcription', 'notifications', 'voice', 'recorderDevice', 'aiModel', 'summaryStyle', 'askAIMemory', 'integrations', 'workspace', 'appearance', 'privacy', 'data', 'recentlyDeleted', 'about', 'diagnostics']) {
       const row = screen.getByTestId(`settings.category.${id}`).first();
       const box = await revealSettingRow(screen, row);
       expect(box?.height).toBeGreaterThanOrEqual(43.5);
@@ -250,4 +250,37 @@ test('settings polish: privacy, licenses and empty journal row stay honest', asy
   await scrollToControl(screen, licenses);
   await tapControl(screen, licenses);
   await expect(screen.getByTestId('settings.openSourceLicenses')).toBeVisible();
+});
+
+test('settings polish: four overview tiles share row heights and notifications report the task deadline count', { timeout: 180_000 }, async ({ app, device, screen }) => {
+  await launchMemora(app, device, screen);
+  await openSettings(screen);
+  const tileIds = ['transcription', 'aiModel', 'notifications', 'data'];
+  const boxes: any[] = [];
+  for (const id of tileIds) {
+    const tile = screen.getByTestId(`settings.category.${id}`).first();
+    await expect(tile).toBeVisible();
+    const box = await tile.boundingBox();
+    if (!box) throw new Error(`Missing tile ${id}`);
+    boxes.push(box);
+  }
+  // Two equal-height tiles per ordinary-width row.
+  expect(Math.abs(boxes[0].height - boxes[1].height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes[2].height - boxes[3].height)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThanOrEqual(1);
+  expect(boxes[0].y).toBeLessThan(boxes[2].y);
+
+  for (const heading of ['録音と要約', 'AIとつながり', 'このiPhone', 'サポート']) {
+    const label = screen.getByText(heading, { exact: true }).first();
+    await scrollToControl(screen, label, { minimumY: 100, maximumY: 760 });
+    await expect(label).toBeVisible();
+  }
+  for (let i = 0; i < 5; i++) {
+    if (await screen.getByTestId('settings.category.notifications').first().isVisible().catch(() => false)) break;
+    await screen.swipe({ from: { x: 215, y: 260 }, to: { x: 215, y: 700 }, duration: 450 });
+  }
+  await tapControl(screen.getByTestId('settings.category.notifications').first());
+  await expect(screen.getByText('タスクの期限', { exact: true })).toBeVisible();
+  await expect(screen.getByText(/^タスクの期限、.*0件$/).first()).toBeVisible();
 });

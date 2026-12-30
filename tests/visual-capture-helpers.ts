@@ -133,6 +133,18 @@ const SCREEN_MARKERS: Record<string, string[]> = {
   'qa-capture-menu': ['録音する', '音声を取り込む'],
   'qa-attachment-sheet': ['カメラ', '写真', 'ファイル', '音声'],
   'qa-ax-transcript': ['話者3', '1:18'],
+  'qa-settings-notes': ['困った時は、ここから', '録音するには'],
+};
+
+/** Screens whose list row shares the title must also expose the detail-only hook. */
+const SCREEN_TEST_IDS: Record<string, string[]> = {
+  'qa-transcribing': ['ai.waitingStatus'],
+  'qa-summarizing': ['ai.waitingStatus'],
+};
+
+/** Extra time for drawings that are still arriving when their screen opens. */
+const EXTRA_SETTLE_MS: Record<string, number> = {
+  'qa-settings-notes': 1_200,
 };
 
 export function visualTitleFor(name: string): string {
@@ -162,32 +174,48 @@ async function anyVisible(locator: any): Promise<boolean> {
  */
 export async function captureTitled(app: any, screen: any, name: string): Promise<boolean> {
   const title = visualTitleFor(name);
-  const markers = SCREEN_MARKERS[name.replace(/-(light|dark)$/, '')];
-  if (markers) {
-    for (const marker of markers) {
-      if (!await anyVisible(screen.getByText(marker, { exact: true }))) {
-        console.log(`[visual] notCaptured ${name}: expected modal sheet marker "${marker}" is not visible`);
+  const base = name.replace(/-(light|dark)$/, '');
+  const testIds = SCREEN_TEST_IDS[base];
+  if (testIds) {
+    for (const id of testIds) {
+      if (!await anyVisible(screen.getByTestId(id))) {
+        console.log(`[visual] notCaptured ${name}: expected detail marker "${id}" is not visible`);
         return false;
       }
     }
-    await app.screenshot(name);
-    return true;
   }
-  const byText = await anyVisible(screen.getByText(title, { exact: true }));
-  // A long heading can wrap at a different character in one appearance. Match
-  // the same visible title with flexible whitespace instead of accepting a
-  // different screen or skipping the capture.
-  const flexible = new RegExp('^' + title.split('').map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*') + '$');
-  const byWrappedText = byText || await anyVisible(screen.getByText(flexible));
-  let byLabel = byWrappedText;
-  if (!byLabel) {
-    byLabel = await anyVisible(screen.getByLabel(title, { exact: true }))
-      || await anyVisible(screen.getByLabel(flexible));
+  const markers = SCREEN_MARKERS[base];
+  if (markers) {
+    for (const marker of markers) {
+      if (!await anyVisible(screen.getByText(marker, { exact: true }))) {
+        console.log(`[visual] notCaptured ${name}: expected screen marker "${marker}" is not visible`);
+        return false;
+      }
+    }
   }
-  if (!byLabel) {
-    console.log(`[visual] notCaptured ${name}: expected screen title "${title}" is not visible`);
-    return false;
+  // Screens with their own markers (modal sheets, scrolled detail views and
+  // list rows that repeat a detail title) do not need the title check.
+  if (!markers && !testIds) {
+    const byText = await anyVisible(screen.getByText(title, { exact: true }));
+    // A long heading can wrap at a different character in one appearance. Match
+    // the same visible title with flexible whitespace instead of accepting a
+    // different screen or skipping the capture.
+    const flexible = new RegExp('^' + title.split('').map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*') + '$');
+    const byWrappedText = byText || await anyVisible(screen.getByText(flexible));
+    let byLabel = byWrappedText;
+    if (!byLabel) {
+      byLabel = await anyVisible(screen.getByLabel(title, { exact: true }))
+        || await anyVisible(screen.getByLabel(flexible));
+    }
+    if (!byLabel) {
+      console.log(`[visual] notCaptured ${name}: expected screen title "${title}" is not visible`);
+      return false;
+    }
   }
+  const animatedGlyph = base.startsWith('qa-tone-cover-') || base === 'qa-folder-tone-picker'
+    || base === 'qa-folder-settings';
+  const extra = Math.max(EXTRA_SETTLE_MS[base] ?? 0, animatedGlyph ? 2_400 : 0);
+  if (extra > 0) await new Promise((resolve) => { setTimeout(resolve, extra); });
   await app.screenshot(name);
   return true;
 }

@@ -10,6 +10,6 @@ swiftc App/MemoraErrorMessage.swift App/RecordPrivacyTarget.swift App/AIRecordRe
   App/PresentationTheme.swift App/TokenEstimate.swift App/PresentationEvidencePack.swift App/PresentationTypography.swift \
   App/PresentationElement.swift App/PresentationText.swift App/PresentationLayoutEngine.swift App/PresentationValidator.swift \
   App/SlidePage.swift App/SlidePageLayout.swift \
-  App/TaskDraftPlanner.swift App/TaskDraftPrompt.swift App/TaskDraftParser.swift App/TaskDraftPreferences.swift \
+  App/TaskDraftPlanner.swift App/TaskDraftEnginePolicy.swift App/TaskDraftPrompt.swift App/TaskDraftParser.swift App/TaskDraftPreferences.swift \
   tools/checks/TaskDraftChecks.swift -o "$check_dir/task-draft"
 "$check_dir/task-draft"

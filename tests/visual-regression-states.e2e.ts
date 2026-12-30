@@ -66,6 +66,7 @@ async function openSampleFromHome(screen: any, title: string) {
   const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
   await revealInScrollView(screen, row, 120, 560);
   await tapControl(row);
+  await expect(screen.getByTestId('BackButton').first()).toBeVisible({ timeout: 15_000 });
   await expect(screen.getByText(title, { exact: true }).last()).toBeVisible();
   await settle(900);
 }

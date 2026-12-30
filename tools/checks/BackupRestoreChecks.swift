@@ -133,7 +133,10 @@ struct BackupRestoreChecks {
       effectiveAt: now, evidenceIDs: [knowledgeEvidence.id], sourceIDs: [meeting.id])
     knowledgeItem.revision = 3
     let knowledge = KnowledgeSnapshot(items: [knowledgeItem], evidence: [knowledgeEvidence])
-    let package = try BackupPackage.write(meetings: [meeting], spaces: [project], tasks: [], lifeLogEntries: [], people: [person], aiHistory: [history], aiMemories: [memory], mailDrafts: [draft], companyTemplates: [template, powerpointTemplate], documents: [document], projectSources: [source, attachment], customSkills: [skill], knowledge: knowledge, into: input)
+    var journalEntry = LifeLogEntry()
+    journalEntry.promptQuestion = "よかったことは？"
+    let keptQuotes = ["fixture-day": JournalKeptQuote(meetingID: meeting.id, timestamp: 0, text: "残した言葉")]
+    let package = try BackupPackage.write(meetings: [meeting], spaces: [project], tasks: [], lifeLogEntries: [journalEntry], people: [person], aiHistory: [history], aiMemories: [memory], mailDrafts: [draft], companyTemplates: [template, powerpointTemplate], documents: [document], projectSources: [source, attachment], customSkills: [skill], keptQuotes: keptQuotes, knowledge: knowledge, into: input)
     let summaryRoundtrip = try BackupPackage.read(from: package).meetings[0]
     let knowledgeRoundtrip = try BackupPackage.readKnowledge(from: package)
     precondition(knowledgeRoundtrip == knowledge.sanitized(),
@@ -153,6 +156,10 @@ struct BackupRestoreChecks {
     precondition(manifest.customSkills?.first?.category == skill.category)
     precondition(manifest.customSkills?.first?.examplePrompts == skill.examplePrompts)
     precondition(manifest.customSkills?.first?.outputDescription == skill.outputDescription)
+    precondition(manifest.keptQuotes == keptQuotes,
+      "words kept from daily reviews must survive backup serialization")
+    precondition(manifest.lifeLogEntries.first?.promptQuestion == "よかったことは？",
+      "a saved reflection answer keeps the question it answered")
     precondition(manifest.projectSources?.first { $0.id == source.id }?.attachedSourceIDs == [attachment.id],
       "attachment link must survive the backup manifest")
     for (name, bytes) in workspaceFiles {
@@ -163,14 +170,18 @@ struct BackupRestoreChecks {
     let originalJSON = try Data(contentsOf: manifestURL)
     try manifestBounds(in: package, originalJSON: originalJSON, meeting: meeting, exportRoot: input)
     var json = try JSONSerialization.jsonObject(with: originalJSON) as! [String: Any]
-    for key in ["aiMemories", "mailDrafts", "companyTemplates", "documents", "projectSources", "projectChats", "customSkills", "skillSelections", "webResearchReports"] { json.removeValue(forKey: key) }
+    for key in ["aiMemories", "mailDrafts", "companyTemplates", "documents", "projectSources", "projectChats", "customSkills", "skillSelections", "webResearchReports", "keptQuotes"] { json.removeValue(forKey: key) }
     json["version"] = 1
     var oldHistory = json["aiHistory"] as! [[String: Any]]
     for index in oldHistory.indices { oldHistory[index].removeValue(forKey: "episode") }
     json["aiHistory"] = oldHistory
+    if var oldEntries = json["lifeLogEntries"] as? [[String: Any]] {
+      for index in oldEntries.indices { oldEntries[index].removeValue(forKey: "promptQuestion") }
+      json["lifeLogEntries"] = oldEntries
+    }
     try JSONSerialization.data(withJSONObject: json).write(to: manifestURL, options: .atomic)
     let legacy = try BackupPackage.read(from: package)
-    precondition(legacy.aiMemories == nil && legacy.mailDrafts == nil && legacy.companyTemplates == nil && legacy.documents == nil && legacy.aiHistory.first?.episode == nil)
+    precondition(legacy.aiMemories == nil && legacy.mailDrafts == nil && legacy.companyTemplates == nil && legacy.documents == nil && legacy.aiHistory.first?.episode == nil && legacy.keptQuotes == nil && legacy.lifeLogEntries.first?.promptQuestion == nil)
     try originalJSON.write(to: manifestURL, options: .atomic)
 
     var invalid = manifest
@@ -462,6 +473,7 @@ struct LifeLogEntry: Hashable, Codable {
   var longitude: Double?
   var locationName: String?
   var personIDs: [UUID] = []
+  var promptQuestion: String?
 }
 struct ProjectChatThread: Codable { var id = UUID(); var projectID: UUID? }
 enum MediaFiles {

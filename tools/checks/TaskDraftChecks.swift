@@ -4,6 +4,7 @@ import Foundation
 enum TaskDraftChecks {
   static func main() {
     planner()
+    enginePolicy()
     prompt()
     parser()
     preferences()
@@ -32,6 +33,22 @@ enum TaskDraftChecks {
     precondition(TaskDraftPlanner.choose(steps, existing: 0).map(\.title) == ["部長に見せる", "案内文を書く"])
     precondition(TaskDraftPlanner.choose(steps, existing: 1).count == 1)
     precondition(TaskDraftPlanner.choose(steps, existing: 2).isEmpty)
+  }
+
+
+  private static func enginePolicy() {
+    // A record that may not leave the iPhone never uses the cloud, even when
+    // the cloud is selected; an available on-device model may still write it.
+    precondition(TaskDraftEnginePolicy.choose(configurationUsesCloud: true, cloudAllowed: true,
+      onDeviceAvailable: false) == .cloud)
+    precondition(TaskDraftEnginePolicy.choose(configurationUsesCloud: true, cloudAllowed: false,
+      onDeviceAvailable: true) == .onDevice)
+    precondition(TaskDraftEnginePolicy.choose(configurationUsesCloud: true, cloudAllowed: false,
+      onDeviceAvailable: false) == .unavailable)
+    precondition(TaskDraftEnginePolicy.choose(configurationUsesCloud: false, cloudAllowed: true,
+      onDeviceAvailable: true) == .onDevice)
+    precondition(TaskDraftEnginePolicy.choose(configurationUsesCloud: false, cloudAllowed: false,
+      onDeviceAvailable: false) == .unavailable)
   }
 
   private static func prompt() {

@@ -112,6 +112,26 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
     await expect(locator).toBeVisible();
     return locator;
   };
+  const compareSectionPair = async (upperTitle: string, lowerTitle: string) => {
+    const upper = screen.getByText(upperTitle, { exact: true }).last();
+    const lower = screen.getByText(lowerTitle, { exact: true }).last();
+    for (let attempt = 0; attempt < 22; attempt++) {
+      const upperBox = await upper.boundingBox().catch(() => null);
+      const lowerBox = await lower.boundingBox().catch(() => null);
+      const shown = upperBox && lowerBox && upperBox.y >= 125 && lowerBox.y + lowerBox.height <= 820;
+      if (shown) {
+        expect(upperBox!.y).toBeLessThan(lowerBox!.y);
+        return;
+      }
+      if (!upperBox || upperBox.y < 125) {
+        await screen.swipe({ from: { x: 215, y: 320 }, to: { x: 215, y: 420 }, duration: 300 });
+      } else {
+        await screen.swipe({ from: { x: 215, y: 620 }, to: { x: 215, y: 520 }, duration: 300 });
+      }
+      await new Promise(resolve => { setTimeout(resolve, 220); });
+    }
+    throw new Error(`Could not show ${upperTitle} and ${lowerTitle} together`);
+  };
   // No calendar permission or fixture: the next-meeting section stays absent.
   await expect(screen.getByText('次の会議', { exact: true })).toHaveCount(0);
 
@@ -163,6 +183,9 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   // Existing knowledge is shown instead of the "sort from records" row.
   await expect(screen.getByRole('button', { name: /記録から整理/ })).toHaveCount(0);
 
+  // Compare the section order in pairs while each pair is on screen together:
+  // decisions above subfolders, and subfolders above recent files.
+  await compareSectionPair('最近決まったこと', 'サブフォルダ');
   // Subfolders sit between knowledge and recent files. The row pushes the
   // child folder; "see all" opens the Files tab.
   const subfolderButton = screen.getByRole('button', { name: new RegExp('^' + escaped(childName) + '、') }).first();
@@ -181,6 +204,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await expect(screen.getByText(childName, { exact: true }).first()).toBeVisible();
   await selectFolderSection(screen, '概要');
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true }).last()).toBeVisible();
+  await compareSectionPair('サブフォルダ', '最近のファイル');
 
   // The recent files section opens a record and "all" switches to the Files tab.
   const recentFile = screen.getByText(meetingTitle, { exact: true }).first();

@@ -183,6 +183,7 @@ FULL_E2E_FILES = [
     "tests/edge-back-gesture.e2e.ts",
     "tests/video-transcript-youtube.e2e.ts",
     "tests/cloud-consent.e2e.ts",
+    "tests/next-kit.e2e.ts",
 ]
 
 
