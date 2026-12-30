@@ -19,10 +19,16 @@ enum ConversationScrollChecks {
     precondition(!collapsed.showsJump)
 
     // The arrow brings the person to the end; it returns when the answer grows on.
-    precondition(!state.update(View(offset: 3_400, height: 700, contentHeight: 4_000, bottomInset: 100),
+    // The clearance inset is part of the content, so the bottom offset is
+    // contentHeight - height - bottomInset.
+    precondition(!state.update(View(offset: 3_200, height: 700, contentHeight: 4_000, bottomInset: 100),
       isUserDriven: false, isAnswering: true))
     precondition(!state.showsJump)
+    // At the true bottom with the clearance still counted, no arrow is offered.
     precondition(!state.update(View(offset: 3_400, height: 700, contentHeight: 4_200, bottomInset: 100),
+      isUserDriven: false, isAnswering: true))
+    precondition(!state.showsJump)
+    precondition(!state.update(View(offset: 3_200, height: 700, contentHeight: 4_200, bottomInset: 100),
       isUserDriven: false, isAnswering: true))
     precondition(state.showsJump)
 

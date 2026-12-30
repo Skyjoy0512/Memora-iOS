@@ -16,9 +16,9 @@ struct ConversationScrollState: Equatable {
     var contentHeight: Double
     var bottomInset: Double = 0
 
-    /// The scroll view's container already excludes the safe areas it lays
-    /// content inside, so the distance below is the raw content end.
-    var distanceToLatest: Double { contentHeight - offset - height }
+    /// The scroll content includes the bottom safe-area clearance, and the
+    /// viewport already ends above it, so the clearance is not continuation.
+    var distanceToLatest: Double { contentHeight - offset - height - bottomInset }
     var visibleHeight: Double { height - bottomInset }
   }
 
