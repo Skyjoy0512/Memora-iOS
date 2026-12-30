@@ -173,7 +173,7 @@ extension MemoraModel {
       background = knowledgeContextPack(scope: scope, question: task.title, purpose: purpose).lines.map { line in
         let label = switch line.role {
         case .decision: "決定"
-        case .openQuestion: "未決"
+        case .openQuestion: "まだ決まっていないこと"
         case .proposal: "案"
         case .risk: "気になる点"
         case .change: "変わったこと"
