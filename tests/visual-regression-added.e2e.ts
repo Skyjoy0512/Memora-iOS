@@ -119,7 +119,7 @@ async function captureBoth(app: any, device: any, screen: any, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await settle(650);
-    await captureTitled(app, screen, `${name}-${appearance}`);
+    expect(await captureTitled(app, screen, `${name}-${appearance}`)).toBe(true);
   }
   await device.setAppearance('light');
 }
@@ -726,20 +726,34 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     }
     await settle(350);
     const readyRow = screen.getByRole('button', { name: /^06 要約済み（サンプル）、/ }).first();
-    for (let i = 0; i < 36; i++) {
-      let box: any = null;
-      if (await readyRow.isVisible().catch(() => false)) {
-        box = await readyRow.boundingBox().catch(() => null);
+    let readyOpened = false;
+    for (let openAttempt = 0; openAttempt < 3 && !readyOpened; openAttempt += 1) {
+      for (let i = 0; i < 40; i++) {
+        let box: any = null;
+        if (await readyRow.isVisible().catch(() => false)) {
+          box = await readyRow.boundingBox().catch(() => null);
+        }
+        // At AX XXXL the row is taller than the 130...450 band; only its top
+        // needs to sit below the bar and above the tall composer.
+        if (box && box.y >= 130 && box.y <= 360) break;
+        if (box && box.y < 130) {
+          await screen.swipe({ from: { x: 190, y: 230 }, to: { x: 190, y: 380 }, duration: 300 });
+        } else {
+          await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 300 });
+        }
+        await settle(180);
       }
-      if (box && box.y >= 130 && box.y + box.height <= 450) break;
-      if (box && box.y < 130) {
-        await screen.swipe({ from: { x: 190, y: 230 }, to: { x: 190, y: 380 }, duration: 300 });
-      } else {
-        await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 300 });
+      const box = await readyRow.boundingBox().catch(() => null);
+      if (!box) continue;
+      await tapControl(readyRow).catch(() => {});
+      try {
+        await expect(screen.getByTestId('BackButton').first()).toBeVisible({ timeout: 4_000 });
+        readyOpened = true;
+      } catch {
+        await settle(300);
       }
-      await settle(180);
     }
-    await tapControl(readyRow);
+    await expect(screen.getByTestId('BackButton').first()).toBeVisible({ timeout: 10_000 });
     await settle(800);
     await captureBoth(app, device, screen, 'qa-ax-meeting-summary');
     // At accessibility sizes the section picker collapses into a menu.
@@ -749,10 +763,10 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }).last());
     await settle(800);
     // Scroll the transcript body above the tall composer at AX XXXL.
-    for (let i = 0; i < 5; i++) {
-      await screen.swipe({ from: { x: 195, y: 430 }, to: { x: 195, y: 160 }, duration: 450 });
-      await settle(200);
-    }
+    // Bring the 1:18 segment into the readable band so every width captures
+    // the same place instead of depending on swipe inertia.
+    const transcriptAnchor = screen.getByText('1:18', { exact: true }).first();
+    await scrollToControl(screen, transcriptAnchor, { minimumY: 140, maximumY: 600 });
     await settle(600);
     await captureBoth(app, device, screen, 'qa-ax-transcript');
 
@@ -778,12 +792,17 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     }
     const taskBox = await task.boundingBox();
     if (!taskBox) throw new Error('Task row is not measurable');
-    if (taskBox.height > 250) {
-      await screen.tapAt({ x: taskBox.x + 60, y: taskBox.y + 24 });
-    } else {
-      await tapControl(task);
+    await settle(500);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await tapControl(task).catch(() => {});
+      try {
+        await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible({ timeout: 4_000 });
+        break;
+      } catch {
+        await settle(400);
+      }
     }
-    await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
+    await expect(screen.getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible({ timeout: 8_000 });
     await captureBoth(app, device, screen, 'qa-ax-task-edit');
     await tapControl(screen.getByRole('button', { name: 'やめる', exact: true }).first());
     await settle(500);
@@ -793,6 +812,12 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     // Recording sheet at the largest text size.
     await tapControl(screen.getByLabel('追加メニュー').first());
     await tapControl(screen.getByRole('button', { name: '録音する', exact: true }));
+    // The first recording may be when the notification prompt finally appears.
+    const notificationAllow = screen.getByRole('button', { name: '許可', exact: true });
+    try {
+      await expect(notificationAllow).toBeVisible({ timeout: 2_000 });
+      await tapControl(notificationAllow);
+    } catch {}
     await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();
     await settle(900);
     await captureBoth(app, device, screen, 'qa-ax-recording');

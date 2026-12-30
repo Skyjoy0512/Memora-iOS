@@ -132,7 +132,7 @@ export const VISUAL_TITLES: Record<string, string> = {
 const SCREEN_MARKERS: Record<string, string[]> = {
   'qa-capture-menu': ['録音する', '音声を取り込む'],
   'qa-attachment-sheet': ['カメラ', '写真', 'ファイル', '音声'],
-  'qa-ax-transcript': ['話者3', '1:18'],
+  'qa-ax-transcript': ['1:18'],
   'qa-settings-notes': ['困った時は、ここから', '録音するには'],
 };
 

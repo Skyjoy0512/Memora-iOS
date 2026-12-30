@@ -352,15 +352,16 @@ test('visual regression: folder colours on covers and the colour picker', { time
   const openFolder = async (name: string) => {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     for (let attempt = 0; attempt < 4; attempt++) {
-      for (let i = 0; i < 8; i++) {
+      // Enough travel to reach the top of the 18-folder sample grid on 440 pt.
+      for (let i = 0; i < 16; i++) {
         await screen.swipe({ from: { x: centerX, y: 250 }, to: { x: centerX, y: 430 }, duration: 280 });
       }
       await settle(300);
-      for (let step = 0; step < 32; step++) {
+      for (let step = 0; step < 24; step++) {
         const row = screen.getByRole('button', { name: new RegExp('^' + escaped + '、') }).first();
         if (await row.isVisible().catch(() => false)) {
           const box = await row.boundingBox().catch(() => null);
-          if (box && box.y >= 120 && box.y + box.height <= 570) {
+          if (box && box.y >= 120 && box.y + box.height <= 600) {
             await tapControl(row);
             try {
               await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible({ timeout: 3_500 });
@@ -373,8 +374,8 @@ test('visual regression: folder colours on covers and the colour picker', { time
             }
           }
         }
-        await screen.swipe({ from: { x: centerX, y: 470 }, to: { x: centerX, y: 380 }, duration: 280 });
-        await settle(120);
+        await screen.swipe({ from: { x: centerX, y: 520 }, to: { x: centerX, y: 360 }, duration: 320 });
+        await settle(180);
       }
     }
     await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
@@ -699,7 +700,9 @@ test('visual regression: attachment, summary, speaker, task and folder sheets', 
   await tapControl(screen.getByTestId('ai.composer.add'));
   await expect(screen.getByRole('button', { name: 'カメラ', exact: true })).toBeVisible();
   await captureBothSurfaces(app, device, screen, 'qa-attachment-sheet');
-  await screen.swipe({ from: { x: 200, y: 180 }, to: { x: 200, y: 620 }, duration: 500 });
+  // Tap the dimmed area above the sheet; a drag that starts on a card can be
+  // swallowed by the card button on the shorter 375 pt sheet.
+  await screen.tapAt({ x: 200, y: 60 });
   await expect(screen.getByTestId('ai.composer.add')).toBeVisible();
 
   // Folder settings from the sample folder's workspace menu.

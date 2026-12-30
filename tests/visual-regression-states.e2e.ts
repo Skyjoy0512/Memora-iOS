@@ -8,12 +8,19 @@ afterEach(async ({ device }) => { await device.setAppearance('light'); });
 const settle = (ms = 850) => new Promise<void>(resolve => { setTimeout(resolve, ms); });
 
 async function revealInScrollView(screen: any, control: any, minY = 120, maxY = 560) {
-  for (let attempt = 0; attempt < 14; attempt++) {
-    if (await control.isVisible()) {
-      const box = await control.boundingBox();
+  for (let attempt = 0; attempt < 26; attempt++) {
+    if (await control.isVisible().catch(() => false)) {
+      const box = await control.boundingBox().catch(() => null);
       if (box && box.y >= minY && box.y + box.height <= maxY) return;
+      if (box && box.y < minY) {
+        // Small steps back down so a row that overshot the band comes back.
+        await screen.swipe({ from: { x: 187, y: 300 }, to: { x: 187, y: 440 }, duration: 400 });
+        await settle(250);
+        continue;
+      }
     }
-    await screen.swipe({ from: { x: 187, y: 430 }, to: { x: 187, y: 170 }, duration: 600 });
+    await screen.swipe({ from: { x: 187, y: 390 }, to: { x: 187, y: 250 }, duration: 400 });
+    await settle(250);
   }
   await expect(control).toBeVisible();
 }
@@ -75,7 +82,7 @@ async function captureBoth(app: any, device: any, screen: any, name: string) {
   for (const appearance of ['light', 'dark'] as const) {
     await device.setAppearance(appearance);
     await settle(650);
-    await captureTitled(app, screen, `${name}-${appearance}`);
+    expect(await captureTitled(app, screen, `${name}-${appearance}`)).toBe(true);
   }
   await device.setAppearance('light');
 }
@@ -90,12 +97,12 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     await expect(screen.getByRole('button', { name: '録音する', exact: true })).toBeVisible();
     await expect(screen.getByRole('button', { name: 'AIを設定', exact: true })).toHaveCount(0);
     await settle();
-    await captureTitled(app, screen, `qa-home-empty-${appearance}`);
+    expect(await captureTitled(app, screen, `qa-home-empty-${appearance}`)).toBe(true);
 
     await openSidebarDestination(screen, 'タスク');
     await expect(screen.getByText('タスクはありません', { exact: true })).toBeVisible();
     await settle();
-    await captureTitled(app, screen, `qa-tasks-empty-${appearance}`);
+    expect(await captureTitled(app, screen, `qa-tasks-empty-${appearance}`)).toBe(true);
     await backToRoot(screen);
   }
   await device.setAppearance('light');
@@ -107,16 +114,16 @@ test('visual regression: empty Home/Tasks and processing/error states', { timeou
     await device.setAppearance(appearance);
 
     await openSampleFromHome(screen, '04 文字起こし中（サンプル）');
-    await captureTitled(app, screen, `qa-transcribing-${appearance}`);
+    expect(await captureTitled(app, screen, `qa-transcribing-${appearance}`)).toBe(true);
     await backToRoot(screen);
 
     await openSampleFromHome(screen, '05 要約中（サンプル）');
-    await captureTitled(app, screen, `qa-summarizing-${appearance}`);
+    expect(await captureTitled(app, screen, `qa-summarizing-${appearance}`)).toBe(true);
     await backToRoot(screen);
 
     await openSampleFromHome(screen, '07 文字起こし失敗（サンプル）');
     await expect(screen.getByText('うまくいきませんでした', { exact: true })).toBeVisible();
-    await captureTitled(app, screen, `qa-error-${appearance}`);
+    expect(await captureTitled(app, screen, `qa-error-${appearance}`)).toBe(true);
     await backToRoot(screen);
   }
   await device.setAppearance('light');

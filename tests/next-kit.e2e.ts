@@ -23,6 +23,22 @@ function hexJson(value: unknown) {
   return Buffer.from(JSON.stringify(value)).toString('hex');
 }
 
+async function dismissHealthAccessIfNeeded(screen: any) {
+  // The HealthKit sheet is a system form whose buttons start below the fold
+  // and do not answer accessibility taps. On the 440 pt test phone, scroll it
+  // to the end, deny access, then confirm the system note with OK. The caller
+  // relaunches afterwards because a system sheet leaves the bridge stale.
+  await settle(1200);
+  for (let swipe = 0; swipe < 2; swipe += 1) {
+    await screen.swipe({ from: { x: 220, y: 760 }, to: { x: 220, y: 360 }, duration: 400 });
+    await settle(250);
+  }
+  await screen.tapAt({ x: 220, y: 830 });
+  await settle(900);
+  await screen.tapAt({ x: 220, y: 545 });
+  await settle(700);
+}
+
 async function freshDatabase(app: any, device: any, screen: any) {
   await launchMemora(app, device, screen);
   const identity = await device.foregroundApp();
@@ -220,6 +236,14 @@ test('journal: the now line saves a typed note for the day and reflection answer
   await tapControl(healthSwitch);
   await expect(healthSwitch).toBeChecked();
   await tapControl(screen.getByRole('button', { name: '戻る', exact: true }).last());
+  await dismissHealthAccessIfNeeded(screen);
+  // A system sheet leaves the accessibility bridge stale and its confirmation
+  // alert behind; a fresh launch keeps the saved health choice and reopens recap.
+  await relaunch(app, device, screen, []);
+  await tapTab(screen, 'ジャーナル');
+  await tapControl(screen.getByRole('button', { name: 'その他', exact: true }).first());
+  await tapControl(screen.getByRole('button', { name: 'ふりかえりを開く', exact: true }));
+  await expect(screen.getByText('自分に聞く', { exact: true })).toBeVisible({ timeout: 15_000 });
   const healthSection = screen.getByText('健康と活動', { exact: true });
   await scrollToControl(screen, healthSection, { minimumY: 130, maximumY: 760 });
   await expect(healthSection).toBeVisible();
