@@ -8,6 +8,7 @@ struct SummaryReadyCurtain: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var raised = false
+  @State private var isGone = false
 
   var body: some View {
     GeometryReader { geometry in
@@ -20,9 +21,13 @@ struct SummaryReadyCurtain: View {
           bottomTrailingRadius: raised ? MemoraRadius.cover : 0,
           style: .continuous))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The cover below has its own height and carries the title, so the
+        // curtain clears as it arrives instead of resting on top of it.
+        .opacity(isGone || reduceMotion ? 0 : 1)
         .onAppear {
-          if reduceMotion { raised = true }
-          else { withAnimation(.easeInOut(duration: 0.64)) { raised = true } }
+          guard !reduceMotion else { return }
+          withAnimation(.easeInOut(duration: 0.64)) { raised = true }
+          withAnimation(.easeOut(duration: 0.24).delay(0.44)) { isGone = true }
         }
     }
     .ignoresSafeArea()

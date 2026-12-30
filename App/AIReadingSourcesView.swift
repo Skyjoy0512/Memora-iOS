@@ -1,4 +1,3 @@
-import Combine
 import SwiftUI
 
 /// Shows only the records actually handed to the answer while it is being
@@ -12,7 +11,6 @@ struct AIReadingSourcesView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var cycle = 0
   @State private var folded = false
-  private let turn = Timer.publish(every: 0.46, on: .main, in: .common).autoconnect()
 
   private static let fallbackTones: [MemoraTone] = [.tsuchi, .ha, .ai, .wakaba, .nendo, .sora, .sakura]
 
@@ -32,9 +30,13 @@ struct AIReadingSourcesView: View {
     .onChange(of: reduceMotion) { _, reduced in
       if reduced { folded = true }
     }
-    .onReceive(turn) { _ in
+    .task(id: isAnswering || folded || reduceMotion || sources.count < 2) {
       guard !isAnswering, !folded, !reduceMotion, sources.count > 1 else { return }
-      withAnimation(.easeInOut(duration: 0.38)) { cycle += 1 }
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .milliseconds(460))
+        guard !Task.isCancelled else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.38)) { cycle += 1 }
+      }
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibilityText)

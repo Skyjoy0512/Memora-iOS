@@ -14,6 +14,7 @@ struct MeetingPlaybackScrubber: View {
   @State private var snappedStart: TimeInterval?
   @State private var tagX: CGFloat = 0
   @State private var isPinching = false
+  @State private var levels: [Float] = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let snapDistance: CGFloat = 8
@@ -43,13 +44,11 @@ struct MeetingPlaybackScrubber: View {
         .gesture(dragGesture(width: width))
         .simultaneousGesture(
           MagnifyGesture(minimumScaleDelta: 0.05)
-            .onChanged { value in
-              guard !reduceMotion else { return }
-              if value.magnification > 1.06, !isPinching { isPinching = true }
-            }
-            .onEnded { _ in
-              guard !reduceMotion else { return }
-              withAnimation(.interpolatingSpring(stiffness: 220, damping: 20)) { isPinching = false }
+            .onEnded { value in
+              // It stays open for the finger that searches next; pinching in
+              // closes it again.
+              if value.magnification > 1.06 { setOpen(true) }
+              if value.magnification < 0.94 { setOpen(false) }
             }
         )
         .accessibilityElement(children: .ignore)
@@ -137,28 +136,32 @@ struct MeetingPlaybackScrubber: View {
       }
   }
 
+  private func setOpen(_ open: Bool) {
+    guard open != isPinching else { return }
+    withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 220, damping: 20)) { isPinching = open }
+  }
+
   private func waveforms(width: CGFloat, height: CGFloat, fraction: Double) -> some View {
     Canvas { context, size in
-      let centerY = size.height * 0.58
-      let count = max(8, Int(size.width / 4.2))
-      for index in 0..<count {
-        let u = CGFloat(index) / CGFloat(max(count - 1, 1))
-        let phase = Double(index)
-        let amp = 0.28 + 0.72 * abs(sin(phase * 1.7) * sin(phase * 0.61 + 1) * cos(phase * 0.23))
-        let barHeight = 4 + amp * Double(size.height) * 0.34
-        let x = 2 + u * (size.width - 4)
-        let rect = CGRect(x: x - 1.1, y: centerY - CGFloat(barHeight) / 2,
-                          width: 2.2, height: CGFloat(barHeight))
-        let played = Double(u) <= fraction
-        let corner = rect.width * 0.5
-        context.fill(Path(roundedRect: rect, cornerRadius: corner),
-                     with: .color(MemoraPalette.textPrimary.opacity(played ? 1 : 0.25)))
+      let centerY = size.height * 0.5
+      let count = levels.count
+      for index in levels.indices {
+        let place = (CGFloat(index) + 0.5) / CGFloat(max(count, 1))
+        let barHeight = max(3, CGFloat(levels[index]) * size.height * 0.72)
+        let rect = CGRect(x: place * size.width - 1.1, y: centerY - barHeight / 2, width: 2.2, height: barHeight)
+        context.fill(Path(roundedRect: rect, cornerRadius: rect.width * 0.5),
+                     with: .color(MemoraPalette.textPrimary.opacity(Double(place) <= fraction ? 1 : 0.25)))
       }
-      let playX = 2 + CGFloat(fraction) * (size.width - 4)
-      context.fill(Path(ellipseIn: CGRect(x: playX - 3, y: centerY - 3, width: 6, height: 6)),
+      let playX = CGFloat(fraction) * size.width
+      context.fill(Path(CGRect(x: playX - 0.75, y: size.height * 0.08, width: 1.5, height: size.height * 0.84)),
                    with: .color(MemoraPalette.textPrimary))
     }
     .frame(width: width, height: height)
+    .task(id: player.loadedInput) {
+      guard let input = player.loadedInput else { return }
+      let read = await PlaybackWaveform.levels(of: input)
+      if !Task.isCancelled { levels = read }
+    }
   }
 
   private func nearestSpeechStart(to time: TimeInterval, width: CGFloat) -> TimeInterval? {

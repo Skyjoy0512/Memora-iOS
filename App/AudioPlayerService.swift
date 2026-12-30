@@ -43,7 +43,7 @@ final class AudioPlayerService {
   private var playbackSchedule = AudioPlaybackSchedule()
   private var scheduledFiles: [Int64: AVAudioFile] = [:]
   private var ticker: Task<Void, Never>?
-  private var loadedInput: AudioPlaybackInput?
+  private(set) var loadedInput: AudioPlaybackInput?
   /// The session claim this player holds, so only this run gives it up.
   private var sessionToken: AudioSessionCoordinator.Token?
   /// The coordinator's handle for this player's stop request, so the player

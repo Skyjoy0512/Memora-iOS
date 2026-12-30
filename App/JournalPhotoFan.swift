@@ -46,7 +46,7 @@ struct JournalPhotoFan: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("写真を開く、\(index + 1)枚目")
+            .accessibilityLabel("記録を開く、写真\(index + 1)枚目")
             .offset(x: offsetX(index), y: offsetY(index))
             .rotationEffect(.degrees(rotation(index)))
             .zIndex(Double(index))
@@ -65,7 +65,7 @@ struct JournalPhotoFan: View {
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textPrimary)
             .padding(.horizontal, MemoraSpacing.sm)
-            .frame(minHeight: 24)
+            .frame(minHeight: MemoraSpacing.touchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

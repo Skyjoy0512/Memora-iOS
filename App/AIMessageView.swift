@@ -14,6 +14,8 @@ struct AIMessageView: View {
   var animates = true
   /// The just-sent question rises from the composer once.
   var isNewlySent = false
+  /// The records were shown being read while this answer was written here.
+  @State private var readsHere = false
   @State private var openDocument: MemoraDocument?
   @State private var editingTask: MemoraTask?
   /// A cited record opened from an inline citation.
@@ -61,8 +63,10 @@ struct AIMessageView: View {
 
   private var answerBody: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-      if message.isThinking, !message.sources.isEmpty, message.agentSteps.isEmpty {
-        AIReadingSourcesView(sources: message.sources, isAnswering: !message.text.isEmpty)
+      if message.isThinking || readsHere, !message.sources.isEmpty, message.agentSteps.isEmpty {
+        AIReadingSourcesView(sources: message.sources, isAnswering: !message.isThinking || !message.text.isEmpty)
+          // Kept after the answer ends, so the text does not jump up.
+          .onAppear { if message.isThinking { readsHere = true } }
       } else if isQuietWaiting {
         quietWaiting
       } else if ThinkingTraceView.hasTrace(message) {

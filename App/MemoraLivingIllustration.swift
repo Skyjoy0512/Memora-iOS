@@ -10,6 +10,7 @@ struct MemoraLivingIllustration: View {
   var interactive = false
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @GestureState private var isPressed = false
   @State private var pressDepth: CGFloat = 0
   @State private var hop: CGFloat = 0
   @State private var pinchScale: CGFloat = 1
@@ -20,30 +21,20 @@ struct MemoraLivingIllustration: View {
     if interactive {
       drawing
         .contentShape(Rectangle())
-        .gesture(
+        // Both run beside the page's own scrolling, and the press lets go by
+        // itself when the page takes the finger.
+        .simultaneousGesture(
           DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-              guard !reduceMotion else { return }
-              withAnimation(.interpolatingSpring(stiffness: 320, damping: 11)) { pressDepth = 1 }
-            }
-            .onEnded { value in
-              guard !reduceMotion else { return }
-              withAnimation(.interpolatingSpring(stiffness: 320, damping: 11)) { pressDepth = 0 }
-              let moved = hypot(value.translation.width, value.translation.height)
-              guard moved < 10 else {
-                withAnimation(.interpolatingSpring(stiffness: 190, damping: 12)) { pinchRotation = 0 }
-                return
-              }
-              InteractionFeedback.shared.send(.selection)
-              resetTask?.cancel()
-              resetTask = Task { @MainActor in
-                withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 150, damping: 10)) { hop = -14 }
-                try? await Task.sleep(for: .milliseconds(110))
-                guard !Task.isCancelled, !reduceMotion else { return }
-                withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 260, damping: 9)) { hop = 0 }
-              }
+            .updating($isPressed) { value, pressed, _ in
+              pressed = hypot(value.translation.width, value.translation.height) < 10
             }
         )
+        .simultaneousGesture(TapGesture().onEnded { hopOnce() })
+        .onChange(of: isPressed) { _, pressed in
+          withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 320, damping: 11)) {
+            pressDepth = pressed && !reduceMotion ? 1 : 0
+          }
+        }
         .simultaneousGesture(
           MagnifyGesture(minimumScaleDelta: 0.01)
             .onChanged { value in
@@ -80,6 +71,17 @@ struct MemoraLivingIllustration: View {
         }
     } else {
       drawing
+    }
+  }
+
+  private func hopOnce() {
+    guard !reduceMotion else { return }
+    InteractionFeedback.shared.send(.selection)
+    resetTask?.cancel()
+    resetTask = Task { @MainActor in
+      withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 150, damping: 10)) { hop = -14 }
+      try? await Task.sleep(for: .milliseconds(110))
+      withAnimation(reduceMotion ? nil : .interpolatingSpring(stiffness: 260, damping: 9)) { hop = 0 }
     }
   }
 

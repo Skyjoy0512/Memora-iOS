@@ -21,6 +21,7 @@ final class AnswerSpeechService {
   @ObservationIgnored private let finishDelegate = SpeechFinishDelegate()
   @ObservationIgnored private var startPhrase = 0
   @ObservationIgnored private var phraseUTF16Starts: [Int] = []
+  @ObservationIgnored private var utteranceID: ObjectIdentifier?
   /// The session claim this reading holds, so only this reading gives it up.
   @ObservationIgnored private var sessionToken: AudioSessionCoordinator.Token?
   /// The coordinator's handle for silencing this reading when another player
@@ -28,11 +29,19 @@ final class AnswerSpeechService {
   @ObservationIgnored private var playbackPauserID: UUID?
 
   init() {
-    finishDelegate.onFinish = { [weak self] in
-      Task { @MainActor in self?.stop() }
+    // Stopping one reading to start another reports the old one as cancelled a
+    // moment later; only the reading in progress may stop or move the marker.
+    finishDelegate.onFinish = { [weak self] id in
+      Task { @MainActor in
+        guard let self, self.utteranceID == id else { return }
+        self.stop()
+      }
     }
-    finishDelegate.onRange = { [weak self] range in
-      Task { @MainActor in self?.mark(range) }
+    finishDelegate.onRange = { [weak self] id, range in
+      Task { @MainActor in
+        guard let self, self.utteranceID == id else { return }
+        self.mark(range)
+      }
     }
     synthesizer.delegate = finishDelegate
     // Registered once, so a recording can silence a reading before it takes the
@@ -53,7 +62,7 @@ final class AnswerSpeechService {
 
   /// Starts reading at one phrase, or stops when that is already the answer.
   func speak(messageID: UUID, text: String, from phrase: Int) {
-    let chunks = Self.phrases(from: text)
+    let chunks = AnswerSpeechPhrases.make(from: text)
     guard !chunks.isEmpty else { return }
     let start = min(max(phrase, 0), chunks.count - 1)
     stop()
@@ -92,21 +101,8 @@ final class AnswerSpeechService {
     let utterance = AVSpeechUtterance(string: chunks[start...].joined())
     utterance.voice = AVSpeechSynthesisVoice(language: "ja-JP")
     utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+    utteranceID = ObjectIdentifier(utterance)
     synthesizer.speak(utterance)
-  }
-
-  static func phrases(from text: String) -> [String] {
-    var result: [String] = []
-    var current = ""
-    for character in text {
-      current.append(character)
-      if character == "。" || character == "！" || character == "？" || character == "\n" || current.count >= 16 {
-        if !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { result.append(current) }
-        current = ""
-      }
-    }
-    if !current.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { result.append(current) }
-    return result
   }
 
   private func mark(_ range: NSRange) {
@@ -120,6 +116,7 @@ final class AnswerSpeechService {
   }
 
   func stop() {
+    utteranceID = nil
     if synthesizer.isSpeaking {
       synthesizer.stopSpeaking(at: .immediate)
     }
@@ -148,20 +145,20 @@ final class AnswerSpeechService {
 /// Reports when the system voice finishes or is interrupted, so the service can
 /// give the session back. It only forwards; the service decides what to do.
 private final class SpeechFinishDelegate: NSObject, AVSpeechSynthesizerDelegate {
-  var onFinish: (() -> Void)?
-  var onRange: ((NSRange) -> Void)?
+  var onFinish: ((ObjectIdentifier) -> Void)?
+  var onRange: ((ObjectIdentifier, NSRange) -> Void)?
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-    onFinish?()
+    onFinish?(ObjectIdentifier(utterance))
   }
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-    onFinish?()
+    onFinish?(ObjectIdentifier(utterance))
   }
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer,
                          willSpeakRangeOfSpeechString characterRange: NSRange,
                          utterance: AVSpeechUtterance) {
-    onRange?(characterRange)
+    onRange?(ObjectIdentifier(utterance), characterRange)
   }
 }

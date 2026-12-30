@@ -13,8 +13,10 @@ struct PresentationQualityView: View {
     let sourceRows = model.artifactSourceRows(provenance: document.provenance,
       meetingIDs: document.sourceRecordIDs ?? [], projectFileIDs: document.sourceProjectFileIDs ?? [])
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-      Text("品質チェック：要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
-        .font(.subheadline.weight(.semibold))
+      if !issues.isEmpty {
+        Text("品質チェック：要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
+          .font(.subheadline.weight(.semibold))
+      }
       if let before = document.presentationValidationBefore,
          let after = document.presentationValidationAfter {
         Text("作成時の検査：修正前 \(before)件 → 修正後 \(after)件")
@@ -32,7 +34,7 @@ struct PresentationQualityView: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    DisclosureGroup("品質チェック（\(issues.count)件）") {
+    DisclosureGroup(issues.isEmpty ? "品質チェック：指摘はありません" : "品質チェック（\(issues.count)件）") {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
         Text("版面・入力・同じ出典の数値を自動で確認しています。数値の真偽、日本語の自然さ、論理の妥当性は原資料と照合してください。")
           .foregroundStyle(.secondary)
