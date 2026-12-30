@@ -7,6 +7,7 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-answer-share-image': '整えた回答を共有',
   'qa-api-key': 'APIキー',
   'qa-ask-answering': 'Ask AI',
+  'qa-ask-jump': 'Ask AI',
   'qa-ask-empty': 'Ask AI',
   'qa-ask-history': '画面確認用の会話（サンプル）',
   'qa-ask-offline': 'Ask AI',
@@ -112,6 +113,10 @@ export const VISUAL_TITLES: Record<string, string> = {
   'qa-settings-services': '連携サービス',
   'qa-settings-summary': '要約のしかた',
   'qa-settings-voice': '話者と声',
+  'qa-settings-notifications': 'お知らせ',
+  'qa-task-draft-offer': '記録',
+  'qa-task-draft-card': '記録',
+  'qa-task-draft-detail': 'スライドの下書き',
   'qa-sidebar': 'Memora',
   'qa-skills': 'スキル',
   'qa-slide-editor': 'スライドを編集',
@@ -134,12 +139,15 @@ const SCREEN_MARKERS: Record<string, string[]> = {
   'qa-attachment-sheet': ['カメラ', '写真', 'ファイル', '音声'],
   'qa-ax-transcript': ['1:18'],
   'qa-settings-notes': ['困った時は、ここから', '録音するには'],
+  'qa-task-draft-offer': ['下書きを、先に作っておきますか？'],
+  'qa-task-draft-card': ['スライドの下書き'],
 };
 
 /** Screens whose list row shares the title must also expose the detail-only hook. */
 const SCREEN_TEST_IDS: Record<string, string[]> = {
   'qa-transcribing': ['ai.waitingStatus'],
   'qa-summarizing': ['ai.waitingStatus'],
+  'qa-task-draft-detail': ['document.draftReason'],
 };
 
 /** Extra time for drawings that are still arriving when their screen opens. */

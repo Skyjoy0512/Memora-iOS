@@ -21085,6 +21085,378 @@
       "pixelThreshold": 12,
       "maxDifferingRatio": 0.0015,
       "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notifications-light-440",
+      "baseline": "baselines/qa-settings-notifications-light-440.png",
+      "candidateGlob": "**/*qa-settings-notifications-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-settings-notifications-dark-440",
+      "baseline": "baselines/qa-settings-notifications-dark-440.png",
+      "candidateGlob": "**/*qa-settings-notifications-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-jump-light-440",
+      "baseline": "baselines/qa-ask-jump-light-440.png",
+      "candidateGlob": "**/*qa-ask-jump-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ],
+        [
+          110,
+          168,
+          220,
+          40
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-ask-jump-dark-440",
+      "baseline": "baselines/qa-ask-jump-dark-440.png",
+      "candidateGlob": "**/*qa-ask-jump-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ],
+        [
+          110,
+          168,
+          220,
+          40
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-offer-light-440",
+      "baseline": "baselines/qa-task-draft-offer-light-440.png",
+      "candidateGlob": "**/*qa-task-draft-offer-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-offer-dark-440",
+      "baseline": "baselines/qa-task-draft-offer-dark-440.png",
+      "candidateGlob": "**/*qa-task-draft-offer-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-card-light-440",
+      "baseline": "baselines/qa-task-draft-card-light-440.png",
+      "candidateGlob": "**/*qa-task-draft-card-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-card-dark-440",
+      "baseline": "baselines/qa-task-draft-card-dark-440.png",
+      "candidateGlob": "**/*qa-task-draft-card-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-detail-light-440",
+      "baseline": "baselines/qa-task-draft-detail-light-440.png",
+      "candidateGlob": "**/*qa-task-draft-detail-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-task-draft-detail-dark-440",
+      "baseline": "baselines/qa-task-draft-detail-dark-440.png",
+      "candidateGlob": "**/*qa-task-draft-detail-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
     }
   ]
 }
