@@ -52,7 +52,7 @@ struct VoiceMemoryView: View {
     .safeAreaInset(edge: .bottom, spacing: 0) { actions }
     .navigationTitle("\(called)の声")
     .navigationBarTitleDisplayMode(.inline)
-    .navigationBarBackButtonHidden()
+    .memoraBackButton()
     .onDisappear { learning?.cancel() }
   }
 

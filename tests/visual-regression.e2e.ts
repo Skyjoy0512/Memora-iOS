@@ -179,7 +179,7 @@ async function capturePopulatedState(
 
   // Sidebar collections: tasks, documents, people
   await openSidebarDestination(screen, 'タスク');
-  await expect(screen.getByText('サンプル：文字起こしと要約の画面を確認する', { exact: true }).last()).toBeVisible();
+  await expect(screen.getByTestId('tasks.resting').first()).toBeVisible();
   await settle();
   await captureTitled(app, screen, `qa-tasks-${appearance}`);
   await backToLibraryRoot(screen);
@@ -741,9 +741,15 @@ test('visual regression: attachment, summary, speaker, task and folder sheets', 
   await tapControl(screen.getByTestId('BackButton').first());
   await expect(screen.getByTestId('library.options')).toBeVisible();
 
-  // Task edit from the sample task list.
+  // Task edit from the sample task list. The old sample now waits in resting
+  // tasks, so return it to the list the same way a person would.
   await tapControl(screen.getByLabel('メニュー').first());
   await tapControl(screen.getByRole('button', { name: 'タスク', exact: true }).last());
+  await tapControl(screen.getByTestId('tasks.resting').first());
+  const sampleTaskTitle = 'サンプル：文字起こしと要約の画面を確認する';
+  await tapControl(screen.getByRole('button', { name: `${sampleTaskTitle}は、まだやる`, exact: true }));
+  await expect(screen.getByRole('button', { name: `${sampleTaskTitle}は、まだやる`, exact: true })).toHaveCount(0, { timeout: 5_000 });
+  await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
   const task = screen.getByRole('button', { name: /^サンプル：文字起こしと要約の画面を確認する、/ }).first();
   await expect(task).toBeVisible();
   await tapControl(screen, task);

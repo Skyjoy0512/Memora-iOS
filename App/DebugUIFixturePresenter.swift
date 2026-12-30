@@ -69,6 +69,25 @@ struct DebugUIFixturePresenter: ViewModifier {
       failureMessage.createdAt = date
       failureMessage.finishedAt = date
       model.aiMessages = [question, failureMessage]
+    case "ask-answer-fixture":
+      model.selectedTab = .askAI
+      let date = ScreenReviewSamples.referenceDate
+      var question = AIChatMessage(role: .user, text: "来週の打ち合わせに向けて、決まったことを整理して。")
+      question.createdAt = date
+      var answer = AIChatMessage(role: .assistant, text: """
+      来週の打ち合わせに向けて、記録から確認できた点を整理しました。
+
+      公開範囲は社内に限定し、来週水曜までに田中さんが最終確認します。佐藤さんは確認結果を共有します。
+
+      決まっていないことは、決まったことと分けて残します。
+      """)
+      answer.createdAt = date
+      answer.finishedAt = date.addingTimeInterval(2)
+      answer.isAgentReply = true
+      let wasReady = model.conversationPersistenceReady
+      model.conversationPersistenceReady = false
+      model.aiMessages = [question, answer]
+      model.conversationPersistenceReady = wasReady
     default:
       break
     }

@@ -425,13 +425,14 @@ struct RootTabView: View {
         // the icon row without changing the measured scroll clearance.
         RootTabCollapsingFrost(state: rootTabScroll, travel: tabBarTravel,
           lettingColorThrough: isAuroraActive)
-      } else if shouldShowComposer, !isKeyboardVisible {
-        // Detail screens have no tab row, but their text still runs under the
-        // floating question field. The same frost keeps it from showing below.
+      } else if shouldShowComposer {
+        // Detail screens have no tab row, and a keyboard lifts the composer
+        // without a tab row either. The same frost keeps answer text from
+        // showing below the floating question field while the glass stays as is.
         RootTabFrost()
           .frame(height: 112)
           .allowsHitTesting(false)
-          .ignoresSafeArea(edges: .bottom)
+          .ignoresSafeArea(edges: isKeyboardVisible ? [] : .bottom)
           .accessibilityHidden(true)
       }
       VStack(spacing: 0) {

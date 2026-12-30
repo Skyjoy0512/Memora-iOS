@@ -132,6 +132,10 @@
 | くわしく調べる 始める前（ResearchPlanSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
 | くわしく調べる 途中（ResearchProgressView.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
 | 新しくなりました（WhatsNewSheet.swift） | 一新で足す画面 |  |  | 実装・ビルド・E2E確認（実機はDevice Pending） | 済 | 済 | 済 |
+| しばらく動いていない（RestingTasksView.swift） | シート（TasksView.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
+| 自分のものですか？（TaskOwnerReviewView.swift） | シート（TasksView.swift, MeetingOwnTasksStrip.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
+| だれの声ですか？（SpeakerNamingSheet.swift） | シート（MeetingDetailView.swift, MeetingVoicePrompt.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
+| 自分／佐藤さんの声（VoiceMemoryView.swift） | NavigationStack 画面（SpeakerNamingSheet.swift, OwnVoicePickView.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
 | ジャーナル（保管）（JournalArchiveView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スキル（SkillDetailView.swift, SkillsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スライドを編集（PresentationEditorView.swift, PresentationSlideEditor.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |

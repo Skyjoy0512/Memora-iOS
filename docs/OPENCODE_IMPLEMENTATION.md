@@ -382,3 +382,12 @@ progress remains in Git history. The canonical standards are
 - 実装: Ask AI 読書カード・送信質問・声入力マイク・読み上げ強調、待機表紙の実進捗、録音の点／再開、要約完成カーテン、フォルダヘッダー縮小、話者名パルス、見出しばね、再生バーのピンチ波形、再生速度ダイヤル、色リップル、日ストリップ、会議カード、1日の線、タスク完了、選択丸、写真の手札、空状態の絵、ロック解除の幕、押し込み統一、アイコンの swap/tap 接続。7・9・19・20の伸び・22・27 の一部は理由付きで見送り／簡略化（詳細は `docs/QUALITY_TESTING.md`）。
 - 検証: 新規基準10枚（440pt Light/Dark×5画面、manifest 712枚）を追加し10/10合格。`motion-baseline-captures` 3/3、`recording-power` 1/1、`next-kit` 6/7（Ask AI 1件を再実行し1/1合格、たまに落ちる）、`C7630693` で `folder-icons-and-source-logos` 3/3・`library-selection-layout` 2/2。`run-quality-checks.sh` 最終は36/36合格（exit 0）、デザイン整合12/12、motion policy 合格。全E2E一括と速さ実測は `Not Run`。
 - 境界: 有料AI未使用。実機項目は `Device Pending`、実サービス／実LLM等は `Not Run`。
+
+## 2026-12-30 Memora 1回目「タスクと声」
+
+- `Memora_task_voice_kit.zip` の5ファイルを確認し、`1_動きの直し.patch` を `9ed035b2`、`2_タスクと声.patch` を `d4af7ca3` で適用（`MemoraModel.init` の `knownVoices` 初期化だけコンパイル修正）。`run-task-intake-checks.sh` 56項目、`run-speaker-voice-checks.sh` 合格。最終ビルドは Debug `1798632807591-578BF31B` / Release `1798633137104-C66FFCE7`（成功、warning 2件・エラー0）。
+- 画面: 「しばらく動いていない」の「終わった」「消す」は既存 Undo トーストがシート上で操作可能（E2E確認）。Ask AI はキーボード表示中も下部フロストを出し、入力欄の下に答えの文を見せない（Liquid Glass は不変、`qa-ask-jump` 再取得）。`VoiceMemoryView` は `memoraBackButton()`、`RestingTasksView` の説明は `MemoraEmptyNote` に統一。
+- 基準画像: 440pt Light/Dark の新規15画面×2＝30枚、既存7画面×2＝14枚を再取得し manifest 742枚。追加・更新44枚を取得画像と照合、`dark_control_contrast.py` 371枚合格、`test_visual_regression.py` 6/6。393/375pt の既存基準は撮り直していない。
+- E2E（最終 Debug `578BF31B`、440pt、有料AIなし）: `task-voice.e2e.ts` の5シナリオ合格＋バックアップ検査はテスト側の一時書き出しコピー順を直して1件再実行1/1合格（6/6）。`next-kit` 7/7、`settings-polish` 7/7、`recording-power` 1/1、`cloud-consent` 1/1。バックアップは書き出しパッケージに `KnownVoices` / `.encrypted` / `embeddingData` が無いことを全ファイルで確認し、空DBへの復元で会議・タスクが戻ることも確認。全E2E一括は `Not Run`。
+- ホスト検査: 初回 32/38 → 依存スタブ・`TaskTrail` 依存・フロスト契約・画面一覧4行・UI監査 blocker を修正し、最終 `run-quality-checks.sh` は **38/38合格（exit 0）**、`run-native-polish-checks.sh` blocker 0。
+- 境界: 本物の声での見分けは `Device Pending`（実機でまだ）。実機・実サービス・有料AIは未使用、実LLM等は `Not Run`。シミュレーターの結果は実機の結果ではない。

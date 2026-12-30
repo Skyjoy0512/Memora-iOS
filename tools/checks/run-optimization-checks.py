@@ -31,13 +31,13 @@ checks = [
     ('ProjectChatHistoryChecks', ['ProjectCitation', 'ProjectChatTurn', 'ProjectChatThread', 'ProjectChatHistory'], []),
     ('RecordStoreFailureChecks', ['RecordStore', 'DraftStore', 'LocalSaveFailure'], ['-swift-version', '6', '-DDEBUG']),
     ('HealthReviewLoaderChecks', ['HealthReviewSnapshot', 'HealthReviewLoader', 'ReviewPeriod'], []),
-    ('JournalPerformanceChecks', ['TaskOwnership', 'TaskRelationships', 'MemoraTask', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], ['-O']),
-    ('JournalActivityDaysChecks', ['JournalActivityDays', 'TaskOwnership', 'MemoraTask', 'TaskRelationships', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], []),
+    ('JournalPerformanceChecks', ['TaskOwnership', 'TaskRelationships', 'MemoraTask', 'TaskTrail', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], ['-O']),
+    ('JournalActivityDaysChecks', ['JournalActivityDays', 'TaskOwnership', 'MemoraTask', 'TaskTrail', 'TaskRelationships', 'TaskProgress', 'RecordPrivacy', 'SummarySensitivity'], []),
     ('RecordPrivacyChecks', ['RecordPrivacy', 'RecordAccessPolicy', 'SummarySensitivity'], []),
     ('RootNavigationChecks', ['RootTab', 'ProjectWorkspaceTab', 'RootNavigation', 'LibraryRoute', 'AIQueryScope', 'JournalQueryPeriod', 'JournalMode', 'MemoraArtwork'], []),
     ('ProjectSourceFilesChecks', ['ProjectSourceFiles'], []),
     ('SourceLookupChecks', ['IdentifiableIndex'], ['-O']),
-    ('StandaloneRecordPrivacyChecks', ['RecordPrivacy', 'RecordAccessPolicy', 'SummarySensitivity', 'AIJournalPrivacy', 'LifeLogKind', 'LifeLogOrigin', 'MemoraTask', 'TaskRelationships', 'TaskProgress'], []),
+    ('StandaloneRecordPrivacyChecks', ['RecordPrivacy', 'RecordAccessPolicy', 'SummarySensitivity', 'AIJournalPrivacy', 'LifeLogKind', 'LifeLogOrigin', 'MemoraTask', 'TaskTrail', 'TaskRelationships', 'TaskProgress'], []),
 ]
 with tempfile.TemporaryDirectory(prefix='memora-checks-', dir=os.environ.get('MEMORA_CHECK_TMPDIR')) as folder:
     for name, files, flags in checks:

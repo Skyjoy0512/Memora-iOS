@@ -15,10 +15,7 @@ struct RestingTasksView: View {
             MemoraEmptyState(illustration: .done, title: "止まっているタスクはありません", message: "残りは、一覧にあります。")
               .padding(.top, MemoraSpacing.section)
           } else {
-            Text("2週間さわっていないものです。消えることはありません。")
-              .font(MemoraTypography.secondary)
-              .foregroundStyle(MemoraPalette.textSecondary)
-              .fixedSize(horizontal: false, vertical: true)
+            MemoraEmptyNote("2週間さわっていないものです。消えることはありません。")
             ForEach(resting) { task in
               row(task)
                 .transition(.opacity)

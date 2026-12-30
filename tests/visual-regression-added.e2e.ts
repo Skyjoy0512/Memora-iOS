@@ -781,6 +781,20 @@ test('visual regression: largest Dynamic Type on eight key screens', { timeout: 
     }
     await tapControl(taskDestination);
     await expect(screen.getByRole('button', { name: 'タスクを追加', exact: true }).last()).toBeVisible();
+    // The old sample task waits in resting tasks now; bring it back first.
+    const resting = screen.getByTestId('tasks.resting').first();
+    for (let i = 0; i < 8; i += 1) {
+      if (await resting.isVisible().catch(() => false)) break;
+      await screen.swipe({ from: { x: 190, y: 420 }, to: { x: 190, y: 250 }, duration: 300 });
+      await settle(200);
+    }
+    await tapControl(resting);
+    const sampleTaskTitle = 'サンプル：文字起こしと要約の画面を確認する';
+    const moveBack = screen.getByRole('button', { name: `${sampleTaskTitle}は、まだやる`, exact: true });
+    await expect(moveBack).toBeVisible({ timeout: 8_000 });
+    await tapControl(moveBack);
+    await expect(moveBack).toHaveCount(0, { timeout: 5_000 });
+    await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).last());
     const task = screen.getByRole('button', { name: /^サンプル：文字起こしと要約の画面を確認する、/ }).first();
     for (let i = 0; i < 8; i++) {
       if (await task.isVisible().catch(() => false)) {

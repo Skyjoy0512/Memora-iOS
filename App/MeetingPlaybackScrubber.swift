@@ -13,7 +13,13 @@ struct MeetingPlaybackScrubber: View {
   @State private var dragTime: TimeInterval?
   @State private var snappedStart: TimeInterval?
   @State private var tagX: CGFloat = 0
-  @State private var isPinching = false
+  @State private var isPinching = {
+    #if DEBUG
+    DebugUIPreview.isRequested("playback-waveform-open")
+    #else
+    false
+    #endif
+  }()
   @State private var levels: [Float] = []
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

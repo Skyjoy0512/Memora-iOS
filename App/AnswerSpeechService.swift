@@ -66,6 +66,17 @@ final class AnswerSpeechService {
     guard !chunks.isEmpty else { return }
     let start = min(max(phrase, 0), chunks.count - 1)
     stop()
+    #if DEBUG
+    // The read-aloud capture fixture keeps the production highlight in its
+    // first phrase without starting an audio voice on the simulator.
+    if DebugUIPreview.isRequested("ask-answer-fixture") {
+      phrases = chunks
+      phraseIndex = start
+      startPhrase = start
+      speakingMessageID = messageID
+      return
+    }
+    #endif
     guard let token = AudioSessionCoordinator.shared.claim(.playback) else {
       errorMessage = AudioSessionCoordinator.shared.refusal(for: .playback)
         ?? "今は読み上げできません。"
