@@ -30,6 +30,7 @@ struct JournalRecapView: View {
   @AppStorage(JournalPreferences.healthReviewKey) private var healthEnabled = false
   @State private var showsAdd = false
   @State private var writeQuestion: String?
+  @State private var writeStart = JournalWriteSheet.Start.text
   @State private var openSource: JournalDecisionSource?
   @State private var quoteProgress: CGFloat = 0
   @State private var showsKeptBadge = false
@@ -249,7 +250,7 @@ struct JournalRecapView: View {
     }
     .sheet(isPresented: Binding(get: { writeQuestion != nil }, set: { if !$0 { writeQuestion = nil } })) {
       if let writeQuestion {
-        JournalWriteSheet(date: date, question: writeQuestion, start: .text)
+        JournalWriteSheet(date: date, question: writeQuestion, start: writeStart)
       }
     }
     .sheet(item: $openSource) { source in
@@ -481,6 +482,7 @@ struct JournalRecapView: View {
         } else {
         Button {
           InteractionFeedback.shared.send(.tap)
+          writeStart = .text
           writeQuestion = question
         } label: {
           HStack(spacing: MemoraSpacing.md) {
@@ -489,11 +491,7 @@ struct JournalRecapView: View {
               .foregroundStyle(MemoraPalette.textPrimary)
               .multilineTextAlignment(.leading)
               .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Image(icon: .mic, size: 19)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: 36, height: 36)
-              .background(MemoraPalette.selection, in: Circle())
+            Spacer(minLength: MemoraSpacing.touchTarget)
           }
           .padding(.horizontal, MemoraSpacing.lg)
           .frame(minHeight: 66)
@@ -501,8 +499,25 @@ struct JournalRecapView: View {
           .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
         }
         .buttonStyle(MemoraRowButtonStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("ひとことを残します")
+        .accessibilityHint("文字で答えます")
+        // The row writes; its microphone speaks.
+        .overlay(alignment: .trailing) {
+          Button {
+            InteractionFeedback.shared.send(.tap)
+            writeStart = .voice
+            writeQuestion = question
+          } label: {
+            Image(icon: .mic, size: 19)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(width: 36, height: 36)
+              .background(MemoraPalette.selection, in: Circle())
+              .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("声で答える、\(question)")
+          .padding(.trailing, MemoraSpacing.md)
+        }
         }
       }
     }

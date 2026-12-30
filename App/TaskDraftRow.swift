@@ -27,7 +27,8 @@ struct TaskDraftRow: View {
         .accessibilityElement(children: .combine)
       } else if let failure = center.failures[task.id] {
         failureRow(failure)
-      } else if offersChoice, center.choice == .undecided {
+      } else if offersChoice, center.choice == .undecided,
+                model.taskDraftDestination(for: task, userInitiated: true) != .unavailable {
         offer
       }
     }

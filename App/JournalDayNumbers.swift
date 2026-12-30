@@ -12,11 +12,16 @@ struct JournalDayNumbers: View {
     VStack(spacing: MemoraSpacing.lg) {
       MemoraRowDivider()
       layout {
-        figure("会議", "\(statistics.meetingCount)件")
+        // A figure of zero says nothing about the day, so it stays away.
+        if statistics.meetingCount > 0 {
+          figure("会議", "\(statistics.meetingCount)件")
+        }
         if statistics.meetingSeconds >= 60 {
           figure("話した時間", MemoraFormat.durationLabel(statistics.meetingSeconds))
         }
-        figure("終えたタスク", "\(statistics.completedTaskCount)件")
+        if statistics.completedTaskCount > 0 {
+          figure("終えたタスク", "\(statistics.completedTaskCount)件")
+        }
       }
       MemoraRowDivider()
     }
