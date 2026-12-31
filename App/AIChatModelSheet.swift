@@ -11,9 +11,9 @@ struct AIChatModelSheet: View {
           modelRow("自動", detail: "設定の「使うAI」で答えます", id: nil)
           ForEach(model.registeredLLMs.models) { registered in
             let isReady = EngineAvailability.hasKey(registered.keychainAccount)
-            let provider = registered.isBridge ? "Macのモデル" : registered.provider.label
+            let provider = registered.isBridge ? "Macのモデル" : registered.serviceLabel
             modelRow(registered.name, detail: isReady ? provider
-              : "\(provider) · \(registered.isBridge ? "Macとつなぐ" : "キーを入れる")と使えます",
+              : "\(provider) · \(registered.isBridge ? "Macとつなぐ" : registered.isChatGPTPlan ? "ログインする" : "キーを入れる")と使えます",
               id: registered.id, provider: registered.isBridge ? nil : registered.provider,
               isReady: isReady)
           }

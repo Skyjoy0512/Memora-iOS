@@ -86,9 +86,11 @@ final class MemoraModel {
   func storeSpeakerNameHints(_ found: [String: UUID], recordID: UUID) { nameHints[recordID] = found }
   func task(id: UUID) -> MemoraTask? { tasks.first { $0.id == id } }
   func participants(in meetingID: UUID) -> [FixturePerson] { [] }
-  func earlierRecords(seriesID: String?, eventID: String?, title: String, folderID: UUID? = nil) -> [Meeting] {
-    meetings.filter { $0.title == title }
+  func earlierRecords(of record: Meeting) -> [Meeting] {
+    meetings.filter { $0.title == record.title && $0.id != record.id && $0.createdAt < record.createdAt }
   }
+  func earlierTopics(for record: Meeting, usesCloud: Bool) -> [String] { [] }
+  func linkContinuation(of id: UUID) {}
   func processingVocabulary(external: Bool) -> [String] { [] }
   func automaticSummaryCandidates(for meeting: Meeting, fallback: SummaryTemplateChoice) -> [SummaryTemplateChoice] { [fallback] }
   func automaticSummaryChoice(for meeting: Meeting, useCaseID: String?) -> SummaryTemplateChoice { .standard }
@@ -224,6 +226,7 @@ struct TemplateSummary: Codable, Equatable {
   var modeBreadcrumb: SummaryModeBreadcrumb? = nil
   var reconciledUserEdits: Bool?
   var knowledge: SummaryKnowledge?
+  var presentation: SummaryPresentation?
   static func snapshot(record: Meeting, templateID: String?, preferences: SummaryPreferences,
     modelInfo: String, evidence: [GeneratedSummaryEvidence] = [], knowledge: SummaryKnowledge? = nil,
     reconciledUserEdits: Bool = false) -> Self {

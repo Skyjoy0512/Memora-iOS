@@ -63,6 +63,11 @@ struct Meeting: Identifiable, Hashable, Codable {
   /// unlike `calendarEventID`, so earlier meetings of one series are found even
   /// after the calendar reissues an occurrence identifier.
   var calendarSeriesID: String? = nil
+  /// The earlier note this one carries on from, found from what was said or
+  /// confirmed by the person. A shared calendar series needs no such link.
+  var continuesMeetingID: UUID? = nil
+  /// Notes the person said this one does not carry on from. Never asked again.
+  var refusedContinuationIDs: [UUID]? = nil
   /// Photos older records held inline, kept until they are written to files.
   /// Decoding never writes to the app's folders, so reading a backup is free of
   /// side effects; `materializeLegacyPhotos()` does the writing afterwards.
@@ -103,6 +108,8 @@ extension Meeting {
     case photoFileNames
     case calendarEventID
     case calendarSeriesID
+    case continuesMeetingID
+    case refusedContinuationIDs
     /// Legacy: photos used to be stored inline in the record.
     case photoData
   }
@@ -136,6 +143,8 @@ extension Meeting {
     participantIDs = try container.decodeIfPresent([UUID].self, forKey: .participantIDs)
     calendarEventID = try container.decodeIfPresent(String.self, forKey: .calendarEventID)
     calendarSeriesID = try container.decodeIfPresent(String.self, forKey: .calendarSeriesID)
+    continuesMeetingID = try? container.decodeIfPresent(UUID.self, forKey: .continuesMeetingID)
+    refusedContinuationIDs = try? container.decodeIfPresent([UUID].self, forKey: .refusedContinuationIDs)
     summaryUseCaseID = try container.decodeIfPresent(String.self, forKey: .summaryUseCaseID)
     summaryVersions = try container.decodeIfPresent([TemplateSummary].self, forKey: .summaryVersions) ?? []
     activeSummaryVersionID = try container.decodeIfPresent(UUID.self, forKey: .activeSummaryVersionID)
@@ -198,6 +207,8 @@ extension Meeting {
     try container.encodeIfPresent(participantIDs, forKey: .participantIDs)
     try container.encodeIfPresent(calendarEventID, forKey: .calendarEventID)
     try container.encodeIfPresent(calendarSeriesID, forKey: .calendarSeriesID)
+    try container.encodeIfPresent(continuesMeetingID, forKey: .continuesMeetingID)
+    try container.encodeIfPresent(refusedContinuationIDs, forKey: .refusedContinuationIDs)
     try container.encodeIfPresent(summaryUseCaseID, forKey: .summaryUseCaseID)
     if !summaryVersions.isEmpty { try container.encode(summaryVersions, forKey: .summaryVersions) }
     try container.encodeIfPresent(activeSummaryVersionID, forKey: .activeSummaryVersionID)

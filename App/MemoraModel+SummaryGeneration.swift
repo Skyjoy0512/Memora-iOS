@@ -58,6 +58,7 @@ extension MemoraModel {
       preferences: preferences ?? summaryPreferences,
       automaticCandidates: automaticallySelect ? automaticSummaryCandidates(for: meeting, fallback: choice) : []
     )
+    input.earlierTopics = earlierTopics(for: meeting, usesCloud: usesCloud)
     input.artifactScope = usesCloud ? summaryArtifactScope(ownerID: id, privacy: meeting.effectivePrivacy, llm: llm, projectID: meeting.spaceID) : nil
     let engine = configuration?.engine ?? settingsAIConfiguration.engine
 
@@ -253,6 +254,7 @@ extension MemoraModel {
               templateID: summary.templateID ?? choice.id, decidedAt: version.generatedAt,
               wasCorrected: !automaticallySelect && suggestedTemplateID != choice.id)
           }
+          version.presentation = summary.presentation
           meeting.summaryVersions.append(version)
           meeting.activeSummaryVersionID = version.id
           meeting.privacy = meeting.effectivePrivacy
@@ -301,6 +303,7 @@ extension MemoraModel {
         Task { await TaskCompletionNotifier.notify(kind: "summary", meetingID: id, meetingTitle: finishedTitle, success: true) }
         // Knowledge comes after the record is readable. It never delays or
         // fails the summary.
+        self.linkContinuation(of: id)
         self.knowledgeSourceChanged(meetingID: id)
         self.prepareTaskDrafts(meetingID: id)
       case .failure(.cancelled):

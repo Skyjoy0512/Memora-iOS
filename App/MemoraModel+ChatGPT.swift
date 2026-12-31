@@ -37,6 +37,7 @@ extension MemoraModel {
     let coordinator = ChatGPTSignInCoordinator()
     switch await coordinator.signOut() {
     case .signedOut(let revoked):
+      registeredLLMs.removeChatGPTPlanModels()
       if account?.provider == .chatGPT { signOut() }
       chatGPTSignInFailureMessage = revoked ? nil
         : "このiPhoneの連携は解除しました。ChatGPT側の許可は、ChatGPTの設定から解除できます。"

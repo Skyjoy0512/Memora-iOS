@@ -104,11 +104,10 @@
       "title": "企画職",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
         "market.regular",
-        "market.handover"
+        "market.brainstorm",
+        "market.experimentReview",
+        "market.decisionLog"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -118,11 +117,10 @@
       "title": "経営企画",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.executive",
+        "market.decisionLog",
+        "market.progress",
+        "market.partnerMeeting"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -132,11 +130,10 @@
       "title": "一般事務",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
+        "market.handover",
         "market.regular",
-        "market.handover"
+        "market.eventPlanning",
+        "market.onboardingTraining"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -146,11 +143,11 @@
       "title": "営業職",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.sales",
+        "market.proposal",
+        "market.negotiation",
+        "market.hearing",
+        "market.customerOnboarding"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -160,11 +157,10 @@
       "title": "コンサルタント",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.hearing",
+        "market.proposal",
+        "market.executive",
+        "market.workshop"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -174,11 +170,11 @@
       "title": "プロジェクトマネージャー",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.progress",
+        "market.kickoff",
+        "market.retro",
+        "market.requirements",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -188,11 +184,11 @@
       "title": "人事",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.interview",
+        "market.oneOnOne",
+        "market.review",
+        "market.onboardingTraining",
+        "market.seminar"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -202,11 +198,10 @@
       "title": "経理",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
+        "market.executive",
+        "market.handover",
         "market.regular",
-        "market.handover"
+        "work.consultation"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -216,11 +211,11 @@
       "title": "管理職",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
+        "market.oneOnOne",
         "market.regular",
-        "market.handover"
+        "market.review",
+        "market.progress",
+        "market.decisionLog"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -230,11 +225,11 @@
       "title": "経営者",
       "description": "オフィス・ビジネス",
       "recommendedTemplateIDs": [
-        "builtin.meetingMinutes",
-        "builtin.detailedOverview",
-        "builtin.actionPlan",
-        "market.regular",
-        "market.handover"
+        "market.decisionLog",
+        "market.executive",
+        "market.sales",
+        "market.negotiation",
+        "market.partnerMeeting"
       ],
       "recommendedUseCaseIDs": []
     },
@@ -245,10 +240,9 @@
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
         "market.requirements",
+        "market.incidentReview",
         "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.progress"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -261,11 +255,10 @@
       "title": "プログラマー",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
-        "market.requirements",
         "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.standup",
+        "market.incidentReview",
+        "market.designReview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -278,11 +271,10 @@
       "title": "ITコンサルタント",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
+        "market.hearing",
         "market.requirements",
-        "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.proposal",
+        "market.customerOnboarding"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -295,11 +287,10 @@
       "title": "インフラエンジニア",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
-        "market.requirements",
+        "market.incidentReview",
         "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "work.inspection",
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -312,11 +303,10 @@
       "title": "IT運用担当",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
-        "market.requirements",
-        "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.incidentReview",
+        "work.shift-handover",
+        "market.complaint",
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -329,11 +319,10 @@
       "title": "UI/UXデザイナー",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
-        "market.requirements",
-        "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.designReview",
+        "market.userInterview",
+        "market.brainstorm",
+        "market.requirements"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -346,11 +335,11 @@
       "title": "プロダクトマネージャー",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
+        "market.userInterview",
         "market.requirements",
-        "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.decisionLog",
+        "market.experimentReview",
+        "market.releaseReview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -363,11 +352,10 @@
       "title": "QAエンジニア",
       "description": "IT・エンジニアリング",
       "recommendedTemplateIDs": [
-        "market.requirements",
+        "market.releaseReview",
+        "market.incidentReview",
         "work.technical",
-        "work.incident",
-        "market.progress",
-        "builtin.meetingMinutes"
+        "market.standup"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical",
@@ -383,8 +371,7 @@
         "work.customer-chart",
         "work.treatment",
         "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "work.customer-record"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -401,8 +388,7 @@
         "work.customer-chart",
         "work.treatment",
         "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "work.customer-record"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -418,9 +404,8 @@
       "recommendedTemplateIDs": [
         "work.customer-chart",
         "work.treatment",
-        "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "work.customer-record",
+        "work.customer-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -436,9 +421,8 @@
       "recommendedTemplateIDs": [
         "work.customer-chart",
         "work.treatment",
-        "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "work.customer-record",
+        "work.customer-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -454,9 +438,8 @@
       "recommendedTemplateIDs": [
         "work.customer-chart",
         "work.treatment",
-        "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "work.customer-record",
+        "work.customer-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -470,11 +453,10 @@
       "title": "セラピスト",
       "description": "美容・理容",
       "recommendedTemplateIDs": [
-        "work.customer-chart",
         "work.treatment",
+        "work.customer-chart",
         "work.customer-handover",
-        "market.regular",
-        "market.complaint"
+        "market.mentoring"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -488,11 +470,11 @@
       "title": "美容サロン経営者",
       "description": "美容・理容",
       "recommendedTemplateIDs": [
-        "work.customer-chart",
-        "work.treatment",
-        "work.customer-handover",
         "market.regular",
-        "market.complaint"
+        "market.executive",
+        "work.customer-chart",
+        "market.complaint",
+        "market.interview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-chart",
@@ -506,11 +488,10 @@
       "title": "医師",
       "description": "医療",
       "recommendedTemplateIDs": [
+        "market.lecture",
         "work.shift-handover",
-        "work.daily",
-        "market.seminar",
-        "work.incident",
-        "market.handover"
+        "market.handover",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -525,9 +506,8 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
-        "market.seminar",
         "work.incident",
+        "market.seminar",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -543,10 +523,9 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
         "market.seminar",
-        "work.incident",
-        "market.handover"
+        "market.handover",
+        "work.incident"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -561,9 +540,8 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
+        "work.treatment",
         "market.seminar",
-        "work.incident",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -579,9 +557,8 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
+        "work.treatment",
         "market.seminar",
-        "work.incident",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -597,9 +574,8 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
+        "work.inspection",
         "market.seminar",
-        "work.incident",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -615,9 +591,8 @@
       "description": "医療",
       "recommendedTemplateIDs": [
         "work.shift-handover",
-        "work.daily",
+        "work.inspection",
         "market.seminar",
-        "work.incident",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -632,11 +607,10 @@
       "title": "医療事務",
       "description": "医療",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
-        "work.daily",
-        "market.seminar",
-        "work.incident",
-        "market.handover"
+        "market.handover",
+        "market.complaint",
+        "work.consultation",
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -652,7 +626,6 @@
       "recommendedTemplateIDs": [
         "work.shift-handover",
         "work.care",
-        "work.customer-handover",
         "work.incident",
         "market.handover"
       ],
@@ -669,11 +642,10 @@
       "title": "ケアマネジャー",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
+        "work.consultation",
         "work.care",
-        "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "market.householdPlanning",
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -688,11 +660,10 @@
       "title": "訪問介護員",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
         "work.care",
-        "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "work.shift-handover",
+        "work.delivery",
+        "work.customer-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -707,11 +678,10 @@
       "title": "生活相談員",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
+        "work.consultation",
+        "market.householdPlanning",
         "work.care",
-        "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "market.complaint"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -726,11 +696,11 @@
       "title": "介護施設管理者",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
+        "market.regular",
         "work.shift-handover",
-        "work.care",
-        "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "market.complaint",
+        "market.interview",
+        "work.incident"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -745,11 +715,10 @@
       "title": "福祉相談員",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
-        "work.care",
+        "work.consultation",
+        "market.householdPlanning",
         "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "work.care"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -764,11 +733,10 @@
       "title": "障害福祉支援員",
       "description": "介護・福祉",
       "recommendedTemplateIDs": [
-        "work.shift-handover",
         "work.care",
-        "work.customer-handover",
-        "work.incident",
-        "market.handover"
+        "work.shift-handover",
+        "work.consultation",
+        "work.incident"
       ],
       "recommendedUseCaseIDs": [
         "usecase.shift-handover",
@@ -783,10 +751,10 @@
       "title": "大工",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "work.daily",
+        "market.hearing",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -801,9 +769,9 @@
       "title": "電気工事士",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
+        "work.inspection",
         "work.daily",
         "work.site",
-        "work.inspection",
         "work.incident"
       ],
       "recommendedUseCaseIDs": [
@@ -819,9 +787,9 @@
       "title": "配管工",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
+        "work.inspection",
         "work.daily",
         "work.site",
-        "work.inspection",
         "work.incident"
       ],
       "recommendedUseCaseIDs": [
@@ -839,8 +807,8 @@
       "recommendedTemplateIDs": [
         "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "market.hearing",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -857,8 +825,8 @@
       "recommendedTemplateIDs": [
         "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "market.hearing",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -873,10 +841,10 @@
       "title": "内装職人",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "work.daily",
+        "market.hearing",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -891,10 +859,10 @@
       "title": "設備工事担当",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.site",
         "work.inspection",
-        "work.incident"
+        "work.site",
+        "work.daily",
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -909,10 +877,11 @@
       "title": "施工管理者",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "market.progress",
+        "work.daily",
+        "work.incident",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -927,10 +896,11 @@
       "title": "現場監督",
       "description": "建設・職人",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.site",
-        "work.inspection",
-        "work.incident"
+        "market.progress",
+        "work.incident",
+        "work.daily",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -946,9 +916,9 @@
       "description": "製造・工場",
       "recommendedTemplateIDs": [
         "work.daily",
-        "work.inspection",
+        "work.shift-handover",
         "work.incident",
-        "work.shift-handover"
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -963,10 +933,11 @@
       "title": "工場管理者",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.inspection",
+        "market.progress",
+        "market.executive",
         "work.incident",
-        "work.shift-handover"
+        "market.regular",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -981,10 +952,10 @@
       "title": "品質管理担当",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.inspection",
+        "market.experimentReview",
         "work.incident",
-        "work.shift-handover"
+        "market.complaint"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -999,10 +970,10 @@
       "title": "設備保全担当",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.inspection",
-        "work.incident",
-        "work.shift-handover"
+        "market.incidentReview",
+        "work.daily",
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1017,10 +988,10 @@
       "title": "生産管理担当",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
+        "market.progress",
+        "market.executive",
         "work.daily",
-        "work.inspection",
-        "work.incident",
-        "work.shift-handover"
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1035,10 +1006,10 @@
       "title": "整備士",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.inspection",
-        "work.incident",
-        "work.shift-handover"
+        "work.daily",
+        "market.hearing",
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1053,10 +1024,10 @@
       "title": "検査担当者",
       "description": "製造・工場",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.inspection",
+        "work.daily",
         "work.incident",
-        "work.shift-handover"
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1072,10 +1043,9 @@
       "description": "小売・販売",
       "recommendedTemplateIDs": [
         "work.customer-record",
-        "market.hearing",
         "work.daily",
-        "market.complaint",
-        "work.shift-handover"
+        "work.shift-handover",
+        "work.customer-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1090,10 +1060,9 @@
       "description": "小売・販売",
       "recommendedTemplateIDs": [
         "work.customer-record",
-        "market.hearing",
-        "work.daily",
+        "market.sales",
         "market.complaint",
-        "work.shift-handover"
+        "work.consultation"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1108,10 +1077,9 @@
       "description": "小売・販売",
       "recommendedTemplateIDs": [
         "work.customer-record",
-        "market.hearing",
+        "market.sales",
         "work.daily",
-        "market.complaint",
-        "work.shift-handover"
+        "market.complaint"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1125,11 +1093,10 @@
       "title": "小売店スタッフ",
       "description": "小売・販売",
       "recommendedTemplateIDs": [
-        "work.customer-record",
-        "market.hearing",
         "work.daily",
-        "market.complaint",
-        "work.shift-handover"
+        "work.shift-handover",
+        "work.customer-record",
+        "market.complaint"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1143,11 +1110,11 @@
       "title": "店舗責任者",
       "description": "小売・販売",
       "recommendedTemplateIDs": [
-        "work.customer-record",
-        "market.hearing",
-        "work.daily",
+        "market.executive",
+        "market.regular",
         "market.complaint",
-        "work.shift-handover"
+        "market.interview",
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1161,11 +1128,11 @@
       "title": "店長",
       "description": "小売・販売",
       "recommendedTemplateIDs": [
-        "work.customer-record",
-        "market.hearing",
-        "work.daily",
-        "market.complaint",
-        "work.shift-handover"
+        "market.executive",
+        "market.regular",
+        "market.interview",
+        "market.oneOnOne",
+        "market.complaint"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1179,11 +1146,10 @@
       "title": "カスタマーサポート担当",
       "description": "小売・販売",
       "recommendedTemplateIDs": [
-        "work.customer-record",
-        "market.hearing",
-        "work.daily",
         "market.complaint",
-        "work.shift-handover"
+        "market.hearing",
+        "market.handover",
+        "market.userInterview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.customer-record",
@@ -1197,11 +1163,10 @@
       "title": "料理人",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
+        "work.recipe",
         "work.daily",
-        "work.customer-record",
-        "work.shift-handover",
-        "market.complaint",
-        "market.regular"
+        "market.handover",
+        "work.inspection"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1215,11 +1180,10 @@
       "title": "飲食店スタッフ",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
         "work.shift-handover",
-        "market.complaint",
-        "market.regular"
+        "work.recipe",
+        "work.customer-record",
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1233,11 +1197,10 @@
       "title": "ホールスタッフ",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
         "work.shift-handover",
+        "work.customer-record",
         "market.complaint",
-        "market.regular"
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1251,9 +1214,9 @@
       "title": "飲食店店長",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
-        "work.shift-handover",
+        "market.executive",
+        "work.recipe",
+        "market.interview",
         "market.complaint",
         "market.regular"
       ],
@@ -1269,11 +1232,10 @@
       "title": "ホテルスタッフ",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
         "work.shift-handover",
+        "work.customer-record",
         "market.complaint",
-        "market.regular"
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1287,11 +1249,10 @@
       "title": "フロントスタッフ",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
         "work.shift-handover",
+        "work.customer-record",
         "market.complaint",
-        "market.regular"
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1305,11 +1266,11 @@
       "title": "宿泊施設管理者",
       "description": "飲食・サービス",
       "recommendedTemplateIDs": [
-        "work.daily",
-        "work.customer-record",
-        "work.shift-handover",
+        "market.executive",
+        "market.regular",
         "market.complaint",
-        "market.regular"
+        "work.inspection",
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1324,10 +1285,9 @@
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
         "work.delivery",
-        "work.daily",
+        "work.inspection",
         "work.incident",
-        "work.shift-handover",
-        "work.inspection"
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.delivery",
@@ -1344,10 +1304,9 @@
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
         "work.delivery",
-        "work.daily",
         "work.incident",
-        "work.shift-handover",
-        "work.inspection"
+        "work.daily",
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.delivery",
@@ -1364,9 +1323,8 @@
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
         "work.delivery",
-        "work.daily",
         "work.incident",
-        "work.shift-handover",
+        "work.daily",
         "work.inspection"
       ],
       "recommendedUseCaseIDs": [
@@ -1383,11 +1341,10 @@
       "title": "倉庫作業員",
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
-        "work.delivery",
         "work.daily",
-        "work.incident",
         "work.shift-handover",
-        "work.inspection"
+        "work.inspection",
+        "work.incident"
       ],
       "recommendedUseCaseIDs": [
         "usecase.delivery",
@@ -1403,11 +1360,10 @@
       "title": "物流管理担当",
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
-        "work.delivery",
-        "work.daily",
-        "work.incident",
-        "work.shift-handover",
-        "work.inspection"
+        "market.progress",
+        "market.executive",
+        "market.regular",
+        "market.incidentReview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.delivery",
@@ -1423,11 +1379,10 @@
       "title": "運行管理者",
       "description": "運輸・物流",
       "recommendedTemplateIDs": [
-        "work.delivery",
-        "work.daily",
-        "work.incident",
         "work.shift-handover",
-        "work.inspection"
+        "work.inspection",
+        "work.incident",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.delivery",
@@ -1443,10 +1398,11 @@
       "title": "小学校教員",
       "description": "教育・保育",
       "recommendedTemplateIDs": [
-        "work.learning",
         "work.education",
+        "work.learning",
         "work.consultation",
-        "builtin.meetingMinutes"
+        "market.eventPlanning",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1463,7 +1419,8 @@
         "work.learning",
         "work.education",
         "work.consultation",
-        "builtin.meetingMinutes"
+        "market.eventPlanning",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1480,7 +1437,8 @@
         "work.learning",
         "work.education",
         "work.consultation",
-        "builtin.meetingMinutes"
+        "market.eventPlanning",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1494,10 +1452,10 @@
       "title": "大学教員",
       "description": "教育・保育",
       "recommendedTemplateIDs": [
+        "market.lecture",
         "work.learning",
-        "work.education",
-        "work.consultation",
-        "builtin.meetingMinutes"
+        "work.research",
+        "market.mentoring"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1511,10 +1469,10 @@
       "title": "保育士",
       "description": "教育・保育",
       "recommendedTemplateIDs": [
-        "work.learning",
+        "work.shift-handover",
         "work.education",
-        "work.consultation",
-        "builtin.meetingMinutes"
+        "work.daily",
+        "market.eventPlanning"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1528,10 +1486,10 @@
       "title": "幼稚園教諭",
       "description": "教育・保育",
       "recommendedTemplateIDs": [
-        "work.learning",
         "work.education",
-        "work.consultation",
-        "builtin.meetingMinutes"
+        "work.shift-handover",
+        "market.eventPlanning",
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1548,7 +1506,7 @@
         "work.learning",
         "work.education",
         "work.consultation",
-        "builtin.meetingMinutes"
+        "market.handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1562,10 +1520,10 @@
       "title": "教育支援員",
       "description": "教育・保育",
       "recommendedTemplateIDs": [
-        "work.learning",
         "work.education",
         "work.consultation",
-        "builtin.meetingMinutes"
+        "work.shift-handover",
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1579,10 +1537,10 @@
       "title": "農家",
       "description": "農業・一次産業",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.growth",
+        "work.daily",
         "work.inspection",
-        "work.incident"
+        "market.negotiation"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1597,10 +1555,10 @@
       "title": "畜産業従事者",
       "description": "農業・一次産業",
       "recommendedTemplateIDs": [
-        "work.daily",
         "work.growth",
+        "work.daily",
         "work.inspection",
-        "work.incident"
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1618,7 +1576,7 @@
         "work.daily",
         "work.growth",
         "work.inspection",
-        "work.incident"
+        "work.shift-handover"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1634,9 +1592,9 @@
       "description": "農業・一次産業",
       "recommendedTemplateIDs": [
         "work.daily",
-        "work.growth",
         "work.inspection",
-        "work.incident"
+        "work.incident",
+        "work.growth"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1651,10 +1609,10 @@
       "title": "農業経営者",
       "description": "農業・一次産業",
       "recommendedTemplateIDs": [
-        "work.daily",
+        "market.executive",
         "work.growth",
-        "work.inspection",
-        "work.incident"
+        "market.negotiation",
+        "market.sales"
       ],
       "recommendedUseCaseIDs": [
         "usecase.daily",
@@ -1669,10 +1627,10 @@
       "title": "カメラマン",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
-        "work.technical",
-        "market.brainstorm",
-        "market.quickNote"
+        "market.hearing",
+        "market.eventPlanning",
+        "work.shopping",
+        "work.daily"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1684,10 +1642,10 @@
       "title": "動画制作者",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
-        "work.technical",
+        "content.video",
         "market.brainstorm",
-        "market.quickNote"
+        "market.press",
+        "market.designReview"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1699,10 +1657,10 @@
       "title": "映像編集者",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
+        "market.designReview",
+        "content.video",
         "work.technical",
-        "market.brainstorm",
-        "market.quickNote"
+        "market.progress"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1715,9 +1673,9 @@
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
         "market.press",
-        "work.technical",
         "market.brainstorm",
-        "market.quickNote"
+        "market.lecture",
+        "work.journal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1730,9 +1688,9 @@
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
         "market.press",
-        "work.technical",
+        "market.designReview",
         "market.brainstorm",
-        "market.quickNote"
+        "market.progress"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1744,10 +1702,10 @@
       "title": "グラフィックデザイナー",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
-        "work.technical",
+        "market.designReview",
+        "market.hearing",
         "market.brainstorm",
-        "market.quickNote"
+        "market.proposal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1759,10 +1717,10 @@
       "title": "イラストレーター",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
-        "work.technical",
+        "market.hearing",
+        "market.designReview",
         "market.brainstorm",
-        "market.quickNote"
+        "market.negotiation"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1774,10 +1732,10 @@
       "title": "ディレクター",
       "description": "クリエイティブ",
       "recommendedTemplateIDs": [
-        "market.press",
-        "work.technical",
-        "market.brainstorm",
-        "market.quickNote"
+        "market.eventPlanning",
+        "market.progress",
+        "market.designReview",
+        "market.press"
       ],
       "recommendedUseCaseIDs": [
         "usecase.technical"
@@ -1790,8 +1748,8 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
+        "market.regular",
+        "market.decisionLog",
         "market.handover"
       ],
       "recommendedUseCaseIDs": [
@@ -1806,9 +1764,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.negotiation",
+        "market.hearing",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1822,9 +1780,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.hearing",
+        "market.executive",
+        "market.proposal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1838,9 +1796,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.hearing",
+        "market.handover",
+        "market.proposal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1854,9 +1812,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.hearing",
+        "market.proposal",
+        "market.regular"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1870,9 +1828,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.hearing",
+        "market.handover",
+        "market.proposal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1886,9 +1844,9 @@
       "description": "公共・専門職",
       "recommendedTemplateIDs": [
         "work.consultation",
-        "work.daily",
-        "builtin.meetingMinutes",
-        "market.handover"
+        "market.householdPlanning",
+        "work.care",
+        "market.mentoring"
       ],
       "recommendedUseCaseIDs": [
         "usecase.consultation",
@@ -1902,9 +1860,9 @@
       "description": "学生・研究",
       "recommendedTemplateIDs": [
         "work.learning",
-        "work.research",
-        "market.userInterview",
-        "market.lecture"
+        "market.readingClub",
+        "market.eventPlanning",
+        "work.journal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1918,9 +1876,9 @@
       "description": "学生・研究",
       "recommendedTemplateIDs": [
         "work.learning",
+        "market.lecture",
         "work.research",
-        "market.userInterview",
-        "market.lecture"
+        "market.eventPlanning"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1933,10 +1891,10 @@
       "title": "大学院生",
       "description": "学生・研究",
       "recommendedTemplateIDs": [
-        "work.learning",
         "work.research",
+        "market.lecture",
         "market.userInterview",
-        "market.lecture"
+        "work.learning"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1949,10 +1907,10 @@
       "title": "研究者",
       "description": "学生・研究",
       "recommendedTemplateIDs": [
-        "work.learning",
         "work.research",
+        "market.lecture",
         "market.userInterview",
-        "market.lecture"
+        "market.workshop"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1966,9 +1924,9 @@
       "description": "学生・研究",
       "recommendedTemplateIDs": [
         "work.learning",
+        "work.technical",
         "work.research",
-        "market.userInterview",
-        "market.lecture"
+        "work.journal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1982,9 +1940,9 @@
       "description": "学生・研究",
       "recommendedTemplateIDs": [
         "work.learning",
-        "work.research",
-        "market.userInterview",
-        "market.lecture"
+        "market.lecture",
+        "work.journal",
+        "market.readingClub"
       ],
       "recommendedUseCaseIDs": [
         "usecase.learning",
@@ -1997,10 +1955,10 @@
       "title": "主婦・主夫",
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
-        "work.journal",
+        "market.householdPlanning",
         "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "work.journal",
+        "work.recipe"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",
@@ -2013,10 +1971,10 @@
       "title": "求職者",
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
-        "work.journal",
-        "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "market.interview",
+        "market.mentoring",
+        "work.learning",
+        "work.journal"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",
@@ -2030,9 +1988,9 @@
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
         "work.journal",
+        "market.householdPlanning",
         "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "market.readingClub"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",
@@ -2046,9 +2004,9 @@
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
         "work.journal",
-        "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "content.video",
+        "market.readingClub",
+        "work.shopping"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",
@@ -2062,9 +2020,9 @@
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
         "work.journal",
+        "market.householdPlanning",
         "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "work.growth"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",
@@ -2078,9 +2036,9 @@
       "description": "日常生活・その他",
       "recommendedTemplateIDs": [
         "work.journal",
-        "work.shopping",
-        "market.brainstorm",
-        "builtin.detailedOverview"
+        "market.householdPlanning",
+        "market.regular",
+        "work.shopping"
       ],
       "recommendedUseCaseIDs": [
         "usecase.journal",

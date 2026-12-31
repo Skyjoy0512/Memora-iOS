@@ -46,6 +46,19 @@ struct RegisteredLLMStoreChecks {
                  "Removed legacy choices must not reappear")
     final.select(UUID())
     precondition(final.selectedID == nil, "Unknown selection must resolve to Auto")
-    print("PASS: migration, multiple models, persistence, routing identity, rename, validation, Auto, removal")
+    // The same model with a key and with a ChatGPT sign-in are two choices.
+    let withKey = final.registerAndSelect(provider: .openAI, modelID: "same", name: "鍵", supportsToolCalling: true)!
+    let signedIn = final.registerAndSelect(provider: .openAI, modelID: "same", name: "ログイン",
+      credentialAccount: LLMSelection.chatGPTPlanAccount)!
+    precondition(withKey.id != signedIn.id && final.selectedID == signedIn.id && signedIn.isChatGPTPlan)
+    precondition(withKey.selection.supportsToolCalling && !signedIn.selection.supportsToolCalling)
+    precondition(signedIn.serviceLabel == "ChatGPT" && withKey.serviceLabel == "OpenAI")
+    precondition(final.registerAndSelect(provider: .openAI, modelID: "same", name: "")?.id == withKey.id,
+                 "Choosing the key's model must not use the sign-in")
+    final.select(signedIn.id)
+    final.removeChatGPTPlanModels()
+    precondition(final.selectedID == nil && final.models.contains { $0.id == withKey.id },
+                 "Signing out must keep the key's model")
+    print("PASS: migration, multiple models, persistence, routing identity, rename, validation, Auto, removal, sign-in")
   }
 }

@@ -144,7 +144,8 @@ struct LLMModelPickerView: View {
     if model.aiProvider != provider { model.aiProvider = provider }
     model.aiModelID = id
     model.aiEngine = .cloud
-    model.registeredLLMs.registerAndSelect(provider: provider, modelID: id, name: name)
+    model.registeredLLMs.registerAndSelect(provider: provider, modelID: id, name: name,
+      supportsToolCalling: MemoraModel.knownToRunTools(provider: provider, modelID: id))
     dismiss()
   }
 

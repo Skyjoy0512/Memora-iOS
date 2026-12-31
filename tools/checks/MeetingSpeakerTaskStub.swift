@@ -8,4 +8,5 @@ extension MemoraModel {
   func currentSpeakerTaskEvidence(for record: Meeting) -> SpeakerTaskOwnershipEvidence? { nil }
   func keepSpeakerTaskEvidence(_ evidence: SpeakerTaskOwnershipEvidence?, in meetingID: UUID) {}
   func reconsiderTaskOwners(in meetingID: UUID) {}
+  static func followSpeakerNames(before: [TranscriptSegment], in record: inout Meeting) {}
 }

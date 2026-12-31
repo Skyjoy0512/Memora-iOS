@@ -7,6 +7,7 @@ import tempfile
 os.chdir(Path(__file__).resolve().parents[2])
 names = ['RecordingAudioPart', 'RecordingAudioManifest', 'LibraryVisibility', 'Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
          'SpeakerIdentificationStatus', 'RecordPrivacy', 'SummarySensitivity', 'SummaryKnowledge', 'TemplateSummary',
+         'SummaryPresentation', 'SummaryView', 'SummaryViewKind',
          'SummarySection', 'SummaryEvidence', 'SummaryEvidenceLink', 'GeneratedSummaryEvidence',
          'SummaryLength', 'SummaryPreferences', 'SummaryProcessingMode', 'SummaryModeClassifier',
          'SummaryModeBreadcrumb', 'LocalStore',

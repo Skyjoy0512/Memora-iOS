@@ -15,11 +15,17 @@ struct LLMSelection: Hashable, Sendable, Codable {
   var baseURL: URL { endpoint ?? provider.baseURL }
   var keychainAccount: String { credentialAccount ?? provider.keychainAccount }
   static let bridgeCredentialAccount = "bridge.device.token"
+  /// Marks a model reached with a ChatGPT sign-in instead of an API key. The
+  /// keychain item under this name says only that the sign-in may be used, so
+  /// no token is ever read or sent through the API-key path.
+  static let chatGPTPlanAccount = "chatgpt.plan.ready"
+  var isChatGPTPlan: Bool { credentialAccount == Self.chatGPTPlanAccount && endpoint == nil }
   var isMemoraIntelligence: Bool { credentialAccount == MemoraIntelligence.tokenAccount }
   var isBridge: Bool { credentialAccount == Self.bridgeCredentialAccount && endpoint != nil }
 
   var summaryDestination: String {
     if isBridge { return "Memora Bridge · \(baseURL.host ?? baseURL.absoluteString)" }
+    if isChatGPTPlan { return "ChatGPT · \(baseURL.host ?? baseURL.absoluteString)" }
     let name = isMemoraIntelligence ? "Memora Intelligence" : provider.label
     return "\(name) · \(baseURL.host ?? baseURL.absoluteString)"
   }
@@ -28,6 +34,7 @@ struct LLMSelection: Hashable, Sendable, Codable {
   /// one of the suggestions, otherwise the id itself.
   var modelLabel: String {
     if endpoint != nil, let displayName { return displayName }
+    if isChatGPTPlan { return "ChatGPT · \(displayName ?? modelID)" }
     let name = displayName ?? provider.suggestedModels.first { $0.id == modelID }?.name ?? modelID
     return "\(provider.label) · \(name)"
   }

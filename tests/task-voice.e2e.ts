@@ -285,7 +285,33 @@ test('backup export contains no known voice features', { timeout: 360_000 }, asy
   mkdirSync(knownDir, { recursive: true });
   const fakeVoice = join(knownDir, `${randomUUID().toUpperCase()}.encrypted`);
   writeFileSync(fakeVoice, 'KnownVoices embeddingData');
-  writeMeetings(database, [baseMeeting(meetingID, title)]);
+  const versionID = randomUUID();
+  const segmentID = randomUUID();
+  const coverLine = '公開の日は、試した結果を見て決める';
+  const summary = '## 公開の日\n\n公開は、試した結果を見て決めます。';
+  const restoredMeeting = baseMeeting(meetingID, title, {
+    summary,
+    decisions: [coverLine],
+    transcript: [{ id: segmentID, speaker: '田中', speakerIsCertain: true, timestamp: 12,
+      text: '公開は1月15日の予定でした。1月22日に延ばして、日はいったん決めずに試した結果を見て決めましょう。' }],
+    activeSummaryVersionID: versionID,
+    summaryVersions: [{
+      id: versionID, sourceRecordID: meetingID, templateID: 'market.regular', summaryLength: 'standard',
+      displayOrder: 'importance', generatedAt: referenceNow(-3_600), modelInfo: 'バックアップ検証', schemaVersion: 1,
+      sections: [{ id: randomUUID(), title: '公開の日', content: '公開は、試した結果を見て決めます。', order: 0, sourceReferences: [] }],
+      markdown: summary, keyPoints: [], decisions: [coverLine], openQuestions: [],
+      presentation: {
+        sceneID: 'market.regular', line: coverLine, note: '5人に使ってもらい、直す量を見てから決める',
+        views: [{ kind: 'dateMoved', title: coverLine, topic: '公開の日', items: [
+          { value: '1月15日', state: 'before', sourceSegmentID: segmentID, quote: '1月15日の予定' },
+          { value: '1月22日', state: 'before', sourceSegmentID: segmentID, quote: '1月22日に延ばして' },
+          { value: '未定', state: 'now', sourceSegmentID: segmentID, quote: '日はいったん決めずに' },
+        ] }],
+        figures: [],
+      },
+    }],
+  });
+  writeMeetings(database, [restoredMeeting]);
   seedDocuments(database, {
     memoraPeople: [{ id: personID, name: '佐藤', note: null }],
     memoraTasks: [baseTask(randomUUID(), 'バックアップの宿題', meetingID, { ownedByMe: true })],
@@ -353,7 +379,21 @@ test('backup export contains no known voice features', { timeout: 360_000 }, asy
   await tapControl(restoreData);
   await expect(screen.getByText('バックアップから復元しました。', { exact: true })).toBeVisible({ timeout: 20_000 });
   expect(readMeetings(database)?.some((meeting: any) => meeting.title === title)).toBe(true);
+  const restored = readMeetings(database)?.find((meeting: any) => meeting.title === title);
+  expect(restored.summaryVersions[0].presentation.line).toBe(coverLine);
+  expect(restored.summaryVersions[0].presentation.views[0].kind).toBe('dateMoved');
   expect(JSON.parse(sql(database, "SELECT CAST(data AS TEXT) FROM documents WHERE key='memoraTasks';"))
     .some((task: any) => task.title === 'バックアップの宿題')).toBe(true);
   expect(existsSync(fakeVoice)).toBe(true);
+  // The restored note shows the same cover sentence and picture.
+  await device.closeApp();
+  await device.openApp(identity.bundleId!, { relaunch: true });
+  await requireRootMenu(app, screen);
+  await tapTab(screen, 'ホーム');
+  const restoredRow = screen.getByRole('button', { name: new RegExp('^' + escaped(title)) }).first();
+  await expect(restoredRow).toBeVisible({ timeout: 20_000 });
+  await tapControl(restoredRow);
+  await expect(screen.getByText(coverLine, { exact: true }).first()).toBeVisible();
+  await expect(screen.getByLabel(/^公開の日は、試した結果を見て決める。1月15日から1月22日から未定/).first())
+    .toBeVisible();
 });

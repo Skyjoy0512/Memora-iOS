@@ -171,7 +171,7 @@ test('settings polish: relocated AI, recording, plan and connection controls rem
 
   await category(screen, 'aiModel');
   await expect(screen.getByTestId('settings.ai.engine')).toBeVisible();
-  await expect(screen.getByText('自分のAIサービス', { exact: true })).toBeVisible();
+  await expect(screen.getByTestId('settings.ai.connect')).toBeVisible();
   const effectiveAI = screen.getByText('いま使うAI', { exact: true });
   await scrollToControl(screen, effectiveAI);
   await expect(effectiveAI).toBeVisible();

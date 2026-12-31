@@ -18,6 +18,8 @@ struct TemplateSummary: Identifiable, Hashable, Codable {
   var knowledge: SummaryKnowledge?
   var modeBreadcrumb: SummaryModeBreadcrumb? = nil
   var reconciledUserEdits: Bool?
+  /// The cover sentence, the pictures and the figures of this version.
+  var presentation: SummaryPresentation? = nil
 
   static func snapshot(record: Meeting, templateID: String?, preferences: SummaryPreferences, modelInfo: String,
                        evidence: [GeneratedSummaryEvidence] = [], knowledge: SummaryKnowledge? = nil, reconciledUserEdits: Bool = false) -> Self {
@@ -71,7 +73,7 @@ struct TemplateSummary: Identifiable, Hashable, Codable {
 
   private enum CodingKeys: String, CodingKey {
     case id, sourceRecordID, templateID, summaryLength, displayOrder, sections, generatedAt, modelInfo
-    case schemaVersion, markdown, keyPoints, decisions, openQuestions, sourceFingerprint, knowledge, modeBreadcrumb, reconciledUserEdits
+    case schemaVersion, markdown, keyPoints, decisions, openQuestions, sourceFingerprint, knowledge, modeBreadcrumb, reconciledUserEdits, presentation
   }
 
   init(from decoder: Decoder) throws {
@@ -94,6 +96,7 @@ struct TemplateSummary: Identifiable, Hashable, Codable {
     knowledge = try? values.decodeIfPresent(SummaryKnowledge.self, forKey: .knowledge)
     modeBreadcrumb = try? values.decodeIfPresent(SummaryModeBreadcrumb.self, forKey: .modeBreadcrumb)
     reconciledUserEdits = try? values.decodeIfPresent(Bool.self, forKey: .reconciledUserEdits)
+    presentation = try? values.decodeIfPresent(SummaryPresentation.self, forKey: .presentation)
   }
 
   init(id: UUID = UUID(), sourceRecordID: UUID, templateID: String?, summaryLength: SummaryLength,

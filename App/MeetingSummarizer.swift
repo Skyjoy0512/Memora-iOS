@@ -109,13 +109,11 @@ enum MeetingSummarizer {
 #endif
     let units = compact ? compactUnits : originalUnits
     let legend = compact ? sourceLegend + "\n" : ""
-    let instructions = [SummaryPrompt.document(for: input, transcript: ""),
-      SummaryPrompt.partNotes(for: input, part: 512, of: 512, range: "999:59〜999:59", transcript: ""),
-      SummaryPrompt.intermediateMerge(for: input, notes: ""), SummaryPrompt.merge(for: input, notes: "")]
-      .max { $0.utf8.count < $1.utf8.count } ?? ""
-    guard let budget = SummaryTokenBudget(capabilities: ModelCapabilityRegistry.capabilities(for: llm),
-      outputReservation: ModelCapabilityRegistry.outputReservation(for: llm),
-      instructionText: SummaryPrompt.system + instructions + legend) else { return .failure(.contextTooLarge) }
+    guard let plan = presentationPlan(input, llm: llm, legend: legend, sourceBytes: compact ? compactBytes : originalBytes) else {
+      return .failure(.contextTooLarge)
+    }
+    let input = plan.input
+    let budget = plan.budget
     let parts: [[String]]
     let partCapacity: Int
 #if MEMORA_SUMMARY_EVALUATION
@@ -270,6 +268,33 @@ enum MeetingSummarizer {
     }
   }
 
+  /// The pictures are worth asking for only when they do not cost the text. A
+  /// model with an unknown or small limit is asked for the summary alone.
+  static func presentationPlan(_ input: MeetingSummaryInput, llm: LLMSelection, legend: String,
+                               sourceBytes: Int) -> (input: MeetingSummaryInput, budget: SummaryTokenBudget)? {
+    func plan(_ request: SummaryPresentationRequest) -> (input: MeetingSummaryInput, budget: SummaryTokenBudget)? {
+      var input = input
+      input.presentationRequest = request
+      let instructions = [SummaryPrompt.document(for: input, transcript: ""),
+        SummaryPrompt.partNotes(for: input, part: 512, of: 512, range: "999:59〜999:59", transcript: ""),
+        SummaryPrompt.intermediateMerge(for: input, notes: ""), SummaryPrompt.merge(for: input, notes: "")]
+        .max { $0.utf8.count < $1.utf8.count } ?? ""
+      return SummaryTokenBudget(capabilities: ModelCapabilityRegistry.capabilities(for: llm),
+        outputReservation: ModelCapabilityRegistry.outputReservation(for: llm),
+        instructionText: SummaryPrompt.system + instructions + legend).map { (input, $0) }
+    }
+    guard let plain = plan(.none) else { return nil }
+    let full = plan(.full), short = plan(.short)
+    for candidate in [full, short] {
+      if let candidate, candidate.budget.sourceCapacity >= sourceBytes { return candidate }
+    }
+    // One request without pictures reads better than several with them.
+    if plain.budget.sourceCapacity >= sourceBytes { return plain }
+    if let full, full.budget.sourceCapacity >= 48_000 { return full }
+    if let short, short.budget.sourceCapacity * 10 >= plain.budget.sourceCapacity * 6 { return short }
+    return plain
+  }
+
   static func parseGeneratedReply(_ reply: String, input: MeetingSummaryInput,
     sourceIndex: SummarySourceIndex, compact: Bool) -> Result<MeetingSummary, AIAnswerFailure> {
     SummaryDiagnostics.current?.record(.parseStarted)
@@ -287,6 +312,9 @@ enum MeetingSummarizer {
       var reference = reference
       reference.sourceSegmentID = id.uuidString
       return reference
+    }
+    summary.presentation = summary.presentation?.validated(transcript: input.transcript) {
+      sourceIndex.originalID(for: $0, allowShortIDs: compact)
     }
     if var knowledge = summary.knowledge {
       for index in knowledge.facts.indices {

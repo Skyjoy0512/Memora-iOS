@@ -19,6 +19,15 @@ async function category(screen: any, id: string) {
   await tapControl(row);
 }
 
+async function openAIServices(screen: any) {
+  const advanced = screen.getByTestId('settings.ai.advanced').first();
+  await scrollToControl(screen, advanced);
+  await tapControl(advanced);
+  const services = screen.getByTestId('settings.ai.services').first();
+  await scrollToControl(screen, services);
+  await tapControl(services);
+}
+
 async function backToSettingsRoot(screen: any) {
   for (let i = 0; i < 5; i++) {
     if (await screen.getByTestId('settings.profile').first().isVisible().catch(() => false)) return;
@@ -47,7 +56,7 @@ test('cloud AI consent is asked at key registration and first use after revocati
   await launchMemora(app, device, screen);
   await openSettings(screen);
   await category(screen, 'aiModel');
-  await tapControl(screen.getByTestId('settings.ai.services'));
+  await openAIServices(screen);
   await expect(screen.getByText('AIサービスとモデル', { exact: true }).last()).toBeVisible();
   // The simulator keeps Keychain items across reinstalls; remove a key left
   // by an earlier run so this journey always starts from key registration.
@@ -123,7 +132,7 @@ test('cloud AI consent is asked at key registration and first use after revocati
   // Remove the fake key so later journeys on this simulator start unconfigured.
   await openSettings(screen);
   await category(screen, 'aiModel');
-  await tapControl(screen.getByTestId('settings.ai.services'));
+  await openAIServices(screen);
   await expect(screen.getByText('AIサービスとモデル', { exact: true }).last()).toBeVisible();
   await removeExistingKey(screen);
 });

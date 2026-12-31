@@ -25,6 +25,8 @@ SUITES = (
     ("background-summary", "bash", "run-background-summary-job-checks.sh"),
     ("task-intake", "bash", "run-task-intake-checks.sh"),
     ("speaker-voice", "bash", "run-speaker-voice-checks.sh"),
+    ("summary-presentation", "bash", "run-summary-presentation-checks.sh"),
+    ("ai-connection", "bash", "run-ai-connection-checks.sh"),
     ("bridge-job-runner", "bash", "run-bridge-job-runner-checks.sh"),
     ("summary-reliability", "bash", "run-summary-reliability-checks.sh"),
     ("adaptive-summary", "bash", "run-adaptive-summary-checks.sh"),

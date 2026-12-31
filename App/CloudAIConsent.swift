@@ -43,6 +43,7 @@ enum CloudAICompany: String, CaseIterable, Identifiable, Sendable {
   case mistral
   case qwen
   case openRouter
+  case openCode
   case deepgram
   case memora
 
@@ -59,6 +60,7 @@ enum CloudAICompany: String, CaseIterable, Identifiable, Sendable {
     case .mistral: "Mistral AI"
     case .qwen: "Alibaba Cloud Model Studio"
     case .openRouter: "OpenRouter"
+    case .openCode: "OpenCode"
     case .deepgram: "Deepgram"
     case .memora: "Memora"
     }

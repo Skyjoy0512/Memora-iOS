@@ -17,7 +17,7 @@ def main():
         "LibraryVisibility", "Meeting", "MeetingSource", "MeetingStatus", "RecordingMarker", "TranscriptSegment",
         "RecordingAudioPart", "RecordingAudioManifest", "SpeakerIdentificationStatus", "RecordPrivacy",
         "SummarySensitivity", "SummaryKnowledge", "SummaryModeClassifier", "SummaryModeBreadcrumb",
-        "TemplateSummary", "SummarySection", "SummaryEvidence", "SummaryEvidenceLink",
+        "TemplateSummary", "SummaryPresentation", "SummaryView", "SummaryViewKind", "SummarySection", "SummaryEvidence", "SummaryEvidenceLink",
         "GeneratedSummaryEvidence", "SummaryLength", "SummaryPreferences", "SummaryProcessingMode",
         "SummaryPreviewCache", "MarkdownBlockParser", "MarkdownBlock", "SourcedMarkdownBlock", "MarkdownFence",
         "MeetingRowStaging", "MeetingArchive",

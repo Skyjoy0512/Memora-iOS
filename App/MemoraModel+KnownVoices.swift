@@ -53,6 +53,7 @@ extension MemoraModel {
     }
     let evidence = currentSpeakerTaskEvidence(for: before)
     let saved = await commitMeetingChange(meetingID) { record in
+      let before = record.transcript
       for index in record.transcript.indices {
         guard let id = record.transcript[index].speakerID, let name = names[id],
               // A line corrected by hand stays as it was corrected.
@@ -61,6 +62,7 @@ extension MemoraModel {
         record.transcript[index].speakerIsCertain = true
         record.transcript[index].identificationStatus = .manual
       }
+      Self.followSpeakerNames(before: before, in: &record)
       let known = record.participantIDs ?? []
       let added = personIDs.filter { !known.contains($0) }
       if !added.isEmpty { record.participantIDs = known + added }

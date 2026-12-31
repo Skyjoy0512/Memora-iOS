@@ -1,92 +1,71 @@
 import SwiftUI
 
+/// Connect an AI in one step, then choose which one runs. Everything that most
+/// people never need sits behind "くわしい設定".
 struct AISettingsView: View {
   @Environment(MemoraModel.self) private var model
   var isSheetRoot = false
-  @State private var featureStore = FeatureAIModelStore.shared
   @State private var availability = EngineAvailability.Status()
   @State private var hasWebKey = false
-  @State private var showsServices = false
-  @State private var showsFeatureSettings = false
-  @State private var featureRefresh = UUID()
+  @State private var providers: [LLMProvider] = []
+  @State private var goUsage: OpenCodeGoUsage?
+  @State private var showsKeySheet = false
+  @State private var showsChatGPTModels = false
+  @State private var chatGPTFailure: String?
+  @State private var pickingModel: LLMProvider?
 
   var body: some View {
-    let _ = featureRefresh
     MemoraForm {
+      Section {
+        LabeledContent {
+          Text(effectiveLabel)
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .multilineTextAlignment(.trailing)
+        } label: {
+          Text("いま使うAI")
+            .font(MemoraTypography.body)
+            .foregroundStyle(MemoraPalette.textPrimary)
+        }
+        .frame(minHeight: MemoraSpacing.touchTarget)
+        .accessibilityIdentifier("settings.ai.effective")
+
+        if let message = availability.message {
+          Text(message)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+
+      Section {
+        keyRow
+        chatGPTRow
+      } header: {
+        MemoraFormHeader { Text("AIをつなぐ") }
+      } footer: {
+        if let chatGPTFailure {
+          MemoraFormFooter {
+            Text(chatGPTFailure)
+              .fixedSize(horizontal: false, vertical: true)
+              .accessibilityIdentifier("settings.ai.chatGPT.failure")
+          }
+        }
+      }
+
       Section {
         engineOption("自動", subtitle: "内容に合わせて選びます", engine: .automatic)
           .accessibilityIdentifier("settings.ai.engine")
         engineOption("端末内AI", subtitle: "無料。iPhoneの外に送りません", engine: .foundation)
-        serviceRow
-        chatGPTRow
-      }
-
-      Section {
-        let modelOptions = [MemoraMenuPickerOption<UUID?>(value: nil, title: "指定なし・標準のAIを使う")]
-          + model.registeredLLMs.models.map { registered in
-            let ready = EngineAvailability.hasKey(registered.keychainAccount)
-            return MemoraMenuPickerOption<UUID?>(
-              value: registered.id,
-              title: ready ? registered.name : "\(registered.name)（まだ使えません）",
-              isEnabled: ready)
-          }
-        MemoraMenuPicker(
-          title: "登録したモデルを指定",
-          selection: Binding(
-            get: { model.registeredLLMs.selectedID },
-            set: { model.registeredLLMs.select($0) }
-          ),
-          options: modelOptions,
-          identifier: "settings.ai.registeredModel")
-      } footer: {
-        MemoraFormFooter {
-        Text(model.registeredLLMs.selectedModel == nil
-          ? "登録したモデルを指定すると、標準のAIより優先して使います。"
-          : "現在は登録済みモデルを使用中です。標準のAIの変更は、モデルの指定を解除すると反映されます。")
- .fixedSize(horizontal: false, vertical: true)
-
-        }
-      }
-
-      Section {
-        featureRow("要約", function: .meetingSummary)
-        featureRow("Ask AIの回答", function: .askAI)
-        featureRow("Web・PDF・動画の要約", function: .sourceSummary)
-      } header: {
-        MemoraFormHeader {
-          Text("することごとに選ぶ")
-        }
-      }
-
-      Section {
-        MemoraMenuLink {
-          BridgeSettingsView()
-        } label: {
-          HStack(spacing: MemoraSpacing.md) {
-            Image(icon: .desktopcomputer, size: 22)
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .frame(width: 44, height: 44)
-              .background(MemoraPalette.selection,
-                          in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
-              .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-              Text("Macとつなぐ")
-                .font(MemoraTypography.body)
-                .foregroundStyle(MemoraPalette.textPrimary)
-              Text("MacのAIを、要約と質問に使います")
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: MemoraSpacing.sm)
+        ForEach(providers) { provider in providerRow(provider) }
+        if let plan = connectedChatGPT { chatGPTModelRow(plan) }
+        if let bridge = model.registeredLLMs.selectedModel, bridge.isBridge {
+          AIServiceRow(title: "Macのモデル", detail: bridge.name, trailing: .check) {
+            AIServiceIcon(icon: .desktopcomputer)
           }
         }
-        .accessibilityValue(BridgeStore.shared.isConnected ? "接続済み" : "未接続")
-        .memoraEnter()
       } header: {
-        MemoraFormHeader {
-          Text("Macにつなぐ")
-        }
+        MemoraFormHeader { Text("使うAIを選ぶ") }
       }
 
       Section {
@@ -112,59 +91,84 @@ struct AISettingsView: View {
       }
 
       Section {
-        LabeledContent {
-          Text(effectiveLabel)
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .multilineTextAlignment(.trailing)
+        MemoraMenuLink(dividerLeadingInset: 0) {
+          AIAdvancedSettingsView()
         } label: {
-          Text("いま使うAI")
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text("くわしい設定")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Text("Macとつなぐ、することごとに選ぶ")
+              .font(MemoraTypography.metadata)
+              .foregroundStyle(MemoraPalette.textSecondary)
+          }
         }
-        .accessibilityIdentifier("settings.ai.effective")
-
-        LabeledContent {
-          Text(availability.summary)
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .multilineTextAlignment(.trailing)
-        } label: {
-          Text("状態")
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
-        }
-
-        if let message = availability.message {
-          Text(message)
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-      } header: {
-        MemoraFormHeader {
-          Text("使用中のAI")
-        }
+        .accessibilityIdentifier("settings.ai.advanced")
+        .memoraEnter()
       }
     }
     .navigationTitle("使うAI")
     .navigationBarTitleDisplayMode(.inline)
     .memoraBackButton(!isSheetRoot)
     .memoraScreenEntrance()
-    .navigationDestination(isPresented: $showsServices) {
-      AIServiceModelSettingsView()
-    }
-    .navigationDestination(isPresented: $showsFeatureSettings) {
-      FeatureAIModelSettingsView()
-    }
+    .sheet(isPresented: $showsKeySheet, onDismiss: refresh) { AIKeyConnectSheet() }
+    .navigationDestination(item: $pickingModel) { LLMModelPickerView(selectedProvider: $0) }
+    .navigationDestination(isPresented: $showsChatGPTModels) { ChatGPTModelPickerView() }
     .onAppear(perform: refresh)
+    .task(id: providers.contains(.openCodeGo)) {
+      goUsage = providers.contains(.openCodeGo) ? await LLMModelListService.goUsage() : nil
+    }
     .onChange(of: model.aiEngine) { _, _ in refresh() }
     .onChange(of: model.aiProvider) { _, _ in refresh() }
     .onChange(of: model.registeredLLMs.revision) { _, _ in refresh() }
-    .onReceive(NotificationCenter.default.publisher(for: .featureAIModelsChanged)) { _ in
-      featureRefresh = UUID()
+  }
+
+  // MARK: - Connecting
+
+  private var keyRow: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      showsKeySheet = true
+    } label: {
+      AIServiceRow(title: "キーを貼る", detail: "OpenCode、OpenAI、Claudeなど", trailing: .arrow) {
+        AIServiceIcon(icon: .key)
+      }
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityIdentifier("settings.ai.connect")
+    .memoraEnter()
+  }
+
+  @ViewBuilder
+  private var chatGPTRow: some View {
+    if FeatureFlags.isChatGPTSignInEnabled {
+      Button {
+        if connectedChatGPT != nil {
+          showsChatGPTModels = true
+        } else {
+          chatGPTFailure = nil
+          Task { chatGPTFailure = await model.connectChatGPTPlan() }
+        }
+      } label: {
+        AIServiceRow(title: connectedChatGPT != nil ? "ChatGPTとつながっています" : "ChatGPTでログイン",
+                     detail: connectedChatGPT != nil ? "モデルを変える、ログアウト" : "契約中のプランで使います",
+                     trailing: model.isChatGPTSigningIn ? .working : .arrow) {
+          ChatGPTServiceMark()
+        }
+      }
+      .buttonStyle(MemoraRowButtonStyle())
+      .disabled(model.isChatGPTSigningIn)
+      .accessibilityIdentifier("settings.ai.chatGPT")
+      .memoraEnter()
+    } else {
+      AIServiceRow(title: "ChatGPTでログイン", detail: "契約中のプランで使います", trailing: .pending) {
+        ChatGPTServiceMark()
+      }
+      .accessibilityIdentifier("settings.ai.chatGPT")
     }
   }
+
+  // MARK: - Choosing
 
   private func engineOption(_ title: String, subtitle: String, engine: AIEngine) -> some View {
     let selected = isEngineSelected(engine)
@@ -199,98 +203,66 @@ struct AISettingsView: View {
     .memoraEnter()
   }
 
-  private var serviceRow: some View {
-    let selected = usesCloudService
-    return Button {
-      InteractionFeedback.shared.send(.tap)
-      showsServices = true
-    } label: {
-      HStack(alignment: .center, spacing: MemoraSpacing.sm) {
-        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-          Text("自分のAIサービス")
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
-          Text("キーを入れて使います")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(MemoraPalette.textSecondary)
-        }
-        Spacer(minLength: MemoraSpacing.sm)
-        if selected {
-          Image(icon: .checkmark, size: 20)
-            .foregroundStyle(MemoraPalette.textPrimary)
-        }
-        MemoraDisclosureArrow()
-      }
-      .memoraFormRow()
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityAddTraits(selected ? .isSelected : [])
-    .accessibilityIdentifier("settings.ai.services")
-    .memoraEnter()
-  }
-
-  @ViewBuilder
-  private var chatGPTRow: some View {
-    if FeatureFlags.isChatGPTSignInEnabled {
+  /// Tapping the row uses the service; "モデル" at its end changes what runs.
+  private func providerRow(_ provider: LLMProvider) -> some View {
+    let selected = usedProvider == provider
+    return HStack(spacing: MemoraSpacing.sm) {
       Button {
-        Task { await model.signInWithChatGPT() }
+        guard !selected else { return }
+        model.useConnectedAI(provider)
+        InteractionFeedback.shared.send(.selection)
       } label: {
-        HStack(spacing: MemoraSpacing.sm) {
-          Text("ChatGPTでサインイン")
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
-          Spacer(minLength: MemoraSpacing.sm)
-          MemoraDisclosureArrow()
+        AIServiceRow(title: provider.label, detail: detail(of: provider),
+                     trailing: selected ? .check : .none) {
+          ProviderLogo(provider: provider, size: MemoraIconMetrics.touchTarget)
         }
-        .frame(minHeight: MemoraSpacing.touchTarget)
-        .contentShape(Rectangle())
       }
       .buttonStyle(MemoraRowButtonStyle())
-    } else {
-      HStack(spacing: MemoraSpacing.sm) {
-        Text("ChatGPTでサインイン")
-          .font(MemoraTypography.body)
-          .foregroundStyle(MemoraPalette.textPrimary)
-        Spacer(minLength: MemoraSpacing.sm)
-        Text("準備中")
-          .font(MemoraTypography.metadata)
-          .foregroundStyle(MemoraPalette.textSecondary)
-          .padding(.horizontal, MemoraSpacing.sm)
-          .padding(.vertical, MemoraSpacing.xxs)
-          .background(MemoraPalette.selection, in: Capsule())
-      }
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .accessibilityElement(children: .combine)
-      .accessibilityLabel("ChatGPTでサインイン、準備中")
+      .accessibilityIdentifier("settings.ai.provider.\(provider.rawValue)")
+      Button("モデル") { pickingModel = provider }
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(MemoraPalette.textSecondary)
+        .buttonStyle(.plain)
+        .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
+        .accessibilityLabel("\(provider.label)のモデルを変える")
     }
+    .memoraEnter()
   }
 
-  private func featureRow(_ title: String, function: AIFunction) -> some View {
-    let value = featureStore.model(for: function, in: model.registeredLLMs.models)?.name ?? "自動"
+  /// The model, and for a monthly plan how much is left of the limit that will
+  /// be reached first. Coding with the same plan uses it up too.
+  private func detail(of provider: LLMProvider) -> String {
+    let name = model.modelName(of: provider)
+    guard provider == .openCodeGo, let goUsage else { return name }
+    return "\(name)\n\(goUsage.summary)"
+  }
+
+  private func chatGPTModelRow(_ plan: RegisteredLLM) -> some View {
+    let selected = model.registeredLLMs.selectedID == plan.id
     return Button {
-      showsFeatureSettings = true
+      guard !selected else { return }
+      model.registeredLLMs.select(plan.id)
+      InteractionFeedback.shared.send(.selection)
     } label: {
-      MemoraMenuRowContent {
-        HStack(spacing: MemoraSpacing.sm) {
-          Text(title)
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textPrimary)
-          Spacer(minLength: MemoraSpacing.sm)
-          Text(value)
-            .font(MemoraTypography.body)
-            .foregroundStyle(MemoraPalette.textSecondary)
-        }
+      AIServiceRow(title: "ChatGPT", detail: plan.name, trailing: selected ? .check : .none) {
+        ChatGPTServiceMark()
       }
     }
     .buttonStyle(MemoraRowButtonStyle())
-    .accessibilityIdentifier("settings.ai.feature.\(function.rawValue)")
     .memoraEnter()
+  }
+
+  // MARK: - State
+
+  /// The model of a ChatGPT sign-in that can be used right now.
+  private var connectedChatGPT: RegisteredLLM? {
+    model.isChatGPTPlanReady ? model.registeredLLMs.models.first(where: \.isChatGPTPlan) : nil
   }
 
   private func refresh() {
     hasWebKey = KeychainStore.has(WebResearchClient.keyName)
-    let configuration = model.askAIConfiguration
+    providers = model.connectedAIProviders
+    let configuration = model.defaultAIConfiguration
     availability = EngineAvailability.ai(
       configuration.llm.isMemoraIntelligence ? .memora : configuration.engine,
       provider: configuration.llm.provider,
@@ -298,23 +270,16 @@ struct AISettingsView: View {
     )
   }
 
-  private var currentAIConfiguration: (engine: AIEngine, llm: LLMSelection) {
-    model.defaultAIConfiguration
-  }
-
   private func isEngineSelected(_ engine: AIEngine) -> Bool {
-    let configuration = currentAIConfiguration
-    switch engine {
-    case .automatic: return configuration.engine == .automatic
-    case .foundation: return configuration.engine == .foundation
-    default: return false
-    }
+    model.defaultAIConfiguration.engine == engine
   }
 
-  private var usesCloudService: Bool {
-    let configuration = currentAIConfiguration
-    return (configuration.engine == .cloud || configuration.engine == .memora)
-      && !configuration.llm.isMemoraIntelligence
+  /// The service whose key is used now, if a key is what runs.
+  private var usedProvider: LLMProvider? {
+    let configuration = model.defaultAIConfiguration
+    guard configuration.engine == .cloud, configuration.llm.endpoint == nil,
+          configuration.llm.credentialAccount == nil else { return nil }
+    return configuration.llm.provider
   }
 
   private var effectiveLabel: String {

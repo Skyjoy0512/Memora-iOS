@@ -118,6 +118,15 @@ Purpose: read the summary, transcript, and evidence; edit where it is read.
   inline editing are preserved.
 - AX and VoiceOver for this surface are Not Run.
 
+### 2026-12-31 要約と使うAI
+
+- 画面: 記録の表紙・本文（`NoteCoverSummary`、`MeetingDetailView`、`SummaryViewBlock`、`NoteThreadView`、`NoteContinuationRow`）、絵35種（`SummaryView*`）、宿題の行（`MeetingTaskSummaryRow`、`MeetingTasksSection`）、使うAI（`AISettingsView`、`AIAdvancedSettingsView`、`AIKeyConnectSheet`、`AIKeyConnectedView`）。
+- 目的と順番: 表紙は1文を主役にし、2行目は日時・長さ・フォルダ、右の顔から参加者編集。本文はチップ→自分の宿題の黒い帯→全体文→これまで/続き確認→一覧→話したこと→出てきた数と日。宿題の見出しは「次にすること」のまま、ほかの人の宿題は顔、期限は右。話したことは始まりの時刻だけ、行は顔のあとに名前も残す。使うAIは「つなぐ」「選ぶ」「くわしい設定」の順。
+- 絵: 形・色・位置で意味を伝え、今は明るく大きく、前は薄く小さく取り消し線。色だけに頼らない。大きい文字では絵の代わりに文章を出し、動きは開いた時の1回だけで Reduce Motion では止める。根拠のない絵は出さず、外した時は Undo で戻せる。
+- 修正: `NoteContinuationRow` を透明な `Group` から `VStack` に変え、初回の `.task` が動かず「これまで」/続き確認の行が出ない問題を直した。`SummaryViewBlock` の長押しメニューを具体ビューに付け直し、E2E はスクロールの慣性が止まってから長押しするようにした。`SummaryViewSamples`/`DebugUIFixturePresenter` にフォルダ「製品」、参加者3人、宿題3件を足し、見本の表紙と宿題の行に揃えた。`SummarySceneClassifier` は長文で判定のための走査が重くならないよう、閾値に届き得ない場面の走査を省き、同じ文の短いキャッシュを足した（判定式は変えていない）。
+- 見本と違ってよい所: 2行目は名前の代わりにフォルダ名（名前は右の顔から）、「宿題」の見出しは「次にすること」、話したことは始まりの時刻だけ、行は顔のあとに名前、ペーストは標準のボタン、2_/4_は絵の形の参考、表紙は `fitsCover` の絵だけ。`ai-connected-fixture` は Debug 用の `openCode` 接続で、見本 A6 の文と数字は例。Debug では ChatGPT でログイン行が有効、Release では準備中。
+- 確認: 440pt Light/Dark で製品会議の上・中・下、これまで、続きかを聞く行、絵の4ページ、使うAI、ai-connect の5画面、AX XXXL の製品会議の上と changes を確認し、基準を832枚に更新した（新規16画面32枚、既存 `qa-settings-ai`/`qa-ai-settings` 4枚）。絵の長い言葉・10人の顔・比べる表・暦は描画コードとスクロール確認で切れなし。393/375pt の既存基準は今回撮り直していない。実機 VoiceOver の読み上げ、触覚、Liquid Glass、IME、本物の AI 要約・OpenCode のキー（残高/Go）・ChatGPT のログインは未確認。
+
 ### Knowledge
 
 Purpose: see what was decided, what is unresolved, and the evidence.

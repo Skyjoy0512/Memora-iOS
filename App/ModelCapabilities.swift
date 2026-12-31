@@ -110,7 +110,12 @@ struct ModelCapabilities: Hashable, Sendable {
 
   static func resolve(llm: LLMSelection, overrides: [String: ModelCapabilityOverride] = ModelCapabilityOverrides.stored(),
                       reported: ModelReportedLimit? = nil) -> Self {
-    resolve(provider: llm.provider, modelID: llm.modelID,
+    if llm.isChatGPTPlan {
+      let base = chatGPTPlan(modelID: llm.modelID)
+      let key = ModelCapabilityOverrides.key(provider: llm.provider, modelID: llm.modelID)
+      return overrides[key]?.applying(to: base) ?? base
+    }
+    return resolve(provider: llm.provider, modelID: llm.modelID,
       hasCustomEndpoint: llm.endpoint != nil || llm.credentialAccount != nil, overrides: overrides, reported: reported)
   }
 
@@ -150,12 +155,73 @@ struct ModelCapabilities: Hashable, Sendable {
 
   private static func base(provider: LLMProvider, modelID: String, hasCustomEndpoint: Bool) -> Self {
     guard !hasCustomEndpoint else { return .conservative(provider: provider, modelID: modelID) }
+    if let limit = ListedModelLimits.limit(provider: provider, modelID: modelID),
+       let listed = listed(limit, provider: provider, modelID: modelID) { return listed }
     return ModelCapabilityCatalog.declared[entryKey(provider: provider, modelID: modelID)]
       ?? .conservative(provider: provider, modelID: modelID)
   }
 
+  /// The provider's own list said how much this exact model takes.
+  private static func listed(_ limit: ModelReportedLimit, provider: LLMProvider, modelID: String) -> Self? {
+    guard let context = limit.contextTokens, (4_096...16_000_000).contains(context) else { return nil }
+    var result = conservative(provider: provider, modelID: modelID)
+    result.contextWindowTokens = context
+    result.maximumOutputTokens = min(max(256, limit.maxOutputTokens ?? 8_192), context / 4)
+    result.maximumRequestBytes = min(4 * 1_048_576, max(512 * 1_024, context * 4))
+    result.source = .providerAPI
+    result.verifiedAt = limit.source.flatMap(Double.init).map(Date.init(timeIntervalSince1970:))
+    result.reviewURL = provider.modelListURL.absoluteString
+    result.note = "提供元のモデル一覧にあった上限です。"
+    return result
+  }
+
+  /// The models a ChatGPT sign-in offers do not state their size in the list,
+  /// so the app uses a size every current one exceeds.
+  private static func chatGPTPlan(modelID: String) -> Self {
+    var result = conservative(provider: .openAI, modelID: modelID)
+    result.contextWindowTokens = 128_000
+    result.maximumOutputTokens = 16_384
+    result.maximumRequestBytes = 1_048_576
+    result.supportsToolCalling = false
+    result.source = .declared
+    result.note = "ChatGPTのログインで使うモデルです。上限は小さめの値で動かしています。"
+    return result
+  }
+
   static func entryKey(provider: LLMProvider, modelID: String) -> String {
     "\(provider.rawValue):\(modelID)"
+  }
+}
+
+/// Sizes read from a provider's own model list when a key was connected. They
+/// are kept on the device, so a long meeting is not cut into small pieces just
+/// because this build has never heard of the model.
+enum ListedModelLimits {
+  static let defaultsKey = "ai.modelCapabilities.listed"
+
+  static func limit(provider: LLMProvider, modelID: String) -> ModelReportedLimit? {
+    stored()[ModelCapabilities.entryKey(provider: provider, modelID: modelID)]
+  }
+
+  /// Replaces what was known for one provider and leaves the others alone.
+  static func save(_ limits: [String: ModelReportedLimit], provider: LLMProvider,
+                   defaults: UserDefaults = .standard, at date: Date = .now) {
+    guard !limits.isEmpty else { return }
+    let prefix = "\(provider.rawValue):"
+    var next = stored(defaults: defaults).filter { !$0.key.hasPrefix(prefix) }
+    for (id, limit) in limits {
+      // `source` carries the time the list was read.
+      var dated = limit
+      dated.source = String(date.timeIntervalSince1970)
+      next[prefix + id] = dated
+    }
+    guard let data = try? JSONEncoder().encode(next) else { return }
+    defaults.set(data, forKey: defaultsKey)
+  }
+
+  static func stored(defaults: UserDefaults = .standard) -> [String: ModelReportedLimit] {
+    guard let data = defaults.data(forKey: defaultsKey) else { return [:] }
+    return (try? JSONDecoder().decode([String: ModelReportedLimit].self, from: data)) ?? [:]
   }
 }
 

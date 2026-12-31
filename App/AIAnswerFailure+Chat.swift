@@ -11,7 +11,7 @@ extension AIAnswerFailure {
   var settingsCategory: SettingsCategory? {
     switch self {
     case .noEngine, .contextTooLarge, .unsupportedLanguage, .notBundled,
-         .missingKey, .serviceNotConnected, .unauthorized, .modelUnavailable,
+         .missingKey, .serviceNotConnected, .chatGPTSignInNeeded, .chatGPTLimitReached, .unauthorized, .modelUnavailable,
          .unsupportedProvider:
       .aiModel
     case .recordAccessDenied:

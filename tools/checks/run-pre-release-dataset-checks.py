@@ -25,7 +25,7 @@ SOURCES = [
     "App/RecordingAudioManifest.swift",
     "App/SummaryModeClassifier.swift",
     "App/SummaryModeBreadcrumb.swift",
-    "App/TemplateSummary.swift",
+    "App/TemplateSummary.swift", "App/SummaryPresentation.swift", "App/SummaryView.swift", "App/SummaryViewKind.swift",
     "App/SummarySection.swift",
     "App/SummaryEvidence.swift",
     "App/SummaryEvidenceLink.swift",

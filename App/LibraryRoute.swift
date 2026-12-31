@@ -4,6 +4,8 @@ enum LibraryRoute: Hashable {
   case meeting(UUID)
   case meetingCitation(UUID, TimeInterval)
   case transcript(UUID)
+  /// Every note of the same meeting, with what changed along the way.
+  case noteThread(UUID)
   case space(UUID)
   case projectSources(UUID?)
   case projectSource(UUID)

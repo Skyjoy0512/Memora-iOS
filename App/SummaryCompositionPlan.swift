@@ -84,6 +84,7 @@ struct SummaryCompositionPlan: Codable {
     var openQuestions: [String]?
     var actions: [SummaryActionItem]?
     var sourceReferences: [GeneratedSummaryEvidence]?
+    var presentation: SummaryPresentation?
   }
 
   private struct StrictShape: Decodable {

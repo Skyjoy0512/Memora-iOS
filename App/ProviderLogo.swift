@@ -10,7 +10,14 @@ struct ProviderLogo: View {
       .renderingMode(.original)
       .resizable()
       .scaledToFit()
-      .padding(size * 0.2)
+      .companyMarkPlate(size: size)
+  }
+}
+
+extension View {
+  /// The neutral plate every company's mark sits on, in both appearances.
+  func companyMarkPlate(size: CGFloat) -> some View {
+    padding(size * 0.2)
       .frame(width: size, height: size)
       .background(
         Color.white,

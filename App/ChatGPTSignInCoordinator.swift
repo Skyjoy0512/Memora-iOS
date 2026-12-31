@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 
 /// How a ChatGPT sign-in ended.
 enum ChatGPTSignInOutcome: Equatable, Sendable {
@@ -32,6 +31,7 @@ final class ChatGPTSignInCoordinator {
   private(set) var state: State
 
   private var callbackServer: ChatGPTLoopbackCallbackServer?
+  private let browser = ChatGPTSignInBrowser()
 
   init() {
     state = ChatGPTCredentialStore.load() == nil ? .disconnected : .connected
@@ -43,7 +43,11 @@ final class ChatGPTSignInCoordinator {
   /// Whether the connected account may use ChatGPT plan usage.
   var hasPlanUsage: Bool { ChatGPTCredentialStore.hasPlanUsage() }
 
-  /// Signs in, opening the sign-in page in the browser.
+  /// Signs in, opening the sign-in page in the system's sign-in sheet.
+  ///
+  /// The sheet stays inside the app on purpose. Sending the person to Safari
+  /// would let the system suspend the app, and the listener that waits for the
+  /// answer would stop with it.
   ///
   /// The flow is: bind the loopback listener, build the authorization request,
   /// open the browser, wait for the callback, exchange the code, verify the
@@ -70,6 +74,7 @@ final class ChatGPTSignInCoordinator {
     callbackServer = server
     defer {
       server.cancel()
+      browser.close()
       if callbackServer === server {
         callbackServer = nil
         state = ChatGPTCredentialStore.load() == nil ? .disconnected : .connected
@@ -88,7 +93,7 @@ final class ChatGPTSignInCoordinator {
       )
       server.expect(state: request.state)
 
-      guard await UIApplication.shared.open(request.url) else {
+      guard browser.open(request.url, onClose: { server.cancel() }) else {
         throw ChatGPTSignInError.browserUnavailable
       }
       let result = try await server.waitForCallback(state: request.state)

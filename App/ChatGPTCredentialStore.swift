@@ -59,7 +59,13 @@ enum ChatGPTCredentialStore {
           let text = String(data: data, encoding: .utf8) else {
       return false
     }
-    return KeychainStore.set(text, forKey: connectionKey)
+    guard KeychainStore.set(text, forKey: connectionKey) else { return false }
+    return markPlan(ready: ChatGPTScope.includesPlanUsage(connection.scopes))
+  }
+
+  /// Leaves a mark, without any token, that models of this sign-in can be used.
+  private static func markPlan(ready: Bool) -> Bool {
+    KeychainStore.set(ready ? "ready" : nil, forKey: LLMSelection.chatGPTPlanAccount)
   }
 
   /// Removes the stored connection. Returns whether the removal succeeded.
@@ -67,7 +73,8 @@ enum ChatGPTCredentialStore {
   static func clear() -> Bool {
     let removedConnection = KeychainStore.set(nil, forKey: connectionKey)
     let removedClientID = KeychainStore.set(nil, forKey: clientIDKey)
-    return removedConnection && removedClientID
+    let removedMark = markPlan(ready: false)
+    return removedConnection && removedClientID && removedMark
   }
 
   /// The client ID OpenAI issued, when one is stored.

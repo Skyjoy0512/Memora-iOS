@@ -10,6 +10,20 @@ enum MeetingShareText {
       "\(meeting.recordingDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))) · \(MemoraFormat.duration(meeting.duration))"
     ]
 
+    let body = summary(meeting: meeting, tasks: tasks)
+    if !body.isEmpty { lines.append(contentsOf: ["", body]) }
+
+    // A `memora://` link only resolves on the device that holds the record, so
+    // it is not added to shared text as if others could open it.
+
+    lines.append(contentsOf: ["", "Memora で共有"])
+    return lines.joined(separator: "\n")
+  }
+
+  /// The summary with the lists that are kept beside it.
+  static func summary(meeting: Meeting, tasks: [MemoraTask]) -> String {
+    var lines: [String] = []
+
     if !meeting.summary.isEmpty {
       lines.append(contentsOf: ["", meeting.summary])
     }
@@ -36,11 +50,7 @@ enum MeetingShareText {
       lines.append(contentsOf: questions.map { "・\($0)" })
     }
 
-    // A `memora://` link only resolves on the device that holds the record, so
-    // it is not added to shared text as if others could open it.
-
-    lines.append(contentsOf: ["", "Memora で共有"])
-    return lines.joined(separator: "\n")
+    return lines.joined(separator: "\n").trimmingCharacters(in: .newlines)
   }
 }
 

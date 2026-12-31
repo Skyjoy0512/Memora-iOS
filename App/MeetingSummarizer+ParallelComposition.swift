@@ -17,8 +17,10 @@ extension MeetingSummarizer {
     sectionsは実際の話題だけ、最大8つ。最低見出し数はなく、段落だけが自然ならoverviewと抽出情報だけでよい。knowledgeには全セクション共通の重要事実・話者・決定・撤回・理由・条件・例外・反対・曖昧性と原文ID/逐語引用を保持する。
     後半の訂正を先の提案と区別し、最新状態を共有する。actions/decisionsはconfirmedのknowledge factと同じ内容にし、担当/期限は対応する原文にある場合だけ。未言及はnull。
     \(SummaryPrompt.generationFormat(input))
+    \(SummaryPresentationPrompt.format(for: input))
     抽出データの契約（extractionオブジェクトに置く）:
     \(SummaryPrompt.dataContract)
+    \(SummaryPresentationPrompt.contract(for: input))
     """
     guard let planBudget = SummaryTokenBudget(capabilities: ModelCapabilityRegistry.capabilities(for: llm),
       outputReservation: ModelCapabilityRegistry.outputReservation(for: llm),

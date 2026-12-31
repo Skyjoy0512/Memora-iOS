@@ -264,21 +264,11 @@ extension MemoraModel {
   /// series or folder. Without an earlier record there is nothing to compare,
   /// so the diff is empty rather than claiming everything is new.
   func meetingKnowledgeDiff(for meeting: Meeting) -> MeetingKnowledgeDiff {
-    let previous = earlierRecords(seriesID: meeting.calendarSeriesID,
-                                  eventID: meeting.calendarEventID,
-                                  title: meeting.displayTitle,
-                                  folderID: meeting.folderIDs.first)
-      .filter { $0.id != meeting.id && $0.createdAt < meeting.createdAt }
-      .first
-    guard let previous else { return MeetingKnowledgeDiff() }
+    let earlier = earlierRecords(of: meeting)
+    guard let previous = earlier.first else { return MeetingKnowledgeDiff() }
     // The comparison is limited to the series' own originals; passing the whole
     // layer would let a carried question from another folder appear.
-    let scopeRecords = earlierRecords(seriesID: meeting.calendarSeriesID,
-                                      eventID: meeting.calendarEventID,
-                                      title: meeting.displayTitle,
-                                      folderID: meeting.folderIDs.first)
-      .filter { $0.id == meeting.id || $0.createdAt < meeting.createdAt }
-    let sourceIDs = Set(scopeRecords.map(\.id))
+    let sourceIDs = Set(earlier.map(\.id) + [meeting.id])
     let scope = KnowledgeScope(kind: .series, identifier: "diff:" + meeting.id.uuidString,
                                sourceIDs: sourceIDs, workspaceID: currentTeamID)
     let items = readableKnowledge(knowledgeItems, scope: scope, purpose: .onDeviceAI)

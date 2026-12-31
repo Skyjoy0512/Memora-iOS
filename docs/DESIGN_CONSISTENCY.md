@@ -182,6 +182,8 @@
 | 仕事・活動（OccupationSelectionView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 会社テンプレート（CompanyTemplatesView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 使うAI（AISettingsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| くわしい設定（AIAdvancedSettingsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
+| ChatGPTのモデル（ChatGPTModelPickerView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 使うAIを選ぶ（BridgeSettingsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 保存した要約（SummaryHistoryDetailView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | 保存容量（StorageUsageView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
@@ -269,6 +271,7 @@
 | AIPluginIconView | シート（ComposerMentionStrip.swift） |  |  |  | 済 | 済 | 済 |
 | AIPluginSetupView | シート（QuickAIComposer.swift） |  |  |  | 済 | 済 | 済 |
 | AIQuestionView | シート（ProjectSourceDetailView.swift, QuickAIComposer.swift, SpaceDetailView.swift） |  |  |  | 済 | 済 | 済 |
+| AIKeyConnectSheet.swift | シート（AISettingsView.swift） |  |  |  | 済 | 済 | 済 |
 | AISettingsView | シート（AIAnswerActions.swift） |  |  |  | 済 | 済 | 済 |
 | APIKeySheet | シート（AISettingsView.swift, RegisteredLLMEditor.swift, SpeechRecognitionSettingsView.swift） |  |  |  | 済 | 済 | 済 |
 | ActiveCallView | フルスクリーン（RootTabView.swift） |  |  |  | 済 | 済 | 済 |
@@ -386,6 +389,8 @@
 | 済 | PerformanceLogView.swift（計測と自己チェック） | DEBUG診断。標準書体・パレット・空状態を確認 |
 | 済 | AudioDiagnosticsView.swift（音声処理の計測） | DEBUG診断。音声計測の数値と状態のみ、標準書体・パレット |
 | 済 | SummaryDiagnosticsView.swift（要約の診断） | 失敗時のみ利用者が開く読み取り専用画面。上の全画面一覧へ追加 |
+| 済 | DebugUIFixturePresenter.swift（DEBUG用の画面確認） | DEBUG専用の画面確認。要約の表紙・これまで・絵の確認用で、Releaseには出さない |
+| 済 | NoteThreadView.swift（同じ会議のこれまで） | 記録から開く。話題ごとの今と前、ノートの一覧。標準書体・パレット・共通の行 |
 
 ## アプリ外の面（通知・アラート・トースト・拡張機能・コントロールセンター・AI生成画面）
 

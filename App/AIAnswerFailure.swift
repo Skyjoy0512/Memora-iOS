@@ -55,6 +55,10 @@ enum AIAnswerFailure: String, Error, Equatable, Sendable, Codable {
   case outOfCredits
   /// Memora Intelligence is chosen but its server is not connected yet.
   case serviceNotConnected
+  /// The ChatGPT sign-in is missing, expired or no longer allowed.
+  case chatGPTSignInNeeded
+  /// ChatGPT says the plan or this app has used up what it allows for now.
+  case chatGPTLimitReached
   /// The person did not agree to send this request to the cloud company.
   case consentDenied
   case executionLimit
@@ -83,6 +87,10 @@ enum AIAnswerFailure: String, Error, Equatable, Sendable, Codable {
       "今月のAIクレジットを使い切りました（APIの残高不足の場合もあります）。プランを変えるか、来月まで端末内AIをお使いください。"
     case .serviceNotConnected:
       "Memora Intelligenceはまだ接続されていません。設定の「使うAI」で端末内AIか自分のAPIキーを選んでください。"
+    case .chatGPTSignInNeeded:
+      "ChatGPTとの接続を確かめられませんでした。通信を確かめ、続くときは設定の「使うAI」でログインし直してください。"
+    case .chatGPTLimitReached:
+      "ChatGPTで使える分の上限に届きました。残りはChatGPTの設定の「使用状況」で見られます。それまでは別のAIを選んでください。"
     case .unauthorized:
       "APIキーが受け付けられませんでした。設定の「使うAI」でキーを確認してください。"
     case .modelUnavailable:

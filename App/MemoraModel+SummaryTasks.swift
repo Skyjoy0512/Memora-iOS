@@ -30,16 +30,15 @@ extension MemoraModel {
   }
 
   private func intakeRecord(_ record: Meeting, date: Date) -> TaskIntakePlan.Record {
-    let earlier = earlierRecords(seriesID: record.calendarSeriesID, eventID: record.calendarEventID,
-                                 title: record.displayTitle, folderID: record.folderIDs.first)
+    let earlier = earlierRecords(of: record)
       // A new date must not travel into a record that may be sent further.
-      .filter { $0.id != record.id && $0.createdAt < record.createdAt && !Self.opens($0.effectivePrivacy, beyond: record.effectivePrivacy) }
+      .filter { !Self.opens($0.effectivePrivacy, beyond: record.effectivePrivacy) }
     return TaskIntakePlan.Record(id: record.id, date: date, transcript: record.transcript,
       ownVoiceID: currentSpeakerTaskEvidence(for: record)?.speakerID,
       participantNames: participants(in: record.id).map(\.name), earlierIDs: Set(earlier.map(\.id)))
   }
 
-  private static func opens(_ privacy: RecordPrivacy, beyond other: RecordPrivacy) -> Bool {
+  static func opens(_ privacy: RecordPrivacy, beyond other: RecordPrivacy) -> Bool {
     (privacy.allowsCloudAI && !other.allowsCloudAI)
       || (privacy.allowsAutomaticAgentAccess && !other.allowsAutomaticAgentAccess)
       || (privacy.allowsAutomaticWebhook && !other.allowsAutomaticWebhook)

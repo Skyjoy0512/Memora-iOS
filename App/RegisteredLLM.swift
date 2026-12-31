@@ -17,5 +17,9 @@ struct RegisteredLLM: Identifiable, Codable, Hashable {
   }
 
   var keychainAccount: String { credentialAccount ?? provider.keychainAccount }
+  var isChatGPTPlan: Bool { selection.isChatGPTPlan }
+  /// The company shown beside the name. A model reached with a sign-in is not
+  /// "OpenAI", which here means a key of one's own.
+  var serviceLabel: String { isChatGPTPlan ? "ChatGPT" : provider.label }
   var isBridge: Bool { endpoint != nil && credentialAccount == BridgeStore.tokenAccount }
 }

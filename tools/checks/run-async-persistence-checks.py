@@ -11,7 +11,7 @@ sources = [
     "App/MeetingStatus.swift", "App/RecordingMarker.swift", "App/TranscriptSegment.swift",
     "App/RecordingAudioPart.swift", "App/RecordingAudioManifest.swift", "App/SpeakerIdentificationStatus.swift",
     "App/RecordPrivacy.swift", "App/SummarySensitivity.swift", "App/SummaryKnowledge.swift",
-    "App/SummaryModeClassifier.swift", "App/SummaryModeBreadcrumb.swift", "App/TemplateSummary.swift",
+    "App/SummaryModeClassifier.swift", "App/SummaryModeBreadcrumb.swift", "App/TemplateSummary.swift", "App/SummaryPresentation.swift", "App/SummaryView.swift", "App/SummaryViewKind.swift",
     "App/SummarySection.swift", "App/SummaryEvidence.swift", "App/SummaryEvidenceLink.swift",
     "App/GeneratedSummaryEvidence.swift", "App/SummaryLength.swift", "App/SummaryPreferences.swift",
     "App/SummaryProcessingMode.swift", "App/SummaryPreviewCache.swift", "App/MarkdownBlockParser.swift",

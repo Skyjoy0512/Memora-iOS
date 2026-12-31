@@ -4,20 +4,32 @@ import SwiftUI
 /// assignee and due date on the line beneath.
 struct MeetingTaskSummaryRow: View {
   var task: MemoraTask
+  /// Someone else's homework is marked with their face instead of a circle.
+  var owner: String? = nil
+  var ownerPhoto: Data? = nil
+  @Environment(\.dynamicTypeSize) private var typeSize
   var onToggle: () -> Void
   var onOpen: () -> Void
 
   var body: some View {
     let assignee = task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines)
     let dueText = task.dueDate.map { MinutesDateFormat.shortDate($0) }
-    let metadataText = metadata(assignee: assignee, dueText: dueText)
+    // The day stands alone on the right, unless the text is too large to share a line.
+    let showsDueBeside = !typeSize.isAccessibilitySize && dueText != nil
+    let metadataText = metadata(assignee: assignee, dueText: showsDueBeside ? nil : dueText)
     let overdue = task.isCompleted == false && (task.dueDate.map { $0 < Calendar.current.startOfDay(for: .now) } ?? false)
     HStack(alignment: metadataText == nil ? .center : .top, spacing: 0) {
       Button(action: onToggle) {
-        MemoraCheckCircle(isOn: task.isCompleted, size: MinutesLayout.checkCircle)
-          .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
-          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget, alignment: .leading)
-          .contentShape(Rectangle())
+        Group {
+          if let owner, !task.isCompleted {
+            PersonAvatar(name: owner, size: 28, photoData: ownerPhoto)
+          } else {
+            MemoraCheckCircle(isOn: task.isCompleted, size: MinutesLayout.checkCircle)
+              .foregroundStyle(task.isCompleted ? MemoraPalette.textSecondary : MemoraPalette.textPrimary)
+          }
+        }
+        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget, alignment: .leading)
+        .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel("\(task.title)を\(task.isCompleted ? "未完了に戻す" : "完了にする")")
@@ -41,11 +53,18 @@ struct MeetingTaskSummaryRow: View {
         if let metadata = metadataText, !metadata.isEmpty {
           Text(metadata)
             .font(MemoraTypography.metadata)
-            .foregroundStyle(overdue ? MemoraPalette.danger : MemoraPalette.textSecondary)
+            .foregroundStyle(overdue && !showsDueBeside ? MemoraPalette.danger : MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      if showsDueBeside, let dueText {
+        Text(dueText)
+          .font(MemoraTypography.secondary)
+          .monospacedDigit()
+          .foregroundStyle(overdue ? MemoraPalette.danger : MemoraPalette.textPrimary)
+          .padding(.leading, MemoraSpacing.md)
+      }
     }
     .contentShape(Rectangle())
     .accessibilityElement(children: .contain)

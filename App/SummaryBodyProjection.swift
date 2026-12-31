@@ -70,6 +70,33 @@ struct SummaryBodyProjection {
     return Self.compose(preamble: edited.preamble, sections: sections)
   }
 
+  /// The text before the first heading, and everything from it on. The lists
+  /// of a note stand between the two, so each part is edited on its own.
+  var displayParts: (lead: String, rest: String) {
+    let parsed = Self.parse(displayMarkdown)
+    return (parsed.preamble, Self.compose(preamble: "", sections: parsed.sections))
+  }
+
+  func merging(editedLead lead: String) -> String {
+    merging(editedDisplay: Self.joined(lead, displayParts.rest))
+  }
+
+  func merging(editedRest rest: String) -> String {
+    merging(editedDisplay: Self.joined(displayParts.lead, rest))
+  }
+
+  /// A lead that is only the document's title has nothing to read.
+  static func hasWords(_ lead: String) -> Bool {
+    lead.components(separatedBy: "\n").contains { line in
+      let line = line.trimmingCharacters(in: .whitespaces)
+      return !line.isEmpty && !line.hasPrefix("# ")
+    }
+  }
+
+  private static func joined(_ lead: String, _ rest: String) -> String {
+    [lead, rest].map { $0.trimmingCharacters(in: .newlines) }.filter { !$0.isEmpty }.joined(separator: "\n\n")
+  }
+
   private static func parse(_ markdown: String) -> Parsed {
     let lines = markdown.components(separatedBy: "\n")
     var preamble: [String] = []

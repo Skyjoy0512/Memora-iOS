@@ -20,7 +20,7 @@ args = parser.parse_args()
 names = ['LibraryVisibility', 'Meeting', 'MeetingSource', 'MeetingStatus', 'RecordingMarker', 'TranscriptSegment',
          'RecordingAudioPart', 'RecordingAudioManifest',
          'SpeakerIdentificationStatus', 'RecordPrivacy', 'SummarySensitivity', 'SummaryKnowledge', 'SummaryModeClassifier',
-         'SummaryModeBreadcrumb', 'TemplateSummary',
+         'SummaryModeBreadcrumb', 'TemplateSummary', 'SummaryPresentation', 'SummaryView', 'SummaryViewKind',
          'SummarySection', 'SummaryEvidence', 'SummaryEvidenceLink', 'GeneratedSummaryEvidence',
          'SummaryLength', 'SummaryPreferences', 'SummaryProcessingMode',
          'SummaryPreviewCache', 'MarkdownBlockParser', 'MarkdownBlock', 'SourcedMarkdownBlock', 'MarkdownFence']

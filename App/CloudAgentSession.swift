@@ -222,9 +222,7 @@ final class CloudAgentSession {
     request.timeoutInterval = 600
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-    if llm.provider == .openRouter {
-      request.setValue("Memora", forHTTPHeaderField: "X-Title")
-    }
+    llm.provider.applyRequestHeaders(to: &request)
     var body: [String: Any] = [
       "model": llm.modelID,
       "messages": [["role": "system", "content": system]] + outboundMessages(),

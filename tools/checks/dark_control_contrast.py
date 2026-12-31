@@ -29,6 +29,10 @@ SWITCH_RING_LUMA = 200
 ILLUSTRATION_EXEMPTIONS = {
     ("qa-fix-pair-off-dark-440.png", (163, 360, 45, 45)),
 }
+# The summary picture gallery is a set of data drawings, not controls: the
+# white bar and tile shapes are the values themselves, with their labels beside
+# them rather than dark ink inside the shape.
+DRAWING_GALLERY_PREFIXES = ("qa-summary-views-", "qa-ax-summary-views-")
 
 
 def _luma(array):
@@ -117,6 +121,8 @@ def scan(baseline_dir=BASELINES):
     checked = 0
     for path in sorted(Path(baseline_dir).glob("*-dark-*.png")):
         checked += 1
+        if path.name.startswith(DRAWING_GALLERY_PREFIXES):
+            continue
         image = Image.open(path)
         for control in white_controls(image):
             if (path.name, tuple(control["box"])) in ILLUSTRATION_EXEMPTIONS:

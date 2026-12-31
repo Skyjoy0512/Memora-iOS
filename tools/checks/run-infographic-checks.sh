@@ -8,5 +8,5 @@ swiftc App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength
   App/GroundedQuantity.swift App/MeetingInfographic.swift App/MeetingInfographicSample.swift App/SummarizedAudioSample.swift App/MeetingInfographicPrompt.swift App/MemoraModel+Infographics.swift \
   App/MeetingSummaryPosterSnapshot.swift App/MeetingQuestionSuggestions.swift App/MemoraModel+MeetingQuestions.swift \
   App/MarkdownSummaryExtractor.swift App/SummaryActionItem.swift App/SummaryResponseParser.swift \
-  App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift tools/checks/MeetingInfographicChecks.swift -o "$check_dir/checks"
+  App/GeneratedSummaryEvidence.swift App/MeetingSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift tools/checks/MeetingInfographicChecks.swift -o "$check_dir/checks"
 "$check_dir/checks"

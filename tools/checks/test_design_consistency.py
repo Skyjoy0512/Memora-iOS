@@ -67,7 +67,10 @@ METRICS = {
     "legacy_text_tab_bar": (
         r"\bMemoraTextTabBar\b", set()
     ),
-    "forbidden_copy": (r"__FORBIDDEN_COPY__", set()),
+    "forbidden_copy": (
+        # Words people say in a recording, only compared with the transcript.
+        r"__FORBIDDEN_COPY__", {"App/SummarySceneClassifier.swift"}
+    ),
 }
 
 FORBIDDEN_COPY_TERMS = (
@@ -317,7 +320,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertIn("taskDisplayControls", tasks)
 
         for name in (
-            "AISettingsView.swift", "FeatureAIModelSettingsView.swift",
+            "AIAdvancedSettingsView.swift", "FeatureAIModelSettingsView.swift",
             "SummaryGenerationSheet.swift",
             "OccupationSelectionView.swift", "TaskAssigneeFields.swift",
         ):

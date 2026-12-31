@@ -12,6 +12,7 @@ extension CloudAICompany {
     case .mistral: .mistral
     case .qwen: .qwen
     case .openRouter: .openRouter
+    case .openCode, .openCodeGo: .openCode
     }
   }
 

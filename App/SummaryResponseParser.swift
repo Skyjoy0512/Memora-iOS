@@ -33,6 +33,7 @@ enum SummaryResponseParser {
     if let data {
       summary.templateID = data.templateID
       summary.knowledge = data.knowledge
+      summary.presentation = data.presentation
       summary.evidence = Array((data.sourceReferences ?? []).prefix(64))
       summary.keyPoints = cleaned(data.keyPoints)
       summary.decisions = cleaned(data.decisions)
@@ -68,6 +69,8 @@ enum SummaryResponseParser {
       result.knowledge = nil
       result.actions = []
       result.evidence = []
+      // The pictures carry their own evidence and are checked against the
+      // record, so a missing template ID does not cost them.
       return result
     }
     let selectedActionProfile = summary.knowledge?.selectedProfileIDs.contains {
@@ -124,6 +127,7 @@ enum SummaryResponseParser {
   private struct DataBlock: Decodable {
     var templateID: String?
     var knowledge: SummaryKnowledge?
+    var presentation: SummaryPresentation?
     var sourceReferences: [GeneratedSummaryEvidence]?
     var keyPoints: [String]?
     var decisions: [String]?
@@ -151,13 +155,14 @@ enum SummaryResponseParser {
     }
 
     private enum CodingKeys: String, CodingKey {
-      case templateID, knowledge, sourceReferences, keyPoints, decisions, openQuestions, actions
+      case templateID, knowledge, presentation, sourceReferences, keyPoints, decisions, openQuestions, actions
     }
 
     init(from decoder: Decoder) throws {
       let values = try decoder.container(keyedBy: CodingKeys.self)
       templateID = try? values.decode(String.self, forKey: .templateID)
       knowledge = try? values.decode(SummaryKnowledge.self, forKey: .knowledge)
+      presentation = try? values.decode(SummaryPresentation.self, forKey: .presentation)
       sourceReferences = try? values.decode([GeneratedSummaryEvidence].self, forKey: .sourceReferences)
       keyPoints = Self.texts(values, forKey: .keyPoints)
       decisions = Self.texts(values, forKey: .decisions)

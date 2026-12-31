@@ -13,7 +13,7 @@ struct RegisteredLLMsView: View {
               ProviderLogo(provider: registered.provider, size: 28)
               VStack(alignment: .leading, spacing: 4) {
                 Text(registered.name).foregroundStyle(.primary)
-                Text("\(registered.provider.label) · \(registered.modelID)")
+                Text("\(registered.serviceLabel) · \(registered.modelID)")
                   .font(MemoraTypography.metadata).foregroundStyle(.secondary)
               }
               Spacer()

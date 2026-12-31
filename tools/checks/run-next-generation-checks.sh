@@ -11,7 +11,7 @@ bash tools/checks/run-project-longitudinal-checks.sh
 bash tools/checks/run-project-hybrid-search-checks.sh
 bash tools/checks/run-recording-meter-policy-checks.sh
 bash tools/checks/run-summary-reading-checks.sh
-swiftc App/MeetingSummary.swift App/SummaryActionItem.swift App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/GeneratedSummaryEvidence.swift   App/MarkdownSummaryExtractor.swift App/SummaryResponseParser.swift tools/checks/SummaryParserToleranceChecks.swift -o "$check_dir/summary-parser"
+swiftc App/MeetingSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummaryActionItem.swift App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/GeneratedSummaryEvidence.swift   App/MarkdownSummaryExtractor.swift App/SummaryResponseParser.swift tools/checks/SummaryParserToleranceChecks.swift -o "$check_dir/summary-parser"
 "$check_dir/summary-parser"
 swiftc App/JournalInsertionTime.swift tools/checks/JournalInsertionTimeChecks.swift -o "$check_dir/journal-insertion"
 "$check_dir/journal-insertion"

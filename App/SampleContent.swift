@@ -24,10 +24,15 @@ enum SampleContent {
   static let releaseReviewID = UUID(uuidString: "20000000-0000-0000-0000-000000000003")!
   static let arrivedStationID = UUID(uuidString: "20000000-0000-0000-0000-000000000004")!
 
+  static let presentationSampleMeetingIDs: Set<UUID> = Set([
+    UUID(uuidString: "A8E50000-0000-4000-8000-00000000F001")!,
+    UUID(uuidString: "A8E50000-0000-4000-8000-00000000F002")!,
+    UUID(uuidString: "A8E50000-0000-4000-8000-00000000F003")!
+  ])
   static let meetingIDs: Set<UUID> = Set([
     productMeetingID, oneOnOneMeetingID, salesMeetingID, designMeetingID,
     weeklyMeetingID, interviewMeetingID, ideaMeetingID, importedWaitingMeetingID, SummarizedAudioSample.id
-  ]).union(ScreenReviewSamples.meetingIDs)
+  ]).union(ScreenReviewSamples.meetingIDs).union(presentationSampleMeetingIDs)
   static let spaceIDs: Set<UUID> = [productSpaceID, salesSpaceID, ScreenReviewSamples.spaceID]
   static let personIDs: Set<UUID> = Set([tanakaID, satoID] + ScreenReviewSamples.allPersonIDs)
   static let taskIDs: Set<UUID> = Set([firstTaskID, secondTaskID, thirdTaskID]).union(ScreenReviewSamples.taskIDs)

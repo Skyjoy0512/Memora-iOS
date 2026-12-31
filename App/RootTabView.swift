@@ -867,6 +867,8 @@ struct RootTabView: View {
           !isWholeRecordWaitingOrFailurePage else { return false }
     // The archive is a storage view and does not offer an AI question.
     if case .journalArchive = model.activeNavigationPath.last { return false }
+    // A question there would search every note, not only this meeting's.
+    if case .noteThread = model.activeNavigationPath.last { return false }
     if model.selectedTab == .journal {
       switch model.activeNavigationPath.last {
       case .journalSettings, .journalRecap: return false

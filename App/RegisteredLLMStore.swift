@@ -53,6 +53,7 @@ final class RegisteredLLMStore {
     if cleaned.name.isEmpty { cleaned.name = cleaned.modelID }
     guard !models.contains(where: {
       $0.id != cleaned.id && $0.provider == cleaned.provider && $0.modelID == cleaned.modelID
+        && $0.credentialAccount == cleaned.credentialAccount
     }) else { return false }
     if let index = models.firstIndex(where: { $0.id == cleaned.id }) {
       models[index] = cleaned
@@ -71,19 +72,30 @@ final class RegisteredLLMStore {
 
   /// Registers a model if needed and makes it the chosen model, so picking a
   /// service or model immediately decides what actually runs.
+  ///
+  /// The same model can be reached with a key or with a ChatGPT sign-in. Those
+  /// are two registrations, so one is never used in place of the other.
   @discardableResult
-  func registerAndSelect(provider: LLMProvider, modelID: String, name: String) -> RegisteredLLM? {
+  func registerAndSelect(provider: LLMProvider, modelID: String, name: String,
+                         credentialAccount: String? = nil, supportsToolCalling: Bool = false) -> RegisteredLLM? {
     let id = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !id.isEmpty else { return nil }
-    if let existing = models.first(where: { $0.provider == provider && $0.modelID == id }) {
+    if let existing = models.first(where: {
+      $0.provider == provider && $0.modelID == id && $0.endpoint == nil && $0.credentialAccount == credentialAccount
+    }) {
       select(existing.id)
       return models.first { $0.id == existing.id }
     }
     let label = name.trimmingCharacters(in: .whitespacesAndNewlines)
-    let model = RegisteredLLM(provider: provider, modelID: id, name: label.isEmpty ? id : label)
+    let model = RegisteredLLM(provider: provider, modelID: id, name: label.isEmpty ? id : label,
+      credentialAccount: credentialAccount, supportsToolCalling: supportsToolCalling)
     guard save(model) else { return nil }
     select(model.id)
     return models.first { $0.id == model.id }
+  }
+
+  func removeChatGPTPlanModels() {
+    for model in models where model.isChatGPTPlan { remove(model.id) }
   }
 
   func remove(_ id: UUID) {

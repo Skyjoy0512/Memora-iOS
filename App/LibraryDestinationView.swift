@@ -17,6 +17,7 @@ struct LibraryDestinationView: View {
     case .meeting(let id): MeetingDetailView(meetingID: id)
     case .meetingCitation(let id, let time): MeetingDetailView(meetingID: id, initialPlaybackStart: ProjectCitationLocation.playbackTime(time))
     case .transcript(let id): TranscriptView(meetingID: id)
+    case .noteThread(let id): NoteThreadView(meetingID: id)
     case .space(let id): SpaceDetailView(spaceID: id, zoomNamespace: zoomNamespace)
     case .projectSources(let id): ProjectSourcesView(projectID: id, zoomNamespace: zoomNamespace)
     case .projectSource(let id): ProjectSourceDetailView(sourceID: id)

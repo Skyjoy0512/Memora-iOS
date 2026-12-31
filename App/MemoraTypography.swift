@@ -91,4 +91,15 @@ extension View {
   func memoraRecordingTime(_ size: CGFloat, weight: Font.Weight = .regular) -> some View {
     modifier(MemoraScaledSystemFont(size: size, relativeTo: .largeTitle, weight: weight))
   }
+
+  /// Lettering inside a summary's pictures and on the cover of a note.
+  func summaryType(_ size: SummaryType, weight: Font.Weight = .regular) -> some View {
+    modifier(MemoraScaledSystemFont(size: size.rawValue,
+                                    relativeTo: MemoraTypography.scaledStyle(for: size.rawValue), weight: weight))
+  }
+}
+
+/// Sizes inside a picture. They still follow the person's text size.
+enum SummaryType: CGFloat {
+  case tiny = 11, small = 13, label = 15, strong = 18, answer = 22, sentence = 27, figure = 40, number = 56, giant = 80
 }

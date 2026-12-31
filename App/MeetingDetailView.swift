@@ -541,7 +541,10 @@ struct MeetingDetailView: View {
           isSummaryHistoryPresented = true
         }
       }
-      Button("要約をコピー", icon: .docOnDoc) { UIPasteboard.general.string = meeting.summary }
+      Button("要約をコピー", icon: .docOnDoc) {
+        // The lists stand beside the text on the screen, so a copy takes both.
+        UIPasteboard.general.string = MeetingShareText.summary(meeting: meeting, tasks: model.tasks)
+      }
         .disabled(meeting.summary.isEmpty)
       Button("抽出情報を確認", icon: .listBulletRectangle) { isReviewingExtraction = true }
         .accessibilityIdentifier("meeting.summary.extraction")
@@ -969,7 +972,53 @@ struct MeetingDetailView: View {
     }
   }
 
+  /// The cover. When the summary has one sentence worth saying first, the name
+  /// steps back and that sentence leads; the folder is changed from the menu.
   private func meetingHeader(_ meeting: Meeting) -> some View {
+    let presentation = coverPresentation(meeting)
+    return Group {
+      if let presentation, let line = presentation.line {
+        NoteCoverSummary(
+          meeting: meeting,
+          details: coverDetails(meeting),
+          line: line,
+          note: presentation.note,
+          view: presentation.views.first.flatMap { SummaryViewPlacement.fitsCover($0) ? $0 : nil },
+          showPeople: { isAddingPeople = true }
+        )
+        .padding(.bottom, MemoraSpacing.xl)
+      } else {
+        plainHeader(meeting)
+          .padding(.bottom, MemoraSpacing.sm)
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .padding(.top, MemoraSpacing.xs)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .memoraCover(model.tone(for: meeting))
+    .onGeometryChange(for: Bool.self) { proxy in
+      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+    } action: { _, visible in
+      if isCoverVisible != visible { isCoverVisible = visible }
+    }
+    // The cover reaches both edges of the screen.
+    .padding(.horizontal, -MemoraSpacing.screen)
+  }
+
+  /// Only a finished summary may speak on the cover.
+  private func coverPresentation(_ meeting: Meeting) -> SummaryPresentation? {
+    guard !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+    return meeting.activeSummaryVersion?.presentation
+  }
+
+  private func coverDetails(_ meeting: Meeting) -> String {
+    let folder = meeting.folderIDs.compactMap { model.space(id: $0)?.name }.first
+    return [MinutesDateFormat.shortDateTime(meeting.recordingDate), durationText(meeting), folder,
+            meeting.hasAudioFiles || SampleContent.isSample(meetingID: meeting.id) ? nil : "音声なし"]
+      .compactMap { $0 }.joined(separator: " · ")
+  }
+
+  private func plainHeader(_ meeting: Meeting) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
         Text(meeting.displayTitle)
@@ -1006,18 +1055,7 @@ struct MeetingDetailView: View {
         .memoraEnter()
         .padding(.top, MemoraSpacing.lg)
     }
-    .padding(.horizontal, MemoraSpacing.xxl)
-    .padding(.top, MemoraSpacing.xs)
-    .padding(.bottom, MemoraSpacing.sm)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .memoraCover(model.tone(for: meeting))
-    .onGeometryChange(for: Bool.self) { proxy in
-      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
-    } action: { _, visible in
-      if isCoverVisible != visible { isCoverVisible = visible }
-    }
-    // The cover reaches both edges of the screen.
-    .padding(.horizontal, -MemoraSpacing.screen)
   }
 
   /// The folder is part of the document, not a setting hidden in a menu. It
@@ -1069,33 +1107,37 @@ struct MeetingDetailView: View {
       }
     }()
 
-    if showsSummaryBody {
-      VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
-        // A generated document reads and edits at body size; a short summary
-        // keeps its large single-text look. Duplicate sections hidden in the
-        // display are merged back into every saved body edit.
-        let isDocument = MarkdownBlockParser.hasBlockStructure(displayMarkdown)
-        InlineMarkdownEditor(
-          text: displayMarkdown,
-          placeholder: "要約を追加",
-          font: MemoraTypography.readingBody,
-          minHeight: isDocument ? 320 : 120,
-          rendersBlocks: true,
-          draftKey: "meeting.\(meeting.id).summary",
-          animatesReading: true,
-          hidesDocumentTitle: true,
-          onCommit: { edited in
-            let merged = projection.merging(editedDisplay: edited)
-            return await model.updateMeetingSummary(meeting.id, summary: merged)
-          }
-        )
+    if let presentation = coverPresentation(meeting) {
+      noteSummary(meeting, presentation: presentation, projection: projection, proxy: proxy)
+    } else {
+      if showsSummaryBody {
+        VStack(alignment: .leading, spacing: MemoraSpacing.lg) {
+          // A generated document reads and edits at body size; a short summary
+          // keeps its large single-text look. Duplicate sections hidden in the
+          // display are merged back into every saved body edit.
+          let isDocument = MarkdownBlockParser.hasBlockStructure(displayMarkdown)
+          InlineMarkdownEditor(
+            text: displayMarkdown,
+            placeholder: "要約を追加",
+            font: MemoraTypography.readingBody,
+            minHeight: isDocument ? 320 : 120,
+            rendersBlocks: true,
+            draftKey: "meeting.\(meeting.id).summary",
+            animatesReading: true,
+            hidesDocumentTitle: true,
+            onCommit: { edited in
+              let merged = projection.merging(editedDisplay: edited)
+              return await model.updateMeetingSummary(meeting.id, summary: merged)
+            }
+          )
+        }
+        .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
+        .memoraEnter()
       }
-      .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
-      .memoraEnter()
-    }
 
-    structuredSummary(meeting)
-      .memoraEnter()
+      structuredSummary(meeting)
+        .memoraEnter()
+    }
 
     if !diff.isEmpty {
       MeetingKnowledgeDiffSection(diff: diff) { sourceID, time in
@@ -1111,6 +1153,141 @@ struct MeetingDetailView: View {
        !meeting.summary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       MeetingSummaryPosterEntry(meetingID: meeting.id)
     }
+  }
+
+  /// A summary with a cover: what the note holds, the whole in a few lines,
+  /// then the lists, then what was talked about. The text around the lists is
+  /// still the one summary document, edited where it is read.
+  private func noteSummary(_ meeting: Meeting, presentation: SummaryPresentation,
+                           projection: SummaryBodyProjection, proxy: ScrollViewProxy) -> some View {
+    let tone = model.tone(for: meeting)
+    let details = SummaryNoteDetails.make(for: meeting)
+    let places = SummaryViewPlacement.make(presentation, statements: meeting.decisions + meeting.openQuestions, details: details)
+    let tasks = model.tasksShown(inMeeting: meeting.id)
+    let parts = projection.displayParts
+    let chips = [
+      NoteContentChips.Chip(target: .decisions, title: "決まった", count: meeting.decisions.count),
+      NoteContentChips.Chip(target: .tasks, title: "宿題", count: tasks.count),
+      NoteContentChips.Chip(target: .questions, title: "まだ", count: meeting.openQuestions.count),
+      NoteContentChips.Chip(target: .talk, title: "話題", count: details.topicCount)
+    ].filter { $0.count > 0 }
+    return Group {
+      if chips.count > 1 {
+        NoteContentChips(chips: chips) { target in
+          // The person's own homework is already at the top of the note.
+          let isAbove = target == .tasks && model.tasksBelowOwnStrip(inMeeting: meeting.id).isEmpty
+          withAnimation(reduceMotion ? nil : MemoraMotion.screen) {
+            if isAbove { proxy.scrollTo(ScrollTarget.top, anchor: .top) } else { proxy.scrollTo(target, anchor: .top) }
+          }
+        }
+        .memoraEnter()
+      }
+
+      if SummaryBodyProjection.hasWords(parts.lead) {
+        summaryPart(meeting, text: parts.lead, key: "lead", details: SummaryNoteDetails()) { projection.merging(editedLead: $0) }
+      }
+
+      if !showsLocalPlaybackBar, !isSheetRoot {
+        NoteContinuationRow(meetingID: meeting.id)
+      }
+
+      ForEach(places.opening) { view in
+        SummaryViewBlock(view: view, meetingID: meeting.id, tone: tone)
+          .memoraEnter()
+      }
+
+      ForEach(meeting.summarySectionOrder, id: \.self) { key in
+        switch key {
+        case .decisions:
+          if !meeting.decisions.isEmpty {
+            statements(meeting, title: MeetingInsightSection.decisions.title, items: meeting.decisions,
+                       details: details, places: places, tone: tone)
+              .id(NoteContentTarget.decisions)
+          }
+        case .tasks:
+          if !model.tasksBelowOwnStrip(inMeeting: meeting.id).isEmpty {
+            tasksSummary(meeting)
+              .id(NoteContentTarget.tasks)
+          }
+        case .questions:
+          if !meeting.openQuestions.isEmpty {
+            statements(meeting, title: MeetingInsightSection.openQuestions.title, items: meeting.openQuestions,
+                       details: details, places: places, tone: tone)
+              .id(NoteContentTarget.questions)
+          }
+        }
+      }
+
+      if !parts.rest.isEmpty {
+        VStack(alignment: .leading, spacing: 0) {
+          sectionTitle("話したこと")
+          summaryPart(meeting, text: parts.rest, key: "talk", details: details) { projection.merging(editedRest: $0) }
+        }
+        .id(NoteContentTarget.talk)
+      }
+
+      if !presentation.figures.isEmpty {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+          sectionTitle("出てきた数と日")
+          NoteFiguresSection(meetingID: meeting.id, figures: presentation.figures, tone: tone)
+        }
+        .id(NoteContentTarget.figures)
+      }
+
+      if !details.missing.isEmpty {
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          sectionTitle("まだ聞いていないこと")
+          ForEach(details.missing, id: \.self) { item in
+            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+              Text("•")
+                .foregroundStyle(MemoraPalette.textSecondary)
+                .accessibilityHidden(true)
+              Text(item)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(MemoraTypography.readingBody)
+          }
+        }
+      }
+    }
+  }
+
+  private func sectionTitle(_ title: String) -> some View {
+    Text(title)
+      .font(MemoraTypography.sectionHeading)
+      .foregroundStyle(MemoraPalette.textPrimary)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  private func statements(_ meeting: Meeting, title: String, items: [String], details: SummaryNoteDetails,
+                          places: SummaryViewPlacement, tone: MemoraTone) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      sectionTitle(title)
+      NoteStatementList(meetingID: meeting.id, statements: items, details: details,
+                        pictures: places.attached, tone: tone, speakers: details.speakers)
+    }
+  }
+
+  /// One half of the summary document. Its edits go back into the whole.
+  private func summaryPart(_ meeting: Meeting, text: String, key: String, details: SummaryNoteDetails,
+                           merge: @escaping (String) -> String) -> some View {
+    InlineMarkdownEditor(
+      text: text,
+      placeholder: "要約を追加",
+      font: MemoraTypography.readingBody,
+      minHeight: 120,
+      rendersBlocks: true,
+      draftKey: "meeting.\(meeting.id).summary.\(key)",
+      animatesReading: true,
+      hidesDocumentTitle: true,
+      headingSources: details.headings,
+      onOpenHeadingSource: { source in model.openTranscript(of: meeting.id, at: source.segmentID) },
+      speakers: details.voices,
+      onCommit: { edited in await model.updateMeetingSummary(meeting.id, summary: merge(edited)) }
+    )
+    .memoraCompletionReveal(revision: meeting.activeSummaryVersionID)
+    .memoraEnter()
   }
 
   @ViewBuilder

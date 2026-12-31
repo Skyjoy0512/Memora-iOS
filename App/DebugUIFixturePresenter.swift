@@ -12,6 +12,7 @@ struct DebugUIFixturePresenter: ViewModifier {
   @State private var previewPageHistory: PreviewPageHistoryTarget?
   @State private var previewAnswerShare: AIAnswerShareContent?
   @State private var previewMissingPhoto = false
+  @State private var previewViews: PreviewSummaryViews?
 
   func body(content: Content) -> some View {
     content
@@ -31,6 +32,9 @@ struct DebugUIFixturePresenter: ViewModifier {
       }
       .sheet(item: $previewAnswerShare) { content in
         AIAnswerShareSheet(content: content)
+      }
+      .fullScreenCover(item: $previewViews) { page in
+        SummaryViewGallery(views: page.views)
       }
       .sheet(isPresented: $previewMissingPhoto) {
         ProjectPhotoViewer(photo: ProjectPhoto(name: "missing-photo.jpg",
@@ -57,6 +61,18 @@ struct DebugUIFixturePresenter: ViewModifier {
       let history = ScreenReviewSamples.history()
       previewAnswerShare = AIAnswerShareContent(question: history.question,
         answer: AnswerCitations.stripped(history.answer), createdAt: history.createdAt)
+    case "note-summary-fixture":
+      presentNote(.meeting(SummaryViewSamples.thirdID))
+    case "note-thread-fixture":
+      presentNote(.noteThread(SummaryViewSamples.thirdID))
+    case "summary-views-changes":
+      previewViews = PreviewSummaryViews(views: SummaryViewSamples.changes)
+    case "summary-views-numbers":
+      previewViews = PreviewSummaryViews(views: SummaryViewSamples.numbers)
+    case "summary-views-people":
+      previewViews = PreviewSummaryViews(views: SummaryViewSamples.people)
+    case "summary-views-lists":
+      previewViews = PreviewSummaryViews(views: SummaryViewSamples.lists)
     case "photo-unavailable-fixture":
       previewMissingPhoto = true
     case "ask-offline-fixture":
@@ -93,6 +109,31 @@ struct DebugUIFixturePresenter: ViewModifier {
     }
   }
 
+  /// The same meeting three times, so the note, its pictures and its history
+  /// can be photographed without sending a recording anywhere.
+  private func presentNote(_ route: LibraryRoute) {
+    if model.space(id: SummaryViewSamples.spaceID) == nil {
+      model.spaces.append(MemoraSpace(id: SummaryViewSamples.spaceID, name: "製品", symbol: "folder.folder", tone: MemoraTone.tsuchi.rawValue))
+      model.persistSpaces()
+    }
+    let missingPeople = SummaryViewSamples.samplePeople.filter { model.person(id: $0.id) == nil }
+    if !missingPeople.isEmpty {
+      model.people.append(contentsOf: missingPeople)
+      model.persistPeople()
+    }
+    for note in SummaryViewSamples.notes(now: ScreenReviewSamples.referenceDate) where model.meeting(id: note.id) == nil {
+      model.meetings.append(note)
+    }
+    let existingTaskIDs = Set(model.tasks.map(\.id))
+    let missingTasks = SummaryViewSamples.sampleTasks.filter { !existingTaskIDs.contains($0.id) }
+    if !missingTasks.isEmpty {
+      model.tasks.append(contentsOf: missingTasks)
+      model.persistTasks()
+    }
+    model.selectedTab = .library
+    model.libraryPath = [route]
+  }
+
   private func presentPageHistory() {
     let id = UUID(uuidString: "A8E50000-0000-4000-8000-00000000E001")!
     let revisions = [
@@ -113,6 +154,11 @@ struct DebugUIFixturePresenter: ViewModifier {
     }
     previewPageHistory = PreviewPageHistoryTarget(id: id)
   }
+}
+
+private struct PreviewSummaryViews: Identifiable {
+  var id = UUID()
+  var views: [SummaryView]
 }
 
 private struct PreviewPageHistoryTarget: Identifiable {

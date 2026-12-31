@@ -9,6 +9,7 @@ for name in SummaryMarkdownBuilder SummaryPrompt ReadabilityGuide SummaryTemplat
 done
 git show "$baseline:App/SummaryTemplateCatalog+Workflows.swift" | sed 's/extension SummaryTemplateCatalog/extension BaselineSummaryTemplateCatalog/' > "$check_dir/BaselineWorkflows.swift"
 sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryPreferences.swift App/SummaryLength.swift App/SummaryProcessingMode.swift App/ReadabilityGuide.swift App/SummaryPrompt.swift
+  App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummaryPresentationPrompt.swift App/SummaryPresentationRequest.swift App/SummarySceneGuide.swift App/SummarySceneClassifier.swift
   App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/MemoraFormat.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift
   App/SummaryTemplate.swift App/SummaryMarketTemplate.swift App/SummaryTemplateChoice.swift App/SummaryUseCase.swift
   App/VideoSummaryTemplate.swift App/SummarySensitivity.swift

@@ -94,6 +94,7 @@ enum EngineAvailability {
       if account.hasPrefix("preview.ready.") { return true }
       if account.hasPrefix("preview.missing.") { return false }
     }
+    if DebugUIPreview.isRequested("ai-connected-fixture"), account == LLMProvider.openCode.keychainAccount { return true }
     #endif
     guard let key = KeychainStore.string(forKey: account) else { return false }
     return !key.isEmpty

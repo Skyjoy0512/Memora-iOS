@@ -66,9 +66,19 @@ struct MeetingTasksSection: View {
     }
   }
 
+  private func otherOwner(of task: MemoraTask) -> String? {
+    let name = task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return name.isEmpty || model.isOwnTask(task) || task.ownerNeedsConfirmation == true ? nil : name
+  }
+
+  private func photo(of name: String?) -> Data? {
+    name.flatMap { name in model.participants(in: meetingID).first { $0.name == name }?.photoData }
+  }
+
   private func taskRow(_ task: MemoraTask) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
-      MeetingTaskSummaryRow(task: task, onToggle: {
+      MeetingTaskSummaryRow(task: task, owner: otherOwner(of: task),
+                            ownerPhoto: photo(of: otherOwner(of: task)), onToggle: {
         withAnimation(reduceMotion ? nil : .snappy) {
           model.toggleTask(task.id)
         }

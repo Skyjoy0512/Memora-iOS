@@ -91,7 +91,7 @@ struct SummaryPromptChecks {
     custom.prompt = ""
     precondition(SummaryTemplateChoice.market(custom).preservesFormat)
     precondition(SummaryPrompt.format(for: .market(custom), input: minutes).contains("## 私の見出し"))
-    precondition(SummaryTemplateCatalog.market.count == 55)
+    precondition(SummaryTemplateCatalog.market.count == 56)
     for profile in SummaryTemplateCatalog.market {
       let choice = SummaryTemplateChoice.market(profile)
       precondition(!choice.preservesFormat)

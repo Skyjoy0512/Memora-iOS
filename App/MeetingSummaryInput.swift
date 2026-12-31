@@ -15,6 +15,12 @@ struct MeetingSummaryInput {
   var preferences = SummaryPreferences()
   var automaticCandidates: [SummaryTemplateChoice] = []
   var sourceContext: String?
+  /// Subjects from earlier notes of the same meeting, only from notes that may
+  /// be sent where this one goes.
+  var earlierTopics: [String] = []
+  /// How much of the cover and picture guidance fits the chosen model. The
+  /// engine decides; without it only the text is asked for.
+  var presentationRequest: SummaryPresentationRequest = .none
   var artifactScope: SummaryArtifactScope?
   /// Stable identity for one generation attempt: a retry resumes the same
   /// Bridge job, while an explicit regeneration gets a new job.

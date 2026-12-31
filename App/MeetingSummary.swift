@@ -12,4 +12,5 @@ struct MeetingSummary {
   var knowledge: SummaryKnowledge? = nil
   var hasCompleteExtraction = true
   var evidence: [GeneratedSummaryEvidence] = []
+  var presentation: SummaryPresentation? = nil
 }

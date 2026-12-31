@@ -207,7 +207,12 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
 
   // AI service key sheet and model limits.
   await category(screen, 'aiModel');
-  await tapControl(screen.getByTestId('settings.ai.services'));
+  const advanced = screen.getByTestId('settings.ai.advanced').first();
+  await scrollToControl(screen, advanced);
+  await tapControl(advanced);
+  const services = screen.getByTestId('settings.ai.services').first();
+  await scrollToControl(screen, services);
+  await tapControl(services);
   await expect(screen.getByText('AIサービスとモデル', { exact: true }).last()).toBeVisible();
   await tapControl(screen.getByRole('button', { name: 'キーを入れる', exact: true }));
   await expect(screen.getByText('APIキー', { exact: true }).last()).toBeVisible();
@@ -225,6 +230,7 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   await back(screen);
   await back(screen);
   await expect(screen.getByText('モデルの上限', { exact: true })).toHaveCount(0);
+  await back(screen);
   await back(screen);
 
   // Plan and AI credits from the profile.

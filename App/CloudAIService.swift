@@ -41,12 +41,24 @@ enum CloudAIService {
     return await CloudAIConsentGate.ensureConsent(entry: entry, selection: llm) ? nil : .consentDenied
   }
 
+  private static func missingCredential(_ llm: LLMSelection) -> AIAnswerFailure {
+    if llm.isMemoraIntelligence { return .serviceNotConnected }
+    return llm.isChatGPTPlan ? .chatGPTSignInNeeded : .missingKey
+  }
+
+  /// Signing out of ChatGPT or taking back the permission stops a request that
+  /// has not left yet, the same as removing an API key does.
+  private static func planAuthorization(_ llm: LLMSelection,
+                                        _ authorize: (@MainActor () -> Bool)?) -> @MainActor () -> Bool {
+    { KeychainStore.has(llm.keychainAccount) && CloudAIConsentGate.isGranted(selection: llm) && (authorize?() ?? true) }
+  }
+
   @MainActor
   private static func streamedAnswer(system: String, user: String, llm: LLMSelection, entry: CloudAIEntry,
                                      operationID: String?,
                                      onText: @escaping @MainActor (String) -> Void, authorize: (@MainActor () -> Bool)?) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
-      return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
+      return .failure(missingCredential(llm))
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
@@ -54,6 +66,10 @@ enum CloudAIService {
         operationID: operationID, authorize: authorize, onText: onText)
     }
     if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
+    if llm.isChatGPTPlan {
+      return await ChatGPTPlanRunner.run(system: system, user: user, llm: llm, authorize: planAuthorization(llm, authorize),
+        onText: onText)
+    }
     let anthropicAPI = llm.provider.usesAnthropicAPI
     do {
       let messages = anthropicAPI ? [["role": "user", "content": user]] :
@@ -78,7 +94,7 @@ enum CloudAIService {
     operationID: String? = nil,
     authorize: (@MainActor () -> Bool)? = nil) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
-      return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
+      return .failure(missingCredential(llm))
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
@@ -86,6 +102,10 @@ enum CloudAIService {
         operationID: operationID, authorize: authorize)
     }
     if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
+    if llm.isChatGPTPlan {
+      return await ChatGPTPlanRunner.run(system: system, user: user, llm: llm,
+        sessionConfiguration: sessionConfiguration, admission: admission, authorize: planAuthorization(llm, authorize))
+    }
 
     do {
       let text = if llm.provider.usesAnthropicAPI {
@@ -133,7 +153,7 @@ enum CloudAIService {
     onProgress: @escaping @MainActor (Int) -> Void
   ) async -> AIAnswerResult {
     guard let key = KeychainStore.string(forKey: llm.keychainAccount), !key.isEmpty else {
-      return .failure(llm.isMemoraIntelligence ? .serviceNotConnected : .missingKey)
+      return .failure(missingCredential(llm))
     }
     guard !llm.modelID.isEmpty else { return .failure(.modelUnavailable) }
     if llm.isBridge {
@@ -142,6 +162,11 @@ enum CloudAIService {
         onProgress: onProgress, onText: onText)
     }
     if let denied = await consentFailure(llm: llm, entry: entry) { return .failure(denied) }
+    if llm.isChatGPTPlan {
+      return await ChatGPTPlanRunner.run(system: system, user: user, llm: llm,
+        sessionConfiguration: sessionConfiguration, admission: admission, authorize: planAuthorization(llm, authorize),
+        onActivity: onActivity, onProgress: onProgress, onText: onText)
+    }
 
     let endpoint = llm.baseURL.appendingPathComponent(llm.provider.usesAnthropicAPI ? "messages" : "chat/completions")
     let receiver = transport ?? CloudHTTPTransport(endpoint: endpoint, configuration: sessionConfiguration,
@@ -227,7 +252,7 @@ enum CloudAIService {
       body["max_tokens"] = 16_000
     } else {
       request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-      if llm.provider == .openRouter { request.setValue("Memora", forHTTPHeaderField: "X-Title") }
+      llm.provider.applyRequestHeaders(to: &request)
     }
     SummaryGenerationPolicy.apply(processingMode, llm: llm, to: &body)
     AgentGenerationPolicy.resolve(provider: llm.provider, modelID: llm.modelID,
@@ -252,9 +277,7 @@ enum CloudAIService {
     request.timeoutInterval = 180
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
-    if llm.provider == .openRouter {
-      request.setValue("Memora", forHTTPHeaderField: "X-Title")
-    }
+    llm.provider.applyRequestHeaders(to: &request)
     var body: [String: Any] = [
       "model": llm.modelID,
       "messages": [

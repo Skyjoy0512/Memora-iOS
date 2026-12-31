@@ -738,7 +738,7 @@ final class MemoraModel {
     LLMSelection(provider: aiProvider, modelID: aiModelID)
   }
 
-  private static func storedModelID(for provider: LLMProvider) -> String {
+  static func storedModelID(for provider: LLMProvider) -> String {
     let stored = UserDefaults.standard.string(forKey: StorageKey.aiModel(provider)) ?? ""
     return stored.isEmpty ? provider.defaultModelID : stored
   }

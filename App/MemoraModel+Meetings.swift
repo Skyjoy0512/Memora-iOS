@@ -58,6 +58,7 @@ extension MemoraModel {
     let canGroup = originalID != nil || meetings[meetingIndex].transcript[segmentIndex].speakerIsCertain
     let ownVoice = currentSpeakerTaskEvidence(for: meetings[meetingIndex])
     let stored = await commitMeetingChange(meetingID) { record in
+      let before = record.transcript
       for index in record.transcript.indices {
         let sameSpeaker = originalID.map { record.transcript[index].speakerID == $0 }
           ?? (record.transcript[index].speaker == original)
@@ -67,6 +68,7 @@ extension MemoraModel {
           record.transcript[index].identificationStatus = .manual
         }
       }
+      Self.followSpeakerNames(before: before, in: &record)
       record.updatedAt = .now
     }
     if stored {

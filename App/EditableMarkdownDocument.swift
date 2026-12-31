@@ -9,6 +9,11 @@ struct EditableMarkdownDocument: View {
   /// Keeps what is being written, so leaving the screen does not lose it.
   var draftKey: String?
   var hidesDocumentTitle = false
+  /// Where a `##` heading was first talked about, and what a press on it opens.
+  var headingSources: [String: SummaryNoteDetails.Source] = [:]
+  var onOpenHeadingSource: ((SummaryNoteDetails.Source) -> Void)? = nil
+  /// A line that starts with one of these names shows that person's face.
+  var speakers: [String] = []
   /// Stores the whole document after one block changes, and reports whether
   /// it was saved.
   var onCommit: (String) async -> Bool
@@ -109,19 +114,60 @@ struct EditableMarkdownDocument: View {
         cell(value, target: .cell(block: index, row: row, column: column), font: row < 0 ? MemoraTypography.secondary.weight(.semibold) : MemoraTypography.readingBody,
           header: header, row: row < 0 ? header : rows[row])
       }
-    } else {
-      MarkdownBlockView(block: block, rendersURLCards: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .onTapGesture { begin(.block(index), text: Self.text(of: block)) }
-        .accessibilityAddTraits(isEditable(block) ? .isButton : [])
-        .accessibilityHint(isEditable(block) ? "タップして編集" : "")
-        .accessibilityAction(named: "編集") { begin(.block(index), text: Self.text(of: block)) }
-        .contextMenu {
-          Button("コピー", icon: .docOnDoc) { UIPasteboard.general.string = Self.text(of: block) }
-          sourceEditingAction()
+    } else if case .heading(let level, let title) = block, level == 2, let source = headingSources[title.trimmingCharacters(in: .whitespaces)],
+              let onOpenHeadingSource {
+      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+        readingBlock(block, at: index)
+        Button {
+          onOpenHeadingSource(source)
+        } label: {
+          Text(MinutesDateFormat.clock(source.time))
+            .font(MemoraTypography.metadata)
+            .monospacedDigit()
+            .foregroundStyle(MemoraPalette.textSecondary)
+            .padding(.top, MarkdownBlockView.headingTopPadding(level))
+            .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget, alignment: .trailing)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title)、\(MinutesDateFormat.clock(source.time))から")
+        .accessibilityHint("文字起こしのその場所を開きます")
+      }
+    } else {
+      readingBlock(block, at: index)
     }
+  }
+
+  private func readingBlock(_ block: MarkdownBlock, at index: Int) -> some View {
+    Group {
+      if case .bullet(0, .dot, let text) = block, let speaker = speaker(of: text) {
+        HStack(alignment: .top, spacing: MemoraSpacing.md) {
+          MeetingSpeakerFace(name: speaker, among: speakers, size: 24, photoData: nil)
+          MarkdownBlockView.inline(text)
+            .font(MarkdownBlockView.bulletFont(0))
+            .lineSpacing(MemoraTypography.readingLineSpacing)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      } else {
+        MarkdownBlockView(block: block, rendersURLCards: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .contentShape(Rectangle())
+    .onTapGesture { begin(.block(index), text: Self.text(of: block)) }
+    .accessibilityAddTraits(isEditable(block) ? .isButton : [])
+    .accessibilityHint(isEditable(block) ? "タップして編集" : "")
+    .accessibilityAction(named: "編集") { begin(.block(index), text: Self.text(of: block)) }
+    .contextMenu {
+      Button("コピー", icon: .docOnDoc) { UIPasteboard.general.string = Self.text(of: block) }
+      sourceEditingAction()
+    }
+  }
+
+  private func speaker(of text: String) -> String? {
+    guard !speakers.isEmpty, let colon = text.firstIndex(where: { $0 == "：" || $0 == ":" }) else { return nil }
+    let name = text[..<colon].replacingOccurrences(of: "*", with: "").trimmingCharacters(in: .whitespaces)
+    return speakers.contains(name) ? name : nil
   }
 
   /// The field for a block, drawn in the block's own style.

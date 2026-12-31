@@ -20,6 +20,9 @@ struct InlineMarkdownEditor: View {
   var displayText: String? = nil
   var animatesReading = false
   var hidesDocumentTitle = false
+  var headingSources: [String: SummaryNoteDetails.Source] = [:]
+  var onOpenHeadingSource: ((SummaryNoteDetails.Source) -> Void)? = nil
+  var speakers: [String] = []
   /// Commits the text and reports whether it was stored. The draft is only
   /// cleared once this says the text is saved, so a failed write keeps what was
   /// being written.
@@ -72,6 +75,7 @@ struct InlineMarkdownEditor: View {
           // A document is edited where it is read, block by block, so it keeps
           // the look it had. The whole source stays reachable for bigger changes.
           EditableMarkdownDocument(markdown: text, draftKey: draftKey, hidesDocumentTitle: hidesDocumentTitle,
+            headingSources: headingSources, onOpenHeadingSource: onOpenHeadingSource, speakers: speakers,
             onCommit: onCommit, onEditSource: beginEditing)
         } else {
           Group {

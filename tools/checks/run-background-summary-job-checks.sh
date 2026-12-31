@@ -24,7 +24,7 @@ swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift \
   App/SummaryLength.swift App/SummarySensitivity.swift App/PendingSummaryJob.swift App/SummarySubmissionIntent.swift \
   App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/MeetingStatus.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift App/AIAnswerFailure.swift \
-  App/MeetingSummary.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift App/GeneratedSummaryEvidence.swift \
+  App/MeetingSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummaryPresentationRequest.swift App/SummarySourceSegmentID.swift App/GeneratedSummaryEvidence.swift \
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift \
   App/MemoraTask.swift App/TaskTrail.swift App/TaskRelationships.swift App/TaskProgress.swift App/TaskOwnership.swift \
   App/ActionSpeakerMatch.swift App/TaskIntake.swift App/TaskIntakePlan.swift \
