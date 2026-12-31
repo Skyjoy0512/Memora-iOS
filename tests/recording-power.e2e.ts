@@ -65,7 +65,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await expect(title).not.toBeVisible();
   await tapControl(screen.getByRole('button', { name: '重要マーク', exact: true }));
   await expect(screen.getByText('重要マークはありません', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'メモ', exact: true }));
   await expect(title).toHaveValue(recordingTitle);
   await app.screenshot('recording-details');
 
@@ -73,7 +73,7 @@ test('power mode changes and pause preserve the AAC recording and SQLite draft',
   await tapControl(screen.getByText('省電力', { exact: true }));
   await tapControl(screen.getByRole('button', { name: '文字起こし', exact: true }));
   await expect(screen.getByText('省電力動作中です。音声は同じ品質で録音し、保存後に文字起こしします。', { exact: true })).toBeVisible();
-  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'メモ', exact: true }));
 
   await tapControl(screen.getByTestId('recording.details'));
   await expect(screen.getByRole('button', { name: '一時停止', exact: true })).toBeVisible();

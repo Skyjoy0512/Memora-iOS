@@ -135,8 +135,8 @@
 | しばらく動いていない（RestingTasksView.swift） | シート（TasksView.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
 | 自分のものですか？（TaskOwnerReviewView.swift） | シート（TasksView.swift, MeetingOwnTasksStrip.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
 | だれの声ですか？（SpeakerNamingSheet.swift） | シート（MeetingDetailView.swift, MeetingVoicePrompt.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
-| 言葉を直す（TranscriptCorrectionSheet.swift） | シート（MeetingTranscriptContent.swift） | 2027-01-01追加 | 未確認 | 未確認 | 未 | 未 | 未 |
-| 録音に使うマイク（RecordingMicrophoneSheet.swift） | シート（RecordingMicrophonePill.swift, SpeechRecognitionSettingsView.swift） | 2027-01-01追加 | 未確認 | 未確認 | 未 | 未 | 未 |
+| 言葉を直す（TranscriptCorrectionSheet.swift） | シート（MeetingTranscriptContent.swift） | 2027-01-01追加 | 2027-01-01 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
+| 録音に使うマイク（RecordingMicrophoneSheet.swift） | シート（RecordingMicrophonePill.swift, SpeechRecognitionSettingsView.swift） | 2027-01-01追加 | 2027-01-01 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
 | 自分／佐藤さんの声（VoiceMemoryView.swift） | NavigationStack 画面（SpeakerNamingSheet.swift, OwnVoicePickView.swift） | 2026-12-30追加 | 2026-12-30 | 440pt Light/Dark 確認済み | 済 | 済 | 済 |
 | ジャーナル（保管）（JournalArchiveView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |
 | スキル（SkillDetailView.swift, SkillsView.swift） | NavigationStack 画面 |  |  |  | 済 | 済 | 済 |

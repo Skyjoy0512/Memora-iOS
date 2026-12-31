@@ -130,14 +130,16 @@ struct JournalAnswerChecks {
                   "calendarEventsForAnswer", "messageID: requestID", "events.count <= JournalAnswerContext.maximumCalendarEvents"] {
       precondition(modelSource.contains(token), "journal answer wiring missing: \(token)")
     }
-    let aiSource = try! String(contentsOfFile: "App/MemoraModel+AI.swift", encoding: .utf8)
+    let aiSource = try! ["App/MemoraModel+AI.swift", "App/MemoraModel+AIAnswer.swift",
+      "App/MemoraModel+AIContext.swift", "App/MemoraModel+AIHistory.swift"]
+      .map { try! String(contentsOfFile: $0, encoding: .utf8) }.joined(separator: "\n")
     for token in ["prepareJournalAnswerContext", "requestID: request.id", "snapshot.period.emptyMessage",
                   "journalAnswerContextIsCurrent", "journalContext.map", "if journalContext == nil",
                   "journalContext: journalContext", "rendered(budget: journalBudget, matching: words)",
                   "期間内の記録が多いため、一部だけ見ました。"] {
       precondition(aiSource.contains(token), "journal answer integration missing: \(token)")
     }
-    let requestSource = try! String(contentsOfFile: "App/MemoraModel+AI.swift", encoding: .utf8)
+    let requestSource = aiSource
     precondition(requestSource.contains("isJournal ? \"\" : String(personal.prefix"))
     precondition(requestSource.contains("if !isJournal, !history.isEmpty"))
     let viewSource = try! String(contentsOfFile: "App/AIQuestionView.swift", encoding: .utf8)

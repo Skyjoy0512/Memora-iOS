@@ -83,10 +83,10 @@ enum SourceMediaChunkRevisionChecks {
     precondition(overlapping.validatedChunkRevisions(key: key) == nil)
     var wrongInterval = complete
     wrongInterval.chunkRevisions = nil
-    wrongInterval.segments![0].timestamp = 901
-    wrongInterval.segments![0].endTime = 902
-    wrongInterval.segments![1].timestamp = 903
-    wrongInterval.segments![1].endTime = 904
+    wrongInterval.segments![0].timestamp = 301
+    wrongInterval.segments![0].endTime = 302
+    wrongInterval.segments![1].timestamp = 303
+    wrongInterval.segments![1].endTime = 304
     precondition(wrongInterval.isValid(for: 601))
     wrongInterval.recordSettledChunk(index: 0, segmentRange: 0..<1, key: key)
     precondition(wrongInterval.chunkRevisions == nil, "Future-interval speech attributed to an earlier chunk")

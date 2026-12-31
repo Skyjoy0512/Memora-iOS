@@ -90,7 +90,7 @@ struct RootNavigationChecks {
     precondition(RootNavigation.scope(tab: .library, path: [.meeting(meeting)], detailMeetingID: nil) == .file(meeting))
     precondition(RootNavigation.scope(tab: .askAI, path: projectPath, detailMeetingID: meeting) == .global)
     precondition(RootNavigation.scope(tab: .home, path: [], detailMeetingID: otherMeeting) == .global)
-    precondition(RootNavigation.scope(tab: .home, path: projectPath, detailMeetingID: meeting, detailTab: .home) == .file(meeting))
+    precondition(RootNavigation.scope(tab: .home, path: projectPath, detailMeetingID: meeting, detailTab: .home) == .space(project))
     precondition(RootNavigation.scope(tab: .askAI, path: [], detailMeetingID: meeting, detailTab: .askAI) == .file(meeting))
     for tab in [RootTab.home, .library] {
       precondition(RootNavigation.offersCapture(tab: tab, path: []))

@@ -104,6 +104,15 @@ actor VoiceActivityModelAssets {
     let folder = base.appendingPathComponent(folderName, isDirectory: true)
     let manifestURL = bundle.url(forResource: manifestName, withExtension: "json")
       ?? folder.appendingPathComponent(manifestName + ".json")
+    guard let data = try? Data(contentsOf: manifestURL),
+          let assets = try? JSONDecoder().decode([Asset].self, from: data),
+          !assets.isEmpty else { return nil }
+    // A compiled model package holds its manifest files inside the package.
+    // Check that layout first, then the flattened Bitrig layout beside it.
+    for modelURL in [base, folder].map({ $0.appendingPathComponent(modelName, isDirectory: true) })
+      where assets.allSatisfy({ validates($0, at: modelURL) }) {
+      return modelURL
+    }
     return verifiedModelURL(root: base, fallbackRoot: folder, manifestURL: manifestURL)
   }
 

@@ -241,7 +241,7 @@ async function createMarkerFolder(app: any, device: any, screen: any) {
   const marker = 'PerfSeed-' + randomUUID().slice(0, 8);
   await tapControl(screen.getByTestId('library.options'));
   await tapControl(screen.getByRole('button', { name: '新しいフォルダ', exact: true }));
-  await screen.getByPlaceholder('例：開発定例会').fill(marker);
+  await screen.getByPlaceholder('フォルダ名').fill(marker);
   await tapControl(screen.getByRole('button', { name: '作成', exact: true }));
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
   const identity = await device.foregroundApp();
@@ -312,7 +312,7 @@ async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app
   // Home search: no-match query repeated; typing and clearing are separate
   // operations so the log holds the real matching samples.
   {
-    await tapControl(screen.getByRole('button', { name: '議事録を検索', exact: true }).first());
+    await tapControl(screen.getByRole('button', { name: 'ノートを検索', exact: true }).first());
     const input = screen.getByTestId('collection.search.input');
     await expect(input).toBeVisible();
     const searchCycles = Number(process.env.MEMORA_PERF_SEARCH_CYCLES ?? '3');
@@ -473,7 +473,6 @@ async function measureDataset(size: 'small' | 'medium' | 'large' | 'xlarge', app
       const deleteButton = screen.getByRole('button', { name: '削除', exact: true }).first();
       await expect(deleteButton).toBeVisible();
       await deleteButton.tap();
-      await screen.getByRole('button', { name: '削除', exact: true }).last().tap();
       await expect(screen.getByText(name, { exact: true })).toHaveCount(0);
     });
     result.batches.folderDelete = await batchLog(database, since, '削除（フォルダ削除）');
