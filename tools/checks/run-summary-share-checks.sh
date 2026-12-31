@@ -17,6 +17,6 @@ sources=(Shared/MemoraIcon.swift App/SummaryKnowledge.swift App/SummaryProcessin
   App/SummaryTopic.swift App/SummaryRelation.swift App/SummaryRelationMarkdown.swift App/SummaryMarkdownBuilder.swift
   App/SummaryActionItem.swift App/MeetingSummary.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift)
 swiftc -D DEBUG "${sources[@]}" "${audio_diagnostic_sources[@]}" \
-  App/SummaryContentProjection.swift App/MinutesDateFormat.swift App/MarkdownPlainText.swift App/SummaryShare.swift App/SummaryShare+Meeting.swift \
+  App/SummaryContentProjection.swift App/MinutesDateFormat.swift App/MarkdownPlainText.swift App/SummaryShare.swift App/SummaryShare+Meeting.swift App/TaskOwnership.swift \
   tools/checks/SummaryShareChecks.swift -o "$check_dir/share"
 "$check_dir/share" "$@"

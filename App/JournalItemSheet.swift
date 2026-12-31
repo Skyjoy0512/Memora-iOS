@@ -299,7 +299,7 @@ struct JournalItemSheet: View {
       }
       .buttonStyle(MemoraButtonStyle(height: 52))
       .frame(maxWidth: .infinity)
-      .accessibilityHint("この記録のノートと文字起こしを開きます")
+      .accessibilityHint("このノートの要約と文字起こしを開きます")
 
       Button("ジャーナルから外す") {
         InteractionFeedback.shared.send(.tap)

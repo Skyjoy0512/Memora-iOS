@@ -222,7 +222,7 @@ struct SummaryGenerationSheet: View {
     let workspace = model.aiWorkspaceGeneration
     return VStack(spacing: MemoraSpacing.md) {
       if usesCloud {
-        Text("\(configuration.llm.summaryDestination)へ記録を送信")
+        Text("\(configuration.llm.summaryDestination)へノートを送る")
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("summary.destination")
@@ -286,7 +286,7 @@ struct SummaryGenerationSheet: View {
   }
 
   private var unavailableReason: String? {
-    guard let meeting = model.meeting(id: meetingID) else { return "記録が見つかりません。開き直してください。" }
+    guard let meeting = model.meeting(id: meetingID) else { return "ノートが見つかりません。開き直してください。" }
     if meeting.transcript.allSatisfy({ $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) {
       return "要約できる文字起こしがありません。原文を確認してください。"
     }
@@ -294,9 +294,9 @@ struct SummaryGenerationSheet: View {
     if model.isRestoring { return "復元が終わってから要約できます。" }
     if model.isStoreProtected { return "保存領域を利用できません。端末のロックを解除して開き直してください。" }
     if model.processing.isActive(meetingID) || model.speakerAnalysisIDs.contains(meetingID) {
-      return "この記録の処理が終わってから要約できます。"
+      return "このノートの処理が終わってから要約できます。"
     }
-    if usesCloud && !RecordAccessPolicy.allowsSummarySubmission(meeting.effectivePrivacy) { return "この記録はクラウド送信がオフです" }
+    if usesCloud && !RecordAccessPolicy.allowsSummarySubmission(meeting.effectivePrivacy) { return "このノートはAIに送らない設定です" }
     return nil
   }
 

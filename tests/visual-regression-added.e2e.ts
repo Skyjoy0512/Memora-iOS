@@ -482,7 +482,7 @@ test('visual regression: illustration empty states across the app', { timeout: 1
 
   // Gone: missing meeting.
   await fixture('missing-meeting-fixture');
-  await expect(screen.getByText('会議が見つかりません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('ノートが見つかりません', { exact: true })).toBeVisible();
   await captureIllustration(app, device, screen, 'qa-illustration-gone');
 
   // Camera: missing photo.

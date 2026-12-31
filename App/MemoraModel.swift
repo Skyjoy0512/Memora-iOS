@@ -172,12 +172,12 @@ final class MemoraModel {
   var knowledgeEvents: [KnowledgeEvent] = []
   var knowledgeRelationships: [KnowledgeRelationship] = []
   var knowledgeJobs: [KnowledgeExtractionJob] = []
-  @ObservationIgnored var isKnowledgeLoaded = false
+  var isKnowledgeLoaded = false
   @ObservationIgnored var knowledgeUnreadableRows = 0
   @ObservationIgnored var knowledgeTruncatedRows = 0
   /// A read that failed is not an empty layer. The screens say so instead of
   /// offering to build knowledge over rows that could not be read.
-  @ObservationIgnored var knowledgeLoadFailed = false
+  var knowledgeLoadFailed = false
   /// The generation the in-memory rows were read or written at. A commit that
   /// does not match it is refused rather than overwriting newer rows.
   @ObservationIgnored var knowledgeGeneration = 0

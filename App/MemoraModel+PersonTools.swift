@@ -62,7 +62,7 @@ extension MemoraModel {
       + (memory.assignedTasks + memory.sharedTasks + memory.nameMatchedTasks).map { .task($0.id) }
       + (memory.journalEntries + memory.nameMatchedJournalEntries).map { .journal($0.id) }, messageID: messageID)
     if purpose == .onDeviceAI || (purpose == nil && !compact) { markCloudProvenanceIncomplete(messageID) }
-    let stepID = beginAgentStep(AgentStep(icon: AgentTool.readPerson.icon, title: "\(person.name)さんの記録を確認"), on: messageID)
+    let stepID = beginAgentStep(AgentStep(icon: AgentTool.readPerson.icon, title: "\(person.name)さんのノートを確認"), on: messageID)
     finishAgentStep(stepID, on: messageID, state: .done, detail: "会議\(memory.meetings.count)件")
 
     let meetingLimit = compact ? 4 : 12

@@ -64,7 +64,7 @@ struct SummaryExtractionView: View {
                          current: current, allowsSource: allowsSource, transcriptFingerprint: transcriptFingerprint)
               .padding(.top, MemoraSpacing.section)
           } else {
-            MemoraEmptyState(illustration: .gone, title: "記録が見つかりません")
+            MemoraEmptyState(illustration: .gone, title: "ノートが見つかりません")
           }
         }
         .padding(.horizontal, MemoraSpacing.screen)

@@ -52,7 +52,7 @@ test('person captures: top, middle, bottom and one subject', { timeout: 600_000 
   await captureBoth(app, device, screen, 'qa-person-page-top');
   await scrollToControl(screen, screen.getByText('よく話すこと', { exact: true }).first(), { minimumY: 130, maximumY: 700 });
   await captureBoth(app, device, screen, 'qa-person-page-middle');
-  await scrollToControl(screen, screen.getByText('一緒に出たノート', { exact: true }).first(), { minimumY: 130, maximumY: 700 });
+  for (let step = 0; step < 4; step++) await page(screen);
   await captureBoth(app, device, screen, 'qa-person-page-bottom');
   const valued = screen.getByRole('button', { name: /直す時間.*3回/ }).first();
   await scrollToControl(screen, valued, { minimumY: 130, maximumY: 700 });

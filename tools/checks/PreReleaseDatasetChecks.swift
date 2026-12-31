@@ -390,7 +390,7 @@ struct PreReleaseDatasetChecks {
     precondition(tasks.last?.meetingID == nil)
     precondition(meetings[9].calendarSeriesID == "weekly-series-fixture" && meetings[11].calendarSeriesID == "weekly-series-fixture")
     precondition(meetings.contains { $0.rawAudioReference != nil && $0.audioURL == nil })
-    precondition(meetings.contains { $0.title.isEmpty && $0.displayTitle == "無題の記録" })
+    precondition(meetings.contains { $0.title.isEmpty && $0.displayTitle == "無題のノート" })
     precondition(titles[490] == titles[50])
     precondition(meetings.contains { $0.title.contains("\n") })
     precondition(meetings.contains { $0.title.contains("🚀") || $0.summary.contains("🚀") })
@@ -432,7 +432,7 @@ struct PreReleaseDatasetChecks {
     precondition(decodedMeetings.count == meetingCount && decodedSpaces.count == projectCount &&
       decodedPeople.count == peopleCount && decodedTasks.count == taskCount && decodedSources.count == 150)
     precondition(decodedMeetings[3].transcript.count == 720)
-    precondition(decodedMeetings[485].title.isEmpty && decodedMeetings[485].displayTitle == "無題の記録")
+    precondition(decodedMeetings[485].title.isEmpty && decodedMeetings[485].displayTitle == "無題のノート")
     precondition(decodedMeetings[493].rawAudioReference == "missing/recording-493.m4a")
     precondition(decodedMeetings[0].additionalSpaceIDs == nil)
     precondition(decodedTasks.last?.relationships.documentIDs == [deletedDocumentID])

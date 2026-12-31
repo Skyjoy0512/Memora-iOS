@@ -275,7 +275,7 @@ final class AudioPlayerService {
       return
     }
     var info: [String: Any] = [
-      MPMediaItemPropertyTitle: nowPlayingTitle.isEmpty ? "無題の記録" : nowPlayingTitle,
+      MPMediaItemPropertyTitle: nowPlayingTitle.isEmpty ? "無題のノート" : nowPlayingTitle,
       MPMediaItemPropertyArtist: "Memora",
       MPMediaItemPropertyPlaybackDuration: duration,
       MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,

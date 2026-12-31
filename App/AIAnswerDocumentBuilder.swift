@@ -24,7 +24,7 @@ enum AIAnswerDocumentBuilder {
     var references = message.sources.enumerated().compactMap { index, source -> String? in
       guard let url = MeetingLink.url(for: source.meetingID) else { return nil }
       let name = source.title.trimmingCharacters(in: .whitespacesAndNewlines)
-      let label = "資料\(index + 1): \(name.isEmpty ? "無題の記録" : name)"
+      let label = "資料\(index + 1): \(name.isEmpty ? "無題のノート" : name)"
       return "- [\(AnswerCitations.escapeLabel(label))](\(url.absoluteString))"
     }
     let meetings = Set(message.sources.map { ArtifactSourceTarget.record(.meeting($0.meetingID)) })

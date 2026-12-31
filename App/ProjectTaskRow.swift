@@ -28,7 +28,7 @@ struct ProjectTaskRow: View {
         }
         .buttonStyle(.plain)
         .frame(width: 44)
-        .accessibilityLabel("元の記録を開く、\(sourceTitle ?? "無題の記録")")
+        .accessibilityLabel("元のノートを開く、\(sourceTitle ?? "無題のノート")")
       }
     }
     .buttonStyle(.plain)

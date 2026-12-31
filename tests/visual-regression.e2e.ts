@@ -153,7 +153,7 @@ async function capturePopulatedState(
   await settle();
   await captureTitled(app, screen, `qa-transcript-${appearance}`);
 
-  await tapControl(screen.getByRole('button', { name: 'ノート', exact: true }));
+  await tapControl(screen.getByRole('button', { name: 'メモ', exact: true }));
   await expect(screen.getByText(/画面確認用の架空データです。音声ファイルは含みません/).first()).toBeVisible();
   await settle();
   await captureTitled(app, screen, `qa-meeting-notes-${appearance}`);
@@ -547,7 +547,7 @@ test('visual regression: journal, work, research and settings references', { tim
   await requireRootMenu(app, screen);
   await expect(screen.getByRole('button', { name: /^予定から、すぐ録音/ })).toBeVisible();
   await tapControl(screen.getByRole('button', { name: /^予定から、すぐ録音/ }));
-  await expect(screen.getByText('予定と議事録を、ひとつに', { exact: true })).toBeVisible();
+  await expect(screen.getByText('予定とノートを、ひとつに', { exact: true })).toBeVisible();
   await captureBothSurfaces(app, device, screen, 'qa-calendar-connection');
   await tapControl(screen.getByRole('button', { name: 'あとで', exact: true }).last());
 

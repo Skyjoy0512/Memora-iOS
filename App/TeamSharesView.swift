@@ -21,7 +21,7 @@ struct TeamSharesView: View {
         MemoraEmptyState(
           illustration: .people,
           title: "共有されたものはありません",
-          message: "チームのメンバーがフォルダや記録を共有すると、ここに表示されます。"
+          message: "チームのメンバーがフォルダやノートを共有すると、ここに表示されます。"
         )
       } else {
         ForEach(model.cloudSharing.receivedItems) { item in

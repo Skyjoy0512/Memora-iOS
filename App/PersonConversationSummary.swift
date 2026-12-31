@@ -17,8 +17,8 @@ struct PersonConversationSummary {
   }
 
   var overview: String {
-    guard let recent = topics.first else { return "参加者として紐づいた記録はまだありません。" }
-    return "最近の記録は「\(recent.title)」（\(recent.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))）です。" +
+    guard let recent = topics.first else { return "参加者として入っているノートはまだありません。" }
+    return "最近のノートは「\(recent.title)」（\(recent.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(Locale(identifier: "ja_JP"))))）です。" +
       (recent.summary.isEmpty ? "" : "\n" + recent.summary)
   }
 

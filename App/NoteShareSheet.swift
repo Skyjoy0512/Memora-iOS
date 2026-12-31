@@ -46,7 +46,7 @@ struct NoteShareSheet: View {
           .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)
           .padding(.horizontal, MemoraSpacing.screen)
           .padding(.top, MemoraSpacing.md)
-          .padding(.bottom, MemoraSpacing.group + MemoraSpacing.group + MemoraSpacing.group + MemoraSpacing.group + MemoraSpacing.xl)
+          .padding(.bottom, bottomRoom)
           .frame(maxWidth: .infinity)
         }
       }
@@ -256,6 +256,9 @@ struct NoteShareSheet: View {
     edits[form] ?? share.text(for: reader, form: form, parts: parts)
   }
 
+  /// While typing, the last lines of a long text need room above the keyboard.
+  private var bottomRoom: CGFloat { isEditing ? 4 * MemoraSpacing.group : MemoraSpacing.xxl }
+
   private var footnote: String {
     if !edits.isEmpty { return "直した文は、メール・チャット・コピーに使います。PDFと画像には入りません。" }
     return reader == .outside ? "自分たちだけの話が残っていないか、送る前に読んでください。" : "押すと、文を直せます。"
@@ -335,10 +338,11 @@ extension SummaryShare.Form {
 extension MemoraModel {
   /// The note as it can be sent, with when it was and who was there.
   func summaryShare(of meeting: Meeting) -> SummaryShare {
-    let names = participants(in: meeting.id).map(\.name)
+    let owner = ownerNames.first { $0 != "自分" }
+    let names = participants(in: meeting.id).map { $0.name == "自分" ? owner ?? $0.name : $0.name }
     let length = meeting.duration > 0 ? MemoraFormat.durationLabel(meeting.duration) : nil
     let people = names.isEmpty ? nil : names.joined(separator: "、")
     return SummaryShare.make(meeting: meeting, tasks: tasks, date: MinutesDateFormat.shortDate(meeting.recordingDate),
-                             place: [length, people].compactMap { $0 }.joined(separator: " · "))
+                             place: [length, people].compactMap { $0 }.joined(separator: " · "), owner: owner)
   }
 }

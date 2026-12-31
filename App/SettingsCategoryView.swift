@@ -95,7 +95,7 @@ struct SettingsCategoryView: View {
       }
       Button("やめる", role: .cancel) {}
     } message: {
-      Text("このiPhoneの記録\(model.meetings.count)件、フォルダ\(model.spaces.count)件に加え、ジャーナル・タスク・人物・チャット履歴を置き換えます。")
+      Text("このiPhoneのノート\(model.meetings.count)件、フォルダ\(model.spaces.count)件に加え、ジャーナル・タスク・人物・チャット履歴を置き換えます。")
     }
     .confirmationDialog("サンプルを空にしますか？", isPresented: $isDeleteConfirmationPresented, titleVisibility: .visible) {
       Button("空にする", role: .destructive) {
@@ -186,7 +186,7 @@ struct SettingsCategoryView: View {
       upcomingSettingRow("確認が必要な時")
     } footer: {
       MemoraFormFooter {
-        Text("アプリをロックしている時は、お知らせに記録の名前を出しません。")
+        Text("アプリをロックしている時は、お知らせにノートの名前を出しません。")
           .fixedSize(horizontal: false, vertical: true)
       }
     }

@@ -97,7 +97,7 @@ struct AskAIHeader: View {
   /// A person-scoped conversation keeps its search and scope reset reachable.
   private var personSearchButton: some View {
     Menu {
-      Button("すべての記録の新しいチャット", icon: .squareAndPencil) { model.startNewAIChat() }
+      Button("すべてのノートの新しいチャット", icon: .squareAndPencil) { model.startNewAIChat() }
       Button("検索", icon: .magnifyingglass, action: onSearch)
     } label: {
       headerGlyph(.magnifyingglass)

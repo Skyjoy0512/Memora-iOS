@@ -54,7 +54,7 @@ struct BulkSpacePickerSheet: View {
         }
         Button("やめる", role: .cancel) { pendingDestination = nil }
       } message: {
-        Text("選んだ記録の保存先を新しいフォルダへ移します。記録とファイルは削除されません。")
+        Text("選んだノートを新しいフォルダへ移します。ノートとファイルは削除されません。")
       }
       .alert("新しいフォルダ", isPresented: $isCreatingProject) {
         TextField("フォルダ名", text: $newProjectName)

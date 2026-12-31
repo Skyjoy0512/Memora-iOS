@@ -3,7 +3,7 @@ import Foundation
 extension SummaryShare {
   /// Everything a note can send, read from what is on its page. The person's
   /// own memo is kept apart, so it can never slip into the rest.
-  static func make(meeting: Meeting, tasks: [MemoraTask], date: String, place: String? = nil) -> SummaryShare {
+  static func make(meeting: Meeting, tasks: [MemoraTask], date: String, place: String? = nil, owner: String? = nil) -> SummaryShare {
     let own = tasks.filter { $0.meetingID == meeting.id }
     let projection = SummaryBodyProjection.make(markdown: meeting.summary, meeting: meeting, tasks: own)
     let details = SummaryNoteDetails.make(for: meeting)
@@ -20,7 +20,9 @@ extension SummaryShare {
     share.greeting = "お時間をいただき、ありがとうございました。話したことをまとめました。"
     share.overview = overview(parts.lead)
     share.cover = places.cover
-    share.views = places.opening
+    // The picture on the cover is also words in a mail, so it stays among the
+    // chosen parts; a page draws it once, on its cover.
+    share.views = [places.cover].compactMap { $0 } + places.opening
     share.decisions = unique(meeting.decisions).map(line)
     // A picture that says the same as a decision goes under it, not beside it.
     for (index, decision) in share.decisions.enumerated() where decision.view == nil {
@@ -31,7 +33,7 @@ extension SummaryShare {
       guard let label = item.label, let value = item.value else { return nil }
       return Figure(label: label, value: value)
     }
-    share.tasks = own.map { Line(text: homework($0)) }
+    share.tasks = own.map { Line(text: homework($0, owner: owner)) }
     share.open = unique(meeting.openQuestions).map(line)
     // Lists written inside the text are already sent as lists.
     let listed = Set((share.decisions + share.open).map { MarkdownPlainText.inline($0.text) })
@@ -51,8 +53,12 @@ extension SummaryShare {
     return statements.filter { !$0.isEmpty && seen.insert($0).inserted }
   }
 
-  private static func homework(_ task: MemoraTask) -> String {
-    let who = task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+  /// "自分" means nothing to the person who receives it, so one's own homework
+  /// carries the name from the profile.
+  private static func homework(_ task: MemoraTask, owner: String?) -> String {
+    let isMine = TaskOwnership.isMine(task, names: [owner].compactMap { $0 })
+    let assignee = task.assignee?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let who = isMine ? owner ?? "自分" : assignee
     let due = task.dueDate.map { " " + MinutesDateFormat.shortDate($0) + "まで" } ?? ""
     return (who.isEmpty ? "" : who + "：") + task.title + due + (task.isCompleted ? "（済み）" : "")
   }

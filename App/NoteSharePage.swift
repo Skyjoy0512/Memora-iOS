@@ -134,5 +134,5 @@ struct NoteSharePage: View {
 
 extension SummaryShare {
   /// The picture beside the sentence, when it reads at that size.
-  var coverView: SummaryView? { cover.flatMap { SummaryViewPlacement.fitsCover($0) ? $0 : nil } }
+  var coverView: SummaryView? { cover }
 }

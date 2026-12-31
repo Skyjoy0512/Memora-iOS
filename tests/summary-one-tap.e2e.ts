@@ -30,7 +30,7 @@ test('summary has one Generate action and discloses only external destinations',
   await scrollToControl(screen, engine);
   await expect(screen.getByRole('switch', { name: '文字起こしを選択したAIサービスへ送信する', exact: true })).not.toBeVisible();
   await expect(screen.getByTestId('summary.generate')).toBeEnabled();
-  await expect(screen.getByTestId('summary.destination')).toHaveText(/· api\.[a-z.]+へ記録を送信/);
+  await expect(screen.getByTestId('summary.destination')).toHaveText(/· api\.[a-z.]+へノートを送る/);
   await app.screenshot('summary-one-tap-selected');
   await tapControl(engine);
   await tapControl(screen.getByRole('button', { name: '端末内AI', exact: true }));

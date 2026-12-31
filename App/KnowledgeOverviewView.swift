@@ -38,7 +38,7 @@ struct KnowledgeOverviewView: View {
               : buildRequested
                 ? "記録を整理中…"
                 : "会議を録音するか資料を追加して要約できると、決定事項と決まっていないことがここにまとまります。",
-            actionTitle: canBuild && !buildRequested ? "記録から整理" : nil,
+            actionTitle: canBuild && !buildRequested ? "ノートから整理" : nil,
             actionIcon: .sparkles,
             action: canBuild && !buildRequested ? {
               let count = model.buildKnowledge(forFolder: folderID)
@@ -54,7 +54,7 @@ struct KnowledgeOverviewView: View {
           section("決定事項", items: decisions)
           section("決まっていないこと", items: questions)
           if !others.isEmpty { section("その他", items: others) }
-          Text("記録から抽出しています。確認した項目は自動更新で上書きされにくくなります。")
+          Text("ノートから取り出しています。確認した項目は自動更新で上書きされにくくなります。")
             .font(MemoraTypography.metadata)
             .foregroundStyle(MemoraPalette.textSecondary)
             .listRowSeparator(.hidden)
@@ -99,7 +99,7 @@ struct KnowledgeOverviewView: View {
             }
             if model.canBuildKnowledge(forFolder: folderID) {
               Divider()
-              Button("記録から整理", icon: .sparkles) {
+              Button("ノートから整理", icon: .sparkles) {
                 let count = model.buildKnowledge(forFolder: folderID)
                 if count > 0 {
                   buildRequested = true

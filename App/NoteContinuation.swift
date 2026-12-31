@@ -75,7 +75,7 @@ enum NoteContinuation {
   /// Headings every meeting has say nothing about which meeting it is.
   private static func isGeneric(_ key: String) -> Bool {
     key.count < 2 || ["会議", "打ち合わせ", "打合せ", "定例", "定例会議", "ミーティング", "面談", "相談", "進捗", "今後", "その他",
-      "課題", "概要", "共有事項", "次回", "予定", "雑談", "確認", "連絡事項", "無題の記録", "次回予定", "今後予定"].contains(key)
+      "課題", "概要", "共有事項", "次回", "予定", "雑談", "確認", "連絡事項", "無題の記録", "無題のノート", "次回予定", "今後予定"].contains(key)
   }
 
   static func key(_ text: String) -> String {

@@ -176,7 +176,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await expect(screen.getByText('提案だけは決定にしない', { exact: true })).toHaveCount(0);
   await expect(screen.getByText('2件', { exact: true }).first()).toBeVisible();
   // Existing knowledge is shown instead of the "sort from records" row.
-  await expect(screen.getByRole('button', { name: /記録から整理/ })).toHaveCount(0);
+  await expect(screen.getByRole('button', { name: /ノートから整理/ })).toHaveCount(0);
 
   // Compare the section order in pairs while each pair is on screen together:
   // decisions above subfolders, and subfolders above recent files.
@@ -202,7 +202,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await compareSectionPair('サブフォルダ', '最近のファイル');
 
   // The recent files section opens a record and "all" switches to the Files tab.
-  const recentFile = screen.getByText(meetingTitle, { exact: true }).first();
+  const recentFile = screen.getByText(new RegExp(escaped(meetingTitle) + '$')).first();
   await scrollToControl(screen, recentFile, { minimumY: 140, maximumY: 760 });
   await expect(screen.getByText('最近のファイル', { exact: true })).toBeVisible();
   await expect(recentFile).toBeVisible();
@@ -216,7 +216,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await new Promise(resolve => { setTimeout(resolve, 500); });
   await overviewSearch.pressSequentially(marker);
   await expect(overviewSearch).toHaveValue(marker);
-  await expect(screen.getByRole('button', { name: new RegExp('^' + escaped(meetingTitle) + '、') }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(screen.getByRole('button', { name: new RegExp(escaped(meetingTitle) + '、') }).first()).toBeVisible({ timeout: 15_000 });
   await tapControl(screen.getByTestId('collection.search.cancel'));
   const recentHeading = screen.getByText('最近のファイル', { exact: true });
   await scrollToControl(screen, recentHeading, { minimumY: 140, maximumY: 700 });
@@ -227,7 +227,7 @@ test('folder overview shows tasks, knowledge and files, completes a task in plac
   await scrollToControl(screen, filesLink, { minimumY: 140, maximumY: 760 });
   await tapControl(filesLink);
   await expect(screen.getByRole('button', { name: 'ファイル', exact: true, selected: true })).toBeVisible();
-  await expect(screen.getByRole('button', { name: new RegExp('^' + escaped(meetingTitle) + '、') }).first()).toBeVisible();
+  await expect(screen.getByRole('button', { name: new RegExp(escaped(meetingTitle) + '、') }).first()).toBeVisible();
 });
 
 test('folder overview covers empty, single, dense and long-name folders and the add menu', { timeout: 360_000 }, async ({ app, device, screen }) => {
@@ -265,7 +265,7 @@ test('folder overview covers empty, single, dense and long-name folders and the 
   await tapControl(one);
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
   await expect(screen.getByText('最近のファイル', { exact: true })).toBeVisible();
-  await expect(screen.getByText(`採用面談 定例 1`, { exact: true })).toBeVisible();
+  await expect(screen.getByText(/採用面談 定例 1$/)).toBeVisible();
   await openFolderAddMenu(screen);
   for (const item of ['サブフォルダを作成', 'ライブラリから追加', 'ファイル・リンク・写真', '新しいチャット']) {
     await expect(screen.getByRole('button', { name: item, exact: true })).toBeVisible();
@@ -280,7 +280,7 @@ test('folder overview covers empty, single, dense and long-name folders and the 
   await scrollToControl(screen, dense, { minimumY: 160, maximumY: 760 });
   await tapControl(dense);
   await expect(screen.getByRole('button', { name: '概要', exact: true, selected: true })).toBeVisible();
-  await expect(screen.getByText(/議事録 100/).first()).toBeVisible();
+  await expect(screen.getByText(/第001回 経営会議/).first()).toBeVisible();
   await expect(screen.getByText('最近のファイル', { exact: true })).toBeVisible();
   await expect(screen.getByText('次の会議', { exact: true })).toHaveCount(0);
   await app.screenshot('folder-overview-dense');

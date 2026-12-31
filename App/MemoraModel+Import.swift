@@ -312,12 +312,12 @@ extension MemoraModel {
         libraryPath = [.meeting(id)]
       } else if trashedRecords.contains(where: { $0.meeting.id == id }) {
         missingRecordNotice = MissingRecordNotice(
-          message: "この記録は「最近削除した項目」にあります。元に戻すか確認してください。",
+          message: "このノートは「最近削除した項目」にあります。元に戻すか確認してください。",
           offersTrash: true
         )
       } else {
         missingRecordNotice = MissingRecordNotice(
-          message: "このiPhoneにこの記録はありません。リンクは記録のある端末でのみ開けます。バックアップから復元できる場合があります。",
+          message: "このiPhoneにこのノートはありません。リンクはノートのある端末でのみ開けます。バックアップから復元できる場合があります。",
           offersTrash: false
         )
       }

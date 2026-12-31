@@ -24,7 +24,7 @@ struct FolderChatSuggestionsView: View {
       }
       .memoraEnter()
       if suggestions.isEmpty {
-        Text("このフォルダにはまだ記録がありません。録音や資料を追加すると、内容に合わせた質問の候補がここに表示されます。")
+        Text("このフォルダにはまだノートがありません。録音や資料を追加すると、内容に合わせた質問の候補がここに表示されます。")
           .font(MemoraTypography.secondary)
           .foregroundStyle(MemoraPalette.textSecondary)
           .fixedSize(horizontal: false, vertical: true)

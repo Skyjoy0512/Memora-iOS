@@ -18,7 +18,7 @@ struct ArtifactSourcesView: View {
       VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
         if showsTitle {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-            Text("もとにした記録")
+            Text("もとになったノート")
               .font(MemoraTypography.sectionHeading)
               .foregroundStyle(MemoraPalette.textPrimary)
               .accessibilityAddTraits(.isHeader)

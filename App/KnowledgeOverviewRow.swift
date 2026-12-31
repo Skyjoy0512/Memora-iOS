@@ -8,7 +8,7 @@ struct KnowledgeOverviewRow: View {
   var action: () -> Void
 
   private var label: String {
-    projection?.compactLabel ?? "記録から整理"
+    projection?.compactLabel ?? "ノートから整理"
   }
 
   var body: some View {

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// よく話すこと: up to three subjects that came back in several notes, on the
-/// colour of the folder they were last talked about in.
+/// colour of the folder they were last talked about in. A colour is used once:
+/// three tiles of one folder would be one dark block.
 struct PersonTopicTiles: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -24,7 +25,8 @@ struct PersonTopicTiles: View {
   }
 
   private func tile(_ topic: PersonPage.Topic, isLarge: Bool = false) -> some View {
-    let tone = topic.meetingIDs.first.flatMap { model.meeting(id: $0) }.map { model.tone(for: $0) } ?? .suna
+    let own = tone(of: topic)
+    let isRepeated = topics.prefix { $0.id != topic.id }.contains { tone(of: $0) == own }
     return Button {
       InteractionFeedback.shared.send(.tap)
       open(topic)
@@ -41,11 +43,27 @@ struct PersonTopicTiles: View {
       }
       .padding(MemoraSpacing.lg)
       .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity, alignment: .topLeading)
-      .memoraTone(tone)
+      .modifier(PersonTopicSurface(tone: isRepeated ? nil : own))
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("person.topic.\(topic.key)")
+  }
+
+  private func tone(of topic: PersonPage.Topic) -> MemoraTone {
+    topic.meetingIDs.first.flatMap { model.meeting(id: $0) }.map { model.tone(for: $0) } ?? .suna
+  }
+}
+
+private struct PersonTopicSurface: ViewModifier {
+  var tone: MemoraTone?
+
+  @ViewBuilder func body(content: Content) -> some View {
+    if let tone {
+      content.memoraTone(tone)
+    } else {
+      content.foregroundStyle(MemoraPalette.textPrimary).memoraCard()
+    }
   }
 }

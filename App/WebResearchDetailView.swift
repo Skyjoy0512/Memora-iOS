@@ -123,7 +123,7 @@ struct WebResearchDetailView: View {
   private func metadataLine(_ report: WebResearchReport) -> String {
     var parts = [AIAnswerSourceViews.stamp(report.createdAt), "Web \(report.sources.count)件"]
     if let records = ResearchPlan.recordCount(in: report), records > 0 {
-      parts.append("記録 \(records)件")
+      parts.append("ノート \(records)件")
     }
     return parts.joined(separator: " · ")
   }

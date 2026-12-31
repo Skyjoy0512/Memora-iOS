@@ -144,7 +144,7 @@ struct ResearchProgressView: View {
     if report.status == .complete || report.status == .interrupted {
       let records = ResearchPlan.recordCount(in: report) ?? 0
       if report.sources.isEmpty && records == 0 { return "取得できた資料はありません" }
-      return "Web \(report.sources.count)件" + (records > 0 ? " · 記録 \(records)件" : "")
+      return "Web \(report.sources.count)件" + (records > 0 ? " · ノート \(records)件" : "")
     }
     let elapsed = now.timeIntervalSince(report.createdAt)
     let left = max(0, ResearchPlan.maximumSeconds - elapsed)

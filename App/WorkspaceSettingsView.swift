@@ -75,7 +75,7 @@ struct WorkspaceSettingsView: View {
     .alert("自分が共有したもの", isPresented: $showsSentNotice) {
       Button("閉じる", role: .cancel) {}
     } message: {
-      Text("チームの共有はまだ接続されていません。共有したフォルダや記録は、ここに表示されます。")
+      Text("チームの共有はまだ接続されていません。共有したフォルダやノートは、ここに表示されます。")
     }
   }
 }

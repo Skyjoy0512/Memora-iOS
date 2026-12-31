@@ -155,9 +155,11 @@ struct RootTabView: View {
       recordAIEdit = nil
       settleComposerScope(scope)
     }
-    .onChange(of: showsPrimaryTabs) { _, _ in rootTabScroll.reset() }
-    .onChange(of: voiceOverEnabled, initial: true) { _, enabled in
-      rootTabScroll.setCollapseEnabled(!enabled)
+    // Without a tab row there is nothing to fold away. The question field would
+    // travel the row's height and end up below the screen.
+    .onChange(of: showsPrimaryTabs && !voiceOverEnabled, initial: true) { _, canCollapse in
+      rootTabScroll.reset()
+      rootTabScroll.setCollapseEnabled(canCollapse)
     }
     .onChange(of: rootTabScroll.isCollapsed) { _, collapsed in
       if collapsed { rootTabInteraction.cancel() }

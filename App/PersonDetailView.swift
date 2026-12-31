@@ -18,6 +18,7 @@ struct PersonDetailView: View {
   @State private var selectedTopic: PersonPage.Topic?
   @State private var selectedNotes: Set<UUID>?
   @State private var openRow: UUID?
+  @State private var isEditingMemo = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -67,7 +68,7 @@ struct PersonDetailView: View {
           if !page.valued.isEmpty {
             section("大事にしていること", note: "本人が何度も話したこと") { valued(page.valued) }
           }
-          section("自分のメモ") { PersonMemoCard(person: memory.person) }
+          memoSection(memory)
           section("一緒に出たノート") { notes(memory.meetings) }
           PersonSupplementarySections(memory: memory,
             editTask: { editingTask = $0 }, openJournal: { selectedJournal = $0 })
@@ -134,6 +135,27 @@ struct PersonDetailView: View {
     .padding(.horizontal, MemoraSpacing.lg)
     .padding(.bottom, MemoraSpacing.xs)
     .background(MemoraPalette.background)
+  }
+
+  private func memoSection(_ memory: PersonMemory) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      Text("自分のメモ")
+        .font(MemoraTypography.secondary.weight(.semibold))
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .accessibilityAddTraits(.isHeader)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .trailing) {
+          if isEditingMemo {
+            Button("完了") { isEditingMemo = false }
+              .font(MemoraTypography.secondary.weight(.semibold))
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget, alignment: .trailing)
+              .accessibilityIdentifier("person.memo.done")
+          }
+        }
+      PersonMemoCard(person: memory.person, isEditing: $isEditingMemo)
+    }
+    .memoraEnter()
   }
 
   private func section<Content: View>(_ title: String, note: String? = nil,

@@ -60,7 +60,7 @@ struct SharedRecordView: View {
         .padding(.bottom, MemoraSpacing.section)
         .frame(maxWidth: .infinity, alignment: .center)
       }
-      .navigationTitle("共有された記録")
+      .navigationTitle("共有されたノート")
       .navigationBarTitleDisplayMode(.inline)
       .memoraBackButton()
     } else {

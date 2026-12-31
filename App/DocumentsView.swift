@@ -59,7 +59,7 @@ struct DocumentsView: View {
               .accessibilityIdentifier("documents.search.state")
           } else if model.documents.isEmpty && kindFilter == .all {
             MemoraEmptyState(illustration: .easel, title: "成果物はまだありません",
-              message: "AIに頼むと、記録から文書やスライドを作れます。",
+              message: "AIに頼むと、ノートから文書やスライドを作れます。",
               actionTitle: "AIで作る", actionIcon: .sparkles) { model.openSystemDestination(.askAI) }
               .padding(.top, MemoraSpacing.section)
           } else if isSearching {

@@ -73,6 +73,7 @@ private extension SummaryShare {
   var blocks: [MarkdownBlock] {
     var result: [MarkdownBlock] = []
     if let headline { result.append(.paragraph(headline)) }
+    if let cover { result.append(.paragraph(SummaryViewText.lines(cover).joined(separator: "\n"))) }
     if let overview { result += MarkdownBlockParser.blocks(for: overview) }
     func add(_ title: String, _ lines: [Line]) {
       guard !lines.isEmpty else { return }

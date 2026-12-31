@@ -24,6 +24,7 @@ struct MeetingDetailView: View {
   @State private var selectedSection = MeetingDetailSection.summary
   @State private var isCoverVisible = true
   @State private var coverHeight: CGFloat = 0
+  @State private var isTopStripEmpty = false
   @State private var isRenaming = false
   @State private var isAddingTask = false
   @State private var isEditingHighlights = false
@@ -108,7 +109,7 @@ struct MeetingDetailView: View {
           detailPage(meeting, reservesFooter: reservesFooter)
         }
       } else {
-        MemoraEmptyState(illustration: .gone, title: "会議が見つかりません", message: "削除されたか、このiPhoneの記録にありません。")
+        MemoraEmptyState(illustration: .gone, title: "ノートが見つかりません", message: "削除されたか、このiPhoneにありません。")
       }
     }
     .overlay(alignment: .top) {
@@ -742,7 +743,7 @@ struct MeetingDetailView: View {
   private func copyLink(_ meeting: Meeting) {
     guard let url = MeetingLink.url(for: meeting.id) else { return }
     UIPasteboard.general.string = url.absoluteString
-    statusAlert = StatusAlert(title: "このiPhoneの記録へのリンク", message: "コピーしました。このリンクは、このiPhoneのMemoraでのみ開けます。")
+    statusAlert = StatusAlert(title: "このiPhoneのノートへのリンク", message: "コピーしました。このリンクは、このiPhoneのMemoraでのみ開けます。")
   }
 
   private func sharePDF(_ meeting: Meeting) {
@@ -926,6 +927,9 @@ struct MeetingDetailView: View {
           MeetingOwnTasksStrip(meetingID: meeting.id)
           MeetingVoicePrompt(meetingID: meeting.id)
         }
+        .onGeometryChange(for: Bool.self) { $0.size.height < 1 } action: { isTopStripEmpty = $0 }
+        // Neither has something to say for most notes; then no gap stays behind.
+        .padding(.bottom, isTopStripEmpty ? -MemoraSpacing.xxl : 0)
         insightContent(meeting, proxy: proxy)
       }
     case .transcript:

@@ -289,7 +289,7 @@ struct LibraryView: View {
             }
             .buttonStyle(.plain)
             .navigationLinkIndicatorVisibility(.hidden)
-            .accessibilityHint("共有された記録を閲覧のみで開きます")
+            .accessibilityHint("共有されたノートを閲覧のみで開きます")
           }
         }
       }

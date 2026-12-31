@@ -24,7 +24,7 @@ struct Meeting: Identifiable, Hashable, Codable {
       let headline = first.dropFirst(2).trimmingCharacters(in: .whitespacesAndNewlines)
       if !headline.isEmpty { return headline }
     }
-    return "無題の記録"
+    return "無題のノート"
   }
 
   var duration: TimeInterval

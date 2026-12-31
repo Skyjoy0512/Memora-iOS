@@ -77,7 +77,7 @@ struct LibraryFolderRow: View {
   /// Counts of the records inside and the latest activity day.
   private var listDetail: String {
     let total = summary.meetingCount + summary.sourceCount + summary.documentCount
-    let count = total > 0 ? "記録 \(total)件" : summary.countSummary
+    let count = total > 0 ? "ノート \(total)件" : summary.countSummary
     guard let latest = summary.latestActivity else { return count }
     return "\(count) · \(Self.recency(latest))"
   }

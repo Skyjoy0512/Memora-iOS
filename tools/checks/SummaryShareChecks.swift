@@ -67,6 +67,22 @@ struct SummaryShareChecks {
     expect(made.overview == "公開の日を見直した。" && made.topics.map(\.text) == ["公開の日", "予算"], "説明と話したことに分かれる")
     expect(made.topics[0].details == ["試してから決めたい"] && made.topics[1].details == ["外に頼むと早い"], "決まったことを、話したことで繰り返さない")
     expect(made.tasks.map(\.text) == ["田中：案内の文を書く"], "宿題に担当が付く")
+    let mine = [MemoraTask(id: UUID(), title: "案を作る", meetingID: note.id, assignee: "自分", isCompleted: false)]
+    expect(SummaryShare.make(meeting: note, tasks: mine, date: "", owner: "山田").tasks.map(\.text) == ["山田：案を作る"]
+      && SummaryShare.make(meeting: note, tasks: mine, date: "").tasks.map(\.text) == ["自分：案を作る"], "自分の宿題は、相手にわかる名前で書く")
+    // The picture on the cover: in a mail as words, on a page once, and gone
+    // from both when its part is switched off.
+    let sample = SummaryViewSamples.notes(now: Date(timeIntervalSince1970: 1_798_592_400)).first { $0.id == SummaryViewSamples.thirdID }!
+    let full = SummaryShare.make(meeting: sample, tasks: [], date: "12/30(水)")
+    let started = full.startingParts(for: .attended)
+    expect(full.cover != nil && full.text(for: .attended, form: .mail, parts: started).contains("1月15日 → 1月22日 → 未定"), "表紙の絵の中身が、文面にも入る")
+    let sheet = full.document(for: .attended, parts: started)
+    expect(sheet.cover == full.cover && !sheet.decisions.contains { $0.view == full.cover } && !sheet.views.contains(full.cover!), "絵は表紙に1回だけ")
+    expect(full.document(for: .attended, parts: [.tasks]).cover == nil && full.document(for: .outside, parts: [.decisions]).cover == nil, "切った時と社外の人には、表紙の絵も出さない")
+    var wide = full
+    let table = SummaryViewSamples.lists.first { !SummaryViewPlacement.fitsCover($0) }!
+    wide.cover = table; wide.views = [table]
+    expect(wide.document(for: .attended, parts: started.union([.changes])).views.contains(table), "表紙に入らない絵は、中身を落とさず下に書く")
     expect(made.internalNotes.map(\.text) == ["部長には先に話しておく"], "メモ欄は自分だけの物になる")
     for reader in SummaryShare.Reader.allCases {
       expect(!made.text(for: reader, form: .mail, parts: made.startingParts(for: reader)).contains("部長"), "メモ欄は、はじめは入らない")

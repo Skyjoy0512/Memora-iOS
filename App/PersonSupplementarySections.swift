@@ -24,7 +24,7 @@ struct PersonSupplementarySections: View {
             Button { openJournal(entry) } label: { LifeLogRow(entry: entry) }
               .buttonStyle(.plain)
               .accessibilityElement(children: .combine)
-              .accessibilityHint("元の記録を開きます")
+              .accessibilityHint("元のノートを開きます")
           }
         }
       }
@@ -34,7 +34,7 @@ struct PersonSupplementarySections: View {
             Button { openJournal(entry) } label: { LifeLogRow(entry: entry) }
               .buttonStyle(.plain)
               .accessibilityElement(children: .combine)
-              .accessibilityHint("本人未確認の元の記録を開きます")
+              .accessibilityHint("本人未確認の元のノートを開きます")
           }
           Text("関連付けるには、ジャーナルの編集で人物を選んでください。")
             .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)

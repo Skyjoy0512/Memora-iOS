@@ -44,8 +44,8 @@ struct SummaryShare: Equatable, Sendable {
   /// The person's own first words. Only a mail to someone outside opens with it.
   var greeting: String?
   var overview: String?
-  /// The one picture that sits on the cover of a page or a picture. It stays
-  /// on the cover even when its title is also a decision.
+  /// The picture that belongs beside the sentence. It is also one of `views` or
+  /// stands under a decision, so a mail has its words.
   var cover: SummaryView? = nil
   var views: [SummaryView] = []
   var decisions: [Line] = []
@@ -150,9 +150,7 @@ struct SummaryShare: Equatable, Sendable {
     var copy = SummaryShare(title: title, date: date, place: reader == .outside ? nil : place,
                             headline: reader == .outside ? nil : headline)
     copy.overview = parts.contains(.overview) ? overview : nil
-    // The cover picture is part of the note's face. For someone outside it
-    // stays off unless they explicitly ask for the changes as well.
-    copy.cover = reader == .outside && !parts.contains(.changes) ? nil : cover
+    copy.cover = nil
     copy.views = parts.contains(.changes) ? views : []
     copy.decisions = kept(.decisions, decisions)
     copy.tasks = kept(.tasks, tasks)
@@ -161,6 +159,14 @@ struct SummaryShare: Equatable, Sendable {
     copy.figures = parts.contains(.topics) ? figures : []
     copy.askNext = kept(.askNext, askNext)
     copy.internalNotes = reader == .outside ? [] : kept(.internalNotes, internalNotes)
+    // Only a picture that was chosen goes on the cover, and then it is not said
+    // again below. One too wide for the cover stays below as words.
+    if let cover, SummaryViewPlacement.fitsCover(cover),
+       copy.views.contains(cover) || copy.decisions.contains(where: { $0.view == cover }) {
+      copy.cover = cover
+      copy.views.removeAll { $0 == cover }
+      for index in copy.decisions.indices where copy.decisions[index].view == cover { copy.decisions[index].view = nil }
+    }
     return copy
   }
 

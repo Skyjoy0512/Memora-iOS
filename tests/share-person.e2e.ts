@@ -62,6 +62,8 @@ test('person: overview, promises, subjects, own words and the private memo', { t
   await openFixture(app, device, screen, 'person-page-fixture');
   const overview = screen.getByRole('button', { name: /件のノートから/ }).first();
   await expect(overview).toBeVisible({ timeout: 20_000 });
+  const field = screen.getByTestId('ai.composer.input').first();
+  const fieldTop = (await field.boundingBox())?.y ?? 0;
   await tapControl(overview);
   await expect(screen.getByText('もとになったノート', { exact: true })).toBeVisible();
 
@@ -72,6 +74,8 @@ test('person: overview, promises, subjects, own words and the private memo', { t
 
   const valued = screen.getByRole('button', { name: /直す時間.*3回/ }).first();
   await scrollToControl(screen, valued, inView);
+  // This page has no tab row, so the question field stays where it was.
+  expect(Math.abs(((await field.boundingBox())?.y ?? 9_999) - fieldTop)).toBeLessThan(6);
   await tapControl(valued);
   await expect(screen.getByText('佐藤さんの言葉', { exact: true })).toBeVisible();
   await expect(screen.getByText('「急ぐと、あとで2倍かかるので。」', { exact: true })).toBeVisible();

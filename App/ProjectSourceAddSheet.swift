@@ -276,7 +276,7 @@ struct ProjectSourceAddSheet: View {
         isSelectingPhotos = true
       }
       if let currentProject = chosenDestinationID {
-        Button("既存記録を移動", icon: .folder) {
+        Button("ノートを移動", icon: .folder) {
           selectedLinkProjectID = currentProject
           isMovingRecords = true
         }

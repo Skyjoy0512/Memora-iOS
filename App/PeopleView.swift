@@ -143,6 +143,6 @@ struct PeopleView: View {
       formatter.dateFormat = "M/d(E)"
       day = formatter.string(from: last)
     }
-    return "記録\(count)件 · \(day)"
+    return "ノート\(count)件 · \(day)"
   }
 }

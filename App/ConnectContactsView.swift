@@ -23,7 +23,7 @@ struct ConnectContactsView: View {
         .foregroundStyle(.secondary)
       VStack(alignment: .leading, spacing: 8) {
         Label("連絡先はこのiPhoneに残り、Memoraのサーバーには送りません。", icon: .lock)
-        Label("通話した相手は、記録の「人物」とひもづけられます。", icon: .person2)
+        Label("通話した相手は、ノートの「人物」とひもづけられます。", icon: .person2)
       }
       .font(.subheadline)
       .foregroundStyle(.secondary)

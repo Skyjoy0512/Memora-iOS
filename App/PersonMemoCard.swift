@@ -5,11 +5,12 @@ import SwiftUI
 struct PersonMemoCard: View {
   @Environment(MemoraModel.self) private var model
   var person: Person
+  @Binding var isEditing: Bool
   @State private var text = ""
   @State private var isLoaded = false
   @State private var hasFailed = false
   @State private var ownsInlineEditing = false
-  @FocusState private var isEditing: Bool
+  @FocusState private var isFocused: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
@@ -17,8 +18,7 @@ struct PersonMemoCard: View {
         .font(MemoraTypography.readingBody)
         .lineSpacing(MemoraTypography.readingLineSpacing)
         .foregroundStyle(MemoraPalette.textPrimary)
-        .focused($isEditing)
-        .padding(.trailing, isEditing ? MemoraSpacing.touchTarget + MemoraSpacing.xxl + MemoraSpacing.xs : 0)
+        .focused($isFocused)
         .padding(MemoraSpacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
         .memoraCard()
@@ -27,22 +27,13 @@ struct PersonMemoCard: View {
         .font(MemoraTypography.metadata)
         .foregroundStyle(hasFailed ? MemoraPalette.danger : MemoraPalette.textSecondary)
     }
-    .overlay(alignment: .topTrailing) {
-      if isEditing {
-        Button("完了") { isEditing = false }
-          .font(MemoraTypography.secondary.weight(.semibold))
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .padding(.horizontal, MemoraSpacing.md)
-          .frame(minHeight: MemoraSpacing.touchTarget)
-          .memoraGlass(in: Capsule(), interactive: true, backed: false)
-          .padding(.top, MemoraSpacing.xs)
-          .padding(.trailing, MemoraSpacing.xs)
-      }
-    }
     .onAppear {
       guard !isLoaded else { return }
       text = person.memo ?? ""
       isLoaded = true
+    }
+    .onChange(of: isFocused) { _, focused in
+      if isEditing != focused { isEditing = focused }
     }
     .onChange(of: isEditing) { _, editing in
       if editing {
@@ -51,6 +42,7 @@ struct PersonMemoCard: View {
           model.inlineEditingCount += 1
         }
       } else {
+        if isFocused { isFocused = false }
         endInlineEditing()
         save()
       }

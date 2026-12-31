@@ -183,7 +183,7 @@ class ExperiencePresentationChecks(unittest.TestCase):
         self.assertIn("model.push(.meeting(meetingID))", tasks)
         self.assertIn('.frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)', tasks)
         self.assertIn('」を開く"', tasks)
-        self.assertIn('Button("元の記録を開く", icon: .docText)', tasks)
+        self.assertIn('Button("元のノートを開く", icon: .docText)', tasks)
         self.assertIn("sourceTitle", (APP / "TaskRow.swift").read_text())
         self.assertIn("model.openSystemDestination(.askAI)", (APP / "DocumentsView.swift").read_text())
         meeting = (APP / "MeetingDetailView.swift").read_text()

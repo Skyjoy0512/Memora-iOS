@@ -122,7 +122,7 @@ struct TaskRow: View {
     }
     if showsSource, sourceFolder == nil, let sourceTitle {
       let title = sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-      parts.append(Text(title.isEmpty ? "無題の記録" : title))
+      parts.append(Text(title.isEmpty ? "無題のノート" : title))
     }
     if showsMetadata, !task.isCompleted, task.trail?.earlierDueDate != nil { parts.append(Text("会議で日が変わった")) }
     guard let first = parts.first else { return nil }
@@ -168,7 +168,7 @@ struct TaskRow: View {
       }
     }
     if showsSource, let title = sourceTitle {
-      parts.append("元 \(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "無題の記録" : title)")
+      parts.append("元 \(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "無題のノート" : title)")
     }
     return parts.joined(separator: "、")
   }
