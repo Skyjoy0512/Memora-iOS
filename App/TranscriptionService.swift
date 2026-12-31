@@ -106,7 +106,10 @@ enum TranscriptionService {
         }
         guard let fileURL else { return .unavailable }
         guard await authorizeCloud() else { return .failed(RecordAccessPolicy.refusal) }
-        let stage = try? await SourceMediaStaging.shared.acquire()
+        // gpt-transcribe cuts the original at its own pauses, so the silence
+        // trimmer's compressed time line must not be applied on top of it.
+        let usesChunkedOpenAI = provider == .openAI && OpenAITranscriptionModel.active == .gptTranscribe
+        let stage: SourceMediaStageLease? = usesChunkedOpenAI ? nil : try? await SourceMediaStaging.shared.acquire()
         defer { stage?.remove() }
         let trim = if let stage {
           await VoiceActivityTrimmer.trimmedAudio(for: fileURL, directory: stage.directory)

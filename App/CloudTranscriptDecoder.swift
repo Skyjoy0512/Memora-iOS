@@ -14,11 +14,31 @@ enum CloudTranscriptDecoder {
     return try parts.compactMap { part in
       guard let validated = try segment(text: part.text, start: part.start, end: part.end,
                                         speaker: nil, confidence: nil, engine: "openAI",
-                                        model: "whisper-1", language: language) else { return nil }
+                                        model: OpenAITranscriptionModel.whisper1.rawValue,
+                                        language: language) else { return nil }
       guard !isSilence(noSpeechProbability: part.noSpeechProbability,
                        averageLogProbability: part.averageLogProbability) else { return nil }
       return validated
     }
+  }
+
+  /// `gpt-transcribe` returns only text and detected languages, without times.
+  /// The caller cuts at a pause, so the cut's start is the segment's time.
+  static func gptTranscribe(_ data: Data, language: String, start: TimeInterval,
+                            end: TimeInterval) throws -> [TranscriptSegment] {
+    guard start.isFinite, start >= 0, end.isFinite, end >= start else {
+      throw Failure.invalidResponse
+    }
+    let response = try JSONDecoder().decode(OpenAIGPTResponse.self, from: data)
+    let text = response.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !text.isEmpty else { return [] }
+    let detected = response.languages?.first?.code.trimmingCharacters(in: .whitespacesAndNewlines)
+    let usedLanguage = detected.flatMap { $0.isEmpty ? nil : $0 } ?? language
+    return [TranscriptSegment(id: UUID(), speaker: "話者", speakerIsCertain: false,
+      timestamp: start, text: text, endTime: end,
+      identificationStatus: .unassigned, recognitionEngine: "openAI",
+      recognitionModel: OpenAITranscriptionModel.gptTranscribe.rawValue,
+      recognitionLanguage: usedLanguage, recognitionConfidence: nil)]
   }
 
   /// Whisper reports both scores per segment; either alone is too noisy to drop
@@ -78,6 +98,14 @@ enum CloudTranscriptDecoder {
         case noSpeechProbability = "no_speech_prob"
         case averageLogProbability = "avg_logprob"
       }
+    }
+  }
+
+  private struct OpenAIGPTResponse: Decodable {
+    var text: String
+    var languages: [Language]?
+    struct Language: Decodable {
+      var code: String
     }
   }
 

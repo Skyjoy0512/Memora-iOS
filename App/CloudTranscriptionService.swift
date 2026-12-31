@@ -57,7 +57,13 @@ enum CloudTranscriptionService {
     switch provider {
     case .openAI:
       AudioProcessingDiagnostics.current?.setEngine(.openAIWhisper)
-      segments = try await openAI(fileURL: fileURL, language: language, key: key, vocabulary: vocabulary, authorize: authorize)
+      switch OpenAITranscriptionModel.active {
+      case .whisper1:
+        segments = try await openAI(fileURL: fileURL, language: language, key: key, vocabulary: vocabulary, authorize: authorize)
+      case .gptTranscribe:
+        segments = try await openAIGPTTranscribe(fileURL: fileURL, language: language, key: key,
+          vocabulary: vocabulary, authorize: authorize)
+      }
     case .deepgram:
       AudioProcessingDiagnostics.current?.setEngine(.deepgramNova3)
       segments = try await deepgram(fileURL: fileURL, language: language, key: key, vocabulary: vocabulary, authorize: authorize)
@@ -104,7 +110,7 @@ enum CloudTranscriptionService {
 
     write("--\(boundary)\r\n")
     write("Content-Disposition: form-data; name=\"model\"\r\n\r\n")
-    write("whisper-1\r\n")
+    write(OpenAITranscriptionModel.whisper1.rawValue + "\r\n")
     write("--\(boundary)\r\n")
     write("Content-Disposition: form-data; name=\"response_format\"\r\n\r\n")
     write("verbose_json\r\n")
@@ -144,6 +150,127 @@ enum CloudTranscriptionService {
     let segments = try CloudTranscriptDecoder.openAI(data, language: language)
     diagnostic?.end(decode, outcome: .success)
     return segments
+  }
+
+  /// `gpt-transcribe` has no segment times. The recording is cut at voice
+  /// pauses into windows of at most 20 seconds, up to three windows upload at
+  /// once, and one failure fails the whole transcription so no partial text is
+  /// saved. Consent and the record's cloud permission are checked per upload.
+  private static func openAIGPTTranscribe(
+    fileURL: URL, language: String, key: String, vocabulary: [String],
+    authorize: @escaping @MainActor @Sendable () -> Bool
+  ) async throws -> [TranscriptSegment] {
+    let asset = AVURLAsset(url: fileURL)
+    let duration = try await asset.load(.duration).seconds
+    guard duration.isFinite, duration > 0, duration <= VoiceActivityTimeline.maximumDuration else {
+      throw Failure.unsupported
+    }
+    let timeline = try await voiceTimeline(for: fileURL, duration: duration)
+    let chunks = CloudTranscriptionChunkPlan.plan(timeline: timeline)
+    guard !chunks.isEmpty else { throw Failure.empty }
+    let keywords = CloudTranscriptionChunkPlan.keywords(vocabulary)
+    let stage = try await SourceMediaStaging.shared.acquire()
+    defer { stage.remove() }
+
+    return try await withThrowingTaskGroup(of: (Int, [TranscriptSegment]).self) { group in
+      var waiting = chunks.enumerated().makeIterator()
+      var running = 0
+      var collected: [(Int, [TranscriptSegment])] = []
+      while true {
+        while running < 3, let (index, chunk) = waiting.next() {
+          running += 1
+          group.addTask {
+            let chunkURL = stage.directory.appendingPathComponent("gpt-\(index).m4a")
+            defer { try? FileManager.default.removeItem(at: chunkURL) }
+            let chunkAsset = AVURLAsset(url: fileURL)
+            guard let export = SourceMediaAudioExport(asset: chunkAsset,
+              temporaryDirectory: stage.directory, chunk: chunk) else {
+              throw Failure.unsupported
+            }
+            try await export.write(to: chunkURL, stageDirectory: stage.directory)
+            try Task.checkCancellation()
+            let decoded = try await uploadGPTChunk(chunkURL: chunkURL, key: key, language: language,
+              keywords: keywords, start: chunk.start, end: chunk.start + chunk.duration,
+              authorize: authorize)
+            return (index, decoded)
+          }
+        }
+        guard let result = try await group.next() else { break }
+        running -= 1
+        collected.append(result)
+      }
+      return collected.sorted { $0.0 < $1.0 }.flatMap(\.1)
+    }
+  }
+
+  private static func voiceTimeline(for fileURL: URL, duration: TimeInterval) async throws -> VoiceActivityTimeline {
+    do {
+      if let timeline = try await VoiceActivityModelAssets.shared.withModel({ model in
+        try await FluidVoiceActivityEvaluator(model: model).evaluate(fileURL)
+      }), !timeline.ranges.isEmpty {
+        return timeline
+      }
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch { }
+    return VoiceActivityTimeline(ranges: [.init(start: 0, duration: duration)])
+  }
+
+  private static func uploadGPTChunk(
+    chunkURL: URL, key: String, language: String, keywords: [String],
+    start: TimeInterval, end: TimeInterval,
+    authorize: @escaping @MainActor @Sendable () -> Bool
+  ) async throws -> [TranscriptSegment] {
+    try checkSize(chunkURL, limit: openAILimit)
+    guard await CloudAIConsentGate.ensureConsent(
+      entry: .transcription,
+      company: .transcription(.openAI),
+      content: .audioTranscription
+    ) else {
+      throw Failure.consentDenied
+    }
+    let boundary = "Boundary-\(UUID().uuidString)"
+    let bodyURL = FileManager.default.temporaryDirectory
+      .appendingPathComponent("openai-gpt-upload-\(UUID().uuidString).body")
+    defer { try? FileManager.default.removeItem(at: bodyURL) }
+    guard FileManager.default.createFile(atPath: bodyURL.path, contents: nil,
+      attributes: [.posixPermissions: 0o600]) else {
+      throw Failure.unsupported
+    }
+    let body = try FileHandle(forWritingTo: bodyURL)
+    defer { try? body.close() }
+    func write(_ string: String) { body.write(Data(string.utf8)) }
+    func field(_ name: String, _ value: String) {
+      write("--\(boundary)\r\n")
+      write("Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n")
+      write("\(value)\r\n")
+    }
+    field("model", OpenAITranscriptionModel.gptTranscribe.rawValue)
+    field("response_format", "json")
+    field("languages[]", language)
+    for keyword in keywords { field("keywords[]", keyword) }
+    write("--\(boundary)\r\n")
+    write("Content-Disposition: form-data; name=\"file\"; filename=\"audio.\(chunkURL.pathExtension)\"\r\n")
+    write("Content-Type: \(MediaFiles.mimeType(for: chunkURL))\r\n\r\n")
+    let input = try FileHandle(forReadingFrom: chunkURL)
+    defer { try? input.close() }
+    while let chunk = try input.read(upToCount: 1 << 20), !chunk.isEmpty {
+      try Task.checkCancellation()
+      try body.write(contentsOf: chunk)
+    }
+    write("\r\n--\(boundary)--\r\n")
+    try body.close()
+
+    var request = URLRequest(url: URL(string: "https://api.openai.com/v1/audio/transcriptions")!)
+    request.httpMethod = "POST"
+    request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+    request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+    try Task.checkCancellation()
+    guard await authorize() else { throw CancellationError() }
+    let (data, response) = try await session.upload(for: request, fromFile: bodyURL)
+    try CloudHTTPTransport.rejectRefusedRedirect(response)
+    try validate(response)
+    return try CloudTranscriptDecoder.gptTranscribe(data, language: language, start: start, end: end)
   }
 
   private static func deepgram(fileURL: URL, language: String, key: String, vocabulary: [String],

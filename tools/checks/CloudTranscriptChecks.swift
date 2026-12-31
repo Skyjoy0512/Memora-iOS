@@ -103,6 +103,45 @@ import Foundation
     }
     let silent = try CloudTranscriptDecoder.openAI(Data(#"{"text":"","segments":[]}"#.utf8), language: "ja")
     precondition(silent.isEmpty)
-    print("CloudTranscriptChecks: PASS. Provider fixtures, repeated utterances, exact times, anonymous speakers, optional confidence, required fields, Whisper silence scores, legacy Codable, malformed timing refusal. No external API called.")
+    // gpt-transcribe: text and detected languages only; the cut gives the time.
+    let gpt = try CloudTranscriptDecoder.gptTranscribe(
+      Data(#"{"text":" こんにちは。 ","languages":[{"code":"ja"}]}"#.utf8),
+      language: "en", start: 120, end: 140)
+    precondition(gpt.count == 1 && gpt[0].text == "こんにちは。")
+    precondition(gpt[0].timestamp == 120 && gpt[0].endTime == 140)
+    precondition(gpt[0].recognitionModel == "gpt-transcribe" && gpt[0].recognitionEngine == "openAI")
+    precondition(gpt[0].recognitionLanguage == "ja" && gpt[0].speaker == "話者" && !gpt[0].speakerIsCertain)
+    let gptFallbackLanguage = try CloudTranscriptDecoder.gptTranscribe(
+      Data(#"{"text":"Oui."}"#.utf8), language: "fr", start: 0, end: 2)
+    precondition(gptFallbackLanguage.first?.recognitionLanguage == "fr")
+    let gptEmpty = try CloudTranscriptDecoder.gptTranscribe(
+      Data(#"{"text":"  ","languages":[]}"#.utf8), language: "ja", start: 0, end: 20)
+    precondition(gptEmpty.isEmpty)
+    for invalid in [
+      #"{"languages":[{"code":"ja"}]}"#,
+      #"{"text":"時刻逆転","languages":[]}"#
+    ] {
+      do {
+        if invalid.contains("時刻逆転") {
+          _ = try CloudTranscriptDecoder.gptTranscribe(Data(invalid.utf8), language: "ja", start: 4, end: 3)
+        } else {
+          _ = try CloudTranscriptDecoder.gptTranscribe(Data(invalid.utf8), language: "ja", start: 0, end: 2)
+        }
+        preconditionFailure("Invalid gpt-transcribe response accepted")
+      } catch is DecodingError { }
+      catch CloudTranscriptDecoder.Failure.invalidResponse { }
+    }
+    // Windows stay within 20 seconds and prefer speech boundaries.
+    let timeline = VoiceActivityTimeline(ranges: [
+      .init(start: 0.5, duration: 8), .init(start: 12, duration: 9), .init(start: 24, duration: 25)
+    ])
+    let chunks = CloudTranscriptionChunkPlan.plan(timeline: timeline)
+    precondition(chunks.map(\.start) == [0.5, 12, 24, 44])
+    precondition(chunks.map(\.duration) == [8, 9, 20, 5])
+    precondition(chunks.allSatisfy { $0.duration <= CloudTranscriptionChunkPlan.maximumDuration + 0.000_1 })
+    let fixed = CloudTranscriptionChunkPlan.plan(duration: 48)
+    precondition(fixed.map(\.start) == [0, 20, 40] && fixed.map(\.duration) == [20, 20, 8])
+    precondition(CloudTranscriptionChunkPlan.keywords(["Memora", " Memora ", "A\nB", "<tag>", ""]) == ["Memora", "A B", "tag"])
+    print("CloudTranscriptChecks: PASS. Provider fixtures, repeated utterances, exact times, anonymous speakers, optional confidence, required fields, Whisper silence scores, gpt-transcribe text/language response, 20-second pause-aligned windows, keyword sanitization, legacy Codable, malformed timing refusal. No external API called.")
   }
 }
