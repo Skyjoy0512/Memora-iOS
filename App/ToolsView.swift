@@ -30,7 +30,6 @@ struct ToolsView: View {
     .tint(MemoraPalette.textPrimary)
     .navigationTitle(section?.title ?? "マーケットプレイス")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbarBackground(MemoraPalette.background, for: .navigationBar)
     .safeAreaInset(edge: .top, spacing: 0) {
       MemoraSectionPicker(items: MarketplaceScope.allCases, selection: $scope,
                            title: { $0.shortTitle })

@@ -22,6 +22,8 @@ struct TranscriptSegmentText: View {
   var onSeek: ((TimeInterval) -> Void)?
   var onEditSpeaker: (() -> Void)?
   var renamePulse: SpeakerRenamePulse?
+  /// Called when an edit replaced exactly one word.
+  var onWordChange: ((TranscriptWordChange) -> Void)?
   var onVisible: (() -> Void)?
   var onHidden: (() -> Void)?
   /// The playing record, so the active line's surface follows the audio position.
@@ -59,7 +61,10 @@ struct TranscriptSegmentText: View {
           allowsStructure: false,
           displayText: TranscriptReadability.cleaned(segment.text),
           onCommit: { text in
-            await model.updateTranscriptSegment(meetingID: meetingID, segmentID: segment.id, text: text)
+            let change = TranscriptWordChange.between(segment.text, text, segmentID: segment.id)
+            let stored = await model.updateTranscriptSegment(meetingID: meetingID, segmentID: segment.id, text: text)
+            if stored, let change { onWordChange?(change) }
+            return stored
           }
         )
         .memoraMarked(isQuoted)

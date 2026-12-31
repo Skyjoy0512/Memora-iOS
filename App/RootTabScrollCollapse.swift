@@ -27,10 +27,11 @@ enum RootTabScrollCollapse {
     delta: CGFloat,
     distanceFromTop: CGFloat,
     previousDistance: CGFloat?,
-    maxDistance: CGFloat
+    maxDistance: CGFloat,
+    canCollapse: Bool? = nil
   ) -> CGFloat? {
     if distanceFromTop <= topRevealDistance { return 0 }
-    guard canCollapse(maxDistance: maxDistance) else { return 0 }
+    guard canCollapse ?? Self.canCollapse(maxDistance: maxDistance) else { return 0 }
     guard abs(delta) > 0.0001 else { return nil }
     if distanceFromTop > maxDistance || (previousDistance ?? distanceFromTop) > maxDistance {
       return nil
@@ -41,8 +42,11 @@ enum RootTabScrollCollapse {
 
   /// At the top or when the list is too short to collapse, the footer returns
   /// to its expanded state regardless of what caused the scroll change.
-  static func shouldRestore(distanceFromTop: CGFloat, maxDistance: CGFloat) -> Bool {
-    distanceFromTop <= topRevealDistance || !canCollapse(maxDistance: maxDistance)
+  /// During one gesture the answer to "is the list long enough" is fixed: a
+  /// lazy list keeps changing its estimated height while it scrolls, and near
+  /// the limit the footer would go in and out with it.
+  static func shouldRestore(distanceFromTop: CGFloat, maxDistance: CGFloat, canCollapse: Bool? = nil) -> Bool {
+    distanceFromTop <= topRevealDistance || !(canCollapse ?? Self.canCollapse(maxDistance: maxDistance))
   }
 
   static func settleTarget(for progress: CGFloat) -> CGFloat {

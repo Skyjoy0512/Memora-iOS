@@ -18,6 +18,9 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     UNUserNotificationCenter.current().delegate = self
+    if application.isProtectedDataAvailable {
+      Task.detached(priority: .utility) { KeychainStore.updateProtection() }
+    }
     // Permission is requested only after the first recording sample is already
     // running, so the system prompt never delays or blocks capture.
     NotificationCenter.default.addObserver(
@@ -97,6 +100,10 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     // A recording alert opens the paused capture screen or the saved record.
     if RecordingNotificationScheduler.isRecordingNotice(info) {
       await MainActor.run { model.openRecordingFromNotification() }
+      return
+    }
+    if let kind = info[DailyNotice.kindKey] as? String {
+      await MainActor.run { model.openDailyNotice(kind) }
       return
     }
     if info[TaskCompletionNotifier.actionKey] as? String == "research",

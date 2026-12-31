@@ -13,6 +13,12 @@ struct RootNavigationChecks {
     let libraryPath: [LibraryRoute] = [.space(project)]
     let projectPath: [LibraryRoute] = [.space(project)]
     let citationPath: [LibraryRoute] = [.space(project), .meetingCitation(meeting, 123)]
+    // Back on a list, a record that has not reported leaving yet must not keep
+    // the menu bar hidden. Ask AI and recap open records outside the path.
+    precondition(RootNavigation.scope(tab: .home, path: [], detailMeetingID: meeting, detailTab: .home) == .global)
+    precondition(RootNavigation.scope(tab: .library, path: [.allFiles], detailMeetingID: meeting, detailTab: .library) == .global)
+    precondition(RootNavigation.scope(tab: .askAI, path: [], detailMeetingID: meeting, detailTab: .askAI) == .file(meeting))
+    precondition(RootNavigation.scope(tab: .journal, path: [.journalRecap(.now)], detailMeetingID: meeting, detailTab: .journal) == .file(meeting))
     precondition(RootNavigation.scope(tab: .library, path: citationPath, detailMeetingID: nil) == .file(meeting))
     precondition(RootNavigation.projectID(in: citationPath) == nil)
     precondition(RootTab.allCases == [.home, .library, .journal, .askAI])

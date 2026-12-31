@@ -179,7 +179,7 @@ struct FolderOverviewContent: View {
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text("次の会議")
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(MemoraPalette.textSecondary)
         Text(meeting.title)
           .font(MemoraTypography.rowTitle)
@@ -251,7 +251,7 @@ struct FolderOverviewContent: View {
                 .fixedSize(horizontal: false, vertical: true)
               if let metadata = taskMetadata(task) {
                 metadata
-                  .font(MemoraTypography.metadata)
+                  .font(MemoraTypography.fact)
                   .foregroundStyle(MemoraPalette.textSecondary)
                   .lineLimit(2)
                   .fixedSize(horizontal: false, vertical: true)
@@ -381,7 +381,7 @@ struct FolderOverviewContent: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
               Text(file.detailLabel ?? "\(file.kindLabel) · \(MemoraFormat.shortDate(file.ref.date))")
-                .font(MemoraTypography.metadata)
+                .font(MemoraTypography.fact)
                 .foregroundStyle(MemoraPalette.textSecondary)
             }
             .frame(maxWidth: .infinity, minHeight: MemoraSpacing.rowDetailedHeight, alignment: .leading)

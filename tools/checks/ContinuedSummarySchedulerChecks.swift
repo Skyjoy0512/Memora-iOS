@@ -26,7 +26,12 @@ import Foundation
     grace.expire()
     precondition(expirations.isEmpty, "UIKit expiry cancelled an already delivered continued lease")
     scheduler.report(jobID: job, step: "実際の出力を受信")
-    precondition(task.progress.completedUnitCount == 1 && task.progress.totalUnitCount == -1)
+    precondition(task.progress.completedUnitCount >= 1 && task.progress.totalUnitCount == 1_000)
+    let before = task.progress.completedUnitCount
+    scheduler.report(jobID: job, step: "実際の出力を受信")
+    precondition(task.progress.completedUnitCount > before && !task.progress.isFinished, "Standing still ends the task")
+    let estimates = stride(from: 0.0, through: 3_600, by: 5).map(SystemSummaryBackgroundScheduler.estimatedUnits)
+    precondition(zip(estimates, estimates.dropFirst()).allSatisfy { $0 <= $1 } && estimates.last! < 1_000 && estimates[7] > 100)
     let lateExpiration = task.expirationHandler
     scheduler.finish(jobID: job, success: true)
     precondition(task.completions == [true] && task.progress.isFinished)
@@ -87,6 +92,14 @@ import Foundation
     scheduler.finish(jobID: first, success: false)
     precondition(firstTask.completions == [false])
 
+    let lease = UUID()
+    var leaseExpired = false
+    scheduler.beginLease(jobID: lease, title: "文字起こし", step: "音声を聞いています") { leaseExpired = true }
+    let leased = BGTaskScheduler.shared.deliver(BGTaskScheduler.shared.requests.last!.identifier)
+    precondition(leased.title == "文字起こし" && !leaseExpired)
+    scheduler.finish(jobID: lease, success: true)
+    precondition(leased.completions == [true])
+
     BGTaskScheduler.shared.registrationSucceeds = false
     let unregistered = SystemSummaryBackgroundScheduler(bundleIdentifier: "app.memora.registration-fixture")
     let rejectedJob = UUID()
@@ -114,7 +127,8 @@ class BGTask {
 }
 final class BGContinuedProcessingTask: BGTask {
   var progress = Progress(totalUnitCount: -1)
-  func updateTitle(_ title: String, subtitle: String) {}
+  var title = ""
+  func updateTitle(_ title: String, subtitle: String) { self.title = title }
 }
 class BGTaskRequest {
   var identifier: String

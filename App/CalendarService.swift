@@ -159,6 +159,16 @@ enum CalendarService {
       .map { $0 }
   }
 
+  /// Everyone invited to one event, except the person who holds the phone.
+  /// Read when it is needed; the names are not stored.
+  static func invitedNames(forEventID id: String) -> [String] {
+    guard access == .granted, let event = EKEventStore().event(withIdentifier: id) else { return [] }
+    return (event.attendees ?? [])
+      .filter { !$0.isCurrentUser }
+      .compactMap { $0.name?.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty && !$0.contains("@") }
+  }
+
   private static let meetingHosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com", "webex.com"]
 
   private static func hasMeetingLink(_ event: EKEvent) -> Bool {

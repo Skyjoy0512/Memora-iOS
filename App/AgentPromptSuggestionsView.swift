@@ -48,12 +48,6 @@ struct AgentPromptSuggestionsView: View {
           }
           if showsSuggestions && !shown.isEmpty {
             VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              if let source = shown.first?.sourceTitle {
-                Text("\(source) から")
-                  .font(MemoraTypography.metadata)
-                  .foregroundStyle(MemoraPalette.textSecondary)
-                  .lineLimit(2)
-              }
               VStack(spacing: MemoraSpacing.sm) {
                 ForEach(shown) { suggestion in
                   let isRevealed = revealedSuggestionIDs.contains(suggestion.id) || reduceMotion
@@ -69,13 +63,6 @@ struct AgentPromptSuggestionsView: View {
                       } else if suggestion.sendsOnSelection {
                         refusal = model.aiRequestRefusalMessage
                       }
-                    }
-                    if let source = suggestion.sourceTitle, source != shown.first?.sourceTitle {
-                      Text(source)
-                        .font(MemoraTypography.metadata)
-                        .foregroundStyle(MemoraPalette.textSecondary)
-                        .lineLimit(2)
-                        .padding(.horizontal, MemoraSpacing.questionInset)
                     }
                   }
                   .opacity(isRevealed ? 1 : 0)

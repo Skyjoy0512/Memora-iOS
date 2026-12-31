@@ -54,6 +54,15 @@ extension MemoraModel {
       projectID: folderID,
       descendantFolderIDs: descendantFolderIDs(of: folderID),
       records: records)
+    // No model is asked: the newest note already has this sentence on its cover.
+    let newest = meetings
+      .filter { recordIDs.contains($0.id) && $0.status == .ready
+        && $0.activeSummaryVersion?.presentation?.line?.isEmpty == false }
+      .max { $0.createdAt < $1.createdAt }
+    if let newest, let line = newest.activeSummaryVersion?.presentation?.line {
+      overview.standing = .init(text: line, source: "\(MinutesDateFormat.shortDate(newest.createdAt))のノートから")
+    }
+
     let taskSection = FolderOverview.taskSection(
       from: tasks, recordIDs: recordIDs, startOfToday: dayStart)
     overview.remainingTasks = taskSection.items

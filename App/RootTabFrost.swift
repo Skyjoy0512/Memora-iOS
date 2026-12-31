@@ -75,7 +75,7 @@ final class RootTabFrostView: UIView {
   }
 
   override var intrinsicContentSize: CGSize {
-    CGSize(width: UIView.noIntrinsicMetric, height: 112)
+    CGSize(width: UIView.noIntrinsicMetric, height: 148)
   }
 
   override func layoutSubviews() {
@@ -98,21 +98,15 @@ final class RootTabFrostView: UIView {
     }
 
     let strength: CGFloat = lettingColorThrough ? 0.12 : 1
-    tintGradient.colors = [
-      background.withAlphaComponent(0).cgColor,
-      background.withAlphaComponent(0.65 * strength).cgColor,
-      background.withAlphaComponent(0.95 * strength).cgColor,
-      background.withAlphaComponent(strength).cgColor,
-    ]
-    tintGradient.locations = [0, 0.15, 0.32, 0.45]
+    // Both gradients rise slowly, so words blur first and fade after. A steep
+    // start would draw a line across the page.
+    tintGradient.colors = [0, 0.10, 0.34, 0.66, 0.88, 0.94].map {
+      background.withAlphaComponent($0 * strength).cgColor
+    }
+    tintGradient.locations = [0, 0.18, 0.38, 0.60, 0.82, 1]
 
-    blurMask.colors = [
-      UIColor.clear.cgColor,
-      UIColor.black.withAlphaComponent(0.65).cgColor,
-      UIColor.black.withAlphaComponent(0.95).cgColor,
-      UIColor.black.cgColor,
-    ]
-    blurMask.locations = [0, 0.16, 0.36, 0.5]
+    blurMask.colors = [0, 0.28, 0.70, 1, 1].map { UIColor.black.withAlphaComponent($0).cgColor }
+    blurMask.locations = [0, 0.16, 0.34, 0.54, 1]
     blurView.isHidden = false
   }
 }

@@ -27,7 +27,7 @@ final class SourceMediaCheckpointStore: @unchecked Sendable {
       ? [vocabulary, [locale.identifier]] : [vocabulary, [locale.identifier], [pipeline]])
     let hash = SHA256.hash(data: configuration).map { String(format: "%02x", $0) }.joined()
     let os = ProcessInfo.processInfo.operatingSystemVersion
-    return "media-v1.\(os.majorVersion).\(os.minorVersion).\(SourceMediaChunk.durationPerChunk).\(fingerprint).\(suffix).\(hash)"
+    return "media-v2.\(SourceMediaChunk.overlap).\(os.majorVersion).\(os.minorVersion).\(SourceMediaChunk.durationPerChunk).\(fingerprint).\(suffix).\(hash)"
   }
 
   func load(_ key: String, duration: TimeInterval, session: UUID) -> SourceMediaCheckpoint? {

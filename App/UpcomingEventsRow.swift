@@ -20,10 +20,15 @@ struct UpcomingEventsRow: View {
   @State private var pendingAction: (() -> Void)?
   /// Resolved once per event, so redrawing Home does not query EventKit again.
   @State private var eventFolderID: UUID?
+  @State private var briefLines: [String] = []
 
   private var nearestTodayEvent: UpcomingMeeting? {
     let calendar = Calendar.current
     return meetings.first { calendar.isDate($0.start, inSameDayAs: nowOverride ?? .now) }
+  }
+
+  private var briefKey: String {
+    "\(nearestTodayEvent?.id ?? "")-\(model.collectionSearchRevision)-\(model.tasksRevision)"
   }
 
   var body: some View {
@@ -32,6 +37,12 @@ struct UpcomingEventsRow: View {
     }
     .task(id: nearestTodayEvent?.id) {
       eventFolderID = nearestTodayEvent.flatMap { model.autoFilingFolder(forEventID: $0.id) }
+    }
+    // A finished task or a new note changes what is left from last time.
+    .task(id: briefKey) {
+      briefLines = nearestTodayEvent
+        .flatMap { model.meetingBrief(for: $0) }?
+        .homeLines(ownTasks: model.ownTasks) ?? []
     }
     .sheet(item: $chosenMeeting, onDismiss: finishDismissal) { meeting in
       RecordingMethodSheet(meeting: meeting, onChoose: { method, folderID in
@@ -74,7 +85,8 @@ struct UpcomingEventsRow: View {
         if let event = futureToday.first {
           let folder = eventFolderID.flatMap { model.space(id: $0) }
           HomeCalendarEventCard(meeting: event, tone: model.tone(forFolder: folder?.id),
-                                symbol: folder?.symbol) {
+                                symbol: folder?.symbol,
+                                briefLines: event.id == nearestTodayEvent?.id ? briefLines : []) {
             chosenMeeting = event
           }
           .padding(.horizontal, MemoraSpacing.xs)

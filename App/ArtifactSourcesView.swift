@@ -45,8 +45,8 @@ struct ArtifactSourcesView: View {
           Text("参照日時: " + date.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(Locale(identifier: "ja_JP")))).font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
         }
         Text(provenance?.isComplete == true
-          ? "参照した情報です。本文の各記述との一致は未検証です。"
-          : "出典は一部のみ記録されています。本文の各記述との一致は未検証です。")
+          ? "もとにした情報です。大事なところは、元のノートでも確かめてください。"
+          : "もとにした情報の一部です。大事なところは、元のノートでも確かめてください。")
           .font(MemoraTypography.metadata).foregroundStyle(MemoraPalette.textSecondary)
       }
       .frame(maxWidth: .infinity, alignment: .leading)

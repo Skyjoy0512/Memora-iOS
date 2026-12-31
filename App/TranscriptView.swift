@@ -4,7 +4,7 @@ struct TranscriptView: View {
   @Environment(MemoraModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   var meetingID: UUID
-  @State private var detailTab: RootTab?
+  @State private var screenID = UUID()
 
   var body: some View {
     Group {
@@ -34,11 +34,10 @@ struct TranscriptView: View {
         .navigationBarTitleDisplayMode(.inline)
         .memoraBackButton()
         .onAppear {
-          detailTab = model.selectedTab
-          model.pushActiveDetail(meeting.id)
+          model.pushActiveDetail(meeting.id, screen: screenID)
         }
         .onDisappear {
-          model.popActiveDetail(meeting.id, tab: detailTab)
+          model.popActiveDetail(screen: screenID)
         }
         .contentMargins(.bottom, typeSize.isAccessibilitySize ? MemoraSpacing.lg : model.bottomContentClearance, for: .scrollContent)
       } else {

@@ -58,6 +58,10 @@ extension MemoraModel {
       preferences: preferences ?? summaryPreferences,
       automaticCandidates: automaticallySelect ? automaticSummaryCandidates(for: meeting, fallback: choice) : []
     )
+    input.flaggedMoments = MeetingSummaryInput.flaggedMoments(meeting.recordingMarkers, in: meeting.transcript)
+    if !usesCloud || UserDefaults.standard.bool(forKey: MeetingSummaryInput.usesMemoOutsideKey) {
+      input.ownMemo = String(MarkdownPlainText.make(meeting.notes).prefix(MeetingSummaryInput.memoLimit))
+    }
     input.earlierTopics = earlierTopics(for: meeting, usesCloud: usesCloud)
     input.artifactScope = usesCloud ? summaryArtifactScope(ownerID: id, privacy: meeting.effectivePrivacy, llm: llm, projectID: meeting.spaceID) : nil
     let engine = configuration?.engine ?? settingsAIConfiguration.engine
@@ -106,6 +110,7 @@ extension MemoraModel {
     if hasForegroundLease {
       summaryBackgroundScheduler.begin(jobID: job.id, requestsContinuedProcessing: pendingJob == nil) { [weak self] in
         diagnostics.record(.backgroundExpiration)
+        guard usesCloud else { self?.requeueOnDeviceSummary(job); return }
         self?.pauseBackgroundSummary(job, requiresUserRetry: true, reason: .backgroundSuspended)
       } onFailure: { [weak self] message in
         self?.backgroundSummaryNotice = message
@@ -153,6 +158,7 @@ extension MemoraModel {
             return
           }
           self.summaryBackgroundScheduler.report(jobID: job.id, step: step)
+          self.reportProcessingLease(for: id, step: step)
           self.updateMeetingTransiently(id) { meeting in
             if case .organizing = meeting.status {
               meeting.status = .organizing("\(choice.processingLabel)：\(step)")
@@ -161,6 +167,13 @@ extension MemoraModel {
         })
       }
       if Task.isCancelled { diagnostics.record(.cancelled) }
+      if !ProtectedDataGate.isAvailable, !Task.isCancelled {
+        // The phone was locked while the summary was being written. It is
+        // finished, but notes can only be saved once the phone is unlocked:
+        // keep the result, give the background time back, and save it then.
+        self?.summaryBackgroundScheduler.finish(jobID: job.id, success: true)
+        await ProtectedDataGate.waitUntilAvailable()
+      }
       return outcome
     } apply: { [weak self] result in
       guard let self else { return }
@@ -171,6 +184,7 @@ extension MemoraModel {
       defer {
         self.activeSummaryRuns.removeValue(forKey: job.id)
         self.summaryBackgroundScheduler.finish(jobID: job.id, success: delivered)
+        self.settleProcessingLeases()
       }
       guard ProtectedDataGate.isAvailable else {
         // Keep the same request and resume automatically after unlock. Do not
@@ -314,6 +328,13 @@ extension MemoraModel {
         return
       case .failure(let failure):
         diagnostics.failed(failure)
+        if !usesCloud, !self.summaryBackgroundScheduler.isForeground,
+           [.rateLimited, .engineNotReady, .assetsUnavailable, .server].contains(failure) {
+          // iOS limits its own AI while an app is in the background.
+          self.requeueOnDeviceSummary(job)
+          self.backgroundSummaryNotice = "アプリを開くと、要約の続きを始めます。"
+          return
+        }
         if !self.summaryBackgroundScheduler.isForeground,
            [.connectionLost, .network, .timedOut, .engineNotReady, .assetsUnavailable].contains(failure) {
           self.pauseBackgroundSummary(job, requiresUserRetry: true)

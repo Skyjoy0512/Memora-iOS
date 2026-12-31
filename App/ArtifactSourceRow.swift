@@ -10,7 +10,7 @@ struct ArtifactSourceRow: Identifiable {
 
   var status: String {
     guard canOpen else { return "元の情報が見つかりません" }
-    let change = hasChanged.map { $0 ? "参照後に変更あり" : "参照後の変更なし" } ?? "生成時点の内容は未記録"
+    let change = hasChanged.map { $0 ? "作ったあとに変わりました" : "作った時のまま" } ?? "作った時の内容は残っていません"
     return allowsCloudAI ? change : change + "・外部AIへの送信不可"
   }
 }

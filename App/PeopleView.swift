@@ -12,7 +12,7 @@ struct PeopleView: View {
 
   var body: some View {
     let isAwaitingQuery = isSearching && query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    let people = isAwaitingQuery ? [] : sortedPeople.filter {
+    let people = isAwaitingQuery ? [] : model.peopleByLastMeeting.filter {
       CollectionSearch.matches(query, fields: [$0.name, $0.note ?? ""])
     }
 
@@ -111,21 +111,6 @@ struct PeopleView: View {
   }
 
   /// Met most recently first; people never met keep their added order after.
-  private var sortedPeople: [Person] {
-    model.people.enumerated()
-      .sorted { lhs, rhs in
-        let left = model.meetings(withPerson: lhs.element.id).first?.createdAt
-        let right = model.meetings(withPerson: rhs.element.id).first?.createdAt
-        switch (left, right) {
-        case let (left?, right?): return left > right
-        case (.some, nil): return true
-        case (nil, .some): return false
-        case (nil, nil): return lhs.offset < rhs.offset
-        }
-      }
-      .map(\.element)
-  }
-
   private func caption(for person: Person) -> String {
     let count = model.meetingCount(forPerson: person.id)
     guard let last = model.meetings(withPerson: person.id).first?.createdAt else {

@@ -8,13 +8,13 @@ enum SegmentedAudioTranscriptionChecks {
     try FileManager.default.createDirectory(at: originals, withIntermediateDirectories: false)
     let first = originals.appendingPathComponent("first.wav")
     let second = originals.appendingPathComponent("second.wav")
-    try tone(first, rate: 8_000, frames: 450 * 8_000, frequency: 440)
-    try tone(second, rate: 8_000, frames: 451 * 8_000, frequency: 880)
+    try tone(first, rate: 8_000, frames: 150 * 8_000, frequency: 440)
+    try tone(second, rate: 8_000, frames: 151 * 8_000, frequency: 880)
     let unchangedDate = Date(timeIntervalSince1970: 1_700_000_000)
     try FileManager.default.setAttributes([.modificationDate: unchangedDate], ofItemAtPath: second.path)
     let manifest = RecordingAudioManifest(recordingID: UUID(), sampleRate: 8_000, parts: [
-      .init(fileName: "first.wav", frameOffset: 0, frameCount: 450 * 8_000, state: .finalized),
-      .init(fileName: "second.wav", frameOffset: 450 * 8_000, frameCount: 451 * 8_000, state: .finalized)
+      .init(fileName: "first.wav", frameOffset: 0, frameCount: 150 * 8_000, state: .finalized),
+      .init(fileName: "second.wav", frameOffset: 150 * 8_000, frameCount: 151 * 8_000, state: .finalized)
     ])
     let input = RecordedAudioInput.parts(manifest, directory: originals)
     let stages = root.appendingPathComponent("part-stages")
@@ -25,12 +25,12 @@ enum SegmentedAudioTranscriptionChecks {
       let count = calls.withLock { $0 += 1; return $0 }
       do {
         if count == 1 {
-          try assertTone(url, time: 449.5, expected: 440, other: 880)
-          try assertTone(url, time: 450.5, expected: 880, other: 440)
+          try assertTone(url, time: 149.5, expected: 440, other: 880)
+          try assertTone(url, time: 150.5, expected: 880, other: 440)
         } else { try assertTone(url, time: 0.25, expected: 880, other: 440) }
       } catch { preconditionFailure("Real export could not be read") }
       if count == 2 { return .failed("fixture suffix interrupted") }
-      return segment()
+      return segment(url)
     }
     let failed = await RecordedAudioTranscription.transcribe(input, locale: .init(identifier: "ja-JP"), vocabulary: [],
       checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}, recognize: recognize)
@@ -39,7 +39,7 @@ enum SegmentedAudioTranscriptionChecks {
       checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}, recognize: recognize)
     guard case .segments(let segments) = resumed else { preconditionFailure("Multipart resume failed") }
     precondition(calls.withLock { $0 } == 3 && segments.count == 2)
-    precondition(segments[0].timestamp == 0.25 && segments[1].timestamp == 900.25 && segments[1].endTime == 900.5)
+    precondition(segments[0].timestamp == 0.25 && segments[1].timestamp == 300.25 && segments[1].endTime == 300.5)
     let cached = await RecordedAudioTranscription.transcribe(input, locale: .init(identifier: "ja-JP"), vocabulary: [],
       checkpointStore: .init(directory: cache), staging: staging,
       checkReadiness: { throw SourceMediaFailure.thermalDeferred }) { _ in preconditionFailure("Completed multipart cache missed") }
@@ -49,14 +49,14 @@ enum SegmentedAudioTranscriptionChecks {
     // Same file size and mtime cannot reuse the old content's result.
     let originalSize = try second.resourceValues(forKeys: [.fileSizeKey]).fileSize
     // Replace the samples through the encoder to keep the WAV container valid.
-    try tone(second, rate: 8_000, frames: 451 * 8_000, frequency: 660)
+    try tone(second, rate: 8_000, frames: 151 * 8_000, frequency: 660)
     try FileManager.default.setAttributes([.modificationDate: unchangedDate], ofItemAtPath: second.path)
     let replacement = try URL(fileURLWithPath: second.path).resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])
     precondition(replacement.fileSize == originalSize && replacement.contentModificationDate == unchangedDate)
     let changedCalls = Mutex(0)
     let changed = await RecordedAudioTranscription.transcribe(input, locale: .init(identifier: "ja-JP"), vocabulary: [],
-      checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}) { _ in
-        changedCalls.withLock { $0 += 1 }; return segment()
+      checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}) { url in
+        changedCalls.withLock { $0 += 1 }; return segment(url)
       }
     if case .failed(let reason) = changed { preconditionFailure("Changed original failed: \(reason)") }
     guard case .segments = changed else { preconditionFailure("Changed original produced no segments") }
@@ -64,14 +64,14 @@ enum SegmentedAudioTranscriptionChecks {
 
     let mutated = Mutex(false)
     let during = await RecordedAudioTranscription.transcribe(input, locale: .init(identifier: "ja-JP"), vocabulary: ["別設定"],
-      checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}) { _ in
+      checkpointStore: .init(directory: cache), staging: staging, checkReadiness: {}) { url in
         if mutated.withLock({ value in if value { return false }; value = true; return true }) {
           do {
             let file = try FileHandle(forUpdating: first)
             try file.seekToEnd(); try file.write(contentsOf: Data([0])); try file.close()
           } catch { preconditionFailure("Mutation fixture failed") }
         }
-        return segment()
+        return segment(url)
       }
     guard case .failed = during else { preconditionFailure("Changed original published transcript") }
 
@@ -102,11 +102,11 @@ enum SegmentedAudioTranscriptionChecks {
     let stageFiles = try FileManager.default.contentsOfDirectory(at: stages, includingPropertiesForKeys: nil)
     precondition(stageFiles.isEmpty && FileManager.default.fileExists(atPath: first.path) && FileManager.default.fileExists(atPath: second.path))
     try await aacParts(root: root, staging: staging)
-    print("PASS: actual multipart WAV/AAC composition, cross-original tones, 15m suffix SQLite resume, global timestamps, complete cache, hash change despite same size/mtime, mutation refusal, unsealed/frames/link/aggregate limits, staging cleanup. Recognition is a fixture.")
+    print("PASS: actual multipart WAV/AAC composition, cross-original tones, 5m suffix SQLite resume, global timestamps, complete cache, hash change despite same size/mtime, mutation refusal, unsealed/frames/link/aggregate limits, staging cleanup. Recognition is a fixture.")
   }
 
-  static func segment() -> TranscriptionOutcome {
-    .segments([.init(id: UUID(), speaker: "話者", speakerIsCertain: false, timestamp: 0.25, text: "確定区間", endTime: 0.5)])
+  static func segment(_ audio: URL) -> TranscriptionOutcome {
+    .segments([spokenLine(in: audio)])
   }
 
   static func tone(_ url: URL, rate: Double, frames: Int, frequency: Double) throws {
@@ -162,7 +162,7 @@ enum SegmentedAudioTranscriptionChecks {
       checkReadiness: {}) { url in
         do { try assertTone(url, time: 0.5, expected: 440, other: 880); try assertTone(url, time: 1.5, expected: 880, other: 440) }
         catch { preconditionFailure("AAC export unreadable") }
-        return segment()
+        return segment(url)
       }
     guard case .segments = result else { preconditionFailure("Native AAC originals could not be composed") }
   }

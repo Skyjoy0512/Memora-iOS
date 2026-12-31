@@ -30,10 +30,10 @@ struct CompanyPresentationPreview: Sendable {
       let painted = try CompanyPresentationExporter.themedElements(slide, theme: selection.master.theme!).map { element in
         var result = element
         guard let role = CompanyPresentationExporter.palette[element.color] else { throw Failure.unsupported }
-        result.color = try CompanyPresentationColor.resolve(role, master: selection.master, lightened: [PresentationTheme.rule, "DBEAFE"].contains(element.color))
+        result.color = try CompanyPresentationColor.resolve(role, master: selection.master, lightened: PresentationTheme.tints.contains(element.color))
         if let fill = element.fill {
           guard let role = CompanyPresentationExporter.palette[fill] else { throw Failure.unsupported }
-          result.fill = try CompanyPresentationColor.resolve(role, master: selection.master, lightened: [PresentationTheme.rule, "DBEAFE"].contains(fill))
+          result.fill = try CompanyPresentationColor.resolve(role, master: selection.master, lightened: PresentationTheme.tints.contains(fill))
         }
         return result
       }

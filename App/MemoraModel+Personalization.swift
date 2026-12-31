@@ -9,6 +9,7 @@ extension MemoraModel {
   func automaticSummaryChoice(for meeting: Meeting, useCaseID: String?) -> SummaryTemplateChoice {
     if let useCase = OccupationCatalog.useCases.first(where: { $0.id == useCaseID }),
        let choice = useCase.templateIDs.compactMap(summaryChoice).first { return choice }
+    if let choice = folderSummaryChoice(for: meeting) { return choice }
     if summaryPreferences.method == .fixed { return defaultSummaryChoice }
     // The mode of the record only decides between the adaptive summary and
     // the template the person has come to expect for this kind of input. It
@@ -18,9 +19,16 @@ extension MemoraModel {
     return .adaptive
   }
 
+  /// The instruction tied to the folder this record is in. A deleted one is ignored.
+  private func folderSummaryChoice(for meeting: Meeting) -> SummaryTemplateChoice? {
+    SummaryFolderTemplate.templateID(for: meeting.spaceID).flatMap(summaryChoice)
+  }
+
   func automaticSummaryCandidates(for meeting: Meeting, fallback: SummaryTemplateChoice) -> [SummaryTemplateChoice] {
     let available = [SummaryTemplateChoice.adaptive] + allSummaryChoices
     if fallback.id == VideoSummaryTemplate.template.id { return [fallback] }
+    // A person's own choice for the folder is not up for a second opinion.
+    if fallback.id == folderSummaryChoice(for: meeting)?.id { return [fallback] }
     let ids = SummaryTemplateSelector.candidateIDs(fallbackID: fallback.id,
       contentID: SummaryTemplateSelector.contentTemplateID(meeting.transcript.map(\.text).joined(separator: "\n")),
       recommendedIDs: recommendedSummaryChoices.map(\.id),

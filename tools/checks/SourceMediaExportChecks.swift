@@ -15,11 +15,11 @@ import Foundation
     precondition(duration > 0.9 && duration < 1.2)
     try SourceMediaAudioExport.validateOutput(stage.audioURL, stageDirectory: stage.directory)
 
-    let chunks = try SourceMediaChunk.plan(duration: 1_800.5)
-    precondition(chunks.map(\.start) == [0, 900, 1_800])
-    precondition(chunks.map(\.duration) == [900, 900, 0.5])
+    let chunks = try SourceMediaChunk.plan(duration: 600.5)
+    precondition(chunks.map(\.start) == [0, 300, 600])
+    precondition(chunks.map(\.duration) == [300, 300, 0.5])
     let longest = try SourceMediaChunk.plan(duration: SourceMediaChunk.maximumDuration)
-    precondition(longest.count == 96)
+    precondition(longest.count == 288)
     for invalid in [Double.nan, Double.infinity, 0, -1, SourceMediaChunk.maximumDuration + 1] {
       do { _ = try SourceMediaChunk.plan(duration: invalid); preconditionFailure("Invalid duration") }
       catch SourceMediaFailure.invalidDuration { }

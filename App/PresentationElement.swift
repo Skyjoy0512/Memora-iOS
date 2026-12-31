@@ -15,6 +15,8 @@ struct PresentationElement: Hashable, Sendable, Identifiable {
   var bold = false
   var color = PresentationTheme.ink
   var fill: String?
+  /// Rounds a rectangle. PowerPoint keeps it as an editable rounded shape.
+  var cornerRadius = 0.0
   var points: [Point] = []
   /// Decorations may intentionally contain labels or connect adjacent shapes.
   var checksCollision = true

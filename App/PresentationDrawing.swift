@@ -11,7 +11,11 @@ enum PresentationDrawing {
       context.setFillColor(color(e.fill ?? e.color))
       let rect = CGRect(x: e.x, y: e.y, width: e.width, height: e.height)
       switch e.kind {
-      case .rectangle: context.fill(rect)
+      case .rectangle:
+        if e.cornerRadius > 0 {
+          context.addPath(CGPath(roundedRect: rect, cornerWidth: e.cornerRadius, cornerHeight: e.cornerRadius, transform: nil))
+          context.fillPath()
+        } else { context.fill(rect) }
       case .ellipse: context.fillEllipse(in: rect)
       case .line, .polygon:
         if let first = e.points.first {

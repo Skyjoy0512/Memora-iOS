@@ -58,7 +58,7 @@ struct PresentationRevisionView: View {
       if let proposal = session.proposal {
         PresentationRevisionComparison(revision: proposal)
         Section {
-          Text("自動の確認は事実や論理の正しさを保証しません。否定・条件・単位・根拠を元の資料と照合してください。")
+          Text("数字、条件、単位は、元のノートと同じか確かめてください。")
             .font(.footnote).foregroundStyle(.secondary)
           Button("確認して下書きに反映") {
             do { draft = try session.accept(in: draft); DraftStore.clear(draftKey); dismiss() }

@@ -18,6 +18,9 @@ enum MemoraTypography {
   static let secondary: Font = .subheadline
   static let caption: Font = .caption
   static let metadata: Font = .footnote
+  /// Who, when and until when. People act on these, so they are never smaller
+  /// than 15 pt; counts and origins stay in `metadata`.
+  static let fact: Font = .subheadline
   static let readingLineSpacing: CGFloat = 6
   static let paragraphSpacing = MemoraSpacing.lg
   /// A heading sits close to the text it introduces and away from the text

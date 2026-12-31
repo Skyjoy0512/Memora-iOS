@@ -16,6 +16,7 @@ final class MemoraModel {
   var summaryQueueRunID: UUID?
   var activeSummaryRuns: [UUID: UUID] = [:]
   var backgroundSummaryNotice: String?
+  var processingLeases: [UUID: UUID] = [:]
   var pendingSummaryJobs: [PendingSummaryJob] = []
   var liveSummaryPreviews: [UUID: String] = [:]
   var meetings: [Meeting] = []
@@ -190,6 +191,8 @@ struct Meeting: Codable, Equatable {
   var updatedAt: Date? = nil
   var duration: TimeInterval = 60
   var status: MeetingStatus = .waitingForSummary
+  var notes = ""
+  var recordingMarkers: [RecordingMarker] = []
   var summary = "保存済みの旧要約"
   var keyPoints: [String] = []
   var decisions: [String] = []

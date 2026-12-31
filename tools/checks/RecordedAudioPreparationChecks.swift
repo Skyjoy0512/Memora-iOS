@@ -98,7 +98,7 @@ enum RecordedAudioPreparationChecks {
             guard let duration = try? await AVURLAsset(url: next).load(.duration).seconds else {
               preconditionFailure("Lookahead was not a complete AAC file while recognition held its predecessor")
             }
-            precondition(abs(duration - 1) < 0.05)
+            precondition(abs(duration - 1 - SourceMediaChunk.overlap) < 0.05)
             precondition(FileManager.default.fileExists(atPath: audio.path), "Lookahead replaced recognition input")
           } else {
             precondition(exports(diagnostic) == 1, "Sequential preparation speculated")
@@ -109,8 +109,8 @@ enum RecordedAudioPreparationChecks {
     }
     guard case .segments(let segments) = outcome else { preconditionFailure("Preparation did not complete: \(outcome)") }
     precondition(calls.withLock { $0 } == 2 && exports(diagnostic) == 2 && diagnostic.snapshot.completedChunks == 2)
-    precondition(segments.map(\.timestamp) == [0.25, 900.25])
-    precondition(segments.map(\.endTime) == [0.5, 900.5])
+    precondition(segments.map(\.timestamp) == [0.25, 300.25])
+    precondition(segments.map(\.endTime) == [0.5, 300.5])
     return segments
   }
 
@@ -239,7 +239,8 @@ enum RecordedAudioPreparationChecks {
   private static func fixtureSegments(_ audio: URL) -> TranscriptionOutcome {
     let index = Int(audio.deletingPathExtension().lastPathComponent.split(separator: "-").last!)!
     let id = UUID(uuidString: String(format: "00000000-0000-4000-8000-%012d", index + 1))!
+    let lead = index == 0 ? 0 : SourceMediaChunk.overlap
     return .segments([.init(id: id, speaker: "話者", speakerIsCertain: false,
-      timestamp: 0.25, text: "fixture-only settled speech", endTime: 0.5)])
+      timestamp: lead + 0.25, text: "fixture-only settled speech", endTime: lead + 0.5)])
   }
 }

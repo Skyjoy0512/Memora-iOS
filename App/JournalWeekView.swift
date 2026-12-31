@@ -12,6 +12,7 @@ struct JournalWeekView: View {
 
   var selectedDate: Date
   var onOpenDay: (Date) -> Void
+  var onChangeWeek: (Date) -> Void = { _ in }
 
   @AppStorage(JournalPreferences.includeRecordingsKey) private var includeRecordings = true
   @AppStorage(JournalPreferences.includeCalendarKey) private var includeCalendar = true
@@ -37,7 +38,10 @@ struct JournalWeekView: View {
 
   var body: some View {
     let now = Date.now
-    let period = ReviewPeriod.week(selectedDate, calendar: calendar)
+    // The rows run Monday to Sunday. The sentence below must cover the same
+    // seven days, whichever day the calendar calls the first.
+    let firstDay = startOfWeek(containing: selectedDate)
+    let period = ReviewPeriod(start: firstDay, end: calendar.date(byAdding: .day, value: 7, to: firstDay) ?? firstDay)
     let visible = JournalDigest.visible(
       meetings: model.meetings,
       entries: model.lifeLogEntries,
@@ -73,6 +77,9 @@ struct JournalWeekView: View {
       return false
     }
     VStack(alignment: .leading, spacing: 0) {
+      weekHeader(firstDay)
+        .memoraEnter()
+
       VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(visibleDays.enumerated()), id: \.element) { index, day in
           if index > 0 {
@@ -85,7 +92,7 @@ struct JournalWeekView: View {
 
       VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
         Text("この週のこと")
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(.memoraQuiet)
           .accessibilityAddTraits(.isHeader)
         Text(summary)
@@ -109,6 +116,35 @@ struct JournalWeekView: View {
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
       calendarRefresh += 1
     }
+  }
+
+  private func weekHeader(_ firstDay: Date) -> some View {
+    let lastDay = calendar.date(byAdding: .day, value: 6, to: firstDay) ?? firstDay
+    let isCurrent = startOfWeek(containing: .now) == firstDay
+    return HStack(spacing: 0) {
+      MemoraIconButton("前の週", icon: .chevronLeft) { changeWeek(by: -1) }
+      Spacer(minLength: 0)
+      Text(isCurrent ? "今週" : "\(MemoraFormat.shortDate(firstDay)) – \(MemoraFormat.shortDate(lastDay))")
+        .font(MemoraTypography.rowTitle)
+        .foregroundStyle(MemoraPalette.textPrimary)
+        .contentTransition(.opacity)
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("journal.week.title")
+      Spacer(minLength: 0)
+      MemoraIconButton("次の週", icon: .chevronRight) { changeWeek(by: 1) }
+        .disabled(isCurrent)
+        .opacity(isCurrent ? 0.3 : 1)
+    }
+    .padding(.horizontal, MemoraSpacing.md)
+    .padding(.top, MemoraSpacing.sm)
+  }
+
+  /// Another week opens on the same weekday; this week opens on today.
+  private func changeWeek(by weeks: Int) {
+    guard let date = calendar.date(byAdding: .day, value: weeks * 7, to: selectedDate) else { return }
+    let isCurrent = startOfWeek(containing: date) == startOfWeek(containing: .now)
+    InteractionFeedback.shared.send(.selection)
+    onChangeWeek(isCurrent ? calendar.startOfDay(for: .now) : date)
   }
 
   private func weekRow(_ day: Date, now: Date) -> some View {

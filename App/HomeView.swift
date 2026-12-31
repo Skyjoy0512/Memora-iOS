@@ -201,7 +201,6 @@ struct HomeView: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
         homeListHeight = height
       }
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbar { homeToolbar }
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ノートを検索", selection: nil)
@@ -334,6 +333,7 @@ struct HomeView: View {
           noticeNow = .now
         }
       }
+      .onChange(of: upcoming.meetings, initial: true) { _, events in model.updateNextMeeting(from: events) }
       .onChange(of: scenePhase) { _, phase in
         guard phase == .active else { return }
         reminderNow = .now

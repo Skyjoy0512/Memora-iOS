@@ -15,30 +15,34 @@ struct SidebarAccountFooter: View {
     return account.isEmpty ? "このiPhone" : account
   }
 
+  private var hasOwnName: Bool {
+    !model.profile.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  /// The chosen picture, the face that goes with the name, or a silhouette
+  /// until there is either.
+  @ViewBuilder private var avatar: some View {
+    if model.profile.avatarKind != .none {
+      ProfileAvatar(profile: model.profile, size: 40)
+        .clipShape(Circle())
+    } else if hasOwnName {
+      PersonAvatar(name: name, size: 40)
+    } else {
+      Image(icon: .person, size: 22)
+        .foregroundStyle(MemoraPalette.textPrimary)
+    }
+  }
+
   var body: some View {
     Button(action: onSettings) {
       HStack(spacing: MemoraSpacing.md) {
-        ZStack {
-          if model.profile.avatarKind == .none {
-            Circle().fill(.memoraChip)
-            Image(icon: .person, size: 20)
-              .foregroundStyle(MemoraPalette.textPrimary)
-          } else {
-            ProfileAvatar(profile: model.profile, size: 40)
-          }
-        }
-        .frame(width: 40, height: 40)
-        .clipShape(Circle())
+        avatar
+          .frame(width: 40, height: 40)
 
-        VStack(alignment: .leading, spacing: 0) {
-          Text(name)
-            .font(MemoraTypography.secondary.weight(.semibold))
-            .foregroundStyle(MemoraPalette.textPrimary)
-            .lineLimit(1)
-          Text("設定")
-            .font(MemoraTypography.metadata)
-            .foregroundStyle(.memoraQuiet)
-        }
+        Text(name)
+          .font(MemoraTypography.rowTitle)
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .lineLimit(1)
 
         Spacer(minLength: MemoraSpacing.sm)
 
@@ -48,19 +52,16 @@ struct SidebarAccountFooter: View {
         }
         .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
       }
-      .padding(.leading, MemoraSpacing.lg)
-      .padding(.trailing, MemoraSpacing.xs)
-      .frame(height: MemoraSpacing.rowDetailedHeight)
-      .memoraTone(.suna, radius: MemoraRadius.source)
-      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.source, style: .continuous))
+      .padding(.leading, MemoraSpacing.xxl)
+      .padding(.trailing, MemoraSpacing.md)
+      .frame(minHeight: MemoraSpacing.rowDetailedHeight)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .simultaneousGesture(TapGesture().onEnded { settingsTaps += 1 })
     .accessibilityLabel("設定")
     .accessibilityHint("プロフィール、AI、録音、外部連携を設定します")
     .accessibilityIdentifier("sidebar.settings")
-    .padding(.horizontal, MemoraSpacing.lg)
-    .padding(.vertical, MemoraSpacing.sm)
     .background(MemoraPalette.secondaryBackground)
   }
 }

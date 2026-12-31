@@ -237,73 +237,90 @@ struct CaptureSessionView: View {
     .accessibilityHint(model.isRecordingPaused ? "録音を再開してから追加できます" : "今の録音位置を保存します")
   }
 
+  /// Title and time are small here: the words being heard and the memo are
+  /// what a person looks at during a meeting.
   private var overview: some View {
-    GeometryReader { geometry in
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(displayTitle)
-            .memoraCalmTitle(36)
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, MemoraSpacing.md)
-            .padding(.bottom, MemoraSpacing.xs)
-            .memoraEnter()
-          RecordingElapsedLabel(history: $waveformHistory, style: .overview)
-            .memoraEnter()
-          overviewVoiceLine
-            .padding(.top, MemoraSpacing.xl)
-            .memoraEnter()
-          if model.isRecording, !model.isRecordingPaused, !model.isSavingCapture, !isQuiet {
-            RecordingLatestWords(service: model.realtimeTranscriber)
-              .padding(.top, MemoraSpacing.xl)
-          }
-          if isQuiet {
-            CaptureQuietNotice()
-              .padding(.top, MemoraSpacing.sm)
-              .transition(.offset(y: 6).combined(with: .opacity))
-          }
-          if model.recordingConservesResources {
-            Text("省電力動作中")
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(.memoraQuiet)
-              .accessibilityHint("ライブ認識は休止します。録音品質は変わりません。")
-              .padding(.top, MemoraSpacing.md)
-          }
-          if let message = model.recordingInterruptionMessage {
-            Label(message, icon: .exclamationmarkTriangle)
-              .font(MemoraTypography.metadata)
-              .foregroundStyle(.memoraQuiet)
-              .fixedSize(horizontal: false, vertical: true)
-              .padding(.top, MemoraSpacing.sm)
-          }
-          Spacer(minLength: MemoraSpacing.lg)
-          detailsButton
-            .frame(maxWidth: .infinity)
-        }
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .topLeading)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
+    Group {
+      if dynamicTypeSize.isAccessibilitySize {
+        ScrollView { overviewParts }
+      } else {
+        overviewParts
       }
-      .scrollBounceBehavior(.basedOnSize)
     }
+    .frame(maxHeight: .infinity, alignment: .top)
+    .animation(reduceMotion ? nil : .easeOut(duration: 0.26).delay(0.5), value: isQuiet)
+  }
+
+  private var overviewParts: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+      Text(displayTitle)
+        .memoraCalmTitle(28)
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
+        .memoraEnter()
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: MemoraSpacing.sm) {
+          RecordingElapsedLabel(history: $waveformHistory, style: .line)
+          Spacer(minLength: MemoraSpacing.sm)
+          RecordingMicrophonePill()
+        }
+        VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          RecordingElapsedLabel(history: $waveformHistory, style: .line)
+          RecordingMicrophonePill()
+        }
+      }
+      .memoraEnter()
+      overviewVoiceLine
+        .memoraEnter()
+      if isQuiet {
+        CaptureQuietNotice()
+          .transition(.offset(y: 6).combined(with: .opacity))
+      }
+      if model.recordingConservesResources {
+        Text("電池を長持ちさせています。文字は録音のあとに出ます")
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(.memoraQuiet)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if let message = model.recordingInterruptionMessage {
+        Label(message, icon: .exclamationmarkTriangle)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(.memoraQuiet)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      liveWords
+      RecordingNoteCard()
+        .memoraEnter()
+    }
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .topLeading)
+  }
+
+  private var liveWords: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      if model.isRecording, !model.isRecordingPaused, !model.isSavingCapture {
+        RecordingLatestWords(service: model.realtimeTranscriber)
+      }
+      detailsButton
+    }
+    .frame(maxWidth: .infinity, maxHeight: dynamicTypeSize.isAccessibilitySize ? nil : .infinity, alignment: .topLeading)
+    .clipped()
   }
 
   private var overviewVoiceLine: some View {
     Group {
       if model.isSavingCapture {
         MemoraGatheringLine()
-          .frame(maxWidth: .infinity)
-          .frame(height: 110)
       } else {
         RecordingWaveform(history: $waveformHistory)
-          .frame(maxWidth: .infinity)
-          .frame(height: 110)
           .memoraLineIn()
           .opacity(isQuiet ? 0.4 : 1)
           .scaleEffect(x: 1, y: isQuiet ? 0.03 : 1, anchor: .center)
           .animation(reduceMotion ? nil : .easeOut(duration: 0.40), value: isQuiet)
       }
     }
+    .frame(maxWidth: .infinity)
+    .frame(height: MemoraSpacing.page)
   }
 
   private var detailsButton: some View {
@@ -312,8 +329,8 @@ struct CaptureSessionView: View {
         isShowingDetails.toggle()
       }
     } label: {
-      Label(isShowingDetails ? "録音の概要に戻る" : "メモ・文字起こし",
-        icon: isShowingDetails ? .chevronDown : .noteText)
+      Label(isShowingDetails ? "録音の画面に戻る" : "題名・旗・全部の文字",
+        icon: isShowingDetails ? .chevronDown : .chevronRight)
         .font(MemoraTypography.secondary)
         .frame(minHeight: MemoraSpacing.touchTarget)
         .contentShape(Rectangle())

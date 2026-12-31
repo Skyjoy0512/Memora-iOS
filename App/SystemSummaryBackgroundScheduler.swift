@@ -8,8 +8,19 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
     var task: BGContinuedProcessingTask?
     var activity: BackgroundActivity
     var expire: @MainActor () -> Void
+    var title = "要約を作成"
     var step = "文字起こしを整理しています"
-    var events: Int64 = 0
+    var completed: Int64 = 0
+    var grantedAt: Date?
+    var heartbeat: Task<Void, Never>?
+  }
+  /// iOS marks a task as stalled when its progress stands still for about half
+  /// a minute, and then ends it. An AI that thinks before it writes is silent
+  /// for longer than that, so the time spent counts as progress too.
+  static let totalUnits: Int64 = 1_000
+  static let heartbeatInterval: Duration = .seconds(5)
+  static func estimatedUnits(after seconds: TimeInterval) -> Int64 {
+    Int64((1 - exp(-max(0, seconds) / 150)) * Double(totalUnits) * 0.95)
   }
   private var runs: [UUID: Run] = [:]
   private var deferredRevision = UUID()
@@ -41,9 +52,17 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
     }
     runs[jobID]?.task = continued
     run.activity.end()
-    continued.progress.totalUnitCount = -1
-    continued.progress.completedUnitCount = run.events
-    continued.updateTitle("要約を作成", subtitle: run.step)
+    continued.progress.totalUnitCount = Self.totalUnits
+    continued.progress.completedUnitCount = run.completed
+    continued.updateTitle(run.title, subtitle: run.step)
+    runs[jobID]?.grantedAt = .now
+    runs[jobID]?.heartbeat = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: Self.heartbeatInterval)
+        guard !Task.isCancelled else { return }
+        self?.advance(jobID)
+      }
+    }
     let identifier = run.identifier
     continued.expirationHandler = { [weak self] in
       Task { @MainActor in self?.expire(jobID, identifier: identifier) }
@@ -68,15 +87,26 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
 
   func begin(jobID: UUID, requestsContinuedProcessing: Bool, onExpiration: @escaping @MainActor () -> Void,
     onFailure: @escaping @MainActor (String) -> Void) {
+    start(jobID: jobID, title: "要約を作成", step: "文字起こしを整理しています",
+      requestsContinuedProcessing: requestsContinuedProcessing, onExpiration: onExpiration, onFailure: onFailure)
+  }
+
+  func beginLease(jobID: UUID, title: String, step: String, onExpiration: @escaping @MainActor () -> Void) {
+    start(jobID: jobID, title: title, step: step, requestsContinuedProcessing: true,
+      onExpiration: onExpiration, onFailure: { _ in })
+  }
+
+  private func start(jobID: UUID, title: String, step: String, requestsContinuedProcessing: Bool,
+    onExpiration: @escaping @MainActor () -> Void, onFailure: @escaping @MainActor (String) -> Void) {
     guard isForeground, runs[jobID] == nil, let bundleID = bundleIdentifier else { return }
     let identifier = bundleID + ".summaries.continued." + UUID().uuidString
-    let activity = BackgroundActivity(name: "要約を作成") { [weak self] in
+    let activity = BackgroundActivity(name: title) { [weak self] in
       guard let self, let run = self.runs[jobID], run.identifier == identifier,
             run.task == nil, !self.isForeground else { return }
       // Submission acceptance is not a lease. Stop the existing request when UIKit time ends.
       self.expire(jobID, identifier: identifier)
     }
-    runs[jobID] = Run(identifier: identifier, activity: activity, expire: onExpiration)
+    runs[jobID] = Run(identifier: identifier, activity: activity, expire: onExpiration, title: title, step: step)
     guard requestsContinuedProcessing else { return }
     registerContinuedProcessing()
     guard isRegistered else {
@@ -85,7 +115,7 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
       return
     }
     let request = BGContinuedProcessingTaskRequest(identifier: identifier,
-      title: "要約を作成", subtitle: "文字起こしを整理しています")
+      title: title, subtitle: step)
     // The foreground request starts immediately; iOS can extend that same run without replaying it.
     request.strategy = .fail
     SummaryDiagnostics.recordBackground(jobID: jobID, stage: .backgroundRequested)
@@ -106,20 +136,29 @@ final class SystemSummaryBackgroundScheduler: SummaryBackgroundScheduling {
 
   func report(jobID: UUID, step: String) {
     guard var run = runs[jobID] else { return }
+    let isNew = run.step != step
     run.step = step
-    run.events += 1
     runs[jobID] = run
-    run.task?.updateTitle("要約を作成", subtitle: step)
-    run.task?.progress.completedUnitCount = run.events
+    if isNew { run.task?.updateTitle(run.title, subtitle: step) }
+    advance(jobID)
+  }
+
+  /// Always moves forward and never reaches the end before the work does.
+  private func advance(_ jobID: UUID) {
+    guard var run = runs[jobID] else { return }
+    let estimate = run.grantedAt.map { Self.estimatedUnits(after: Date.now.timeIntervalSince($0)) } ?? 0
+    run.completed = min(Self.totalUnits - 1, max(run.completed + 1, estimate))
+    runs[jobID] = run
+    run.task?.progress.completedUnitCount = run.completed
   }
 
   func finish(jobID: UUID, success: Bool) {
     guard let run = runs.removeValue(forKey: jobID) else { return }
     run.activity.end()
+    run.heartbeat?.cancel()
     if let task = run.task {
       task.expirationHandler = nil
       if success {
-        task.progress.totalUnitCount = max(1, run.events)
         task.progress.completedUnitCount = task.progress.totalUnitCount
       }
       task.setTaskCompleted(success: success)

@@ -6,6 +6,12 @@ struct RootTabScrollCollapseChecks {
     precondition(RootTabScrollCollapse.distance == 90)
     precondition(RootTabScrollCollapse.topRevealDistance == 8)
     precondition(RootTabScrollCollapse.minimumScrollableDistance == 180)
+    // A lazy list whose height estimate crosses the limit mid-gesture.
+    precondition(!RootTabScrollCollapse.shouldRestore(distanceFromTop: 60, maxDistance: 170, canCollapse: true))
+    precondition(RootTabScrollCollapse.shouldRestore(distanceFromTop: 60, maxDistance: 190, canCollapse: false))
+    precondition(RootTabScrollCollapse.shouldRestore(distanceFromTop: 4, maxDistance: 900, canCollapse: true))
+    precondition(RootTabScrollCollapse.progress(current: 0.5, delta: 9, distanceFromTop: 60, previousDistance: 51,
+      maxDistance: 170, canCollapse: true) == 0.6)
 
     // Increasing downward travel raises progress, upward travel lowers it,
     // and both clamp to 0...1.

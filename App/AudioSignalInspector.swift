@@ -14,7 +14,7 @@ enum AudioSignalInspector {
     let file = try AVAudioFile(forReading: url)
     let format = file.processingFormat
     guard format.sampleRate.isFinite, format.sampleRate > 0, (1...32).contains(format.channelCount),
-          file.length > 0, Double(file.length) / format.sampleRate <= SourceMediaChunk.durationPerChunk + 1,
+          file.length > 0, Double(file.length) / format.sampleRate <= SourceMediaChunk.durationPerChunk + SourceMediaChunk.overlap * 2 + 1,
           let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096) else {
       throw SourceMediaFailure.invalidTemporaryFile
     }

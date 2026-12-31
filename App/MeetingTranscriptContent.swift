@@ -7,6 +7,7 @@ struct MeetingTranscriptContent: View {
   var player: AudioPlayerService?
   /// A line to highlight even when nothing is playing, e.g. an AI source time.
   var focusedSegmentID: UUID?
+  @State private var wordChange: TranscriptWordChange?
   @State private var editingSpeakerSegment: TranscriptSegment?
   /// The line being played. Kept here and set by `ActiveSegmentTracker`, so
   /// the list redraws when playback moves to another line, not on every tick.
@@ -89,7 +90,14 @@ struct MeetingTranscriptContent: View {
           )
           .padding(.top, MemoraSpacing.xl)
         case .importing, .transcribing:
-          ProcessingOverview(meeting: meeting)
+          if let progress = model.transcriptionProgress[meeting.id], progress.heard > 0 {
+            VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+              TranscriptionProgressBar(progress: progress)
+              TranscriptionProgressLines(progress: progress)
+            }
+          } else {
+            ProcessingOverview(meeting: meeting)
+          }
         case .failed(let message):
           FailureOverview(message: message, retry: { model.retryProcessing(meeting.id) },
             showsRecordingRemains: meeting.hasAudioFiles || meeting.hasPlaybackAudio,
@@ -114,6 +122,7 @@ struct MeetingTranscriptContent: View {
                 ? { editingSpeakerSegment = segment }
                 : nil,
               renamePulse: renamePulse,
+              onWordChange: { if $0.isWorthAsking(in: meeting.transcript) { wordChange = $0 } },
               onVisible: { visibleSegmentIDs.insert(segment.id) },
               onHidden: { visibleSegmentIDs.remove(segment.id) },
               playbackPlayer: playbackPlayer,
@@ -137,6 +146,7 @@ struct MeetingTranscriptContent: View {
     .task(id: meeting.transcript) {
       talkLanes = MemoraTalkLane.lanes(for: meeting.transcript, duration: meeting.duration)
     }
+    .sheet(item: $wordChange) { TranscriptCorrectionSheet(meetingID: meeting.id, change: $0) }
     .sheet(item: $editingSpeakerSegment, onDismiss: applyPendingRename) { segment in
       SpeakerEditSheet(meetingID: meeting.id, segment: segment) { oldName, newName in
         pendingRename = PendingSpeakerRename(oldName: oldName, newName: newName, speakerID: segment.speakerID)

@@ -304,6 +304,21 @@ extension MemoraModel {
         meeting.status = .waitingForSummary
       }
     }
+    settleProcessingLeases()
+  }
+
+  /// Puts a summary made on this iPhone back in the queue after iOS stopped it
+  /// in the background. Nothing was sent or billed, so it starts again by
+  /// itself when the app is opened.
+  func requeueOnDeviceSummary(_ job: PendingSummaryJob) {
+    guard !job.usesCloud else { return }
+    pauseBackgroundSummary(job, requiresUserRetry: false)
+    var jobs = pendingSummaryJobs
+    guard let index = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+    jobs[index].requiresUserRetry = nil
+    jobs[index].attemptStartedAt = nil
+    guard persistPendingSummaryJobs(jobs) else { return }
+    pendingSummaryJobs = jobs
   }
 
   func recoverCancelledSummaryRuns() {

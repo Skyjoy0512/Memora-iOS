@@ -80,6 +80,12 @@ enum PresentationOOXML {
         }.joined()
         geometry = "<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l=\"0\" t=\"0\" r=\"r\" b=\"b\"/><a:pathLst><a:path w=\"\(w)\" h=\"\(h)\" fill=\"\(e.kind == .line ? "none" : "norm")\">\(points)\(e.kind == .polygon ? "<a:close/>" : "")</a:path></a:pathLst></a:custGeom>"
       default:
+        if e.kind == .rectangle, e.cornerRadius > 0 {
+          // PowerPoint stores the radius as a share of the shorter side.
+          let share = Int((min(0.5, e.cornerRadius / max(1, min(e.width, e.height))) * 100_000).rounded())
+          geometry = "<a:prstGeom prst=\"roundRect\"><a:avLst><a:gd name=\"adj\" fmla=\"val \(share)\"/></a:avLst></a:prstGeom>"
+          break
+        }
         geometry = "<a:prstGeom prst=\"\(e.kind == .ellipse ? "ellipse" : "rect")\"><a:avLst/></a:prstGeom>"
       }
       let stroke = e.kind == .line ? "<a:ln w=\"12700\"><a:solidFill>\(color(e.color))</a:solidFill></a:ln>" : "<a:ln><a:noFill/></a:ln>"

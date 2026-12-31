@@ -34,6 +34,16 @@ struct AgentSuggestionChecks {
     precondition(!personalized.contains { $0.prompt.contains("PRIVATE_NO_CONSENT") })
     precondition(personalized[1].prompt.contains("宛先は推測せず") && personalized[1].prompt.contains("送信はしないで"))
 
+    model.nextMeetingNote = .init(eventID: "event", title: "実際の会議", start: .now.addingTimeInterval(60), recordID: permitted.id)
+    if Calendar.current.isDateInToday(.now.addingTimeInterval(60)) {
+      let brief = model.agentPromptSuggestions[0]
+      precondition(brief.kind == .brief && brief.sendsOnSelection && brief.prompt.contains("実際の会議"))
+      precondition(String(localized: brief.title).hasSuffix("の前に、前回の要点は？") && model.agentPromptSuggestions.count == 3)
+    }
+    model.nextMeetingNote = .init(eventID: "event", title: "PRIVATE_NO_CONSENT", start: .now.addingTimeInterval(60), recordID: privateRecord.id)
+    precondition(!model.agentPromptSuggestions.contains { $0.kind == .brief }, "a private note never names itself")
+    model.nextMeetingNote = nil
+
     var task = MemoraTask(id: UUID(), title: "実際の未完了タスク", meetingID: permitted.id, isCompleted: false)
     model.tasks = [task]
     let taskSuggestion = model.agentPromptSuggestions[0]

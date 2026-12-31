@@ -6,11 +6,11 @@ import Synchronization
 enum RecordedAudioTranscriptionChecks {
   static func run(root: URL) async throws {
     let url = root.appendingPathComponent("long-recording.wav")
-    let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+    let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
     do {
       let file = try AVAudioFile(forWriting: url, settings: format.settings)
       let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4_096)!
-      var remaining = 16_000 * 901
+      var remaining = 48_000 * 301
       while remaining > 0 {
         let count = min(remaining, 4_096)
         buffer.frameLength = AVAudioFrameCount(count)
@@ -31,7 +31,7 @@ enum RecordedAudioTranscriptionChecks {
       "Expected the suffix recognition to fail; got \(firstCount) recognition calls and: \(reason)")
     let checkpointKey = try recordingKey(url)
     let inspector = SourceMediaCheckpointStore(directory: directory)
-    let firstCheckpoint = inspector.load(checkpointKey, duration: 901, session: inspector.begin())!
+    let firstCheckpoint = inspector.load(checkpointKey, duration: 301, session: inspector.begin())!
     let firstRevision = firstCheckpoint.chunkRevisions!.first!
     precondition(firstCheckpoint.chunkRevisions?.count == 1 && firstRevision.chunkIndex == 0)
     let complete = await RecordedAudioTranscription.transcribe(url, locale: Locale(identifier: "ja-JP"), vocabulary: [],
@@ -42,12 +42,12 @@ enum RecordedAudioTranscriptionChecks {
     }
     let resumedCount = await calls.count
     precondition(resumedCount == 3 && parts.count == 2)
-    precondition(parts[0].timestamp == 0.25 && parts[1].timestamp == 900.25)
-    precondition(parts[1].endTime == 900.5 && parts[1].recognitionModel == "SpeechAnalyzer")
-    let finalCheckpoint = inspector.load(checkpointKey, duration: 901, session: inspector.begin())!
+    precondition(parts[0].timestamp == 0.25 && parts[1].timestamp == 300.25)
+    precondition(parts[1].endTime == 300.5 && parts[1].recognitionModel == "SpeechAnalyzer")
+    let finalCheckpoint = inspector.load(checkpointKey, duration: 301, session: inspector.begin())!
     precondition(finalCheckpoint.chunkRevisions?.map(\.chunkIndex) == [0, 1])
     precondition(finalCheckpoint.chunkRevisions?.first == firstRevision && finalCheckpoint.segments == parts)
-    precondition(inspector.isCurrent(firstRevision, key: checkpointKey, duration: 901, session: inspector.begin()))
+    precondition(inspector.isCurrent(firstRevision, key: checkpointKey, duration: 301, session: inspector.begin()))
     let cached = await RecordedAudioTranscription.transcribe(url, locale: Locale(identifier: "ja-JP"), vocabulary: [],
       checkpointStore: SourceMediaCheckpointStore(directory: directory), staging: staging, checkReadiness: { try AudioProcessingReadiness.check(thermalState: .critical) }) { _ in
         preconditionFailure("Completed recording was recognized again")
@@ -82,13 +82,12 @@ enum RecordedAudioTranscriptionChecks {
     heat.withLock { $0 = .nominal }
     let cooled = await RecordedAudioTranscription.transcribe(url, locale: Locale(identifier: "ja-JP"), vocabulary: [],
       checkpointStore: SourceMediaCheckpointStore(directory: thermalDirectory), staging: staging,
-      checkReadiness: { try AudioProcessingReadiness.check(thermalState: heat.withLock { $0 }) }) { _ in
+      checkReadiness: { try AudioProcessingReadiness.check(thermalState: heat.withLock { $0 }) }) { audio in
       thermalCalls.withLock { $0 += 1 }
-      return .segments([.init(id: UUID(), speaker: "話者", speakerIsCertain: false,
-        timestamp: 0.25, text: "確定した発話", endTime: 0.5)])
+      return .segments([spokenLine(in: audio)])
     }
     guard case .segments(let cooledParts) = cooled else { preconditionFailure("Thermal resume failed") }
-    precondition(thermalCalls.withLock { $0 } == 2 && cooledParts.count == 2 && cooledParts[1].timestamp == 900.25)
+    precondition(thermalCalls.withLock { $0 } == 2 && cooledParts.count == 2 && cooledParts[1].timestamp == 300.25)
     let readinessCalls = Mutex(0)
     let afterExport = await RecordedAudioTranscription.transcribe(url, locale: Locale(identifier: "ja-JP"), vocabulary: [],
       checkpointStore: SourceMediaCheckpointStore(directory: root.appendingPathComponent("post-export-thermal")), staging: staging,
@@ -119,7 +118,14 @@ private actor RecordingRecognitionFixture {
     precondition(FileManager.default.fileExists(atPath: url.path))
     count += 1
     if count == 2 { return .failed("テスト用に中断した文字起こし") }
-    return .segments([.init(id: UUID(), speaker: "話者", speakerIsCertain: false,
-      timestamp: 0.25, text: "確定した発話", endTime: 0.5)])
+    return .segments([spokenLine(in: url)])
   }
+}
+
+/// A line a quarter second into the part itself. Later parts also hear the
+/// seconds before the cut, so the same line sits further in.
+func spokenLine(in audio: URL) -> TranscriptSegment {
+  let lead = audio.lastPathComponent == "chunk-0.m4a" ? 0 : SourceMediaChunk.overlap
+  return .init(id: UUID(), speaker: "話者", speakerIsCertain: false,
+    timestamp: lead + 0.25, text: "確定した発話", endTime: lead + 0.5)
 }

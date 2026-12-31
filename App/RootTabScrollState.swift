@@ -12,6 +12,11 @@ final class RootTabScrollState {
   private(set) var isCollapsed = false
   @ObservationIgnored private var activeDriver: UUID?
   @ObservationIgnored private var visibleDrivers: Set<UUID> = []
+  /// The list that moved the footer last. Only it may bring the footer back:
+  /// a list behind it also reports changes, such as its bottom margin.
+  @ObservationIgnored private var lastDriver: UUID?
+  /// Decided at the first movement of a gesture and kept until it has settled.
+  @ObservationIgnored private var gestureCanCollapse: Bool?
   @ObservationIgnored private var lastDistance: CGFloat?
   @ObservationIgnored private var displayLink: CADisplayLink?
   @ObservationIgnored private var displayLinkProxy: DisplayLinkProxy?
@@ -30,6 +35,7 @@ final class RootTabScrollState {
       visibleDrivers.insert(id)
     } else {
       visibleDrivers.remove(id)
+      if lastDriver == id { lastDriver = nil }
       if activeDriver == id {
         activeDriver = nil
         lastDistance = nil
@@ -51,11 +57,14 @@ final class RootTabScrollState {
       }
       // Touching during a settle stops it at the current value.
       stopDisplayLink()
+      if activeDriver != id { gestureCanCollapse = nil }
       activeDriver = id
+      lastDriver = id
       lastDistance = nil
     } else if activeDriver == id {
       let nearTop = (lastDistance ?? .greatestFiniteMagnitude) <= RootTabScrollCollapse.topRevealDistance
       activeDriver = nil
+      gestureCanCollapse = nil
       lastDistance = nil
       if nearTop { startSettle(to: 0) } else { settle() }
     }
@@ -63,8 +72,13 @@ final class RootTabScrollState {
 
   func scrollChanged(id: UUID, distanceFromTop: CGFloat, maxDistance: CGFloat) {
     guard allowsCollapse, visibleDrivers.contains(id) else { return }
+    guard activeDriver == id || (activeDriver == nil && (lastDriver == nil || lastDriver == id)) else { return }
     let distance = max(0, distanceFromTop)
-    if RootTabScrollCollapse.shouldRestore(distanceFromTop: distance, maxDistance: maxDistance) {
+    if activeDriver == id, gestureCanCollapse == nil {
+      gestureCanCollapse = RootTabScrollCollapse.canCollapse(maxDistance: maxDistance)
+    }
+    if RootTabScrollCollapse.shouldRestore(distanceFromTop: distance, maxDistance: maxDistance,
+                                           canCollapse: gestureCanCollapse) {
       lastDistance = distance
       restoreToExpanded()
       return
@@ -84,7 +98,8 @@ final class RootTabScrollState {
       delta: delta,
       distanceFromTop: distance,
       previousDistance: previous,
-      maxDistance: maxDistance
+      maxDistance: maxDistance,
+      canCollapse: gestureCanCollapse
     ) {
       collapseProgress = next
     }
@@ -95,6 +110,8 @@ final class RootTabScrollState {
     collapseProgress = 0
     isCollapsed = false
     activeDriver = nil
+    lastDriver = nil
+    gestureCanCollapse = nil
     lastDistance = nil
   }
 

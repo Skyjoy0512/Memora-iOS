@@ -93,8 +93,8 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertIn('case .integrations: "連携サービス"', settings_root)
         settings = footer.split("Button(action: onSettings) {")[1]
         self.assertIn(".frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)", settings)
-        self.assertIn(".contentShape(RoundedRectangle(", settings)
-        self.assertIn(".memoraTone(.suna", settings)
+        self.assertIn(".contentShape(Rectangle())", settings)
+        self.assertIn("PersonAvatar(name: name", footer)
 
     def test_attachment_plus_is_plain_without_changing_its_presentation(self):
         attachment = (APP / "AIComposerAttachmentButton.swift").read_text()

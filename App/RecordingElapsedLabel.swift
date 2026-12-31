@@ -7,6 +7,8 @@ struct RecordingElapsedLabel: View {
     case overview
     case compactCard
     case details
+    /// One line: the red dot and the time.
+    case line
   }
 
   @Environment(MemoraModel.self) private var model
@@ -26,6 +28,18 @@ struct RecordingElapsedLabel: View {
           statusRow
           RecordingTimerText(size: 58, weight: .light)
         }
+      case .line:
+        HStack(spacing: MemoraSpacing.sm) {
+          recordingDot(size: 10)
+          RecordingTimerText(size: 24, weight: .regular)
+          if model.isRecordingPaused || model.isSavingCapture {
+            Text(status)
+              .font(MemoraTypography.secondary)
+              .foregroundStyle(.memoraQuiet)
+          }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(status)、録音時間 \(MemoraFormat.duration(model.recordingElapsed))")
       case .details:
         HStack(spacing: MemoraSpacing.md) {
           recordingDot(size: 10)

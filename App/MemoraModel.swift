@@ -21,6 +21,9 @@ final class MemoraModel {
   /// another.
   var homePath: [LibraryRoute] = []
   var libraryPath: [LibraryRoute] = []
+  /// The next meeting that has an earlier note, set by Home from the calendar.
+  var nextMeetingNote: NextMeetingNote?
+  @ObservationIgnored var tomorrowFirstEvent: Date?
   var journalPath: [LibraryRoute] = []
   /// The tab selected inside the folder workspace currently on screen, so the
   /// root controls can hide capture on the folder's Chat sections.
@@ -342,6 +345,10 @@ final class MemoraModel {
   @ObservationIgnored var knowledgeEvidenceByIDCache: (revision: Int, values: [UUID: KnowledgeEvidence])?
   private(set) var collectionSearchRevision = 0
   private(set) var tasksRevision = 0
+  /// Background time held for a record, by record. Never saved.
+  @ObservationIgnored var processingLeases: [UUID: UUID] = [:]
+  /// Only while a transcription runs; never saved.
+  var transcriptionProgress: [UUID: TranscriptionProgress] = [:]
   private(set) var mediaSearchRevision = 0
   /// Each folder's subtree, dropped whenever a folder moves or is removed.
   @ObservationIgnored var folderSubtreeCache: [UUID: Set<UUID>] = [:]
@@ -621,8 +628,11 @@ final class MemoraModel {
   var omiPairingManager = OmiPairingManager()
   /// The details currently on screen, oldest first. A stack, not one value, so a
   /// screen opened over another cannot clear the one below it when it closes.
-  private(set) var activeDetailMeetingIDs: [UUID] = []
-  private(set) var activeDetailTabs: [RootTab] = []
+  /// Each screen owns one entry: SwiftUI can report the same screen appearing
+  /// twice (a cancelled swipe back, a zoom), and that must not leave one behind.
+  private var activeDetails: [(screen: UUID, meetingID: UUID, tab: RootTab)] = []
+  var activeDetailMeetingIDs: [UUID] { activeDetails.map(\.meetingID) }
+  var activeDetailTabs: [RootTab] { activeDetails.map(\.tab) }
   var activeDetailMeetingID: UUID? { activeDetailMeetingIDs.last }
   /// Asked by a source line to bring the open detail to its transcript at a
   /// time, instead of stacking a second copy of the same record.
@@ -635,19 +645,15 @@ final class MemoraModel {
   /// the floating controls above the composer instead of over them.
   var activePlayback: AudioPlayerService?
 
-  func pushActiveDetail(_ id: UUID) {
-    activeDetailMeetingIDs.append(id)
-    activeDetailTabs.append(selectedTab)
+  func pushActiveDetail(_ id: UUID, screen: UUID) {
+    guard !activeDetails.contains(where: { $0.screen == screen }) else { return }
+    activeDetails.append((screen: screen, meetingID: id, tab: selectedTab))
   }
 
   /// Removes this screen's own entry, leaving any screen opened above it alone.
-  func popActiveDetail(_ id: UUID, tab: RootTab? = nil) {
-    if let index = activeDetailMeetingIDs.indices.last(where: {
-      activeDetailMeetingIDs[$0] == id && (tab == nil || activeDetailTabs[$0] == tab)
-    }) {
-      activeDetailMeetingIDs.remove(at: index)
-      activeDetailTabs.remove(at: index)
-    }
+  func popActiveDetail(screen: UUID) {
+    guard activeDetails.contains(where: { $0.screen == screen }) else { return }
+    activeDetails.removeAll { $0.screen == screen }
   }
 
   func isActiveDetail(_ id: UUID) -> Bool {
@@ -1109,6 +1115,7 @@ final class MemoraModel {
     // reads to decide whether a job was interrupted.
     processing.onActiveIDsChanged = { [weak self] in
       self?.persistInterruptedJobs()
+      self?.settleProcessingLeases()
     }
 
     performance.record("起動（読込）", milliseconds: startupReadMilliseconds)

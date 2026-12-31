@@ -3,7 +3,9 @@ import Foundation
 
 /// Content-specific compositions share primitives, never a generic bullet fallback.
 enum PresentationLayoutEngine {
-  static func elements(for slide: DocumentSlide, pageNumber: Int? = nil) -> [PresentationElement] {
+  /// `fillsPage` colours the cover, a section page and the decision page edge to
+  /// edge. A company's own template passes false, so its marks stay visible.
+  static func elements(for slide: DocumentSlide, pageNumber: Int? = nil, fillsPage: Bool = true) -> [PresentationElement] {
     guard let content = slide.composition else { return [] }
     let problems = PresentationValidator.inputIssues(for: slide)
     guard problems.isEmpty else {
@@ -12,32 +14,27 @@ enum PresentationLayoutEngine {
     }
     var b = Builder()
     b.pageNumber = pageNumber
+    b.fillsPage = fillsPage
+    b.title = slide.title
     let layout = content.layout
     let items = content.items ?? []
     let annotations = (content.annotations ?? []).joined(separator: "\n")
+    let notes = content.annotations ?? []
     if [.b01, .b04, .b10].contains(layout) {
       switch layout {
-      case .b01:
-        b.rect(54, 112, 7, 240, fill: PresentationTheme.blue)
-        b.text(slide.title, 88, 140, 780, 180, size: PresentationTypography.coverTitle.size, bold: true)
-        b.text(content.subtitle ?? "", 88, 342, 780, 80, size: 22)
-      case .b04:
-        b.rect(0, 0, 28, 540, fill: PresentationTheme.blue)
-        b.text(content.subtitle ?? "", 66, 130, 810, 40, size: 20, color: PresentationTheme.blue)
-        b.text(slide.title, 66, 200, 810, 200, size: PresentationTypography.sectionTitle.size, bold: true)
-      default:
-        b.text(slide.title, 54, 210, 852, 150, size: 38, bold: true)
-        b.rule(54, 400, 852)
-        b.text(content.subtitle ?? "", 54, 420, 852, 58)
+      case .b01: b.coverPage(slide.title, note: content.subtitle ?? "", surface: PresentationTheme.accent, isDark: true, size: 64)
+      case .b04: b.coverPage(slide.title, note: content.subtitle ?? "", surface: PresentationTheme.sky, isDark: false, size: 54)
+      default: b.coverPage(slide.title, note: content.subtitle ?? "", surface: PresentationTheme.leaf, isDark: false, size: 54)
       }
+    } else if layout == .m35 {
+      b.decisionPage(slide.title, note: content.subtitle ?? "", items: items)
     } else {
-      b.text(slide.title, 54, 28, 852, 80, size: 24, bold: true)
-      b.rule(54, 120, 852)
+      b.pageTitle(slide.title)
       switch layout {
-      case .b01, .b04, .b10: break
+      case .b01, .b04, .b10, .m35: break
       case .b02:
         b.itemGrid(items, columns: 3, x: 54, y: 164, width: 852, height: 296, numbered: true)
-        b.text(content.subtitle ?? "", 54, 132, 852, 28, size: 18, color: PresentationTheme.blue)
+        b.text(content.subtitle ?? "", 54, 132, 852, 28, size: 18, color: PresentationTheme.secondary)
       case .b03:
         b.tocRows(items)
       case .b05:
@@ -46,20 +43,20 @@ enum PresentationLayoutEngine {
         b.paired(items, left: "前提", right: "帰結", arrow: true)
       case .b07:
         b.table(content.table, x: 54, y: 154, width: 580, height: 294, large: true)
-        b.text(annotations, 668, 164, 238, 290, size: 22)
+        b.sideNotes(notes, x: 668, y: 164, width: 238, height: 290)
       case .b08:
         b.itemGrid(items, columns: 2, x: 54, y: 152, width: 852, height: 310)
       case .b09:
         b.table(content.table, x: 54, y: 156, width: 852, height: 304)
       case .b11:
-        b.rect(54, 154, 250, 300, fill: PresentationTheme.pale)
-        b.text(content.subtitle ?? annotations, 72, 174, 214, 258, size: 25, bold: true)
+        b.rect(54, 154, 250, 300, fill: PresentationTheme.sky, radius: 18)
+        b.text(content.subtitle ?? annotations, 76, 176, 206, 256, size: 24, bold: true)
         b.chart(content.chart, x: 348, y: 160, width: 558, height: 292)
       case .b12:
         b.table(content.table, x: 54, y: 156, width: 852, height: 304, highlightLast: true)
       case .b13:
         b.table(content.table, x: 54, y: 156, width: 610, height: 300, visual: .heat)
-        b.text(annotations, 696, 170, 210, 280)
+        b.sideNotes(notes, x: 696, y: 170, width: 210, height: 280)
       case .b14:
         b.table(content.table, x: 54, y: 156, width: 852, height: 304, visual: .harvey)
       case .b15:
@@ -68,10 +65,10 @@ enum PresentationLayoutEngine {
         b.table(content.table, x: 54, y: 156, width: 852, height: 304, visual: .bubble)
       case .b17:
         b.chart(content.chart, x: 54, y: 160, width: 608, height: 292, override: .bar, horizontal: true)
-        b.text(annotations, 700, 170, 206, 280)
+        b.sideNotes(notes, x: 700, y: 170, width: 206, height: 280)
       case .b18:
         b.chart(content.chart, x: 54, y: 160, width: 620, height: 292, override: .scatter)
-        b.text(annotations, 708, 168, 198, 282)
+        b.sideNotes(notes, x: 708, y: 168, width: 198, height: 282)
       case .b19:
         b.pillars(items, foundation: content.subtitle ?? "", recommendation: false)
       case .b20:
@@ -84,15 +81,15 @@ enum PresentationLayoutEngine {
         b.chart(content.chart, x: 54, y: 158, width: 852, height: 302, override: .waterfall)
       case .b24:
         b.chart(content.chart, x: 54, y: 160, width: 650, height: 292, override: .line)
-        b.text(annotations, 738, 170, 168, 278, size: 20, bold: true, color: PresentationTheme.blue)
+        b.sideNotes(notes, x: 738, y: 170, width: 168, height: 278)
       case .b25:
         b.text(content.subtitle ?? "", 54, 154, 250, 280, size: 24, bold: true)
         b.itemRows(items, x: 344, y: 154, width: 562, height: 300)
       case .b26:
         b.paired(items, left: "課題", right: "打ち手", arrow: false)
       case .b27:
-        b.rect(54, 156, 260, 300, fill: PresentationTheme.pale)
-        b.text(content.subtitle ?? slide.title, 74, 176, 220, 250, size: 26, bold: true)
+        b.rect(54, 156, 260, 300, fill: PresentationTheme.sand, radius: 18)
+        b.text(content.subtitle ?? slide.title, 78, 180, 212, 250, size: 24, bold: true)
         b.itemRows(items, x: 352, y: 160, width: 554, height: 300, numbered: true)
       case .b28:
         b.schedule(content.schedule, mode: .swimlane)
@@ -101,7 +98,7 @@ enum PresentationLayoutEngine {
       case .b30:
         b.qa(items)
       case .m01:
-        b.text(content.subtitle ?? "", 54, 150, 220, 300, size: 25, bold: true, color: PresentationTheme.blue)
+        b.text(content.subtitle ?? "", 54, 158, 226, 290, size: 19, color: PresentationTheme.secondary)
         b.itemRows(items, x: 316, y: 152, width: 590, height: 304, numbered: true)
       case .m02:
         b.evidenceRows(items, lead: content.subtitle ?? "")
@@ -111,8 +108,7 @@ enum PresentationLayoutEngine {
         b.kpiTiles(content.metrics ?? [])
       case .m05:
         b.chart(content.chart, x: 54, y: 156, width: 620, height: 298)
-        b.rule(700, 158, 206)
-        b.text(annotations, 710, 180, 196, 270, size: 22)
+        b.sideNotes(notes, x: 706, y: 176, width: 200, height: 274)
       case .m06:
         b.chart(content.chart, x: 54, y: 154, width: 852, height: 306, override: .stacked)
       case .m07:
@@ -132,8 +128,7 @@ enum PresentationLayoutEngine {
           }
         }
       case .m10:
-        b.table(content.table, x: 54, y: 156, width: 852, height: 304, highlightLast: true)
-        b.rect(54, 148, 852, 3, fill: PresentationTheme.blue)
+        b.table(content.table, x: 54, y: 146, width: 852, height: 318, recommends: true)
       case .m11:
         b.table(content.table, x: 54, y: 178, width: 852, height: 282, large: true)
         b.text(content.subtitle ?? "", 54, 140, 852, 30, size: 18)
@@ -147,12 +142,11 @@ enum PresentationLayoutEngine {
         b.matrix(content.chart)
       case .m16:
         b.table(content.table, x: 54, y: 170, width: 852, height: 290, highlightLast: true)
-        b.text(content.subtitle ?? "", 54, 134, 852, 30, size: 18, color: PresentationTheme.blue)
+        b.text(content.subtitle ?? "", 54, 134, 852, 30, size: 18, color: PresentationTheme.secondary)
       case .m17:
         b.table(content.table, x: 54, y: 154, width: 852, height: 306, nested: true)
       case .m18:
         b.table(content.table, x: 54, y: 166, width: 852, height: 294)
-        b.line(54, 148, 906, 148, color: PresentationTheme.blue)
       case .m19:
         b.itemGrid(items, columns: 3, x: 54, y: 154, width: 852, height: 300)
       case .m20:
@@ -186,10 +180,6 @@ enum PresentationLayoutEngine {
         b.schedule(content.schedule, mode: .roadmap)
       case .m34:
         b.schedule(content.schedule, mode: .gantt)
-      case .m35:
-        b.rect(54, 154, 852, 76, fill: PresentationTheme.pale)
-        b.text(content.subtitle ?? "", 72, 168, 816, 50, size: 24, bold: true)
-        b.itemRows(items, x: 54, y: 254, width: 852, height: 206, numbered: true)
       }
     }
     // A cover, back cover or section divider carries no notes or source line;
@@ -204,7 +194,7 @@ enum PresentationLayoutEngine {
       b.text(sources, 54, 504, b.pageNumber == nil ? 852 : 790, 24, size: 10,
              color: PresentationTheme.secondary)
       if let pageNumber = b.pageNumber {
-        b.text(String(pageNumber), 880, 506, 26, 20, size: 10, color: PresentationTheme.secondary)
+        b.text(String(pageNumber), 872, 502, 34, 20, size: 12, color: PresentationTheme.secondary)
       }
     }
     return b.elements
@@ -213,6 +203,9 @@ enum PresentationLayoutEngine {
   private struct Builder {
     var elements: [PresentationElement] = []
     var pageNumber: Int? = nil
+    var fillsPage = true
+    /// The claim this page makes. A chart or table uses it to pick what to stress.
+    var title = ""
     enum Visual { case plain, heat, harvey, bubble }
     enum ScheduleMode { case swimlane, roadmap, gantt }
 
@@ -223,10 +216,79 @@ enum PresentationLayoutEngine {
                             text: text, fontSize: size, bold: bold, color: color))
     }
 
+    /// The largest of `sizes` whose lines fit the box; the last one otherwise,
+    /// so the validator still reports text that is too long.
+    func largest(_ sizes: [Double], _ text: String, width: Double, height: Double, bold: Bool) -> Double {
+      sizes.first { size in
+        let probe = PresentationElement(id: 0, kind: .text, x: 0, y: 0, width: width, height: height,
+                                        text: text, fontSize: size, bold: bold)
+        return Double(PresentationText.lines(probe).count) * size * 1.3 <= height
+          && PresentationText.widestLine(probe) <= width
+      } ?? sizes.last ?? 18
+    }
+
+    func textHeight(_ text: String, width: Double, size: Double, bold: Bool) -> Double {
+      let probe = PresentationElement(id: 0, kind: .text, x: 0, y: 0, width: width, height: 0,
+                                      text: text, fontSize: size, bold: bold)
+      return Double(PresentationText.lines(probe).count) * size * 1.3
+    }
+
+    /// One claim per page: large, on one or two lines, with no rule beneath it.
+    mutating func pageTitle(_ title: String) {
+      let size = largest([32, 28, 24], title, width: 852, height: 92, bold: true)
+      let isOneLine = textHeight(title, width: 852, size: size, bold: true) < size * 2
+      text(title, 54, isOneLine ? 54 : 34, 852, isOneLine ? 60 : 92, size: size, bold: true)
+    }
+
+    /// The title stands at the bottom of a page of one colour.
+    mutating func coverPage(_ title: String, note: String, surface: String, isDark: Bool, size: Double) {
+      if fillsPage { rect(0, 0, 960, 540, fill: surface) }
+      let ink = fillsPage && isDark ? PresentationTheme.white : PresentationTheme.ink
+      let quiet = fillsPage && isDark ? PresentationTheme.sand : PresentationTheme.secondary
+      let fitted = largest([size, 54, 46, 40].filter { $0 <= size }, title, width: 848, height: 340, bold: true)
+      let height = min(340, textHeight(title, width: 848, size: fitted, bold: true))
+      let noteTop = 456.0
+      text(title, 56, (note.isEmpty ? 480 : noteTop - 24) - height, 848, height, size: fitted, bold: true, color: ink)
+      text(note, 56, noteTop, 848, 32, size: 20, color: quiet)
+    }
+
+    /// What the reader is asked to decide, with the reasons in columns below.
+    mutating func decisionPage(_ title: String, note: String, items: [SlideContent.Item]) {
+      if fillsPage { rect(0, 0, 960, 540, fill: PresentationTheme.leaf) }
+      text("決めてほしいこと", 56, 44, 400, 26, size: 17, color: PresentationTheme.secondary)
+      let size = largest([44, 38, 32, 26], title, width: 848, height: 126, bold: true)
+      let height = min(126, textHeight(title, width: 848, size: size, bold: true))
+      text(title, 56, 78, 848, height, size: size, bold: true)
+      text(note, 56, 78 + height + 12, 848, 56, size: 19)
+      guard items.count <= 3 else {
+        itemRows(items, x: 56, y: 286, width: 848, height: 204)
+        return
+      }
+      let count = Double(max(1, items.count)), w = (848 - (count - 1) * 28) / count
+      for (i, item) in items.enumerated() {
+        let x = 56 + Double(i) * (w + 28)
+        line(x, 312, x + w, 312, color: PresentationTheme.ink)
+        let head = largest([34, 28, 23], item.heading, width: w, height: 62, bold: true)
+        text(item.heading, x, 326, w, 62, size: head, bold: true)
+        text(item.body, x, 396, w, 92, size: 18)
+      }
+    }
+
+    /// The first note is what the figure means; the rest explain it.
+    mutating func sideNotes(_ notes: [String], x: Double, y: Double, width: Double, height: Double) {
+      guard let first = notes.first else { return }
+      let rest = notes.dropFirst().joined(separator: "\n")
+      let room = rest.isEmpty ? height : height * 0.5
+      let size = largest([26, 23, 20, 18], first, width: width, height: room, bold: true)
+      let used = min(room, textHeight(first, width: width, size: size, bold: true))
+      text(first, x, y, width, used, size: size, bold: true)
+      text(rest, x, y + used + 14, width, height - used - 14, size: 18, color: PresentationTheme.secondary)
+    }
+
     mutating func rect(_ x: Double, _ y: Double, _ width: Double, _ height: Double, fill: String,
-                       kind: PresentationElement.Kind = .rectangle, collision: Bool = false) {
+                       kind: PresentationElement.Kind = .rectangle, collision: Bool = false, radius: Double = 0) {
       elements.append(.init(id: elements.count, kind: kind, x: x, y: y, width: width, height: height,
-                            fill: fill, checksCollision: collision))
+                            fill: fill, cornerRadius: min(radius, min(width, height) / 2), checksCollision: collision))
     }
 
     mutating func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, color: String = PresentationTheme.rule) {
@@ -252,11 +314,13 @@ enum PresentationLayoutEngine {
       let h = (height - Double(rows - 1) * 20) / Double(rows)
       for (i, item) in items.enumerated() {
         let left = x + Double(i % columns) * (w + 24), top = y + Double(i / columns) * (h + 20)
-        rect(left, top, w, h, fill: PresentationTheme.pale)
-        rect(left, top, 4, h, fill: PresentationTheme.blue)
-        text((numbered ? "\(i + 1)  " : "") + item.heading, left + 16, top + 12, w - 32, 52,
-             size: 22, bold: true, color: PresentationTheme.blue)
-        text(item.body, left + 14, top + 76, w - 28, h - 88, size: 18)
+        rect(left, top, w, h, fill: PresentationTheme.pale, radius: 16)
+        let head = largest([22, 20, 18], item.heading, width: w - 40, height: 58, bold: true)
+        let headHeight = min(58, textHeight(item.heading, width: w - 40, size: head, bold: true))
+        let offset = numbered ? 30.0 : 0
+        if numbered { text("\(i + 1)", left + 20, top + 16, 40, 24, size: 17, bold: true, color: PresentationTheme.secondary) }
+        text(item.heading, left + 20, top + 18 + offset, w - 40, headHeight, size: head, bold: true)
+        text(item.body, left + 20, top + 26 + offset + headHeight, w - 40, h - headHeight - offset - 36, size: 18)
       }
     }
 
@@ -266,8 +330,8 @@ enum PresentationLayoutEngine {
       let count = max(1, items.count), h = max(52.0, min(100.0, 330 / Double(count)))
       for (i, item) in items.enumerated() {
         let top = 148 + Double(i) * h
-        text(String(format: "%02d", i + 1), 100, top + 8, 68, 38, size: 26, bold: true,
-             color: PresentationTheme.blue)
+        text(String(format: "%02d", i + 1), 100, top + 8, 68, 38, size: 24, bold: true,
+             color: PresentationTheme.secondary)
         if h >= 70 {
           text(item.heading, 184, top + 4, 696, 34, size: 24)
           text(item.body, 184, top + 44, 696, max(16, h - 52), size: 15,
@@ -289,7 +353,7 @@ enum PresentationLayoutEngine {
       let count = max(1, items.count), h = 300 / Double(count)
       for (i, item) in items.enumerated() {
         let top = 154 + Double(i) * h
-        text(item.heading, 356, top + 10, 190, h - 20, size: 27, bold: true, color: PresentationTheme.blue)
+        text(item.heading, 356, top + 10, 190, h - 20, size: 27, bold: true, color: PresentationTheme.accent)
         text(item.body, 560, top + 14, 346, h - 24, size: 17)
         rule(356, top + h - 2, 550)
       }
@@ -302,7 +366,7 @@ enum PresentationLayoutEngine {
       let w = (852 - Double(count - 1) * gap) / Double(count)
       for (i, item) in items.enumerated() {
         let x = 54 + Double(i) * (w + gap)
-        text("\(i + 1)", x, 150, w, 54, size: 40, bold: true, color: PresentationTheme.blue)
+        text("\(i + 1)", x, 150, w, 54, size: 40, bold: true)
         line(x, 212, x + w, 212, color: PresentationTheme.ink)
         text(item.heading, x, 226, w, 54, size: 20, bold: true)
         text(item.body, x, 286, w, 200, size: 17)
@@ -313,7 +377,7 @@ enum PresentationLayoutEngine {
       let h = height / Double(max(1, items.count))
       for (i, item) in items.enumerated() {
         let top = y + Double(i) * h
-        if numbered { text(String(format: "%02d", i + 1), x, top + 4, 48, h - 8, size: 25, bold: true, color: PresentationTheme.blue) }
+        if numbered { text(String(format: "%02d", i + 1), x, top + 4, 48, h - 8, size: 22, bold: true, color: PresentationTheme.secondary) }
         let left = x + (numbered ? 64 : 0), available = width - (numbered ? 64 : 0)
         text(item.heading, left, top + 4, available * 0.36, h - 16, size: 21, bold: true)
         text(item.body, left + available * 0.4, top + 4, available * 0.6, h - 16, size: 19)
@@ -323,18 +387,24 @@ enum PresentationLayoutEngine {
 
     mutating func paired(_ items: [SlideContent.Item], left: String, right: String, arrow: Bool) {
       text(left, 54, 144, 386, 30, size: 18, bold: true, color: PresentationTheme.secondary)
-      text(right, 520, 144, 386, 30, size: 18, bold: true, color: PresentationTheme.blue)
+      text(right, 520, 144, 386, 30, size: 18, bold: true)
       let h = 276 / Double(max(1, items.count))
       for (i, item) in items.enumerated() {
         let y = 186 + Double(i) * h
-        rect(54, y, 386, h - 16, fill: PresentationTheme.pale)
-        text(item.heading, 70, y + 12, 354, h - 40, size: 22, bold: true)
+        rect(54, y, 386, h - 16, fill: PresentationTheme.pale, radius: 14)
+        rect(520, y, 386, h - 16, fill: PresentationTheme.sky, radius: 14)
+        let inner = h - 32
+        let leftSize = largest([21, 19, 17], item.heading, width: 350, height: inner, bold: true)
+        let leftHeight = min(inner, textHeight(item.heading, width: 350, size: leftSize, bold: true))
+        text(item.heading, 72, y + 8 + (inner - leftHeight) / 2, 350, leftHeight, size: leftSize, bold: true)
         if arrow {
           let mid = y + (h - 16) / 2
           polygon([.init(x: 454, y: mid - 11), .init(x: 454, y: mid + 11), .init(x: 480, y: mid)],
-                  fill: PresentationTheme.blue)
+                  fill: PresentationTheme.accent)
         }
-        text(item.body, 536, y + 12, 354, h - 40, size: 22)
+        let rightSize = largest([21, 19, 17], item.body, width: 350, height: inner, bold: false)
+        let rightHeight = min(inner, textHeight(item.body, width: 350, size: rightSize, bold: false))
+        text(item.body, 538, y + 8 + (inner - rightHeight) / 2, 350, rightHeight, size: rightSize)
       }
     }
 
@@ -344,11 +414,13 @@ enum PresentationLayoutEngine {
         let x = 54 + Double(i) * (w + gap)
         if chevron {
           polygon([.init(x: x, y: y), .init(x: x + w - 16, y: y), .init(x: x + w, y: y + 30),
-                   .init(x: x + w - 16, y: y + 60), .init(x: x, y: y + 60), .init(x: x + 16, y: y + 30)], fill: PresentationTheme.blue)
-          text("\(i + 1)", x + 24, y + 14, w - 48, 32, size: 24, bold: true, color: PresentationTheme.white)
+                   .init(x: x + w - 16, y: y + 60), .init(x: x, y: y + 60), .init(x: x + 16, y: y + 30)],
+                  fill: i == n - 1 ? PresentationTheme.accent : PresentationTheme.sand)
+          text("\(i + 1)", x + 28, y + 15, w - 52, 30, size: 22, bold: true,
+               color: i == n - 1 ? PresentationTheme.white : PresentationTheme.ink)
         } else {
-          rect(x, y, w, 60, fill: PresentationTheme.pale)
-          text(calculation ? "=" : "\(i + 1)", x + 14, y + 14, w - 28, 32, size: 24, bold: true, color: PresentationTheme.blue)
+          rect(x, y, w, 60, fill: i == n - 1 ? PresentationTheme.sky : PresentationTheme.pale, radius: 14)
+          text(calculation ? "=" : "\(i + 1)", x + 14, y + 14, w - 28, 32, size: 24, bold: true, color: PresentationTheme.accent)
           if i < n - 1 { text("→", x + w, y + 14, gap, 32, size: 22) }
         }
         text(item.heading, x + 4, y + 78, w - 8, 54, size: 22, bold: true)
@@ -360,13 +432,12 @@ enum PresentationLayoutEngine {
       let n = max(1, items.count), w = (852 - Double(n - 1) * 24) / Double(n)
       for (i, item) in items.enumerated() {
         let x = 54 + Double(i) * (w + 24)
-        rect(x, 162, w, 230, fill: PresentationTheme.pale)
-        rect(x, 162, w, 7, fill: recommendation && i == 0 ? PresentationTheme.orange : PresentationTheme.blue)
-        text(item.heading, x + 16, 188, w - 32, 64, size: 24, bold: true)
-        text(item.body, x + 16, 266, w - 32, 104, size: 19)
+        rect(x, 154, w, 242, fill: recommendation && i == 0 ? PresentationTheme.sky : PresentationTheme.pale, radius: 16)
+        text(item.heading, x + 20, 174, w - 40, 64, size: 23, bold: true)
+        text(item.body, x + 20, 250, w - 40, 128, size: 18)
       }
-      rect(54, 412, 852, 48, fill: PresentationTheme.blue)
-      text(foundation, 70, 422, 820, 32, size: 20, bold: true, color: PresentationTheme.white)
+      rect(54, 412, 852, 48, fill: PresentationTheme.accent, radius: 14)
+      text(foundation, 74, 422, 812, 32, size: 20, bold: true, color: PresentationTheme.white)
     }
 
     mutating func opposing(_ items: [SlideContent.Item]) {
@@ -383,10 +454,10 @@ enum PresentationLayoutEngine {
       let w = (852 - Double(max(0, items.count - 1)) * 24) / Double(max(1, items.count))
       for (i, item) in items.enumerated() {
         let x = 54 + Double(i) * (w + 24)
-        rect(x, 162, w, 110, fill: PresentationTheme.pale)
+        rect(x, 162, w, 110, fill: PresentationTheme.pale, radius: 14)
         text(item.heading, x + 16, 180, w - 32, 76, size: 22, bold: true)
-        text("↓", x + w / 2 - 12, 286, 30, 40, size: 24, color: PresentationTheme.blue)
-        rect(x, 338, w, 120, fill: PresentationTheme.pale)
+        text("↓", x + w / 2 - 12, 286, 30, 40, size: 24, color: PresentationTheme.accent)
+        rect(x, 338, w, 120, fill: PresentationTheme.sky, radius: 14)
         text(item.body, x + 16, 356, w - 32, 84, size: 20)
       }
     }
@@ -395,7 +466,7 @@ enum PresentationLayoutEngine {
       let h = 310 / Double(max(1, items.count))
       for (i, item) in items.enumerated() {
         let y = 152 + Double(i) * h
-        text("Q", 54, y, 32, 36, size: 24, bold: true, color: PresentationTheme.blue)
+        text("Q", 54, y, 32, 36, size: 24, bold: true, color: PresentationTheme.secondary)
         text(item.heading, 102, y, 286, h - 20, size: 21, bold: true)
         text("A", 416, y, 32, 36, size: 24, bold: true)
         text(item.body, 464, y, 442, h - 20, size: 20)
@@ -410,7 +481,7 @@ enum PresentationLayoutEngine {
         let x = 54 + Double(i % columns) * (w + 28), y = 158 + Double(i / columns) * h
         text(metric.label, x, y, w, 40, size: 21, bold: true)
         text(SlideContent.number(metric.value) + metric.unit, x, y + 48, w, large ? 94 : 64,
-             size: large ? 56 : 38, bold: true, color: i == 1 ? PresentationTheme.orange : PresentationTheme.blue)
+             size: large ? 56 : 38, bold: true, color: PresentationTheme.ink)
         text(metric.detail ?? "", x, y + (large ? 162 : 114), w, max(20, h - (large ? 172 : 122)), size: 18)
       }
     }
@@ -441,10 +512,10 @@ enum PresentationLayoutEngine {
       for (i, metric) in metrics.enumerated() {
         let x = 54 + Double(i % columns) * (w + gap)
         let y = 154 + Double(i / columns) * (h + 24)
-        rect(x, y, w, 3, fill: PresentationTheme.ink)
+        line(x, y, x + w, y, color: PresentationTheme.ink)
         text(metric.label, x, y + 14, w, 28, size: 17)
         text(SlideContent.number(metric.value) + metric.unit, x, y + 46, w, 60,
-             size: 40, bold: true, color: PresentationTheme.blue)
+             size: 40, bold: true, color: PresentationTheme.accent)
         text(metric.detail ?? "", x, y + 112, w, max(24, h - 116), size: 15,
              color: PresentationTheme.secondary)
       }
@@ -461,7 +532,7 @@ enum PresentationLayoutEngine {
         let value = SlideContent.number(metric.value) + metric.unit
         text(value, x, 148, w, 150,
              size: fittedSize(value, width: w, maximum: 104, minimum: 44), bold: true,
-             color: PresentationTheme.blue)
+             color: PresentationTheme.accent)
         text(metric.label, x, 312, w, 60, size: 21)
         text(metric.detail ?? "", x, 374, w, 90, size: 15, color: PresentationTheme.secondary)
       }
@@ -475,7 +546,7 @@ enum PresentationLayoutEngine {
         // Keep the label for a measured zero without emitting an empty shape.
         if diameter > 0 {
           rect(cx - diameter / 2, 300 - diameter / 2, diameter, diameter,
-               fill: i == 0 ? PresentationTheme.blue : PresentationTheme.orange, kind: .ellipse)
+               fill: i == 0 ? PresentationTheme.accent : PresentationTheme.series[i % 4], kind: .ellipse)
         }
         text(m.label, cx - w / 2 + 8, 154, w - 16, 48, size: 22, bold: true)
         text(SlideContent.number(m.value) + m.unit, cx - w / 2 + 8, 434, w - 16, 32, size: 24, bold: true)
@@ -488,56 +559,97 @@ enum PresentationLayoutEngine {
         text(m.label, x, 150, 410, 40, size: 22, bold: true)
         for dot in 0..<100 {
           rect(x + Double(dot % 10) * 23, 214 + Double(dot / 10) * 23, 14, 14,
-               fill: Double(dot) < m.value ? PresentationTheme.blue : PresentationTheme.rule, kind: .ellipse)
+               fill: Double(dot) < m.value ? PresentationTheme.accent : PresentationTheme.sand, kind: .ellipse)
         }
         text(SlideContent.number(m.value) + m.unit, x + 258, 280, 150, 90, size: 38, bold: true)
       }
     }
 
+    /// The column this page argues for: the one the author marked, or the one
+    /// whose heading appears in the claim. None when the claim names no column.
+    func recommendedColumn(_ table: SlideContent.Table) -> Int? {
+      if let marked = table.recommendedColumn { return table.columns.indices.contains(marked) && marked > 0 ? marked : nil }
+      let scores = table.columns.enumerated().dropFirst().map { index, name in (index, sharedLength(name, title)) }
+      guard let best = scores.max(by: { $0.1 < $1.1 }), best.1 >= 2, scores.filter({ $0.1 == best.1 }).count == 1 else { return nil }
+      return best.0
+    }
+
+    /// Length of the longest run of characters both texts contain.
+    func sharedLength(_ a: String, _ b: String) -> Int {
+      let left = Array(a), right = Array(b)
+      var best = 0, row = Array(repeating: 0, count: right.count + 1)
+      for x in left {
+        var next = row
+        for (j, y) in right.enumerated() {
+          next[j + 1] = x == y ? row[j] + 1 : 0
+          best = max(best, next[j + 1])
+        }
+        next[0] = 0
+        row = next
+      }
+      return best
+    }
+
     mutating func table(_ table: SlideContent.Table?, x: Double, y: Double, width: Double, height: Double,
-                        visual: Visual = .plain, large: Bool = false, highlightLast: Bool = false, nested: Bool = false) {
+                        visual: Visual = .plain, large: Bool = false, highlightLast: Bool = false, nested: Bool = false,
+                        recommends: Bool = false) {
       guard let table, !table.columns.isEmpty else { return }
       let tableStart = elements.count
       defer { if tableStart < elements.count { for index in tableStart..<elements.count { elements[index].inTable = true } } }
-      let n = table.columns.count, w = width / Double(n), h = height / Double(table.rows.count + 1)
-      // Jinba's table rule: the header is larger and bold with no fill; the
-      // data rows are separated by horizontal rules only.
-      for (c, label) in table.columns.enumerated() {
-        text(label, x + Double(c) * w + 10, y + 7, w - 20, h - 14, size: 21, bold: true,
-             color: PresentationTheme.ink)
+      let n = table.columns.count, h = height / Double(table.rows.count + 1)
+      // The label column is narrower: the values are what the page compares.
+      let first = n >= 3 && recommends ? width * 0.19 : width / Double(n)
+      let w = (width - first) / Double(max(1, n - 1))
+      func left(_ column: Int) -> Double { column == 0 ? x : x + first + Double(column - 1) * w }
+      func span(_ column: Int) -> Double { column == 0 ? first : w }
+      let chosen = recommends ? recommendedColumn(table) : nil
+      if let chosen { rect(left(chosen), y, span(chosen), height, fill: PresentationTheme.sky, radius: 18) }
+      /// One cell, centred on its row and as large as its box allows.
+      func cell(_ value: String, _ column: Int, top: Double, sizes: [Double], bold: Bool, color: String, inset: Double = 0) {
+        let boxX = left(column) + (column == 0 && !recommends ? 10 : column == 0 ? 0 : 16) + inset
+        let boxW = left(column) + span(column) - 10 - boxX
+        let size = largest(sizes, value, width: boxW, height: h - 10, bold: bold)
+        let used = min(h - 6, textHeight(value, width: boxW, size: size, bold: bold))
+        text(value, boxX, top + (h - used) / 2, boxW, used, size: size, bold: bold, color: color)
       }
-      // A hairline under the header separates labels from data without boxing
-      // every cell; alternating rows carry the eye across a wide table.
-      rect(x, y + h - 2.5, width, 2.5, fill: PresentationTheme.blue)
+      for (c, label) in table.columns.enumerated() {
+        cell(label, c, top: y, sizes: [20, 18, 16, 14], bold: true, color: PresentationTheme.ink)
+      }
+      line(x, y + h, x + width, y + h, color: recommends ? PresentationTheme.rule : PresentationTheme.ink)
       for (r, row) in table.rows.enumerated() {
         let top = y + Double(r + 1) * h
         for (c, value) in row.enumerated() {
-          let left = x + Double(c) * w
+          let cellX = left(c)
           let score = table.scores.flatMap { $0.indices.contains(r) && $0[r].indices.contains(c) ? $0[r][c] : nil }
           if visual == .heat, let score {
-            rect(left, top, w - 2, h - 2, fill: score >= 0.67 ? PresentationTheme.blue : score >= 0.34 ? "DBEAFE" : PresentationTheme.pale)
+            rect(cellX + 2, top + 2, span(c) - 4, h - 4,
+                 fill: score >= 0.67 ? PresentationTheme.accent : score >= 0.34 ? PresentationTheme.sky : PresentationTheme.pale, radius: 8)
           }
-          if (visual == .harvey || visual == .bubble), let score, c > 0 {
-            let d = visual == .bubble ? 12 + 22 * sqrt(max(0, score)) : 28
-            rect(left + 8, top + 9, d, d, fill: PresentationTheme.rule, kind: .ellipse)
+          if visual == .harvey || visual == .bubble, let score, c > 0 {
+            let d = visual == .bubble ? 12 + 22 * (max(0, score)).squareRoot() : 26
+            let cy = top + h / 2
+            rect(cellX + 12, cy - d / 2, d, d, fill: PresentationTheme.sand, kind: .ellipse)
             if visual == .harvey {
-              sector(cx: left + 8 + d / 2, cy: top + 9 + d / 2, radius: d / 2, fraction: score, fill: PresentationTheme.blue)
+              sector(cx: cellX + 12 + d / 2, cy: cy, radius: d / 2, fraction: score, fill: PresentationTheme.accent)
             } else {
-              rect(left + 8, top + 9, d, d, fill: PresentationTheme.blue, kind: .ellipse)
+              rect(cellX + 12, cy - d / 2, d, d, fill: PresentationTheme.accent, kind: .ellipse)
             }
-            text(value, left + 48, top + 9, w - 56, h - 18, size: 17)
+            cell(value, c, top: top, sizes: [17, 15, 14], bold: false, color: PresentationTheme.ink, inset: 38)
           } else {
-            let indent = nested && c == 0 && table.rowGroups?.indices.contains(r) == true ? 14.0 : 0
-            text(value, left + 10 + indent, top + 9, w - 20 - indent, h - 18,
-                 size: large && c > 0 ? 26 : 18, bold: c == 0 || (highlightLast && c == n - 1),
-                 color: visual == .heat && (score ?? 0) >= 0.67 ? PresentationTheme.white : highlightLast && c == n - 1 ? PresentationTheme.blue : PresentationTheme.ink)
+            let isDark = visual == .heat && (score ?? 0) >= 0.67
+            let isChosen = c == chosen || highlightLast && c == n - 1
+            cell(value, c, top: top,
+                 sizes: c == 0 ? [18, 16, 14] : large ? [28, 24, 20, 16] : isChosen ? [24, 20, 18, 16, 14] : [21, 18, 16, 14],
+                 bold: c == 0 ? !recommends : isChosen,
+                 color: isDark ? PresentationTheme.white : c == 0 && recommends ? PresentationTheme.secondary : PresentationTheme.ink,
+                 inset: nested && c == 0 && table.rowGroups?.indices.contains(r) == true ? 10 : 0)
           }
         }
-        if r < table.rows.count - 1 { rule(x, top + h - 2, width) }
+        if r < table.rows.count - 1 { rule(x, top + h, width) }
       }
       if nested, let groups = table.rowGroups {
         for (r, group) in groups.enumerated() where r == 0 || groups[r - 1] != group {
-          line(x + 2, y + Double(r + 1) * h + 4, x + 2, y + Double(r + 2) * h - 4, color: PresentationTheme.blue)
+          line(x + 2, y + Double(r + 1) * h + 8, x + 2, y + Double(r + 2) * h - 8, color: PresentationTheme.accent)
         }
       }
     }
@@ -552,6 +664,20 @@ enum PresentationLayoutEngine {
         points.append(.init(x: cx + cos(angle) * radius, y: cy + sin(angle) * radius))
       }
       polygon(points, fill: fill)
+    }
+
+    /// A round number at or above `value`, so an axis reads 0, 10, 20 and not 34.5.
+    func niceCeiling(_ value: Double) -> Double {
+      guard value > 0, value.isFinite else { return 1 }
+      let power = pow(10, floor(log10(value / 4)))
+      let step = [1, 2, 2.5, 5, 10].map { $0 * power }.first { $0 * 4 >= value * 0.999 } ?? value / 4
+      return step * 4
+    }
+
+    /// The bar the claim is about: named in the title, or the tallest one.
+    func stressedBar(_ chart: SlideContent.Chart, _ values: [Double]) -> Int? {
+      if let named = chart.categories.firstIndex(where: { $0.count >= 2 && title.contains($0) }) { return named }
+      return values.indices.max { values[$0] < values[$1] }
     }
 
     mutating func chart(_ chart: SlideContent.Chart?, x: Double, y: Double, width: Double, height: Double,
@@ -575,8 +701,10 @@ enum PresentationLayoutEngine {
           bridge.append((from, running))
         }
         minimum = min(0, bridge.flatMap { [$0.0, $0.1] }.min() ?? 0)
-        maximum = max(1, bridge.flatMap { [$0.0, $0.1] }.max() ?? 1)
+        // Room above the tallest bar for the number it carries.
+        maximum = max(1, bridge.flatMap { [$0.0, $0.1] }.max() ?? 1) * 1.14
       }
+      if minimum >= 0, kind != .waterfall { maximum = niceCeiling(maximum) }
       let span = max(0.000001, maximum - minimum)
       func yy(_ value: Double) -> Double { py + ph - (value - minimum) / span * ph }
       if kind == .pie {
@@ -599,7 +727,7 @@ enum PresentationLayoutEngine {
         line(px, py, px, py + ph); line(px, py + ph, px + pw, py + ph)
         for p in points {
           let xx = px + (p.x - minX) / (maxX - minX) * (pw - 70), yy = py + ph - (p.y - minY) / (maxY - minY) * (ph - 34)
-          rect(xx - 5, yy - 5, 10, 10, fill: PresentationTheme.blue, kind: .ellipse)
+          rect(xx - 5, yy - 5, 10, 10, fill: PresentationTheme.accent, kind: .ellipse)
           text(p.label, xx + 10, yy - 12, 68, 32, size: 12)
         }
         text(chart.xLabel, px, py + ph + 18, pw, 26, size: 16)
@@ -622,16 +750,35 @@ enum PresentationLayoutEngine {
           text(entry.element.0, x, top, 112, h - 4, size: 15)
           let valueX = plotX + (v - minimum) / span * plotWidth
           rect(min(zeroX, valueX), top + 4, max(1, abs(valueX - zeroX)), max(1, h - 18),
-            fill: v < 0 ? PresentationTheme.orange : PresentationTheme.blue)
+            fill: v < 0 ? PresentationTheme.contrast : i == 0 ? PresentationTheme.accent : PresentationTheme.sand)
           text(SlideContent.number(v) + chart.unit, x + width - 80, top, 80, h - 4, size: 15)
         }
         return
       }
-      line(px, py, px, py + ph); line(px, yy(0), px + pw, yy(0))
+      // A few bars of one series carry their own numbers. An axis beside them
+      // would only repeat what is written on the bars.
+      if kind == .bar, chart.series.count == 1, n <= 8, sharedRange == nil, minimum >= 0 {
+        let numbers = chart.series[0].values, stressed = stressedBar(chart, numbers)
+        let top = max(numbers.max() ?? 1, 0.000001), step = width / Double(n)
+        text(chart.yLabel + (chart.unit.isEmpty ? "" : "（\(chart.unit)）"), x, y - 12, width * 0.6, 22, size: 14,
+             color: PresentationTheme.secondary)
+        for (i, value) in numbers.enumerated() {
+          let barHeight = max(2, value / top * (height - 90)), left = x + Double(i) * step + step * 0.12, barWidth = step * 0.76
+          let base = y + height - 36, isStressed = i == stressed
+          rect(left, base - barHeight, barWidth, barHeight, fill: isStressed ? PresentationTheme.accent : PresentationTheme.sand, radius: 8)
+          let label = SlideContent.number(value)
+          text(label, left, base - barHeight - (isStressed ? 40 : 32), step, isStressed ? 38 : 30,
+               size: largest(isStressed ? [28, 22, 17, 13] : [21, 17, 13, 11], label, width: step - 2, height: 38, bold: isStressed), bold: isStressed)
+          text(chart.categories[i], left, base + 8, step - step * 0.12, 26,
+               size: largest([16, 14, 12, 10], chart.categories[i], width: step * 0.86, height: 26, bold: false), color: PresentationTheme.secondary)
+        }
+        return
+      }
+      line(px, yy(0), px + pw, yy(0), color: PresentationTheme.ink)
       for tick in 0...4 {
         let v = minimum + span * Double(tick) / 4, top = yy(v)
         rule(px, top, pw)
-        text(SlideContent.number(v), x, top - 8, 56, 20, size: 12)
+        text(SlideContent.number((v * 100).rounded() / 100), x, top - 8, 56, 20, size: 12, color: PresentationTheme.secondary)
       }
       text(chart.yLabel + " " + chart.unit, x, y - 14, width * 0.45, 22, size: 14)
       drawLegend(chart, x: x, y: y, width: width)
@@ -643,7 +790,8 @@ enum PresentationLayoutEngine {
         for (i, pair) in bridge.enumerated() {
           let left = px + Double(i) * step + step * 0.18
           rect(left, min(yy(pair.0), yy(pair.1)), step * 0.64, max(1, abs(yy(pair.0) - yy(pair.1))),
-               fill: (chart.totalIndices ?? [0]).contains(i) ? PresentationTheme.ink : pair.1 >= pair.0 ? PresentationTheme.blue : PresentationTheme.orange)
+               fill: (chart.totalIndices ?? [0]).contains(i) ? PresentationTheme.accent : pair.1 >= pair.0 ? PresentationTheme.series[1] : PresentationTheme.contrast)
+          text(SlideContent.number(chart.series[0].values[i]), left, min(yy(pair.0), yy(pair.1)) - 22, step * 0.8, 20, size: 14, bold: true)
           if connectors && i < bridge.count - 1 { line(left + step * 0.64, yy(pair.1), left + step, yy(pair.1)) }
         }
       } else {
@@ -691,7 +839,7 @@ enum PresentationLayoutEngine {
       text(chart.yLabel, 54, 136, 852, 28, size: 18)
       for p in chart.points ?? [] {
         let x = 144 + p.x * 610, y = 390 - p.y * 188
-        rect(x - 5, y - 5, 10, 10, fill: PresentationTheme.blue, kind: .ellipse)
+        rect(x - 5, y - 5, 10, 10, fill: PresentationTheme.accent, kind: .ellipse)
         text(p.label, x + 12, y - 9, 104, 30, size: 14)
       }
     }
@@ -707,13 +855,13 @@ enum PresentationLayoutEngine {
       }
       for edge in diagram.edges {
         if let from = positions[edge.from], let to = positions[edge.to] {
-          line(from.0 + w, from.1 + 28, to.0, to.1 + 28, color: PresentationTheme.blue)
+          line(from.0 + w, from.1 + 28, to.0, to.1 + 28, color: PresentationTheme.accent)
           if let label = edge.label { text(label, from.0 + w + 4, min(from.1, to.1) + 4, max(20, to.0 - from.0 - w - 8), 36, size: 12) }
         }
       }
       for node in diagram.nodes {
         guard let position = positions[node.id] else { continue }
-        rect(position.0, position.1, w, 56, fill: fork && node.level == 0 ? "DBEAFE" : PresentationTheme.pale)
+        rect(position.0, position.1, w, 56, fill: node.level == 0 ? (fork ? PresentationTheme.leaf : PresentationTheme.sky) : PresentationTheme.pale, radius: 12)
         text(node.label, position.0 + 10, position.1 + 10, w - 20, 40, size: 18, bold: node.level == 0)
       }
     }
@@ -725,19 +873,49 @@ enum PresentationLayoutEngine {
         let next = -Double.pi / 2 + Double(i + 1) / Double(n) * 2 * .pi
         let cx = 480 + cos(angle) * radius * 2, cy = 306 + sin(angle) * radius
         let nx = 480 + cos(next) * radius * 2, ny = 306 + sin(next) * radius
-        line(cx, cy, nx, ny, color: PresentationTheme.blue)
+        line(cx, cy, nx, ny, color: PresentationTheme.accent)
       }
       for (i, item) in items.enumerated() {
         let angle = -Double.pi / 2 + Double(i) / Double(n) * 2 * .pi
         let x = 480 + cos(angle) * radius * 2 - 108, y = 306 + sin(angle) * radius - 38
-        rect(x, y, 216, 76, fill: PresentationTheme.pale)
+        rect(x, y, 216, 76, fill: PresentationTheme.pale, radius: 14)
         text("\(i + 1)  " + item.heading, x + 10, y + 8, 196, 30, size: 17, bold: true)
         text(item.body, x + 10, y + 40, 196, 30, size: 14)
       }
     }
 
+    /// One step per row, each a block of colour as long as it lasts. The last
+    /// step is where the plan arrives, so it takes the deep colour.
+    mutating func roadmap(_ schedule: SlideContent.Schedule) {
+      let count = Double(schedule.periods.count), w = 852 / count
+      for (i, period) in schedule.periods.enumerated() {
+        text(period, 54 + Double(i) * w, 136, w - 8, 26, size: 17, color: PresentationTheme.secondary)
+      }
+      rule(54, 168, 852)
+      let rows = Double(max(1, schedule.entries.count)), h = min(96, 300 / rows)
+      let surfaces = [PresentationTheme.sand, PresentationTheme.sky, PresentationTheme.leaf]
+      for (i, entry) in schedule.entries.enumerated() {
+        let left = 54 + Double(entry.start) * w, top = 184 + Double(i) * h
+        let width = Double(entry.end - entry.start + 1) * w - 6, height = h - 14
+        let isLast = i == schedule.entries.count - 1
+        rect(left, top, width, height, fill: isLast ? PresentationTheme.accent : surfaces[i % 3], radius: 14)
+        let color = isLast ? PresentationTheme.white : PresentationTheme.ink
+        if height >= 62 {
+          let size = largest([21, 18, 16], entry.label, width: width - 32, height: 28, bold: true)
+          text(entry.label, left + 16, top + 10, width - 32, 28, size: size, bold: true, color: color)
+          text(entry.lane, left + 16, top + 40, width - 32, 22, size: 15, color: color)
+        } else {
+          let line = entry.label + "　" + entry.lane
+          let size = largest([17, 15, 13], line, width: width - 28, height: height - 8, bold: true)
+          let used = min(height - 4, textHeight(line, width: width - 28, size: size, bold: true))
+          text(line, left + 14, top + (height - used) / 2, width - 28, used, size: size, bold: true, color: color)
+        }
+      }
+    }
+
     mutating func schedule(_ schedule: SlideContent.Schedule?, mode: ScheduleMode) {
       guard let schedule, !schedule.periods.isEmpty else { return }
+      if mode == .roadmap { roadmap(schedule); return }
       let periods = schedule.periods, lanes = schedule.entries.reduce(into: [String]()) { if !$0.contains($1.lane) { $0.append($1.lane) } }
       let rows = mode == .gantt ? schedule.entries.count : lanes.count
       let w = 654 / Double(periods.count), h = 258 / Double(max(1, rows))
@@ -755,11 +933,10 @@ enum PresentationLayoutEngine {
         let row = mode == .gantt ? i : lanes.firstIndex(of: entry.lane) ?? 0
         let left = 252 + Double(entry.start) * w + 4, top = 198 + Double(row) * h
         let width = Double(entry.end - entry.start + 1) * w - 8
-        if mode == .roadmap {
-          polygon([.init(x: left, y: top), .init(x: left + width - 14, y: top), .init(x: left + width, y: top + 22), .init(x: left + width - 14, y: top + 44), .init(x: left, y: top + 44)], fill: PresentationTheme.blue)
-        } else { rect(left, top, width, min(48, h - 18), fill: PresentationTheme.blue) }
-        text((mode == .swimlane ? "\(i + 1) " : "") + entry.label, left + 8, top + 8, width - 16, min(32, h - 26),
-             size: 16, color: PresentationTheme.white)
+        let isLast = i == schedule.entries.count - 1
+        rect(left, top, width, min(48, h - 18), fill: isLast ? PresentationTheme.accent : PresentationTheme.sky, radius: 12)
+        text((mode == .swimlane ? "\(i + 1) " : "") + entry.label, left + 12, top + 8, width - 20, min(32, h - 26),
+             size: 16, color: isLast ? PresentationTheme.white : PresentationTheme.ink)
       }
     }
   }

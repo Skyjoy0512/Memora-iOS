@@ -18,31 +18,31 @@ enum SourceMediaCheckpointChecks {
       locale: Locale(identifier: "ja-JP"), vocabulary: ["別の用語"])
     precondition(key != otherLanguage && key != otherTerms)
     let session = store.begin()
-    let silentPrefix = SourceMediaCheckpoint(duration: 1_801, completedChunks: 1, blocks: [])
+    let silentPrefix = SourceMediaCheckpoint(duration: 601, completedChunks: 1, blocks: [])
     store.save(silentPrefix, key: key, session: session)
     let restarted = SourceMediaCheckpointStore(directory: directory)
-    let restoredSilence = restarted.load(key, duration: 1_801, session: restarted.begin())
+    let restoredSilence = restarted.load(key, duration: 601, session: restarted.begin())
     precondition(restoredSilence?.completedChunks == 1 && restoredSilence?.blocks.isEmpty == true)
 
-    var prefix = SourceMediaCheckpoint(duration: 1_801, completedChunks: 2,
-      blocks: [.init(text: "後半の発言", time: 915)])
+    var prefix = SourceMediaCheckpoint(duration: 601, completedChunks: 2,
+      blocks: [.init(text: "後半の発言", time: 315)])
     store.save(prefix, key: key, session: session)
-    let loaded = restarted.load(key, duration: 1_801, session: restarted.begin())!
+    let loaded = restarted.load(key, duration: 601, session: restarted.begin())!
     precondition(loaded.blocks == prefix.blocks && loaded.completedChunks == 2)
     var transcript = SourceMediaTranscript()
     try transcript.restore(loaded.blocks)
-    let tail = try SourceMediaChunk.plan(duration: 1_801)[2]
+    let tail = try SourceMediaChunk.plan(duration: 601)[2]
     try transcript.append([TranscriptSegment(id: UUID(), speaker: "", speakerIsCertain: false,
       timestamp: 0.5, text: "最後の発言")], chunk: tail)
-    precondition(transcript.blocks.last?.time == 1_800.5)
+    precondition(transcript.blocks.last?.time == 600.5)
 
-    prefix.blocks = [.init(text: "未来の区間を完了扱いしない", time: 1_801)]
-    precondition(!prefix.isValid(for: 1_801))
+    prefix.blocks = [.init(text: "未来の区間を完了扱いしない", time: 601)]
+    precondition(!prefix.isValid(for: 601))
     prefix.blocks = [.init(text: "不正時刻", time: .nan)]
-    precondition(!prefix.isValid(for: 1_801))
-    let allSilent = SourceMediaCheckpoint(duration: 1_801, completedChunks: 3, blocks: [])
+    precondition(!prefix.isValid(for: 601))
+    let allSilent = SourceMediaCheckpoint(duration: 601, completedChunks: 3, blocks: [])
     store.save(allSilent, key: key, session: session)
-    precondition(store.load(key, duration: 1_801, session: session) == nil)
+    precondition(store.load(key, duration: 601, session: session) == nil)
 
     // Revocation also covers a session that had not hashed its original yet.
     let beforeHash = store.begin()
@@ -50,8 +50,8 @@ enum SourceMediaCheckpointChecks {
     store.invalidate(fingerprints: [snapshot.fingerprint])
     store.save(silentPrefix, key: key, session: beforeHash)
     store.save(silentPrefix, key: otherLanguage, session: beforeHash)
-    precondition(store.load(key, duration: 1_801, session: store.begin()) == nil)
-    precondition(store.load(otherLanguage, duration: 1_801, session: store.begin()) == nil)
+    precondition(store.load(key, duration: 601, session: store.begin()) == nil)
+    precondition(store.load(otherLanguage, duration: 601, session: store.begin()) == nil)
 
     let current = store.begin()
     store.save(silentPrefix, key: key, session: current)
@@ -59,14 +59,14 @@ enum SourceMediaCheckpointChecks {
       suffix: "mp4", locale: Locale(identifier: "ja-JP"), vocabulary: [])
     store.save(silentPrefix, key: unrelated, session: current)
     store.invalidate(fingerprints: [snapshot.fingerprint])
-    precondition(store.load(unrelated, duration: 1_801, session: store.begin()) != nil)
+    precondition(store.load(unrelated, duration: 601, session: store.begin()) != nil)
     store.clear()
     store.save(silentPrefix, key: key, session: current)
-    precondition(store.load(key, duration: 1_801, session: store.begin()) == nil)
+    precondition(store.load(key, duration: 601, session: store.begin()) == nil)
 
     let raw = SourceExtractionPersistence(directory: directory)
     raw.writePayload(key, data: Data("corrupt JSON".utf8))
-    precondition(store.load(key, duration: 1_801, session: store.begin()) == nil)
+    precondition(store.load(key, duration: 601, session: store.begin()) == nil)
     precondition(raw.readPayload(key) == nil)
 
     let modified = try original.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate!

@@ -33,7 +33,7 @@ import Foundation
       let elements = preview.pages[0].elements!
       precondition(elements[0].fill == "005A50" && elements[0].x == 800 && elements[0].y == 2)
       precondition(elements[1].fill == "002D28" && elements[1].x == 680 && elements[2].fill == "ABFFF6" && elements[2].x == 560)
-      precondition(!elements.contains { $0.fill == PresentationTheme.blue || $0.fill == PresentationTheme.orange })
+      precondition(!elements.contains { $0.fill == PresentationTheme.accent || $0.fill == PresentationTheme.contrast })
       precondition(elements.filter { $0.kind == .text }.allSatisfy { $0.fontName == "Hiragino Sans" && $0.latinFontName == "Helvetica Neue" })
       let repeated = try CompanyPresentationPreview.make(document: document, template: source)
       precondition(preview.pages == repeated.pages)

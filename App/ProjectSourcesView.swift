@@ -16,7 +16,7 @@ struct ProjectSourcesView: View {
       switch item {
       case .source(let source):
         return CollectionSearch.matches(query, fields: [source.title, source.summary ?? ""]) ||
-          (completedQuery == query && matchingSourceIDs.contains(source.id))
+          matchingSourceIDs.contains(source.id)
       case .recording(let record): return CollectionSearch.matches(query, fields: [model.searchText(for: record)])
       case .document(let document): return CollectionSearch.matches(query, fields: [document.displayTitle, document.plainText])
       }
@@ -41,7 +41,10 @@ struct ProjectSourcesView: View {
       completedQuery = ""
       guard request.hasQuery, request.hasSources else { return }
       let value = request.query
-      let matches = await model.matchingSourceIDs(query: value, projectID: projectID, scoped: projectID != nil)
+      let matches = await model.matchingSourceIDs(query: value, projectID: projectID, scoped: projectID != nil) { partial in
+        guard !Task.isCancelled, query == value else { return }
+        matchingSourceIDs = partial
+      }
       guard !Task.isCancelled, query == value,
             model.sourceSearchRequest(for: value) == request else { return }
       matchingSourceIDs = matches; completedQuery = value

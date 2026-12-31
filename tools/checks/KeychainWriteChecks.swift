@@ -38,6 +38,9 @@ enum KeychainWriteChecks {
       }
       precondition(written == expectedResult && calls == expectedCalls && remaining.isEmpty, label)
     }
+    precondition(["ai.openAI", "ai.deepSeek", "transcription.openAI", "bridge.device.token", "chatgpt.connection"]
+      .allSatisfy(KeychainStore.isNeededWhileLocked))
+    precondition(!["integration.notion", "gmail.refreshToken", "license"].contains(where: KeychainStore.isNeededWhileLocked))
     #if DEBUG && MEMORA_ENABLE_CHATGPT_SIGN_IN
     precondition(FeatureFlags.isChatGPTSignInEnabled)
     #else

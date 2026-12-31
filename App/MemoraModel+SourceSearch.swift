@@ -100,7 +100,8 @@ extension MemoraModel {
   }
 
   func matchingSourceIDs(query: String, projectID: UUID? = nil, scoped: Bool = false,
-                         folderScope: Set<UUID>? = nil) async -> Set<UUID> {
+                         folderScope: Set<UUID>? = nil,
+                         onPartial: ((Set<UUID>) -> Void)? = nil) async -> Set<UUID> {
     guard CollectionSearch.hasQuery(query), currentTeamID == nil,
           !isRestoring, !isStoreProtected else { return [] }
     let generation = aiWorkspaceGeneration
@@ -151,17 +152,32 @@ extension MemoraModel {
     )
     #endif
     var found = titleResult.matched
-    for source in titleResult.readable {
-      guard !Task.isCancelled, aiWorkspaceGeneration == generation,
-            currentTeamID == nil, !isRestoring, !isStoreProtected else { return [] }
-      if let folderScope,
-         self.source(id: source.id).map({ $0.folderIDs.contains(where: folderScope.contains) }) != true {
-        continue
-      }
-      if let context = try? await SourceContentSearch.context(source: source, question: query, budget: 1_600),
-         !context.used.isEmpty,
-         self.source(id: source.id)?.hasSameReadableEvidence(as: source) == true {
-        found.insert(source.id)
+    if !found.isEmpty { onPartial?(found) }
+    // The first search opens every body file. Four at a time keeps the wait
+    // short, and each match is shown as it is found.
+    await withTaskGroup(of: (source: ProjectSource, matches: Bool).self) { group in
+      var waiting = titleResult.readable.makeIterator()
+      var reading = 0
+      while true {
+        while reading < 4, let source = waiting.next() {
+          if let folderScope,
+             self.source(id: source.id).map({ $0.folderIDs.contains(where: folderScope.contains) }) != true { continue }
+          reading += 1
+          group.addTask(priority: .userInitiated) {
+            let context = try? await SourceContentSearch.context(source: source, question: query, budget: 1_600)
+            return (source, context?.used.isEmpty == false)
+          }
+        }
+        guard let result = await group.next() else { return }
+        reading -= 1
+        guard !Task.isCancelled, aiWorkspaceGeneration == generation,
+              currentTeamID == nil, !isRestoring, !isStoreProtected else { group.cancelAll(); return }
+        // The file may have changed while it was being read.
+        if result.matches,
+           self.source(id: result.source.id)?.hasSameReadableEvidence(as: result.source) == true {
+          found.insert(result.source.id)
+          onPartial?(found)
+        }
       }
     }
     guard !Task.isCancelled, aiWorkspaceGeneration == generation,

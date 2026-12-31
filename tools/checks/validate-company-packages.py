@@ -59,7 +59,7 @@ def main():
         assert "記録を整理し、判断につなげる" in text
         ids = [node.get("id") for node in slide.iter(P + "cNvPr")]
         assert len(set(ids)) == len(ids)
-        assert b"2563EB" not in result["ppt/slides/slide2.xml"] and b"F28C28" not in result["ppt/slides/slide2.xml"]
+        assert b"33261B" not in result["ppt/slides/slide2.xml"] and b"9E5037" not in result["ppt/slides/slide2.xml"]
         notes = "".join(node.text or "" for node in ET.fromstring(result["ppt/notesSlides/notesSlide1.xml"]).iter(A + "t"))
         assert "ローカルfixture" in notes
         assert result["ppt/slides/_rels/slide2.xml.rels"].count(b"../slideLayouts/slideLayout1.xml") == 1

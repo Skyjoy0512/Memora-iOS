@@ -20,8 +20,14 @@ extension MemoraModel {
       let right = rhs.dueDate ?? .distantFuture
       return left == right ? lhs.id.uuidString < rhs.id.uuidString : left < right
     }
+    // The last note of the meeting that comes next today, under the same rule.
+    let next = nextMeetingNote.flatMap { note in
+      note.start > .now && Calendar.current.isDateInToday(note.start)
+        && allowsRecordAccess(note.recordID, purpose: .cloudAI)
+        ? (recordID: note.recordID, title: note.title, time: note.start.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())) : nil
+    }
     return AgentPromptSuggestion.make(recordID: record?.id, recordTitle: record?.displayTitle,
-                                      taskID: task?.id, taskTitle: task?.title)
+                                      taskID: task?.id, taskTitle: task?.title, next: next)
   }
 
   @discardableResult

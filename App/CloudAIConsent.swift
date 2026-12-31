@@ -75,7 +75,8 @@ struct CloudAIConsentContent: Equatable, Sendable {
   var notSent: [String]
 
   static let languageModel = CloudAIConsentContent(
-    sent: ["質問や依頼の文", "選んだ記録の本文・要約", "添付した資料や写真から読み取った文字"],
+    sent: ["質問や依頼の文", "選んだ記録の本文・要約", "添付した資料や写真から読み取った文字",
+           "自分のメモ（外のAIにも読ませる設定にした時だけ）"],
     notSent: ["選んでいない記録", "音声ファイルそのもの", "パスワードやAPIキー"]
   )
 

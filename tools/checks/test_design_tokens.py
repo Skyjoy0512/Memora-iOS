@@ -34,7 +34,8 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertGreaterEqual(secondary_uses, 2)
         self.assertIn(".background(MemoraPalette.secondaryBackground.ignoresSafeArea())", sidebar)
         selected_row = sidebar[sidebar.index("private struct SidebarRow"):sidebar.index("private struct SidebarSectionTitle")]
-        self.assertIn("Image(icon: icon, size: 22)", selected_row)
+        # Destinations are words: the tab bar already carries the icons.
+        self.assertNotIn("Image(", selected_row)
         self.assertIn("isSelected ? MemoraPalette.selection : Color.clear", selected_row)
         history = sidebar[sidebar.index("private struct SidebarChatRowView"):sidebar.index("private enum SidebarChatRow")]
         self.assertNotIn("Image(", history)
@@ -112,8 +113,9 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertFalse((APP / "RootTabQuickMenu.swift").exists())
         self.assertFalse((APP / "RootTabQuickAction.swift").exists())
         sidebar = (APP / "FileSidebarView.swift").read_text()
-        for title in ("マーケットプレイス", "タスク", "成果物", "人物"):
+        for title in ("マーケットプレイス", "タスク", "成果物"):
             self.assertIn(f'SidebarRow(title: "{title}"', sidebar)
+        self.assertIn('SidebarSectionButton(title: "人物", action: onOpenPeople)', sidebar)
         self.assertFalse((APP / "MemoraProjectCover.swift").exists())
         self.assertFalse((APP / "FolderCoverSheet.swift").exists())
         for name in ("LibraryFolderRow.swift", "LibraryFolderCard.swift",
@@ -162,7 +164,7 @@ class DesignTokenChecks(unittest.TestCase):
         self.assertIn("else if shouldShowComposer {", root)
         self.assertIn(".ignoresSafeArea(edges: isKeyboardVisible ? [] : .bottom)", root)
         collapsing = (APP / "RootTabCollapsingFrost.swift").read_text()
-        self.assertIn(".frame(height: 112)", collapsing)
+        self.assertIn(".frame(height: 148)", collapsing)
         self.assertIn("displayProgress(reduceMotion: reduceMotion)", collapsing)
         self.assertNotIn("tabBarSlotPlaceholder", root)
         self.assertNotIn("collapseProgress", root)

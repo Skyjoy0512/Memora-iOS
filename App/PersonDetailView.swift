@@ -168,7 +168,7 @@ struct PersonDetailView: View {
           .accessibilityAddTraits(.isHeader)
         if let note {
           Text(note)
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
@@ -201,7 +201,7 @@ struct PersonDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           HStack(spacing: MemoraSpacing.sm) {
             Text(isOverviewExpanded ? "もとになったノート" : origin)
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
             Spacer(minLength: 0)
             Image(icon: .chevronDown, size: 14)
               .rotationEffect(.degrees(isOverviewExpanded ? 180 : 0))
@@ -226,7 +226,7 @@ struct PersonDetailView: View {
                   .lineLimit(2)
                   .multilineTextAlignment(.leading)
                 Text(MinutesDateFormat.relativeOrShortDateTime(source.createdAt))
-                  .font(MemoraTypography.metadata)
+                  .font(MemoraTypography.fact)
                   .foregroundStyle(MemoraPalette.listSecondary)
                   .lineLimit(1)
                 Spacer(minLength: 0)
@@ -264,7 +264,7 @@ struct PersonDetailView: View {
                 .foregroundStyle(MemoraPalette.textPrimary)
               Spacer(minLength: 0)
               Text("\(topic.quotes.count)回")
-                .font(MemoraTypography.metadata)
+                .font(MemoraTypography.fact)
                 .foregroundStyle(MemoraPalette.textSecondary)
             }
             if let quote = topic.quotes.first {
@@ -273,7 +273,7 @@ struct PersonDetailView: View {
                 .foregroundStyle(MemoraPalette.textPrimary)
                 .lineLimit(3)
               Text("\(MinutesDateFormat.shortDate(quote.date)) \(quote.meetingTitle)")
-                .font(MemoraTypography.metadata)
+                .font(MemoraTypography.fact)
                 .foregroundStyle(MemoraPalette.textSecondary)
             }
           }
@@ -336,7 +336,7 @@ struct PersonDetailView: View {
         .accessibilityLabel("\(memory.person.name)の顔を選ぶ")
         Spacer(minLength: 0)
         Text(headerCaption(memory).replacingOccurrences(of: " · ", with: "\n"))
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(MemoraPalette.textSecondary)
           .multilineTextAlignment(.trailing)
           .accessibilityLabel(headerCaption(memory))

@@ -7,6 +7,7 @@ struct SpeakerNamingSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var meetingID: UUID
+  @State private var invited: [String] = []
   @State private var choices: [String: SpeakerNameChoice] = [:]
   @State private var refused: Set<String> = []
   @State private var enteringID: String?
@@ -32,7 +33,7 @@ struct SpeakerNamingSheet: View {
           ForEach(voices) { voice in card(voice) }
           if didFail {
             Text("名前を保存できませんでした。もう一度お試しください。")
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
               .foregroundStyle(MemoraPalette.danger)
           }
         }
@@ -62,6 +63,9 @@ struct SpeakerNamingSheet: View {
       guard !didPrepare else { return }
       didPrepare = true
       SpeakerNamingPreferences.markOffered(meetingID)
+      if let eventID = model.meeting(id: meetingID)?.calendarEventID {
+        invited = CalendarService.invitedNames(forEventID: eventID)
+      }
       // Only the person's own registered voice starts chosen; it can be undone.
       if let own = model.speakerSuggestions(in: meetingID).first(where: { $0.value == .me }) { choices[own.key] = .me }
     }
@@ -108,11 +112,11 @@ struct SpeakerNamingSheet: View {
             .font(MemoraTypography.rowTitle)
             .foregroundStyle(MemoraPalette.textPrimary)
           Text(note(voice, choice: choice, suggestion: suggestion))
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(MemoraPalette.textSecondary)
           if choice == nil, let sample = voice.samples.first {
             Text("「\(TranscriptReadability.cleaned(sample.text))」")
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
               .foregroundStyle(MemoraPalette.textSecondary)
               .lineLimit(2)
           }
@@ -162,6 +166,11 @@ struct SpeakerNamingSheet: View {
             Text(person.name)
           }
         }
+      }
+      // Invited, but not in Memora yet: one tap registers the name.
+      ForEach(SpeakerInvitation.newNames(invited: invited, among: model.people)
+        .filter { name in !choices.values.contains(.newPerson(name)) }.prefix(3), id: \.self) { name in
+        Button(name) { choose(.newPerson(name), for: voice) }
       }
       Button("新しい人") {
         newName = ""
@@ -245,12 +254,16 @@ struct SpeakerNamingSheet: View {
   }
 
   /// People tagged here first, then the ones met most often.
+  /// People from the calendar event first, then those already on the note,
+  /// then the people met most often. Nobody is chosen without a tap.
   private var likelyPeople: [Person] {
     let taken = choices.values
-    let tagged = model.participants(in: meetingID)
+    let onNote = model.participants(in: meetingID)
+    let fromEvent = SpeakerInvitation.people(invited: invited, among: model.people)
+    let tagged = fromEvent + onNote.filter { person in !fromEvent.contains { $0.id == person.id } }
     let often = model.people.filter { person in !tagged.contains { $0.id == person.id } }
       .sorted { model.meetingCount(forPerson: $0.id) > model.meetingCount(forPerson: $1.id) }
-    return (tagged + often).filter { !taken.contains(.person($0.id)) }.prefix(4).map(\.self)
+    return (tagged + often).filter { !taken.contains(.person($0.id)) }.prefix(max(4, fromEvent.count)).map(\.self)
   }
 
   // MARK: - Actions

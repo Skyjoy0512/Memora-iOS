@@ -60,7 +60,7 @@ struct TaskRow: View {
 
       if let context {
         Text(context)
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityIdentifier("task.context.\(task.id)")
@@ -86,19 +86,19 @@ struct TaskRow: View {
             }
           }
         }
-        .font(MemoraTypography.metadata)
+        .font(MemoraTypography.fact)
         .foregroundStyle(.memoraQuiet)
       }
       if showsMetadata, !task.isCompleted, let phrase = task.dueDatePhrase, !phrase.isEmpty {
         Text("期限の発言: \(phrase)")
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
       }
       if showsMetadata, !task.isCompleted, task.dueDate == nil,
          let suggested = task.suggestedDueDate {
         Text("期限の候補: \(MemoraFormat.dueDate(suggested))")
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(.memoraQuiet)
           .fixedSize(horizontal: false, vertical: true)
       }

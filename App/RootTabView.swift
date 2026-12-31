@@ -19,7 +19,8 @@ struct RootTabView: View {
   @State private var recordAIEdit: RecordAIEdit.Destination?
   @State private var settledComposerScope: AIQueryScope?
   @State private var composerScopeTask: Task<Void, Never>?
-  @State private var isSidebarOpen = false
+  /// Never read in `body`: opening the drawer must not build every tab again.
+  @State private var drawer = SidebarDrawerState()
   @State private var pendingSidebarAction: (() -> Void)?
   @State private var isKeyboardVisible = false
   @State private var isCaptureMenuPresented = false
@@ -46,7 +47,7 @@ struct RootTabView: View {
   var body: some View {
     @Bindable var model = model
 
-    SidebarContainer(isOpen: $isSidebarOpen, isEnabled: canRevealSidebar,
+    SidebarContainer(drawer: drawer, isEnabled: canRevealSidebar,
       onCloseAnimationCompleted: completeSidebarAction) {
       FileSidebarView(
         onSearch: { closeSidebar { model.sidebarSearchRequest = UUID() } },
@@ -60,12 +61,8 @@ struct RootTabView: View {
         onOpenTasks: openTasks,
         onOpenDocuments: openDocuments,
         onOpenPeople: openPeople,
-        onOpenRecord: { id in
-          selectFromSidebar {
-            model.isToolsPresented = false
-            model.openSavedMeeting(id)
-          }
-        },
+        onOpenFolder: { openLibrary(.space($0)) },
+        onOpenPerson: { openLibrary(.person($0)) },
         onOpenProjectChat: { id in
           selectFromSidebar {
             model.isToolsPresented = false
@@ -105,7 +102,7 @@ struct RootTabView: View {
     #if DEBUG
     .task {
       if DebugUIPreview.isRequested("sidebar") {
-        isSidebarOpen = true
+        drawer.isOpen = true
       }
     }
     #endif
@@ -180,6 +177,7 @@ struct RootTabView: View {
         // shows the prompt really appeared.
         AutoLocationLogger.shared.handleSceneInactive()
         if phase == .background {
+          model.refreshEveningNotice()
           model.persistActiveAIConversation()
         }
       }
@@ -437,7 +435,7 @@ struct RootTabView: View {
         // without a tab row either. The same frost keeps answer text from
         // showing below the floating question field while the glass stays as is.
         RootTabFrost()
-          .frame(height: 96)
+          .frame(height: 124)
           .allowsHitTesting(false)
           .ignoresSafeArea(edges: isKeyboardVisible ? [] : .bottom)
           .accessibilityHidden(true)
@@ -501,7 +499,7 @@ struct RootTabView: View {
   }
 
   private var canInteractWithRootTabs: Bool {
-    scenePhase == .active && !isSidebarOpen && !isAskHistoryPresented
+    scenePhase == .active && !isAskHistoryPresented
       && !isCaptureMenuPresented && !isCaptureFileImporterPresented && !isCapturePhotosPresented && !isCameraPresented
       && !model.isCapturePresented && !model.isCaptureSourcePresented && !model.isOnlineMeetingCapturePresented
       && !model.isSourceAddPresented && model.sourceAddProjectID == nil && !model.isRecorderConnectionPresented
@@ -711,12 +709,12 @@ struct RootTabView: View {
   }
 
   private func closeSidebar() {
-    guard isSidebarOpen else { return }
+    guard drawer.isOpen else { return }
     setSidebar(open: false)
   }
 
   private func closeSidebar(completion: @escaping () -> Void) {
-    guard isSidebarOpen else { completion(); return }
+    guard drawer.isOpen else { completion(); return }
     // The tab surface contains unrelated animations. Wait only for the drawer's
     // own transform, not for every animation in a presentation transaction.
     pendingSidebarAction = completion
@@ -724,7 +722,7 @@ struct RootTabView: View {
   }
 
   private func completeSidebarAction() {
-    guard !isSidebarOpen, let action = pendingSidebarAction else { return }
+    guard !drawer.isOpen, let action = pendingSidebarAction else { return }
     pendingSidebarAction = nil
     action()
   }
@@ -744,7 +742,7 @@ struct RootTabView: View {
 
   private func setSidebar(open: Bool) {
     withAnimation(reduceMotion ? nil : MemoraMotion.drawer) {
-      isSidebarOpen = open
+      drawer.isOpen = open
     }
   }
 
@@ -784,19 +782,15 @@ struct RootTabView: View {
     }
   }
 
-  private func openPeople() {
-    selectFromSidebar {
-      model.isToolsPresented = false
-      model.selectedTab = .library
-      model.libraryPath = [.people]
-    }
-  }
+  private func openPeople() { openLibrary(.people) }
 
-  private func openTasks() {
+  private func openTasks() { openLibrary(.tasks) }
+
+  private func openLibrary(_ route: LibraryRoute) {
     selectFromSidebar {
       model.isToolsPresented = false
       model.selectedTab = .library
-      model.libraryPath = [.tasks]
+      model.libraryPath = [route]
     }
   }
 

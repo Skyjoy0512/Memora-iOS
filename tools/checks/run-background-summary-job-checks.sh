@@ -22,7 +22,7 @@ swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift \
   App/LLMProvider.swift App/LLMModelOption.swift App/SummaryTemplate.swift App/SummaryMarketTemplate.swift \
   App/SummaryProcessingMode.swift App/SummaryTemplateCategory.swift App/SummaryTemplateChoice.swift App/SummaryPreferences.swift \
   App/SummaryLength.swift App/SummarySensitivity.swift App/PendingSummaryJob.swift App/SummarySubmissionIntent.swift \
-  App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
+  App/MarkdownPlainText.swift App/TranscriptSegment.swift App/RecordingMarker.swift App/SpeakerIdentificationStatus.swift \
   App/MeetingStatus.swift App/RecordPrivacy.swift App/RecordAccessPolicy.swift App/AIAnswerFailure.swift \
   App/MeetingSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummaryPresentationRequest.swift App/SummarySourceSegmentID.swift App/GeneratedSummaryEvidence.swift \
   App/SummaryActionItem.swift App/SummaryResponseParser.swift App/MarkdownSummaryExtractor.swift \
@@ -34,7 +34,7 @@ swiftc App/MemoraErrorMessage.swift App/SummaryKnowledge.swift \
   App/SummaryEvidenceLink.swift App/SummaryEvidence.swift App/RecordingAudioPart.swift App/RecordingAudioManifest.swift \
   App/SummaryDiagnostics.swift App/LocalStore.swift App/ProcessingService.swift App/SummaryBackgroundScheduling.swift App/SummaryJobFingerprint.swift \
   App/BridgeCancelReason.swift App/BridgeCancellationRegistry.swift \
-  tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+BackgroundSummary.swift App/MemoraModel+SummaryGeneration.swift App/MemoraModel+SummaryTasks.swift App/MemoraModel+Speakers.swift \
+  tools/checks/MeetingKnowledgeHookStub.swift App/MemoraModel+ProcessingLease.swift App/MemoraModel+BackgroundSummary.swift App/MemoraModel+SummaryGeneration.swift App/MemoraModel+SummaryTasks.swift App/MemoraModel+Speakers.swift \
   App/SummaryModeClassifier.swift App/SummaryModeBreadcrumb.swift App/MemoraModel+SummaryMode.swift \
   tools/checks/BackgroundSummaryFixture.swift tools/checks/BackgroundSummaryExecutionChecks.swift -o "$check_dir/execution"
 "$check_dir/execution"

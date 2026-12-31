@@ -25,7 +25,7 @@ struct NoteContinuationRow: View {
                 .font(MemoraTypography.secondary.weight(.semibold))
                 .foregroundStyle(MemoraPalette.textPrimary)
               Text("前は\(MinutesDateFormat.shortDate(latest.createdAt)) · 全部で\(earlierCount + 1)回")
-                .font(MemoraTypography.metadata)
+                .font(MemoraTypography.fact)
                 .foregroundStyle(MemoraPalette.textSecondary)
             }
             Spacer(minLength: MemoraSpacing.sm)

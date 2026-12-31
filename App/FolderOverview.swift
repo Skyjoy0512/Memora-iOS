@@ -68,6 +68,12 @@ struct FolderOverview: Equatable, Sendable {
     var overview: FolderOverview
   }
 
+  /// Where things stand now: the sentence on the newest note's cover.
+  struct Standing: Equatable, Sendable {
+    var text: String
+    var source: String
+  }
+
   enum KnowledgeKind: Sendable {
     case decision
     case openQuestion
@@ -75,6 +81,7 @@ struct FolderOverview: Equatable, Sendable {
 
   static let sectionLimit = 3
 
+  var standing: Standing?
   var nextMeeting: NextMeeting?
   var remainingTasks: [Task] = []
   var remainingTaskCount = 0

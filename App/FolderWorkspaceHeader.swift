@@ -3,13 +3,15 @@ import SwiftUI
 /// The folder's cover at the top of its workspace. On the overview it is tall:
 /// a large name, the symbol and the counts. On the other tabs it shrinks to the
 /// name and one line, so the files and chats start higher. It scrolls away
-/// with the content.
+/// with the content. When a note in the folder has a cover sentence, the
+/// overview says where things stand instead of showing a large empty symbol.
 struct FolderWorkspaceHeader: View {
   var space: MemoraSpace
   var summary: FolderSummary
   var tone: MemoraTone
   var parentPath: String?
   var isTall = true
+  var standing: FolderOverview.Standing? = nil
   var onNameVisibilityChange: (Bool) -> Void = { _ in }
   var onCoverHeightChange: (CGFloat) -> Void = { _ in }
 
@@ -46,7 +48,27 @@ struct FolderWorkspaceHeader: View {
           onNameVisibilityChange(visible)
         }
 
-      if isTall, !typeSize.isAccessibilitySize {
+      if isTall, let standing {
+        Text(summary.countSummary)
+          .font(MemoraTypography.fact)
+          .foregroundStyle(.memoraQuiet)
+          .padding(.top, MemoraSpacing.xs)
+        Text(standing.text)
+          .memoraCalmTitle(21)
+          .lineSpacing(MemoraSpacing.xs)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.top, MemoraSpacing.xxl)
+          .accessibilityIdentifier("folder.workspace.standing")
+        HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
+          MemoraFolderGlyph(symbol: symbol, size: 40)
+            .accessibilityHidden(true)
+          Spacer(minLength: 0)
+          Text(standing.source)
+            .font(MemoraTypography.fact)
+            .foregroundStyle(.memoraQuiet)
+        }
+        .padding(.top, MemoraSpacing.xl)
+      } else if isTall, !typeSize.isAccessibilitySize {
         Spacer(minLength: MemoraSpacing.xxl)
         HStack(alignment: .bottom, spacing: MemoraSpacing.lg) {
           MemoraFolderMotionGlyph(symbol: symbol, size: 78)

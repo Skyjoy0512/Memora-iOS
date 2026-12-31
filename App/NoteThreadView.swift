@@ -64,7 +64,7 @@ struct NoteThreadView: View {
       } label: {
         VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
           Text("\(trail.topic) · \(MinutesDateFormat.shortDate(trail.latest.date))")
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(MemoraPalette.textSecondary)
           Text(trail.latest.view.title)
             .summaryType(.answer, weight: .semibold)
@@ -86,7 +86,7 @@ struct NoteThreadView: View {
         } label: {
           HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
             Text(MinutesDateFormat.shortDate(step.date))
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
               .monospacedDigit()
               .frame(minWidth: 72, alignment: .leading)
             Text(step.view.title)
@@ -112,7 +112,7 @@ struct NoteThreadView: View {
     } label: {
       HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
         Text(MinutesDateFormat.shortDate(note.createdAt))
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .monospacedDigit()
           .foregroundStyle(MemoraPalette.textSecondary)
           .frame(minWidth: 72, alignment: .leading)
@@ -122,7 +122,7 @@ struct NoteThreadView: View {
             .foregroundStyle(MemoraPalette.textPrimary)
           if let line = note.activeSummaryVersion?.presentation?.line {
             Text(line)
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
               .foregroundStyle(MemoraPalette.listSecondary)
           }
         }

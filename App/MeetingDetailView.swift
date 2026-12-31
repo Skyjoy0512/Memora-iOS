@@ -9,6 +9,7 @@ struct MeetingDetailView: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   var meetingID: UUID
   @State private var detailTab: RootTab?
+  @State private var screenID = UUID()
   /// When set, the transcript opens and plays from here — used when an AI answer's
   /// source line is tapped.
   var initialPlaybackStart: TimeInterval?
@@ -49,6 +50,9 @@ struct MeetingDetailView: View {
   @State private var player = AudioPlayerService()
   /// The line the initial time points at, highlighted even without audio.
   @State private var focusedSegmentID: UUID?
+  @State private var followUps: [TaskFollowUp] = []
+  /// Set while the transcript is being searched.
+  @State private var transcriptSearch: TranscriptSearch?
   /// Set when this sheet-opened detail has begun playing, so its local bar stays.
   @State private var localPlaybackStarted = false
   /// The initial time is applied once; a later `onAppear` must not seek again.
@@ -102,7 +106,12 @@ struct MeetingDetailView: View {
     Group {
       if let meeting = currentMeeting {
         if coversWhileWorking(meeting) {
-          waitingPage(meeting)
+          if case .transcribing = meeting.status,
+             let progress = model.transcriptionProgress[meeting.id], progress.heard > 0 {
+            transcribingPage(meeting, progress: progress)
+          } else {
+            waitingPage(meeting)
+          }
         } else if showsFailure, let failureMessage {
           failurePage(meeting, message: failureMessage)
         } else {
@@ -207,7 +216,7 @@ struct MeetingDetailView: View {
       if initialPlaybackStart != nil, model.meeting(id: meetingID)?.transcript.isEmpty == false {
         readsWhileWorking = true
       }
-      model.pushActiveDetail(meetingID)
+      model.pushActiveDetail(meetingID, screen: screenID)
       if let meeting = model.meeting(id: meetingID) {
         player.load(input: meeting.audioPlaybackInput, title: meeting.displayTitle)
         if !didApplyInitialPlayback, let start = initialPlaybackStart {
@@ -269,7 +278,7 @@ struct MeetingDetailView: View {
       if model.activePlayback === player {
         model.activePlayback = nil
       }
-      model.popActiveDetail(meetingID, tab: detailTab)
+      model.popActiveDetail(screen: screenID)
       pdfExport.cancel()
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -376,6 +385,31 @@ struct MeetingDetailView: View {
         }
       }
     }
+  }
+
+  /// Once the first part is written down, the cover makes room for it.
+  private func transcribingPage(_ meeting: Meeting, progress: TranscriptionProgress) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxl) {
+        VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
+          waitingHeader(meeting)
+          TranscriptionProgressBar(progress: progress)
+        }
+        .padding(.horizontal, MemoraSpacing.xxl)
+        .padding(.bottom, MemoraSpacing.xxl)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: Bool.self) { proxy in
+          proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
+        } action: { _, visible in
+          if isCoverVisible != visible { isCoverVisible = visible }
+        }
+        .memoraCover(model.tone(for: meeting))
+        TranscriptionProgressLines(progress: progress)
+          .padding(.horizontal, MemoraSpacing.screen)
+      }
+      .padding(.bottom, model.bottomContentClearance)
+    }
+    .background(MemoraPalette.background)
   }
 
   private func waitingHeader(_ meeting: Meeting) -> some View {
@@ -524,6 +558,13 @@ struct MeetingDetailView: View {
         .accessibilityIdentifier("record.aiEdit.open")
         .accessibilityHint("選んだ欄の文章をAIに書き直させます")
       }
+      if !meeting.transcript.isEmpty {
+        Button("文字起こしの中をさがす", icon: .magnifyingglass) {
+          selectedSection = .transcript
+          transcriptSearch = TranscriptSearch()
+        }
+        .accessibilityIdentifier("transcript.search.open")
+      }
       Button("プライバシーと外部送信", icon: .lockShield) { isPrivacyPresented = true }
       Button("チームで共有", icon: .personBadgePlus) {
         Task { await model.shareMeetingWithTeam(meeting.id) }
@@ -644,6 +685,12 @@ struct MeetingDetailView: View {
       }
       .memoraTracksCover(height: $coverHeight, isVisible: $isCoverVisible)
       .memoraReadingAppear()
+      // Stays in reach while the list jumps from one match to the next.
+      .safeAreaInset(edge: .top, spacing: 0) {
+        if selectedSection == .transcript, let search = Binding($transcriptSearch) {
+          transcriptSearchBar(search, meeting: meeting)
+        }
+      }
       .onAppear {
         if let meeting = model.meeting(id: meetingID), !didApplyInitialPlayback, let start = initialPlaybackStart {
           didApplyInitialPlayback = true
@@ -673,6 +720,20 @@ struct MeetingDetailView: View {
       .padding(.bottom, reservesFooter ? model.bottomControlsHeight : 0)
       .scrollFocusedEditorAboveKeyboard(in: proxy)
       .background(MemoraPalette.background)
+    }
+  }
+
+  private func transcriptSearchBar(_ search: Binding<TranscriptSearch>, meeting: Meeting) -> some View {
+    TranscriptSearchBar(search: search) {
+      transcriptSearch = nil
+      focusedSegmentID = nil
+    }
+    .padding(.horizontal, MemoraSpacing.screen)
+    .padding(.vertical, MemoraSpacing.sm)
+    .onChange(of: search.wrappedValue.query) { transcriptSearch?.update(in: meeting.transcript) }
+    .onChange(of: search.wrappedValue.current) { _, id in
+      focusedSegmentID = id
+      pendingScrollSegmentID = id
     }
   }
 
@@ -924,10 +985,13 @@ struct MeetingDetailView: View {
         insightContent(meeting, proxy: proxy)
       case .ready:
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+          if !followUps.isEmpty { TaskFollowUpSection(meetingID: meeting.id, followUps: $followUps) }
           MeetingOwnTasksStrip(meetingID: meeting.id)
           MeetingVoicePrompt(meetingID: meeting.id)
         }
         .onGeometryChange(for: Bool.self) { $0.size.height < 1 } action: { isTopStripEmpty = $0 }
+        // The transcript is read once per note and task change, not on every redraw.
+        .task(id: "\(meeting.id)-\(model.tasksRevision)") { followUps = model.taskFollowUps(in: meeting.id) }
         // Neither has something to say for most notes; then no gap stays behind.
         .padding(.bottom, isTopStripEmpty ? -MemoraSpacing.xxl : 0)
         insightContent(meeting, proxy: proxy)
@@ -938,6 +1002,7 @@ struct MeetingDetailView: View {
         player: meeting.hasPlaybackAudio ? player : nil,
         focusedSegmentID: focusedSegmentID
       )
+      .environment(\.transcriptSearchQuery, transcriptSearch?.query ?? "")
     case .notes:
       MeetingNotesContent(meetingID: meeting.id)
     }

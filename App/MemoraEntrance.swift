@@ -72,6 +72,9 @@ private struct MemoraScreenEntrance: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      // What scrolls under the clock and the round buttons blurs and fades a
+      // little more towards the edge. An opaque bar would cut the words off.
+      .scrollEdgeEffectStyle(.soft, for: .all)
       .environment(\.memoraEntranceClock, clock)
       // The shared list, form and settings page would fade the same content again.
       .environment(\.memoraIsInsideAppear, true)

@@ -105,7 +105,7 @@ extension MemoraModel {
     meeting.recordingMarkers = RecordingMarker.validated(recordingMarkers, duration: duration)
     #if !MEMORA_HOST_CHECKS
     if let precomputedTranscript, !precomputedTranscript.isEmpty, inspection.canProcess {
-      meeting.transcript = precomputedTranscript
+      meeting.transcript = correctedTranscript(precomputedTranscript)
       meeting.status = .waitingForSummary
     }
     #endif

@@ -76,7 +76,6 @@ struct LibraryView: View {
       .memoraTabContent(isSelected: model.selectedTab == .library)
       .background(MemoraPalette.background)
       .navigationTitle(isFolderSelectionMode ? "\(selectedFolderIDs.count)件を選択" : "ライブラリ")
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "ライブラリを検索", selection: nil)
       .toolbar {

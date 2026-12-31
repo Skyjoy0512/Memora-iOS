@@ -39,7 +39,7 @@ struct NoteListRow: View {
           .fixedSize(horizontal: false, vertical: true)
 
         Text(scheduleText)
-          .font(MemoraTypography.metadata)
+          .font(MemoraTypography.fact)
           .foregroundStyle(secondaryColor)
           .fixedSize(horizontal: false, vertical: true)
 

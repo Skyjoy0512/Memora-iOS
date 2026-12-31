@@ -9,6 +9,8 @@ struct HomeCalendarEventCard: View {
   var meeting: UpcomingMeeting
   var tone: MemoraTone = .suna
   var symbol: String?
+  /// "前回から": empty for a first meeting, which keeps the old, shorter card.
+  var briefLines: [String] = []
   var action: () -> Void
 
   var body: some View {
@@ -21,9 +23,29 @@ struct HomeCalendarEventCard: View {
       }
       .buttonStyle(MemoraRowButtonStyle())
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timingText(meeting, now: now))、\(started ? "録音を始める" : "録音")")
+      .accessibilityLabel("\(meeting.title)、\(HomeCalendarFormat.timingText(meeting, now: now))、\(briefLines.isEmpty ? "" : "前回から、" + briefLines.joined(separator: "、") + "、")\(started ? "録音を始める" : "録音")")
       .accessibilityHint("録音方法を選びます")
     }
+  }
+
+  private var brief: some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+      Text("前回から")
+        .font(MemoraTypography.secondary)
+        .foregroundStyle(.memoraQuiet)
+      ForEach(briefLines, id: \.self) { line in
+        HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.xs) {
+          Text("・").accessibilityHidden(true)
+          Text(line)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(MemoraTypography.body)
+      }
+    }
+    .multilineTextAlignment(.leading)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.top, MemoraSpacing.lg)
   }
 
   private func fillFraction(at now: Date) -> Double {
@@ -45,13 +67,15 @@ struct HomeCalendarEventCard: View {
         .foregroundStyle(.memoraQuiet)
         .monospacedDigit()
 
+      if !briefLines.isEmpty { brief }
+
       Spacer(minLength: MemoraSpacing.lg)
 
       HStack(alignment: .bottom, spacing: MemoraSpacing.md) {
         if let symbol {
-          MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: 58)
+          MemoraFolderGlyph(symbol: FolderIcon.resolve(symbol).rawValue, size: briefLines.isEmpty ? 58 : 40)
         } else {
-          Image(icon: .calendar, size: 52)
+          Image(icon: .calendar, size: briefLines.isEmpty ? 52 : 36)
             .accessibilityHidden(true)
         }
         Spacer(minLength: 0)
@@ -171,7 +195,7 @@ struct HomeCalendarDayCard: View {
     let overlaysDrawing = content.actionTitle == nil && !typeSize.isAccessibilitySize
     return VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
       Text(content.eyebrow)
-        .font(MemoraTypography.metadata)
+        .font(MemoraTypography.fact)
         .foregroundStyle(.memoraQuiet)
       Text(content.title)
         .memoraCalmTitle(30)
@@ -188,11 +212,11 @@ struct HomeCalendarDayCard: View {
       if let next = content.next {
         VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
           Text("次は \(HomeCalendarFormat.nextDateText(next))")
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(.memoraQuiet)
           if content.showsNextTitle {
             Text(next.title)
-              .font(MemoraTypography.metadata)
+              .font(MemoraTypography.fact)
               .foregroundStyle(.memoraQuiet)
               .lineLimit(2)
           }

@@ -118,6 +118,7 @@ struct PresentationRevision: Hashable, Sendable {
   出力は説明やコードフェンスなしのJSONのみ: {"slides":[{"slide_id":"元のid","title":"主張","bullets":[],"notes":"ノート","layout":"元の65型ID","content_json":"構造化本文のJSON文字列"}]}。
   構造化本文は元のcompositionと同じキーとデータ型。layoutをcontent_json内にも保持します。
   従来の箇条書きページにはlayout/content_jsonを付けず、bulletsを保持できます。
+  すすめる案の列は table.recommendedColumn（0始まり）で示せます。題名は言いたいことを1文、項目の説明は45文字までにします。
   版面に収め、1枚1メッセージにし、未確認を確認済みと断定しません。
   """
 

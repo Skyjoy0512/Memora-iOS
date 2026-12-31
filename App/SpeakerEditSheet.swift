@@ -69,7 +69,7 @@ struct SpeakerEditSheet: View {
                 .foregroundStyle(MemoraPalette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             }
-            Text("手動のラベル変更です。声の特徴は登録・更新しません。")
+            Text("名前だけを直します。声は覚えません。")
               .font(MemoraTypography.metadata)
               .foregroundStyle(MemoraPalette.textSecondary)
               .fixedSize(horizontal: false, vertical: true)

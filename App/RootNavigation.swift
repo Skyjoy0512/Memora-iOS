@@ -73,7 +73,10 @@ enum RootNavigation {
   static func scope(tab: RootTab, path: [LibraryRoute], detailMeetingID: UUID?, detailTab: RootTab? = nil) -> AIQueryScope {
     // A detail can be pushed inside Ask AI without entering a value-based path.
     // Its origin also prevents an outgoing tab's detail leaking into the next tab.
-    if let detailMeetingID, detailTab == tab { return .file(detailMeetingID) }
+    // A screen with the menu bar is never a record: its own path says so at
+    // once, while the record that was just left is still animating away.
+    let showsRecord = tab == .askAI || !showsPrimaryTabs(in: path)
+    if let detailMeetingID, detailTab == tab, showsRecord { return .file(detailMeetingID) }
     guard tab != .askAI else { return .global }
     switch path.last {
     case .meeting(let id), .transcript(let id), .meetingCitation(let id, _): return .file(id)

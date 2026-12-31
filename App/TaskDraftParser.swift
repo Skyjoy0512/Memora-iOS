@@ -22,13 +22,13 @@ enum TaskDraftParser {
         .prefix(8)
       guard slides.count >= 3 else { return nil }
       let laidOut = slides.enumerated().map { index, slide in
-        layout(slide, isFirst: index == 0, isLast: index == slides.count - 1)
+        layout(slide, isFirst: index == 0, isLast: index == slides.count - 1, index: index)
       }
       return MemoraDocument(title: String(laidOut[0].title.prefix(80)), kind: .slides, slides: laidOut)
     }
   }
 
-  static func layout(_ slide: DocumentSlide, isFirst: Bool, isLast: Bool) -> DocumentSlide {
+  static func layout(_ slide: DocumentSlide, isFirst: Bool, isLast: Bool, index: Int = 1) -> DocumentSlide {
     var result = DocumentSlide(id: slide.id, title: String(slide.title.prefix(80)), bullets: [], notes: String(slide.notes.prefix(1_000)))
     let items = slide.bullets.prefix(6).map(item)
     let content: SlideContent
@@ -41,7 +41,8 @@ enum TaskDraftParser {
     } else if (2...4).contains(items.count), items.allSatisfy({ isStep($0.heading) }) {
       content = SlideContent(layout: .b05, items: items)
     } else if items.count <= 4 {
-      content = SlideContent(layout: .b08, items: items)
+      // Neighbouring pages look different: cards, then a numbered list.
+      content = SlideContent(layout: index.isMultiple(of: 2) ? .m01 : items.count == 3 ? .m19 : .b08, items: items)
     } else {
       content = SlideContent(layout: .m01, items: items)
     }

@@ -146,10 +146,9 @@ private struct MemoraCoverBarModifier: ViewModifier {
     // Keep one view identity while the bar switches, so the page below is
     // never rebuilt and sent back to the top mid-scroll.
     return content
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       // The cover itself runs under the navigation bar, so an opaque bar
       // would paint its colour before the zoom has expanded the surface.
-      .toolbarBackgroundVisibility(ink == nil ? .visible : .hidden, for: .navigationBar)
+      .toolbarBackgroundVisibility(ink == nil ? .automatic : .hidden, for: .navigationBar)
       .toolbarColorScheme(ink.map { $0.hasLightText ? .dark : .light } ?? colorScheme, for: .navigationBar)
   }
 }

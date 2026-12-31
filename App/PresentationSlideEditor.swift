@@ -105,11 +105,11 @@ struct PresentationSlideEditor: View {
       }
       Section { TextField("ノート", text: $slide.notes, axis: .vertical) } header: { MemoraFormHeader { Text("発表者ノート") } }
       Section {
-        if issues.isEmpty { MemoraEmptyNote("自動の確認で指摘はありません。事実・論理と最終描画は確認が必要です。") }
+        if issues.isEmpty { MemoraEmptyNote("直すところはありません。数字と名前は、送る前に確かめてください。") }
         ForEach(issues) { issue in
           Text(issue.message).foregroundStyle(issue.isError ? AnyShapeStyle(MemoraPalette.danger) : AnyShapeStyle(.secondary))
         }
-      } header: { MemoraFormHeader { Text("自動の確認") } }
+      } header: { MemoraFormHeader { Text("見ておくところ") } }
     }
     .navigationTitle("スライドを編集")
     .navigationBarTitleDisplayMode(.inline)

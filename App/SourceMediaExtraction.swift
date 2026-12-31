@@ -42,10 +42,11 @@ enum SourceMediaExtraction {
     for chunk in chunks.dropFirst(completed) {
       let blockOffset = transcript.blocks.count
       try Task.checkCancellation()
-      let outcome = try await transcribe(chunk, asset: asset, stage: stage, vocabulary: vocabulary, locale: locale)
+      let padded = chunk.padded(within: duration)
+      let outcome = try await transcribe(padded, asset: asset, stage: stage, vocabulary: vocabulary, locale: locale)
       try Task.checkCancellation()
       switch outcome {
-      case .segments(let segments): try transcript.append(segments, chunk: chunk)
+      case .segments(let segments): try transcript.append(chunk.owned(segments, from: padded, total: duration), chunk: chunk)
       case .nothingRecognized: break
       // Never cache or summarize a successful prefix as the whole recording.
       case .failed(let message):

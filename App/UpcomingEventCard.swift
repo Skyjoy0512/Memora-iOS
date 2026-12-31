@@ -30,13 +30,13 @@ struct UpcomingEventCard: View {
           .lineLimit(2)
         if !meeting.attendees.isEmpty {
           Text(meeting.attendees.joined(separator: "、"))
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         }
         if let destinationName {
           Label(destinationName, icon: .folder)
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         }

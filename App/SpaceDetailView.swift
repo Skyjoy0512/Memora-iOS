@@ -330,6 +330,15 @@ struct SpaceDetailView: View {
     }
   }
 
+  /// Cached by the model, so the cover and the rows read the same snapshot.
+  private var folderOverview: FolderOverview {
+    model.folderOverview(
+      forFolder: spaceID,
+      upcomingMeetings: calendarAccess == .granted ? upcoming.meetings : [],
+      calendarAllowed: calendarAccess == .granted
+    )
+  }
+
   /// The folder identity scrolls away on downward scroll while the section
   /// switcher stays pinned below the navigation bar. The overview carries its
   /// own knowledge sections, so the compact knowledge line only remains on the
@@ -342,6 +351,7 @@ struct SpaceDetailView: View {
       tone: model.tone(for: space),
       parentPath: parentPath,
       isTall: selectedTab == .overview && !isSearching,
+      standing: selectedTab == .overview ? folderOverview.standing : nil,
       onNameVisibilityChange: { visible in
         if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
       },
@@ -361,11 +371,7 @@ struct SpaceDetailView: View {
       if isSearching && CollectionSearch.hasQuery(query) {
         filesContent(space, request: request)
       } else {
-        let overview = model.folderOverview(
-          forFolder: spaceID,
-          upcomingMeetings: calendarAccess == .granted ? upcoming.meetings : [],
-          calendarAllowed: calendarAccess == .granted
-        )
+        let overview = folderOverview
         FolderOverviewContent(
           overview: overview,
           isEmptyFolder: model.folderSummaries()[spaceID].isEmpty,

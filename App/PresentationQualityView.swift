@@ -14,12 +14,12 @@ struct PresentationQualityView: View {
       meetingIDs: document.sourceRecordIDs ?? [], projectFileIDs: document.sourceProjectFileIDs ?? [])
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       if !issues.isEmpty {
-        Text("品質チェック：要修正\(errors.count)件・要確認\(issues.count - errors.count)件")
+        Text(errors.isEmpty ? "見ておくところが\(issues.count)件あります" : "直すところが\(errors.count)件あります")
           .font(.subheadline.weight(.semibold))
       }
       if let before = document.presentationValidationBefore,
          let after = document.presentationValidationAfter {
-        Text("作成時の検査：修正前 \(before)件 → 修正後 \(after)件")
+        Text("作る時に、直すところを\(before)件から\(after)件に減らしました")
           .font(MemoraTypography.metadata)
           .foregroundStyle(.secondary)
           .accessibilityIdentifier("presentation.validationCounts")
@@ -27,29 +27,29 @@ struct PresentationQualityView: View {
       if let first = errors.first {
         Text(first.message).font(.footnote).foregroundStyle(MemoraPalette.danger)
         Button { editSlide(first.slideID) } label: {
-          Label("最初の指摘を修正", icon: .pencil)
+          Label("直す", icon: .pencil)
             .frame(minHeight: 44).contentShape(Rectangle())
         }
           .buttonStyle(.bordered)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    DisclosureGroup(issues.isEmpty ? "品質チェック：指摘はありません" : "品質チェック（\(issues.count)件）") {
+    DisclosureGroup(issues.isEmpty ? "直すところはありません" : "見ておくところ（\(issues.count)件）") {
       VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-        Text("版面・入力・同じ出典の数値を自動で確認しています。数値の真偽、日本語の自然さ、論理の妥当性は原資料と照合してください。")
+        Text("はみ出しや、数字の食いちがいを見ています。中身が正しいかは、元のノートで確かめてください。")
           .foregroundStyle(.secondary)
         if let plan = document.presentationPlan {
           ForEach(plan.reviewNotes(for: document.slides), id: \.self) { Text($0).foregroundStyle(.secondary) }
         } else {
-          Text("目的・対象読者・ストーリーラインは未設定です。編集から整理できます。")
+          Text("だれに何を伝えるかが、まだ決まっていません。編集で決められます。")
             .foregroundStyle(.secondary)
         }
-        if issues.isEmpty { MemoraEmptyNote("自動の確認で指摘はありません") }
+        if issues.isEmpty { MemoraEmptyNote("直すところはありません") }
         ForEach(issues) { issue in
           let page = document.slides.firstIndex { $0.id == issue.slideID }.map { $0 + 1 }
           Button { editSlide(issue.slideID) } label: {
             VStack(alignment: .leading, spacing: 4) {
-              Text((page.map { "\($0)枚目・" } ?? "") + (issue.isError ? "要修正" : "要確認")).fontWeight(.semibold)
+              Text((page.map { "\($0)枚目・" } ?? "") + (issue.isError ? "直すところ" : "見ておくところ")).fontWeight(.semibold)
               Text(issue.message)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
@@ -65,7 +65,7 @@ struct PresentationQualityView: View {
     .font(.footnote)
 
     if let evidence {
-      DisclosureGroup("根拠パック（候補\(evidence.investigation.consideredSources)件 / 採用\(evidence.investigation.includedSources)件）") {
+      DisclosureGroup("もとにした情報（\(evidence.investigation.includedSources)件）") {
         VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
           if !evidence.purpose.isEmpty { Text("目的：\(evidence.purpose)") }
           if !evidence.audience.isEmpty { Text("読者：\(evidence.audience)") }
@@ -104,15 +104,15 @@ struct PresentationQualityView: View {
             }
           }
           if !evidence.contradictions.isEmpty {
-            Text("矛盾").foregroundStyle(.secondary)
+            Text("食いちがい").foregroundStyle(.secondary)
             ForEach(evidence.contradictions.prefix(3), id: \.self) { Text("・\($0)") }
           }
           if !evidence.gaps.isEmpty {
-            Text("不足").foregroundStyle(.secondary)
+            Text("足りないもの").foregroundStyle(.secondary)
             ForEach(evidence.gaps, id: \.self) { Text("・\($0)") }
           }
           if !evidence.unconfirmed.isEmpty {
-            Text("未確認").foregroundStyle(.secondary)
+            Text("まだ確かめていないこと").foregroundStyle(.secondary)
             ForEach(evidence.unconfirmed.prefix(5), id: \.self) { Text("・\($0)") }
           }
         }

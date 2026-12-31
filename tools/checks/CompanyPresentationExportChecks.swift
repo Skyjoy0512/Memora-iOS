@@ -31,7 +31,7 @@ import Foundation
       }
       let xml = String(decoding: try after.read("ppt/slides/slide2.xml"), as: UTF8.self)
       try require(xml.contains("<p:sp>") && xml.contains("<a:schemeClr") && !xml.contains("<p:bg>"))
-      try require(!xml.contains("2563EB") && !xml.contains("F28C28"))
+      try require(!xml.contains(PresentationTheme.accent) && !xml.contains(PresentationTheme.contrast))
       let notes = String(decoding: try after.read("ppt/notesSlides/notesSlide1.xml"), as: UTF8.self)
       try require(notes.contains("<p:notes") && notes.contains("<a:t") && notes.contains("+mn-ea"))
       if [.b13, .m14].contains(slide.composition!.layout) {

@@ -144,7 +144,7 @@ test('fix list captures: list, calendar states, selection, sidebar, Ask AI, task
     const { bundleId } = await freshContainer(app, device, screen);
     await openFixture(app, device, screen, bundleId);
     await tapTab(screen, 'Ask AI');
-    await expect(screen.getByRole('button', { name: '記録からタスク候補を作る', exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByRole('button', { name: /やることは？|やることを拾って|手伝って/ })).toBeVisible({ timeout: 15_000 });
     await settle(500);
     await captureBoth(app, device, screen, 'qa-ask-empty');
   }

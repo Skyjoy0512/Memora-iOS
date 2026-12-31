@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The navigation drawer. Primary destinations follow the approved order
-/// (Home / Library / Journal / Ask AI / Marketplace), then Tasks, Documents
-/// and People. Every row wraps with Dynamic Type and keeps its spoken name.
+/// The navigation drawer. Destinations are words only: the tab bar already
+/// carries the icons. Below them stand the things a person looks for by sight,
+/// folders by colour and people by face. Every row wraps with Dynamic Type.
 struct FileSidebarView: View {
   @Environment(MemoraModel.self) private var model
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var onSearch: () -> Void
   var onHome: () -> Void
@@ -15,7 +16,8 @@ struct FileSidebarView: View {
   var onOpenTasks: () -> Void
   var onOpenDocuments: () -> Void
   var onOpenPeople: () -> Void
-  var onOpenRecord: (UUID) -> Void
+  var onOpenFolder: (UUID) -> Void
+  var onOpenPerson: (UUID) -> Void
   var onOpenProjectChat: (UUID) -> Void
   var onOpenAskHistory: () -> Void
   var onSettings: () -> Void
@@ -30,12 +32,18 @@ struct FileSidebarView: View {
     }
   }
 
-  private var recentMeetings: [Meeting] {
-    Array(model.meetings
-      .filter { !SampleContent.isSample(meetingID: $0.id) }
-      .sorted { $0.createdAt > $1.createdAt }
-      .prefix(4))
+  /// Worked out when the records change, not while the drawer slides or a
+  /// recording ticks. The panel is always mounted, so this would run all day.
+  @State private var people: [Person] = []
+  @State private var openTaskCount = 0
+
+  private struct PeopleKey: Equatable {
+    var records: Int
+    var people: [String]
   }
+
+  private static let folderLimit = 4
+  private static let personLimit = 5
 
   /// Only a folder's chat has a colour; a question to everything has none.
   private func tone(for row: SidebarChatRow) -> MemoraTone? {
@@ -66,25 +74,23 @@ struct FileSidebarView: View {
           let isJournal = !model.isToolsPresented && model.selectedTab == .journal
           let isAskAI = !model.isToolsPresented && model.selectedTab == .askAI
 
-          SidebarRow(title: "ホーム", icon: isHome ? .houseFill : .house, isSelected: isHome, action: onHome)
-          SidebarRow(title: "ライブラリ", icon: .folder, isSelected: isLibrary, action: onLibrary)
-          SidebarRow(title: "ジャーナル", icon: .journal, isSelected: isJournal, action: onJournal)
-          SidebarRow(title: "Ask AI", icon: .chatBubble, isSelected: isAskAI, action: onAskAI)
-          SidebarRow(title: "マーケットプレイス", icon: .bag,
-                     isSelected: model.isToolsPresented, action: onTools)
+          SidebarRow(title: "ホーム", isSelected: isHome, action: onHome)
+          SidebarRow(title: "ライブラリ", isSelected: isLibrary, action: onLibrary)
+          SidebarRow(title: "ジャーナル", isSelected: isJournal, action: onJournal)
+          SidebarRow(title: "Ask AI", isSelected: isAskAI, action: onAskAI)
+          SidebarRow(title: "タスク", count: openTaskCount, action: onOpenTasks)
+          SidebarRow(title: "成果物", count: model.documents.count, action: onOpenDocuments)
+          SidebarRow(title: "マーケットプレイス", isSelected: model.isToolsPresented, action: onTools)
 
-          SidebarRow(title: "タスク", icon: .checkmarkSquare, action: onOpenTasks)
-          SidebarRow(title: "成果物", icon: .docRichtext, action: onOpenDocuments)
-          SidebarRow(title: "人物", icon: .person2, action: onOpenPeople)
-
-          if !recentMeetings.isEmpty {
-            SidebarSectionTitle("最近の項目")
-            ForEach(recentMeetings) { meeting in
-              SidebarChatRowView(title: meeting.displayTitle, tone: model.tone(for: meeting)) {
-                onOpenRecord(meeting.id)
-              }
-            }
+          let folders = Array(model.rootFolders.prefix(Self.folderLimit))
+          if !folders.isEmpty {
+            SidebarSectionTitle("フォルダ")
+            folderGrid(folders)
           }
+
+          // The word opens everyone; the faces open one person each.
+          SidebarSectionButton(title: "人物", action: onOpenPeople)
+          if !people.isEmpty { peopleRow(people) }
 
           if !chatRows.isEmpty {
             SidebarSectionTitle("チャット履歴")
@@ -100,7 +106,6 @@ struct FileSidebarView: View {
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 0)
         .padding(.bottom, MemoraSpacing.xxl)
       }
       .scrollIndicators(.hidden)
@@ -114,15 +119,65 @@ struct FileSidebarView: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("sidebar.navigation")
     .memoraScreenEntrance()
+    .task(id: PeopleKey(records: model.collectionSearchRevision, people: model.people.map(\.name))) {
+      people = Array(model.peopleByLastMeeting.prefix(Self.personLimit))
+    }
+    .task(id: model.tasksRevision) {
+      openTaskCount = model.ownTasks.filter { !$0.isCompleted }.count
+    }
   }
 
+  private func folderGrid(_ folders: [MemoraSpace]) -> some View {
+    let summaries = model.folderSummaries()
+    let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: MemoraSpacing.sm),
+                        count: typeSize.isAccessibilitySize ? 1 : 2)
+    return LazyVGrid(columns: columns, spacing: MemoraSpacing.sm) {
+      ForEach(folders) { folder in
+        SidebarFolderTile(folder: folder, summary: summaries[folder.id], tone: model.tone(forFolder: folder.id)) {
+          onOpenFolder(folder.id)
+        }
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.xxl)
+    .memoraEnter()
+  }
+
+  private func peopleRow(_ people: [Person]) -> some View {
+    HStack(alignment: .top, spacing: 0) {
+      ForEach(people) { person in
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          onOpenPerson(person.id)
+        } label: {
+          VStack(spacing: MemoraSpacing.xs) {
+            PersonAvatar(name: person.name, size: 46, photoData: person.photoData)
+            if !typeSize.isAccessibilitySize {
+              Text(person.name)
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineLimit(1)
+            }
+          }
+          .frame(maxWidth: .infinity, minHeight: MemoraSpacing.touchTarget)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(person.name)のページ")
+      }
+      // Two people keep the same places they would have in a row of five.
+      ForEach(people.count..<Self.personLimit, id: \.self) { _ in
+        Color.clear.frame(maxWidth: .infinity).frame(height: 1)
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .memoraEnter()
+  }
 }
 
 private struct SidebarRow: View {
   var title: String
-  var icon: MemoraIcon
+  var count = 0
   var isSelected = false
-  var showsDisclosure = false
   var action: () -> Void
 
   var body: some View {
@@ -131,23 +186,21 @@ private struct SidebarRow: View {
       action()
     } label: {
       HStack(spacing: MemoraSpacing.md) {
-        Image(icon: icon, size: 22)
-          .foregroundStyle(MemoraPalette.textPrimary)
-          .frame(width: 22, height: 22)
-          .accessibilityHidden(true)
         Text(title)
-          .font(MemoraTypography.rowTitle)
+          .font(isSelected ? MemoraTypography.rowTitle : MemoraTypography.body)
           .foregroundStyle(MemoraPalette.textPrimary)
           .lineLimit(3)
           .multilineTextAlignment(.leading)
           .fixedSize(horizontal: false, vertical: true)
         Spacer(minLength: 0)
-        if showsDisclosure {
-          MemoraDisclosureArrow()
+        if count > 0 {
+          Text("\(count)")
+            .font(MemoraTypography.body.monospacedDigit())
+            .foregroundStyle(MemoraPalette.textSecondary)
         }
       }
       .padding(.horizontal, MemoraSpacing.md)
-      .frame(minHeight: MemoraSpacing.page)
+      .frame(minHeight: MemoraSpacing.touchTarget)
       .background(isSelected ? MemoraPalette.selection : Color.clear,
                   in: RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
       .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.field, style: .continuous))
@@ -156,6 +209,71 @@ private struct SidebarRow: View {
     .padding(.horizontal, MemoraSpacing.md)
     .memoraEnter()
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+    .accessibilityLabel(title)
+    .accessibilityValue(count > 0 ? "\(count)件" : "")
+  }
+}
+
+/// One folder on its own colour, small enough for four to stand together.
+private struct SidebarFolderTile: View {
+  var folder: MemoraSpace
+  var summary: FolderSummary
+  var tone: MemoraTone
+  var action: () -> Void
+
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(folder.name)
+          .font(MemoraTypography.rowTitle)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        Spacer(minLength: 0)
+        Text(summary.meetingCount > 0 ? "ノート\(summary.meetingCount)件" : summary.isEmpty ? "まだ空です" : "資料\(summary.sourceCount + summary.documentCount)件")
+          .font(MemoraTypography.metadata)
+          .foregroundStyle(.memoraQuiet)
+          .lineLimit(1)
+      }
+      .padding(MemoraSpacing.md)
+      .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+      .memoraTone(tone, radius: MemoraRadius.source)
+      .contentShape(RoundedRectangle(cornerRadius: MemoraRadius.source, style: .continuous))
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityLabel(folder.name)
+    .accessibilityHint("フォルダを開きます")
+  }
+}
+
+/// A heading that is also the way to the whole list.
+private struct SidebarSectionButton: View {
+  var title: String
+  var action: () -> Void
+
+  var body: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      action()
+    } label: {
+      HStack(spacing: MemoraSpacing.sm) {
+        Text(title)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+        Spacer(minLength: 0)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.xxl)
+      .frame(minHeight: MemoraSpacing.touchTarget)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .padding(.top, MemoraSpacing.sm)
     .accessibilityLabel(title)
   }
 }
@@ -166,7 +284,7 @@ private struct SidebarSectionTitle: View {
 
   var body: some View {
     Text(title)
-      .font(MemoraTypography.metadata)
+      .font(MemoraTypography.secondary)
       .foregroundStyle(MemoraPalette.textSecondary)
       .padding(.leading, MemoraSpacing.xxl)
       .padding(.top, MemoraSpacing.lg)

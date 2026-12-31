@@ -1,14 +1,23 @@
 import Foundation
 
-/// Presentation tokens intentionally do not depend on the app's appearance or glass.
+/// Presentation tokens intentionally do not depend on the app's appearance or
+/// glass. The colours are the app's folder colours, so a deck looks like the
+/// note it came from: one deep colour carries the point, light ones hold it.
 enum PresentationTheme {
   static let white = "FFFFFF"
-  static let ink = "171717"
-  static let blue = "2563EB"
-  static let orange = "F28C28"
-  static let secondary = "626262"
-  static let pale = "F3F4F6"
-  static let rule = "D4D4D4"
+  static let ink = "1A1A1A"
+  /// The deep earth of the app. Covers, and the one bar or step that matters.
+  static let accent = "33261B"
+  /// A value that goes the other way.
+  static let contrast = "9E5037"
+  static let secondary = "565656"
+  static let pale = "F4F1EB"
+  static let rule = "D9D5CE"
+  static let sky = "B9D1E2"
+  static let sand = "DDD2BE"
+  static let leaf = "C9D3A4"
   static let font = "Hiragino Sans"
-  static let series = [blue, orange, "626262", "A3A3A3"]
+  static let series = [accent, "86AAC2", "93A353", "C08F81"]
+  /// Light surfaces a company's template draws as a tint of its own colour.
+  static let tints: Set<String> = [rule, sky, sand, leaf]
 }

@@ -52,7 +52,7 @@ struct MeetingTaskSummaryRow: View {
 
         if let metadata = metadataText, !metadata.isEmpty {
           Text(metadata)
-            .font(MemoraTypography.metadata)
+            .font(MemoraTypography.fact)
             .foregroundStyle(overdue && !showsDueBeside ? MemoraPalette.danger : MemoraPalette.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
         }

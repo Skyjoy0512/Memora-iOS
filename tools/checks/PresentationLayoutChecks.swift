@@ -87,10 +87,10 @@ struct PresentationLayoutChecks {
       do { _ = try PresentationToolInput.slide(bad); preconditionFailure("Invalid input accepted") } catch {}
     }
     let numbered = PresentationLayoutEngine.elements(for: PresentationExample.slide(.m01), pageNumber: 7)
-    precondition(numbered.contains { $0.text == "7" && $0.fontSize == 10 })
+    precondition(numbered.contains { $0.text == "7" && $0.fontSize == 12 })
     precondition(PresentationValidator.issues(for: PresentationExample.slide(.m01), pageNumber: 1_000_000).contains { $0.code == "overflow" })
     let cover = PresentationLayoutEngine.elements(for: PresentationExample.slide(.b01), pageNumber: 7)
-    precondition(!cover.contains { $0.text == "7" && $0.fontSize == 10 })
+    precondition(!cover.contains { $0.text == "7" && $0.fontSize == 12 })
     let ascending = PresentationElement(id: 0, kind: .line, x: 20, y: 30, width: 100, height: 20,
       points: [.init(x: 20, y: 50), .init(x: 120, y: 30)])
     let lineXML = PresentationOOXML.shapes([ascending])
@@ -116,8 +116,8 @@ struct PresentationLayoutChecks {
     ranked.composition?.chart?.categories = ["減少", "増加"]
     ranked.composition?.chart?.series = [.init(name: "増減", values: [-10, 20])]
     let signed = PresentationLayoutEngine.elements(for: ranked)
-    let negative = signed.first { $0.kind == .rectangle && $0.fill == PresentationTheme.orange }!
-    let positive = signed.first { $0.kind == .rectangle && $0.fill == PresentationTheme.blue }!
+    let negative = signed.first { $0.kind == .rectangle && $0.fill == PresentationTheme.contrast }!
+    let positive = signed.first { $0.kind == .rectangle && $0.fill == PresentationTheme.accent }!
     precondition(abs(negative.maxX - positive.x) < 0.01 && abs(negative.width * 2 - positive.width) < 0.01)
     ranked.composition?.chart?.series.append(.init(name: "隠れてしまう系列", values: [1, 2]))
     precondition(!PresentationValidator.inputIssues(for: ranked).isEmpty)
@@ -145,7 +145,7 @@ struct PresentationLayoutChecks {
     let mixed = MemoraDocument(title: "ページ番号", kind: .slides, slides: [longOutline, PresentationExample.slide(.m01)])
     let mixedPages = SlidePageLayout.pages(for: mixed)
     precondition(mixedPages.count > 2)
-    precondition(mixedPages.last!.elements!.contains { $0.text == String(mixedPages.count) && $0.fontSize == 10 })
+    precondition(mixedPages.last!.elements!.contains { $0.text == String(mixedPages.count) && $0.fontSize == 12 })
     let legacyDocument = Data(#"{"id":"11111111-1111-1111-1111-111111111111","title":"旧資料","kind":"slides","markdown":"","slides":[],"createdAt":0,"updatedAt":0}"#.utf8)
     let legacyDecoded = try JSONDecoder().decode(MemoraDocument.self, from: legacyDocument)
     precondition(legacyDecoded.presentationEvidence == nil)

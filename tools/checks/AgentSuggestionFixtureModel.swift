@@ -13,6 +13,7 @@ final class MemoraModel {
   var composerFocusRequest: UUID?
   var meetings: [Meeting] = []
   var tasks: [MemoraTask] = []
+  var nextMeetingNote: NextMeetingNote?
 
   func sendAIChat(_ prompt: String) -> Bool {
     aiMessages.append(prompt)

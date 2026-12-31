@@ -8,6 +8,8 @@ struct SettingsCategoryView: View {
   @AppStorage("memora.appearance") private var appearance = AppearancePreference.migrate()
   @AppStorage("memora.haptics.enabled") private var hapticsEnabled = true
   @AppStorage(TaskCompletionNotifier.enabledKey) private var completionNotifications = true
+  @AppStorage(DailyNotice.beforeMeetingKey) private var beforeMeetingNotice = false
+  @AppStorage(DailyNotice.eveningKey) private var eveningNotice = false
   @State private var showsWhatsNew = false
   @State private var showsSupportNotice = false
   #if DEBUG
@@ -183,11 +185,37 @@ struct SettingsCategoryView: View {
       .accessibilityElement(children: .combine)
       .memoraEnter()
 
+      noticeToggle("会議の10分前", detail: "前回決まらなかったことがある時だけ", isOn: $beforeMeetingNotice)
+      noticeToggle("1日の終わり", detail: "会議か、終わったタスクがあった日だけ", isOn: $eveningNotice)
+
       upcomingSettingRow("確認が必要な時")
     } footer: {
       MemoraFormFooter {
         Text("アプリをロックしている時は、お知らせにノートの名前を出しません。")
           .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+
+  private func noticeToggle(_ title: LocalizedStringKey, detail: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+    Toggle(isOn: isOn) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+        Text(title)
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Text(detail)
+          .font(MemoraTypography.secondary)
+          .foregroundStyle(MemoraPalette.textSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .tint(MemoraPalette.switchOn)
+    .memoraEnter()
+    .onChange(of: isOn.wrappedValue) { _, turnedOn in
+      Task {
+        // Without permission the switch would promise something that never comes.
+        if turnedOn, await TaskReminderScheduler.requestAuthorization() == false { isOn.wrappedValue = false }
+        model.refreshEveningNotice()
       }
     }
   }

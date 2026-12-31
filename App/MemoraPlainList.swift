@@ -20,6 +20,5 @@ private struct MemoraPlainList: ViewModifier {
       .tint(MemoraPalette.textPrimary)
       .disclosureGroupStyle(MemoraDisclosureGroupStyle())
       .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
   }
 }

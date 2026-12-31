@@ -58,7 +58,7 @@ enum RecordedAudioScaleBenchmark {
         do {
           let audio = try AVAudioFile(forReading: url)
           let seconds = Double(audio.length) / audio.processingFormat.sampleRate
-          guard abs(seconds - Double(secondsPerPart)) < 0.25,
+          guard (-0.25...(SourceMediaChunk.overlap * 2 + 0.25)).contains(seconds - Double(secondsPerPart)),
                 let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize, bytes > 0 else {
             return .failed("Fixture output had an unexpected audio duration")
           }
@@ -67,8 +67,7 @@ enum RecordedAudioScaleBenchmark {
             $0.bytes += Int64(bytes)
             $0.peakStageBytes = max($0.peakStageBytes, stageBytes)
           }
-          return .segments([.init(id: UUID(), speaker: "fixture", speakerIsCertain: false,
-            timestamp: 0.25, text: "fixture", endTime: 0.5)])
+          return .segments([spokenLine(in: url)])
         } catch { return .failed("Fixture could not read exported audio") }
       }
     }

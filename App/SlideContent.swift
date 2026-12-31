@@ -25,6 +25,8 @@ struct SlideContent: Codable, Hashable, Sendable {
     /// Numeric scores (0...1) are supplied explicitly; text is never guessed into a score.
     var scores: [[Double]]?
     var rowGroups: [String]?
+    /// The column the page recommends, counted from 0. The first column holds labels.
+    var recommendedColumn: Int?
   }
 
   struct Metric: Codable, Hashable, Sendable, Identifiable {

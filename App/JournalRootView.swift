@@ -41,7 +41,6 @@ struct JournalRootView: View {
       .background(MemoraPalette.background)
       .navigationTitle("ジャーナル")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .toolbar {
         ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading) {
           ToolbarIconButton("メニュー", icon: .line3Horizontal) { onOpenSidebar() }
@@ -92,9 +91,11 @@ struct JournalRootView: View {
           case .day:
             JournalDayView(selectedDate: $model.journalSelectedDate, selectionNamespace: dayNamespace)
           case .week:
-            JournalWeekView(selectedDate: model.journalSelectedDate) { day in
+            JournalWeekView(selectedDate: model.journalSelectedDate, onOpenDay: { day in
               openDay(day, feedback: .selection)
-            }
+            }, onChangeWeek: { day in
+              withAnimation(reduceMotion ? nil : MemoraMotion.control) { model.journalSelectedDate = day }
+            })
           case .month:
             JournalMonthView(selectedDate: model.journalSelectedDate, selectionNamespace: dayNamespace) { day in
               openDay(day, feedback: .tap)

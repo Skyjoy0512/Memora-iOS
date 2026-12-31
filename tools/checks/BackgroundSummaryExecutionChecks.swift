@@ -117,6 +117,27 @@ enum BackgroundSummaryExecutionChecks {
     replacement.complete.resume(returning: .success(result))
     try await settle(expired)
 
+    // iOS stopping its own on-device AI in the background costs nothing, so the
+    // same job starts again by itself when the app is opened.
+    let onDevice = try model()
+    onDevice.settingsAIConfiguration.engine = .foundation
+    let limited = await start(onDevice)
+    let limitedJob = onDevice.pendingSummaryJobs[0]
+    onDevice.beginProcessingLease(for: limitedJob.meetingID)
+    precondition(onDevice.processingLeases.count == 1)
+    onDevice.scheduler.isForeground = false
+    limited.complete.resume(returning: .failure(.rateLimited))
+    try await settle(onDevice)
+    precondition(onDevice.pendingSummaryJobs.count == 1 && onDevice.pendingSummaryJobs[0].requiresUserRetry != true
+      && onDevice.pendingSummaryJobs[0].attemptStartedAt == nil && onDevice.meetings[0].status == .waitingForSummary)
+    precondition(onDevice.processingLeases.isEmpty, "Background time was held although nothing can run in it")
+    onDevice.scheduler.isForeground = true
+    let resumed = Task { await onDevice.runPendingBackgroundSummaries() }
+    while MeetingSummarizer.requests.isEmpty { await Task.yield() }
+    MeetingSummarizer.requests.removeFirst().complete.resume(returning: .success(result))
+    _ = await resumed.value
+    precondition(onDevice.meetings[0].status == .ready && onDevice.pendingSummaryJobs.isEmpty)
+
     // The old summary's deadline cannot cancel a different operation that
     // subsequently acquired the same record's ProcessingService slot.
     let ownership = try model()

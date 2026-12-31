@@ -6,14 +6,14 @@ enum MeetingQuestionSuggestions {
     let extracted = MarkdownSummaryExtractor.extract(from: summary)
     var result: [String] = []
     if let decision = extracted.decisions.first {
-      result.append("「\(excerpt(decision))」の判断理由と、見直すべき条件を整理して")
-    } else { result.append("このノートで最も重要な結論と、その根拠は？") }
+      result.append("「\(excerpt(decision))」に決めたのはなぜ？")
+    } else { result.append("いちばん大事なことは？") }
     if let question = extracted.openQuestions.first {
-      result.append("「\(excerpt(question))」を決めるために、何を確認すればいい？")
-    } else { result.append("このノートで、まだ確認が必要なことは？") }
+      result.append("「\(excerpt(question))」を決めるには、何が分かればいい？")
+    } else { result.append("まだ決まっていないことは？") }
     if let action = extracted.actions.first {
-      result.append("「\(excerpt(action.title))」に着手するための準備と、依存関係を整理して")
-    } else { result.append("このノートを踏まえて、次に取れる行動を提案して") }
+      result.append("「\(excerpt(action.title))」は、何から始めればいい？")
+    } else { result.append("次に何をすればいい？") }
     return result
   }
 

@@ -13,9 +13,11 @@ enum CompanyPresentationExporter {
   private static let package = "http://schemas.openxmlformats.org/package/2006/relationships"
   private static let types = "http://schemas.openxmlformats.org/package/2006/content-types"
   private static let namespaces = "xmlns:p=\"\(p)\" xmlns:a=\"\(a)\" xmlns:r=\"\(r)\""
-  static let palette = [PresentationTheme.white: "bg1", PresentationTheme.ink: "tx1", PresentationTheme.blue: "accent1",
-    PresentationTheme.orange: "accent2", PresentationTheme.secondary: "tx2", PresentationTheme.pale: "bg2",
-    PresentationTheme.rule: "tx2", "A3A3A3": "accent4", "DBEAFE": "accent1"]
+  static let palette = [PresentationTheme.white: "bg1", PresentationTheme.ink: "tx1", PresentationTheme.accent: "accent1",
+    PresentationTheme.contrast: "accent2", PresentationTheme.secondary: "tx2", PresentationTheme.pale: "bg2",
+    PresentationTheme.rule: "tx2", PresentationTheme.sky: "accent1",
+    PresentationTheme.sand: "accent1", PresentationTheme.leaf: "accent1",
+    PresentationTheme.series[1]: "accent2", PresentationTheme.series[2]: "accent3", PresentationTheme.series[3]: "accent4"]
 
   /// Stored metadata is only a hint. The actual file is remeasured at export.
   static func canAppend(_ analysis: CompanyTemplateEngine.Analysis) -> Bool {
@@ -130,7 +132,7 @@ enum CompanyPresentationExporter {
       try Task.checkCancellation()
       let slidePath = newPath("ppt/slides", prefix: "slide"), notePath = newPath("ppt/notesSlides", prefix: "notesSlide")
       let elements = try themedElements(slide, theme: selection.master.theme!, pageNumber: [.b01, .b04, .b10].contains(slide.composition?.layout) ? nil : index + 1)
-      let shapes = PresentationOOXML.shapes(elements, schemeColors: palette, lightenedColors: [PresentationTheme.rule, "DBEAFE"])
+      let shapes = PresentationOOXML.shapes(elements, schemeColors: palette, lightenedColors: PresentationTheme.tints)
       parts[slidePath] = Data(("<?xml version=\"1.0\" encoding=\"UTF-8\"?><p:sld \(namespaces)><p:cSld><p:spTree>\(PPTXWriter.emptyTree)\(shapes)</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>").utf8)
       parts[relationshipPath(slidePath)] = Data(relsXML([("rIdLayout", "slideLayout", "../slideLayouts/" + (selection.layout.id as NSString).lastPathComponent),
         ("rIdNotes", "notesSlide", "../notesSlides/" + (notePath as NSString).lastPathComponent)]).utf8)
@@ -224,7 +226,7 @@ enum CompanyPresentationExporter {
     }
     let heading = (try face(theme.headingFonts, japanese: true), try face(theme.headingFonts, japanese: false))
     let body = (try face(theme.bodyFonts, japanese: true), try face(theme.bodyFonts, japanese: false))
-    return try PresentationLayoutEngine.elements(for: slide, pageNumber: pageNumber).map { original in
+    return try PresentationLayoutEngine.elements(for: slide, pageNumber: pageNumber, fillsPage: false).map { original in
       var e = original
       guard palette[e.color] != nil, e.fill == nil || palette[e.fill!] != nil else { throw Failure(reason: "テーマへ対応できない色があります。") }
       e.fontName = e.bold ? heading.0 : body.0; e.latinFontName = e.bold ? heading.1 : body.1

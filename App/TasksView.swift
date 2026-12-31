@@ -109,25 +109,22 @@ struct TasksView: View {
                     todaySection(section, depths: taskDepths)
                   } else {
                     Section {
+                      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
+                        Text(section.title)
+                          .font(MemoraTypography.sectionHeading)
+                          .foregroundStyle(MemoraPalette.textPrimary)
+                        Spacer(minLength: 0)
+                        Text("\(section.tasks.count)件")
+                          .font(MemoraTypography.metadata)
+                          .foregroundStyle(MemoraPalette.textSecondary)
+                      }
+                      .memoraEnter()
+                      .modifier(TaskSectionHeading())
                       ForEach(section.tasks) { task in
                         taskRow(task, depth: taskDepths[task.id] ?? 0)
                           .memoraEnter()
                           .listRowBackground(Color.clear)
                       }
-                    } header: {
-                      HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.md) {
-                        Text(section.title)
-                          .font(MemoraTypography.sectionHeading)
-                          .foregroundStyle(MemoraPalette.textPrimary)
-                          .textCase(nil)
-                        Spacer(minLength: 0)
-                        Text("\(section.tasks.count)件")
-                          .font(MemoraTypography.metadata)
-                          .foregroundStyle(MemoraPalette.textSecondary)
-                          .textCase(nil)
-                      }
-                      .memoraEnter()
-                      .modifier(PinnedTaskHeader())
                     }
                   }
                 }
@@ -145,7 +142,6 @@ struct TasksView: View {
     }
       .background(MemoraPalette.background)
       .navigationTitle("タスク")
-      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
       .memoraCenteredInlineTitle()
       .memoraBackButton()
       .toolbarSearch(text: $query, isPresented: $isSearching, prompt: "タスクを検索")
@@ -503,20 +499,16 @@ private enum TaskDueBucket: CaseIterable {
 /// A header that stays under the bar while its rows pass. The system draws a
 /// see-through material there, and the blurred row text read as part of the
 /// title, so the header carries the page colour and a short fade below it.
-private struct PinnedTaskHeader: ViewModifier {
+/// The heading scrolls away with its tasks. A heading that stayed at the top
+/// needed a band of its own, which smeared the row passing beneath it.
+private struct TaskSectionHeading: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .padding(.horizontal, MemoraSpacing.screen)
-      .padding(.vertical, MemoraSpacing.md)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(MemoraPalette.background)
-      .overlay(alignment: .bottom) {
-        LinearGradient(colors: [MemoraPalette.background, MemoraPalette.background.opacity(0)],
-                       startPoint: .top, endPoint: .bottom)
-          .frame(height: MemoraSpacing.sm)
-          .offset(y: MemoraSpacing.sm)
-          .allowsHitTesting(false)
-      }
-      .listRowInsets(EdgeInsets())
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.isHeader)
+      .padding(.top, MemoraSpacing.lg)
+      .padding(.bottom, MemoraSpacing.xs)
+      .listRowBackground(Color.clear)
+      .listRowSeparator(.hidden)
   }
 }

@@ -46,9 +46,9 @@ import Foundation
     let short = try VoiceActivityTimeline.candidates(probabilities: [0.02], frameDuration: 0.256, duration: 0.1)
     precondition(short.ranges.first?.duration == 0.1)
     let day = try SourceMediaChunk.plan(duration: 86_400)
-    precondition(day.count == 96)
+    precondition(day.count == 288)
     for (index, chunk) in day.enumerated() {
-      precondition(chunk.start == Double(index) * 900 && chunk.duration == 900)
+      precondition(chunk.start == Double(index) * 300 && chunk.duration == 300)
     }
     try checkBundledModel(at: root)
     print("AudioIntelligenceChecks: PASS. Stereo PCM, conservative VAD windows, source-time mapping, 24h chunk planning, both bundle layouts, real Core ML silence inference and tamper rejection.")

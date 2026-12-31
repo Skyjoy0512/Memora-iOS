@@ -8,7 +8,9 @@ import SwiftUI
 /// down around the animation, which is what made the previous drawer drop
 /// frames and occasionally strand itself half open.
 struct SidebarContainer<Sidebar: View, Content: View>: View {
-  @Binding var isOpen: Bool
+  /// Read only by the small pieces below. The two screens inside are built once
+  /// and are not evaluated again while the drawer moves.
+  var drawer: SidebarDrawerState
   /// Screens that own the leading edge — a pushed detail, another tab — opt out
   /// so the drawer never competes with their own back gesture.
   var isEnabled: Bool
@@ -17,105 +19,56 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   @ViewBuilder var content: () -> Content
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var dragTranslation: CGFloat = 0
-  @State private var dragAxis: SidebarDrawerMotion.Axis = .undecided
 
   var body: some View {
     GeometryReader { proxy in
       let width = proxy.size.width * 0.836
-      let offset = resolvedOffset(width: width)
-      let progress = width > 0 ? offset / width : 0
 
       ZStack(alignment: .leading) {
         // Always in the hierarchy so a programmatic open and a drag animate the
-        // same way; `progress` alone decides whether it is seen or interactive.
+        // same way; the drawer alone decides whether it is seen or interactive.
         sidebar()
           .frame(width: width)
           .frame(maxHeight: .infinity, alignment: .top)
-          // Keep the mounted panel outside the viewport while closed so
-          // hosting views cannot expose controls at their old positions.
-          .offset(x: -(1 - progress) * width)
-          .opacity(progress)
-          .allowsHitTesting(isOpen)
-          .accessibilityElement(children: .contain)
-          .accessibilityAddTraits(.isModal)
-          .accessibilityAction(.escape) { setOpen(false) }
-          .accessibilityHidden(!isOpen)
+          .modifier(SidebarPanelPlacement(drawer: drawer, width: width, onEscape: { setOpen(false) }))
 
         content()
           .frame(width: proxy.size.width, height: proxy.size.height)
-          .accessibilityHidden(isOpen)
-          .overlay {
-            if isOpen || progress > 0 {
-              // A light wash, not a blur: the pushed-aside screen stays readable
-              // behind the drawer. It also catches the tap or drag that closes it.
-              Button { setOpen(false) } label: {
-                Rectangle()
-                  .fill(MemoraPalette.background.opacity(0.45))
-                  .frame(maxWidth: .infinity, maxHeight: .infinity)
-                  .contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-              .accessibilityLabel("メニューを閉じる")
-              .accessibilityHidden(!isOpen)
-              .gesture(closeDrag(width: width))
-              .allowsHitTesting(isOpen)
-            }
-          }
-          // Clip the closing overlay too, so it cannot fill the rounded corners.
-          .mask {
-            RoundedRectangle(cornerRadius: 44 * progress, style: .continuous)
-              .ignoresSafeArea(.container)
-          }
-          .modifier(SidebarSlideEffect(offset: offset, onClosed: onCloseAnimationCompleted))
-          .shadow(color: .black.opacity(0.08), radius: 8, x: -4)
+          .modifier(SidebarSurfacePlacement(drawer: drawer, width: width,
+            onClose: { setOpen(false) }, closeDrag: closeDrag(width: width),
+            onClosed: onCloseAnimationCompleted))
 
-        if isEnabled && !isOpen {
-          // Narrow enough to stay out of the way of content taps, matching the
-          // edge the system itself reserves for a back swipe.
-          Color.clear
-            .frame(width: 16)
-            .frame(maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .gesture(openDrag(width: width))
-            .accessibilityHidden(true)
-        }
+        // Narrow enough to stay out of the way of content taps, matching the
+        // edge the system itself reserves for a back swipe.
+        SidebarEdge(drawer: drawer, isEnabled: isEnabled, drag: openDrag(width: width))
       }
       .frame(width: proxy.size.width, height: proxy.size.height)
     }
     .background {
-      (isOpen ? MemoraPalette.secondaryBackground : MemoraPalette.background)
-        .ignoresSafeArea(.container)
+      SidebarBackdrop(drawer: drawer, onClosed: { if reduceMotion { onCloseAnimationCompleted() } })
     }
     .onChange(of: isEnabled) { _, enabled in
-      guard !enabled, isOpen else { return }
+      guard !enabled, drawer.isOpen else { return }
       setOpen(false)
     }
-    .onChange(of: isOpen) { _, open in
-      if !open && reduceMotion { onCloseAnimationCompleted() }
-    }
-  }
-
-  private func resolvedOffset(width: CGFloat) -> CGFloat {
-    SidebarDrawerMotion.offset(isOpen: isOpen, translation: dragTranslation, width: width)
   }
 
   private func openDrag(width: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 12)
       .onChanged { value in
-        guard !isOpen, isEnabled else { return }
+        guard !drawer.isOpen, isEnabled else { return }
         // A mostly vertical swipe belongs to the list underneath. Once locked,
         // the drawer keeps ignoring that touch instead of grabbing it later.
-        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: dragAxis)
-        if dragAxis == .undecided { dragAxis = axis }
+        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: drawer.axis)
+        if drawer.axis == .undecided { drawer.axis = axis }
         guard axis == .horizontal else { return }
         let next = SidebarDrawerMotion.offset(isOpen: false, translation: value.translation.width, width: width)
-        if next != dragTranslation { dragTranslation = next }
+        if next != drawer.translation { drawer.translation = next }
       }
       .onEnded { value in
-        guard dragAxis == .horizontal else {
-          dragAxis = .undecided
-          dragTranslation = 0
+        guard drawer.axis == .horizontal else {
+          drawer.axis = .undecided
+          drawer.translation = 0
           return
         }
         settle(value, width: width, wasOpen: false)
@@ -125,17 +78,17 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   private func closeDrag(width: CGFloat) -> some Gesture {
     DragGesture(minimumDistance: 12)
       .onChanged { value in
-        guard isOpen else { return }
-        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: dragAxis)
-        if dragAxis == .undecided { dragAxis = axis }
+        guard drawer.isOpen else { return }
+        let axis = SidebarDrawerMotion.axis(translation: value.translation, locked: drawer.axis)
+        if drawer.axis == .undecided { drawer.axis = axis }
         guard axis == .horizontal else { return }
         let next = SidebarDrawerMotion.offset(isOpen: true, translation: value.translation.width, width: width)
-        if next != dragTranslation { dragTranslation = next }
+        if next != drawer.translation { drawer.translation = next }
       }
       .onEnded { value in
-        guard dragAxis == .horizontal else {
-          dragAxis = .undecided
-          dragTranslation = 0
+        guard drawer.axis == .horizontal else {
+          drawer.axis = .undecided
+          drawer.translation = 0
           return
         }
         settle(value, width: width, wasOpen: true)
@@ -160,9 +113,9 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
   private func slide(to open: Bool, width: CGFloat? = nil, velocity: CGFloat = 0) {
     let animation: Animation? = reduceMotion ? nil : drawerAnimation(width: width, velocity: velocity)
     withAnimation(animation) {
-      dragTranslation = 0
-      dragAxis = .undecided
-      isOpen = open
+      drawer.translation = 0
+      drawer.axis = .undecided
+      drawer.isOpen = open
     }
   }
 
@@ -173,6 +126,133 @@ struct SidebarContainer<Sidebar: View, Content: View>: View {
       bounce: 0.06,
       initialVelocity: SidebarDrawerMotion.springVelocity(for: velocity, width: width)
     )
+  }
+}
+
+/// How far the drawer is out. Only the views that move with it read this.
+@MainActor
+@Observable
+final class SidebarDrawerState {
+  var isOpen = false
+  var translation: CGFloat = 0
+  @ObservationIgnored var axis: SidebarDrawerMotion.Axis = .undecided
+
+  func offset(width: CGFloat) -> CGFloat {
+    SidebarDrawerMotion.offset(isOpen: isOpen, translation: translation, width: width)
+  }
+
+  func progress(width: CGFloat) -> CGFloat { width > 0 ? offset(width: width) / width : 0 }
+}
+
+private struct SidebarPanelPlacement: ViewModifier {
+  var drawer: SidebarDrawerState
+  var width: CGFloat
+  var onEscape: () -> Void
+
+  func body(content: Content) -> some View {
+    let progress = drawer.progress(width: width)
+    content
+      // Keep the mounted panel outside the viewport while closed so
+      // hosting views cannot expose controls at their old positions.
+      .offset(x: -(1 - progress) * width)
+      .allowsHitTesting(drawer.isOpen)
+      .accessibilityElement(children: .contain)
+      .accessibilityAddTraits(.isModal)
+      .accessibilityAction(.escape, onEscape)
+      .accessibilityHidden(!drawer.isOpen)
+  }
+}
+
+private struct SidebarSurfacePlacement<Drag: Gesture>: ViewModifier {
+  var drawer: SidebarDrawerState
+  var width: CGFloat
+  var onClose: () -> Void
+  var closeDrag: Drag
+  var onClosed: () -> Void
+
+  func body(content: Content) -> some View {
+    let offset = drawer.offset(width: width)
+    let isMoved = drawer.isOpen || offset > 0
+    content
+      .accessibilityHidden(drawer.isOpen)
+      .overlay {
+        if isMoved {
+          // A light wash, not a blur: the pushed-aside screen stays readable
+          // behind the drawer. It also catches the tap or drag that closes it.
+          Button(action: onClose) {
+            Rectangle()
+              .fill(MemoraPalette.background.opacity(0.45))
+              .frame(maxWidth: .infinity, maxHeight: .infinity)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel("メニューを閉じる")
+          .accessibilityHidden(!drawer.isOpen)
+          .gesture(closeDrag)
+          .allowsHitTesting(drawer.isOpen)
+        }
+      }
+      // The rounded corners and the shadow are painted over the edge. Masking or
+      // shadowing the screen itself draws all of it, glass included, a second
+      // time for every frame of the slide.
+      .overlay(alignment: .leading) {
+        if isMoved {
+          SidebarCornerCover()
+            .fill(MemoraPalette.secondaryBackground, style: FillStyle(eoFill: true))
+            .overlay(alignment: .leading) {
+              LinearGradient(colors: [.black.opacity(0), .black.opacity(0.07)], startPoint: .leading, endPoint: .trailing)
+                .frame(width: MemoraSpacing.md)
+                .offset(x: -MemoraSpacing.md)
+            }
+            .frame(width: SidebarCornerCover.radius)
+            .ignoresSafeArea(.container)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+      }
+      .modifier(SidebarSlideEffect(offset: offset, onClosed: onClosed))
+  }
+}
+
+/// The two pieces outside the rounded leading corners of the moved screen.
+private struct SidebarCornerCover: Shape {
+  static let radius: CGFloat = 44
+
+  func path(in rect: CGRect) -> Path {
+    var path = Path(rect)
+    path.addPath(Path(roundedRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width * 3, height: rect.height),
+                      cornerRadius: Self.radius, style: .continuous).intersection(Path(rect)))
+    return path
+  }
+}
+
+private struct SidebarEdge<Drag: Gesture>: View {
+  var drawer: SidebarDrawerState
+  var isEnabled: Bool
+  var drag: Drag
+
+  var body: some View {
+    if isEnabled && !drawer.isOpen {
+      Color.clear
+        .frame(width: 16)
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .gesture(drag)
+        .accessibilityHidden(true)
+    }
+  }
+}
+
+private struct SidebarBackdrop: View {
+  var drawer: SidebarDrawerState
+  var onClosed: () -> Void
+
+  var body: some View {
+    (drawer.isOpen ? MemoraPalette.secondaryBackground : MemoraPalette.background)
+      .ignoresSafeArea(.container)
+      .onChange(of: drawer.isOpen) { _, open in
+        if !open { onClosed() }
+      }
   }
 }
 

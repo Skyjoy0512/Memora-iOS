@@ -9,7 +9,13 @@ struct GlossaryView: View {
   @State private var gmail = GmailService.shared
   @FocusState private var isFieldFocused: Bool
 
+  private var corrections: [String: String] {
+    Dictionary(grouping: TranscriptCorrections.stored(), by: \.correct)
+      .mapValues { $0.map(\.heard).joined(separator: "」「") }
+  }
+
   var body: some View {
+    let corrections = self.corrections
     let automatic = model.transcriptionVocabulary.filter { term in
       !model.glossaryTerms.contains { $0.caseInsensitiveCompare(term) == .orderedSame }
     }
@@ -60,9 +66,17 @@ struct GlossaryView: View {
           .listRowSeparator(.hidden)
         } else {
           ForEach(model.glossaryTerms, id: \.self) { term in
-            Text(term)
-              .font(MemoraTypography.body)
-              .foregroundStyle(MemoraPalette.textPrimary)
+            VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+              Text(term)
+                .font(MemoraTypography.body)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              if let heard = corrections[term] {
+                Text("「\(heard)」と聞こえた時に直します")
+                  .font(MemoraTypography.secondary)
+                  .foregroundStyle(MemoraPalette.textSecondary)
+                  .fixedSize(horizontal: false, vertical: true)
+              }
+            }
               .frame(minHeight: MemoraSpacing.touchTarget)
               // A named action, so it reads 削除 rather than the system's
               // untranslated label.

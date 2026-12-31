@@ -151,8 +151,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     var destination: URL?
     do {
       let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
-      try session.setActive(true)
+      try session.configureForRecording()
       guard session.isInputAvailable else { throw AudioRecorderError.couldNotStart }
 
       let directory = switch purpose {
@@ -236,8 +235,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
     writingDirectory = prepared.directory
     do {
       let session = AVAudioSession.sharedInstance()
-      try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
-      try session.setActive(true)
+      try session.configureForRecording()
       guard session.isInputAvailable else { throw AudioRecorderError.couldNotStart }
       let diagnosticSession = AudioProcessingDiagnostics.begin(.recording)
       diagnostic = diagnosticSession
@@ -491,8 +489,7 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
             coordinator.owns(sessionToken) else { return false }
       do {
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetoothHFP])
-        try session.setActive(true)
+        try session.configureForRecording()
         guard session.isInputAvailable else {
           lastFailureReason = "マイクの入力を確認できませんでした。「再開」を押すか、ここまでの録音を保存してください。"
           return false
@@ -704,6 +701,14 @@ final class AudioRecorderService: NSObject, AVAudioRecorderDelegate {
       self.isPauseRequested = true
       self.onInterruption?(.inputLost(reason))
     }
+  }
+
+  /// Moves a running recording to the microphone chosen in the setting. The
+  /// file and its timeline go on; about a second is not recorded meanwhile.
+  func switchMicrophone() async {
+    guard isContinuous, run.phase == .recording, !isPauseRequested else { return }
+    continueOnNewInput(orPauseWith: "マイクを切り替えられなかったため、録音を一時停止しました。「再開」で続けられます。")
+    await inputSwitch?.value
   }
 
   private func recordingsDirectory() throws -> URL {

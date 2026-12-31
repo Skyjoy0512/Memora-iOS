@@ -37,6 +37,7 @@ struct InlineMarkdownEditor: View {
   /// Identifies one editing session, so a commit that finishes late clears only
   /// the draft belonging to the session it was editing.
   @State private var draftSessionID = UUID()
+  @Environment(\.transcriptSearchQuery) private var searchQuery
   @State private var didRestoreDraft = false
   @State private var editingBaseline: String?
   @State private var draftSaveTask: Task<Void, Never>?
@@ -83,7 +84,8 @@ struct InlineMarkdownEditor: View {
               Text(placeholder)
                 .foregroundStyle(.tertiary)
             } else {
-              Text(Self.attributed(retainedDraft ?? displayText ?? text))
+              Text(searchQuery.isEmpty ? Self.attributed(retainedDraft ?? displayText ?? text)
+                : MemoraSearchHighlight.attributed(retainedDraft ?? displayText ?? text, query: searchQuery))
             }
           }
           .font(font)

@@ -41,6 +41,16 @@ struct SummaryPresentationChecks {
     expect(!SummaryPrompt.document(for: own, transcript: "").contains("# ノートの並べ方"), "本人の書き方は変えない")
     print("要約1回の指示（文章だけ・短い・全部）: \(bytes)バイト")
 
+    // The flag raised while recording, and the person's own memo
+    var marked = input
+    marked.flaggedMoments = MeetingSummaryInput.flaggedMoments(
+      [RecordingMarker(timestamp: 850), RecordingMarker(timestamp: 852), RecordingMarker(timestamp: 1_340)], in: transcript)
+    expect(marked.flaggedMoments.count == 2 && marked.flaggedMoments[0].contains("そうしましょう"), "旗の直前の発言を、1回ずつ")
+    let flagged = SummaryPrompt.document(for: marked, transcript: "")
+    expect(flagged.contains("旗を付けた場面") && !flagged.contains("本人のメモ"), "メモは、入れた時だけ渡す")
+    marked.ownMemo = "お店の人を2人は入れる"
+    expect(SummaryPrompt.document(for: marked, transcript: "").contains("本人のメモ") && !request.contains("旗を付けた場面"), "旗もメモもない時は書かない")
+
     // What comes back
     let reply = """
     # 製品会議

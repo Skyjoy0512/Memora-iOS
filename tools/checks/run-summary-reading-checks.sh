@@ -5,7 +5,7 @@ check_dir=$(mktemp -d "${TMPDIR:-/tmp}/memora-summary-reading.XXXXXX")
 trap 'rm -rf "$check_dir"' EXIT
 sources=(Shared/MemoraIcon.swift App/SummaryProcessingMode.swift App/ReadabilityGuide.swift App/SummaryPrompt.swift
   App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummaryPresentationPrompt.swift App/SummaryPresentationRequest.swift App/SummarySceneGuide.swift App/SummarySceneClassifier.swift
-  App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift App/MemoraFormat.swift
+  App/TranscriptSegment.swift App/RecordingMarker.swift App/SpeakerIdentificationStatus.swift App/MemoraFormat.swift
   App/SummaryArtifactScope.swift App/MeetingSummaryInput.swift App/SummarySourceSegmentID.swift App/SummaryTemplate.swift App/SummaryMarketTemplate.swift
   App/SummaryTemplateChoice.swift App/SummaryUseCase.swift App/VideoSummaryTemplate.swift App/SummarySensitivity.swift App/SummaryLength.swift
   App/SummaryPreferences.swift App/SummaryTemplateCategory.swift App/SummaryTemplateCatalog.swift App/SummaryTemplateCatalog+Workflows.swift

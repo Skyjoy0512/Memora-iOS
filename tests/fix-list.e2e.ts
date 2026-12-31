@@ -352,7 +352,7 @@ test('fix list: waiting states, Memoraに聞く copy and question cards send thr
   // Ask AI empty start uses the same pills and Ask AI copy.
   await tapTab(screen, 'Ask AI');
   await expect(screen.getByTestId('ai.composer.input')).toHaveValue('Memoraに聞く');
-  await expect(screen.getByRole('button', { name: '記録からタスク候補を作る', exact: true })).toBeVisible();
+  await expect(screen.getByRole('button', { name: /やることは？|やることを拾って|手伝って/ })).toBeVisible();
   await settle(500);
 });
 

@@ -10,6 +10,7 @@ enum TranscriptionService {
   static func transcribe(fileURL: URL?, vocabulary: [String] = [], cloudVocabulary: [String] = [], onDeviceOnly: Bool = false,
                          locale: Locale? = nil, isPreparedChunk: Bool = false,
                          recordingManifest: RecordingAudioManifest? = nil, recordingDirectory: URL? = nil,
+                         onProgress: @escaping @Sendable (TranscriptionProgress) -> Void = { _ in },
                          authorizeCloud: (@MainActor @Sendable () -> Bool)? = nil) async -> TranscriptionOutcome {
     let isSegmented = (recordingManifest?.parts.count ?? 0) > 1
     guard fileURL != nil || isSegmented else { return .unavailable }
@@ -29,13 +30,14 @@ enum TranscriptionService {
         if isSegmented {
           guard let recordingManifest, let recordingDirectory else { return .unavailable }
           return await RecordedAudioTranscription.transcribe(.parts(recordingManifest, directory: recordingDirectory),
-            locale: locale, vocabulary: vocabulary) { chunkURL in
+            locale: locale, vocabulary: vocabulary, onProgress: onProgress) { chunkURL in
               await transcribe(fileURL: chunkURL, vocabulary: vocabulary, onDeviceOnly: true,
                 locale: locale, isPreparedChunk: true)
             }
         }
         guard let fileURL else { return .unavailable }
-        return await RecordedAudioTranscription.transcribe(fileURL, locale: locale, vocabulary: vocabulary) { chunkURL in
+        return await RecordedAudioTranscription.transcribe(fileURL, locale: locale, vocabulary: vocabulary,
+          onProgress: onProgress) { chunkURL in
           await transcribe(fileURL: chunkURL, vocabulary: vocabulary, onDeviceOnly: true,
             locale: locale, isPreparedChunk: true)
         }

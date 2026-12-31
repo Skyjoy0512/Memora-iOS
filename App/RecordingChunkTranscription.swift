@@ -1,8 +1,7 @@
 import Foundation
 
-/// Hidden, default-off experimental policy. It is not exposed in Settings
-/// until a physical-device run verifies battery, thermal and live-display
-/// behavior; simulator builds never turn it on by default.
+/// Off until the person turns it on in Settings: it costs battery and heat,
+/// which only a real iPhone and a real meeting can measure.
 enum RecordingChunkTranscriptionFeature {
   static let defaultsKey = "memora.recording.transcribeWhileRecording.experimental"
   static var isEnabled: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
@@ -45,9 +44,15 @@ actor RecordingChunkTranscription {
     session.task = Task { [weak self] in
       _ = await previous?.value
       guard let self, !Task.isCancelled, await self.canContinue(recordingID: recordingID) else { return }
-      let outcome = await TranscriptionService.transcribe(fileURL: fileURL)
-      guard !Task.isCancelled, case .segments(let local) = outcome else {
-        if case .cancelled = outcome { return }
+      let outcome = await TranscriptionService.transcribe(fileURL: fileURL, onDeviceOnly: true)
+      guard !Task.isCancelled else { return }
+      let local: [TranscriptSegment]
+      switch outcome {
+      case .segments(let segments): local = segments
+      // A quiet quarter of an hour is a result, not a failure.
+      case .nothingRecognized: local = []
+      case .cancelled: return
+      case .failed, .unavailable:
         await self.markFallback(recordingID: recordingID)
         return
       }
@@ -88,8 +93,12 @@ actor RecordingChunkTranscription {
         return nil
       }
       let offset = Double(part.frameOffset) / Double(manifest.sampleRate)
-      let outcome = await TranscriptionService.transcribe(fileURL: url)
-      guard case .segments(let local) = outcome else {
+      let outcome = await TranscriptionService.transcribe(fileURL: url, onDeviceOnly: true)
+      let local: [TranscriptSegment]
+      switch outcome {
+      case .segments(let segments): local = segments
+      case .nothingRecognized: local = []
+      case .cancelled, .failed, .unavailable:
         sessions.removeValue(forKey: recordingID)
         return nil
       }

@@ -79,7 +79,7 @@ struct PersonBetweenCard: View {
         .font(MemoraTypography.body)
         .foregroundStyle(MemoraPalette.textPrimary)
       Text(detail)
-        .font(MemoraTypography.metadata)
+        .font(MemoraTypography.fact)
         .foregroundStyle(MemoraPalette.textSecondary)
     }
     .multilineTextAlignment(.leading)

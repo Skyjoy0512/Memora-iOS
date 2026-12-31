@@ -15,6 +15,8 @@ struct SummaryGenerationSheet: View {
   @State private var showsEnginePicker = false
   @State private var showsAdvanced = false
   @State private var didPrepare = false
+  @State private var newInstruction: SummaryMarketTemplate?
+  @State private var openedInstructionID: String?
   var meetingID: UUID
 
   var body: some View {
@@ -23,9 +25,14 @@ struct SummaryGenerationSheet: View {
         VStack(alignment: .leading, spacing: 0) {
           templateSection
             .memoraEnter()
-          otherTemplatesRow
-            .padding(.top, MemoraSpacing.lg)
-            .memoraEnter()
+          VStack(spacing: 0) {
+            otherTemplatesRow
+            MemoraRowDivider(leadingInset: MemoraSpacing.lg, trailingInset: MemoraSpacing.lg)
+            ownInstructionRow
+          }
+          .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+          .padding(.top, MemoraSpacing.lg)
+          .memoraEnter()
           lengthSection
             .padding(.top, MemoraSpacing.xl)
             .memoraEnter()
@@ -55,6 +62,12 @@ struct SummaryGenerationSheet: View {
       .sheet(isPresented: $showsPrivacy) { RecordPrivacySettingsView(meetingID: meetingID) }
       .sheet(isPresented: $showsOtherTemplates) {
         SummaryTemplateChoicesView(selection: templateSelection, choices: choices)
+      }
+      .sheet(item: $newInstruction, onDismiss: selectNewInstruction) {
+        SummaryTemplateEditor(template: $0, trialNoteID: meetingID)
+      }
+      .onChange(of: newInstruction) { _, new in
+        if let new { openedInstructionID = new.id }
       }
       .sheet(isPresented: $showsEnginePicker) {
         SummaryEnginePickerView(engineChoice: $engineChoice)
@@ -98,8 +111,34 @@ struct SummaryGenerationSheet: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(MemoraRowButtonStyle())
-    .background(MemoraPalette.card, in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     .accessibilityHint("すべてのテンプレートから選びます")
+  }
+
+  /// An instruction that was saved is the one to use now.
+  private func selectNewInstruction() {
+    if let id = openedInstructionID, let choice = model.summaryChoice(id) { template = choice }
+    openedInstructionID = nil
+  }
+
+  private var ownInstructionRow: some View {
+    Button {
+      InteractionFeedback.shared.send(.tap)
+      newInstruction = SummaryMarketTemplate(id: "custom.\(UUID().uuidString)",
+        title: "", detail: "", symbol: .docText, lead: "", isCustom: true)
+    } label: {
+      HStack(spacing: MemoraSpacing.sm) {
+        Text("自分で指示を書く")
+          .font(MemoraTypography.body)
+          .foregroundStyle(MemoraPalette.textPrimary)
+        Spacer(minLength: MemoraSpacing.sm)
+        MemoraDisclosureArrow()
+      }
+      .padding(.horizontal, MemoraSpacing.lg)
+      .frame(minHeight: 52)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(MemoraRowButtonStyle())
+    .accessibilityIdentifier("summary.ownInstruction")
   }
 
   private var lengthSection: some View {

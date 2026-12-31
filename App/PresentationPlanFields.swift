@@ -12,10 +12,10 @@ struct PresentationPlanFields: View {
         LabeledContent("判断事項") { TextField("何を判断してほしいか", text: $plan.decision, axis: .vertical) }
       } header: { MemoraFormHeader { Text("目的と対象読者") } }
       Section {
-        TextField("未確認の前提（1行に1件）", text: $plan.assumptionsText, axis: .vertical)
-      } header: { MemoraFormHeader { Text("未確認事項") } } footer: {
+        TextField("1行に1つずつ", text: $plan.assumptionsText, axis: .vertical)
+      } header: { MemoraFormHeader { Text("まだ確かめていないこと") } } footer: {
         MemoraFormFooter {
-          Text("安全に推定した条件も、確認済みの事実と分けて残します。")
+          Text("決まったことと分けて残します。")
         }
       }
       Section {

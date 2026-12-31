@@ -3,6 +3,7 @@ import SwiftUI
 struct SummaryStyleSettingsView: View {
   @Environment(MemoraModel.self) private var model
   @AppStorage(MemoraModel.autoSummaryAfterTranscriptionKey) private var autoSummaryAfterTranscription = false
+  @AppStorage(MeetingSummaryInput.usesMemoOutsideKey) private var usesMemoOutside = false
   @AppStorage("memora.summary.sectionOrder.v1") private var sectionOrderRaw = "decisions,tasks,questions"
 
   private let styleChoices: [SummaryTemplateChoice?] = [nil] + SummaryTemplateChoice.builtInChoices
@@ -92,6 +93,28 @@ struct SummaryStyleSettingsView: View {
         .memoraEnter()
       }
 
+      Section {
+        Toggle(isOn: $usesMemoOutside) {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            Text("外のAIにも、メモを読ませる")
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+            Text("オフの時は、旗を付けた所だけを要約で大事にします")
+              .font(MemoraTypography.secondary)
+              .foregroundStyle(MemoraPalette.textSecondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          .memoraFormRow()
+        }
+        .tint(MemoraPalette.switchOn)
+        .accessibilityIdentifier("settings.summary.memoOutside")
+        .memoraEnter()
+      } footer: {
+        MemoraFormFooter {
+          Text("iPhoneの中のAIは、いつもメモを読んで要約します。メモは外へ出ません。")
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
       TaskDraftSettingsSection()
 
       Section {

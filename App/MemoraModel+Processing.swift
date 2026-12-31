@@ -84,6 +84,7 @@ extension MemoraModel {
   ) {
     guard !isRestoring, isStoreWritable(), !speakerAnalysisIDs.contains(id),
           let original = meeting(id: id) else { return }
+    beginProcessingLease(for: id)
     let revision = ProcessingService.inputRevision(original.transcript)
     let generation = aiWorkspaceGeneration
     let selectedEngine = onDeviceOnly ? TranscriptionEngine.speechAnalyzer : EngineAvailability.currentTranscriptionEngine()
@@ -152,6 +153,14 @@ extension MemoraModel {
         cloudVocabulary: self.processingVocabulary(external: true),
         onDeviceOnly: onDeviceOnly,
         recordingManifest: original.recordingAudioManifest, recordingDirectory: MediaFiles.directory,
+        onProgress: { progress in
+          Task { @MainActor [weak self] in
+            // A late tick must not bring back a job that has ended.
+            guard let self, self.processing.isActive(id) else { return }
+            self.transcriptionProgress[id] = progress
+            self.reportProcessingLease(for: id, step: progress.label ?? "文字に起こしています")
+          }
+        },
         authorizeCloud: { [weak self] in
           guard let self, !Task.isCancelled, self.aiWorkspaceGeneration == generation,
                 self.currentTeamID == nil, !self.isRestoring,
@@ -172,6 +181,7 @@ extension MemoraModel {
       }
       return outcome
     } apply: { [weak self] outcome in
+      self?.transcriptionProgress[id] = nil
       guard let self, !Task.isCancelled else { return }
       guard ProtectedDataGate.isAvailable else {
         // A lock during an engine run is not an engine failure. Keep the audio
@@ -200,8 +210,9 @@ extension MemoraModel {
   private func applyTranscription(_ outcome: TranscriptionOutcome, to id: UUID, automaticallySummarize: Bool = false) {
     switch outcome {
     case .segments(let segments):
+      let corrected = correctedTranscript(segments)
       guard updateMeeting(id, change: { meeting in
-        meeting.transcript = segments
+        meeting.transcript = corrected
         meeting.status = .waitingForSummary
         meeting.updatedAt = .now
       }) else { return }
@@ -221,6 +232,7 @@ extension MemoraModel {
           if summaryResult == .queued || summaryResult == .alreadyPending {
             self.resumePendingSummariesIfNeeded()
           }
+          self.settleProcessingLeases()
           self.announce(summaryResult.completionAnnouncement)
         }
       } else {

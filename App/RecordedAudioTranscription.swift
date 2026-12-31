@@ -9,9 +9,11 @@ enum RecordedAudioTranscription {
                          staging: SourceMediaStaging = .shared,
                          preparationPolicy: RecordedAudioPreparationPolicy = .validated,
                          checkReadiness: @escaping @Sendable () throws -> Void = { try AudioProcessingReadiness.check() },
+                         onProgress: @escaping @Sendable (TranscriptionProgress) -> Void = { _ in },
                          recognize: @escaping @Sendable (URL) async -> TranscriptionOutcome) async -> TranscriptionOutcome {
     await transcribe(.file(url), locale: locale, vocabulary: vocabulary, checkpointStore: checkpointStore,
-      staging: staging, preparationPolicy: preparationPolicy, checkReadiness: checkReadiness, recognize: recognize)
+      staging: staging, preparationPolicy: preparationPolicy, checkReadiness: checkReadiness,
+              onProgress: onProgress, recognize: recognize)
   }
 
   static func transcribe(_ input: RecordedAudioInput, locale: Locale, vocabulary: [String],
@@ -19,6 +21,7 @@ enum RecordedAudioTranscription {
                          staging: SourceMediaStaging = .shared,
                          preparationPolicy: RecordedAudioPreparationPolicy = .validated,
                          checkReadiness: @escaping @Sendable () throws -> Void = { try AudioProcessingReadiness.check() },
+                         onProgress: @escaping @Sendable (TranscriptionProgress) -> Void = { _ in },
                          recognize: @escaping @Sendable (URL) async -> TranscriptionOutcome) async -> TranscriptionOutcome {
     do {
       return try await AudioProcessingDiagnostics.trace(.recordedTranscription) {
@@ -27,7 +30,8 @@ enum RecordedAudioTranscription {
         return try await SourceProcessingQueue.shared.perform(priority: .recordingTranscription) {
           diagnostic?.end(queued, outcome: .success)
           return try await run(input, locale: locale, vocabulary: vocabulary, store: checkpointStore,
-            staging: staging, preparationPolicy: preparationPolicy, checkReadiness: checkReadiness, recognize: recognize)
+            staging: staging, preparationPolicy: preparationPolicy, checkReadiness: checkReadiness,
+              onProgress: onProgress, recognize: recognize)
         }
       } outcome: { $0.diagnosticOutcome }
     } catch is CancellationError {
@@ -43,6 +47,7 @@ enum RecordedAudioTranscription {
                           store: SourceMediaCheckpointStore, staging: SourceMediaStaging,
                           preparationPolicy: RecordedAudioPreparationPolicy,
                           checkReadiness: @escaping @Sendable () throws -> Void,
+                          onProgress: @Sendable (TranscriptionProgress) -> Void,
                           recognize: @Sendable (URL) async -> TranscriptionOutcome) async throws -> TranscriptionOutcome {
     let scopeURL: URL = switch input { case .file(let url): url; case .parts(_, let directory): directory }
     let scoped = scopeURL.startAccessingSecurityScopedResource()
@@ -63,6 +68,8 @@ enum RecordedAudioTranscription {
     var completed = checkpoint?.completedChunks ?? 0
     var revisions = checkpoint?.chunkRevisions
     diagnostic?.chunks(reused: completed, completed: completed)
+    onProgress(.init(heard: completed > 0 ? chunks[completed - 1].start + chunks[completed - 1].duration : 0,
+                     total: duration, lines: segments))
     return try await withThrowingTaskGroup(of: SourceMediaAudioLease.self) { pending in
       defer { pending.cancelAll() }
       var preparedIndex: Int?
@@ -76,7 +83,7 @@ enum RecordedAudioTranscription {
           audio = next
           preparedIndex = nil
         } else {
-          audio = try await prepare(chunk, index: index, asset: asset, directory: stage.directory,
+          audio = try await prepare(chunk.padded(within: duration), index: index, asset: asset, directory: stage.directory,
             checkReadiness: checkReadiness)
         }
         defer { audio.remove() }
@@ -84,7 +91,7 @@ enum RecordedAudioTranscription {
         try checkReadiness()
         if index + 1 < chunks.count, preparationPolicy.shouldPrepareNext(in: stage.directory) {
           let nextIndex = index + 1
-          let nextChunk = chunks[nextIndex]
+          let nextChunk = chunks[nextIndex].padded(within: duration)
           pending.addTask {
             try await prepare(nextChunk, index: nextIndex, asset: asset, directory: stage.directory,
               checkReadiness: checkReadiness)
@@ -105,14 +112,9 @@ enum RecordedAudioTranscription {
         try Task.checkCancellation()
         switch outcome {
         case .segments(let local):
-          for var segment in local {
-            guard segment.timestamp.isFinite, segment.timestamp >= 0,
-                  segment.timestamp <= chunk.duration + 1,
-                  segment.endTime.map({ $0.isFinite && $0 >= segment.timestamp && $0 <= chunk.duration + 1 }) ?? true else {
-              throw SourceMediaFailure.invalidTranscript
-            }
-            segment.timestamp = chunk.start + min(segment.timestamp, chunk.duration)
-            segment.endTime = segment.endTime.map { chunk.start + min($0, chunk.duration) }
+          for var segment in try chunk.owned(local, from: chunk.padded(within: duration), total: duration) {
+            segment.timestamp += chunk.start
+            segment.endTime = segment.endTime.map { $0 + chunk.start }
             segment.recognitionEngine = "apple"
             segment.recognitionModel = "SpeechAnalyzer"
             segment.recognitionLanguage = locale.identifier
@@ -132,6 +134,7 @@ enum RecordedAudioTranscription {
           throw SourceMediaFailure.transcriptTooLarge
         }
         store.save(prefix, key: key, session: session)
+        onProgress(.init(heard: chunk.start + chunk.duration, total: duration, lines: segments))
       }
       try Task.checkCancellation()
       let verification = diagnostic?.begin(.verification)

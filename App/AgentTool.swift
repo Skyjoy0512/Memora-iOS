@@ -216,11 +216,11 @@ enum AgentTool: String, CaseIterable {
         "slides": [
           "type": "array",
           "maxItems": 65,
-          "description": "先に根拠付きの主張の列を作り、各主張に合うlayoutを選ぶ。構造化レイアウトはcontent_jsonに実データを渡す。必要データがない型は選ばない。",
+          "description": "先に根拠付きの主張の列を作り、各主張に合うlayoutを選ぶ。構造化レイアウトはcontent_jsonに実データを渡す。必要データがない型は選ばない。\n" + PresentationWritingGuide.text,
           "items": object([
             "title": string("スライドの見出し"),
             "layout": ["type": "string", "enum": (1...30).map { String(format: "b%02d", $0) } + (1...35).map { String(format: "m%02d", $0) }, "description": "65型。未指定なら従来の箇条書き。PowerPointスキルの型対応に従う"],
-            "content_json": string("layout指定時は必須のJSON object。items:[{heading,body}]、table:{columns:[文字列],rows:[[文字列]],scores:[[0〜1]],rowGroups:[文字列]}、metrics:[{label,value:数値,unit,detail}]、chart:{kind:bar/line/pie/stacked/scatter/waterfall,categories:[文字列],series:[{name,values:[数値]}],xLabel,yLabel,unit,points:[{label,x,y}],totalIndices:[0始まりの絶対値バー位置]}、diagram:{nodes:[{id,label,level:0〜3}],edges:[{from,to,label}]}、schedule:{periods:[文字列],entries:[{label,lane,start:0始まり,end:含む}]}。共通:subtitle,annotations:[文字列],sources:[{title,locator,excerpt}]。必要な項目だけ。出典と数値は許可された原資料から。項目最大6、表6×6、グラフ4系列10区分。図形位置はアプリが決める。"),
+            "content_json": string("layout指定時は必須のJSON object。items:[{heading,body}]、table:{columns:[文字列],rows:[[文字列]],scores:[[0〜1]],rowGroups:[文字列],recommendedColumn:すすめる列(0始まり・任意)}、metrics:[{label,value:数値,unit,detail}]、chart:{kind:bar/line/pie/stacked/scatter/waterfall,categories:[文字列],series:[{name,values:[数値]}],xLabel,yLabel,unit,points:[{label,x,y}],totalIndices:[0始まりの絶対値バー位置]}、diagram:{nodes:[{id,label,level:0〜3}],edges:[{from,to,label}]}、schedule:{periods:[文字列],entries:[{label,lane,start:0始まり,end:含む}]}。共通:subtitle,annotations:[文字列],sources:[{title,locator,excerpt}]。必要な項目だけ。出典と数値は許可された原資料から。項目最大6、表6×6、グラフ4系列10区分。図形位置はアプリが決める。"),
             "bullets": ["type": "array", "items": ["type": "string"], "description": "要点"],
             "notes": string("発表時の補足と、確認した記録の資料名・参照箇所（任意）。PowerPointの発表者ノートへ出力。未確認の出典を作らない")
           ], required: ["title", "bullets"])
@@ -312,4 +312,19 @@ enum AgentTool: String, CaseIterable {
 
 extension AgentToolCall {
   var tool: AgentTool? { AgentTool(rawValue: name) }
+}
+
+/// How a page is written so the design can carry it. The drawing side picks
+/// sizes and colours; these are the choices only the writer can make.
+enum PresentationWritingGuide {
+  static let text = """
+  見せ方の決まり:
+  - 題名は、そのページで言いたいことを1文で書く。40文字まで。「です」「ます」で終えない。「課題：」のような名札を前に付けない。
+  - 1ページで言うことは1つ。項目は2〜4個。見出しは12文字、説明は45文字まで。長くなるならページを分ける。
+  - 同じ型を3ページ続けない。比べる時は表、増えた減ったはグラフ、順番は予定か矢羽、理由は項目の型を選ぶ。
+  - 案を比べる表（m10）は、すすめる案の列を table.recommendedColumn に0始まりで入れる。すすめる案がなければ入れない。
+  - グラフの annotations は、1つ目に「だから何か」を20文字くらいで、2つ目にその説明を書く。題名と同じことは書かない。
+  - 1枚目は表紙（b01）。subtitle はだれに向けた何の話かを短く。最後は m35 で、題名に決めてほしいことを書き、項目に数字や条件を3つまで入れる。
+  - 「最適化」「推進」「強化」のような大きな言葉より、だれが何をするかを書く。
+  """
 }
