@@ -10,7 +10,12 @@ struct RecordSearchSheet: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var query = ""
   @State private var filters = SearchFilters()
+  @State private var selectedNotes: Set<UUID>?
+  @State private var openRow: UUID?
+  @State private var openedNote: OpenedNote?
   @FocusState private var isQueryFocused: Bool
+
+  private struct OpenedNote: Hashable, Identifiable { var id: UUID }
 
   var body: some View {
     NavigationStack {
@@ -23,6 +28,8 @@ struct RecordSearchSheet: View {
         }
       }
       .toolbar(.hidden, for: .navigationBar)
+      .noteSelection($selectedNotes) { dismiss() }
+      .navigationDestination(item: $openedNote) { MeetingDetailView(meetingID: $0.id, leaveSheet: { dismiss() }) }
       .memoraScreenEntrance()
       .memoraSheet(MemoraSheetConfiguration(detents: [.large]))
       .onChange(of: filters) { _, _ in
@@ -117,19 +124,10 @@ struct RecordSearchSheet: View {
           if !matchingMeetings.isEmpty {
             resultHeading("会話", count: matchingMeetings.count)
             ForEach(Array(matchingMeetings.enumerated()), id: \.element.id) { index, meeting in
-              NavigationLink {
-                MeetingDetailView(meetingID: meeting.id)
-              } label: {
-                let folder = meeting.spaceID.flatMap { model.space(id: $0) }
-                NoteListRow(
-                  meeting: meeting,
-                  folderName: folder?.name,
-                  folderTone: model.tone(forFolder: folder?.id),
-                  highlightQuery: query
-                )
+              NoteSwipeRow(meeting: meeting, selected: $selectedNotes, openRow: $openRow, highlightQuery: query) {
+                isQueryFocused = false
+                openedNote = OpenedNote(id: meeting.id)
               }
-              .buttonStyle(MemoraRowButtonStyle())
-              .navigationLinkIndicatorVisibility(.hidden)
               .memoraEnter()
               if index < matchingMeetings.count - 1 {
                 MemoraRowDivider()

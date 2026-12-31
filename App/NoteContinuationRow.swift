@@ -56,6 +56,8 @@ struct NoteContinuationRow: View {
         .accessibilityIdentifier("note.thread.question")
       }
     }
+    // With nothing to show, the row gives back the gap the page puts around it.
+    .padding(.top, latest == nil && question == nil ? -MemoraSpacing.xxl : 0)
     .animation(reduceMotion ? nil : MemoraMotion.control, value: question?.id)
     // Comparing every note is too much work to repeat while scrolling.
     .task(id: model.meeting(id: meetingID).map { [$0.id, $0.continuesMeetingID, $0.activeSummaryVersionID] }) { refresh() }

@@ -373,6 +373,8 @@
 | TeamJoinSheet | シート（RootTabView.swift, WorkspaceSettingsView.swift） |  |  |  | 済 | 済 | 済 |
 | ToolbarIconButton | シート（BridgeSettingsView.swift, RootTabView.swift） |  |  |  | 済 | 済 | 済 |
 | VideoTranscriptImportSheet | シート（ProjectSourceDetailView.swift） |  |  |  | 済 | 済 | 済 |
+| NoteShareSheet.swift（送る） | シート（MeetingDetailView.swift, HomeView.swift, LibraryView.swift, LibraryCollectionView.swift, SpaceDetailView.swift） |  |  |  | 済 | 済 | 済 |
+| PersonTopicSheet.swift（人の話題） | シート（PersonDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | WebResearchSaveSheet | シート（AIMessageView.swift, WebResearchDetailView.swift） |  |  |  | 済 | 済 | 済 |
 | WebhookEditor | シート（WebhookSettingsView.swift） |  |  |  | 済 | 済 | 済 |
 | CompanyPresentationPreviewSheet.swift（追加ページ・会社書式） | シート（CompanyPresentationPreviewButton.swift） | 会社書式の追加ページ確認。標準書体とパレット | 段階E-3 | 済 | 済 | 済 |

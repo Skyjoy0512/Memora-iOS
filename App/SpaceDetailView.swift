@@ -14,6 +14,7 @@ struct SpaceDetailView: View {
   @State private var selectedTab = ProjectWorkspaceTab.overview
   @State private var isHeaderNameVisible = true
   @State private var isCoverVisible = true
+  @State private var coverHeight: CGFloat = 0
   @State private var calendarAccess = CalendarService.access
   @State private var upcoming = UpcomingMeetingStore()
   @State private var query = ""
@@ -108,7 +109,7 @@ struct SpaceDetailView: View {
         FolderPickerSheet(target: target, initialMode: .move)
       }
       .sheet(item: $shareTarget) { meeting in
-        ActivityView(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))]) { _ in }
+        NoteShareSheet(meeting: meeting)
       }
       .sheet(item: $noteSharePayload) { payload in
         ActivityView(items: payload.items) { _ in }
@@ -196,7 +197,7 @@ struct SpaceDetailView: View {
   private func toolbar(_ space: MemoraSpace) -> some ToolbarContent {
     if !isSelectionMode {
       ToolbarItem(placement: .principal) {
-        if isHeaderNameVisible {
+        if isHeaderNameVisible && isCoverVisible {
           Color.clear
             .frame(width: 1, height: 1)
             .accessibilityElement()
@@ -316,6 +317,7 @@ struct SpaceDetailView: View {
         .frame(maxWidth: .infinity)
       }
       .tracksRootTabScroll()
+      .memoraTracksCover(height: $coverHeight, isVisible: $isCoverVisible)
       .scrollIndicators(.visible)
       .sheet(item: $settingsTarget) { folder in
         FolderSettingsSheet(space: folder)
@@ -343,8 +345,8 @@ struct SpaceDetailView: View {
       onNameVisibilityChange: { visible in
         if isHeaderNameVisible != visible { isHeaderNameVisible = visible }
       },
-      onCoverVisibilityChange: { visible in
-        if isCoverVisible != visible { isCoverVisible = visible }
+      onCoverHeightChange: { height in
+        if coverHeight != height { coverHeight = height }
       }
     )
     // The cover reaches both edges of the screen.

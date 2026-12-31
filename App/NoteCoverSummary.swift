@@ -10,6 +10,7 @@ struct NoteCoverSummary: View {
   var line: String
   var note: String?
   var view: SummaryView?
+  var showPerson: (UUID) -> Void
   var showPeople: () -> Void
   @State private var isEditing = false
   @State private var draft = ""
@@ -55,7 +56,13 @@ struct NoteCoverSummary: View {
   }
 
   private func faces(_ people: [Person]) -> some View {
-    Button(action: showPeople) {
+    Menu {
+      ForEach(people) { person in
+        Button(person.name) { showPerson(person.id) }
+      }
+      Divider()
+      Button("参加者を直す", icon: .personBadgePlus, action: showPeople)
+    } label: {
       HStack(spacing: MemoraSpacing.xs + MemoraSpacing.xxs) {
         ForEach(people.prefix(3)) { person in
           PersonAvatar(name: person.name, size: 30, photoData: person.photoData)
@@ -71,7 +78,7 @@ struct NoteCoverSummary: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("参加者、\(people.map(\.name).joined(separator: "、"))")
-    .accessibilityHint("参加者を編集します")
+    .accessibilityHint("人のページを開くか、参加者を直します")
   }
 
   private func picture(_ view: SummaryView) -> some View {

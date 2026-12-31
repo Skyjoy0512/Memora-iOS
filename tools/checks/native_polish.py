@@ -37,6 +37,9 @@ ARTWORK = {
     "Reference/TabsBar.swift",
     "MemoraTypography.swift",
     "DocumentPDF.swift",
+    # Share PDF/PNG exports keep the paper's fixed type size; the app around
+    # them still follows Dynamic Type.
+    "NoteShareRenderer.swift",
 }
 
 FULL_BLEED = {

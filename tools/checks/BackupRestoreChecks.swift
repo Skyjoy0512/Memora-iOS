@@ -88,7 +88,10 @@ struct BackupRestoreChecks {
     var project = MemoraSpace()
     project.symbol = "folder.smartphone"
     project.tone = "ha"
-    let person = Person(id: UUID(), name: "検証用の人物", note: nil, contactIdentifier: nil)
+    var person = Person(id: UUID(), name: "検証用の人物", note: "直した役割", contactIdentifier: nil)
+    person.memo = "自分だけのメモ"
+    person.hiddenTopics = ["予算"]
+    person.topicNames = ["直す時間": "直す時間を先に取る"]
     let now = Date.now
     var memory = AIMemory(id: UUID(), text: "簡潔な文章を好む", origin: .told, createdAt: now,
       semantic: .init(type: .style, value: "簡潔な文章を好む", sourceReference: "settings", observedAt: now, updatedAt: now, validFrom: now))
@@ -148,6 +151,7 @@ struct BackupRestoreChecks {
 
     let manifest = try BackupPackage.read(from: package)
     precondition(manifest.aiMemories == [memory] && manifest.mailDrafts == [draft] && manifest.companyTemplates == [template, powerpointTemplate])
+    precondition(manifest.people == [person], "the person's memo, edited topic names and hidden topics must survive backup serialization")
     precondition(manifest.spaces.first?.symbol == "folder.smartphone",
       "the chosen folder symbol must survive backup serialization")
     precondition(manifest.spaces.first?.tone == "ha",
@@ -355,7 +359,9 @@ struct BackupRestoreChecks {
     let drafts = try JSONDecoder().decode([MailDraft].self, from: read(reopened, "mail"))
     let templates = try JSONDecoder().decode([CompanyTemplate].self, from: read(reopened, "templates"))
     let documents = try JSONDecoder().decode([MemoraDocument].self, from: read(reopened, "documents"))
+    let people = try JSONDecoder().decode([Person].self, from: read(reopened, "memoraPeople"))
     precondition(memories == [memory] && drafts == [draft] && templates == [template, powerpointTemplate] && documents == [document])
+    precondition(people == [person], "restored people keep the memo, edited names and removed topics")
     for (name, bytes) in workspaceFiles {
       let restored = try Data(contentsOf: ProjectSourceFiles.resolve(name)!)
       precondition(restored == bytes)
@@ -432,7 +438,8 @@ struct BackupRestoreChecks {
 
   static func writes(_ value: BackupPackage.Manifest) throws -> [(key: String, data: Data)] {
     [("memories", try JSONEncoder().encode(value.aiMemories)), ("mail", try JSONEncoder().encode(value.mailDrafts)),
-     ("templates", try JSONEncoder().encode(value.companyTemplates)), ("documents", try JSONEncoder().encode(value.documents))]
+     ("templates", try JSONEncoder().encode(value.companyTemplates)), ("documents", try JSONEncoder().encode(value.documents)),
+     ("memoraPeople", try JSONEncoder().encode(value.people))]
   }
   static func read(_ store: LocalStore, _ key: String) -> Data {
     guard case .data(let data) = store.readOutcome(key) else { preconditionFailure("Missing restored key") }; return data

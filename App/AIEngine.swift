@@ -13,7 +13,7 @@ enum AIEngine: String, CaseIterable, Identifiable, Codable {
 
   var label: String {
     switch self {
-    case .automatic: "おまかせ"
+    case .automatic: "自動"
     case .memora: "Memora Intelligence"
     case .foundation: "端末内AI"
     case .local: "ローカルLLM"

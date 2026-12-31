@@ -1113,3 +1113,22 @@ Reviewer: OpenCode with the configured DeepSeek model on `main` (base `33c051a3`
 - 視覚の判断: 選択行は `memoraZoomSource` に選択色を渡して単一の面にした（`qa-fix-select` Light/Darkを確認）。ボタンなしの予定カードは絵を右下に重ね、下の空きを詰めた（`qa-fix-calendar-ended` / `off` を確認）。タスクの止まる見出しは画面色の不透明面＋短い下端のぼかしにし、下の行の字が見出しに重ならないことを `qa-fix-tasks-scrolled` で確認した。`qa-fix-calendar-next` は「明日 10:00」と「準備を見る」を確認した。
 - 動作: 宿題4件、停止理由、日付、リネーム保持、斜めスワイプ復帰、開いている行のタップ閉じを `fix-list.e2e.ts` 7/7と `task-voice.e2e.ts` 6/6で確認。ホストは `run-quality-checks.sh` 38/38、`test_sidebar_brand_assets.py` 9/9、デザイン整合12/12、モーション方針合格、視覚ガード6/6、ダーク基準400枚合格。
 - 境界: 有料AI・実機・指示外のE2Eは未実行。シミュレーターの結果は実機の結果ではない。
+
+
+## 2026-12-31 Memora 3回目「共有と人のページ」
+
+- **パッチ**: `Memora_share_person_kit.zip` の `共有と人のページ.patch` を `git apply --3way --index` で適用（60ファイル、競合なし）。アプリのコンパイル修正は不要で、適用直後の Debug `1798703469661-FC19C284` から成功。手直し後の最終 Debug `1798713664043-671D5587` / Release `1798714540016-F0450A20` は iOS Simulator 向けに成功（既知の AppIntents metadata と `VoiceClipExporter` の warning 2件、エラー0）。`bitrig preview -platform iOS` も成功。
+- **PDFと画像の修正**: 表紙の絵が決まったことと同じ題名の時に決定の下へ移され、A4 1枚と1枚画像の表紙から絵が消えていた。`SummaryShare` に `cover` を分けて表紙の絵を保つようにし、PDF・画像の両方で表紙の絵（1月15日→1月22日→未定）が描かれることを確認した。社外の人には「変わったこと」を選ぶまで表紙の絵を出さない。短いノートは A4 1枚、長いノートは `DocumentPDFRenderer` の複数ページへ字を小さくせずに切り替わることを `note-share-long-fixture`（14決めごと・8質問・8話題）で確認し、3ページPDFの全内容が切れずに出ることをスクリーンショットで見た。
+- **共有シート**: 長い文面を最後まで読めるよう下にスクロール余白を足し、編集欄は文面全体を保つ。社外の人で理由・自分のメモ・表紙の1文・時間/参加者を出さないこと、文面の修正がコピーに使われ、選び直しで確認が出ることを実UIで確認。ダークのスイッチのトラックが白く見えていたため `MemoraPalette.switchOn` を明示し、暗所コントラスト検査を通した。テストは一括クリアの120文字上限を避け、実際の全選択・ペーストで置換する（`replaceEditorWithPaste`）。
+- **人のページ**: 表紙の顔タップから人のページを開き、概要（元ノートを開ける）、二人の間で残っていること、よく話すこと（3件）、大事にしていること、自分のメモ、一緒に出たノートを確認。フィクスチャに `製品の担当` と「試す5人を選ぶ」の佐藤さんへの担当関係を足し、見本どおり4件の約束と3つの話題が出るようにした。メモの編集中はキーボードでルートの作曲欄が隠れ、インラインの「完了」で保存・再起動後も残ることを確認した（キーボードのツールバーがメモ欄を覆っていたため、インラインの完了ボタンに変更）。
+- **表紙を追うバー**: `memoraTracksCover` を、高さを `Binding` で読み直す `MemoraCoverTracker` に変更し、`MemoraCoverBarModifier` の分岐をやめて同一の view identity を保った。これで表紙が画面から消えた時に、ページが先頭へ戻らず、ナビの題名と濃い文字に切り替わる（`note: the bar turns back...` 合格、`qa-note-summary-middle` の白い文字の残りを解消）。
+- **35枚の絵**: `tests/share-person-baseline-captures.e2e.ts` の `picture captures` で4ページを下へスクロールし、35枚すべてを白地とフォルダ色の両方で下側まで確認した。新たな切れ・重なりは無く、絵そのものの追加修正は0枚。確認画像12枚を `docs/native-polish/summary-views/` に保存した。AX XXXL ではキットの2回目修正どおり矢印の後で改行される。
+- **見本との違い**:
+  - B1/B2: フィクスチャのノートに自分のメモが無く、`notMentioned` の質問も無いため「自分のメモ」「教えていただきたいこと」の行は出ない（データがある場合の文言とロジックは `SummaryShareChecks` 220項目で確認）。
+  - B1/B6: B1 は日付の矢印を決定の下に置いているが、B6 の表紙の絵と両立させるため、表紙の絵は表紙に残し、決定には理由・条件だけを置いた。
+  - B3/B4: 日付は画面確認用の固定日 `11/20(金)`（見本は `12/30(水)`）。話題3枚は同じフォルダ「製品」の色を使う（同じフォルダは同じ色の規則を優先）。メモは初期状態では空（編集と再起動後の保持を E2E で確認）。概要を開いた状態は E2E で確認し、画像基準は作っていない。
+  - B6: 1枚PDFは見本のような個別フッターを付けず、長い場合の既存PDFだけが `Memora x/y` フッターを持つ。表紙の日付は `11/20(金)` と時間・参加者に短縮し、画像カードは絵を文の下に置く（見本は横）。いずれもキットの実装を維持した差。
+- **基準画像**: 440pt Light/Dark で共有・人のページの9画面×2＝18枚を追加し、note summary 中間/下・これまで・続き確認・AX2画面×2＝12枚、`qa-settings-ai`/`qa-ai-settings`・AI接続4画面・`qa-api-key` を撮り直した。manifest は 832→**850枚**。取得した440ptの52枚は比較で全合格（他は今回撮っていない既存基準で未取得、375/393pt は未実行）。ダーク基準425枚は `dark_control_contrast.py` 全合格。
+- **ホスト検査**: `run-summary-share-checks.sh` **220項目合格**、`run-person-page-checks.sh` **18項目合格**、`run-person-privacy-checks.sh` 合格、`run-backup-restore-checks.sh` 合格（`BackupRestoreChecks` に人のメモ・直した話題名・消した話題の保存/復元検証を追加）。最初の `run-quality-checks.sh` は40/42で、`design-refresh` の raw padding（`NoteShareSheet` / `PersonMemoCard`）と `next-generation` の固定文字サイズ監査（共有PDF/画像の書き出し面 `NoteShareRenderer`）が失敗。トークン化と書き出し面の承認例外の記録で直し、`run-native-polish-checks.sh` と単独の `run-design-refresh-checks.sh` は合格。最終の `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-share-final3` は **42/42スイート合格（exit 0）**。
+- **E2E（440pt専用シミュレーター、有料AIなし、全体一括は Not Run）**: `share-person.e2e.ts` **6/6**（新規5＋長いノートの複数ページPDF1）、`note-summary.e2e.ts` **5/5**、`fix-list.e2e.ts` **7/7**、`ai-connect.e2e.ts` **2/2**、`recording-lifecycle.e2e.ts` **3/3**、`cloud-consent.e2e.ts` **1/1**。`share-person-baseline-captures` 3/3、`note-summary-baseline-captures` 4/4。途中の失敗: 共有の「直した文」は一括クリア上限で後半が残った（全選択→ペーストへテストを修正）、人のメモはキーボードのツールバーが覆った（インライン完了へ変更）、表紙バーは view identity の再生成で先頭へ戻った（上記修正）、`visual-regression-added` は参加者ボタンが Menu の pop-up-button になったため同テストの role を合わせ、最終ビルドで再実行して **1/1合格**した。全E2E一括は **Not Run**。
+- **未確認（Device Pending / Not Run）**: 実機のキーボードと共有先（メール/メッセージは未送信）、実機でのPDF受け取り側表示、実機のLiquid Glass・VoiceOver実読み上げ・触覚、有料AI・実LLM・実アカウント・課金は未確認。シミュレーターの結果は実機の結果ではない。`qa-api-key` は既存基準と一致したため更新なし。

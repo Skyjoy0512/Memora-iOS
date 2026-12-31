@@ -30,6 +30,11 @@ struct MeetingKnowledgeDiff: Equatable, Sendable {
   var changes: [Change] = []
   var isEmpty: Bool { changes.isEmpty }
 
+  /// Only what an earlier note said differently, left open or raised as a risk.
+  var withoutNewItems: MeetingKnowledgeDiff {
+    MeetingKnowledgeDiff(changes: changes.filter { ![.newTask, .newDecision, .newOpenQuestion].contains($0.kind) })
+  }
+
   func changes(of kinds: Set<Change.Kind>) -> [Change] {
     changes.filter { kinds.contains($0.kind) }
   }

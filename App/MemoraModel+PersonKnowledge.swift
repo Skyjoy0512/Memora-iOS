@@ -11,10 +11,7 @@ extension MemoraModel {
     guard var memory = memory(of: personID) else { return nil }
     guard isKnowledgeLoaded, !knowledgeLoadFailed else { return memory }
     let relatedIDs = Set(memory.meetings.map(\.id))
-    let normalizedName = PersonIdentity.normalized(memory.person.name)
-    let uniqueName = people.filter {
-      PersonIdentity.normalized($0.name) == normalizedName
-    }.count == 1
+    let isSpoken = speaks(memory.person)
 
     var knowledge: [PersonMemory.KnowledgeLine] = []
     var seenKnowledge: Set<UUID> = []
@@ -37,10 +34,7 @@ extension MemoraModel {
 
     var statements: [PersonMemory.Statement] = []
     for meeting in memory.meetings.prefix(20) {
-      for segment in meeting.transcript where
-        segment.speakerID == personID.uuidString
-        || (segment.speakerIsCertain && uniqueName
-            && PersonIdentity.normalized(segment.speaker) == normalizedName) {
+      for segment in meeting.transcript where isSpoken(segment) {
         statements.append(PersonMemory.Statement(
           meetingID: meeting.id, meetingTitle: meeting.displayTitle,
           date: meeting.createdAt, text: segment.text, start: segment.timestamp))

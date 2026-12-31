@@ -95,7 +95,8 @@ struct MailDraftSheet: View {
   }
 }
 
-private struct MailComposer: UIViewControllerRepresentable {
+/// Mail's own composer. The person presses send there.
+struct MailComposer: UIViewControllerRepresentable {
   var draft: MailDraft
   var onFinish: () -> Void
 

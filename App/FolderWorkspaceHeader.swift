@@ -11,7 +11,7 @@ struct FolderWorkspaceHeader: View {
   var parentPath: String?
   var isTall = true
   var onNameVisibilityChange: (Bool) -> Void = { _ in }
-  var onCoverVisibilityChange: (Bool) -> Void = { _ in }
+  var onCoverHeightChange: (CGFloat) -> Void = { _ in }
 
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,11 +86,7 @@ struct FolderWorkspaceHeader: View {
            minHeight: isTall && !typeSize.isAccessibilitySize ? 200 : 0,
            alignment: .topLeading)
     .memoraCover(tone)
-    .onGeometryChange(for: Bool.self) { proxy in
-      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
-    } action: { _, visible in
-      onCoverVisibilityChange(visible)
-    }
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { onCoverHeightChange($0) }
     .accessibilityElement(children: .combine)
   }
 

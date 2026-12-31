@@ -12,6 +12,8 @@ struct DebugUIFixturePresenter: ViewModifier {
   @State private var previewPageHistory: PreviewPageHistoryTarget?
   @State private var previewAnswerShare: AIAnswerShareContent?
   @State private var previewMissingPhoto = false
+  @State private var previewShare: Meeting?
+  @State private var previewShareFiles: Meeting?
   @State private var previewViews: PreviewSummaryViews?
 
   func body(content: Content) -> some View {
@@ -20,6 +22,8 @@ struct DebugUIFixturePresenter: ViewModifier {
       .sheet(item: $previewPhotoEdit) { request in
         PhotoEditorView(source: request.data) { _ in }
       }
+      .sheet(item: $previewShare) { NoteShareSheet(meeting: $0) }
+      .sheet(item: $previewShareFiles) { NoteShareFilesExampleView(meeting: $0) }
       .sheet(item: $previewPDFPartition) { request in
         PDFSourcePartitionSheet(request: request)
       }
@@ -65,6 +69,34 @@ struct DebugUIFixturePresenter: ViewModifier {
       presentNote(.meeting(SummaryViewSamples.thirdID))
     case "note-thread-fixture":
       presentNote(.noteThread(SummaryViewSamples.thirdID))
+    case "note-share-fixture":
+      presentNote(.meeting(SummaryViewSamples.thirdID))
+      previewShare = model.meeting(id: SummaryViewSamples.thirdID)
+    case "note-share-files-fixture":
+      presentNote(.meeting(SummaryViewSamples.thirdID))
+      previewShareFiles = model.meeting(id: SummaryViewSamples.thirdID)
+    case "note-share-long-fixture":
+      let note = SummaryViewSamples.longShareNote(now: ScreenReviewSamples.referenceDate)
+      presentNote(.meeting(note.id))
+      if model.meeting(id: note.id) == nil {
+        model.meetings.append(note)
+        model.persistMeetings()
+      }
+      previewShareFiles = model.meeting(id: note.id)
+    case "person-page-fixture":
+      for note in SummaryViewSamples.personNotes(now: ScreenReviewSamples.referenceDate) where model.meeting(id: note.id) == nil {
+        model.meetings.append(note)
+      }
+      presentNote(.person(SummaryViewSamples.personID))
+      if let index = model.people.firstIndex(where: { $0.id == SummaryViewSamples.personID }), model.people[index].note == nil {
+        model.people[index].note = "製品の担当"
+        model.persistPeople()
+      }
+      if let index = model.tasks.firstIndex(where: { $0.id == UUID(uuidString: "A8E50000-0000-4000-8000-00000000D002") }),
+         model.tasks[index].relationships.assigneePersonID == nil {
+        model.tasks[index].relationships.assigneePersonID = SummaryViewSamples.personID
+        model.persistTasks()
+      }
     case "summary-views-changes":
       previewViews = PreviewSummaryViews(views: SummaryViewSamples.changes)
     case "summary-views-numbers":

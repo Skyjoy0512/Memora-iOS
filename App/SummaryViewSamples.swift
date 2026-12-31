@@ -271,7 +271,7 @@ enum SummaryViewSamples {
             earlier(firstID, 14, "公開は1月15日にする", "1月15日", before: nil)]
   }
 
-  private static func stored(_ note: Meeting, knowledge: SummaryKnowledge?, presentation: SummaryPresentation) -> Meeting {
+  static func stored(_ note: Meeting, knowledge: SummaryKnowledge?, presentation: SummaryPresentation) -> Meeting {
     var note = note
     var version = TemplateSummary.snapshot(record: note, templateID: nil, preferences: SummaryPreferences(), modelInfo: "見本", knowledge: knowledge)
     version.id = note.id

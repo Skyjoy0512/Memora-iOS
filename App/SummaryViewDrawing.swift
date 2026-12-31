@@ -11,6 +11,8 @@ struct SummaryViewDrawing: View {
   var view: SummaryView
   var tone: MemoraTone
   var isCompact = false
+  /// A page or a picture made for sharing is drawn once, already finished.
+  var isStill = false
   @State private var isShown = false
 
   var body: some View {
@@ -22,7 +24,7 @@ struct SummaryViewDrawing: View {
         picture(ink)
       }
     }
-    .environment(\.summaryViewIsShown, isShown)
+    .environment(\.summaryViewIsShown, isShown || isStill)
     .onAppear {
       guard !isShown else { return }
       // Reached by scrolling, a picture is simply there.
@@ -37,7 +39,8 @@ struct SummaryViewDrawing: View {
   private func words(_ ink: SummaryViewInk) -> some View {
     VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
       ForEach(Array(SummaryViewText.lines(view).enumerated()), id: \.offset) { _, line in
-        Text(line)
+        // One step to a line, so a date is never cut in the middle.
+        Text(line.replacingOccurrences(of: " → ", with: " →\n"))
           .font(MemoraTypography.readingBody)
           .foregroundStyle(ink.text)
           .fixedSize(horizontal: false, vertical: true)

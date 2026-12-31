@@ -5,6 +5,7 @@ import SwiftUI
 struct NoteThreadView: View {
   @Environment(MemoraModel.self) private var model
   var meetingID: UUID
+  private static let askLimit = 20
 
   var body: some View {
     let notes = model.noteThread(of: meetingID)
@@ -27,6 +28,15 @@ struct NoteThreadView: View {
             .font(MemoraTypography.sectionHeading)
             .accessibilityAddTraits(.isHeader)
           ForEach(notes) { note in noteRow(note) }
+        }
+        if !notes.isEmpty {
+          let recent = notes.prefix(Self.askLimit)
+          Button(notes.count > Self.askLimit ? "新しい\(Self.askLimit)件について聞く" : "これまでについて聞く") {
+            InteractionFeedback.shared.send(.tap)
+            NoteSelectionActions.ask(about: Set(recent.map(\.id)), in: model)
+          }
+          .buttonStyle(MemoraButtonStyle(emphasis: .secondary))
+          .accessibilityIdentifier("thread.ask")
         }
       }
       .frame(maxWidth: MemoraSpacing.readingWidth, alignment: .leading)

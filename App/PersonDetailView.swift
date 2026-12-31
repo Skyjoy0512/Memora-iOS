@@ -13,6 +13,11 @@ struct PersonDetailView: View {
   @State private var editingTask: MemoraTask?
   @State private var selectedJournal: LifeLogEntry?
   @State private var isOverviewExpanded = false
+  /// Counted once for the notes on screen, not on every redraw.
+  @State private var page: PersonPage?
+  @State private var selectedTopic: PersonPage.Topic?
+  @State private var selectedNotes: Set<UUID>?
+  @State private var openRow: UUID?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -39,56 +44,31 @@ struct PersonDetailView: View {
   }
 
   private func content(_ memory: PersonMemory) -> some View {
-    let summary = memory.conversationSummary
+    let page = page ?? PersonPage(topics: [])
     return ZStack {
       MemoraPalette.background.ignoresSafeArea()
       ScrollView {
         VStack(alignment: .leading, spacing: MemoraSpacing.xl) {
           header(memory)
-          if let latest = summary.latestSubstantiveTopic {
-            VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-              Text("概要")
-                .font(MemoraTypography.secondary.weight(.semibold))
-                .foregroundStyle(MemoraPalette.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-                .memoraEnter()
-              overviewCard(latest, memory: memory)
-                .memoraEnter()
+          if let overview = page.overview ?? (self.page == nil ? nil : fallbackOverview(memory)) {
+            section("概要") { overviewCard(overview, memory: memory) }
+          }
+          let promises = model.openPromises(memory)
+          if !promises.isEmpty || !page.questions.isEmpty {
+            section("二人の間で残っていること") {
+              PersonBetweenCard(person: memory.person, tasks: promises, questions: page.questions) { editingTask = $0 }
             }
           }
-          VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
-            Text("一緒に出たノート")
-              .font(MemoraTypography.secondary.weight(.semibold))
-              .foregroundStyle(MemoraPalette.textPrimary)
-              .accessibilityAddTraits(.isHeader)
-              .memoraEnter()
-            if memory.meetings.isEmpty {
-              MemoraEmptyNote("一緒に出たノートはありません。記録を開いて参加者に追加できます。")
-            } else {
-              VStack(spacing: 0) {
-                ForEach(Array(memory.meetings.enumerated()), id: \.element.id) { index, meeting in
-                  let folder = meeting.spaceID.flatMap { model.space(id: $0) }
-                  NavigationLink(value: LibraryRoute.meeting(meeting.id)) {
-                    NoteListRow(
-                      meeting: meeting,
-                      folderName: folder?.name,
-                      folderTone: model.tone(forFolder: folder?.id)
-                    )
-                    .padding(.horizontal, MemoraSpacing.lg)
-                    .contentShape(Rectangle())
-                  }
-                  .buttonStyle(.plain)
-                  .navigationLinkIndicatorVisibility(.hidden)
-                  .memoraEnter()
-                  if index < memory.meetings.count - 1 {
-                    MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
-                  }
-                }
-              }
-              .background(MemoraPalette.card,
-                          in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+          if !page.often.isEmpty {
+            section("よく話すこと") {
+              PersonTopicTiles(topics: page.often) { selectedTopic = $0 }
             }
           }
+          if !page.valued.isEmpty {
+            section("大事にしていること", note: "本人が何度も話したこと") { valued(page.valued) }
+          }
+          section("自分のメモ") { PersonMemoCard(person: memory.person) }
+          section("一緒に出たノート") { notes(memory.meetings) }
           PersonSupplementarySections(memory: memory,
             editTask: { editingTask = $0 }, openJournal: { selectedJournal = $0 })
         }
@@ -101,6 +81,9 @@ struct PersonDetailView: View {
       .tracksRootTabScroll()
     }
     .memoraScreenEntrance()
+    .noteSelection($selectedNotes)
+    .onChange(of: model.personPageKey(memory), initial: true) { _, _ in self.page = model.personPage(memory) }
+    .sheet(item: $selectedTopic) { PersonTopicSheet(person: memory.person, topic: $0) }
     .sheet(isPresented: $isEditing) {
       PersonEditSheet(personID: memory.person.id)
     }
@@ -153,73 +136,155 @@ struct PersonDetailView: View {
     .background(MemoraPalette.background)
   }
 
-  private func overviewCard(_ topic: PersonConversationSummary.Topic,
-                            memory: PersonMemory) -> some View {
-    let source = memory.meetings.first { $0.id == topic.id } ?? memory.meetings.first
-    return VStack(alignment: .leading, spacing: MemoraSpacing.md) {
+  private func section<Content: View>(_ title: String, note: String? = nil,
+                                      @ViewBuilder content: () -> Content) -> some View {
+    VStack(alignment: .leading, spacing: MemoraSpacing.sm) {
+      VStack(alignment: .leading, spacing: MemoraSpacing.xxs) {
+        Text(title)
+          .font(MemoraTypography.secondary.weight(.semibold))
+          .foregroundStyle(MemoraPalette.textPrimary)
+          .accessibilityAddTraits(.isHeader)
+        if let note {
+          Text(note)
+            .font(MemoraTypography.metadata)
+            .foregroundStyle(MemoraPalette.textSecondary)
+        }
+      }
+      content()
+    }
+    .memoraEnter()
+  }
+
+  /// Notes from before subjects were kept still have their latest summary.
+  private func fallbackOverview(_ memory: PersonMemory) -> PersonPage.Overview? {
+    memory.conversationSummary.latestSubstantiveTopic.map { PersonPage.Overview(text: $0.summary, sourceIDs: [$0.id]) }
+  }
+
+  private func overviewCard(_ overview: PersonPage.Overview, memory: PersonMemory) -> some View {
+    let sources = overview.sourceIDs.compactMap { id in memory.meetings.first { $0.id == id } }
+    let origin = "\(sources.count)件のノートから"
+    return VStack(alignment: .leading, spacing: 0) {
       Button {
         InteractionFeedback.shared.send(.selection)
-        withAnimation(reduceMotion ? nil : MemoraMotion.control) {
-          isOverviewExpanded.toggle()
-        }
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) { isOverviewExpanded.toggle() }
       } label: {
         VStack(alignment: .leading, spacing: MemoraSpacing.md) {
-          Text(topic.summary)
+          Text(overview.text)
             .font(MemoraTypography.readingBody)
+            .lineSpacing(MemoraTypography.readingLineSpacing)
             .foregroundStyle(MemoraPalette.textPrimary)
             .multilineTextAlignment(.leading)
-            .lineLimit(isOverviewExpanded ? nil : 4)
+            .lineLimit(isOverviewExpanded ? nil : 5)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
           HStack(spacing: MemoraSpacing.sm) {
-            Text(isOverviewExpanded ? "もとになったノート" : "直近のノートから")
+            Text(isOverviewExpanded ? "もとになったノート" : origin)
               .font(MemoraTypography.metadata)
-              .foregroundStyle(MemoraPalette.listSecondary)
             Spacer(minLength: 0)
-            if !isOverviewExpanded {
-              Image(icon: .chevronDown, size: 14)
-                .foregroundStyle(MemoraPalette.listSecondary)
-            }
+            Image(icon: .chevronDown, size: 14)
+              .rotationEffect(.degrees(isOverviewExpanded ? 180 : 0))
           }
-          .contentShape(Rectangle())
+          .foregroundStyle(MemoraPalette.listSecondary)
         }
-        .padding(MemoraSpacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MemoraPalette.card,
-                    in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("\(topic.summary)、\(isOverviewExpanded ? "もとになったノート" : "直近のノートから")")
+      .accessibilityLabel("\(overview.text)、\(isOverviewExpanded ? "もとになったノート" : origin)")
       .accessibilityHint(isOverviewExpanded ? "概要を閉じます" : "もとになったノートを表示します")
 
-      if isOverviewExpanded, let source {
+      if isOverviewExpanded {
         VStack(alignment: .leading, spacing: 0) {
-          NavigationLink(value: LibraryRoute.meeting(source.id)) {
-            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
-              Text(source.displayTitle)
-                .font(MemoraTypography.body)
-                .foregroundStyle(MemoraPalette.textPrimary)
-                .lineLimit(2)
-                .multilineTextAlignment(.leading)
-              Spacer(minLength: MemoraSpacing.sm)
-              Text(MinutesDateFormat.relativeOrShortDateTime(source.createdAt))
-                .font(MemoraTypography.metadata)
-                .foregroundStyle(MemoraPalette.listSecondary)
-                .lineLimit(1)
-              MemoraDisclosureArrow()
-                .foregroundStyle(MemoraPalette.listSecondary)
+          ForEach(sources) { source in
+            MemoraRowDivider()
+            NavigationLink(value: LibraryRoute.meeting(source.id)) {
+              HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+                Text(source.displayTitle)
+                  .font(MemoraTypography.body)
+                  .foregroundStyle(MemoraPalette.textPrimary)
+                  .lineLimit(2)
+                  .multilineTextAlignment(.leading)
+                Text(MinutesDateFormat.relativeOrShortDateTime(source.createdAt))
+                  .font(MemoraTypography.metadata)
+                  .foregroundStyle(MemoraPalette.listSecondary)
+                  .lineLimit(1)
+                Spacer(minLength: 0)
+                MemoraDisclosureArrow()
+                  .foregroundStyle(MemoraPalette.listSecondary)
+              }
+              .frame(minHeight: MemoraSpacing.rowMinHeight)
+              .contentShape(Rectangle())
             }
-            .padding(.horizontal, MemoraSpacing.lg)
-            .frame(minHeight: 52)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .navigationLinkIndicatorVisibility(.hidden)
           }
-          .buttonStyle(.plain)
-          .navigationLinkIndicatorVisibility(.hidden)
         }
-        .background(MemoraPalette.card,
-                    in: RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
+        .padding(.top, MemoraSpacing.md)
         .transition(.opacity)
       }
+    }
+    .padding(MemoraSpacing.lg)
+    .memoraCard()
+  }
+
+  /// Their own words stand under each subject, so nobody has to trust a label.
+  private func valued(_ topics: [PersonPage.Topic]) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(topics.enumerated()), id: \.element.id) { index, topic in
+        if index > 0 { MemoraRowDivider() }
+        Button {
+          InteractionFeedback.shared.send(.tap)
+          selectedTopic = topic
+        } label: {
+          VStack(alignment: .leading, spacing: MemoraSpacing.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: MemoraSpacing.sm) {
+              Text(topic.name)
+                .font(MemoraTypography.rowTitle)
+                .foregroundStyle(MemoraPalette.textPrimary)
+              Spacer(minLength: 0)
+              Text("\(topic.quotes.count)回")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+            if let quote = topic.quotes.first {
+              Text("「\(quote.text)」")
+                .font(MemoraTypography.readingBody)
+                .foregroundStyle(MemoraPalette.textPrimary)
+                .lineLimit(3)
+              Text("\(MinutesDateFormat.shortDate(quote.date)) \(quote.meetingTitle)")
+                .font(MemoraTypography.metadata)
+                .foregroundStyle(MemoraPalette.textSecondary)
+            }
+          }
+          .multilineTextAlignment(.leading)
+          .padding(.vertical, MemoraSpacing.md)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("person.valued.\(topic.key)")
+      }
+    }
+    .padding(.horizontal, MemoraSpacing.lg)
+    .memoraCard()
+  }
+
+  @ViewBuilder
+  private func notes(_ meetings: [Meeting]) -> some View {
+    if meetings.isEmpty {
+      MemoraEmptyNote("一緒に出たノートはありません。ノートを開いて参加者に追加できます。")
+    } else {
+      LazyVStack(spacing: 0) {
+        ForEach(Array(meetings.enumerated()), id: \.element.id) { index, meeting in
+          NoteSwipeRow(meeting: meeting, selected: $selectedNotes, openRow: $openRow,
+                       surface: MemoraPalette.card, inset: MemoraSpacing.lg) { model.push(.meeting(meeting.id)) }
+          if index < meetings.count - 1 {
+            MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)
+          }
+        }
+      }
+      .memoraCard()
+      .clipShape(RoundedRectangle(cornerRadius: MemoraRadius.card, style: .continuous))
     }
   }
 

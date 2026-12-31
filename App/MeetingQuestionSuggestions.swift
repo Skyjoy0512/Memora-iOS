@@ -7,13 +7,13 @@ enum MeetingQuestionSuggestions {
     var result: [String] = []
     if let decision = extracted.decisions.first {
       result.append("「\(excerpt(decision))」の判断理由と、見直すべき条件を整理して")
-    } else { result.append("この記録で最も重要な結論と、その根拠は？") }
+    } else { result.append("このノートで最も重要な結論と、その根拠は？") }
     if let question = extracted.openQuestions.first {
       result.append("「\(excerpt(question))」を決めるために、何を確認すればいい？")
-    } else { result.append("この記録で、まだ確認が必要なことは？") }
+    } else { result.append("このノートで、まだ確認が必要なことは？") }
     if let action = extracted.actions.first {
       result.append("「\(excerpt(action.title))」に着手するための準備と、依存関係を整理して")
-    } else { result.append("この記録を踏まえて、次に取れる行動を提案して") }
+    } else { result.append("このノートを踏まえて、次に取れる行動を提案して") }
     return result
   }
 

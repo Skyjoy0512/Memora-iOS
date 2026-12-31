@@ -380,7 +380,7 @@ test('fix list: sidebar symbol, person overview inline open and empty tasks copy
   const person = screen.getByRole('button', { name: /^佐藤/ }).first();
   await expect(person).toBeVisible({ timeout: 15_000 });
   await tapControl(person);
-  const overview = screen.getByRole('button', { name: /直近のノートから/ }).first();
+  const overview = screen.getByRole('button', { name: /件のノートから/ }).first();
   await expect(overview).toBeVisible({ timeout: 15_000 });
   await tapControl(overview);
   await expect(screen.getByText('もとになったノート', { exact: true })).toBeVisible();

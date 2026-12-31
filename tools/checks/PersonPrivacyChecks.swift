@@ -25,6 +25,15 @@ import SQLite3
     precondition(exportKeys["contactIdentifier"] == nil && exportKeys["photoData"] == nil)
     precondition(PersonAIContext(Person(id: UUID(), name: String(repeating: "人", count: 300), note: String(repeating: "文", count: 3_000), contactIdentifier: nil)).note?.count == 2_000)
 
+    // The owner's own memo and page edits are kept with the person and reach no AI.
+    var noted = person
+    noted.memo = "自分だけのメモ"; noted.hiddenTopics = ["予算"]; noted.topicNames = ["直す時間": "先に直す"]
+    let reread = try JSONDecoder().decode(Person.self, from: JSONEncoder().encode(noted))
+    precondition(reread == noted)
+    let notedContext = String(decoding: try JSONEncoder().encode(PersonAIContext(noted)), as: UTF8.self)
+    precondition(!notedContext.contains("自分だけのメモ") && !notedContext.contains("先に直す"))
+    precondition(old.memo == nil && old.hiddenTopics == nil && old.topicNames == nil)
+
     let messageID = UUID()
     func resetMessage() {
       model.message = FixtureMessage(cloudProvenance: model.newCloudProvenance(references: []), cloudAuthorizationTargets: [])
@@ -126,6 +135,11 @@ import SQLite3
 
     let reallow = await model.setRecordPrivacy(automaticGrant, target: .person(person.id)); precondition(reallow)
     resetMessage(); _ = readPerson()
+    let shownName = model.person(id: person.id)?.name
+    precondition(model.updatePersonPage(person.id) { $0.memo = "元のメモ"; $0.hiddenTopics = ["予算"]; $0.name = "変えられない" })
+    precondition(model.person(id: person.id)?.memo == "元のメモ" && model.person(id: person.id)?.name == shownName)
+    precondition(!readPerson().text.contains("元のメモ"))
+    precondition(model.updatePersonPage(other.id) { $0.memo = "先のメモ" })
     let beforeMerge = model.people
     precondition(model.persistNow(model.tasks, forKey: MemoraModel.StorageKey.tasks))
     var handle: OpaquePointer?
@@ -135,6 +149,7 @@ import SQLite3
     precondition(!model.mergePerson(person.id, into: other.id) && model.people == beforeMerge)
     precondition(sqlite3_exec(handle, "DROP TRIGGER fail_tasks;", nil, nil, nil) == SQLITE_OK)
     precondition(model.mergePerson(person.id, into: other.id))
+    precondition(model.person(id: other.id)?.memo == "先のメモ\n元のメモ" && model.person(id: other.id)?.hiddenTopics == ["予算"])
     precondition(model.person(id: person.id) == nil && model.person(id: other.id)?.privacy.allowsCloudAI == false)
     precondition(!model.isCloudSessionAuthorized(messageID) && !model.canReuseCloudConversation(captured))
 

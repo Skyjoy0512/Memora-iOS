@@ -65,6 +65,9 @@ enum NoteContinuation {
     return Double(a.intersection(b).count * 2) / Double(a.count + b.count) >= 0.6
   }
 
+  /// Whether the words name a subject, not just the kind of meeting.
+  static func isSubject(_ text: String) -> Bool { !isGeneric(key(text)) }
+
   private static func isSameTitle(_ left: String, _ right: String) -> Bool {
     left.count >= 3 && right.count >= 3 && !isGeneric(key(left)) && isSame(left, right)
   }

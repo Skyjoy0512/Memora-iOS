@@ -37,15 +37,15 @@ struct PersonEditSheet: View {
         } header: { MemoraFormHeader { Text("名前") } }
 
         Section {
-          TextField("メモ", text: $note, axis: .vertical)
+          TextField("会社や役割", text: $note, axis: .vertical)
             .lineLimit(1...5)
         } header: {
           MemoraFormHeader {
-            Text("メモ")
+            Text("会社や役割")
           }
         } footer: {
           MemoraFormFooter {
-          Text("会社や関係など、思い出せることを書いておけます。")
+          Text("名前の下に出ます。この人についてAIに聞く時は、AIにも送ります。")
 
           }
         }

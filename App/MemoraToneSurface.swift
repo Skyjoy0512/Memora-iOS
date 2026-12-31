@@ -85,10 +85,43 @@ extension View {
     modifier(MemoraToneModifier(tone: tone, shape: Rectangle(), drawsSurface: false))
   }
 
+  /// Tells whether a cover is still behind the navigation bar. It follows the
+  /// distance scrolled, not the cover itself: a lazy list drops the cover once
+  /// it is far above the screen, and a dropped view reports nothing, which left
+  /// white letters on the light page.
+  func memoraTracksCover(height: Binding<CGFloat>, isVisible: Binding<Bool>) -> some View {
+    modifier(MemoraCoverTracker(height: height, isVisible: isVisible))
+  }
+
   /// Colours the navigation bar, its buttons and the status bar while a cover
   /// is behind them. Apply it outside every other toolbar modifier.
   func memoraCoverBar(_ tone: MemoraTone?) -> some View {
     modifier(MemoraCoverBarModifier(tone: tone))
+  }
+}
+
+/// Tracks whether a cover is still under the navigation bar. The scroll
+/// offset lives in state rather than inside the geometry closure, because the
+/// cover height arrives after the first layout.
+private struct MemoraCoverTracker: ViewModifier {
+  @Binding var height: CGFloat
+  @Binding var isVisible: Bool
+  @State private var offset: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    content
+      .onScrollGeometryChange(for: CGFloat.self) { geometry in
+        geometry.contentOffset.y + geometry.contentInsets.top
+      } action: { _, value in
+        offset = value
+        update(value)
+      }
+      .onChange(of: height) { _, _ in update(offset) }
+  }
+
+  private func update(_ current: CGFloat) {
+    let visible = height <= 0 || current < height
+    if isVisible != visible { isVisible = visible }
   }
 }
 
@@ -108,19 +141,16 @@ private struct MemoraCoverBarModifier: ViewModifier {
   @Environment(\.colorScheme) private var colorScheme
   var tone: MemoraTone?
 
-  @ViewBuilder func body(content: Content) -> some View {
-    if let ink = tone?.ink(isDark: colorScheme == .dark) {
-      content
-        // The cover itself runs under the navigation bar, so an opaque bar
-        // would paint its colour before the zoom has expanded the surface.
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbarColorScheme(ink.hasLightText ? .dark : .light, for: .navigationBar)
-    } else {
-      content
-        .toolbarBackground(MemoraPalette.background, for: .navigationBar)
-        .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-        .toolbarColorScheme(colorScheme, for: .navigationBar)
-    }
+  func body(content: Content) -> some View {
+    let ink = tone?.ink(isDark: colorScheme == .dark)
+    // Keep one view identity while the bar switches, so the page below is
+    // never rebuilt and sent back to the top mid-scroll.
+    return content
+      .toolbarBackground(MemoraPalette.background, for: .navigationBar)
+      // The cover itself runs under the navigation bar, so an opaque bar
+      // would paint its colour before the zoom has expanded the surface.
+      .toolbarBackgroundVisibility(ink == nil ? .visible : .hidden, for: .navigationBar)
+      .toolbarColorScheme(ink.map { $0.hasLightText ? .dark : .light } ?? colorScheme, for: .navigationBar)
   }
 }
 

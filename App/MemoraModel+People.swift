@@ -67,6 +67,10 @@ extension MemoraModel {
     let targetName = people[targetIndex].name
     var updatedPeople = people
     if updatedPeople[targetIndex].photoData == nil { updatedPeople[targetIndex].photoData = updatedPeople[sourceIndex].photoData }
+    let memos = [people[targetIndex].memo, people[sourceIndex].memo].compactMap { $0 }.filter { !$0.isEmpty }
+    updatedPeople[targetIndex].memo = memos.isEmpty ? nil : memos.joined(separator: "\n")
+    let hidden = Set((people[targetIndex].hiddenTopics ?? []) + (people[sourceIndex].hiddenTopics ?? []))
+    updatedPeople[targetIndex].hiddenTopics = hidden.isEmpty ? nil : hidden.sorted()
     updatedPeople[targetIndex].privacy = people[targetIndex].effectivePrivacy
     updatedPeople[targetIndex].privacy.revokeExternalPermissions()
     updatedPeople.removeAll { $0.id == source }
@@ -99,6 +103,24 @@ extension MemoraModel {
     ] }) else { return false }
     forgetVoice(of: source)
     people = updatedPeople; tasks = updatedTasks; meetings = updatedMeetings; lifeLogEntries = updatedJournal
+    return true
+  }
+
+  /// The page's own edits: the memo and the subjects. None of it reaches an AI,
+  /// so permissions given for the person stay as they are.
+  @discardableResult
+  func updatePersonPage(_ id: UUID, _ change: (inout Person) -> Void) -> Bool {
+    guard currentTeamID == nil, !isRestoring, isStoreWritable(),
+          let index = people.firstIndex(where: { $0.id == id }) else { return false }
+    var edited = people[index]
+    change(&edited)
+    var candidate = people
+    candidate[index].memo = edited.memo
+    candidate[index].hiddenTopics = edited.hiddenTopics
+    candidate[index].topicNames = edited.topicNames
+    guard candidate[index] != people[index] else { return true }
+    guard persistNow(candidate, forKey: StorageKey.people) else { return false }
+    people = candidate
     return true
   }
 

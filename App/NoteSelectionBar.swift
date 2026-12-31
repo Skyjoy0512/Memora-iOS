@@ -77,7 +77,7 @@ enum NoteSelectionActions {
     let notes = model.meetings.filter { ids.contains($0.id) }
     guard !notes.isEmpty else { return nil }
     return NoteSharePayload(items: notes.map { note in
-      MeetingShareItem(meeting: note, text: MeetingShareText.make(meeting: note, tasks: model.tasks))
+      MeetingShareItem(subject: note.datedListTitle, text: MeetingShareText.make(meeting: note, in: model))
     })
   }
 }

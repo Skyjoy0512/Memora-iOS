@@ -262,8 +262,9 @@ test('visual regression: added settings, sheets and offline screens', { timeout:
   }
   await tapControl(readyRow);
   await expect(screen.getByText('記録', { exact: true }).first()).toBeVisible();
-  const participants = screen.getByRole('button', { name: /^参加者、/ }).first();
+  const participants = screen.getByRole('pop-up-button', { name: /^参加者、/ }).first();
   await tapControl(participants);
+  await tapControl(screen.getByRole('button', { name: '参加者を直す', exact: true }));
   await expect(screen.getByText('参加者', { exact: true }).last()).toBeVisible();
   await captureBoth(app, device, screen, 'qa-people-picker');
   await tapControl(screen.getByRole('button', { name: '閉じる', exact: true }).first());

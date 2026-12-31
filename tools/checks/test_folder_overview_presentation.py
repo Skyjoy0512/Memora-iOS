@@ -40,13 +40,15 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
 
     def test_header_hides_navigation_title_until_scrolled_away(self):
         header = (APP / "FolderWorkspaceHeader.swift").read_text()
-        for contract in ("MemoraFolderGlyph(symbol: symbol", ".memoraCover(tone)", "onCoverVisibilityChange", "space.name",
+        for contract in ("MemoraFolderGlyph(symbol: symbol", ".memoraCover(tone)", "onCoverHeightChange", "space.name",
                          ".lineLimit(2)", "summary.countSummary", ".accessibilityAddTraits(.isHeader)",
                          "onGeometryChange", "onNameVisibilityChange"):
             self.assertIn(contract, header)
         space = (APP / "SpaceDetailView.swift").read_text()
         self.assertIn("ToolbarItem(placement: .principal)", space)
-        self.assertIn("if isHeaderNameVisible", space)
+        self.assertIn("if isHeaderNameVisible && isCoverVisible", space)
+        # A lazy list drops the header, so the bar follows the distance scrolled.
+        self.assertIn(".memoraTracksCover(height: $coverHeight, isVisible: $isCoverVisible)", space)
         self.assertIn('accessibilityIdentifier("folder.workspace.navTitle")', space)
         self.assertIn(".accessibilityLabel(space.name)", space)
         self.assertIn("onNameVisibilityChange: { visible in", space)

@@ -95,6 +95,8 @@ struct AIKeyConnectSheet: View {
           }
         }
         .frame(minHeight: MemoraSpacing.rowMinHeight)
+        // The line under the field starts at the field, not at "消す".
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
         if case .known(let provider) = match, isKey {
           AIServiceRow(title: "\(provider.label)のキーです", detail: "最後の4文字 \(AIKeyDetector.clean(key).suffix(4))") {
             ProviderLogo(provider: provider, size: MemoraIconMetrics.touchTarget)

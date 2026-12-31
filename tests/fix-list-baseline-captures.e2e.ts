@@ -203,9 +203,9 @@ test('fix list captures: person overview and waiting/states', { timeout: 600_000
     await tapControl(screen.getByLabel('メニュー').first());
     await tapControl(screen.getByRole('button', { name: '人物', exact: true }));
     await tapControl(screen.getByRole('button', { name: /^佐藤/ }).first());
-    await expect(screen.getByRole('button', { name: /直近のノートから/ }).first()).toBeVisible({ timeout: 15_000 });
+    await expect(screen.getByRole('button', { name: /件のノートから/ }).first()).toBeVisible({ timeout: 15_000 });
     await captureBoth(app, device, screen, 'qa-fix-person-collapsed');
-    await tapControl(screen.getByRole('button', { name: /直近のノートから/ }).first());
+    await tapControl(screen.getByRole('button', { name: /件のノートから/ }).first());
     await expect(screen.getByText('もとになったノート', { exact: true })).toBeVisible();
     await settle(350);
     await captureBoth(app, device, screen, 'qa-fix-person-open');

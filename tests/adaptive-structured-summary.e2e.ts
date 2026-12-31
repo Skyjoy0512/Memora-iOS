@@ -90,8 +90,9 @@ test('adaptive reading retains task operations, facts and transcript evidence', 
   await tapControl(screen.getByRole('button', { name: '完了', exact: true }));
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '要約をコピー', exact: true }));
-  expect(await device.clipboard()).toBe(summary);
+  expect(await device.clipboard()).toContain(title);
   await tapControl(screen.getByRole('button', { name: '共有', exact: true }));
+  await tapControl(screen.getByTestId('share.action.chat'));
   await expect(screen.getByRole('listitem', { name: /^(Copy|コピー)$/ }).first()).toBeVisible();
   await app.screenshot('adaptive-native-share');
   await tapControl(screen.getByRole('button', { name: /^(Close|閉じる)$/ }).first());

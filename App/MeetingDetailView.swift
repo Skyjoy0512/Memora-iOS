@@ -18,8 +18,12 @@ struct MeetingDetailView: View {
   var showsLocalPlaybackBar = false
   /// True when wrapped as a sheet root with its own close control.
   var isSheetRoot = false
+  /// Set when this page is pushed inside a sheet, such as search results.
+  /// Another page opens in the app's own stack, so the sheet closes first.
+  var leaveSheet: (() -> Void)?
   @State private var selectedSection = MeetingDetailSection.summary
   @State private var isCoverVisible = true
+  @State private var coverHeight: CGFloat = 0
   @State private var isRenaming = false
   @State private var isAddingTask = false
   @State private var isEditingHighlights = false
@@ -34,6 +38,7 @@ struct MeetingDetailView: View {
   @State private var isNamingVoices = false
   @State private var sharePayload: SharePayload?
   @State private var sharedPDFURL: URL?
+  @State private var shareTarget: Meeting?
 
   private struct SharePayload: Identifiable {
     let id = UUID()
@@ -77,7 +82,7 @@ struct MeetingDetailView: View {
       isRecording: model.isRecording,
       play: { player.toggle() },
       share: {
-        sharePayload = SharePayload(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))])
+        shareTarget = meeting
       }
     )
   }
@@ -169,6 +174,7 @@ struct MeetingDetailView: View {
     .sheet(isPresented: $isChoosingSpace) {
       FolderPickerSheet(target: .meeting(meetingID), initialMode: .move)
     }
+    .sheet(item: $shareTarget) { NoteShareSheet(meeting: $0) }
     .sheet(item: $sharePayload, onDismiss: cleanUpSharedFiles) { payload in
       ActivityView(items: payload.items)
     }
@@ -507,7 +513,7 @@ struct MeetingDetailView: View {
       }
       if includesShareAndPlayback {
         Button("共有", icon: .squareAndArrowUp) {
-          sharePayload = SharePayload(items: [MeetingShareItem(meeting: meeting, text: MeetingShareText.make(meeting: meeting, tasks: model.tasks))])
+          shareTarget = meeting
         }
       }
       if let field = aiEditField(meeting) {
@@ -521,7 +527,7 @@ struct MeetingDetailView: View {
       Button("チームで共有", icon: .personBadgePlus) {
         Task { await model.shareMeetingWithTeam(meeting.id) }
       }
-      Button("PDFで共有", icon: .docRichtext) {
+      Button("全文をPDFにする", icon: .docRichtext) {
         sharePDF(meeting)
       }
       Button("リンクをコピー", icon: .link) {
@@ -543,7 +549,7 @@ struct MeetingDetailView: View {
       }
       Button("要約をコピー", icon: .docOnDoc) {
         // The lists stand beside the text on the screen, so a copy takes both.
-        UIPasteboard.general.string = MeetingShareText.summary(meeting: meeting, tasks: model.tasks)
+        UIPasteboard.general.string = MeetingShareText.make(meeting: meeting, in: model)
       }
         .disabled(meeting.summary.isEmpty)
       Button("抽出情報を確認", icon: .listBulletRectangle) { isReviewingExtraction = true }
@@ -635,6 +641,7 @@ struct MeetingDetailView: View {
         // Room to scroll the last section clear of the floating AI composer.
         .padding(.bottom, reservesFooter ? MemoraSpacing.lg : model.bottomContentClearance)
       }
+      .memoraTracksCover(height: $coverHeight, isVisible: $isCoverVisible)
       .memoraReadingAppear()
       .onAppear {
         if let meeting = model.meeting(id: meetingID), !didApplyInitialPlayback, let start = initialPlaybackStart {
@@ -694,7 +701,13 @@ struct MeetingDetailView: View {
   private func participantsRow(_ meeting: Meeting) -> some View {
     let people = model.participants(in: meeting.id)
     let names = people.map(\.name).joined(separator: "、")
-    return Button { isAddingPeople = true } label: {
+    return Menu {
+      ForEach(people) { person in
+        Button(person.name) { openPerson(person.id) }
+      }
+      Divider()
+      Button("参加者を直す", icon: .personBadgePlus) { isAddingPeople = true }
+    } label: {
       HStack(spacing: MemoraSpacing.xs + MemoraSpacing.xxs) {
         if typeSize.isAccessibilitySize {
           Text(names)
@@ -717,7 +730,13 @@ struct MeetingDetailView: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("参加者、\(names)")
-    .accessibilityHint("参加者を編集します")
+    .accessibilityHint("人のページを開くか、参加者を直します")
+  }
+
+  /// From a sheet, the page opens behind it, so the sheet goes first.
+  private func openPerson(_ id: UUID) {
+    if let leaveSheet { leaveSheet() } else if isSheetRoot { dismiss() }
+    model.push(.person(id))
   }
 
   private func copyLink(_ meeting: Meeting) {
@@ -984,6 +1003,7 @@ struct MeetingDetailView: View {
           line: line,
           note: presentation.note,
           view: presentation.views.first.flatMap { SummaryViewPlacement.fitsCover($0) ? $0 : nil },
+          showPerson: { openPerson($0) },
           showPeople: { isAddingPeople = true }
         )
         .padding(.bottom, MemoraSpacing.xl)
@@ -996,10 +1016,8 @@ struct MeetingDetailView: View {
     .padding(.top, MemoraSpacing.xs)
     .frame(maxWidth: .infinity, alignment: .leading)
     .memoraCover(model.tone(for: meeting))
-    .onGeometryChange(for: Bool.self) { proxy in
-      proxy.frame(in: .global).maxY > WindowSafeArea.insets.top + 44
-    } action: { _, visible in
-      if isCoverVisible != visible { isCoverVisible = visible }
+    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+      if coverHeight != height { coverHeight = height }
     }
     // The cover reaches both edges of the screen.
     .padding(.horizontal, -MemoraSpacing.screen)
@@ -1094,7 +1112,10 @@ struct MeetingDetailView: View {
   private func insightContent(_ meeting: Meeting, proxy: ScrollViewProxy) -> some View {
     // Offered only when the records give a reason; otherwise nothing shows.
     let suggestions = model.projectSuggestions(for: meeting)
-    let diff = model.meetingKnowledgeDiff(for: meeting)
+    // A note with a cover already lists its decisions, open questions and
+    // homework, so only what changed against an earlier note is added below.
+    let allChanges = model.meetingKnowledgeDiff(for: meeting)
+    let diff = coverPresentation(meeting) == nil ? allChanges : allChanges.withoutNewItems
     let tasks = model.tasksShown(inMeeting: meeting.id)
     let projection = SummaryBodyProjection.make(markdown: meeting.summary, meeting: meeting, tasks: tasks)
     let displayMarkdown = projection.hasHiddenSections ? projection.displayMarkdown : meeting.summary

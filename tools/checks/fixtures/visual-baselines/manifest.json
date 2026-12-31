@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines. Added 2026-12-29 noon: qa-ask-scrolled at 393pt Light/Dark = 2 PNGs; recaptured aurora keyboard/collapsed and all state images with header cover. Added 2026-12-29 afternoon: 15 new illustration empty states at 375/440pt Light/Dark = 60 PNGs, and 9 AX XXXL key screens Light/Dark at 393pt = 18 PNGs. Added 2026-12-29 evening: Memora new look (folder colour covers, sand panels, settings profile card, Help panel, full-page processing/failure cover) across all review surfaces; 57 added screens captured at 375/440pt Light/Dark for the first time (= 228 PNGs); 7 folder tone covers and the colour-and-icon picker added at 375/393/440pt Light/Dark (= 48 PNGs); total 800 PNGs. Home calendar review mask now follows the width defaults because the new card has no dynamic date badge. Added 2026-12-30: task and voice screens at 440pt Light/Dark (15 surfaces = 30 PNGs), with 7 reviewed 440pt baselines recaptured (qa-meeting-summary, qa-tasks, qa-ask-empty, qa-transcript, qa-settings-voice, qa-ax-meeting-summary and qa-ask-jump); total 800 PNGs. Added 2026-12-30: 58 fix-list visual baselines at 440pt Light/Dark (dated note rows, four calendar non-event states, selection/menu, symbol-only sidebar, person overview collapsed/open, four note waiting states, three question-card contexts, twelve pairing states, scrolled tasks, empty tasks, Ask AI, and AX XXXL list/要約前). Added 2026-12-31: note summary and AI connection at 440pt Light/Dark — 3 note views plus thread and continuation question, four summary-view pages, five ai-connect screens, and AX XXXL note top and changes (16 surfaces = 32 PNGs); recaptured qa-settings-ai and qa-ai-settings (4 PNGs); total 832 PNGs.",
+  "description": "Reviewed visual regression baselines captured from deterministic E2E runs: 26 existing review surfaces plus 8 added states across 375/393/440 pt Light/Dark (empty Library/Ask AI/Settings root, populated Home/sidebar/Library grid/list/selection/folder overview/chat/summary/transcript/notes/search/tasks/documents/people/marketplace/auth/Ask history/capture menu/folder-review/scroll-collapsed footer, plus empty Home, empty Tasks, transcribing, summarizing, error and recording normal/paused/large), 14 reviewed references at 393 pt Light/Dark (journal day/week/month/recap/settings, calendar connection, connected Home calendar, integrations, AI settings, Ask work, research progress/completed, person detail, face picker), and 8 sheet/settings references across 375/393/440 pt Light/Dark (qa-ai-model-sheet, qa-attachment-sheet, qa-summary-settings, qa-speaker-edit, qa-task-edit, qa-folder-settings, qa-settings-ai, qa-settings-services) = 332 PNGs. Reviewed and updated 2026-12-27 for unified back arrow, separate toolbar circles, sheet forms/cards, shared picker and disclosure rows, selection counts and sheet close buttons. Dynamic status-bar clock/battery and Dynamic Island, home indicator, motion-frame illustration center, and recording timer/waveform regions are masked; never auto-update. Added 2026-12-28: 26 additional 393pt Light/Dark references (settings subpages, recently deleted, memory/skills, API key, model capabilities, credits, plan, people/person, note, glossary, slide editor/editor history, record edit, answer share image, photo editor, PDF partition, Ask offline, microphone permission alert) = 52 PNGs. Added 2026-12-29: 2 Ask AI aurora states (thinking, answering) at 393pt Light/Dark = 4 PNGs; re-reviewed all stale and changed baselines. Added 2026-12-29 noon: qa-ask-scrolled at 393pt Light/Dark = 2 PNGs; recaptured aurora keyboard/collapsed and all state images with header cover. Added 2026-12-29 afternoon: 15 new illustration empty states at 375/440pt Light/Dark = 60 PNGs, and 9 AX XXXL key screens Light/Dark at 393pt = 18 PNGs. Added 2026-12-29 evening: Memora new look (folder colour covers, sand panels, settings profile card, Help panel, full-page processing/failure cover) across all review surfaces; 57 added screens captured at 375/440pt Light/Dark for the first time (= 228 PNGs); 7 folder tone covers and the colour-and-icon picker added at 375/393/440pt Light/Dark (= 48 PNGs); total 800 PNGs. Home calendar review mask now follows the width defaults because the new card has no dynamic date badge. Added 2026-12-30: task and voice screens at 440pt Light/Dark (15 surfaces = 30 PNGs), with 7 reviewed 440pt baselines recaptured (qa-meeting-summary, qa-tasks, qa-ask-empty, qa-transcript, qa-settings-voice, qa-ax-meeting-summary and qa-ask-jump); total 800 PNGs. Added 2026-12-30: 58 fix-list visual baselines at 440pt Light/Dark (dated note rows, four calendar non-event states, selection/menu, symbol-only sidebar, person overview collapsed/open, four note waiting states, three question-card contexts, twelve pairing states, scrolled tasks, empty tasks, Ask AI, and AX XXXL list/要約前). Added 2026-12-31: note summary and AI connection at 440pt Light/Dark — 3 note views plus thread and continuation question, four summary-view pages, five ai-connect screens, and AX XXXL note top and changes (16 surfaces = 32 PNGs); recaptured qa-settings-ai and qa-ai-settings (4 PNGs); total 832 PNGs. Added 2026-12-31: share-sheet decisions, person page and topic sheet at 440pt Light/Dark (9 surfaces = 18 PNGs); recaptured note summary middle/bottom, thread, continuation and AX note top/changes (12 PNGs); total 850 PNGs.",
   "baselines": [
     {
       "name": "qa-library-empty-light-440",
@@ -25746,6 +25746,654 @@
       "name": "qa-ax-summary-views-changes-dark-440",
       "baseline": "baselines/qa-ax-summary-views-changes-dark-440.png",
       "candidateGlob": "**/*qa-ax-summary-views-changes-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-sheet-light-440",
+      "baseline": "baselines/qa-share-sheet-light-440.png",
+      "candidateGlob": "**/*qa-share-sheet-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-sheet-dark-440",
+      "baseline": "baselines/qa-share-sheet-dark-440.png",
+      "candidateGlob": "**/*qa-share-sheet-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-outside-light-440",
+      "baseline": "baselines/qa-share-outside-light-440.png",
+      "candidateGlob": "**/*qa-share-outside-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-outside-dark-440",
+      "baseline": "baselines/qa-share-outside-dark-440.png",
+      "candidateGlob": "**/*qa-share-outside-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-text-light-440",
+      "baseline": "baselines/qa-share-text-light-440.png",
+      "candidateGlob": "**/*qa-share-text-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-text-dark-440",
+      "baseline": "baselines/qa-share-text-dark-440.png",
+      "candidateGlob": "**/*qa-share-text-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-files-pdf-light-440",
+      "baseline": "baselines/qa-share-files-pdf-light-440.png",
+      "candidateGlob": "**/*qa-share-files-pdf-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-files-pdf-dark-440",
+      "baseline": "baselines/qa-share-files-pdf-dark-440.png",
+      "candidateGlob": "**/*qa-share-files-pdf-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-files-image-light-440",
+      "baseline": "baselines/qa-share-files-image-light-440.png",
+      "candidateGlob": "**/*qa-share-files-image-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-share-files-image-dark-440",
+      "baseline": "baselines/qa-share-files-image-dark-440.png",
+      "candidateGlob": "**/*qa-share-files-image-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-top-light-440",
+      "baseline": "baselines/qa-person-page-top-light-440.png",
+      "candidateGlob": "**/*qa-person-page-top-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-top-dark-440",
+      "baseline": "baselines/qa-person-page-top-dark-440.png",
+      "candidateGlob": "**/*qa-person-page-top-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-middle-light-440",
+      "baseline": "baselines/qa-person-page-middle-light-440.png",
+      "candidateGlob": "**/*qa-person-page-middle-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-middle-dark-440",
+      "baseline": "baselines/qa-person-page-middle-dark-440.png",
+      "candidateGlob": "**/*qa-person-page-middle-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-bottom-light-440",
+      "baseline": "baselines/qa-person-page-bottom-light-440.png",
+      "candidateGlob": "**/*qa-person-page-bottom-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-page-bottom-dark-440",
+      "baseline": "baselines/qa-person-page-bottom-dark-440.png",
+      "candidateGlob": "**/*qa-person-page-bottom-dark.png",
+      "widthPoints": 440,
+      "appearance": "dark",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-topic-light-440",
+      "baseline": "baselines/qa-person-topic-light-440.png",
+      "candidateGlob": "**/*qa-person-topic-light.png",
+      "widthPoints": 440,
+      "appearance": "light",
+      "ignoreRegions": [
+        [
+          0,
+          0,
+          170,
+          50
+        ],
+        [
+          270,
+          0,
+          170,
+          50
+        ],
+        [
+          0,
+          940,
+          440,
+          16
+        ],
+        [
+          160,
+          0,
+          120,
+          54
+        ]
+      ],
+      "pixelThreshold": 12,
+      "maxDifferingRatio": 0.0015,
+      "minSSIM": 0.995
+    },
+    {
+      "name": "qa-person-topic-dark-440",
+      "baseline": "baselines/qa-person-topic-dark-440.png",
+      "candidateGlob": "**/*qa-person-topic-dark.png",
       "widthPoints": 440,
       "appearance": "dark",
       "ignoreRegions": [
