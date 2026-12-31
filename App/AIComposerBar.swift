@@ -3,9 +3,9 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 struct AIComposerBar: View {
-  @Environment(MemoraModel.self) private var model
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.memoraAuroraActive) private var auroraActive
+  @Environment(MemoraModel.self) var model
+  @Environment(\.accessibilityReduceMotion) var reduceMotion
+  @Environment(\.memoraAuroraActive) var auroraActive
   @Binding var text: String
   @Binding var attachment: AIAttachment?
   var placeholder: String
@@ -24,7 +24,7 @@ struct AIComposerBar: View {
   /// Focuses the field when it appears, used when Ask AI opens to an empty chat.
   var autofocus = false
   var acceptsExternalFocusRequest = false
-  @State private var externalFocusTask: Task<Void, Never>?
+  @State var externalFocusTask: Task<Void, Never>?
   /// Returns true when the send was accepted. Only then does the composer clear
   /// what was typed, so a refused send keeps the text and the attachment.
   var onSubmit: (AIAttachment?) -> Bool
@@ -40,40 +40,40 @@ struct AIComposerBar: View {
   var recordEditControls: RecordEditControls?
   var collapseState: RootTabScrollState? = nil
   var collapseBackgroundExtension: CGFloat = 0
-  @State private var textSelection: TextSelection?
-  @State private var fallbackInput = ComposerInputState()
-  @State private var isEditorTall = false
-  @ScaledMetric(relativeTo: .body) private var editorLineHeight: CGFloat = 24
+  @State var textSelection: TextSelection?
+  @State var fallbackInput = ComposerInputState()
+  @State var isEditorTall = false
+  @ScaledMetric(relativeTo: .body) var editorLineHeight: CGFloat = 24
 
-  @State private var speechInput = SpeechInputService()
-  @State private var isAttachmentSheetPresented = false
-  @State private var restoresAttachmentFocus = false
-  @State private var attachmentFocusOrigin: (workspace: UUID, conversation: UUID)?
-  @State private var pendingAttachmentAction: AIComposerAttachmentAction?
-  @State private var pendingPasteReading: PasteboardIntake.Reading?
-  @State private var isCameraPresented = false
-  @State private var capturedPhoto: Data?
-  @State private var attachmentImportContext: AIComposerRequestContext?
-  @State private var isModelSheetPresented = false
-  @State private var startsLiveAfterModelSheet = false
-  @State private var restoresModelFocus = false
-  @State private var isDictating = false
-  @State private var isVoiceConversation = false
-  @State private var speechOriginalText = ""
-  @State private var dictationOriginalText = ""
-  @State private var speechTask: Task<Void, Never>?
-  @State private var liveSession: LiveConversationSession?
-  @AppStorage("memora.askAI.voiceSpeakerEnabled") private var isSpeakerEnabled = true
-  @Environment(\.scenePhase) private var scenePhase
-  @State private var isIntegrationsPresented = false
-  @State private var isImporterPresented = false
-  @State private var isAudioImporterPresented = false
-  @State private var isPhotoPickerPresented = false
-  @State private var photoItem: PhotosPickerItem?
-  @State private var editingPhoto: PhotoEditRequest?
-  @State private var importErrorMessage: String?
-  @FocusState private var isFieldFocused: Bool
-  @Namespace private var controlsNamespace
+  @State var speechInput = SpeechInputService()
+  @State var isAttachmentSheetPresented = false
+  @State var restoresAttachmentFocus = false
+  @State var attachmentFocusOrigin: (workspace: UUID, conversation: UUID)?
+  @State var pendingAttachmentAction: AIComposerAttachmentAction?
+  @State var pendingPasteReading: PasteboardIntake.Reading?
+  @State var isCameraPresented = false
+  @State var capturedPhoto: Data?
+  @State var attachmentImportContext: AIComposerRequestContext?
+  @State var isModelSheetPresented = false
+  @State var startsLiveAfterModelSheet = false
+  @State var restoresModelFocus = false
+  @State var isDictating = false
+  @State var isVoiceConversation = false
+  @State var speechOriginalText = ""
+  @State var dictationOriginalText = ""
+  @State var speechTask: Task<Void, Never>?
+  @State var liveSession: LiveConversationSession?
+  @AppStorage("memora.askAI.voiceSpeakerEnabled") var isSpeakerEnabled = true
+  @Environment(\.scenePhase) var scenePhase
+  @State var isIntegrationsPresented = false
+  @State var isImporterPresented = false
+  @State var isAudioImporterPresented = false
+  @State var isPhotoPickerPresented = false
+  @State var photoItem: PhotosPickerItem?
+  @State var editingPhoto: PhotoEditRequest?
+  @State var importErrorMessage: String?
+  @FocusState var isFieldFocused: Bool
+  @Namespace var controlsNamespace
 
   struct RecordEditControls {
     var field: Binding<RecordAIEdit.Field>
@@ -84,50 +84,50 @@ struct AIComposerBar: View {
   /// The capsule's height while collapsed; its corners make it fully round.
   /// Scaling the height with the text keeps one line of large Dynamic Type
   /// inside the capsule instead of letting it paint outside.
-  @ScaledMetric(relativeTo: .body) private var collapsedHeight: CGFloat = 56
+  @ScaledMetric(relativeTo: .body) var collapsedHeight: CGFloat = 56
   /// The focused field grows above the controls without replacing its editor.
-  @ScaledMetric(relativeTo: .body) private var stackedFieldHeight: CGFloat = 32
+  @ScaledMetric(relativeTo: .body) var stackedFieldHeight: CGFloat = 32
 
   /// Open while typing, or while there is text or an attachment to send.
-  private var isExpanded: Bool {
+  var isExpanded: Bool {
     recordEditControls != nil || isFieldFocused || hasContent || speechInput.isListening || restoresAttachmentFocus || restoresModelFocus
   }
 
-  private var hasLeadingControl: Bool { recordEditControls != nil || allowsAttachments }
+  var hasLeadingControl: Bool { recordEditControls != nil || allowsAttachments }
 
   // A waiting draft is not active editing: keep navigation available after blur.
-  private var isInteracting: Bool {
+  var isInteracting: Bool {
     isFieldFocused || speechInput.isListening || isDictating || isVoiceConversation ||
       restoresAttachmentFocus || restoresModelFocus
   }
-  private var usesStackedLayout: Bool { isExpanded }
+  var usesStackedLayout: Bool { isExpanded }
 
   /// The idle Live waveform is offered only when Live is compiled in.
-  private var offersLiveVoiceAction: Bool {
+  var offersLiveVoiceAction: Bool {
     isConversation && FeatureFlags.isLiveConversationEnabled
   }
 
-  private var offersCollapsedAction: Bool {
+  var offersCollapsedAction: Bool {
     (offersIdleVoiceInput && (!isConversation || offersLiveVoiceAction)) ||
       onStop != nil || isBusy || speechInput.isListening
   }
 
-  private var hasCollapsedTrailingControl: Bool {
+  var hasCollapsedTrailingControl: Bool {
     (!isConversation && onResearch != nil) ||
       (isConversation && onResearch != nil && researchSelected) ||
       offersCollapsedAction
   }
 
-  private var offersStackedAction: Bool {
+  var offersStackedAction: Bool {
     !isConversation || offersLiveVoiceAction || onStop != nil || isBusy || canSend ||
       speechInput.isListening
   }
 
-  private var cornerRadius: CGFloat {
+  var cornerRadius: CGFloat {
     usesStackedLayout ? MemoraRadius.composer : collapsedHeight / 2
   }
 
-  private var textField: some View {
+  var textField: some View {
     TextField("", text: $text, selection: $textSelection,
       prompt: Text(placeholder).foregroundStyle(memoraAuroraSecondary(auroraActive)), axis: .vertical)
       .font(MemoraTypography.body)
@@ -456,7 +456,7 @@ struct AIComposerBar: View {
     }
   }
 
-  private var attachmentStrip: some View {
+  var attachmentStrip: some View {
     HStack(spacing: MemoraSpacing.sm) {
       let kind = attachment.flatMap { attachment in
         attachment.files.compactMap { MemoraFileKind(fileName: $0.name) ?? MemoraFileKind(fileExtension: $0.url.pathExtension) }.first
@@ -475,7 +475,7 @@ struct AIComposerBar: View {
   }
 
   @ViewBuilder
-  private var leadingControl: some View {
+  var leadingControl: some View {
     if let controls = recordEditControls {
       Button(action: controls.close) {
         Image(icon: .xmark, size: MemoraIconMetrics.glyph)
@@ -493,7 +493,7 @@ struct AIComposerBar: View {
   }
 
   @ViewBuilder
-  private func recordEditFieldPicker(_ controls: RecordEditControls) -> some View {
+  func recordEditFieldPicker(_ controls: RecordEditControls) -> some View {
     if controls.fields.count > 1 {
       Picker("編集する内容", selection: controls.field) {
         ForEach(controls.fields) { field in Text(field.title).tag(field) }
@@ -509,7 +509,7 @@ struct AIComposerBar: View {
     }
   }
 
-  private var attachmentMenu: some View {
+  var attachmentMenu: some View {
     AIComposerAttachmentButton(offersMentions: onMentionMenu != nil,
       usesChatSheet: isConversation, onPresentChatSheet: {
         restoresAttachmentFocus = isFieldFocused
@@ -524,7 +524,7 @@ struct AIComposerBar: View {
     }
   }
 
-  private func performAttachmentAction(_ action: AIComposerAttachmentAction) {
+  func performAttachmentAction(_ action: AIComposerAttachmentAction) {
     InteractionFeedback.shared.send(.tap)
     switch action {
     case .mention:
@@ -546,7 +546,7 @@ struct AIComposerBar: View {
     }
   }
 
-  private func pasteFromClipboard() {
+  func pasteFromClipboard() {
     guard let context = AIComposerRequestContext(scope: mentionScope, in: model) else {
       importErrorMessage = "保存先や入力が変わりました。もう一度選択してください。"
       return
@@ -563,7 +563,7 @@ struct AIComposerBar: View {
     pendingPasteReading = reading
   }
 
-  private func attachPastedReading() async {
+  func attachPastedReading() async {
     guard let reading = pendingPasteReading else { return }
     defer { pendingPasteReading = nil }
     guard let context = attachmentImportContext,
@@ -624,367 +624,15 @@ struct AIComposerBar: View {
     if attachment == nil { attachment = created } else { attachment?.append(created) }
   }
 
-  @ViewBuilder
-  private var researchButton: some View {
-    if let onResearch {
-      WebSearchPill(isOn: researchSelected, action: {
-        InteractionFeedback.shared.send(.selection)
-        onResearch()
-      })
-      .disabled(isBusy || speechInput.isListening)
-      .accessibilityLabel("Webで検索")
-      .accessibilityValue(researchSelected ? "オン" : "オフ")
-      .accessibilityHint("オンにすると、次の質問をWebで検索します。")
-    }
-  }
-
-  private var actionButton: some View {
-    let showsFilledAction = recordEditControls != nil || isConversation || onStop != nil || canSend || isBusy || speechInput.isListening
-    return Button {
-      if let onStop {
-        InteractionFeedback.shared.send(.tap)
-        onStop()
-      }
-      else if canSend {
-        submit()
-      } else if recordEditControls == nil && !isBusy {
-        if isConversation { startVoiceConversation() }
-        else { toggleSpeechInput() }
-      }
-    } label: {
-      Group {
-        if recordEditControls == nil, onStop == nil, !canSend, !isBusy, !speechInput.isListening {
-          Image(icon: isConversation ? .waveform : .mic, size: MemoraIconMetrics.glyph)
-        } else {
-          MemoraSendGlyph(icon: actionSymbol)
-        }
-      }
-        .foregroundStyle(showsFilledAction ? MemoraPalette.actionLabel : MemoraPalette.textPrimary)
-        .contentTransition(.opacity)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .background(Circle().fill(showsFilledAction ? MemoraPalette.action : Color.clear))
-        .opacity(recordEditControls != nil && !canSend ? 0.35 : 1)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .contentShape(Circle())
-    }
-    .buttonStyle(.plain)
-    .disabled(onStop == nil && (isBusy || (!canSend && (recordEditControls != nil || model.isRecording))))
-    .accessibilityLabel(actionLabel)
-    .accessibilityIdentifier(recordEditControls != nil ? "record.aiEdit.generate" : "ai.composer.send")
-    .modifier(ComposerTrailingActionOffset(
-      state: collapseState,
-      extensionWidth: collapseBackgroundExtension
-    ))
-  }
-
-  private var actionSymbol: MemoraIcon {
-    if onStop != nil { return .stopFill }
-    if isBusy { return .ellipsis }
-    return canSend || recordEditControls != nil ? .arrowUp : .waveform
-  }
-
-  private var actionLabel: String {
-    if recordEditControls != nil { return "変更案を作成" }
-    if onStop != nil { return "回答を停止" }
-    if canSend { return "送信" }
-    if model.isRecording { return "録音中は音声入力を使用できません" }
-    return isConversation ? "音声会話を開始" : speechInput.isListening ? "音声入力を停止" : "音声で入力"
-  }
-
-  private var hasContent: Bool {
-    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || attachment != nil
-  }
-
-  private var canSend: Bool {
-    hasContent && !isBusy && onStop == nil
-  }
-
-  private var importErrorPresented: Binding<Bool> {
-    Binding(
-      get: { importErrorMessage != nil },
-      set: { if !$0 { importErrorMessage = nil } }
-    )
-  }
-
-  private var speechErrorPresented: Binding<Bool> {
-    Binding(
-      get: { speechInput.errorMessage != nil },
-      set: { if !$0 { speechInput.clearError() } }
-    )
-  }
-
-  private func toggleSpeechInput() {
-    guard !model.isRecording else {
-      speechInput.refuse("録音中は音声入力を使用できません。録音を終えてからお試しください。")
-      return
-    }
-    if speechInput.isListening { speechInput.stop(); return }
-    speechOriginalText = text
-    if isConversation {
-      if !isDictating { dictationOriginalText = text }
-      isDictating = true
-      isFieldFocused = false
-    }
-    let generation = model.aiWorkspaceGeneration
-    let conversationID = model.aiConversationID
-    let prefix = speechOriginalText
-    speechTask?.cancel()
-    speechTask = Task {
-      guard !Task.isCancelled else { return }
-      await speechInput.toggle { transcript in
-        guard generation == model.aiWorkspaceGeneration, conversationID == model.aiConversationID else { return }
-        text = prefix + (prefix.isEmpty ? "" : "\n") + transcript
-      }
-      if speechInput.errorMessage != nil { isDictating = false; isVoiceConversation = false }
-    }
-  }
-
-  private func startVoiceConversation() {
-    guard FeatureFlags.isLiveConversationEnabled else { return }
-    guard model.selectedTab == .askAI, model.currentTeamID == nil, !model.isRestoring,
-          !model.isStoreProtected, model.composerDraftFailure == nil else { return }
-    guard !model.isRecording else {
-      speechInput.refuse("録音中はLiveを使用できません。録音を終えてからお試しください。")
-      return
-    }
-    let session = liveSession ?? LiveConversationSession()
-    liveSession = session
-    session.setSpeakerEnabled(isSpeakerEnabled)
-    speechTask?.cancel()
-    speechInput.stop()
-    model.stopAnswerSpeech()
-    isVoiceConversation = true
-    isDictating = false
-    isFieldFocused = false
-    let generation = model.aiWorkspaceGeneration
-    let conversationID = model.aiConversationID
-    session.validatesContext = {
-      model.aiWorkspaceGeneration == generation && model.aiConversationID == conversationID &&
-        model.selectedTab == .askAI && !model.isToolsPresented && model.currentTeamID == nil &&
-        !model.isRestoring && !model.isStoreProtected && model.composerDraftFailure == nil
-    }
-    session.onUnsentTranscript = { partial in
-      if text.isEmpty { text = partial }
-    }
-    session.onInterrupt = { id in
-      guard model.aiWorkspaceGeneration == generation, model.aiConversationID == conversationID,
-            model.aiMessages.last?.id == id else { return }
-      model.stopAIChat()
-    }
-    session.onUtterance = { utterance in
-      guard model.aiWorkspaceGeneration == generation, model.aiConversationID == conversationID else { return nil }
-      // Existing drafts and explicit attachments need their normal review/prepare flow.
-      guard text.isEmpty, attachment == nil, model.composerMentions.isEmpty, !isBusy else {
-        if text.isEmpty { text = utterance }
-        return nil
-      }
-      guard model.sendLocalVoiceChat(utterance) else {
-        if text.isEmpty { text = utterance }
-        return nil
-      }
-      return model.aiMessages.last.flatMap { $0.role == .assistant ? $0.id : nil }
-    }
-    guard !hasContent, !model.isAIChatResponding else { session.requireReview(); return }
-    guard LocalVoiceModel.isInstalled else {
-      isModelSheetPresented = true
-      return
-    }
-    speechTask = Task { await session.start() }
-  }
-
-  private func voiceMicrophone() {
-    guard FeatureFlags.isLiveConversationEnabled else { return }
-    if liveSession?.isRunning == true { liveSession?.pause() }
-    else { startVoiceConversation() }
-  }
-
-  private func closeVoiceConversation() {
-    speechTask?.cancel()
-    liveSession?.disconnect()
-    isVoiceConversation = false
-    isDictating = false
-  }
-
-  private func endVoiceInput() {
-    startsLiveAfterModelSheet = false
-    speechTask?.cancel()
-    speechInput.stop()
-    liveSession?.disconnect()
-    isVoiceConversation = false
-    isDictating = false
-  }
-
-  private var modelButton: some View {
-    Button {
-      restoresModelFocus = isFieldFocused
-      isFieldFocused = false
-      isModelSheetPresented = true
-    } label: {
-      HStack(spacing: MemoraSpacing.xs) {
-        Text(model.askAIModelName)
-          .font(MemoraTypography.secondary)
-          .lineLimit(1)
-          .truncationMode(.tail)
-        Image(icon: .chevronDown, size: MemoraIconMetrics.accessory)
-      }
-      .padding(.horizontal, MemoraSpacing.md)
-      // Keep the capsule at its original compact height; the outer frame supplies
-      // the 44pt hit target without stretching the label.
-      .frame(minHeight: MemoraSpacing.touchTarget)
-      .background(MemoraPalette.card, in: Capsule())
-      .frame(minWidth: MemoraSpacing.touchTarget, minHeight: MemoraSpacing.touchTarget)
-      .contentShape(Capsule())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel("モデルを選択、\(model.askAIModelName)")
-    .accessibilityIdentifier("ai.composer.model")
-  }
-
-  private var dictationButton: some View {
-    Button { toggleSpeechInput() } label: {
-      Image(icon: .mic, size: MemoraIconMetrics.glyph)
-        .foregroundStyle(MemoraPalette.textPrimary)
-        .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-        .background(MemoraPalette.card, in: Circle())
-        .contentShape(Circle())
-    }
-    .buttonStyle(.plain).disabled(isBusy || onStop != nil)
-    .accessibilityLabel("音声で入力")
-    .accessibilityIdentifier("ai.composer.dictate")
-  }
-
-  private var dictationBar: some View {
-    HStack(spacing: MemoraSpacing.xs) {
-      dictationButton("音声入力をやめる", icon: .xmark) {
-        speechTask?.cancel()
-        speechInput.stop(); text = dictationOriginalText; isDictating = false
-      }
-      AIInputWaveform(speechInput: speechInput, color: MemoraPalette.actionLabel)
-      dictationButton(speechInput.isListening ? "音声入力を停止" : "音声入力を再開",
-        icon: speechInput.isListening ? .stopFill : .mic) {
-        if speechInput.isListening { speechInput.stop() }
-        else { toggleSpeechInput() }
-      }
-      Button {
-        speechInput.stop(); isDictating = false
-        submit()
-      } label: {
-        MemoraSendGlyph(icon: .arrowUp)
-          .foregroundStyle(MemoraPalette.actionLabel)
-          .contentShape(Circle())
-      }.buttonStyle(.plain).disabled(!canSend).accessibilityLabel("音声入力を送信")
-    }
-    .padding(MemoraSpacing.sm)
-    .memoraGlass(in: Capsule(), tint: MemoraPalette.action, interactive: true, backed: false)
-    .transition(reduceMotion ? .opacity
-      : .scale(scale: 0.15, anchor: .trailing).combined(with: .opacity))
-  }
-
-  private var showsDictationBar: Bool {
-    isDictating && !isVoiceConversation
-  }
-
-  private func dictationButton(_ title: LocalizedStringKey, icon: MemoraIcon,
-                               action: @escaping () -> Void) -> some View {
-    let expands = speechInput.isListening && (icon == .mic || icon == .stopFill)
-    let expansion = expands && !reduceMotion
-      ? CGFloat(0.12 + speechInput.audioLevel * 0.55) : 0
-    return Button(action: action) {
-      ZStack {
-        Circle()
-          .fill(MemoraPalette.selection)
-          .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-          .scaleEffect(1 + expansion)
-          .opacity(expands ? 0.65 : 0)
-        Image(icon: icon, size: MemoraIconMetrics.glyph)
-          .foregroundStyle(MemoraPalette.actionLabel)
-          .scaleEffect(1 + expansion * 0.22)
-      }
-      .frame(width: MemoraSpacing.touchTarget, height: MemoraSpacing.touchTarget)
-      .contentShape(Rectangle())
-      .animation(reduceMotion ? nil
-        : .interpolatingSpring(stiffness: 120, damping: 15), value: speechInput.audioLevel)
-      .animation(reduceMotion ? nil
-        : .interpolatingSpring(stiffness: 120, damping: 15), value: speechInput.isListening)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(title)
-  }
-
-  private func submit() {
-    guard canSend, (mentionInput ?? fallbackInput).snapshot()?.hasMarkedText != true else { return }
-    speechTask?.cancel()
-    speechInput.stop()
-    guard onSubmit(attachment) else { return }
-    InteractionFeedback.shared.send(.tap)
-    if recordEditControls == nil {
-      text = ""
-      attachment = nil
-    }
-    // The Ask AI chat keeps the keyboard up for the next turn; a sheet does not.
-    isFieldFocused = keepsFocusAfterSubmit && !isVoiceConversation
-  }
-
-  private func importFile(_ result: Result<[URL], any Error>) {
-    let generation = model.aiWorkspaceGeneration
-    let conversationID = model.aiConversationID
-    let previous = attachment
-    let context = attachmentImportContext
-    Task { @MainActor in
-      var created: [AIAttachment] = []
-      do {
-        let urls = try result.get()
-        guard let context, context.isCurrent(in: model, scope: mentionScope) else {
-          importErrorMessage = "保存先や入力が変わりました。もう一度選択してください。"
-          return
-        }
-        let capacity = 10 - (previous?.files.count ?? 0)
-        guard !urls.isEmpty, urls.count <= capacity else { importErrorMessage = "添付は10件までです。"; return }
-        var combined = previous
-        for url in urls {
-          try Task.checkCancellation()
-          let available = 10 - (combined?.files.count ?? 0)
-          let file = try await model.importAIAttachment(from: url, maximumFiles: available)
-          created.append(file)
-          guard file.files.count <= available else { throw ConversationSourceIntake.Failure.unavailable("添付は10件までです。") }
-          if combined == nil { combined = file } else { combined?.append(file) }
-        }
-        try Task.checkCancellation()
-        guard context.isCurrent(in: model, scope: mentionScope),
-              model.aiWorkspaceGeneration == generation, model.currentTeamID == nil,
-              model.aiConversationID == conversationID,
-              !model.isRestoring, !model.isStoreProtected, attachment == previous else {
-          for file in created.flatMap(\.files) { try? FileManager.default.removeItem(at: file.url) }
-          importErrorMessage = "保存先や入力が変わりました。もう一度選択してください。"
-          return
-        }
-        attachment = combined
-      } catch {
-        for file in created.flatMap(\.files) { try? FileManager.default.removeItem(at: file.url) }
-        importErrorMessage = error.memoraUserMessage
-      }
-    }
-  }
-
-  private func importPhoto(_ item: PhotosPickerItem) async {
-    guard let data = try? await item.loadTransferable(type: Data.self) else {
-      photoItem = nil
-      importErrorMessage = "写真を添付できませんでした。もう一度お試しください。"
-      return
-    }
-    photoItem = nil
-    // Crop and adjust before attaching.
-    editingPhoto = PhotoEditRequest(data: data)
-  }
 }
 
 /// Ask AI's Web search control. The globe turns once and a half when the
 /// switch changes, and the black pill opens from the globe while it is on.
-private struct WebSearchPill: View {
+struct WebSearchPill: View {
   var isOn: Bool
   var action: () -> Void
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var turns: Double = 0
+  @Environment(\.accessibilityReduceMotion) var reduceMotion
+  @State var turns: Double = 0
 
   var body: some View {
     Button(action: action) {
@@ -1025,10 +673,10 @@ private struct WebSearchPill: View {
 
 /// Keeps the trailing action aligned with the growing background without
 /// changing the editor's width or the row's layout.
-private struct ComposerTrailingActionOffset: ViewModifier {
+struct ComposerTrailingActionOffset: ViewModifier {
   var state: RootTabScrollState?
   var extensionWidth: CGFloat
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceMotion) var reduceMotion
 
   func body(content: Content) -> some View {
     let progress = state?.displayProgress(reduceMotion: reduceMotion) ?? 0
