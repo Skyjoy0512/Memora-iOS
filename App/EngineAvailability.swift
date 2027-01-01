@@ -18,8 +18,11 @@ enum EngineAvailability {
     case missingKey(String)
     /// An engine that needs a bundled model this build does not ship.
     case notBundled
-    /// The engine exists but this device cannot run it.
+    /// The engine exists but this device cannot run it; another model can.
     case deviceNotSupported
+    /// This device cannot transcribe. There is no other engine to choose, so
+    /// the message must not send people to settings.
+    case transcriptionNotSupported
     /// Memora's own service has no server connected to this build yet.
     case serviceNotConnected
 
@@ -29,7 +32,7 @@ enum EngineAvailability {
       case .unsupportedLanguage(let language): "\(language)に未対応"
       case .missingKey: "APIキー未設定"
       case .notBundled: "モデル未同梱"
-      case .deviceNotSupported: "このiPhoneでは未対応"
+      case .deviceNotSupported, .transcriptionNotSupported: "このiPhoneでは未対応"
       case .serviceNotConnected: "未接続"
       }
     }
@@ -45,6 +48,8 @@ enum EngineAvailability {
       case .notBundled:
         "このモデルはまだアプリに入っていません。設定で別のモデルを選んでください。"
       case .deviceNotSupported:
+        "このiPhoneでは使えません。設定で別のモデルを選んでください。"
+      case .transcriptionNotSupported:
         "このiPhoneでは使えません。"
       case .serviceNotConnected:
         AIAnswerFailure.serviceNotConnected.message
@@ -95,7 +100,7 @@ enum EngineAvailability {
       return Status(limits: [.needsNewerOS])
     }
     guard SpeechTranscriber.isAvailable else {
-      return Status(limits: [.deviceNotSupported])
+      return Status(limits: [.transcriptionNotSupported])
     }
     guard await SpeechTranscriber.supportedLocale(equivalentTo: language.locale) != nil else {
       return Status(limits: [.unsupportedLanguage(language.label)])

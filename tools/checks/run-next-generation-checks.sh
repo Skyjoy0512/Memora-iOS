@@ -38,6 +38,7 @@ swiftc App/MemoraErrorMessage.swift tools/checks/UserFacingErrorChecks.swift -o 
 "$check_dir/user-facing-error"
 swiftc App/CloudAIConsent.swift tools/checks/CloudAIConsentChecks.swift -o "$check_dir/cloud-consent"
 "$check_dir/cloud-consent"
+bash tools/checks/run-cloud-transcription-retirement-checks.sh
 swiftc -D MEMORA_HOST_CHECKS App/AIMemory.swift App/AIMemory+Editing.swift App/MemoryRetrievalItem.swift App/MemoryRetrievalOrchestrator.swift tools/checks/MemoryRetrievalChecks.swift -lsqlite3 -o "$check_dir/memory"
 "$check_dir/memory"
 swiftc App/MemoryRetrievalItem.swift App/MemoryRetrievalOrchestrator.swift tools/checks/MemoryRetrievalEvaluation.swift -lsqlite3 -o "$check_dir/memory-evaluation"
