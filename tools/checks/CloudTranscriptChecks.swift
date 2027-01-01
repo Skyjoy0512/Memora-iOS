@@ -131,17 +131,46 @@ import Foundation
       } catch is DecodingError { }
       catch CloudTranscriptDecoder.Failure.invalidResponse { }
     }
-    // Windows stay within 20 seconds and prefer speech boundaries.
-    let timeline = VoiceActivityTimeline(ranges: [
-      .init(start: 0.5, duration: 8), .init(start: 12, duration: 9), .init(start: 24, duration: 25)
-    ])
-    let chunks = CloudTranscriptionChunkPlan.plan(timeline: timeline)
-    precondition(chunks.map(\.start) == [0.5, 12, 24, 44])
-    precondition(chunks.map(\.duration) == [8, 9, 20, 5])
-    precondition(chunks.allSatisfy { $0.duration <= CloudTranscriptionChunkPlan.maximumDuration + 0.000_1 })
+    // Pieces end in a pause, one person's turn at a time where the voices allow
+    // it; an unbroken stretch is cut at its quietest moment, never at 20 sharp.
+    func levels(_ parts: [(seconds: Double, level: Float)]) -> [Float] {
+      parts.flatMap { Array(repeating: $0.level, count: Int(($0.seconds / 0.05).rounded())) }
+    }
+    let turns = levels([(6, -20), (1, -60), (9, -22), (0.8, -58), (12, -20)])
+    let pieces = CloudTranscriptionChunkPlan.plan(levels: turns, duration: 28.8)
+    precondition(pieces.count == 3 && (6...7).contains(pieces[1].start) && (16...16.8).contains(pieces[2].start), "\(pieces)")
+    let breath = levels([(14, -20), (0.3, -35), (15.7, -20)])
+    let unbroken = CloudTranscriptionChunkPlan.plan(levels: breath, duration: 30)
+    precondition(unbroken.count == 2 && (14...14.3).contains(unbroken[1].start), "\(unbroken)")
+    for (values, total) in [(turns, 28.8), (breath, 30), (levels([(125, -20)]), 125), (levels([(3, -20)]), 3)] {
+      let plan = CloudTranscriptionChunkPlan.plan(levels: values, duration: total)
+      precondition(plan.allSatisfy { $0.duration <= 20.000_1 && $0.duration > 0 } && plan[0].start == 0)
+      precondition(zip(plan, plan.dropFirst()).allSatisfy { abs($0.start + $0.duration - $1.start) < 0.000_1 })
+      precondition(abs(plan.last!.start + plan.last!.duration - total) < 0.06)
+    }
+    precondition(CloudTranscriptionChunkPlan.plan(levels: [], duration: 48).count == 3)
+    let timeline = VoiceActivityTimeline(ranges: [.init(start: 0.5, duration: 5)])
+    precondition(CloudTranscriptionChunkPlan.spoken(pieces, in: timeline).count == 1)
+
+    // A busy server is asked again, a refused request is not.
+    precondition(CloudTranscriptionChunkPlan.retryDelay(status: 429, retryAfter: "7", attempt: 0) == 7)
+    precondition(CloudTranscriptionChunkPlan.retryDelay(status: 503, retryAfter: nil, attempt: 2) == 4)
+    precondition(CloudTranscriptionChunkPlan.retryDelay(status: 503, retryAfter: nil, attempt: 3) == nil)
+    precondition([200, 400, 401, 404].allSatisfy { CloudTranscriptionChunkPlan.retryDelay(status: $0, retryAfter: nil, attempt: 0) == nil })
+
+    // The new model is a choice until shortly before the old one stops.
+    let suite = "memora.openai.model.checks"
+    let defaults = UserDefaults(suiteName: suite)!
+    defaults.removePersistentDomain(forName: suite)
+    let before = OpenAITranscriptionModel.switchDate.addingTimeInterval(-1)
+    precondition(OpenAITranscriptionModel.active(at: before, defaults: defaults) == .whisper1)
+    precondition(OpenAITranscriptionModel.active(at: OpenAITranscriptionModel.switchDate, defaults: defaults) == .gptTranscribe)
+    defaults.set(true, forKey: OpenAITranscriptionModel.triesNewModelKey)
+    precondition(OpenAITranscriptionModel.active(at: before, defaults: defaults) == .gptTranscribe)
+    defaults.removePersistentDomain(forName: suite)
     let fixed = CloudTranscriptionChunkPlan.plan(duration: 48)
     precondition(fixed.map(\.start) == [0, 20, 40] && fixed.map(\.duration) == [20, 20, 8])
     precondition(CloudTranscriptionChunkPlan.keywords(["Memora", " Memora ", "A\nB", "<tag>", ""]) == ["Memora", "A B", "tag"])
-    print("CloudTranscriptChecks: PASS. Provider fixtures, repeated utterances, exact times, anonymous speakers, optional confidence, required fields, Whisper silence scores, gpt-transcribe text/language response, 20-second pause-aligned windows, keyword sanitization, legacy Codable, malformed timing refusal. No external API called.")
+    print("CloudTranscriptChecks: PASS. Provider fixtures, repeated utterances, exact times, anonymous speakers, optional confidence, required fields, Whisper silence scores, gpt-transcribe text/language response, pieces cut at pauses, retries, model switch, keyword sanitization, legacy Codable, malformed timing refusal. No external API called.")
   }
 }

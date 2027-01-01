@@ -122,6 +122,7 @@ enum TranscriptionService {
           locale: locale,
           provider: provider,
           vocabulary: cloudVocabulary,
+          onProgress: onProgress,
           authorize: authorizeCloud
         )
         guard let timeline = trim?.timeline else { return .segments(segments) }

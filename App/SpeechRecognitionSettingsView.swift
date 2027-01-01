@@ -8,6 +8,7 @@ struct SpeechRecognitionSettingsView: View {
   @AppStorage("memora.transcriptionProvider") private var provider = CloudProvider.openAI
   @AppStorage(RecordingChunkTranscriptionFeature.defaultsKey) private var transcribesWhileRecording = false
   @AppStorage("memora.liveTranscription") private var liveTranscription = true
+  @AppStorage(OpenAITranscriptionModel.triesNewModelKey) private var triesNewOpenAI = false
   @AppStorage(RecordingMicrophoneChoice.storageKey) private var microphone = RecordingMicrophoneChoice.iPhone
   @State private var isMicrophonePresented = false
   @State private var isKeySheetPresented = false
@@ -131,13 +132,23 @@ struct SpeechRecognitionSettingsView: View {
           Button("APIキーを設定", icon: .key, size: 22) {
             isKeySheetPresented = true
           }
+          if provider == .openAI, Date.now < OpenAITranscriptionModel.switchDate {
+            Toggle("新しい文字起こしをためす", isOn: $triesNewOpenAI)
+              .font(MemoraTypography.body)
+              .foregroundStyle(MemoraPalette.textPrimary)
+              .accessibilityIdentifier("settings.openAI.newModel")
+          }
         } header: {
           MemoraFormHeader {
             Text("クラウド")
           }
         } footer: {
           MemoraFormFooter {
-          Text("キーはiPhoneの安全な場所に保存し、設定画面にも再表示しません。")
+          if provider == .openAI, Date.now < OpenAITranscriptionModel.switchDate {
+            Text("キーはiPhoneの安全な場所に保存し、設定画面にも再表示しません。OpenAIの今の文字起こしは、2027年2月26日に終わります。新しいほうは、文ごとの時刻が粗くなります。")
+          } else {
+            Text("キーはiPhoneの安全な場所に保存し、設定画面にも再表示しません。")
+          }
 
           }
         }

@@ -29,14 +29,14 @@ test('edge swipe back returns from a folder, cancels safely and keeps working', 
   await tapControl(screen.getByRole('button', { name: 'その他', exact: true }));
   await tapControl(screen.getByRole('button', { name: '関連タスク', exact: true }));
   await expect(screen.getByText('関連タスク', { exact: true }).last()).toBeVisible();
-  await expect(screen.getByText('未完了の関連タスクはまだありません', { exact: true })).toBeVisible();
+  await expect(screen.getByText('未完了の関連タスクはありません', { exact: true })).toBeVisible();
   await device.setAppearance('dark');
   await new Promise(resolve => { setTimeout(resolve, 600); });
   await device.setAppearance('light');
   await new Promise(resolve => { setTimeout(resolve, 600); });
   await screen.swipe({ from: { x: 2, y: 360 }, to: { x: 240, y: 360 }, duration: 550 });
   await expect(screen.getByTestId('folder.workspace.sections')).toBeVisible();
-  await expect(screen.getByText('未完了の関連タスクはまだありません', { exact: true })).not.toBeVisible();
+  await expect(screen.getByText('未完了の関連タスクはありません', { exact: true })).not.toBeVisible();
 
   // A full leading-edge swipe pops the folder back to Library.
   await screen.swipe({ from: { x: 2, y: 360 }, to: { x: 240, y: 360 }, duration: 550 });

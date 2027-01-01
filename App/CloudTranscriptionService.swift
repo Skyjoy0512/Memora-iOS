@@ -27,14 +27,17 @@ enum CloudTranscriptionService {
     locale: Locale,
     provider: CloudProvider,
     vocabulary: [String] = [],
+    onProgress: @escaping @Sendable (TranscriptionProgress) -> Void = { _ in },
     authorize: @escaping @MainActor @Sendable () -> Bool
   ) async throws -> [TranscriptSegment] {
     try await AudioProcessingDiagnostics.trace(.cloudTranscription) {
-      try await perform(fileURL: fileURL, locale: locale, provider: provider, vocabulary: vocabulary, authorize: authorize)
+      try await perform(fileURL: fileURL, locale: locale, provider: provider, vocabulary: vocabulary,
+                        onProgress: onProgress, authorize: authorize)
     } outcome: { $0.isEmpty ? .empty : .success }
   }
 
   private static func perform(fileURL: URL, locale: Locale, provider: CloudProvider, vocabulary: [String],
+                              onProgress: @escaping @Sendable (TranscriptionProgress) -> Void,
                               authorize: @escaping @MainActor @Sendable () -> Bool) async throws -> [TranscriptSegment] {
     if let diagnostic = AudioProcessingDiagnostics.current,
        let duration = try? await AVURLAsset(url: fileURL).load(.duration).seconds {
@@ -62,7 +65,7 @@ enum CloudTranscriptionService {
         segments = try await openAI(fileURL: fileURL, language: language, key: key, vocabulary: vocabulary, authorize: authorize)
       case .gptTranscribe:
         segments = try await openAIGPTTranscribe(fileURL: fileURL, language: language, key: key,
-          vocabulary: vocabulary, authorize: authorize)
+          vocabulary: vocabulary, onProgress: onProgress, authorize: authorize)
       }
     case .deepgram:
       AudioProcessingDiagnostics.current?.setEngine(.deepgramNova3)
@@ -152,12 +155,13 @@ enum CloudTranscriptionService {
     return segments
   }
 
-  /// `gpt-transcribe` has no segment times. The recording is cut at voice
-  /// pauses into windows of at most 20 seconds, up to three windows upload at
-  /// once, and one failure fails the whole transcription so no partial text is
+  /// `gpt-transcribe` has no segment times. The recording is cut at pauses into
+  /// pieces of at most 20 seconds, up to three are sent at once, a busy server
+  /// is asked again, and one failure fails the whole transcription so no partial text is
   /// saved. Consent and the record's cloud permission are checked per upload.
   private static func openAIGPTTranscribe(
     fileURL: URL, language: String, key: String, vocabulary: [String],
+    onProgress: @escaping @Sendable (TranscriptionProgress) -> Void,
     authorize: @escaping @MainActor @Sendable () -> Bool
   ) async throws -> [TranscriptSegment] {
     let asset = AVURLAsset(url: fileURL)
@@ -166,7 +170,10 @@ enum CloudTranscriptionService {
       throw Failure.unsupported
     }
     let timeline = try await voiceTimeline(for: fileURL, duration: duration)
-    let chunks = CloudTranscriptionChunkPlan.plan(timeline: timeline)
+    let levels = (try? await loudness(of: fileURL)) ?? []
+    try Task.checkCancellation()
+    let chunks = CloudTranscriptionChunkPlan.spoken(
+      CloudTranscriptionChunkPlan.plan(levels: levels, duration: duration), in: timeline)
     guard !chunks.isEmpty else { throw Failure.empty }
     let keywords = CloudTranscriptionChunkPlan.keywords(vocabulary)
     let stage = try await SourceMediaStaging.shared.acquire()
@@ -175,7 +182,9 @@ enum CloudTranscriptionService {
     return try await withThrowingTaskGroup(of: (Int, [TranscriptSegment]).self) { group in
       var waiting = chunks.enumerated().makeIterator()
       var running = 0
-      var collected: [(Int, [TranscriptSegment])] = []
+      var collected: [Int: [TranscriptSegment]] = [:]
+      var settled = 0
+      var lines: [TranscriptSegment] = []
       while true {
         while running < 3, let (index, chunk) = waiting.next() {
           running += 1
@@ -197,10 +206,36 @@ enum CloudTranscriptionService {
         }
         guard let result = try await group.next() else { break }
         running -= 1
-        collected.append(result)
+        collected[result.0] = result.1
+        // Only the unbroken beginning counts as done, so the minutes shown are true.
+        while let next = collected[settled] {
+          lines += next
+          onProgress(.init(heard: chunks[settled].start + chunks[settled].duration, total: duration, lines: lines))
+          settled += 1
+        }
       }
-      return collected.sorted { $0.0 < $1.0 }.flatMap(\.1)
+      return lines
     }
+  }
+
+  /// Loudness every 50 ms, read in small buffers so a long recording stays on disk.
+  private static func loudness(of url: URL) async throws -> [Float] {
+    try await Task.detached(priority: .userInitiated) {
+      let file = try AVAudioFile(forReading: url)
+      let format = file.processingFormat
+      let frames = AVAudioFrameCount(format.sampleRate * CloudTranscriptionChunkPlan.levelStep)
+      guard frames > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return [] }
+      var levels: [Float] = []
+      while file.framePosition < file.length {
+        try Task.checkCancellation()
+        try file.read(into: buffer, frameCount: frames)
+        guard buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { break }
+        var sum: Float = 0
+        for index in 0..<Int(buffer.frameLength) { sum += samples[index] * samples[index] }
+        levels.append(10 * log10(max(sum / Float(buffer.frameLength), 1e-10)))
+      }
+      return levels
+    }.value
   }
 
   private static func voiceTimeline(for fileURL: URL, duration: TimeInterval) async throws -> VoiceActivityTimeline {
@@ -265,12 +300,29 @@ enum CloudTranscriptionService {
     request.httpMethod = "POST"
     request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
     request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-    try Task.checkCancellation()
-    guard await authorize() else { throw CancellationError() }
-    let (data, response) = try await session.upload(for: request, fromFile: bodyURL)
-    try CloudHTTPTransport.rejectRefusedRedirect(response)
-    try validate(response)
-    return try CloudTranscriptDecoder.gptTranscribe(data, language: language, start: start, end: end)
+    for attempt in 0... {
+      try Task.checkCancellation()
+      // Asked again before every try: the permission may have gone meanwhile.
+      guard await authorize() else { throw CancellationError() }
+      do {
+        let (data, response) = try await session.upload(for: request, fromFile: bodyURL)
+        try CloudHTTPTransport.rejectRefusedRedirect(response)
+        if let http = response as? HTTPURLResponse,
+           let delay = CloudTranscriptionChunkPlan.retryDelay(status: http.statusCode,
+             retryAfter: http.value(forHTTPHeaderField: "Retry-After"), attempt: attempt) {
+          try await Task.sleep(for: .seconds(delay))
+          continue
+        }
+        try validate(response)
+        return try CloudTranscriptDecoder.gptTranscribe(data, language: language, start: start, end: end)
+      } catch let error as URLError where error.code != .cancelled {
+        guard let delay = CloudTranscriptionChunkPlan.retryDelay(status: 503, retryAfter: nil, attempt: attempt) else {
+          throw error
+        }
+        try await Task.sleep(for: .seconds(delay))
+      }
+    }
+    throw Failure.http
   }
 
   private static func deepgram(fileURL: URL, language: String, key: String, vocabulary: [String],

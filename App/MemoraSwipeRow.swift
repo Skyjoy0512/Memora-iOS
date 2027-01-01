@@ -16,10 +16,7 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
   @ViewBuilder var content: () -> Content
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Falls back to zero by itself when the scroll view takes the touch over,
-  /// so a row can never stay half open.
-  @GestureState(resetTransaction: Transaction(animation: MemoraMotion.control))
-  private var dragOffset: CGFloat = 0
+  @State private var dragOffset: CGFloat = 0
   @State private var openedSide = Side.leading
 
   private let actionWidth = MemoraSpacing.page * 2
@@ -60,7 +57,7 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
       }
     }
     .clipped()
-    .simultaneousGesture(swipeGesture)
+    .gesture(swipeGesture)
   }
 
   private func close() {
@@ -105,19 +102,13 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
     .accessibilityLabel(action.title)
   }
 
-  private var swipeGesture: some Gesture {
-    DragGesture(minimumDistance: 14, coordinateSpace: .local)
-      .updating($dragOffset) { value, offset, _ in
-        guard abs(value.translation.width) > abs(value.translation.height) else { return }
-        offset = value.translation.width
-      }
-      .onEnded { value in
-        let horizontal = abs(value.translation.width) > abs(value.translation.height)
-        guard horizontal else {
-          if openID == id { close() }
-          return
-        }
-        let projected = restingOffset + value.translation.width
+  private var swipeGesture: MemoraHorizontalSwipeGesture {
+    MemoraHorizontalSwipeGesture(
+      onChanged: { translation in
+        dragOffset = abs(translation) >= 14 ? translation : 0
+      },
+      onEnded: { translation in
+        let projected = restingOffset + translation
         let opensLeading = projected > actionWidth * 0.4 && leading != nil
         let opensTrailing = projected < -actionWidth * 0.4 && trailing != nil
         withAnimation(reduceMotion ? nil : MemoraMotion.control) {
@@ -130,8 +121,13 @@ struct MemoraSwipeRow<ID: Hashable, Content: View>: View {
           } else {
             openID = nil
           }
+          dragOffset = 0
         }
+      },
+      onCancelled: {
+        withAnimation(reduceMotion ? nil : MemoraMotion.control) { dragOffset = 0 }
       }
+    )
   }
 
   @ViewBuilder

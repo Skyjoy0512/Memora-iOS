@@ -19,11 +19,9 @@ test('sidebar glass: supplied logo sits above auxiliary destinations in both app
     const row = await marketplace.boundingBox();
     expect(mark).not.toBeNull();
     expect(row).not.toBeNull();
-    // The compact 40pt mark, 10pt gap and 100pt wordmark share the drawer header.
-    expect(mark!.width).toBeGreaterThan(140);
-    expect(mark!.width).toBeLessThan(160);
-    expect(mark!.height).toBeGreaterThan(17);
-    expect(mark!.height).toBeLessThan(24);
+    // The header shows the 44pt symbol only, without the wordmark.
+    expect(mark!.width).toBeGreaterThan(36);
+    expect(mark!.width).toBeLessThan(80);
     expect(mark!.y + mark!.height).toBeLessThan(row!.y);
     const search = screen.getByTestId('sidebar.search');
     await expect(search).toHaveText('ホームを検索');
