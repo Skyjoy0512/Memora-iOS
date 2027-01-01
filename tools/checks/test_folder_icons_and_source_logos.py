@@ -4,6 +4,15 @@ import json
 import unittest
 
 APP = Path(__file__).resolve().parents[2] / "App"
+
+
+def read_app(name):
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
 ASSETS = APP / "Assets.xcassets"
 
 
@@ -37,7 +46,7 @@ class FolderIconsAndSourceLogoChecks(unittest.TestCase):
         self.assertIn("FolderIconPicker(selection: $symbol)", create)
         self.assertIn("symbol: symbol.rawValue", create)
         self.assertIn("@State private var symbol: FolderIcon = .folder", create)
-        space = (APP / "SpaceDetailView.swift").read_text()
+        space = read_app("SpaceDetailView.swift")
         self.assertIn('Button("色と図柄を変更", icon: .paintpalette)', space)
         self.assertIn("FolderIconPickerSheet(space: folder)", space)
         sheet = (APP / "FolderIconPickerSheet.swift").read_text()

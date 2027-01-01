@@ -14,6 +14,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "App"
+
+
+def read_app(name):
+    """Read a screen's main file together with its split extension files."""
+    path = APP / name
+    text = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            text += "\n" + extra.read_text()
+    return text
 BASELINE_PATH = Path(__file__).with_name("design_consistency_baseline.json")
 
 EXCLUDED_FILE = re.compile(
@@ -180,31 +190,31 @@ class DesignConsistencyChecks(unittest.TestCase):
         self.assertEqual(current["legacy_text_tab_bar"], {})
 
     def test_shared_arrow_and_menu_row_contract(self):
-        menu = (APP / "MemoraMenuLink.swift").read_text()
-        value_menu = (APP / "MemoraMenuValueLink.swift").read_text()
-        row = (APP / "MemoraMenuRowContent.swift").read_text()
+        menu = read_app("MemoraMenuLink.swift")
+        value_menu = read_app("MemoraMenuValueLink.swift")
+        row = read_app("MemoraMenuRowContent.swift")
         self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", menu)
         self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", value_menu)
         self.assertIn("MemoraDisclosureArrow()", row)
         self.assertIn(".memoraFormRow()", row)
-        arrow = (APP / "MemoraDisclosureArrow.swift").read_text()
+        arrow = read_app("MemoraDisclosureArrow.swift")
         self.assertIn("MemoraIconMetrics.accessory", arrow)
         self.assertIn(".memoraQuiet", arrow)
         for name in ("SettingsView.swift", "SettingsCategoryView.swift", "AIChatModelSheet.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("MemoraMenu", source, name)
             self.assertNotIn("NavigationLink", source, name)
         for name in ("HomeView.swift", "LibraryView.swift"):
-            self.assertIn("MemoraRowDivider", (APP / name).read_text(), name)
+            self.assertIn("MemoraRowDivider", read_app(name), name)
         for name in (
             "HomeView.swift", "LibraryView.swift", "SpaceDetailView.swift",
             "MeetingDetailView.swift", "FileSidebarView.swift", "CaptureMenuSheet.swift",
         ):
-            self.assertNotIn("chevronRight", (APP / name).read_text(), name)
-        self.assertIn("MemoraDisclosureArrow()", (APP / "FileSidebarView.swift").read_text())
+            self.assertNotIn("chevronRight", read_app(name), name)
+        self.assertIn("MemoraDisclosureArrow()", read_app("FileSidebarView.swift"))
 
     def test_daily_sheets_share_background_drag_and_detents(self):
-        config = (APP / "MemoraSheetConfiguration.swift").read_text()
+        config = read_app("MemoraSheetConfiguration.swift")
         self.assertNotIn("cornerRadius", config)
         self.assertNotIn("presentationCornerRadius", config)
         self.assertIn("MemoraPalette.background", config)
@@ -213,43 +223,43 @@ class DesignConsistencyChecks(unittest.TestCase):
             "HomeView.swift", "CaptureSessionView.swift", "RecordSearchSheet.swift",
             "AIHistoryView.swift", "AIChatModelSheet.swift", "SettingsView.swift",
         ):
-            self.assertIn("memoraSheet(MemoraSheetConfiguration", (APP / name).read_text(), name)
-        menu = (APP / "CaptureMenuSheet.swift").read_text()
+            self.assertIn("memoraSheet(MemoraSheetConfiguration", read_app(name), name)
+        menu = read_app("CaptureMenuSheet.swift")
         self.assertIn(".presentationDragIndicator(.visible)", menu)
         self.assertIn(".presentationBackground(MemoraPalette.background)", menu)
         self.assertNotIn("presentationCornerRadius", menu)
 
     def test_daily_top_bars_and_record_toolbar_limit(self):
         for name in ("HomeView.swift", "LibraryView.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn(".memoraCenteredInlineTitle()", source, name)
-        detail = (APP / "MeetingDetailView.swift").read_text()
+        detail = read_app("MeetingDetailView.swift")
         self.assertIn('.navigationTitle("記録")', detail)
         self.assertIn(".navigationBarTitleDisplayMode(.inline)", detail)
         toolbar = detail[detail.index(".toolbar {"):detail.index(".sheet(isPresented: $isRenaming)")]
         self.assertEqual(toolbar.count("ToolbarMenuActionItem {"), 1)
         self.assertNotIn("ToolbarActionItem(usesSystemBackground: true)", toolbar)
-        header = (APP / "AskAIHeader.swift").read_text()
+        header = read_app("AskAIHeader.swift")
         self.assertLess(header.index('icon: .magnifyingglass'), header.index("headerButton(\"新しいチャット\""))
         self.assertLess(header.index("headerButton(\"新しいチャット\""), header.index("headerButton(\"履歴\""))
 
     def test_daily_screen_regression_contracts(self):
-        home = (APP / "HomeCalendarCards.swift").read_text()
+        home = read_app("HomeCalendarCards.swift")
         self.assertIn("MemoraFormat.meetingTime", home)
         self.assertIn('Text(month)', home)
         self.assertIn("MemoraPalette.calendarMonth", home)
-        capture = (APP / "CaptureSessionView.swift").read_text()
+        capture = read_app("CaptureSessionView.swift")
         self.assertIn("MemoraSpacing.touchTarget", capture)
         self.assertNotIn("cornerRadius: 33", capture)
-        self.assertIn("MemoraDisclosureArrow()", (APP / "FileSidebarView.swift").read_text())
-        self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", (APP / "HomeView.swift").read_text())
-        search_field = (APP / "ToolbarSearchField.swift").read_text()
+        self.assertIn("MemoraDisclosureArrow()", read_app("FileSidebarView.swift"))
+        self.assertIn(".navigationLinkIndicatorVisibility(.hidden)", read_app("HomeView.swift"))
+        search_field = read_app("ToolbarSearchField.swift")
         self.assertIn("MemoraPalette.textSecondary", search_field)
         self.assertNotIn("foregroundStyle(.secondary)", search_field)
-        self.assertIn("MemoraSectionPicker(", (APP / "SpaceDetailView.swift").read_text())
-        self.assertIn("MemoraSectionPicker(", detail := (APP / "MeetingDetailView.swift").read_text())
-        self.assertIn("MemoraSectionPicker(", (APP / "CaptureSessionDetails.swift").read_text())
-        self.assertNotIn("presentationCornerRadius", (APP / "CaptureMenuSheet.swift").read_text())
+        self.assertIn("MemoraSectionPicker(", read_app("SpaceDetailView.swift"))
+        self.assertIn("MemoraSectionPicker(", detail := read_app("MeetingDetailView.swift"))
+        self.assertIn("MemoraSectionPicker(", read_app("CaptureSessionDetails.swift"))
+        self.assertNotIn("presentationCornerRadius", read_app("CaptureMenuSheet.swift"))
 
     def test_sheet_row_and_arrow_contract(self):
         design = (ROOT / "DESIGN.md").read_text()
@@ -263,7 +273,7 @@ class DesignConsistencyChecks(unittest.TestCase):
         ):
             self.assertIn(required, section, f"DESIGN.md must keep rule: {required}")
 
-        back = (APP / "BackButton.swift").read_text()
+        back = read_app("BackButton.swift")
         for required in (
             "ToolbarIconGlyph(icon: .chevronLeft)", 'accessibilityIdentifier("BackButton")',
             ".navigationBarBackButtonHidden(true)", "interactivePopGestureRecognizer",
@@ -281,11 +291,11 @@ class DesignConsistencyChecks(unittest.TestCase):
             "SkillDetailView.swift", "SummaryTemplateDetailView.swift",
             "KnowledgeItemDetailView.swift", "JournalWriteSheet.swift",
         ):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("placement: .cancellationAction", source, name)
             self.assertIn('icon: .xmark', source, name)
             self.assertNotIn('ToolbarIconButton("閉じる", icon: .chevronLeft)', source, name)
-        poster = (APP / "MeetingSummaryPosterSheet.swift").read_text()
+        poster = read_app("MeetingSummaryPosterSheet.swift")
         self.assertIn('ToolbarIconButton("閉じる", icon: .xmark)', poster)
         self.assertIn('icon: .squareAndArrowUp', poster)
         self.assertIn("placement: .confirmationAction", poster)
@@ -297,7 +307,7 @@ class DesignConsistencyChecks(unittest.TestCase):
             "KnowledgeCorrectionSheet.swift", "MeetingInfographicGenerationSheet.swift",
             "RecordAIEditSheet.swift",
         ):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("MemoraForm {", source, name)
             self.assertIsNone(re.search(r"(?<![A-Za-z])Form\s*\{", source), name)
             self.assertIsNone(re.search(r"(?m)^\s*List\s*\{", source), name)
@@ -310,11 +320,11 @@ class DesignConsistencyChecks(unittest.TestCase):
             "JournalArchiveView.swift", "KnowledgeOverviewRow.swift",
             "MeetingBriefSection.swift", "MeetingKnowledgeDiffSection.swift",
         ):
-            self.assertNotIn("chevronRight", (APP / name).read_text(), name)
-        people = (APP / "PeopleView.swift").read_text()
+            self.assertNotIn("chevronRight", read_app(name), name)
+        people = read_app("PeopleView.swift")
         self.assertIn("LazyVGrid(", people)
         self.assertIn(".memoraCard()", people)
-        tasks = (APP / "TasksView.swift").read_text()
+        tasks = read_app("TasksView.swift")
         self.assertIn("MemoraDisclosureArrow()", tasks)
         self.assertIn(".memoraCenteredInlineTitle()", tasks)
         self.assertIn("taskDisplayControls", tasks)
@@ -324,19 +334,19 @@ class DesignConsistencyChecks(unittest.TestCase):
             "SummaryGenerationSheet.swift",
             "OccupationSelectionView.swift", "TaskAssigneeFields.swift",
         ):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("MemoraMenuPicker(", source, name)
             self.assertIsNone(re.search(r"(?<![A-Za-z])Picker\s*\(", source), name)
-        addNote = (APP / "ProjectSourceAddSheet.swift").read_text()
+        addNote = read_app("ProjectSourceAddSheet.swift")
         for contract in ('"保存先：', '"資料"', '"ライブラリ"', ".safeAreaInset(edge: .bottom"):
             self.assertIn(contract, addNote)
         self.assertNotIn("showsLinkDestinationPicker", addNote)
 
-        self.assertIn(".disclosureGroupStyle(MemoraDisclosureGroupStyle())", (APP / "App.swift").read_text())
-        web = (APP / "WebResearchDetailView.swift").read_text()
+        self.assertIn(".disclosureGroupStyle(MemoraDisclosureGroupStyle())", read_app("App.swift"))
+        web = read_app("WebResearchDetailView.swift")
         self.assertNotIn("ResearchSourceDisclosureStyle", web)
         self.assertIn("MemoraDisclosureGroupStyle(trailingPadding: MemoraSpacing.lg)", web)
-        style = (APP / "MemoraDisclosureGroupStyle.swift").read_text()
+        style = read_app("MemoraDisclosureGroupStyle.swift")
         self.assertIn("MemoraDisclosureArrow()", style)
         self.assertIn("configuration.isExpanded ? 90 : 0", style)
         self.assertIn("VStack(alignment: .leading, spacing: MemoraSpacing.md)", style)
@@ -346,7 +356,7 @@ class DesignConsistencyChecks(unittest.TestCase):
             "VideoTranscriptImportSheet.swift", "PresentationSlideEditor.swift",
             "SkillEditorView.swift", "CommunityPublishSheet.swift",
         ):
-            self.assertIn("DisclosureGroup(", (APP / name).read_text(), name)
+            self.assertIn("DisclosureGroup(", read_app(name), name)
         for path in APP.rglob("*.swift"):
             source = path.read_text(errors="ignore")
             if ".disclosureGroupStyle(" in source:
@@ -354,7 +364,7 @@ class DesignConsistencyChecks(unittest.TestCase):
                     "App.swift", "WebResearchDetailView.swift", "MemoraGroupedList.swift",
                     "MemoraPlainList.swift", "MemoraSheetConfiguration.swift",
                 }, path.name)
-        transcript = (APP / "VideoTranscriptImportSheet.swift").read_text()
+        transcript = read_app("VideoTranscriptImportSheet.swift")
         for contract in ('Button("字幕を再取得")', 'Button("YouTubeの接続を解除", role: .destructive)', "captions.disconnect()"):
             self.assertIn(contract, transcript)
 
@@ -362,7 +372,7 @@ class DesignConsistencyChecks(unittest.TestCase):
             "GlossaryMailSuggestionsView.swift", "ProjectFilePickerSheet.swift",
             "WorkspaceLibrarySourcePicker.swift",
         ):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("Image(icon: .checkmark, size: 20)", source, name)
             self.assertNotIn("checkmarkCircleFill", source, name)
             self.assertIn("件", source, name)
@@ -373,13 +383,13 @@ class DesignConsistencyChecks(unittest.TestCase):
             "ProjectSourcesView.swift", "ProjectChatView.swift", "ProjectChatsView.swift",
             "SkillDetailView.swift", "SummaryTemplateDetailView.swift",
         ):
-            self.assertNotIn("ToolbarActionGap()", (APP / name).read_text(), name)
-        self.assertIn("RecorderStatusMenuButton()", (APP / "LibraryView.swift").read_text())
-        self.assertIn("RecorderStatusToolbarButton(", (APP / "HomeView.swift").read_text())
-        composer = (APP / "AIComposerBar.swift").read_text()
+            self.assertNotIn("ToolbarActionGap()", read_app(name), name)
+        self.assertIn("RecorderStatusMenuButton()", read_app("LibraryView.swift"))
+        self.assertIn("RecorderStatusToolbarButton(", read_app("HomeView.swift"))
+        composer = read_app("AIComposerBar.swift")
         self.assertIn("hasLeadingControl", composer)
         self.assertIn("if !usesStackedLayout, hasLeadingControl", composer)
-        quick = (APP / "QuickAIComposer.swift").read_text()
+        quick = read_app("QuickAIComposer.swift")
         self.assertIn("AIComposerBar(", quick)
         for obsolete in ("askAIAddButton", "ai.composer.addMenu", "CaptureMenuSheet",
                          "isAddMenuPresented", "isAudioImporterPresented", "pendingAddAction"):
@@ -395,32 +405,32 @@ class DesignConsistencyChecks(unittest.TestCase):
             "SourceMediaPlayerView.swift", "PresentationRevisionView.swift",
             "LegalDocumentView.swift",
         ):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn(".memoraBackButton()", source, name)
         for name in ("LicenseActivationView.swift", "ComposerDraftRecoveryView.swift", "LocalSourceMediaPlayerView.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("var isSheetRoot = false", source, name)
             self.assertIn(".memoraBackButton(!isSheetRoot)", source, name)
-        self.assertIn("LicenseActivationView(isSheetRoot: true)", (APP / "PaywallView.swift").read_text())
-        self.assertIn("ComposerDraftRecoveryView(isSheetRoot: true)", (APP / "ComposerDraftRecoveryPrompt.swift").read_text())
+        self.assertIn("LicenseActivationView(isSheetRoot: true)", read_app("PaywallView.swift"))
+        self.assertIn("ComposerDraftRecoveryView(isSheetRoot: true)", read_app("ComposerDraftRecoveryPrompt.swift"))
         self.assertIn("LocalSourceMediaPlayerView(url: url, title: source.title, start: start, isSheetRoot: true)",
-                      (APP / "SourceMediaPlayerView.swift").read_text())
-        legal = (APP / "LegalDocumentView.swift").read_text()
+                      read_app("SourceMediaPlayerView.swift"))
+        legal = read_app("LegalDocumentView.swift")
         self.assertNotIn('ToolbarIconButton("戻る"', legal)
         self.assertNotIn("navigationBarBackButtonHidden(true)", legal)
-        revision = (APP / "PresentationRevisionView.swift").read_text()
+        revision = read_app("PresentationRevisionView.swift")
         self.assertNotIn('Button("閉じる")', revision)
         self.assertNotIn("ToolbarItem(placement: .cancellationAction)", revision)
-        conversation = (APP / "ConversationAttachmentView.swift").read_text()
+        conversation = read_app("ConversationAttachmentView.swift")
         self.assertIn("var isSheetRoot = true", conversation)
         self.assertIn("if isSheetRoot {", conversation)
         self.assertIn(".memoraBackButton()", conversation)
         self.assertIn('ToolbarIconButton("閉じる", icon: .xmark)', conversation)
         self.assertIn("ConversationAttachmentView(file: file, isSheetRoot: false)",
-                      (APP / "AIHistoryDetailView.swift").read_text())
+                      read_app("AIHistoryDetailView.swift"))
         self.assertIn("ConversationAttachmentView(file: file, initialExcerpt: citation.excerpt, isSheetRoot: false)",
-                      (APP / "AttachmentCitationList.swift").read_text())
-        self.assertIn(".memoraBackButton()", (APP / "AttachmentCitationList.swift").read_text())
+                      read_app("AttachmentCitationList.swift"))
+        self.assertIn(".memoraBackButton()", read_app("AttachmentCitationList.swift"))
 
     def test_toolbar_controls_are_separate_circles(self):
         for path in APP.rglob("*.swift"):
@@ -431,85 +441,85 @@ class DesignConsistencyChecks(unittest.TestCase):
             self.assertIsNone(re.search(r"ToolbarActionItem\s*\{", source), path.name)
             self.assertNotIn("ToolbarActionGap()", source, path.name)
         for name in ("CommunityCatalogView.swift", "SkillsView.swift", "AIQuestionView.swift", "ProjectSourceAddSheet.swift"):
-            self.assertNotIn("ToolbarItem(", (APP / name).read_text(), name)
-        header = (APP / "AskAIHeader.swift").read_text()
+            self.assertNotIn("ToolbarItem(", read_app(name), name)
+        header = read_app("AskAIHeader.swift")
         self.assertNotIn("in: Capsule()", header)
         self.assertIn(".memoraGlass(in: Circle(), interactive: true, backed: false)", header)
-        history = (APP / "AIHistoryDetailView.swift").read_text()
+        history = read_app("AIHistoryDetailView.swift")
         self.assertNotIn("in: Capsule()", history)
-        editor = (APP / "PresentationEditorView.swift").read_text()
+        editor = read_app("PresentationEditorView.swift")
         self.assertNotIn("in: Capsule()", editor)
         self.assertGreaterEqual(editor.count(".memoraGlass(in: Circle(), interactive: true, backed: false)"), 4)
         for name in ("WebResearchDetailView.swift", "PersonDetailView.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             start = source.index("private func topBar")
             end = source.index("private func ", start + 20)
             top = source[start:end]
             self.assertIn("padding(.horizontal, MemoraSpacing.lg)", top, name)
             self.assertNotIn("padding(.top", top, name)
         for name in ("AskAIHeader.swift", "AIHistoryDetailView.swift", "JournalRecapView.swift", "JournalSettingsView.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn(".padding(.horizontal, MemoraSpacing.lg)", source, name)
             self.assertNotIn(".padding(.horizontal, MemoraSpacing.screen)\n    .frame(minHeight: MemoraSpacing.touchTarget)", source, name)
 
     def test_form_rows_headers_and_card_dividers(self):
-        form = (APP / "MemoraForm.swift").read_text()
+        form = read_app("MemoraForm.swift")
         self.assertIn("top: MemoraSpacing.xs", form)
         self.assertIn("bottom: MemoraSpacing.xs", form)
         self.assertIn("leading: MemoraSpacing.xs", form)
         self.assertIn("trailing: MemoraSpacing.lg", form)
         self.assertIn("struct MemoraFormHeader", form)
-        settings = (APP / "SettingsView.swift").read_text()
+        settings = read_app("SettingsView.swift")
         self.assertIn(".memoraFormRow()", settings)
-        shared_form = (APP / "MemoraForm.swift").read_text()
+        shared_form = read_app("MemoraForm.swift")
         self.assertIn("minHeight: MemoraSpacing.formDetailContentHeight", shared_form)
-        skills = (APP / "SkillsView.swift").read_text()
+        skills = read_app("SkillsView.swift")
         # SkillsView uses the shared menu row; MemoraMenuRowContent applies
         # .memoraFormRow() and the disclosure arrow instead of a native link.
         self.assertIn("MemoraMenuLink(dividerLeadingInset: 0)", skills)
-        row_content_skills = (APP / "MemoraMenuRowContent.swift").read_text()
+        row_content_skills = read_app("MemoraMenuRowContent.swift")
         self.assertIn(".memoraFormRow()", row_content_skills)
         self.assertIn("MemoraDisclosureArrow()", row_content_skills)
         self.assertNotIn('"有効"', skills)
         self.assertIn('Text("無効")', skills)
-        spacer = (APP / "MemoraSpacing.swift").read_text()
+        spacer = read_app("MemoraSpacing.swift")
         self.assertIn("formDetailContentHeight: CGFloat = 60", spacer)
-        journal = (APP / "JournalSettingsView.swift").read_text()
+        journal = read_app("JournalSettingsView.swift")
         self.assertGreaterEqual(journal.count(".memoraFormRow()"), 2)
-        row_content = (APP / "MemoraMenuRowContent.swift").read_text()
+        row_content = read_app("MemoraMenuRowContent.swift")
         self.assertIn(".memoraFormRow()", row_content)
         self.assertIn("MemoraDisclosureArrow()", row_content)
-        self.assertIn(".memoraFormRow()", (APP / "MemoraMenuPicker.swift").read_text())
-        divider = (APP / "MemoraRowDivider.swift").read_text()
+        self.assertIn(".memoraFormRow()", read_app("MemoraMenuPicker.swift"))
+        divider = read_app("MemoraRowDivider.swift")
         for contract in ("Rectangle()", ".fill(MemoraPalette.border)", ".frame(height: 1)",
                          "var trailingInset: CGFloat = 0", ".padding(.trailing, trailingInset)"):
             self.assertIn(contract, divider)
         for name in ("TaskEditView.swift", "SummaryGenerationSheet.swift", "SpeakerEditSheet.swift"):
-            source = (APP / name).read_text()
+            source = read_app(name)
             self.assertIn("trailingInset: MemoraSpacing.lg", source, name)
             self.assertNotIn("MemoraRowDivider(leadingInset: MemoraSpacing.lg)", source, name)
             self.assertNotIn("MemoraRowDivider(leadingInset: 48)", source, name)
-        attachment = (APP / "AIChatAttachmentSheet.swift").read_text()
+        attachment = read_app("AIChatAttachmentSheet.swift")
         self.assertIn("MemoraRowDivider()\n          .padding(.horizontal, MemoraSpacing.lg)", attachment)
         self.assertIn("MemoraRowDivider().padding(.horizontal, MemoraSpacing.lg)", attachment)
 
     def test_attachment_logos_composer_inset_overview_close_and_summary_copy(self):
-        attachment = (APP / "AIChatAttachmentSheet.swift").read_text()
+        attachment = read_app("AIChatAttachmentSheet.swift")
         self.assertIn('AIPluginIconView(icon: .resolve(pluginID: "service:calendar", name: "カレンダー"), size: 22)', attachment)
         self.assertIn('AIPluginIconView(icon: .resolve(pluginID: "service:gmail", name: "Gmail"), size: 22)', attachment)
         self.assertNotIn("Image(icon: .calendar", attachment)
         self.assertNotIn("Image(icon: .envelope", attachment)
         skills = attachment[attachment.index('sectionTitle("スキル")'):attachment.index("VStack(spacing: 0)", attachment.index('sectionTitle("スキル")'))]
         self.assertNotIn(".padding(.horizontal, MemoraSpacing.xs)", skills)
-        bar = (APP / "AIComposerBar.swift").read_text()
+        bar = read_app("AIComposerBar.swift")
         self.assertIn("var fieldLeadingInset: CGFloat? = nil", bar)
         self.assertIn(".padding(.leading, fieldLeadingInset ??", bar)
-        self.assertIn("fieldLeadingInset: MemoraSpacing.xl", (APP / "WebResearchDetailView.swift").read_text())
-        knowledge = (APP / "KnowledgeOverviewView.swift").read_text()
+        self.assertIn("fieldLeadingInset: MemoraSpacing.xl", read_app("WebResearchDetailView.swift"))
+        knowledge = read_app("KnowledgeOverviewView.swift")
         toolbar = knowledge[knowledge.index(".toolbar {"):knowledge.index(".sheet(item: $selectedItem)")]
         self.assertIn("ToolbarActionItem(usesSystemBackground: false, placement: .topBarLeading)", toolbar)
         self.assertLess(toolbar.index('ToolbarIconButton("閉じる"'), toolbar.index("ToolbarMenuActionItem"))
-        summary = (APP / "SummaryGenerationSheet.swift").read_text()
+        summary = read_app("SummaryGenerationSheet.swift")
         self.assertIn('"今回は、内容に合わせてまとめます"', summary)
         self.assertIn('return "今回は、\\(resolvedChoice.title)でまとめます"', summary)
         self.assertNotIn("になりそうです", summary)

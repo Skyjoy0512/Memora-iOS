@@ -176,7 +176,8 @@ def unlisted():
     for path in files():
         source = path.read_text(encoding="utf-8")
         opens = re.search(r"\.navigationTitle\(|\.memoraSheet\(|\.fullScreenCover\(", source)
-        if opens and path.name not in listing:
+        logical = path.stem.split("+", 1)[0] + ".swift" if "+" in path.stem else path.name
+        if opens and logical not in listing and path.name not in listing:
             titles = re.findall(r'\.navigationTitle\(\s*"([^"\\]+)"', source)
             if not titles or any(title not in listing for title in titles):
                 out.append(path.relative_to(ROOT).as_posix())

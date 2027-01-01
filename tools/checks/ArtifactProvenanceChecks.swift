@@ -96,7 +96,7 @@ import Foundation
     precondition(model.artifactSourceRows(provenance: provenance).first { $0.target == personTarget }?.hasChanged == true)
     model.people[0].privacy.allowsCloudAI = false
     let revoked = model.artifactSourceRows(provenance: provenance).first { $0.target == personTarget }!
-    precondition(revoked.canOpen && !revoked.allowsCloudAI && revoked.status.contains("変更あり") && revoked.status.contains("送信不可"))
+    precondition(revoked.canOpen && !revoked.allowsCloudAI && revoked.status.contains("作ったあとに変わりました") && revoked.status.contains("送信不可"))
     model.people.removeAll()
     let missing = model.artifactSourceRows(provenance: provenance).first { $0.target == personTarget }!
     precondition(!missing.canOpen && missing.title == "人物")

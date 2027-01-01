@@ -6,6 +6,15 @@ ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / "App"
 
 
+def read_app(name):
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
+
+
 class DetailPresentationChecks(unittest.TestCase):
     def test_transcript_time_and_speaker_share_one_slot_contract(self):
         segment = (APP / "TranscriptSegmentText.swift").read_text()
@@ -51,7 +60,7 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertNotIn("focusedWhileStopped", transcript)
 
     def test_detail_tabs_scroll_with_content_and_top_stays_translucent(self):
-        detail = (APP / "MeetingDetailView.swift").read_text()
+        detail = read_app("MeetingDetailView.swift")
         self.assertNotIn("pinnedViews:", detail)
         self.assertIn("MemoraSectionPicker(", detail)
         self.assertIn("items: MeetingDetailSection.allCases", detail)
@@ -74,9 +83,9 @@ class DetailPresentationChecks(unittest.TestCase):
         self.assertNotIn("proxy.safeAreaInsets.top", sidebar)
         # Remove trailing chevrons from the combined metadata row (folder and
         # participants share one line, stacking at accessibility sizes).
-        identity = detail[detail.index("private func identityRow"):detail.index("private func copyLink")]
-        participants = detail[detail.index("private func participantsRow"):detail.index("private func copyLink")]
-        folder = detail[detail.index("private func folderRow"):detail.index("private func insightContent")]
+        identity = detail[detail.index("func identityRow"):detail.index("func copyLink")]
+        participants = detail[detail.index("func participantsRow"):detail.index("func copyLink")]
+        folder = detail[detail.index("func folderRow"):detail.index("func insightContent")]
         self.assertIn("folderRow(meeting)", identity)
         self.assertIn("participantsRow(meeting)", identity)
         self.assertIn("HStackLayout(alignment: .center, spacing: MemoraSpacing.lg)", identity)

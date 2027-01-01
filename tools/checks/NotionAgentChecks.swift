@@ -5,6 +5,21 @@ struct NotionAgentChecks {
   static let pageID = "44517d92-2356-498d-a923-d79d520667e0"
   static let pageURL = "https://www.notion.so/44517d922356498da923d79d520667e0"
 
+  static func splitSource(_ path: String) throws -> String {
+    let base = URL(fileURLWithPath: path)
+    let directory = base.deletingLastPathComponent()
+    let stem = base.deletingPathExtension().lastPathComponent
+    guard !stem.contains("+") else { return try String(contentsOf: base, encoding: .utf8) }
+    let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+      .filter { $0.lastPathComponent.hasPrefix(stem + "+") && $0.pathExtension == "swift" }
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    var value = try String(contentsOf: base, encoding: .utf8)
+    for file in files {
+      value += "\n" + (try String(contentsOf: file, encoding: .utf8))
+    }
+    return value
+  }
+
   @MainActor static func setup(compact: Bool = false) -> (MemoraModel, NotionAgentWire, AgentToolCall) {
     KeychainStore.value = "fixture-token"; KeychainStore.fails = false
     let model = MemoraModel()
@@ -70,7 +85,7 @@ struct NotionAgentChecks {
     }
     await cancellationsAndFailures()
     try settingsEpochs()
-    let detail = try String(contentsOfFile: "App/MeetingDetailView.swift", encoding: .utf8)
+    let detail = try splitSource("App/MeetingDetailView.swift")
     precondition(detail.contains("model.saveMeetingToNotion(meeting.id, environment: .live)"))
     precondition(!detail.contains("NotionService.save(meeting:"))
     let settings = try String(contentsOfFile: "App/NotionSettingsView.swift", encoding: .utf8)

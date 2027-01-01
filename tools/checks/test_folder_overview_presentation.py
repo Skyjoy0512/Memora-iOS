@@ -5,9 +5,18 @@ import unittest
 APP = Path(__file__).resolve().parents[2] / "App"
 
 
+def read_app(name):
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
+
+
 class FolderOverviewPresentationChecks(unittest.TestCase):
     def test_workspace_tab_order_preserves_stored_values(self):
-        tab = (APP / "ProjectWorkspaceTab.swift").read_text()
+        tab = read_app("ProjectWorkspaceTab.swift")
         self.assertIn("case overview", tab)
         for legacy in ("case files", "case documents", "case sources", "case chat", "case images"):
             self.assertIn(legacy, tab)
@@ -15,20 +24,20 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn('case .overview: "概要"', tab)
 
     def test_folder_opens_on_overview_and_search_selection_use_files(self):
-        space = (APP / "SpaceDetailView.swift").read_text()
-        self.assertIn("@State private var selectedTab = ProjectWorkspaceTab.overview", space)
+        space = read_app("SpaceDetailView.swift")
+        self.assertIn("@State var selectedTab = ProjectWorkspaceTab.overview", space)
         self.assertIn("selectedTab = .files", space)
         self.assertIn("else if selectedTab == .overview", space)
         # Search from the overview shows file results, and starting selection
         # moves to the Files section.
         self.assertIn("if isSearching && CollectionSearch.hasQuery(query) {\n        filesContent(space, request: request)", space)
-        selection = space[space.index("private func beginSelectionMode"):space.index("private func toggleSelection")]
+        selection = space[space.index("func beginSelectionMode"):space.index("func toggleSelection")]
         self.assertIn("selectedTab = .files", selection)
         self.assertIn("isSelectionMode = true", selection)
         self.assertIn("model.isFileSelectionActive = true", selection)
         # Opening a folder does not scan every record in the view body.
         self.assertNotIn("model.meetings", space)
-        body = space[space.index("private func workspaceBody"):space.index("private func refreshOverviewCalendar")]
+        body = space[space.index("func workspaceBody"):space.index("func refreshOverviewCalendar")]
         for collection in ("model.tasks", "model.meetings", "model.knowledgeItems", "model.projectSources",
                            "model.entries(", "model.projectChats"):
             self.assertNotIn(collection, body)
@@ -39,12 +48,12 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("selectedTab = .files", space[space.index("onOpenFiles: {"):space.index("onOpenFiles: {") + 120])
 
     def test_header_hides_navigation_title_until_scrolled_away(self):
-        header = (APP / "FolderWorkspaceHeader.swift").read_text()
+        header = read_app("FolderWorkspaceHeader.swift")
         for contract in ("MemoraFolderGlyph(symbol: symbol", ".memoraCover(tone)", "onCoverHeightChange", "space.name",
                          ".lineLimit(2)", "summary.countSummary", ".accessibilityAddTraits(.isHeader)",
                          "onGeometryChange", "onNameVisibilityChange"):
             self.assertIn(contract, header)
-        space = (APP / "SpaceDetailView.swift").read_text()
+        space = read_app("SpaceDetailView.swift")
         self.assertIn("ToolbarItem(placement: .principal)", space)
         self.assertIn("if isHeaderNameVisible && isCoverVisible", space)
         # A lazy list drops the header, so the bar follows the distance scrolled.
@@ -54,9 +63,9 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("onNameVisibilityChange: { visible in", space)
 
     def test_toolbar_add_actions_live_under_more_without_duplicates(self):
-        space = (APP / "SpaceDetailView.swift").read_text()
+        space = read_app("SpaceDetailView.swift")
         self.assertNotIn('ToolbarActionLabel("追加"', space)
-        toolbar = space[space.index("private func toolbar(_ space: MemoraSpace)"):space.index("  // MARK: - Content")]
+        toolbar = space[space.index("func toolbar(_ space: MemoraSpace)"):space.index("  // MARK: - Content")]
         self.assertIn('Label("追加", icon: .plus)', toolbar)
         self.assertIn("サブフォルダを作成", toolbar)
         self.assertIn("ファイル・リンク・写真", toolbar)
@@ -65,7 +74,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
             self.assertNotIn(duplicated, toolbar)
 
     def test_overview_layout_order_and_limited_sections(self):
-        content = (APP / "FolderOverviewContent.swift").read_text()
+        content = read_app("FolderOverviewContent.swift")
         markers = [
             "nextMeetingSection(next)",
             "tasksSection",
@@ -97,11 +106,11 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertNotIn("MemoraTypography.body.weight(.semibold)", content)
         self.assertIn("MemoraPalette.textPrimary", content)
         self.assertIn("MemoraPalette.textSecondary", content)
-        files_section = content[content.index("private var filesSection"):content.index("private func taskMetadata")]
+        files_section = content[content.index("private var filesSection"):content.index("func taskMetadata")]
         self.assertNotIn("ProjectSourceThumbnail", files_section)
         self.assertNotIn("serviceAssetName", content)
         self.assertIn("onOpenSubfolder(folder.id)", content)
-        model = (APP / "FolderOverview.swift").read_text()
+        model = read_app("FolderOverview.swift")
         self.assertIn("static let sectionLimit = 3", model)
         self.assertIn("leftOverdue != rightOverdue", model)
         self.assertIn("lhs.effectiveAt > rhs.effectiveAt", model)
@@ -115,7 +124,7 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
             self.assertIn(contract, model)
 
     def test_overview_is_computed_once_per_revision(self):
-        extension = (APP / "MemoraModel+FolderOverview.swift").read_text()
+        extension = read_app("MemoraModel+FolderOverview.swift")
         self.assertIn("folderOverviewCache[folderID], cached.key == key", extension)
         key = extension[extension.index("FolderOverview.CacheKey("):extension.index("if let cached = folderOverviewCache")]
         for field in ("collectionRevision: collectionSearchRevision", "tasksRevision: tasksRevision",
@@ -129,25 +138,25 @@ class FolderOverviewPresentationChecks(unittest.TestCase):
         self.assertIn("descendantFolderIDs(of: folderID)", extension)
         self.assertIn("meetingBrief(for: event, folderID: folderID)", extension)
         self.assertIn("calendarAllowed", extension)
-        model = (APP / "MemoraModel.swift").read_text()
+        model = read_app("MemoraModel.swift")
         self.assertIn("private(set) var tasksRevision = 0", model)
         self.assertIn("folderOverviewCache: [UUID: FolderOverview.CacheEntry]", model)
         tasks = model[model.index("var tasks: [MemoraTask] {"):model.index("var lifeLogEntries")]
         self.assertIn("tasksRevision &+= 1", tasks)
 
     def test_overview_empty_state_and_top_knowledge_line_do_not_repeat(self):
-        space = (APP / "SpaceDetailView.swift").read_text()
-        intro = space[space.index("private func workspaceIntro"):space.index("private func workspaceBody")]
+        space = read_app("SpaceDetailView.swift")
+        intro = space[space.index("func workspaceIntro"):space.index("func workspaceBody")]
         self.assertIn("FolderWorkspaceHeader", intro)
         self.assertNotIn("KnowledgeOverviewRow", intro)
-        body_start = space.index("private func workspaceBody")
+        body_start = space.index("func workspaceBody")
         body = space[body_start:space.index("if isSearching && !CollectionSearch.hasQuery(query)", body_start)]
         self.assertNotIn("showsWorkspaceKnowledgeRow", body)
         self.assertNotIn("KnowledgeOverviewRow", body)
         self.assertIn("} else if selectedTab == .overview {", space)
         self.assertIn("FolderOverviewContent(", space)
         self.assertNotIn("showsWorkspaceKnowledgeRow", space)
-        content = (APP / "FolderOverviewContent.swift").read_text()
+        content = read_app("FolderOverviewContent.swift")
         self.assertIn("if !overview.hasContent", content)
         self.assertIn("if isEmptyFolder", content)
 

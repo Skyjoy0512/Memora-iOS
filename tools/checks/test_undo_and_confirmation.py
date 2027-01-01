@@ -9,7 +9,12 @@ APP = ROOT / "App"
 
 
 def text(name):
-    return (APP / name).read_text()
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
 
 
 class UndoToastLayerChecks(unittest.TestCase):

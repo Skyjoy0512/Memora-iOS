@@ -30,6 +30,7 @@ FULL_SCAN_EXEMPT = {
     "AgentTool.swift", "MemoraModel+ScopedAgent.swift", "MemoraModel+RecordAgent.swift",
     "MemoraModel+Agent.swift",
     "MemoraModel+PresentationContext.swift", "MemoraModel+AI.swift",
+    "MemoraModel+AIAnswer.swift", "MemoraModel+AIContext.swift", "MemoraModel+AIHistory.swift",
     "MemoraModel+Knowledge.swift", "MemoraModel+KnowledgeExtraction.swift",
     "ReadabilityGuide.swift", "SummaryPrompt.swift", "OnDeviceSummarizer.swift",
     "SummarySceneClassifier.swift", "SummarySceneGuide.swift", "SummaryPresentationPrompt.swift",

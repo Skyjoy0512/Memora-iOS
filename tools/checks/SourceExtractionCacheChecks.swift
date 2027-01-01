@@ -467,7 +467,12 @@ private actor ExtractionGate {
   }
   func entered() async { await waitForCount(1) }
   func waitForCount(_ expected: Int) async {
-    for _ in 0..<10_000 { if count >= expected { return }; await Task.yield() }
+    for index in 0..<10_000 {
+      if count >= expected { return }
+      // A pure yield loop can starve the extraction task when the host is busy.
+      if index % 64 == 63 { try? await Task.sleep(nanoseconds: 100_000) }
+      await Task.yield()
+    }
     preconditionFailure("Extraction never reached boundary")
   }
   func resume() {

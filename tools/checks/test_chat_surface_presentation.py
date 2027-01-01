@@ -5,13 +5,22 @@ import unittest
 APP = Path(__file__).resolve().parents[2] / "App"
 
 
+def read_source(name):
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
+
+
 class ChatSurfacePresentationChecks(unittest.TestCase):
     def test_native_field_keeps_identity_and_navigation_follows_interaction(self):
-        bar = (APP / "AIComposerBar.swift").read_text()
+        bar = read_source("AIComposerBar.swift")
         self.assertEqual(bar.count("TextField("), 1)
         self.assertIn("prompt: Text(placeholder)", bar)
         self.assertIn("selection: $textSelection", bar)
-        self.assertIn("private var usesStackedLayout: Bool { isExpanded }", bar)
+        self.assertIn("var usesStackedLayout: Bool { isExpanded }", bar)
         self.assertIn("isFieldFocused || speechInput.isListening", bar)
         self.assertIn(".onChange(of: isInteracting, initial: true)", bar)
         self.assertIn("interactionChanged?(interacting)", bar)
@@ -67,7 +76,7 @@ class ChatSurfacePresentationChecks(unittest.TestCase):
         self.assertNotIn("collapseBackgroundExtension: MemoraSpacing.screen", root)
         self.assertNotIn("glassNamespace", root)
         self.assertNotIn(".id(composerScope)\n", root)
-        bar = (APP / "AIComposerBar.swift").read_text()
+        bar = read_source("AIComposerBar.swift")
         self.assertIn("ComposerTrailingActionOffset(", bar)
         self.assertIn("content.offset(x: extensionWidth * progress)", bar)
         self.assertIn("ComposerBackgroundShape(cornerRadius: cornerRadius)",

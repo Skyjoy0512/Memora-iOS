@@ -7,7 +7,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def read(relative):
-    return (ROOT / relative).read_text()
+    path = ROOT / relative
+    text = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(path.parent.glob(path.stem + "+*.swift")):
+            text += "\n" + extra.read_text()
+    return text
 
 
 # C-1: chunk transcription is begun at capture start and cancelled on discard/failure.

@@ -6,6 +6,15 @@ import unittest
 APP = Path(__file__).resolve().parents[2] / "App"
 
 
+def read_source(name):
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
+
+
 class SettingsPresentationChecks(unittest.TestCase):
     def test_root_contains_topics_not_leaf_preferences(self):
         root = (APP / "SettingsView.swift").read_text()
@@ -113,7 +122,7 @@ class SettingsPresentationChecks(unittest.TestCase):
         self.assertIn('SidebarRow(title: "Ask AI", isSelected: isAskAI', sidebar)
         self.assertIn('SidebarRow(title: "ホーム", isSelected: isHome', sidebar)
         self.assertNotIn("SidebarChatRowView(icon:", sidebar)
-        space = (APP / "SpaceDetailView.swift").read_text()
+        space = read_source("SpaceDetailView.swift")
         self.assertIn('Button("AIに作ってもらう", icon: .docText)', space)
         self.assertIn('Button("決まっていないことを質問", icon: .chatBubble)', space)
         self.assertNotIn('Button("AIに作ってもらう", icon: .sparkles)', space)

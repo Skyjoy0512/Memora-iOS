@@ -8,7 +8,12 @@ APP = ROOT / "App"
 
 
 def text(name):
-    return (APP / name).read_text()
+    path = APP / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(APP.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
 
 
 class HomeNoticeWiringChecks(unittest.TestCase):
@@ -68,7 +73,7 @@ class HomeNoticeWiringChecks(unittest.TestCase):
 
     def test_retry_finds_its_place_again_after_reading_an_attachment(self):
         source = text("MemoraModel+AI.swift")
-        retry = source[source.index("func retryFailedAIAnswer"):source.index("private func contextAvailableForRetry")]
+        retry = source[source.index("func retryFailedAIAnswer"):source.index("func contextAvailableForRetry")]
         after = retry[retry.index("await AIAttachmentText.prepare"):]
         self.assertIn("aiConversationID == conversationID", after)
         self.assertLess(after.index("index = current"), after.index("aiMessages.remove(at: index)"))
@@ -118,7 +123,7 @@ class RetryConditionChecks(unittest.TestCase):
 
     def test_retry_preserves_conditions_and_restores_on_refusal(self):
         ai = text("MemoraModel+AI.swift")
-        block = ai[ai.index("func retryFailedAIAnswer"):ai.index("private func contextAvailableForRetry")]
+        block = ai[ai.index("func retryFailedAIAnswer"):ai.index("func contextAvailableForRetry")]
         for expected in (
             "let configuredPersonID = user.personScopeID",
             "webSearchRequested: user.webSearchRequested",

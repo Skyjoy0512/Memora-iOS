@@ -18,7 +18,8 @@ EMPTY = re.compile(r'\bText\(\s*(?:[\w.$]+\s*\?\s*)?"[^"\\]{0,60}?'
                    r"(?:(?<!で)はありません|がありません|がまだありません|いません|"
                    r'見つかりません(?:でした)?|覚えていません)[^"\\]{0,30}"')
 # 空の表示ではないもの（ボタンが押せない理由の説明・接続結果の報告）
-NOT_EMPTY = {"FolderPickerSheet.swift", "PersonEditSheet.swift", "MCPServerEditor.swift", "StorageUsageView.swift"}
+NOT_EMPTY = {"FolderPickerSheet.swift", "PersonEditSheet.swift", "MCPServerEditor.swift", "StorageUsageView.swift",
+             "PresentationQualityView.swift"}
 # isEmpty が離れた場所にあるもの
 ALSO_EMPTY = {"MeetingTranscriptContent.swift", "ProjectSourceMembershipSheet.swift"}
 

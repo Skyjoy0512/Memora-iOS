@@ -2,6 +2,15 @@
 from pathlib import Path
 
 app = Path(__file__).resolve().parents[2] / "App"
+
+
+def read_app(name):
+    path = app / name
+    value = path.read_text()
+    if "+" not in path.stem:
+        for extra in sorted(app.glob(path.stem + "+*.swift")):
+            value += "\n" + extra.read_text()
+    return value
 motion = (app / "MemoraMotion.swift").read_text()
 assert "accessibilityReduceMotion" in motion
 assert "repeatForever" not in motion
@@ -11,7 +20,7 @@ for name in ("MeetingRow.swift", "ProjectSourceRow.swift"):
     row = (app / name).read_text()
     assert ".memoraAppear(" not in row
     assert ".memoraTextReveal(" not in row
-detail = (app / "MeetingDetailView.swift").read_text()
+detail = read_app("MeetingDetailView.swift")
 assert ".id(selectedSection)" not in detail
 assert "sectionTransition" not in detail
 root = (app / "RootTabView.swift").read_text()
@@ -37,8 +46,8 @@ assert 'collapseProgress' not in root
 assert 'tabBarSlotPlaceholder' not in root
 assert 'var collapseState: RootTabScrollState?' in (app / "QuickAIComposer.swift").read_text()
 assert 'collapseState: rootTabScroll' in (app / "RootTabView.swift").read_text()
-assert "navigationTransition" in (app / "LibraryView.swift").read_text()
-assert "memoraZoomSource" in (app / "LibraryView.swift").read_text()
+assert "navigationTransition" in read_app("LibraryView.swift")
+assert "memoraZoomSource" in read_app("LibraryView.swift")
 assert "matchedTransitionSource" in (app / "MatchedTransitionSourceIfAvailable.swift").read_text()
 
 # Shared motion tokens and one-shot entrance rules.
@@ -50,19 +59,19 @@ assert ".offset(" not in tab_block and ".scaleEffect(" not in tab_block
 assert ".opacity(" in tab_block and "accessibilityReduceMotion" in tab_block
 assert "withTransaction(Transaction(animation: nil))" in tab_block
 for name in ("HomeView.swift", "LibraryView.swift", "SearchView.swift"):
-    source = (app / name).read_text()
+    source = read_app(name)
     assert ".memoraTabContent(isSelected:" in source, name
     assert ".memoraAppear(" not in source, name
 for name in ("MeetingDetailView.swift", "DocumentDetailView.swift", "ProjectSourceDetailView.swift"):
-    assert ".memoraReadingAppear()" in (app / name).read_text(), name
+    assert ".memoraReadingAppear()" in read_app(name), name
 content = (app / "ContentView.swift").read_text()
 assert "isRootRevealed" not in content and "revealRootContent" not in content
 assert "MemoraLaunchView" not in content and "MemoraSplashView" not in content
 assert ".accessibilityHidden(model.isImporting || appLock.isLocked || appLock.isCovered)" in content
 search = (app / "SearchView.swift").read_text()
 assert "model.isAIChatResponding ? 0 : 1" not in search
-assert ".tracksRootTabScroll()" in (app / "HomeView.swift").read_text()
-assert ".tracksRootTabScroll()" in (app / "LibraryView.swift").read_text()
+assert ".tracksRootTabScroll()" in read_app("HomeView.swift")
+assert ".tracksRootTabScroll()" in read_app("LibraryView.swift")
 assert ".tracksRootTabScroll()" in search
 for removed in ("MemoraLaunchView.swift", "MemoraSplashView.swift", "MemoraSplashTimeline.swift"):
     assert not (app / removed).exists(), removed
