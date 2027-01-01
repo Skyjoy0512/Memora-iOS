@@ -39,13 +39,13 @@ enum EngineAvailability {
       case .needsNewerOS:
         "この機能は新しいOSで利用できます。ソフトウェアアップデートを確認してください。"
       case .unsupportedLanguage(let language):
-        "選んだ文字起こしは\(language)に対応していません。設定の「文字起こし」で言語を変えるか、クラウドを選んでください。"
+        "選んだ文字起こしは\(language)に対応していません。設定の「文字起こし」で言語を変えてください。"
       case .missingKey(let feature):
         "\(feature)のAPIキーが設定されていません。設定から入力してください。"
       case .notBundled:
         "このモデルはまだアプリに入っていません。設定で別のモデルを選んでください。"
       case .deviceNotSupported:
-        "このiPhoneでは使えません。設定で別のモデルを選んでください。"
+        "このiPhoneでは使えません。"
       case .serviceNotConnected:
         AIAnswerFailure.serviceNotConnected.message
       }
@@ -70,22 +70,10 @@ enum EngineAvailability {
 
   /// The settings keys and engine choices, read in one place so the screens and
   /// the run paths always describe the same configuration.
-  static func currentTranscriptionEngine() -> TranscriptionEngine {
-    TranscriptionEngine(
-      rawValue: UserDefaults.standard.string(forKey: "memora.transcriptionEngine") ?? ""
-    ) ?? .automatic
-  }
-
   static func currentTranscriptionLanguage() -> RecognitionLanguage {
     RecognitionLanguage(
       rawValue: UserDefaults.standard.string(forKey: "memora.transcriptionLanguage") ?? ""
     ) ?? .japanese
-  }
-
-  static func currentTranscriptionProvider() -> CloudProvider {
-    CloudProvider(
-      rawValue: UserDefaults.standard.string(forKey: "memora.transcriptionProvider") ?? ""
-    ) ?? .openAI
   }
 
   static func hasKey(_ account: String) -> Bool {
@@ -100,38 +88,19 @@ enum EngineAvailability {
     return !key.isEmpty
   }
 
-  /// Whether the chosen transcription engine can run, including whether the
-  /// language is supported and the model is installed.
-  static func transcription(
-    _ engine: TranscriptionEngine,
-    language: RecognitionLanguage,
-    provider: CloudProvider
-  ) async -> Status {
-    switch engine {
-    case .automatic, .speechAnalyzer:
-      guard #available(iOS 26.0, *) else {
-        return Status(limits: [.needsNewerOS])
-      }
-      guard SpeechTranscriber.isAvailable else {
-        return Status(limits: [.deviceNotSupported])
-      }
-      guard await SpeechTranscriber.supportedLocale(equivalentTo: language.locale) != nil else {
-        return Status(limits: [.unsupportedLanguage(language.label)])
-      }
-      return Status()
-
-    case .onDevice:
-      return Status(limits: [.notBundled])
-
-    case .cloud:
-      guard provider.supportsTranscription else {
-        return Status(limits: [.deviceNotSupported])
-      }
-      guard hasKey("transcription.\(provider.rawValue)") else {
-        return Status(limits: [.missingKey("クラウド文字起こし")])
-      }
-      return Status()
+  /// Whether the on-device transcription engine can run here, including
+  /// whether the chosen language is supported.
+  static func transcription(language: RecognitionLanguage) async -> Status {
+    guard #available(iOS 26.0, *) else {
+      return Status(limits: [.needsNewerOS])
     }
+    guard SpeechTranscriber.isAvailable else {
+      return Status(limits: [.deviceNotSupported])
+    }
+    guard await SpeechTranscriber.supportedLocale(equivalentTo: language.locale) != nil else {
+      return Status(limits: [.unsupportedLanguage(language.label)])
+    }
+    return Status()
   }
 
   /// Whether the chosen AI engine can answer.

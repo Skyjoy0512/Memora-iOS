@@ -12,7 +12,6 @@ enum CloudAIEntry: String, CaseIterable, Sendable {
   case knowledge
   case research
   case edit
-  case transcription
 
   var label: String {
     switch self {
@@ -25,14 +24,12 @@ enum CloudAIEntry: String, CaseIterable, Sendable {
     case .knowledge: "知識の抽出"
     case .research: "調べもの"
     case .edit: "文章の修正"
-    case .transcription: "クラウド文字起こし"
     }
   }
 }
 
 /// A company that can receive content from the app. Consent is stored per
-/// company, so the same company (for example OpenAI for answers and audio)
-/// has one revocable permission.
+/// company, so the same company has one revocable permission.
 enum CloudAICompany: String, CaseIterable, Identifiable, Sendable {
   case openAI
   case anthropic
@@ -44,7 +41,6 @@ enum CloudAICompany: String, CaseIterable, Identifiable, Sendable {
   case qwen
   case openRouter
   case openCode
-  case deepgram
   case memora
 
   var id: String { rawValue }
@@ -61,7 +57,6 @@ enum CloudAICompany: String, CaseIterable, Identifiable, Sendable {
     case .qwen: "Alibaba Cloud Model Studio"
     case .openRouter: "OpenRouter"
     case .openCode: "OpenCode"
-    case .deepgram: "Deepgram"
     case .memora: "Memora"
     }
   }
@@ -80,14 +75,6 @@ struct CloudAIConsentContent: Equatable, Sendable {
     notSent: ["選んでいない記録", "音声ファイルそのもの", "パスワードやAPIキー"]
   )
 
-  static let audioTranscription = CloudAIConsentContent(
-    sent: ["文字起こしする音声ファイル", "言語の設定と用語集（登録している場合）"],
-    notSent: ["選んでいない音声", "記録の本文や要約", "パスワードやAPIキー"]
-  )
-
-  static func forEntry(_ entry: CloudAIEntry) -> Self {
-    entry == .transcription ? .audioTranscription : .languageModel
-  }
 }
 
 struct CloudAIConsentRequest: Identifiable, Sendable {

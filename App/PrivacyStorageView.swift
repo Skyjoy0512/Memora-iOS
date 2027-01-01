@@ -37,11 +37,6 @@ struct PrivacyStorageView: View {
 
   private var hasWebResearchKey: Bool { KeychainStore.has(WebResearchClient.keyName) }
 
-  private var usesCloudTranscription: Bool {
-    EngineAvailability.currentTranscriptionEngine() == .cloud
-      && EngineAvailability.hasKey("transcription.\(EngineAvailability.currentTranscriptionProvider().rawValue)")
-  }
-
   private var connectedServiceCount: Int {
     IntegrationCatalog.services.filter { model.integrationHasConnection($0.id) }.count
   }
@@ -158,10 +153,6 @@ struct PrivacyStorageView: View {
         outboundRow(icon: .cloud, title: "クラウドAI",
                     detail: usesCloudAI ? cloudAIUsage.joined(separator: "、") : "質問や要約に使う文字だけ",
                     value: usesCloudAI ? "使っています" : "使っていません")
-
-        outboundRow(icon: .waveform, title: "クラウドの文字起こし",
-                    detail: "録音した音声",
-                    value: usesCloudTranscription ? "使っています" : "使っていません")
 
         if hasWebResearchKey {
           outboundRow(icon: .gCircle, title: "Web検索",

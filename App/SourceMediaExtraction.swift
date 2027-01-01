@@ -54,7 +54,7 @@ enum SourceMediaExtraction {
         return .init(blocks: [], notice: message)
       case .unavailable:
         diagnostic?.finish(.unavailable)
-        return .init(blocks: [], notice: "このiPhoneでは端末内の文字起こしを使えません。元のファイルは残っています。設定の「文字起こし」で別の方法を選んでください。")
+        return .init(blocks: [], notice: "このiPhoneでは端末内の文字起こしを使えません。元のファイルは残っています。")
       case .cancelled: throw CancellationError()
       }
       completed += 1
@@ -96,6 +96,6 @@ enum SourceMediaExtraction {
     try AudioProcessingReadiness.check()
     // Importing a file is not permission to upload it to a speech provider.
     return await TranscriptionService.transcribe(fileURL: stage.audioURL, vocabulary: vocabulary,
-      onDeviceOnly: true, locale: locale, isPreparedChunk: true)
+      locale: locale, isPreparedChunk: true)
   }
 }

@@ -537,7 +537,7 @@ final class MemoraModel {
   /// One-screen pre-creation confirmation for slides.
   /// Transcription jobs deferred because protected files/keys were unreachable.
   @ObservationIgnored var lockedDeferredTranscriptionIDs: Set<UUID> = []
-  @ObservationIgnored var lockedDeferredTranscriptionOptions: [UUID: (onDeviceOnly: Bool, automaticallySummarize: Bool)] = [:]
+  @ObservationIgnored var lockedDeferredTranscriptionOptions: [UUID: Bool] = [:]
   /// Drives the retry alert. Separate from `hasUnsavedRecording` so dismissing
   /// the alert does not lift the block on starting a new recording.
   var isUnsavedRecordingAlertPresented = false
@@ -825,6 +825,7 @@ final class MemoraModel {
   @ObservationIgnored let answerSpeech = AnswerSpeechService()
 
   init() {
+    CloudTranscriptionRetirement.migrate()
     let defaults = UserDefaults.standard
     RecordStore.prepare()
     performance.loadStored()

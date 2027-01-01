@@ -45,11 +45,11 @@ enum KeychainStore {
     string(forKey: key) != nil
   }
 
-  /// The sign-ins a summary or a transcription sends with. They have to stay
+  /// The sign-ins a summary or another AI request sends with. They have to stay
   /// readable after the phone is locked, or a request that was started in the
   /// hand fails in the pocket. Everything else needs an unlocked phone.
   static func isNeededWhileLocked(_ key: String) -> Bool {
-    key.hasPrefix("ai.") || key.hasPrefix("transcription.") || key == "bridge.device.token"
+    key.hasPrefix("ai.") || key == "bridge.device.token"
       || key == "chatgpt.plan.ready" || key == "chatgpt.connection" || key == "chatgpt.clientID"
       || key == "chatgpt.hostIdentity"
   }

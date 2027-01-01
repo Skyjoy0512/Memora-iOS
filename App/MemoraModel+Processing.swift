@@ -46,10 +46,10 @@ extension MemoraModel {
 
   /// Starts transcription for any record that has audio and is not already being
   /// processed: an imported file and a recovered recording take the same path.
-  func startTranscription(_ id: UUID, onDeviceOnly: Bool = false, automaticallySummarize: Bool = false) {
+  func startTranscription(_ id: UUID, automaticallySummarize: Bool = false) {
     guard ProtectedDataGate.isAvailable else {
       lockedDeferredTranscriptionIDs.insert(id)
-      lockedDeferredTranscriptionOptions[id] = (onDeviceOnly, automaticallySummarize)
+      lockedDeferredTranscriptionOptions[id] = automaticallySummarize
       Task { [weak self] in
         await ProtectedDataGate.waitUntilAvailable()
         guard !Task.isCancelled else { return }
@@ -61,7 +61,7 @@ extension MemoraModel {
           meeting.hasTranscriptionAudio,
           !processing.isActive(id), !speakerAnalysisIDs.contains(id), !isRestoring, isStoreWritable() else { return }
     guard updateMeeting(id, change: { $0.status = .transcribing(0.08) }) else { return }
-    runTranscription(id, progress: 0.62, recordsTiming: false, onDeviceOnly: onDeviceOnly, automaticallySummarize: automaticallySummarize)
+    runTranscription(id, progress: 0.62, recordsTiming: false, automaticallySummarize: automaticallySummarize)
   }
 
 
@@ -78,7 +78,6 @@ extension MemoraModel {
     _ id: UUID,
     progress: Double,
     recordsTiming: Bool,
-    onDeviceOnly: Bool = false,
     automaticallySummarize: Bool = false,
     preparingSince: Date? = nil
   ) {
@@ -87,9 +86,7 @@ extension MemoraModel {
     beginProcessingLease(for: id)
     let revision = ProcessingService.inputRevision(original.transcript)
     let generation = aiWorkspaceGeneration
-    let selectedEngine = onDeviceOnly ? TranscriptionEngine.speechAnalyzer : EngineAvailability.currentTranscriptionEngine()
     let selectedLanguage = EngineAvailability.currentTranscriptionLanguage()
-    let selectedProvider = EngineAvailability.currentTranscriptionProvider()
 
     processing.run(id: id) { [weak self] in
       guard let self else { return TranscriptionOutcome.unavailable }
@@ -99,20 +96,13 @@ extension MemoraModel {
       guard original.recordingAudioManifest?.isValid(for: id) ?? true else {
         return .failed(RecordingAudioValidation.manifestNotice)
       }
-      if selectedEngine == .cloud, !RecordAccessPolicy.allows(original.effectivePrivacy, purpose: .cloudAI) {
-        return .failed(RecordAccessPolicy.refusal)
-      }
-      // Wait for protected files and Keychain entries. While locked this job
-      // must pause rather than report a false missing-key or missing-audio error.
+      // Wait for protected files. While locked this job must pause rather
+      // than report a false missing-audio error.
       await ProtectedDataGate.waitUntilAvailable()
       guard !Task.isCancelled else { return .cancelled }
-      // Checked before the job starts, so a missing key or an unsupported
-      // language is reported at once instead of after a spinner.
-      let availability = await EngineAvailability.transcription(
-        selectedEngine,
-        language: selectedLanguage,
-        provider: selectedProvider
-      )
+      // Checked before the job starts, so an unsupported device or language
+      // is reported at once instead of after a spinner.
+      let availability = await EngineAvailability.transcription(language: selectedLanguage)
       guard availability.isReady else {
         return .failed(availability.message ?? "文字起こしを開始できませんでした。")
       }
@@ -137,9 +127,7 @@ extension MemoraModel {
       guard !Task.isCancelled else { return .cancelled }
       guard self.aiWorkspaceGeneration == generation, self.currentTeamID == nil, self.meeting(id: id)?.privacy == original.privacy,
             self.meeting(id: id)?.hasSameAudioInput(as: original) == true,
-            (onDeviceOnly || EngineAvailability.currentTranscriptionEngine() == selectedEngine),
-            EngineAvailability.currentTranscriptionLanguage() == selectedLanguage,
-            EngineAvailability.currentTranscriptionProvider() == selectedProvider else { return .cancelled }
+            EngineAvailability.currentTranscriptionLanguage() == selectedLanguage else { return .cancelled }
       let engineStartedAt = Date()
       if let preparingSince {
         self.performance.record(
@@ -150,8 +138,6 @@ extension MemoraModel {
       let outcome = await TranscriptionService.transcribe(
         fileURL: original.audioURL,
         vocabulary: self.transcriptionVocabulary,
-        cloudVocabulary: self.processingVocabulary(external: true),
-        onDeviceOnly: onDeviceOnly,
         recordingManifest: original.recordingAudioManifest, recordingDirectory: MediaFiles.directory,
         onProgress: { progress in
           Task { @MainActor [weak self] in
@@ -160,17 +146,6 @@ extension MemoraModel {
             self.transcriptionProgress[id] = progress
             self.reportProcessingLease(for: id, step: progress.label ?? "文字に起こしています")
           }
-        },
-        authorizeCloud: { [weak self] in
-          guard let self, !Task.isCancelled, self.aiWorkspaceGeneration == generation,
-                self.currentTeamID == nil, !self.isRestoring,
-                let current = self.meeting(id: id), current.hasSameAudioInput(as: original),
-                current.privacy == original.privacy,
-                RecordAccessPolicy.allows(current.effectivePrivacy, purpose: .cloudAI),
-                EngineAvailability.currentTranscriptionEngine() == selectedEngine,
-                EngineAvailability.currentTranscriptionProvider() == selectedProvider,
-                EngineAvailability.currentTranscriptionLanguage() == selectedLanguage else { return false }
-          return true
         }
       )
       if preparingSince != nil {
@@ -187,7 +162,7 @@ extension MemoraModel {
         // A lock during an engine run is not an engine failure. Keep the audio
         // and retry automatically once protected data is available again.
         self.lockedDeferredTranscriptionIDs.insert(id)
-        self.lockedDeferredTranscriptionOptions[id] = (onDeviceOnly, automaticallySummarize)
+        self.lockedDeferredTranscriptionOptions[id] = automaticallySummarize
         Task { [weak self] in
           await ProtectedDataGate.waitUntilAvailable()
           guard !Task.isCancelled else { return }
@@ -241,7 +216,7 @@ extension MemoraModel {
       }
     case .unavailable:
       updateMeeting(id) {
-        $0.status = .failed("このiPhoneでは文字起こしを使えません。音声は残っています。設定の「文字起こし」で別の方法を選んでください。")
+        $0.status = .failed("このiPhoneでは文字起こしを使えません。音声は残っています。")
       }
       announce("文字起こしができませんでした。音声は残っています。")
       let title = meeting(id: id)?.title ?? ""

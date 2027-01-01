@@ -110,7 +110,7 @@ extension MemoraModel {
       isImporting = false
       InteractionFeedback.shared.send(.success)
       openSavedMeeting(meeting.id)
-      startTranscription(meeting.id, onDeviceOnly: true, automaticallySummarize: true)
+      startTranscription(meeting.id, automaticallySummarize: true)
       return meeting.id
     case .unreadable:
       isImporting = false

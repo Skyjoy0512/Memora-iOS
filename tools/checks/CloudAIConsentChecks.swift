@@ -12,7 +12,7 @@ struct CloudAIConsentChecks {
     // Every cloud entry refuses before consent, allows only after consent for
     // that company, and refuses again as soon as it is revoked.
     for entry in CloudAIEntry.allCases {
-      let company: CloudAICompany = entry == .transcription ? .openAI : .deepSeek
+      let company: CloudAICompany = .deepSeek
       precondition(!CloudAIConsentPolicy.allows(entry: entry, company: company, store: store),
                    "\(entry) allowed before consent")
       store.grant(company)
@@ -69,11 +69,9 @@ struct CloudAIConsentChecks {
     precondition(!denied)
     precondition(!store.isGranted(.anthropic))
 
-    // Content shown on the sheet is concrete and distinguishes audio uploads
-    // from text prompts.
+    // Content shown on the sheet is concrete for text prompts.
     precondition(CloudAIConsentContent.languageModel.sent.contains("質問や依頼の文"))
-    precondition(CloudAIConsentContent.audioTranscription.sent.contains("文字起こしする音声ファイル"))
-    precondition(CloudAIConsentContent.audioTranscription.notSent.contains("記録の本文や要約"))
+    precondition(CloudAIConsentContent.languageModel.notSent.contains("音声ファイルそのもの"))
 
     print("CloudAIConsentChecks: passed (per-entry refusal, per-company persistence, revocation, fail-closed gate, one-time prompt, content boundaries)")
   }

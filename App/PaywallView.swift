@@ -181,7 +181,7 @@ struct PaywallView: View {
     case .light:
       "AIの要約と質問が使える。月\(plan.monthlyCredits.formatted())クレジット"
     case .pro:
-      "長い会議もクラウドで正確に。月\(plan.monthlyCredits.formatted())クレジット"
+      "長い会議も、毎日の仕事に。月\(plan.monthlyCredits.formatted())クレジット"
     case .unlimited:
       "会議の多い人に。月\(plan.monthlyCredits.formatted())クレジット"
     case .team:

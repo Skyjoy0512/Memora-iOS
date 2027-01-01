@@ -5,6 +5,7 @@ extension MemoraModel {
   /// Nothing fails as a missing key or missing recording while locked.
   func resumeAfterProtectedDataAvailable() async {
     guard ProtectedDataGate.isAvailable, !isRestoring, !isStoreProtected else { return }
+    CloudTranscriptionRetirement.migrate()
     if hasUnsavedRecording, isAwaitingUnlockToSaveRecording {
       await retrySavingRecording()
     }
@@ -14,9 +15,7 @@ extension MemoraModel {
       lockedDeferredTranscriptionIDs.removeAll()
       lockedDeferredTranscriptionOptions = [:]
       for id in deferred where meeting(id: id) != nil && !processing.isActive(id) {
-        let option = options[id] ?? (onDeviceOnly: false, automaticallySummarize: false)
-        startTranscription(id, onDeviceOnly: option.onDeviceOnly,
-                           automaticallySummarize: option.automaticallySummarize)
+        startTranscription(id, automaticallySummarize: options[id] ?? false)
       }
     }
     resumePendingSummariesIfNeeded()

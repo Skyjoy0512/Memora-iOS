@@ -30,6 +30,6 @@ extension CloudAIConsentGate {
   static func ensureConsent(entry: CloudAIEntry, selection: LLMSelection) async -> Bool {
     if selection.isBridge { return true }
     return await ensureConsent(entry: entry, company: .selection(selection),
-                               content: CloudAIConsentContent.forEntry(entry))
+                               content: .languageModel)
   }
 }

@@ -44,7 +44,7 @@ actor RecordingChunkTranscription {
     session.task = Task { [weak self] in
       _ = await previous?.value
       guard let self, !Task.isCancelled, await self.canContinue(recordingID: recordingID) else { return }
-      let outcome = await TranscriptionService.transcribe(fileURL: fileURL, onDeviceOnly: true)
+      let outcome = await TranscriptionService.transcribe(fileURL: fileURL)
       guard !Task.isCancelled else { return }
       let local: [TranscriptSegment]
       switch outcome {
@@ -93,7 +93,7 @@ actor RecordingChunkTranscription {
         return nil
       }
       let offset = Double(part.frameOffset) / Double(manifest.sampleRate)
-      let outcome = await TranscriptionService.transcribe(fileURL: url, onDeviceOnly: true)
+      let outcome = await TranscriptionService.transcribe(fileURL: url)
       let local: [TranscriptSegment]
       switch outcome {
       case .segments(let segments): local = segments

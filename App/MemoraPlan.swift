@@ -1,8 +1,8 @@
 import Foundation
 
 /// The paid plans for people without their own AI key. Each one's AI credits
-/// and cloud transcription are planning caps, not a profitability guarantee.
-/// Annual/FX/operating-cost gates remain open in docs/PRICING.md.
+/// are planning caps, not a profitability guarantee. Annual/FX/operating-cost
+/// gates remain open in docs/PRICING.md.
 /// Billing is not connected yet; a plan is a local choice and the screen says so.
 enum MemoraPlan: String, CaseIterable, Identifiable, Codable {
   case light
@@ -45,11 +45,6 @@ enum MemoraPlan: String, CaseIterable, Identifiable, Codable {
     }
   }
 
-  /// Hours of cloud transcription each month. Transcription is on the device
-  /// for now on every plan; cloud transcription costs ten times a summary, so
-  /// it waits until it can be priced on its own.
-  var cloudTranscriptionHours: Int { 0 }
-
   /// The team workspace, team sharing and shared projects.
   var includesTeam: Bool { self == .team }
 
@@ -65,7 +60,7 @@ enum MemoraPlan: String, CaseIterable, Identifiable, Codable {
   var tagline: String {
     switch self {
     case .light: "端末内の文字起こしに、AIの要約と質問を足す。"
-    case .pro: "長い会議もクラウドで正確に。毎日の仕事に。"
+    case .pro: "長い会議も、毎日の仕事に。"
     case .unlimited: "端末内は無制限。会議の多い人に。"
     case .team: "チームの会議を、チームで共有する。"
     }

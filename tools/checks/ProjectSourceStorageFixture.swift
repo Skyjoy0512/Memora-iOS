@@ -85,8 +85,8 @@ final class MemoraModel {
   func presentPendingSampleCleanupIfNeeded() {}
   func openSavedMeeting(_ id: UUID) { openedMeetingID = id }
   var transcriptionStarts: [UUID] = []
-  func startTranscription(_ id: UUID, onDeviceOnly: Bool, automaticallySummarize: Bool) {
-    precondition(onDeviceOnly && automaticallySummarize)
+  func startTranscription(_ id: UUID, automaticallySummarize: Bool) {
+    precondition(automaticallySummarize)
     transcriptionStarts.append(id)
   }
   func openExternalSourceCitation(_ url: URL) {}

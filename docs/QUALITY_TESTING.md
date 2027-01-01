@@ -1533,3 +1533,16 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **ビルド・検査**: 最終 Debug `1798771079502-09192C5C`（iOS Simulator、成功、既知 warning 3件）。`run-cloud-transcript-checks.sh`・`run-audio-intelligence-checks.sh`・`run-design-refresh-checks.sh` 合格。`run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-naoshi4-final` は **42/42スイート合格（exit 0）**。
 - **E2E（最終 Debug、440pt専用シミュレーター、有料AIなし、全体一括 Not Run）**: `edge-back-gesture` 1/1、`sidebar-glass` 3/3、`cloud-consent` 1/1、`ai-connect` 2/2（許可のない送信をしないことを含む）で **7/7合格**。有料通信・実API・全E2E・全画像は実行していない。
 - **未確認（Device Pending / Not Run）**: 実機の触覚・Liquid Glass・VoiceOver・IME・実マイク/録音、OpenAI の実キー・実ネットワーク・課金、`gpt-transcribe` の実 API 送信は未確認。シミュレーターの結果は実機の結果ではない。
+
+## 2027-01-01 Memora クラウド文字起こしの削除
+
+- **1. GitHub 同期**: 前回の変更（`aaeecaa3`）を `origin` と `github` の両方の `main` に push した。`git ls-remote origin refs/heads/main` は `aaeecaa355837822a22b89ac49b335f7a8ba0892`。
+- **2. 削除したもの**: `App/CloudTranscriptionService.swift`、`App/CloudTranscriptDecoder.swift`、`App/OpenAITranscriptionModel.swift`、`App/CloudAIConsent+Transcription.swift`、`App/CloudProvider.swift`、`App/TranscriptionEngine.swift`、`App/VoiceActivityTrim.swift`、`tools/checks/CloudTranscriptChecks.swift`、`tools/checks/run-cloud-transcript-checks.sh`。設定「文字起こし」から方法選択・クラウドのキー・「新しい文字起こしをためす」・文字起こし用キー画面を外し、話す言葉・用語集・録音中の設定だけ残した。`CloudAIEntry.transcription`、音声用の同意文、Deepgram の同意項目、「クラウドの文字起こし」の外部送信行を削除した。要約と Ask AI の OpenAI・キー・同意、話者分け、既存文字起こし表示、バックアップ復元は変えていない。
+- **移行**: `App/CloudTranscriptionRetirement.swift` を起動時とロック解除後に実行。`memora.transcriptionEngine == "cloud"` を `speechAnalyzer` に切り替え、`memora.transcriptionProvider`・`memora.transcription.openAI.triesNewModel`・Deepgram の同意記録を消し、Keychain の `transcription.openAI` と `transcription.deepgram` を削除する。ホスト検査で両キーの保存→削除、既定値の切り替え、Deepgram 同意だけの削除を確認した。
+- **使えない時**: 機種・言語の理由を出し、音声を残す。「クラウドを選んで」「別の方法を選んで」の案内を削除した。
+- **ビルド**: Debug `1798774470582-B023FEE8` / Release `1798776852313-DB8B9AE0`（iOS Simulator、成功、既知 warning 3件）。
+- **検査**: `run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-naoshi4-remove-cloud-final2` は **42/42スイート合格（exit 0）**。`run-design-refresh-checks.sh`、`run-audio-intelligence-checks.sh`、`run-keychain-write-checks.sh`、`run-source-extraction-cache-checks.sh` は個別にも合格。
+- **E2E（最終 Debug、440pt専用シミュレーター、有料AIなし）**: `folder-overview` 2件目 **1/1**、`fix-list --grep "right swipe selects notes"` **1/1**、`cloud-consent` **1/1**、`ai-connect` **2/2**。
+- **最初の動きの確認（一時プローブ、コミット外）**: 「すべてのファイル」「未分類」「人のページ」「ノートの検索」で、ノート行の上から最初の1回の縦スワイプで内容が動き、横の「選ぶ」「削除」（Home の検索はネイティブのスワイプ）も動作した。
+- **旧データからの移行確認（一時プローブ、コミット外）**: 前の版 `1798771079502-09192C5C` で「いつもクラウド」と OpenAI/Deepgram のキーを設定し、音声付きの「文字起こし前」記録を作成。新しい Debug を上書きインストールして起動し、`memora.transcriptionEngine` が `speechAnalyzer` になり、クラウド用の設定が消え、同意シートなしで端末内の文字起こし経路が始まり、音声が残ることを確認した。シミュレーターでは `SpeechTranscriber` が使えないため「このiPhoneでは使えません。」で止まり、実際の端末内文字起こしの完了は `Device Pending`。
+- **未確認（Device Pending / Not Run）**: 実機での端末内文字起こしの完了、触覚・Liquid Glass・VoiceOver・IME・マイク/録音、実機のバックアップ復元。有料AI・実API・全E2E一括は実行していない。シミュレーターの結果は実機の結果ではない。

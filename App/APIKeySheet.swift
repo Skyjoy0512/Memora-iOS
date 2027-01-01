@@ -3,26 +3,19 @@ import SwiftUI
 struct APIKeySheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
-  var provider: String
-  var account: String
-  /// Set for a language model provider, to show its mark and where to get a key.
-  var llmProvider: LLMProvider? = nil
+  var llmProvider: LLMProvider
   /// Called after a key is saved or removed, so the caller can refresh.
   var onChange: () -> Void = {}
   @State private var key = ""
   @State private var hasStoredKey = false
 
-  init(provider: String, account: String) {
-    self.provider = provider
-    self.account = account
-  }
-
   init(llmProvider: LLMProvider, onChange: @escaping () -> Void = {}) {
-    self.provider = llmProvider.label
-    self.account = llmProvider.keychainAccount
     self.llmProvider = llmProvider
     self.onChange = onChange
   }
+
+  private var provider: String { llmProvider.label }
+  private var account: String { llmProvider.keychainAccount }
 
   /// Keys are often pasted with a trailing newline or space, which the API
   /// would reject as a wrong key.
@@ -30,36 +23,25 @@ struct APIKeySheet: View {
     key.trimmingCharacters(in: .whitespacesAndNewlines)
   }
 
-  private var consentCompany: CloudAICompany? {
-    if let llmProvider { return .llm(llmProvider) }
-    if account.hasPrefix("transcription."),
-       let provider = CloudProvider(rawValue: String(account.dropFirst("transcription.".count))) {
-      return .transcription(provider)
-    }
-    return nil
-  }
-
   var body: some View {
     NavigationStack {
       MemoraForm {
-        if let llmProvider {
-          Section {
-            HStack(spacing: 14) {
-              ProviderLogo(provider: llmProvider, size: 44)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(llmProvider.label)
-                  .font(MemoraTypography.rowTitle)
-                Text(llmProvider.company)
-                  .font(.subheadline)
-                  .foregroundStyle(.secondary)
-              }.memoraFormRow()
-            }
-            .padding(.vertical, MemoraSpacing.xs)
+        Section {
+          HStack(spacing: 14) {
+            ProviderLogo(provider: llmProvider, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(llmProvider.label)
+                .font(MemoraTypography.rowTitle)
+              Text(llmProvider.company)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            }.memoraFormRow()
           }
+          .padding(.vertical, MemoraSpacing.xs)
         }
 
         Section {
-          SecureField(llmProvider?.keyPlaceholder ?? "キーを入力", text: $key)
+          SecureField(llmProvider.keyPlaceholder, text: $key)
             .textContentType(.password)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -79,18 +61,16 @@ struct APIKeySheet: View {
           }
         }
 
-        if let llmProvider {
-          Section {
-            Button("\(llmProvider.company)でキーを作成", icon: .arrowUpRightSquare) {
-              openURL(llmProvider.keyConsoleURL)
-            }
-          } footer: {
-            MemoraFormFooter {
-            if let note = llmProvider.note {
-              Text(note)
-            }
+        Section {
+          Button("\(llmProvider.company)でキーを作成", icon: .arrowUpRightSquare) {
+            openURL(llmProvider.keyConsoleURL)
+          }
+        } footer: {
+          MemoraFormFooter {
+          if let note = llmProvider.note {
+            Text(note)
+          }
 
-            }
           }
         }
 
@@ -119,7 +99,7 @@ struct APIKeySheet: View {
         }
       }
     }
-    .presentationDetents(llmProvider == nil ? [.medium] : [.medium, .large])
+    .presentationDetents([.medium, .large])
     .onAppear {
       hasStoredKey = KeychainStore.has(account)
     }
@@ -127,17 +107,9 @@ struct APIKeySheet: View {
 
   private func saveKey() {
     let value = trimmedKey
-    guard let company = consentCompany else {
-      store(value)
-      return
-    }
-    let entry: CloudAIEntry = account.hasPrefix("transcription.") ? .transcription : .keyRegistration
-    let content = entry == .transcription
-      ? CloudAIConsentContent.audioTranscription
-      : CloudAIConsentContent.languageModel
     Task { @MainActor in
       guard await CloudAIConsentGate.ensureConsent(
-        entry: entry, company: company, content: content
+        entry: .keyRegistration, company: .llm(llmProvider), content: .languageModel
       ) else { return }
       store(value)
     }

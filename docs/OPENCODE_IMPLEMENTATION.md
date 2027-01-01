@@ -470,3 +470,8 @@ progress remains in Git history. The canonical standards are
 - `4回目の直し.patch` を `git apply --3way --index` で適用。OpenAI文字起こしは通常 `whisper-1`、設定オンのみ `gpt-transcribe`、2027-02-20から全員 `gpt-transcribe`。0.5秒の間優先の20秒分割、静かな所での分割、429/5xx/通信失敗のみ3回再試行（毎回許可確認）、400/401/404は即失敗、確定先頭からの進捗（「48分のうち30分」と文）、全窓成功必須（部分保存なし）。設定に「新しい文字起こしをためす」と終了日の注記を追加。
 - フォルダの最初のスワイプが効かない原因は `MemoraSwipeRow` の SwiftUI `DragGesture` が縦スクロールを奪っていたアプリ側。`App/MemoraHorizontalSwipeGesture.swift` の横専用 `UIPanGestureRecognizer` に置き換えた。`folder-overview` 2件目は修正ビルドで合格、最終ビルドは必須E2E 7/7と `fix-list` 横スワイプ1/1合格。
 - 検査: `run-cloud-transcript-checks.sh`・`run-audio-intelligence-checks.sh`・`run-design-refresh-checks.sh` 合格、`run-quality-checks.sh` 42/42合格（`/private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-naoshi4-final`）。有料AI・実API・実機は `Not Run` / `Device Pending`。
+
+## 2027-01-01 Memora クラウド文字起こしの削除
+
+- `origin` と `github` の `main` を `aaeecaa355837822a22b89ac49b335f7a8ba0892` に揃えた。クラウド文字起こし（OpenAI/Deepgram 送信、`gpt-transcribe`/`whisper-1` 切替、文字起こし用キー画面、同意項目、専用検査）を削除し、`CloudTranscriptionRetirement` で旧「いつもクラウド」を端末内へ移行して `transcription.openAI`/`transcription.deepgram` キーを削除。要約・Ask AI の OpenAI とキー、話者分け、既存文字起こし、バックアップ復元は維持。
+- 検証: Debug `1798774470582-B023FEE8` / Release `1798776852313-DB8B9AE0`、`run-quality-checks.sh` は **42/42スイート合格（exit 0）**（`/private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-naoshi4-remove-cloud-final2`）。E2E は `folder-overview` 2件目 1/1、`fix-list` 横スワイプ 1/1、`cloud-consent` 1/1、`ai-connect` 2/2。4画面の縦1回・横選ぶ/削除、旧ビルドからの移行（端末内経路開始・音声保持）を一時プローブで確認。実機の端末内文字起こし完了・実API・有料AIは `Device Pending` / `Not Run`。
