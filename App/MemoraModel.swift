@@ -1047,6 +1047,11 @@ final class MemoraModel {
     // Protection is decided only once every document has been read, so a failure
     // in the last one (AI history, say) still stops the app from overwriting it.
     isStoreProtected = didFailToReadStore
+    if !isStoreProtected {
+      RecordArchiveTransaction.backfillLedgerIfNeeded { [weak self] in
+        self?.reportLedgerBackfillFailure()
+      }
+    }
 
     // Photos that older records held inline are written to files here, after
     // loading, so decoding a document (a backup, say) never writes into the

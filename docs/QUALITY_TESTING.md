@@ -1546,3 +1546,10 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **最初の動きの確認（一時プローブ、コミット外）**: 「すべてのファイル」「未分類」「人のページ」「ノートの検索」で、ノート行の上から最初の1回の縦スワイプで内容が動き、横の「選ぶ」「削除」（Home の検索はネイティブのスワイプ）も動作した。
 - **旧データからの移行確認（一時プローブ、コミット外）**: 前の版 `1798771079502-09192C5C` で「いつもクラウド」と OpenAI/Deepgram のキーを設定し、音声付きの「文字起こし前」記録を作成。新しい Debug を上書きインストールして起動し、`memora.transcriptionEngine` が `speechAnalyzer` になり、クラウド用の設定が消え、同意シートなしで端末内の文字起こし経路が始まり、音声が残ることを確認した。シミュレーターでは `SpeechTranscriber` が使えないため「このiPhoneでは使えません。」で止まり、実際の端末内文字起こしの完了は `Device Pending`。
 - **未確認（Device Pending / Not Run）**: 実機での端末内文字起こしの完了、触覚・Liquid Glass・VoiceOver・IME・マイク/録音、実機のバックアップ復元。有料AI・実API・全E2E一括は実行していない。シミュレーターの結果は実機の結果ではない。
+
+## 2027-01-01 同期準備 段階1: 変更と削除の台帳
+
+- SQLite に `record_ledger`（種類・ID・最終変更日時・完全削除日時）を追加した。`RecordStore` の保存トランザクション内で前回との差分を調べ、記録と同じトランザクションで台帳を更新する。内容が変わらない保存・並べ替えだけの保存では最終変更日時を進めない。ゴミ箱への移動では削除日時を付けず、ゴミ箱から完全に消したときだけ付ける。
+- 既存データは起動時に一度だけ台帳へ移行し、記録自身の `updatedAt` / `createdAt` などを使う（日時のない古い人物は 1970-01-01、移行時刻は使わない）。
+- 検証: `bash tools/checks/run-record-ledger-checks.sh` 合格（既存日時の移行、変更なし保存、編集、並べ替え、ゴミ箱移動・復元、完全削除、取り消し、会議アーカイブ）。`python3 tools/checks/run-async-persistence-checks.py`、`python3 tools/checks/run-local-store-checks.py`、`python3 tools/checks/run-meeting-archive-checks.py --counts 100` 合格。
+- ビルド: Debug `1798784424697-D5EB9BCB`（iOS Simulator、成功、既知 warning 3件）。Release と実機は段階2/最終確認で扱う。

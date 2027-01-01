@@ -59,6 +59,7 @@ SUITES = (
     ("attachment-partition-import", "python3", "run-attachment-partition-import-checks.py"),
     ("project-search-quality", "python3", "run-project-search-quality.py"),
     ("async-persistence", "python3", "run-async-persistence-checks.py"),
+    ("record-ledger", "bash", "run-record-ledger-checks.sh"),
 )
 
 
