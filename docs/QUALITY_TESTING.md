@@ -1546,3 +1546,10 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **最初の動きの確認（一時プローブ、コミット外）**: 「すべてのファイル」「未分類」「人のページ」「ノートの検索」で、ノート行の上から最初の1回の縦スワイプで内容が動き、横の「選ぶ」「削除」（Home の検索はネイティブのスワイプ）も動作した。
 - **旧データからの移行確認（一時プローブ、コミット外）**: 前の版 `1798771079502-09192C5C` で「いつもクラウド」と OpenAI/Deepgram のキーを設定し、音声付きの「文字起こし前」記録を作成。新しい Debug を上書きインストールして起動し、`memora.transcriptionEngine` が `speechAnalyzer` になり、クラウド用の設定が消え、同意シートなしで端末内の文字起こし経路が始まり、音声が残ることを確認した。シミュレーターでは `SpeechTranscriber` が使えないため「このiPhoneでは使えません。」で止まり、実際の端末内文字起こしの完了は `Device Pending`。
 - **未確認（Device Pending / Not Run）**: 実機での端末内文字起こしの完了、触覚・Liquid Glass・VoiceOver・IME・マイク/録音、実機のバックアップ復元。有料AI・実API・全E2E一括は実行していない。シミュレーターの結果は実機の結果ではない。
+
+## 2027-01-01 Memora クラウド文字起こし削除の見直し（2点）
+
+- **案内文**: 「使うAI」で端末内AIが使えないときの「設定で別のモデルを選んでください。」を戻した。文字起こしは `EngineAvailability.Limit.transcriptionNotSupported` に分け、「このiPhoneでは使えません。」のまま。
+- **検査の追加**: `run-cloud-transcription-retirement-checks.sh`（`next-generation` に組み込み）で、旧設定の移行、文字起こし用の2キーと Deepgram の同意だけの削除、AIのキーと OpenAI の同意の維持、再実行、削除失敗後のやり直し、起動時とロック解除後の呼び出しを確認する。Keychain は模擬。
+- **結果**: 42スイートの全項目を分割・並列で実行し合格。`run-source-extraction-cache-checks.sh` は並列実行中に音声の準備で1回失敗し、その分割分の単独再実行で合格した。
+- **未確認（Not Run）**: Bitrig の Debug/Release ビルド、シミュレーターでの画面確認、実機。
