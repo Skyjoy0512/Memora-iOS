@@ -475,3 +475,10 @@ progress remains in Git history. The canonical standards are
 
 - `origin` と `github` の `main` を `aaeecaa355837822a22b89ac49b335f7a8ba0892` に揃えた。クラウド文字起こし（OpenAI/Deepgram 送信、`gpt-transcribe`/`whisper-1` 切替、文字起こし用キー画面、同意項目、専用検査）を削除し、`CloudTranscriptionRetirement` で旧「いつもクラウド」を端末内へ移行して `transcription.openAI`/`transcription.deepgram` キーを削除。要約・Ask AI の OpenAI とキー、話者分け、既存文字起こし、バックアップ復元は維持。
 - 検証: Debug `1798774470582-B023FEE8` / Release `1798776852313-DB8B9AE0`、`run-quality-checks.sh` は **42/42スイート合格（exit 0）**（`/private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-naoshi4-remove-cloud-final2`）。E2E は `folder-overview` 2件目 1/1、`fix-list` 横スワイプ 1/1、`cloud-consent` 1/1、`ai-connect` 2/2。4画面の縦1回・横選ぶ/削除、旧ビルドからの移行（端末内経路開始・音声保持）を一時プローブで確認。実機の端末内文字起こし完了・実API・有料AIは `Device Pending` / `Not Run`。
+
+## 2027-01-01 Memora 同期準備（段階1〜3）
+
+- **段階1 台帳**: `record_ledger` を追加し、`RecordStore` の保存トランザクション内で前回との差分から `updated_at` / `deleted_at` を更新するようにした（`67d7591f`）。内容が同じ保存・並べ替えでは更新せず、ゴミ箱移動は完全削除にしない。既存記録は記録自身の日時で移行する。
+- **段階2 1件ごとの保存**: `RecordRowArchive` と `RecordStore+RecordArchives` で、タスク・フォルダ・人物・ジャーナル・資料・文書・フォルダ内チャットを会議と同じ「1件ごとの行文書＋表示順 manifest＋旧データ退避」に移行した。`MemoraModel.init` はアーカイブ優先で読み、旧配列は起動時にバックグラウンドで移行する。途中失敗は旧データを残して次回再試行し、読めない旧データや壊れたアーカイブを空で上書きしない。複数種類の変更は行・manifest・台帳を1トランザクションで確定する。会議の保存形式とバックアップ形式は変えていない。
+- **段階3 文書**: `docs/SYNC_CONTRACT.md` に記録の種類・ID・保存形式・日時と削除・ファイル名・端末外へ出さない項目（位置情報、`contactIdentifier`、`calendarEventID`/`calendarSeriesID`、健康データ、APIキー）を整理し、`docs/ARCHITECTURE.md` の保存説明を実装に合わせた。
+- **検証**: 詳細は `docs/QUALITY_TESTING.md`。新しい `run-record-ledger-checks.sh` と `run-record-collection-archive-checks.sh` を追加し、既存の `run-meeting-archive-checks.py`、`run-meeting-row-staging-checks.py`、`run-async-persistence-checks.py`、`run-local-store-checks.py`、`run-backup-restore-checks.sh` を通した。Debug/Release ビルドとシミュレーター確認の結果は同文書に記録する。実機・実同期（CloudKit 等）は未実装・未確認。

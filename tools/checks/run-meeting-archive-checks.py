@@ -45,6 +45,8 @@ def main():
                         str(local_store_copy),
                         *[f"App/{name}.swift" for name in sources],
                         "App/RecordStore.swift", "App/RecordStore+Meetings.swift",
+                        "App/RecordKind.swift", "App/RecordJSONArray.swift", "App/RecordLedger.swift",
+                        "App/RecordRowArchive.swift", "App/RecordStore+RecordArchives.swift",
                         "tools/checks/MeetingArchiveChecks.swift",
                         "-lsqlite3", "-o", binary], check=True, timeout=300)
         for scenario in ["contract", *map(str, args.counts)]:

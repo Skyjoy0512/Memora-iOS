@@ -60,6 +60,13 @@ final class LocalStore {
         data BLOB NOT NULL,
         updated_at REAL NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS record_ledger (
+        kind TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        updated_at REAL NOT NULL,
+        deleted_at REAL,
+        PRIMARY KEY (kind, record_id)
+      );
       """)
       try protectFiles()
     } catch {
@@ -196,6 +203,16 @@ final class LocalStore {
     _ = try applyBatch(writes: writes, removing: removals, expecting: [])
   }
 
+  /// One change to the sync ledger, applied in the same transaction as the
+  /// record documents it describes.
+  struct LedgerWrite: Equatable {
+    var kind: String
+    var id: String
+    var updatedAt: Double
+    var deletedAt: Double?
+    var insertIfAbsent = false
+  }
+
   /// Mutates only the expected versions. A nil expected payload means absent.
   /// Checking under the writer transaction also covers updates by another process.
   func applyBatch(
@@ -203,10 +220,22 @@ final class LocalStore {
     removing removals: [String],
     expecting expected: [(key: String, data: Data?)]
   ) throws -> Bool {
+    try applyBatch(writes: writes, removing: removals, expecting: expected, ledger: [])
+  }
+
+  /// Applies record documents, removals and ledger changes in one SQLite
+  /// transaction, so a record can never land without its ledger row or the
+  /// other way around.
+  func applyBatch(
+    writes: [(key: String, data: Data)],
+    removing removals: [String],
+    expecting expected: [(key: String, data: Data?)],
+    ledger: [LedgerWrite]
+  ) throws -> Bool {
     lock.lock()
     defer { lock.unlock() }
     guard db != nil else { throw StoreError.open(0) }
-    guard !writes.isEmpty || !removals.isEmpty || !expected.isEmpty else { return true }
+    guard !writes.isEmpty || !removals.isEmpty || !expected.isEmpty || !ledger.isEmpty else { return true }
 
     try exec("BEGIN IMMEDIATE;")
     do {
@@ -222,11 +251,64 @@ final class LocalStore {
       for key in removals {
         try removeLocked(key)
       }
+      for change in ledger {
+        try writeLedgerLocked(change)
+      }
       try exec("COMMIT;")
       return true
     } catch {
       try? exec("ROLLBACK;")
       throw error
+    }
+  }
+
+  private func writeLedgerLocked(_ change: LedgerWrite) throws {
+    guard let db else { throw StoreError.open(0) }
+    let sql = change.insertIfAbsent
+      ? "INSERT OR IGNORE INTO record_ledger (kind, record_id, updated_at, deleted_at) VALUES (?, ?, ?, ?);"
+      : "INSERT INTO record_ledger (kind, record_id, updated_at, deleted_at) VALUES (?, ?, ?, ?) "
+        + "ON CONFLICT(kind, record_id) DO UPDATE SET updated_at = excluded.updated_at, deleted_at = excluded.deleted_at;"
+    let statement = try prepared(sql)
+    defer { reset(statement) }
+    try checkBind(sqlite3_bind_text(statement, 1, change.kind, -1, Self.transient))
+    try checkBind(sqlite3_bind_text(statement, 2, change.id, -1, Self.transient))
+    try checkBind(sqlite3_bind_double(statement, 3, change.updatedAt))
+    if let deletedAt = change.deletedAt {
+      try checkBind(sqlite3_bind_double(statement, 4, deletedAt))
+    } else {
+      try checkBind(sqlite3_bind_null(statement, 4))
+    }
+    guard sqlite3_step(statement) == SQLITE_DONE else {
+      throw StoreError.statement(sqlite3_errcode(db))
+    }
+  }
+
+  /// Every ledger row, ordered by kind and id. A failed read returns nil so a
+  /// caller never mistakes an unavailable table for an empty ledger.
+  func readLedger() -> [LedgerWrite]? {
+    lock.lock()
+    defer { lock.unlock() }
+    guard db != nil else { return nil }
+    let statement: OpaquePointer
+    do {
+      statement = try prepared("SELECT kind, record_id, updated_at, deleted_at FROM record_ledger ORDER BY kind, record_id;")
+    } catch { return nil }
+    defer { reset(statement) }
+    var rows: [LedgerWrite] = []
+    while true {
+      switch sqlite3_step(statement) {
+      case SQLITE_ROW:
+        guard let kindText = sqlite3_column_text(statement, 0),
+              let idText = sqlite3_column_text(statement, 1) else { return nil }
+        let deleted: Double? = sqlite3_column_type(statement, 3) == SQLITE_NULL
+          ? nil : sqlite3_column_double(statement, 3)
+        rows.append(LedgerWrite(kind: String(cString: kindText), id: String(cString: idText),
+                                updatedAt: sqlite3_column_double(statement, 2), deletedAt: deleted))
+      case SQLITE_DONE:
+        return rows
+      default:
+        return nil
+      }
     }
   }
 

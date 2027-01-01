@@ -150,6 +150,7 @@ extension RecordStore {
     var documents = writes
     var removals = removals
     var expected = expected
+    var meetingLedger: RecordMeetingLedgerInput?
     if let meetings {
       let change: MeetingArchive.Change
       if meetingBase == nil {
@@ -167,6 +168,13 @@ extension RecordStore {
         }
         change = try MeetingArchive.change(from: nil, to: meetings, collection: source,
                                             prepared: prepared)
+        meetingLedger = RecordMeetingLedgerInput(
+          initial: meetings.map { meeting in
+            (id: meeting.id,
+             timestamp: meeting.updatedAt ?? meeting.createdAt)
+          },
+          changed: [], removed: [], presentIDs: Set(meetings.map(\.id))
+        )
         documents.append((key: MeetingArchive.manifestKey,
                           data: try MeetingArchive.manifestData(change.manifest)))
         // The switch lands only over the exact collection the model loaded and
@@ -178,6 +186,23 @@ extension RecordStore {
           documents.append((key: MeetingArchive.legacyKey, data: source))
         }
       } else {
+        let previous = meetingBase ?? []
+        var previousByID: [UUID: Meeting] = [:]
+        previousByID.reserveCapacity(previous.count)
+        for record in previous { previousByID[record.id] = record }
+        var changed: [UUID] = []
+        for record in meetings {
+          guard let stored = previousByID[record.id] else {
+            changed.append(record.id)
+            continue
+          }
+          if stored != record { changed.append(record.id) }
+        }
+        let present = Set(meetings.map(\.id))
+        let removed = previous.map(\.id).filter { !present.contains($0) }
+        meetingLedger = RecordMeetingLedgerInput(
+          initial: [], changed: changed, removed: removed, presentIDs: present
+        )
         change = try MeetingArchive.change(from: meetingBase, to: meetings, collection: nil,
                                             prepared: prepared)
         if change.manifestChanged {
@@ -191,7 +216,9 @@ extension RecordStore {
       removals += change.removals
     }
     let writeStartedAt = Date()
-    let landed = try commitDocumentsLocked(writes: documents, removing: removals, expecting: expected)
+    let landed = try commitDocumentsLocked(
+      writes: documents, removing: removals, expecting: expected, meetingLedger: meetingLedger
+    )
     #if canImport(UIKit)
     if let timingLabel {
       RecordStore.recordTiming(timingLabel, phase: "SQLite書込", startedAt: writeStartedAt)

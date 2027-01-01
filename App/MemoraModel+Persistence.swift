@@ -275,6 +275,10 @@ extension MemoraModel {
     try persistenceFailurePresentation.locallyHandled(operation)
   }
 
+  func reportLedgerBackfillFailure() {
+    reportPersistenceFailure(saveFailureMessage)
+  }
+
   private func reportPersistenceFailure(_ message: String) {
     if persistenceFailurePresentation.shouldPresentGlobally { persistenceFailureMessage = message }
   }

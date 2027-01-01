@@ -19,6 +19,8 @@ sources = [
     "App/MeetingRowStaging.swift", "App/MeetingArchive.swift", "App/LifeLogEntry.swift", "App/LifeLogKind.swift",
     "App/LifeLogOrigin.swift", "App/LifeLogSource.swift", "App/PersistenceFailurePresentation.swift",
     "App/RecordStore.swift", "App/RecordStore+Meetings.swift", "App/MemoraModel+Persistence.swift",
+    "App/RecordKind.swift", "App/RecordJSONArray.swift", "App/RecordLedger.swift",
+    "App/RecordRowArchive.swift", "App/RecordStore+RecordArchives.swift",
 ]
 with tempfile.TemporaryDirectory(prefix="memora-async-persistence-",
                                  dir=os.environ.get("MEMORA_CHECK_TMPDIR") or os.environ.get("MEMORA_CHECK_ROOT")) as directory:

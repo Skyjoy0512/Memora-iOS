@@ -27,6 +27,8 @@ with tempfile.TemporaryDirectory(prefix='memora-composer-recovery-', dir=os.envi
         'URL(fileURLWithPath: CommandLine.arguments[1]).deletingLastPathComponent()'))
     binary = root / 'checks'
     subprocess.run(['swiftc', '-DDEBUG', str(store), str(reference), 'App/RecordStore.swift',
+                    'App/RecordKind.swift', 'App/RecordJSONArray.swift', 'App/RecordLedger.swift',
+                    'App/RecordRowArchive.swift', 'App/RecordStore+RecordArchives.swift',
                     'App/DraftStore.swift', 'App/LocalSaveFailure.swift', 'App/ComposerMention.swift',
                     'App/AIAttachment.swift', 'App/ComposerDraftSnapshot.swift', 'App/ComposerDraftStore.swift',
                     'App/ComposerDraftRecoveryArchive.swift', 'App/MemoraModel+ComposerRecovery.swift',

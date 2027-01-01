@@ -65,6 +65,16 @@ enum RecordStore {
   /// `UserDefaults` copy exactly once; a read failure is reported as such and
   /// never falls back to older data.
   static func load(_ key: String) -> LoadOutcome {
+    if let kind = RecordKind.allCases.first(where: { $0 != .meeting && $0.collectionKey == key }) {
+      switch RecordRowArchive.load(LocalStore.shared, kind: kind) {
+      case .records(let entries):
+        return .data(RecordJSONArray.collectionData(entries))
+      case .invalid:
+        return .failed
+      case .absent:
+        break
+      }
+    }
     switch readDocument(key) {
     case .data(let data):
       return .data(data)
@@ -214,7 +224,8 @@ enum RecordStore {
         return
       }
       do {
-        try LocalStore.shared.write(key, data: data)
+        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                      consumesInjectedFailure: false)
       } catch {
         Task { @MainActor in onFailure?() }
       }
@@ -233,7 +244,8 @@ enum RecordStore {
       let succeeded: Bool
       do {
         let data = try JSONEncoder().encode(value)
-        try LocalStore.shared.write(key, data: data)
+        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                      consumesInjectedFailure: false)
         succeeded = true
       } catch {
         succeeded = false
@@ -255,7 +267,8 @@ enum RecordStore {
     queue.async {
       let succeeded: Bool
       do {
-        try LocalStore.shared.write(key, data: data)
+        _ = try commitDocumentsLocked(writes: [(key, data)], removing: [], expecting: [],
+                                      consumesInjectedFailure: false)
         succeeded = true
       } catch {
         succeeded = false
@@ -332,17 +345,39 @@ enum RecordStore {
   }
 
   /// Runs inside the writer queue: the transaction and the failure injection
-  /// share one turn, so a queued save cannot interleave with another.
+  /// share one turn, so a queued save cannot interleave with another. The
+  /// ledger diff and its writes are part of the same SQLite transaction.
   @discardableResult
   nonisolated static func commitDocumentsLocked(
     writes: [(key: String, data: Data)],
     removing removals: [String],
-    expecting expected: [(key: String, data: Data?)]
+    expecting expected: [(key: String, data: Data?)],
+    meetingLedger: RecordMeetingLedgerInput? = nil,
+    consumesInjectedFailure: Bool = true
   ) throws -> Bool {
 #if DEBUG
-    try consumeInjectedFailure()
+    if consumesInjectedFailure { try consumeInjectedFailure() }
 #endif
-    return try LocalStore.shared.applyBatch(writes: writes, removing: removals, expecting: expected)
+    let now = Date()
+    let preparation = try RecordArchiveTransaction.prepareArchives(
+      writes: writes, removals: removals, expecting: expected
+    )
+    let ledger = try RecordArchiveTransaction.ledgerMutations(
+      diffs: preparation.diffs,
+      writes: writes,
+      removals: removals,
+      meeting: meetingLedger,
+      initialEntries: preparation.initialEntries,
+      now: now
+    )
+    let landed = try LocalStore.shared.applyBatch(
+      writes: preparation.writes,
+      removing: preparation.removals,
+      expecting: preparation.expecting,
+      recordLedger: ledger
+    )
+    if landed { RecordArchiveTransaction.apply(preparation) }
+    return landed
   }
 
 
@@ -374,10 +409,7 @@ enum RecordStore {
       else if case .data(let stored) = LocalStore.shared.readOutcome(key) { data = stored }
       else { return false }
       guard matches(data) else { return false }
-#if DEBUG
-      try consumeInjectedFailure()
-#endif
-      try LocalStore.shared.applyBatch(writes: [], removing: [key])
+      _ = try commitDocumentsLocked(writes: [], removing: [key], expecting: [])
       return true
     }
     if removed { pendingDataWrites.removeValue(forKey: key) }

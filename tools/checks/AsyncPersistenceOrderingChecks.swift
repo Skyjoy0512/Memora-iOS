@@ -1,6 +1,11 @@
 import Foundation
 import SQLite3
 
+struct FixtureTask: Codable, Equatable {
+  var id: UUID
+  var title: String
+}
+
 @main
 @MainActor
 struct AsyncPersistenceOrderingChecks {
@@ -21,8 +26,8 @@ struct AsyncPersistenceOrderingChecks {
       precondition(b?.status == .ready, "B's summary completion status was reverted")
       let jobs: [String] = try document(MemoraModel.StorageKey.pendingSummaryJobs, in: reopened)
       precondition(jobs.isEmpty, "B's summary job was not cleared")
-      let tasks: [String] = try document(MemoraModel.StorageKey.tasks, in: reopened)
-      precondition(tasks == ["old-task", "summary-task-B"], "B's extracted task was overwritten by A's stale save")
+      let tasks: [FixtureTask] = try document(MemoraModel.StorageKey.tasks, in: reopened)
+      precondition(tasks.map(\.title) == ["old-task", "summary-task-B"], "B's extracted task was overwritten by A's stale save")
       let entries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, in: reopened)
       precondition(entries.contains { $0.id == model.recordingAID } && entries.contains { $0.id == model.meetingBID },
                    "Journal entries for A and B were not both kept")
@@ -57,7 +62,7 @@ struct AsyncPersistenceOrderingChecks {
       let entries: [LifeLogEntry] = try document(MemoraModel.StorageKey.lifeLogEntries, in: reopened)
       precondition(entries.contains { $0.id == model.recordingAID } && !entries.contains { $0.id == model.meetingBID },
                    "B's deleted journal entry was restored or A's entry was lost")
-      let tasks: [String] = try document(MemoraModel.StorageKey.tasks, in: reopened)
+      let tasks: [FixtureTask] = try document(MemoraModel.StorageKey.tasks, in: reopened)
       precondition(tasks.isEmpty, "B's deleted tasks were restored")
       try expectDraftRemoved(reopened)
     }
@@ -108,6 +113,16 @@ struct AsyncPersistenceOrderingChecks {
   }
 
   static func document<T: Decodable>(_ key: String, in store: LocalStore) throws -> T {
+    if let kind = RecordKind.allCases.first(where: { $0.collectionKey == key }) {
+      switch RecordRowArchive.load(store, kind: kind) {
+      case .records(let entries):
+        return try JSONDecoder().decode(T.self, from: RecordJSONArray.collectionData(entries))
+      case .absent:
+        break
+      case .invalid:
+        preconditionFailure("Unreadable archive for \(key)")
+      }
+    }
     guard case .data(let data) = store.readOutcome(key) else { preconditionFailure("Missing \(key)") }
     return try JSONDecoder().decode(T.self, from: data)
   }
@@ -233,7 +248,7 @@ struct AsyncPersistenceOrderingChecks {
     var candidate = model.meetings
     candidate[bIndex].summary = "Bの並行更新"
     candidate[bIndex].updatedAt = model.baseDate.addingTimeInterval(41)
-    let candidateTasks = model.tasks + ["parallel-task"]
+    let candidateTasks = model.tasks + [FixtureTask(id: UUID(), title: "parallel-task")]
     guard model.persistBatch(meetings: candidate, {
       [(key: MemoraModel.StorageKey.tasks, data: try RecordStore.encoded(candidateTasks))]
     }) else { preconditionFailure("B summary save failed") }
@@ -253,8 +268,8 @@ struct AsyncPersistenceOrderingChecks {
     let entriesBefore: [LifeLogEntry] = try document(lifeLogKey, in: isolated)
     precondition(entriesBefore.count == 1 && entriesBefore[0].id == model.meetingBID,
                  "Uncommitted recording journal entry was stored by an unrelated save")
-    let tasksBefore: [String] = try document(MemoraModel.StorageKey.tasks, in: isolated)
-    precondition(tasksBefore.contains("parallel-task"))
+    let tasksBefore: [FixtureTask] = try document(MemoraModel.StorageKey.tasks, in: isolated)
+    precondition(tasksBefore.map(\.title).contains("parallel-task"))
     guard case .data = isolated.readOutcome(draftKey) else {
       preconditionFailure("Unrelated saves removed the pending recording draft")
     }
@@ -326,7 +341,7 @@ final class MemoraModel {
   private(set) var recordsPersistenceRevision: UInt64 = 0
   var spaces: [String] = []
   var documents: [String] = []
-  var tasks: [String] = ["old-task"]
+  var tasks: [FixtureTask] = [FixtureTask(id: UUID(), title: "old-task")]
   var aiHistory: [String] = []
   var aiMemories: [String] = []
   var pendingMediaDeletions: [String] = []
@@ -351,7 +366,7 @@ final class MemoraModel {
                                            note: "Aメモ", startedAt: baseDate)
     recordingDraft = draft
     let jobs = ["job-B"]
-    let initialTasks = ["old-task"]
+    let initialTasks = tasks
     guard persistBatch(meetings: meetings, {
       [(key: MemoraModel.StorageKey.tasks, data: try RecordStore.encoded(initialTasks)),
        (key: MemoraModel.StorageKey.pendingSummaryJobs, data: try RecordStore.encoded(jobs)),
@@ -379,7 +394,7 @@ final class MemoraModel {
     candidateMeetings[index].summary = "Bの最新要約"
     candidateMeetings[index].status = .ready
     candidateMeetings[index].updatedAt = baseDate.addingTimeInterval(30)
-    let candidateTasks = tasks + ["summary-task-B"]
+    let candidateTasks = tasks + [FixtureTask(id: UUID(), title: "summary-task-B")]
     let candidateJobs = pendingSummaryJobs.filter { $0 != "job-B" }
     guard persistBatch(meetings: candidateMeetings, {
       [(key: MemoraModel.StorageKey.tasks, data: try RecordStore.encoded(candidateTasks)),
@@ -407,7 +422,7 @@ final class MemoraModel {
     guard let index = meetings.firstIndex(where: { $0.id == meetingBID }) else { preconditionFailure() }
     var candidateMeetings = meetings
     candidateMeetings.remove(at: index)
-    let candidateTasks = tasks.filter { $0 != "summary-task-B" && $0 != "old-task" }
+    let candidateTasks = tasks.filter { $0.title != "summary-task-B" && $0.title != "old-task" }
     let candidateEntries = lifeLogEntries.filter { $0.id != meetingBID }
     let candidateTrash = trashedRecords + ["trash-B"]
     guard persistBatch(meetings: candidateMeetings, {

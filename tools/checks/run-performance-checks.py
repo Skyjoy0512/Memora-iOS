@@ -45,6 +45,11 @@ with tempfile.TemporaryDirectory(prefix='memora-perf-', dir=os.environ.get('MEMO
                 text += '\nextension PerformanceLog { func flush() {}\nfunc flushNow() {} }\n'
             path.write_text(text)
         paths.append(str(path))
+    if not args.before:
+        paths.extend(str(Path('App') / name) for name in [
+            'RecordKind.swift', 'RecordJSONArray.swift', 'RecordLedger.swift',
+            'RecordRowArchive.swift', 'RecordStore+RecordArchives.swift',
+        ])
     binary = folder / 'log'
     subprocess.run(['swiftc', '-O', '-DDEBUG', *(['-DBASELINE'] if args.before else []),
                     *paths, 'tools/checks/PerformanceLogChecks.swift', '-o', str(binary)], check=True)

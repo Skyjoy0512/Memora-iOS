@@ -12,12 +12,34 @@ in `docs/QUALITY_TESTING.md`.
   summaries, projects/folders (`ProjectSource`), documents, tasks, people,
   knowledge, tasks/history and drafts. Only preferences belong in
   `UserDefaults`.
+- All eight syncable record families (`meeting`, `task`, `folder`, `person`,
+  `journal`, `source`, `document`, `folderChat`) are stored one record per
+  `documents` row beside an ordered manifest and a retired legacy collection
+  copy (`App/RecordRowArchive.swift`, `App/MeetingArchive.swift`). Only changed
+  rows and, when order or membership changes, the manifest are written. The
+  meeting on-disk format is unchanged; the other collections migrate
+  automatically, resuming after failure and never replacing unreadable legacy
+  bytes with an empty archive. The shared contract for Mac/Watch readers is
+  `docs/SYNC_CONTRACT.md`.
+- The same SQLite transaction maintains `record_ledger` (`kind`, `record_id`,
+  `updated_at`, `deleted_at`). `RecordStore` derives changes centrally by
+  diffing the previous and new records; screens do not write timestamps.
+  Unchanged saves and order-only changes do not advance `updated_at`; moving a
+  record to the trash is not a permanent deletion, while permanent removal sets
+  `deleted_at`. Existing records migrate with their own update/creation date,
+  never the migration time. Ledger rows and tombstones are kept for future sync.
 - Audio and photos are files under the app container and are referenced from a
   record by relative name (`App/MediaFiles.swift`); never inline media bytes in
-  SQLite again.
+  SQLite again. Legacy inline photos are materialized into files. Device-local
+  identifiers (calendar event/series IDs, contact identifiers) and location
+  fields, health data and Keychain/API credentials stay out of sync payloads as
+  listed in `docs/SYNC_CONTRACT.md`.
 - Backups carry records and `knowledge.json`; extraction jobs are not restored.
   External permissions never resume from a package. Team share packages remain
-  read-only snapshots on the receiver.
+  read-only snapshots on the receiver. Restoring an older full-collection
+  backup still works because `RecordStore` expands the restored arrays into the
+  per-record archives and ledger in one transaction; backup package format is
+  unchanged.
 - Preserve stored identifiers and migration aliases: `RootTab` raw values
   (`files` = Library, `projects` = Library, `journal` = Journal, `tasks` = Home),
   `ProjectWorkspaceTab` (`sources`, `images`), draft keys, SQLite keys and
