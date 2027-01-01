@@ -917,6 +917,37 @@ final class MemoraModel {
       }
     }
 
+    var stagedCollections: Set<RecordKind> = []
+    func loadArchived<T: Decodable>(_ type: [T].Type, kind: RecordKind, fallback: [T]) -> [T] {
+      let startedAt = Date()
+      let outcome = RecordStore.loadRecordCollection(kind: kind)
+      startupReadMilliseconds += Date.now.timeIntervalSince(startedAt) * 1_000
+      switch outcome {
+      case .invalid:
+        didFailToReadStore = true
+        return []
+      case .records(let entries):
+        let decodeStartedAt = Date()
+        let decoder = JSONDecoder()
+        var records: [T] = []
+        records.reserveCapacity(entries.count)
+        for entry in entries {
+          guard let record = try? decoder.decode(T.self, from: entry.payload) else {
+            startupDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
+            didFailToReadStore = true
+            return []
+          }
+          records.append(record)
+        }
+        startupDecodeMilliseconds += Date.now.timeIntervalSince(decodeStartedAt) * 1_000
+        return records
+      case .absent:
+        let records = load(type, forKey: kind.collectionKey, fallback: fallback)
+        if !records.isEmpty { stagedCollections.insert(kind) }
+        return records
+      }
+    }
+
     // A first run starts empty. Sample content is only added when the person
     // chooses it from onboarding, so their own records are never mixed with it.
     //
@@ -943,18 +974,18 @@ final class MemoraModel {
       didFailToReadStore = true
       meetings = []
     }
-    spaces = load([MemoraSpace].self, forKey: StorageKey.spaces, fallback: [])
-    documents = load([MemoraDocument].self, forKey: StorageKey.documents, fallback: [])
+    spaces = loadArchived([MemoraSpace].self, kind: .folder, fallback: [])
+    documents = loadArchived([MemoraDocument].self, kind: .document, fallback: [])
     mediaIndexEntries = Array(load([MediaIndexEntry].self, forKey: MediaIndexEntry.storageKey,
       fallback: []).prefix(MediaIndexEntry.maximumEntries))
-    projectSources = load([ProjectSource].self, forKey: StorageKey.projectSources, fallback: [])
+    projectSources = loadArchived([ProjectSource].self, kind: .source, fallback: [])
     autoFilingRules = load([MeetingAutoFilingRule].self, forKey: StorageKey.autoFilingRules, fallback: [])
-    projectChats = load([ProjectChatThread].self, forKey: StorageKey.projectChats, fallback: [])
+    projectChats = loadArchived([ProjectChatThread].self, kind: .folderChat, fallback: [])
     webResearchReports = load([WebResearchReport].self, forKey: "memora.webResearch.v1", fallback: [])
     integrationUsage = load([IntegrationUsage].self, forKey: "memora.integrations.usage.v1", fallback: [])
-    lifeLogEntries = load([LifeLogEntry].self, forKey: StorageKey.lifeLogEntries, fallback: [])
-    tasks = load([MemoraTask].self, forKey: StorageKey.tasks, fallback: [])
-    let loadedPeople = load([Person].self, forKey: StorageKey.people, fallback: [])
+    lifeLogEntries = loadArchived([LifeLogEntry].self, kind: .journal, fallback: [])
+    tasks = loadArchived([MemoraTask].self, kind: .task, fallback: [])
+    let loadedPeople = loadArchived([Person].self, kind: .person, fallback: [])
     people = loadedPeople
     voiceProfile = load([VoiceProfile].self, forKey: StorageKey.voiceProfile, fallback: []).first
     let loadedSpeakerReference = load([SpeakerProfileReference].self, forKey: StorageKey.speakerProfile, fallback: []).first
@@ -1094,6 +1125,11 @@ final class MemoraModel {
     // otherwise stall the screen the person just touched.
     if stagesRowArchive, !isStoreProtected, !didFindUnreadableData {
       stageRowArchive()
+    }
+    if !stagedCollections.isEmpty, !isStoreProtected {
+      RecordStore.stageRecordCollections(stagedCollections, onFailure: { [weak self] in
+        self?.reportLedgerBackfillFailure()
+      })
     }
 
     // Folders made before colours get one, once.

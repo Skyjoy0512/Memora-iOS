@@ -80,6 +80,16 @@ enum RecordJSONArray {
     return entries
   }
 
+  static func collectionData(_ entries: [Entry]) -> Data {
+    var data = Data("[".utf8)
+    for (index, entry) in entries.enumerated() {
+      if index > 0 { data.append(0x2C) }
+      data.append(entry.payload)
+    }
+    data.append(0x5D)
+    return data
+  }
+
   static func id(in payload: Data) -> UUID? {
     (try? JSONDecoder().decode(IDOnly.self, from: payload))?.id
   }

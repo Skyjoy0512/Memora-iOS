@@ -1553,3 +1553,12 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - 既存データは起動時に一度だけ台帳へ移行し、記録自身の `updatedAt` / `createdAt` などを使う（日時のない古い人物は 1970-01-01、移行時刻は使わない）。
 - 検証: `bash tools/checks/run-record-ledger-checks.sh` 合格（既存日時の移行、変更なし保存、編集、並べ替え、ゴミ箱移動・復元、完全削除、取り消し、会議アーカイブ）。`python3 tools/checks/run-async-persistence-checks.py`、`python3 tools/checks/run-local-store-checks.py`、`python3 tools/checks/run-meeting-archive-checks.py --counts 100` 合格。
 - ビルド: Debug `1798784424697-D5EB9BCB`（iOS Simulator、成功、既知 warning 3件）。Release と実機は段階2/最終確認で扱う。
+
+## 2027-01-01 同期準備 段階2: 1件ずつの保存
+
+- **保存形式**: タスク・フォルダ・人物・ジャーナル・資料・文書・フォルダ内チャットを、会議と同じ「1件ごとの行文書（SHA-256 32バイト＋JSON）＋表示順 manifest＋旧データ退避」に変更した（`App/RecordRowArchive.swift`、`App/RecordStore+RecordArchives.swift`）。会議の保存形式は変えていない。変更した行だけを書き、並び順が変わったときだけ manifest を書く。複数種類の操作は行・manifest・旧キー削除・台帳を1 SQLiteトランザクションで確定する。
+- **移行**: 起動時に旧コレクションを自動移行し、コレクションごとに1トランザクションで行う。失敗・途中終了時は旧キーを残して次回再試行し、読めない旧データや壊れたアーカイブを空で上書きしない。旧データの未変更バイト列と未知フィールドを保持し、`legacyKey` に元データを残す。読み込みはアーカイブ優先、旧配列は初回移行まで使用する。`RecordStore.load` は互換のためアーカイブから配列を再構成できる。
+- **検証**: 新規 `run-record-collection-archive-checks.sh` 合格（全7種類の旧データ移行・件数/内容/順序/未知フィールド/ファイル名保持、変更行だけの書き込み、並べ替え、追加/削除、複数種類の原子ロールバック（台帳失敗含む）、移行失敗後の再開、読めない旧データ保持、壊れたアーカイブ保護、復元形式の一括書き込み）。`run-record-ledger-checks.sh`、`run-async-persistence-checks.py`、`run-local-store-checks.py`、`run-meeting-archive-checks.py --counts 100`、`run-meeting-row-staging-checks.py --counts 100`、`run-backup-restore-checks.sh`、`run-optimization-checks.py`、`run-source-extraction-cache-checks.sh` は合格。`run-quality-checks.sh --output-dir /private/var/folders/kn/pl6b3wk524g4lzd0l9nvg3c00000gn/T/opencode/quality-sync-stage2` は44スイート中42合格。失敗は `optimization`（検査用 `LocalStore` スタブが新しい `RecordStore` API に未追従。スタブを追従し `run-optimization-checks.py` 単独再実行で合格）と `next-generation`（今回未変更の `RecordedAudioTranscriptionChecks.swift:30` がホストの AVFoundation 音声書き出し失敗で落ち、同じ `run-source-extraction-cache-checks.sh` は単独再実行で合格）。テストの削除・無効化・緩和はしていない。
+- **ビルド**: Debug `1798785213396-D2A6E733` / Release `1798786051044-8F61D188`（iOS Simulator、成功、既知 warning 3件、エラー0）。この後に変更したのは検査スクリプトと文書のみで、アプリ本体コードは同じ。
+- **シミュレーター（既存データからの起動、440pt専用、一時プローブはコミット外）**: 旧形式のフォルダ・人物・会議・タスク・日誌・文書・資料・フォルダチャットを入れて再起動し、ホーム・ライブラリ・フォルダ概要・ジャーナルを開いて表示を確認。8種類すべてがアーカイブへ移行され、旧キーが消え、`legacyKey` と manifest と行（7+1件）が残り、台帳は8行・削除0行、タスク/会議/日誌の行 payload と音声・写真ファイル名が一致することを SQLite で確認した。
+- **境界**: 実機・実同期（CloudKit 等）は未実装・未確認。バックアップの実機復元、有料AI・実APIは未使用。全E2E一括は未実行。

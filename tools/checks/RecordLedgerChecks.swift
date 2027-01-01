@@ -26,6 +26,7 @@ struct RecordLedgerChecks {
 
   static func reset() throws {
     try sql("DELETE FROM documents; DELETE FROM record_ledger;")
+    RecordArchiveTransaction.resetInMemoryState()
   }
 
   static func backfillUsesExistingDates() async throws {

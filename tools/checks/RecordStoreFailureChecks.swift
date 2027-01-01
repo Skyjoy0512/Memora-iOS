@@ -177,8 +177,15 @@ struct RecordStoreFailureChecks {
 // The production RecordStore (including its queue and failure flag) is compiled unchanged.
 final class LocalStore: Sendable {
   static let shared = LocalStore()
-  enum StoreError: Error { case statement(Int32) }
+  enum StoreError: Error { case open(Int32), statement(Int32) }
   enum ReadOutcome { case missing, data(Data), failed }
+  struct LedgerWrite: Equatable {
+    var kind: String
+    var id: String
+    var updatedAt: Double
+    var deletedAt: Double?
+    var insertIfAbsent = false
+  }
   private let documents = Mutex<[String: Data]>([:])
   let failWrites = Mutex<Set<String>>([])
   let failReads = Mutex<Set<String>>([])
@@ -203,13 +210,33 @@ final class LocalStore: Sendable {
   }
   func applyBatch(writes: [(key: String, data: Data)], removing: [String],
                   expecting expected: [(key: String, data: Data?)]) throws -> Bool {
-    documents.withLock { values in
+    try applyBatch(writes: writes, removing: removing, expecting: expected, ledger: [])
+  }
+  func applyBatch(writes: [(key: String, data: Data)], removing: [String],
+                  expecting expected: [(key: String, data: Data?)],
+                  ledger: [LedgerWrite]) throws -> Bool {
+    let failing = writes.contains { write in
+      failWrites.withLock { $0.contains(write.key) }
+    }
+    if failing { throw StoreError.statement(1) }
+    return documents.withLock { values in
       guard expected.allSatisfy({ values[$0.key] == $0.data }) else { return false }
       for (key, data) in writes { values[key] = data }
       for key in removing { values.removeValue(forKey: key) }
       return true
     }
   }
+  func scanDocuments(inKeyRange range: (lower: String, upper: String),
+                     _ visit: (String, Data) throws -> Void) throws -> Int {
+    let snapshot = documents.withLock { $0 }
+    var count = 0
+    for key in snapshot.keys.sorted() where key >= range.lower && key < range.upper {
+      try visit(key, snapshot[key]!)
+      count += 1
+    }
+    return count
+  }
+  func readLedger() -> [LedgerWrite]? { [] }
 }
 
 final class QueueGateValue: Encodable, Sendable {

@@ -65,6 +65,16 @@ enum RecordStore {
   /// `UserDefaults` copy exactly once; a read failure is reported as such and
   /// never falls back to older data.
   static func load(_ key: String) -> LoadOutcome {
+    if let kind = RecordKind.allCases.first(where: { $0 != .meeting && $0.collectionKey == key }) {
+      switch RecordRowArchive.load(LocalStore.shared, kind: kind) {
+      case .records(let entries):
+        return .data(RecordJSONArray.collectionData(entries))
+      case .invalid:
+        return .failed
+      case .absent:
+        break
+      }
+    }
     switch readDocument(key) {
     case .data(let data):
       return .data(data)
@@ -348,12 +358,26 @@ enum RecordStore {
 #if DEBUG
     if consumesInjectedFailure { try consumeInjectedFailure() }
 #endif
+    let now = Date()
+    let preparation = try RecordArchiveTransaction.prepareArchives(
+      writes: writes, removals: removals, expecting: expected
+    )
     let ledger = try RecordArchiveTransaction.ledgerMutations(
-      writes: writes, removals: removals, meeting: meetingLedger, now: Date()
+      diffs: preparation.diffs,
+      writes: writes,
+      removals: removals,
+      meeting: meetingLedger,
+      initialEntries: preparation.initialEntries,
+      now: now
     )
-    return try LocalStore.shared.applyBatch(
-      writes: writes, removing: removals, expecting: expected, recordLedger: ledger
+    let landed = try LocalStore.shared.applyBatch(
+      writes: preparation.writes,
+      removing: preparation.removals,
+      expecting: preparation.expecting,
+      recordLedger: ledger
     )
+    if landed { RecordArchiveTransaction.apply(preparation) }
+    return landed
   }
 
 

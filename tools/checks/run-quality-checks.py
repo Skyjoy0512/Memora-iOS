@@ -60,6 +60,7 @@ SUITES = (
     ("project-search-quality", "python3", "run-project-search-quality.py"),
     ("async-persistence", "python3", "run-async-persistence-checks.py"),
     ("record-ledger", "bash", "run-record-ledger-checks.sh"),
+    ("record-collection-archive", "bash", "run-record-collection-archive-checks.sh"),
 )
 
 
