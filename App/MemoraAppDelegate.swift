@@ -44,11 +44,18 @@ final class MemoraAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
     }
     BGTaskScheduler.shared.register(forTaskWithIdentifier: WeeklyBackupService.taskIdentifier, using: .main) { [model] task in
       guard let refresh = task as? BGAppRefreshTask else { task.setTaskCompleted(success: false); return }
+      let completion = BackgroundTaskCompletion()
       let work = Task { @MainActor in
         let done = await WeeklyBackupService.exportIfDue(model: model, force: true)
-        refresh.setTaskCompleted(success: done)
+        completion.finish(done) { refresh.setTaskCompleted(success: $0) }
       }
-      refresh.expirationHandler = { work.cancel() }
+      refresh.expirationHandler = {
+        Task { @MainActor in
+          WeeklyBackupService.cancelActiveExport()
+          work.cancel()
+          completion.finish(false) { refresh.setTaskCompleted(success: $0) }
+        }
+      }
     }
     // A job that survived a stop is queued again as soon as the app launches.
     model.scheduleBackgroundSummary()

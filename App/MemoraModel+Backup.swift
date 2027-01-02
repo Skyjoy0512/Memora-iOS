@@ -100,30 +100,41 @@ extension MemoraModel {
     // Jobs describe this device's queue, not the person's knowledge. A package
     // never restarts an extraction or an external permission.
     knowledge.jobs = []
-    return try await Task.detached(priority: .userInitiated) {
-      try BackupPackage.write(
-        meetings: meetings,
-        spaces: spaces,
-        tasks: tasks,
-        lifeLogEntries: lifeLogEntries,
-        people: people,
-        aiHistory: aiHistory,
-        aiMemories: aiMemories,
-        mailDrafts: mailDrafts,
-        companyTemplates: companyTemplates,
-        documents: documents,
-        projectSources: projectSources,
-        projectChats: projectChats,
-        autoFilingRules: autoFilingRules,
-        webResearchReports: webResearchReports,
-        customSkills: customSkills,
-        skillSelections: skillSelections,
-        keptQuotes: keptQuotes,
-        knowledge: knowledge,
-        password: password,
-        into: FileManager.default.temporaryDirectory
-      )
-    }.value
+    let session = try BackupSecureStorage.makeRetainedSession()
+    do {
+      let job = Task.detached(priority: .userInitiated) {
+        try BackupPackage.write(
+          meetings: meetings,
+          spaces: spaces,
+          tasks: tasks,
+          lifeLogEntries: lifeLogEntries,
+          people: people,
+          aiHistory: aiHistory,
+          aiMemories: aiMemories,
+          mailDrafts: mailDrafts,
+          companyTemplates: companyTemplates,
+          documents: documents,
+          projectSources: projectSources,
+          projectChats: projectChats,
+          autoFilingRules: autoFilingRules,
+          webResearchReports: webResearchReports,
+          customSkills: customSkills,
+          skillSelections: skillSelections,
+          keptQuotes: keptQuotes,
+          knowledge: knowledge,
+          password: password,
+          into: session
+        )
+      }
+      return try await withTaskCancellationHandler {
+        try await job.value
+      } onCancel: {
+        job.cancel()
+      }
+    } catch {
+      BackupSecureStorage.releaseSession(session)
+      throw error
+    }
   }
 
   /// Writes a separate, verified package from the rows that still match the
@@ -162,29 +173,36 @@ extension MemoraModel {
       throw ArchiveRecoveryError.contextChanged
     }
 
-    let package = try await Task.detached(priority: .userInitiated) {
-      let url = try BackupPackage.write(
-        meetings: recovered,
-        spaces: projectHeaders,
-        tasks: [],
-        lifeLogEntries: [],
-        people: [],
-        aiHistory: [],
-        password: password,
-        into: FileManager.default.temporaryDirectory
-      )
-      do {
-        // Never publish a package the restore side would refuse.
-        _ = try BackupPackage.read(from: url, password: password)
-        return url
-      } catch {
-        try? FileManager.default.removeItem(at: url)
-        throw error
-      }
-    }.value
+    let session = try BackupSecureStorage.makeRetainedSession()
+    let package: URL
+    do {
+      package = try await Task.detached(priority: .userInitiated) {
+        let url = try BackupPackage.write(
+          meetings: recovered,
+          spaces: projectHeaders,
+          tasks: [],
+          lifeLogEntries: [],
+          people: [],
+          aiHistory: [],
+          password: password,
+          into: session
+        )
+        do {
+          // Never publish a package the restore side would refuse.
+          _ = try BackupPackage.read(from: url, password: password)
+          return url
+        } catch {
+          try? FileManager.default.removeItem(at: url)
+          throw error
+        }
+      }.value
+    } catch {
+      BackupSecureStorage.releaseSession(session)
+      throw error
+    }
 
     guard !Task.isCancelled else {
-      try? FileManager.default.removeItem(at: package)
+      BackupSecureStorage.removeExportPackage(package)
       throw CancellationError()
     }
     guard archiveRecoveryContextIsCurrent(
@@ -193,7 +211,7 @@ extension MemoraModel {
       projectIDs: projectIDs,
       projectHeaders: projectHeaders
     ) else {
-      try? FileManager.default.removeItem(at: package)
+      BackupSecureStorage.removeExportPackage(package)
       throw ArchiveRecoveryError.contextChanged
     }
     return package
@@ -252,17 +270,24 @@ extension MemoraModel {
       return entry
     }
 
-    let package = try await Task.detached(priority: .userInitiated) {
-      try BackupPackage.write(
-        meetings: sharedMeetings,
-        spaces: spaces,
-        tasks: tasks,
-        lifeLogEntries: lifeLogEntries,
-        people: [],
-        aiHistory: [],
-        into: FileManager.default.temporaryDirectory
-      )
-    }.value
+    let session = try BackupSecureStorage.makeRetainedSession()
+    let package: URL
+    do {
+      package = try await Task.detached(priority: .userInitiated) {
+        try BackupPackage.write(
+          meetings: sharedMeetings,
+          spaces: spaces,
+          tasks: tasks,
+          lifeLogEntries: lifeLogEntries,
+          people: [],
+          aiHistory: [],
+          into: session
+        )
+      }.value
+    } catch {
+      BackupSecureStorage.releaseSession(session)
+      throw error
+    }
     guard !Task.isCancelled, hasTeamPlan,
           aiWorkspaceGeneration == generation, currentTeamID == workspace,
           meetings.filter({ meetingIDs.contains($0.id) }) == selected,
@@ -270,7 +295,7 @@ extension MemoraModel {
           self.spaces.filter({ space in selected.contains { $0.spaceID == space.id } }) == spaces,
           self.tasks.filter({ ($0.meetingID.map(meetingIDs.contains) ?? false) && allowsTaskAccess($0, purpose: .teamSharing) }) == tasks,
           self.lifeLogEntries.filter({ ($0.meetingID.map(meetingIDs.contains) ?? false) && allowsJournalAccess($0, purpose: .teamSharing) }) == journal else {
-      try? FileManager.default.removeItem(at: package)
+      BackupSecureStorage.removeExportPackage(package)
       throw TeamShareError.privacyRestricted
     }
     return package

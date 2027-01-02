@@ -1,6 +1,8 @@
-import BackgroundTasks
 import Foundation
+#if canImport(UIKit)
+import BackgroundTasks
 import UIKit
+#endif
 
 /// Opt-in weekly export into a folder the person chose. The folder may be in
 /// iCloud Drive or another provider, so the UI explains that copies leave the
@@ -87,11 +89,17 @@ enum WeeklyBackupService {
   }
 
   private static func performExportIfDue(model: MemoraModel, force: Bool) async -> Bool {
+    guard !Task.isCancelled else { return false }
+    let now = Date.now
+    // Never replace or prune existing backups from an empty store.
+    guard !model.isEmpty else {
+      scheduleNext(now: now)
+      return true
+    }
     guard let folder = resolveFolder() else {
       recordFailure("書き出し先のフォルダを開けません。設定で選び直してください。")
       return false
     }
-    let now = Date.now
     let last = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportAtKey)
     let failureAt = BackupPreferences.date(forKey: BackupPreferences.lastAutoExportFailureAtKey)
     if let failureAt, now.timeIntervalSince(failureAt) < BackupPreferences.failureRetryInterval {
@@ -105,39 +113,63 @@ enum WeeklyBackupService {
     guard ProtectedDataGate.isAvailable else { return false }
     do {
       _ = try await export(model: model, to: folder)
+      guard !Task.isCancelled else { return false }
       scheduleNext()
       return true
+    } catch is CancellationError {
+      return false
     } catch {
+      if Task.isCancelled { return false }
       recordFailure(describe(error))
       scheduleNext()
       return false
     }
   }
 
-  enum PasswordState {
-    case unset
-    case available(String)
-    case unreadable
-  }
 
-  static func passwordState() -> PasswordState {
-    switch KeychainStore.readOutcome(forKey: BackupPreferences.weeklyPasswordAccount) {
-    case .absent: return .unset
-    case .value(let value): return value.isEmpty ? .unset : .available(value)
-    case .unavailable: return .unreadable
+
+  typealias PasswordState = BackupPreferences.WeeklyPasswordState
+
+  static func passwordState(defaults: UserDefaults = .standard) -> PasswordState {
+    let marked = defaults.bool(forKey: BackupPreferences.weeklyPasswordConfiguredKey)
+    let outcome = KeychainStore.readOutcome(forKey: BackupPreferences.weeklyPasswordAccount)
+    let value: String?
+    let unavailable: Bool
+    switch outcome {
+    case .absent: value = nil; unavailable = false
+    case .value(let stored): value = stored; unavailable = false
+    case .unavailable: value = nil; unavailable = true
     }
+    let state = BackupPreferences.resolveWeeklyPassword(marked: marked,
+      keychainValue: value, keychainUnavailable: unavailable)
+    if case .available = state, !marked {
+      // A password saved before this marker existed is adopted only after the
+      // Keychain confirms it is present.
+      defaults.set(true, forKey: BackupPreferences.weeklyPasswordConfiguredKey)
+    }
+    return state
   }
 
   @discardableResult
-  static func savePassword(_ password: String?) -> Bool {
+  static func savePassword(_ password: String?, defaults: UserDefaults = .standard) -> Bool {
     guard let password, !password.isEmpty else {
-      return KeychainStore.set(nil, forKey: BackupPreferences.weeklyPasswordAccount)
+      guard KeychainStore.set(nil, forKey: BackupPreferences.weeklyPasswordAccount) else { return false }
+      defaults.removeObject(forKey: BackupPreferences.weeklyPasswordConfiguredKey)
+      return true
     }
-    return KeychainStore.set(password, forKey: BackupPreferences.weeklyPasswordAccount)
+    guard BackupEncryption.isAcceptableNewPassword(password) else { return false }
+    guard KeychainStore.set(password, forKey: BackupPreferences.weeklyPasswordAccount) else { return false }
+    defaults.set(true, forKey: BackupPreferences.weeklyPasswordConfiguredKey)
+    return true
+  }
+
+  static func cancelActiveExport() {
+    activeExport?.cancel()
   }
 
   @discardableResult
   static func export(model: MemoraModel, to folder: URL) async throws -> URL {
+    guard !model.isEmpty else { throw BackupPackage.BackupError.noRecords }
     let accessed = folder.startAccessingSecurityScopedResource()
     defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
     let password: String?
@@ -149,13 +181,21 @@ enum WeeklyBackupService {
     case .unreadable:
       // Never silently fall back to an unencrypted automatic backup.
       throw BackupPackage.BackupError.passwordUnavailable
+    case .missing:
+      throw BackupPackage.BackupError.passwordMissing
     }
     let package = try await model.makeBackupPackage(password: password)
-    defer { try? FileManager.default.removeItem(at: package) }
+    defer { BackupSecureStorage.removeExportPackage(package) }
     let name = WeeklyBackupFiles.prefix + timestampFormatter.string(from: .now)
-    let destination = try await Task.detached(priority: .utility) {
+    let job = Task.detached(priority: .utility) {
       try WeeklyBackupFiles.copyAndPrune(package: package, folder: folder, name: name)
-    }.value
+    }
+    let destination = try await withTaskCancellationHandler {
+      try await job.value
+    } onCancel: {
+      job.cancel()
+    }
+    try Task.checkCancellation()
     let now = Date.now
     let defaults = UserDefaults.standard
     defaults.set(now.timeIntervalSince1970, forKey: BackupPreferences.lastAutoExportAtKey)

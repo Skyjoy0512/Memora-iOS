@@ -1,7 +1,7 @@
 import Foundation
 
 @main enum BackupScheduleChecks {
-  static func main() throws {
+  static func main() async throws {
     let now = Date.now
     let hour: TimeInterval = 3_600
     let day: TimeInterval = 86_400
@@ -29,6 +29,24 @@ import Foundation
     let nextFirst = BackupSchedulePolicy.nextAttempt(lastAutoExport: nil, lastFailureAt: nil, now: now)
     precondition(nextFirst == now + 60)
 
+    // Empty stores never export or prune existing backups.
+    precondition(!BackupSchedulePolicy.shouldExport(hasRecords: false, lastAutoExport: nil,
+      lastFailureAt: nil, now: now, force: true))
+    precondition(BackupSchedulePolicy.shouldExport(hasRecords: true, lastAutoExport: nil,
+      lastFailureAt: nil, now: now, force: false))
+
+    // The password marker distinguishes unset from a missing Keychain item.
+    precondition(BackupPreferences.resolveWeeklyPassword(marked: false, keychainValue: nil,
+      keychainUnavailable: false) == .unset)
+    precondition(BackupPreferences.resolveWeeklyPassword(marked: true, keychainValue: nil,
+      keychainUnavailable: false) == .missing)
+    precondition(BackupPreferences.resolveWeeklyPassword(marked: true, keychainValue: "password",
+      keychainUnavailable: false) == .available("password"))
+    precondition(BackupPreferences.resolveWeeklyPassword(marked: false, keychainValue: "password",
+      keychainUnavailable: false) == .available("password"))
+    precondition(BackupPreferences.resolveWeeklyPassword(marked: true, keychainValue: nil,
+      keychainUnavailable: true) == .unreadable)
+
     // Copy and retention run as pure file work (used off the main actor).
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("backup-schedule-" + UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
@@ -55,6 +73,43 @@ import Foundation
     precondition(backups.count == BackupPreferences.retentionCount, "retention should keep exactly three backups")
     precondition(names.contains("notes"), "unrelated destination content must be untouched")
     precondition(!backups.contains("Memora-Backup-20260100-000000"), "oldest backup should be pruned")
-    print("BackupScheduleChecks: PASS; zero-record Home reminder hidden, weekly/failure backoff policy, off-main copy/prune keeps three newest and leaves unrelated files")
+
+    // A partial copy from an interrupted run is never counted as a backup and
+    // is removed on the next pass; completed backups and unrelated files stay.
+    let partial = folder.appendingPathComponent(WeeklyBackupFiles.partialPrefix + "interrupted", isDirectory: true)
+    try FileManager.default.createDirectory(at: partial, withIntermediateDirectories: true)
+    try Data("partial".utf8).write(to: partial.appendingPathComponent("manifest.json"))
+    let completedBefore = names.filter { $0.hasPrefix(WeeklyBackupFiles.prefix) && !$0.hasPrefix(WeeklyBackupFiles.partialPrefix) }.sorted()
+    WeeklyBackupFiles.prune(in: folder)
+    let afterPartialPrune = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    precondition(!afterPartialPrune.contains(partial.lastPathComponent), "partial copy must be cleaned")
+    precondition(afterPartialPrune.contains("notes"), "unrelated folder must remain")
+    for name in completedBefore {
+      precondition(afterPartialPrune.contains(name), "completed backup \(name) must remain")
+    }
+
+    // A cancelled copy stops and leaves no partial folder or damaged backup.
+    let cancelPackage = root.appendingPathComponent("cancel-package", isDirectory: true)
+    try FileManager.default.createDirectory(at: cancelPackage, withIntermediateDirectories: true)
+    try Data(repeating: 0x41, count: 8 * 1024 * 1024).write(to: cancelPackage.appendingPathComponent("large.bin"))
+    let existingBackups = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).filter {
+      $0.hasPrefix(WeeklyBackupFiles.prefix) && !$0.hasPrefix(WeeklyBackupFiles.partialPrefix)
+    })
+    let copyTask = Task.detached {
+      try WeeklyBackupFiles.copyAndPrune(package: cancelPackage, folder: folder, name: "Memora-Backup-20270101-000000")
+    }
+    copyTask.cancel()
+    var cancelled = false
+    do { _ = try await copyTask.value } catch is CancellationError { cancelled = true } catch {}
+    precondition(cancelled, "cancelled copy must report cancellation")
+    let afterCancel = try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    precondition(!afterCancel.contains { $0.hasPrefix(WeeklyBackupFiles.partialPrefix) },
+                 "cancelled copy left a partial folder")
+    let remainingBackups = Set(afterCancel.filter {
+      $0.hasPrefix(WeeklyBackupFiles.prefix) && !$0.hasPrefix(WeeklyBackupFiles.partialPrefix)
+    })
+    precondition(existingBackups.isSubset(of: remainingBackups),
+                 "cancelled copy removed an existing completed backup")
+    print("BackupScheduleChecks: PASS; zero-record Home reminder hidden, empty-store guard, password marker resolution, weekly/failure backoff policy, off-main cancellable copy/prune keeps three newest, cleans own partial copies and leaves unrelated files")
   }
 }
