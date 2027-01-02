@@ -57,6 +57,7 @@ final class MemoraModel {
   func beginProcessing(_ id: UUID) { processed.append(id) }
   func announce(_ message: String) { announcements.append(message) }
   func processPendingImports() async {}
+  func processPendingWatchAudioImports() async {}
   func presentPendingSampleCleanupIfNeeded() {}
   func openSavedMeeting(_ id: UUID) {}
 

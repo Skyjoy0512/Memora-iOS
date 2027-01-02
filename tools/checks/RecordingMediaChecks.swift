@@ -407,6 +407,7 @@ final class MemoraModel {
   func stopRecorder() { isRecording = false }
   func resetRecordingClock() { recordingURL = nil }
   func endLiveActivity() async {}
+  func processPendingWatchAudioImports() async {}
   enum StorageKey {
     static let meetings = "meetings", pendingMediaDeletions = "pending", trash = "trash", lifeLogTrash = "journalTrash"
     static let recordingDraft = "draft"
