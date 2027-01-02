@@ -1596,3 +1596,36 @@ Memory の導線、モデルの実行・キャンセル・通知・BGTask 更新
 - **追加検証**: `run-native-polish-checks.sh`（blocker 0、既存warningのみ）、`test_design_consistency.py`、`check-review-fixes.py`、`run-optimization-checks.py`（`ShareInboxChecks` を含む）、`run-keychain-write-checks.sh` 合格。
 - **ビルド**: 最終 Debug `1798860685423-498DEAD4` / Release `1798861315883-EDA406E2`（iOS Simulator、成功、既知 warning 3件、エラー0）。
 - **未確認・未実行**: 実機でのロック中の共有拡張書き込み、ロック解除待ち、Keychainのロック中読み取り不可、Face ID/実機保護属性は `Device Pending`。UI変更（共有画面・バックアップのパスワードシート）のシミュレーター画面確認・E2E・視覚回帰は未実行。実同期（CloudKit）、チーム共有、有料AI、実APIは未実行。フル品質チェック全スイートは未実行。
+
+## 2027-01-02 データ保護レビュー修正
+
+`55578ece` を基準に、暗号化パッケージ検出と復元パスワード再入力、週次バックアップの
+空ストア・パスワードマーカー・一時コピー・期限切れキャンセル、共有Inboxの公開後保護
+失敗保持と並行共有、`ProtectedDataGate` 待機後の再検査とフォルダ別移行マーカー、
+パスワードNFC正規化・8文字下限・保護された一時置き場を修正した。
+
+### 追加した自動検査
+
+- `run-backup-restore-checks.sh`: 暗号化検出と `passwordRequired` のパスワード画面
+  経路、NFC/NFD同一パスワード、ASCIIパスワードの旧形式、短い旧パスワードと旧平文
+  バックアップの復元、新パスワード8文字下限、保護一時領域のアクティブ共有保持と
+  起動時清掃、UI順序のソース検査。
+- `run-weekly-backup-checks.sh`: パスワードマーカー採用・欠落・明示削除、空ストアで
+  既存3件を保持、マーカーのみの状態で平文を作らない、パスワード付き書き出し、
+  期限切れキャンセル、`setTaskCompleted` の一回性。
+- `run-optimization-checks.py` の `ShareInboxChecks`: 公開後の保護失敗で共有内容を
+  保持して再試行マーカーを残す、`updateProjects` の失敗保持、並行共有2件の両方保持、
+  検査中のフォルダ消失スキップ、他の `.partial-` 未変更。
+- `run-audio-import-checks.sh` / `run-pdf-partition-checks.sh`: 保護データ待機中の
+  二重呼び出しを1回だけ取り込み、待機中の状態変更・キャンセルを再検査。
+- `run-protected-storage-checks.sh`: フォルダ別マーカーと失敗フォルダのみ再試行。
+
+### シミュレーター確認（テストデータのみ）
+
+専用シミュレーターで手動書き出しの空パスワード・短いパスワード・不一致メッセージ、
+暗号化書き出しの共有シート到達、暗号化しない書き出しの確認ダイアログを確認し、
+スクリーンショットを外部に保存した。Light/Dark/最大文字サイズを含む残りの画面群、
+実フォルダピッカーを使う別空シミュレーターでの復元、週次バックアップの設定・変更・
+削除、Ask AI/Journalのオンデバイス音声案内は、シミュレーター操作の応答が不安定に
+なったため未完了の項目を正直に `Not Run` / `Blocked` として残す。フォルダーアクセス
+許可とロック中のファイル保護はシミュレーターでは証明できないため `Device Pending`。

@@ -67,8 +67,8 @@ struct BackupExportOptionsView: View {
                           isPresented: $isUnencryptedConfirmationPresented,
                           titleVisibility: .visible) {
         Button("暗号化しないで書き出す", role: .destructive) {
-          dismiss()
           onExport(nil)
+          dismiss()
         }
         Button("やめる", role: .cancel) {}
       } message: {
@@ -82,12 +82,16 @@ struct BackupExportOptionsView: View {
       errorMessage = "パスワードを入力してください。"
       return
     }
-    guard password == confirmation else {
+    guard BackupEncryption.isAcceptableNewPassword(password) else {
+      errorMessage = "パスワードは8文字以上にしてください。"
+      return
+    }
+    guard BackupEncryption.normalizedPassword(password) == BackupEncryption.normalizedPassword(confirmation) else {
       errorMessage = "パスワードが一致しません。"
       return
     }
     errorMessage = nil
-    dismiss()
     onExport(password)
+    dismiss()
   }
 }

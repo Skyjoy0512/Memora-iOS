@@ -13,7 +13,7 @@ method = method.replace('try BackupPackage.write(', 'try await TeamSharePackageW
 materialize = source[source.index('  private func materializePendingLegacyPhotos('):source.index('  /// True when a restore')]
 Path(sys.argv[1]).write_text('import Foundation\nextension TeamShareModelFixture {\n' + materialize + method + '}\n')
 PY
-swiftc App/MemoraErrorMessage.swift App/BackupPreferences.swift App/BackupSchedulePolicy.swift tools/checks/BackupScheduleChecks.swift -o "$check_dir/schedule"
+swiftc App/MemoraErrorMessage.swift App/LocalStore.swift App/BackupPreferences.swift App/BackupSchedulePolicy.swift App/WeeklyBackupLedger.swift tools/checks/BackupScheduleChecks.swift -lsqlite3 -o "$check_dir/schedule"
 "$check_dir/schedule"
 swiftc App/MemoraErrorMessage.swift App/TemplateSummary.swift App/SummaryPresentation.swift App/SummaryView.swift App/SummaryViewKind.swift App/SummarySection.swift App/SummaryEvidence.swift App/SummaryEvidenceLink.swift App/GeneratedSummaryEvidence.swift App/SummaryPreferences.swift App/SummaryProcessingMode.swift App/SummaryKnowledge.swift App/SummaryModeClassifier.swift App/SummaryModeBreadcrumb.swift App/RecordingAudioPart.swift App/RecordingAudioManifest.swift App/LibraryVisibility.swift App/Meeting.swift App/MeetingSource.swift App/MeetingStatus.swift App/RecordingMarker.swift App/TranscriptSegment.swift App/SpeakerIdentificationStatus.swift \
   App/SourceSummaryOptions.swift App/SummaryLength.swift App/SummaryEngineChoice.swift App/AIAttachmentCitation.swift Shared/MemoraIcon.swift App/LocalStore.swift App/AIMemory.swift App/AIMemory+Editing.swift \
@@ -24,7 +24,9 @@ swiftc App/MemoraErrorMessage.swift App/TemplateSummary.swift App/SummaryPresent
   App/ProjectSource.swift App/ProjectSourceURL.swift App/RecordPrivacy.swift App/SummarySensitivity.swift \
   App/WebResearchReport.swift App/WebResearchSource.swift App/ResearchPlan.swift \
   App/MemoraSkill.swift App/MemoraSkill+Business.swift App/MemoraSkill+Workflows.swift App/MemoraSkill+Breadth.swift App/MemoraSkillMarkdown.swift App/SkillSelection.swift App/JournalKeptQuote.swift \
-  App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift App/KnowledgeRelationship.swift App/KnowledgeSnapshot.swift App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift App/BackupPackage.swift App/BackupPackageFile.swift App/BackupSecureStorage.swift App/BackupEncryption.swift App/ProjectWorkspaceBackup.swift App/BackupRestoreTransaction.swift \
+  App/CalendarEventSeries.swift App/MeetingAutoFilingRule.swift App/MeetingSeriesIdentity.swift App/KnowledgeHash.swift App/KnowledgeLayer.swift App/KnowledgeKind.swift App/KnowledgeStatus.swift App/KnowledgeOrigin.swift App/KnowledgeReviewState.swift App/KnowledgeSourceType.swift App/KnowledgeEvidence.swift App/KnowledgeItem.swift App/KnowledgeEvent.swift App/KnowledgeRelationship.swift App/KnowledgeSnapshot.swift App/KnowledgeLevel2Usage.swift App/KnowledgeExtractionJob.swift App/BackupPackage.swift App/BackupPackageFile.swift App/BackupSecureStorage.swift App/BackupEncryption.swift App/BackupRestoreFlow.swift App/ProjectWorkspaceBackup.swift App/BackupRestoreTransaction.swift \
   App/Person.swift App/RecordAccessPolicy.swift App/TeamShareError.swift \
   tools/checks/BackupRestoreChecks.swift tools/checks/TeamSharePackageChecks.swift "$check_dir/TeamShareProduction.swift" -o "$check_dir/backup"
 "$check_dir/backup"
+bash tools/checks/run-weekly-backup-checks.sh
+python3 tools/checks/check_backup_ui_source.py

@@ -84,6 +84,14 @@ enum BackupPackage {
     case incorrectPasswordOrCorrupt
     /// The saved weekly password could not be read; never fall back to plaintext.
     case passwordUnavailable
+    /// The package exists in iCloud Drive but is not downloaded on this iPhone.
+    case downloadUnavailable
+    /// The store has no records to export.
+    case noRecords
+    /// A password was configured before, but the Keychain item is gone.
+    case passwordMissing
+    /// A new password is shorter than the minimum.
+    case passwordTooShort
 
     var errorDescription: String? {
       switch self {
@@ -131,6 +139,14 @@ enum BackupPackage {
         "パスワードが違うか、バックアップが壊れています。データは変更していません。"
       case .passwordUnavailable:
         "自動バックアップのパスワードを読み取れませんでした。ロックを解除してから、もう一度お試しください。"
+      case .downloadUnavailable:
+        "バックアップがまだこのiPhoneにダウンロードされていません。iCloud Driveでダウンロードしてから、もう一度お試しください。"
+      case .noRecords:
+        "書き出せる記録がありません。"
+      case .passwordMissing:
+        "自動バックアップのパスワードが見つかりません。設定画面でパスワードを設定し直してください。"
+      case .passwordTooShort:
+        "パスワードは8文字以上にしてください。"
       }
     }
   }
@@ -162,6 +178,7 @@ enum BackupPackage {
   ) throws -> URL {
     if let password {
       guard !password.isEmpty else { throw BackupError.emptyPassword }
+      guard BackupEncryption.isAcceptableNewPassword(password) else { throw BackupError.passwordTooShort }
       return try BackupSecureStorage.withSession { session in
         let plain = try writePlainPackage(
           meetings: meetings, spaces: spaces, tasks: tasks, lifeLogEntries: lifeLogEntries,
@@ -181,6 +198,7 @@ enum BackupPackage {
             to: packageURL.appendingPathComponent(encryptedFileName),
             password: password
           )
+          BackupSecureStorage.protectTree(at: packageURL)
           return packageURL
         } catch {
           try? FileManager.default.removeItem(at: packageURL)
@@ -223,12 +241,17 @@ enum BackupPackage {
     knowledge: KnowledgeSnapshot = KnowledgeSnapshot(),
     into directory: URL
   ) throws -> URL {
+    try Task.checkCancellation()
     guard documents.allSatisfy(\.hasValidRevisions) else { throw BackupError.unreadable }
     let plan = try collectMedia(meetings: meetings, lifeLogEntries: lifeLogEntries)
 
     // A folder of its own for every export, so nothing from an earlier one can
     // be carried over.
     let packageURL = directory.appendingPathComponent(packageName(), isDirectory: true)
+    var completed = false
+    defer {
+      if !completed { try? FileManager.default.removeItem(at: packageURL) }
+    }
     let mediaURL = packageURL.appendingPathComponent(mediaFolderName, isDirectory: true)
     do {
       try FileManager.default.createDirectory(at: mediaURL, withIntermediateDirectories: true)
@@ -241,6 +264,7 @@ enum BackupPackage {
     var failed: [String] = []
 
     for file in plan.required {
+      try Task.checkCancellation()
       let destination = mediaURL.appendingPathComponent(file.name)
       if copy(from: file.url, to: destination) {
         if file.isAudio {
@@ -260,6 +284,7 @@ enum BackupPackage {
     // Thumbnails are small copies that can always be built again from the
     // original, so a missing one is not a reason to fail the export.
     for file in plan.regenerable {
+      try Task.checkCancellation()
       _ = copy(
         from: file.url,
         to: mediaURL.appendingPathComponent(file.name)
@@ -267,12 +292,17 @@ enum BackupPackage {
     }
 
     do {
+      try Task.checkCancellation()
       try ProjectWorkspaceBackup.export(projectSources, into: packageURL, additionalNames: companyTemplates.map(\.fileReference) + documents.flatMap(\.artifactFileReferences))
     } catch {
       try? FileManager.default.removeItem(at: packageURL)
       throw error
     }
 
+    if Task.isCancelled {
+      try? FileManager.default.removeItem(at: packageURL)
+      throw CancellationError()
+    }
     let manifest = Manifest(
       // Older apps must refuse a package whose extra originals they would drop.
       version: meetings.contains(where: { !$0.originalAudioFileNames.isEmpty }) ? currentVersion : 2,
@@ -325,6 +355,8 @@ enum BackupPackage {
       throw BackupError.copyFailed([manifestName])
     }
 
+    BackupSecureStorage.protectTree(at: packageURL)
+    completed = true
     return packageURL
   }
 
@@ -375,8 +407,59 @@ enum BackupPackage {
     return try readPlain(from: packageURL)
   }
 
+  enum PackageKind: Equatable {
+    case encrypted
+    case plain
+  }
+
   static func isEncrypted(_ packageURL: URL) -> Bool {
     BackupEncryption.isEncryptedPackage(packageURL)
+  }
+
+  /// Coordinates reading so a package stored in iCloud Drive is downloaded
+  /// before it is inspected. A package that still cannot be read because it is
+  /// not local is reported as a download problem, not as corruption.
+  static func accessKind(at packageURL: URL) async throws -> PackageKind {
+    try await Task.detached(priority: .userInitiated) {
+      try accessKindSync(at: packageURL)
+    }.value
+  }
+
+  private static func accessKindSync(at packageURL: URL) throws -> PackageKind {
+    let manager = FileManager.default
+    func kind(at url: URL) -> PackageKind? {
+      if BackupEncryption.isEncryptedPackage(url) { return .encrypted }
+      if manager.fileExists(atPath: url.appendingPathComponent(manifestName).path) { return .plain }
+      return nil
+    }
+    func coordinatedKind(at url: URL, inspect: (URL) -> PackageKind?) throws -> PackageKind? {
+      var coordinationError: NSError?
+      var found: PackageKind?
+      NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readURL in
+        found = inspect(readURL)
+      }
+      if let coordinationError { throw coordinationError }
+      return found
+    }
+    if let found = try? coordinatedKind(at: packageURL, inspect: kind) { return found }
+    for name in [encryptedFileName, manifestName] {
+      let child = packageURL.appendingPathComponent(name)
+      if let found = try? coordinatedKind(at: child, inspect: { _ in kind(at: packageURL) }) {
+        return found
+      }
+    }
+    if let found = kind(at: packageURL) { return found }
+    if isUbiquitous(packageURL)
+      || isUbiquitous(packageURL.appendingPathComponent(encryptedFileName))
+      || isUbiquitous(packageURL.appendingPathComponent(manifestName)) {
+      throw BackupError.downloadUnavailable
+    }
+    throw BackupError.unreadable
+  }
+
+  private static func isUbiquitous(_ url: URL) -> Bool {
+    guard let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey]) else { return false }
+    return values.isUbiquitousItem == true
   }
 
   private static func readPlain(from packageURL: URL) throws -> Manifest {
@@ -491,11 +574,18 @@ enum BackupPackage {
     mediaFrom packageURL: URL,
     manifest: Manifest
   ) throws -> [(name: String, isAudio: Bool)] {
-    let fileManager = FileManager.default
-    let staging = fileManager.temporaryDirectory
-      .appendingPathComponent("MemoraRestore-\(UUID().uuidString)", isDirectory: true)
-    defer { try? fileManager.removeItem(at: staging) }
+    try BackupSecureStorage.withSession { session in
+      try installMedia(mediaFrom: packageURL, manifest: manifest,
+        staging: session.appendingPathComponent("media", isDirectory: true))
+    }
+  }
 
+  private static func installMedia(
+    mediaFrom packageURL: URL,
+    manifest: Manifest,
+    staging: URL
+  ) throws -> [(name: String, isAudio: Bool)] {
+    let fileManager = FileManager.default
     do {
       try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
     } catch {

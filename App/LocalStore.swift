@@ -596,17 +596,31 @@ enum RecordingDraftStore {
 /// failure. On the host and in the simulator this is always satisfied.
 @MainActor
 enum ProtectedDataGate {
+  #if MEMORA_HOST_CHECKS
+  nonisolated(unsafe) static var availabilityOverride: Bool?
+  nonisolated(unsafe) static var waitHook: (@MainActor () async -> Void)?
+  #endif
+
   static var isAvailable: Bool {
+    #if MEMORA_HOST_CHECKS
+    if let availabilityOverride { return availabilityOverride }
+    #endif
     #if os(iOS)
-    UIApplication.shared.isProtectedDataAvailable
+    return UIApplication.shared.isProtectedDataAvailable
     #else
-    true
+    return true
     #endif
   }
 
   /// Returns once the app can read complete-protected files and Keychain
   /// entries, or when the current task is cancelled.
   static func waitUntilAvailable() async {
+    #if MEMORA_HOST_CHECKS
+    if let waitHook {
+      await waitHook()
+      return
+    }
+    #endif
     #if os(iOS)
     while !UIApplication.shared.isProtectedDataAvailable, !Task.isCancelled {
       try? await Task.sleep(for: .milliseconds(200))

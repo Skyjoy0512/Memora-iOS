@@ -25,7 +25,7 @@ enum TeamSharePackageChecks {
       }
     }
     let url = try await model.makeTeamSharePackage(meetingIDs: [meeting.id])
-    defer { try? FileManager.default.removeItem(at: url) }
+    defer { BackupSecureStorage.removeExportPackage(url) }
     let manifest = try BackupPackage.read(from: url)
     precondition(manifest.people.isEmpty && manifest.meetings[0].participantIDs == nil)
     precondition(manifest.tasks.count == 1 && manifest.aiHistory.isEmpty)

@@ -10,7 +10,7 @@ struct ShareInboxChecks {
     try await queue.updateProjects([project])
     let projects = try await queue.projects()
     precondition(projects == [project])
-    requireProtection(root, "root after projects")
+    requireRootProtection(root, "root after projects")
     requireProtection(root.appendingPathComponent("projects.json"), "projects.json")
     let id = UUID()
     let draft = try await queue.draft(id)
@@ -28,7 +28,7 @@ struct ShareInboxChecks {
     let request = ShareInboxRequest(id: id, projectID: project.id, items: items)
     try await queue.publish(request)
     let published = root.appendingPathComponent(id.uuidString, isDirectory: true)
-    requireProtection(root, "root after publish")
+    requireRootProtection(root, "root after publish")
     requireProtection(published, "published folder")
     requireProtection(published.appendingPathComponent(name), "published file")
     requireProtection(published.appendingPathComponent("manifest.json"), "published manifest")
@@ -84,7 +84,8 @@ struct ShareInboxChecks {
     let final = try await queue.requests()
     precondition(final.isEmpty && FileManager.default.fileExists(atPath: fixture.path))
     try await checkPDFAdmission(projectID: project.id)
-    print("ShareInboxChecks: passed (atomic publication, reopen, file bytes, interrupted drafts, unsafe paths, symlinks, scheme rejection, targeted cleanup, bounded large-PDF admission and revalidation)")
+    try await checkProtectionFailureAndConcurrency(project: project)
+    print("ShareInboxChecks: passed (atomic publication, reopen, file bytes, interrupted drafts, unsafe paths, symlinks, scheme rejection, targeted cleanup, bounded large-PDF admission and revalidation, post-publish protection failure keeps content and retries, concurrent shares both survive, vanished folder during inspection is skipped, other partial drafts untouched)")
   }
 
   static func checkPDFAdmission(projectID: UUID) async throws {
@@ -178,6 +179,18 @@ struct ShareInboxChecks {
       "\(label) must have complete protection: \(String(describing: protection))")
   }
 
+  static func requireRootProtection(_ url: URL, _ label: String) {
+    let values = try? url.resourceValues(forKeys: [.isExcludedFromBackupKey])
+    precondition(values?.isExcludedFromBackup == true, "\(label) must be excluded from backup")
+    let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+    let protection = attributes?[.protectionKey]
+    precondition(protection as? String == FileProtectionType.complete.rawValue
+      || protection as? FileProtectionType == .complete
+      || protection as? String == FileProtectionType.completeUnlessOpen.rawValue
+      || protection as? FileProtectionType == .completeUnlessOpen,
+      "\(label) must stay protected: \(String(describing: protection))")
+  }
+
   static func requireWritingProtection(_ url: URL, _ label: String) {
     let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
     let protection = attributes?[.protectionKey]
@@ -193,4 +206,103 @@ struct ShareInboxChecks {
     if pdf { try file.write(contentsOf: Data("%PDF-1.7\n".utf8)) }
     try file.truncate(atOffset: UInt64(bytes))
   }
+  static func checkProtectionFailureAndConcurrency(project: ShareInboxProject) async throws {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("share-resilience-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let queue = ShareInboxQueue(root: root)
+    try await queue.updateProjects([project])
+    let otherDraft = root.appendingPathComponent(".partial-other-draft", isDirectory: true)
+    try FileManager.default.createDirectory(at: otherDraft, withIntermediateDirectories: true)
+    let sentinel = otherDraft.appendingPathComponent("keep.txt")
+    try Data("keep".utf8).write(to: sentinel)
+
+    // A failure after publication must keep the shared request visible and
+    // leave a retry marker instead of deleting it.
+    let failedID = UUID()
+    _ = try await queue.draft(failedID)
+    let failedRequest = ShareInboxRequest(id: failedID, projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "保護失敗", value: "残す本文")])
+    ShareInboxProtection.failFinishWritingForTesting = true
+    try await queue.publish(failedRequest)
+    precondition(!ShareInboxProtection.failFinishWritingForTesting)
+    let published = root.appendingPathComponent(failedID.uuidString, isDirectory: true)
+    precondition(FileManager.default.fileExists(atPath: published.appendingPathComponent("manifest.json").path))
+    precondition(ShareInboxProtection.hasPendingRetry(root))
+    let afterFailure = try await ShareInboxQueue(root: root).requests()
+    precondition(afterFailure.contains(failedRequest), "published content lost after protection failure")
+    precondition(FileManager.default.fileExists(atPath: sentinel.path), "other partial draft was touched")
+
+    // The next launch pass protects the retained folder and clears the marker.
+    precondition(ShareInboxProtection.applyExisting(root))
+    ShareInboxProtection.clearPendingRetry(root)
+    requireProtection(published, "published folder after retry")
+    requireProtection(published.appendingPathComponent("manifest.json"), "published manifest after retry")
+
+    // updateProjects also retains the file and marks retry on finish failure.
+    ShareInboxProtection.failFinishWritingForTesting = true
+    try await queue.updateProjects([project])
+    precondition(!ShareInboxProtection.failFinishWritingForTesting)
+    precondition(ShareInboxProtection.hasPendingRetry(root))
+    let projectsAfterFailure = try await queue.projects()
+    precondition(projectsAfterFailure == [project])
+    precondition(FileManager.default.fileExists(atPath: sentinel.path), "other partial draft was touched")
+    ShareInboxProtection.clearPendingRetry(root)
+
+    // Two shares published concurrently both survive.
+    let first = ShareInboxRequest(id: UUID(), projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "同時1", value: "一つ目")])
+    let second = ShareInboxRequest(id: UUID(), projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "同時2", value: "二つ目")])
+    _ = try await queue.draft(first.id)
+    _ = try await queue.draft(second.id)
+    async let publishFirst: Void = queue.publish(first)
+    async let publishSecond: Void = queue.publish(second)
+    _ = try await (publishFirst, publishSecond)
+    let concurrent = try await ShareInboxQueue(root: root).requests()
+    precondition(concurrent.contains(first) && concurrent.contains(second), "concurrent shares did not both survive")
+
+    // A folder that vanishes between listing and reading is skipped instead of
+    // failing the whole inspection.
+    let deleteRoot = FileManager.default.temporaryDirectory.appendingPathComponent("share-vanish-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: deleteRoot) }
+    let vanishQueue = ShareInboxQueue(root: deleteRoot)
+    try await vanishQueue.updateProjects([project])
+    let keep = ShareInboxRequest(id: UUID(), projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "残る", value: "残す")])
+    let vanish = ShareInboxRequest(id: UUID(), projectID: project.id,
+      items: [ShareInboxItem(kind: .text, title: "消える", value: "消す")])
+    _ = try await vanishQueue.draft(keep.id)
+    _ = try await vanishQueue.draft(vanish.id)
+    try await vanishQueue.publish(keep)
+    try await vanishQueue.publish(vanish)
+    let vanishURL = deleteRoot.appendingPathComponent(vanish.id.uuidString, isDirectory: true)
+    ShareInboxQueue.inspectHook = {
+      try? FileManager.default.removeItem(at: vanishURL)
+      ShareInboxQueue.inspectHook = nil
+    }
+    defer { ShareInboxQueue.inspectHook = nil }
+    let inspected = try await vanishQueue.inspect()
+    precondition(inspected.requests == [keep] && inspected.invalidIDs.isEmpty,
+                 "vanished folder during inspection failed the queue: requests=\(inspected.requests.map(\.id)) invalid=\(inspected.invalidIDs) expected=\(keep.id)")
+
+    // A manifest that remains but points at a missing staged file is broken,
+    // not silently skipped, so the UI can show it as unreadable.
+    let missingRoot = FileManager.default.temporaryDirectory.appendingPathComponent("share-missing-file-" + UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: missingRoot) }
+    let missingQueue = ShareInboxQueue(root: missingRoot)
+    try await missingQueue.updateProjects([project])
+    let missingID = UUID(), missingDraft = try await missingQueue.draft(missingID)
+    let original = missingRoot.appendingPathComponent("original.txt")
+    try Data("共有ファイル".utf8).write(to: original)
+    let stagedName = try ShareInboxQueue.stageFile(original, in: missingDraft)
+    let missingRequest = ShareInboxRequest(id: missingID, projectID: project.id,
+      items: [ShareInboxItem(kind: .file, title: "原本.txt", value: stagedName)])
+    try await missingQueue.publish(missingRequest)
+    let publishedFile = missingRoot.appendingPathComponent(missingID.uuidString).appendingPathComponent(stagedName)
+    try FileManager.default.removeItem(at: publishedFile)
+    let missingInspection = try await missingQueue.inspect()
+    precondition(missingInspection.requests.isEmpty && missingInspection.invalidIDs == [missingID],
+                 "missing inner file must be reported as unreadable, not skipped")
+  }
+
 }

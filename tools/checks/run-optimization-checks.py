@@ -45,6 +45,6 @@ with tempfile.TemporaryDirectory(prefix='memora-checks-', dir=os.environ.get('ME
         subprocess.run(['swiftc', *flags, *(['Shared/MemoraIcon.swift'] if 'LifeLogKind' in files or 'RootTab' in files else []), *[f'App/{f}.swift' for f in files], f'tools/checks/{name}.swift', '-o', binary], check=True)
         subprocess.run([binary], check=True)
     binary = str(Path(folder)/'ShareInboxChecks')
-    subprocess.run(['swiftc', *[str(p) for p in Path('Shared/ShareInbox').glob('*.swift')], 'tools/checks/ShareInboxChecks.swift', '-o', binary], check=True)
+    subprocess.run(['swiftc', '-DDEBUG', *[str(p) for p in Path('Shared/ShareInbox').glob('*.swift')], 'tools/checks/ShareInboxChecks.swift', '-o', binary], check=True)
     subprocess.run([binary], check=True)
 print('Optimization checks: all passed')

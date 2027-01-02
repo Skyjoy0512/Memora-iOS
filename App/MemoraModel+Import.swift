@@ -30,7 +30,7 @@ extension MemoraModel {
   ) async -> UUID? {
     guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
     await ProtectedDataGate.waitUntilAvailable()
-    guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
+    guard !Task.isCancelled, !isImporting, !isRestoring, isStoreWritable() else { return nil }
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
       if reportsErrors {
         importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
@@ -289,11 +289,17 @@ extension MemoraModel {
   }
 
   func importInboxAudio() async {
+    guard !isImportingInboxAudio, !isImporting, !isRestoring, isStoreWritable() else { return }
     await ProtectedDataGate.waitUntilAvailable()
+    guard !Task.isCancelled, !isImportingInboxAudio, !isImporting, !isRestoring, isStoreWritable() else { return }
+    isImportingInboxAudio = true
+    defer { isImportingInboxAudio = false }
     let urls = inboxAudioURLs()
     pendingInboxCount = nil
     for url in urls {
-      if await importInformationFile(url, context: LocalImportContext(in: self)) != nil { removeInboxCopyIfNeeded(url) }
+      guard !Task.isCancelled, !isImporting, !isRestoring, isStoreWritable(),
+            let context = LocalImportContext(in: self), context.isCurrent(in: self) else { break }
+      if await importInformationFile(url, context: context) != nil { removeInboxCopyIfNeeded(url) }
     }
   }
 

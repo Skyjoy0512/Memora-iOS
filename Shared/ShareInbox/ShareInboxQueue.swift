@@ -8,6 +8,9 @@ actor ShareInboxQueue {
   static let maximumPDFBytes = 500 * 1024 * 1024
   static let maximumCombinedRequestBytes = 500 * 1024 * 1024
   static let maximumQueueBytes = 1_024 * 1024 * 1024
+  #if DEBUG
+  nonisolated(unsafe) static var inspectHook: (() -> Void)?
+  #endif
   init(root: URL) { self.root = root }
 
   enum Failure: LocalizedError {
@@ -24,8 +27,13 @@ actor ShareInboxQueue {
   func projects() throws -> [ShareInboxProject] {
     let url = root.appendingPathComponent("projects.json")
     guard FileManager.default.fileExists(atPath: url.path) else { return [] }
-    let data = try boundedData(url, maximum: 256 * 1024)
-    return Array(try JSONDecoder().decode([ShareInboxProject].self, from: data).prefix(1_000))
+    do {
+      let data = try boundedData(url, maximum: 256 * 1024)
+      return Array(try JSONDecoder().decode([ShareInboxProject].self, from: data).prefix(1_000))
+    } catch {
+      if Self.isMissingFileError(error) { return [] }
+      throw error
+    }
   }
 
   func updateProjects(_ projects: [ShareInboxProject]) throws {
@@ -35,7 +43,11 @@ actor ShareInboxQueue {
     let file = root.appendingPathComponent("projects.json")
     try data.write(to: file, options: .atomic)
     try ShareInboxProtection.protectWhileWriting(file)
-    try ShareInboxProtection.finishWriting(root)
+    do {
+      try ShareInboxProtection.finishWriting(file)
+    } catch {
+      ShareInboxProtection.markPendingRetry(root)
+    }
   }
 
   func draft(_ id: UUID) throws -> URL {
@@ -108,10 +120,10 @@ actor ShareInboxQueue {
     try FileManager.default.moveItem(at: folder, to: published)
     do {
       try ShareInboxProtection.finishWriting(published)
-      try ShareInboxProtection.finishWriting(root)
     } catch {
-      try? FileManager.default.removeItem(at: published)
-      throw Failure.invalid
+      // The request is already public. Keep it and retry protection on the
+      // next app launch instead of losing the person's shared content.
+      ShareInboxProtection.markPendingRetry(root)
     }
   }
 
@@ -123,9 +135,19 @@ actor ShareInboxQueue {
 
   func inspect() throws -> (requests: [ShareInboxRequest], invalidIDs: [UUID]) {
     guard FileManager.default.fileExists(atPath: root.path) else { return ([], []) }
+    let folders: [URL]
+    do {
+      folders = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+    } catch {
+      if Self.isMissingFileError(error) { return ([], []) }
+      throw error
+    }
+    #if DEBUG
+    Self.inspectHook?()
+    #endif
     var values: [ShareInboxRequest] = []
     var invalidIDs: [UUID] = []
-    for folder in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) {
+    for folder in folders {
       guard let id = UUID(uuidString: folder.lastPathComponent) else { continue }
       do {
         let data = try boundedData(folder.appendingPathComponent("manifest.json"), maximum: 2 * 1024 * 1024)
@@ -133,7 +155,13 @@ actor ShareInboxQueue {
         guard request.id == id else { throw Failure.invalid }
         try validate(request, folder: folder)
         values.append(request)
-      } catch { invalidIDs.append(id) }
+      } catch {
+        // Only a folder that disappeared after listing is skipped. A manifest
+        // whose referenced file is missing is a broken share and must be shown
+        // as unreadable so the person can discard or re-share it.
+        if !FileManager.default.fileExists(atPath: folder.path) { continue }
+        invalidIDs.append(id)
+      }
       guard values.count + invalidIDs.count <= 20 else { throw Failure.full }
     }
     return (values.sorted { $0.createdAt < $1.createdAt }, invalidIDs)
@@ -150,18 +178,45 @@ actor ShareInboxQueue {
     let name = (draft ? ".partial-" : "") + id.uuidString
     let url = root.appendingPathComponent(name, isDirectory: true)
     guard url.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root.resolvingSymlinksInPath().standardizedFileURL.path + "/") else { throw Failure.invalid }
-    if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+    do {
+      if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+    } catch {
+      if !Self.isMissingFileError(error) { throw error }
+    }
   }
 
   func clearAbandonedDrafts() throws {
     guard FileManager.default.fileExists(atPath: root.path) else { return }
-    for folder in try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey]) {
-      guard folder.lastPathComponent.hasPrefix(".partial-"),
-            let id = UUID(uuidString: String(folder.lastPathComponent.dropFirst(9))),
-            let date = try folder.resourceValues(forKeys: [.creationDateKey]).creationDate,
-            date < Date.now.addingTimeInterval(-86_400) else { continue }
-      try remove(id, draft: true)
+    let folders: [URL]
+    do {
+      folders = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey])
+    } catch {
+      if Self.isMissingFileError(error) { return }
+      throw error
     }
+    for folder in folders {
+      do {
+        guard folder.lastPathComponent.hasPrefix(".partial-"),
+              let id = UUID(uuidString: String(folder.lastPathComponent.dropFirst(9))),
+              let date = try folder.resourceValues(forKeys: [.creationDateKey]).creationDate,
+              date < Date.now.addingTimeInterval(-86_400) else { continue }
+        try remove(id, draft: true)
+      } catch {
+        if Self.isMissingFileError(error) { continue }
+        throw error
+      }
+    }
+  }
+
+  private static func isMissingFileError(_ error: Error) -> Bool {
+    let ns = error as NSError
+    if ns.domain == NSCocoaErrorDomain {
+      return ns.code == NSFileNoSuchFileError || ns.code == NSFileReadNoSuchFileError
+    }
+    if ns.domain == NSPOSIXErrorDomain {
+      return ns.code == Int(ENOENT) || ns.code == Int(ENOTDIR)
+    }
+    return false
   }
 
   private func validate(_ request: ShareInboxRequest, folder: URL) throws {
@@ -200,6 +255,7 @@ actor ShareInboxQueue {
   }
 
   private func boundedData(_ url: URL, maximum: Int) throws -> Data {
+    guard FileManager.default.fileExists(atPath: url.path) else { throw CocoaError(.fileReadNoSuchFile) }
     guard url.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(root.resolvingSymlinksInPath().standardizedFileURL.path + "/") else { throw Failure.invalid }
     let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
     guard values.isRegularFile == true, values.isSymbolicLink != true, (values.fileSize ?? Int.max) <= maximum else { throw Failure.invalid }
@@ -231,7 +287,12 @@ actor ShareInboxQueue {
     guard values.isDirectory == true, values.isSymbolicLink != true else { throw Failure.invalid }
     var total = 0, ordinary = 0, count = 0
     for url in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
-      let file = try fileBytes(url)
+      let file: (bytes: Int, isPDF: Bool)
+      do { file = try fileBytes(url) }
+      catch {
+        if Self.isMissingFileError(error) { continue }
+        throw error
+      }
       total += file.bytes
       if !file.isPDF { ordinary += file.bytes }
       count += 1
@@ -244,7 +305,12 @@ actor ShareInboxQueue {
     guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey, .isSymbolicLinkKey, .isRegularFileKey]) else { throw Failure.invalid }
     var total = 0
     for case let url as URL in files {
-      let values = try url.resourceValues(forKeys: [.fileSizeKey, .isSymbolicLinkKey, .isRegularFileKey])
+      let values: URLResourceValues
+      do { values = try url.resourceValues(forKeys: [.fileSizeKey, .isSymbolicLinkKey, .isRegularFileKey]) }
+      catch {
+        if Self.isMissingFileError(error) { continue }
+        throw error
+      }
       guard values.isSymbolicLink != true else { throw Failure.invalid }
       if values.isRegularFile == true { total += values.fileSize ?? 0 }
       if total > Self.maximumQueueBytes { throw Failure.full }

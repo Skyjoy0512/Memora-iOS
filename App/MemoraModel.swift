@@ -585,6 +585,7 @@ final class MemoraModel {
   var recordingInterruptionMessage: String?
   var microphonePermissionDenied = false
   var isImporting = false
+  var isImportingInboxAudio = false
   /// Last time a recording arrived from the paired Apple Watch.
   var watchLastReceivedAt: Date?
   /// Recordings from the Watch waiting in the dedicated inbox.

@@ -18,6 +18,10 @@ enum BackupPreferences {
   /// Keychain account for the weekly backup password. It is never stored in
   /// UserDefaults, logs or a package.
   static let weeklyPasswordAccount = "backup.weekly.password"
+  /// Marker that a weekly password was set. The password itself stays in the
+  /// Keychain; this flag only lets the app detect a missing Keychain item
+  /// instead of silently falling back to an unencrypted export.
+  static let weeklyPasswordConfiguredKey = "memora.backup.weeklyPasswordConfigured"
 
   static func date(forKey key: String, defaults: UserDefaults = .standard) -> Date? {
     let value = defaults.double(forKey: key)
@@ -57,5 +61,24 @@ enum BackupPreferences {
   static func isWeeklyExportDue(lastAutoExport: Date?, now: Date) -> Bool {
     guard let lastAutoExport else { return true }
     return now.timeIntervalSince(lastAutoExport) >= weeklyInterval
+  }
+
+  enum WeeklyPasswordState: Equatable {
+    case unset
+    case available(String)
+    case unreadable
+    case missing
+  }
+
+  /// Resolves the saved password marker together with the Keychain answer.
+  /// A missing Keychain item with a set marker is a failure, never a plaintext
+  /// fallback; an existing password from before the marker was added is
+  /// adopted as configured.
+  static func resolveWeeklyPassword(marked: Bool, keychainValue: String?, keychainUnavailable: Bool) -> WeeklyPasswordState {
+    if keychainUnavailable { return .unreadable }
+    guard let keychainValue, !keychainValue.isEmpty else {
+      return marked ? .missing : .unset
+    }
+    return .available(keychainValue)
   }
 }

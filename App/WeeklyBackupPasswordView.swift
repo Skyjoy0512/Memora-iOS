@@ -32,7 +32,7 @@ struct WeeklyBackupPasswordView: View {
           }
         } footer: {
           MemoraFormFooter {
-            Text("パスワードはこのiPhoneのロック解除中だけ読める場所に保存し、バックアップには書きません。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。忘れると復元できません。")
+            Text("パスワードはこのiPhoneのロック解除中だけ読める場所に保存し、バックアップには書きません。パスワードを変えても、以前のバックアップには変更前のパスワードが必要です。忘れると復元できません。以前の暗号化していないバックアップは、入れ替わるまで書き出し先に残ります。自動では消しません。")
           }
         }
 
@@ -82,7 +82,11 @@ struct WeeklyBackupPasswordView: View {
       errorMessage = "パスワードを入力してください。"
       return
     }
-    guard password == confirmation else {
+    guard BackupEncryption.isAcceptableNewPassword(password) else {
+      errorMessage = "パスワードは8文字以上にしてください。"
+      return
+    }
+    guard BackupEncryption.normalizedPassword(password) == BackupEncryption.normalizedPassword(confirmation) else {
       errorMessage = "パスワードが一致しません。"
       return
     }

@@ -38,19 +38,34 @@ in `docs/QUALITY_TESTING.md`.
   External permissions never resume from a package. Manual exports are
   password-encrypted by default (PBKDF2-HMAC-SHA256 with 600,000 iterations and
   a random salt in the header, then chunked AES-GCM with authenticated order and
-  end markers); unencrypted export requires an explicit confirmation screen and
-  old unencrypted packages still restore. Plaintext staging and decrypted
-  restore packages live only in a complete-protected, backup-excluded temporary
-  workspace that is removed on every exit path and cleaned at launch. The weekly
-  automatic backup password lives only in the Keychain (when-unlocked,
-  this-device-only); when unset the weekly export stays unencrypted and Settings
-  says so, and an unreadable password is a failure rather than a plaintext
-  fallback. The protected-store recovery export uses the same password flow;
-  the team share package helper has no password exchange surface and is not
-  encrypted here. Team share packages remain read-only snapshots on the
-  receiver. Restoring an older full-collection backup still works because
-  `RecordStore` expands the restored arrays into the per-record archives and
-  ledger in one transaction; the unencrypted backup manifest format is
+  end markers); new passwords require at least 8 characters after Unicode NFC
+  normalization, while restoring older packages keeps no length limit. Unencrypted
+  export requires an explicit confirmation screen and old unencrypted packages
+  still restore. Plaintext staging, decrypted restore packages and export packages
+  live only in `BackupSecureStorage` (complete-protected, backup-excluded temporary
+  workspace); each session is removed on exit, stale sessions and old
+  `MemoraRestore-` / `MemoraWorkspaceRestore-` folders are cleaned at launch, and
+  a session still being shared in the process is kept. Restore and workspace
+  staging no longer use top-level temporary folders. The weekly automatic backup
+  password lives only in the Keychain (when-unlocked, this-device-only) and a
+  UserDefaults marker records that it was set; when unset the weekly export stays
+  unencrypted and Settings says so, while a marker without a readable Keychain
+  password stops the export and asks the person to set it again instead of
+  writing plaintext. Only explicit deletion clears the marker. Empty stores never
+  export, prune or advance the weekly timestamp. Weekly copies are written under
+  `Memora-Backup-.partial-`, renamed into place only when complete, never counted
+  among the newest three and only this app's own partial names are cleaned.
+  Background expiration cancels the active export and calls `setTaskCompleted`
+  once. Encrypted-package detection runs only after acquiring the security-scoped
+  resource (released in pairs), coordinates iCloud reads and reports an
+  undownloaded package separately from corruption; a `passwordRequired` result
+  reopens the password sheet for the same folder and wrong passwords can be
+  retried without choosing the folder again. The protected-store recovery export
+  uses the same password flow; the team share package helper has no password
+  exchange surface and is not encrypted here. Team share packages remain read-only
+  snapshots on the receiver. Restoring an older full-collection backup still works
+  because `RecordStore` expands the restored arrays into the per-record archives
+  and ledger in one transaction; the unencrypted backup manifest format is
   unchanged.
 - Preserve stored identifiers and migration aliases: `RootTab` raw values
   (`files` = Library, `projects` = Library, `journal` = Journal, `tasks` = Home),
@@ -124,11 +139,17 @@ in `docs/QUALITY_TESTING.md`.
 - AI attachments (`Documents/AIAttachments`), the App Group `ShareInbox`,
   `Documents/Inbox` and `Application Support/Memora/WorkspaceFiles` are excluded
   from device backups and their files use complete protection. Existing files
-  are migrated once after launch and retried on failure without deleting
+  are migrated per folder with an individual completion marker, so one failed
+  folder does not retry folders that already succeeded; failures never delete
   anything. The Share Extension writes drafts and staged files with
-  `completeUnlessOpen` and promotes them to complete when publishing. Attachment
-  and inbox reads wait on `ProtectedDataGate` rather than treating locked files
-  as missing.
+  `completeUnlessOpen` and promotes only the published folder/file to complete;
+  publishing does not re-protect the whole inbox root or touch other `.partial-`
+  drafts. A post-publish protection failure keeps the shared request and marks
+  it for retry on the next launch, and concurrent deletion during inspection is
+  skipped instead of failing the queue. Attachment and inbox reads wait on
+  `ProtectedDataGate` and re-check restoring, writable, workspace and
+  cancellation state afterward, with single-flight guards preventing duplicate
+  imports while waiting rather than treating locked files as missing.
 - `DraftStore.read` must succeed before a new-source editor permits replacement;
   unreadable drafts are never overwritten with empty text. Note/URL saves settle
   their drafts in the same transaction. Inline editors retain drafts and restore
