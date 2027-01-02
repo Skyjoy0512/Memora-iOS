@@ -6,6 +6,7 @@ extension MemoraModel {
   func resumeAfterProtectedDataAvailable() async {
     guard ProtectedDataGate.isAvailable, !isRestoring, !isStoreProtected else { return }
     CloudTranscriptionRetirement.migrate()
+    ProtectedFileMigration.runIfNeeded()
     if hasUnsavedRecording, isAwaitingUnlockToSaveRecording {
       await retrySavingRecording()
     }

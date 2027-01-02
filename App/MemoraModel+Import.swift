@@ -19,6 +19,7 @@ extension MemoraModel {
   @discardableResult
   func importAudio(from sourceURL: URL, spaceID: UUID? = nil, importContext: LocalImportContext? = nil) async -> UUID? {
     guard !isImporting, !isRestoring, isStoreWritable() else { return nil }
+    await ProtectedDataGate.waitUntilAvailable()
     guard spaceID == nil || ProjectFiling.existingProject(spaceID, in: spaces) != nil else {
       importErrorMessage = "保存先のフォルダが見つかりません。開き直してください。"
       return nil
@@ -130,6 +131,7 @@ extension MemoraModel {
   }
 
   func importAIAttachment(from sourceURL: URL, maximumFiles: Int = 10) async throws -> AIAttachment {
+    await ProtectedDataGate.waitUntilAvailable()
     guard (1...10).contains(maximumFiles) else {
       throw ConversationSourceIntake.Failure.unavailable("添付は10件までです。")
     }
@@ -189,6 +191,7 @@ extension MemoraModel {
   /// recording is not interrupted; it is taken in once the recording ends.
   private func receiveImportedFile(_ url: URL) async {
     guard let context = LocalImportContext(projectID: visibleProjectID, in: self) else { return }
+    AudioInbox.protectIncomingFile(url)
     if isRecording {
       pendingImportURLs.append(url)
       pendingInformationImportContexts[url] = context
@@ -214,6 +217,8 @@ extension MemoraModel {
   /// A file the person picked themselves does not sit there and is left alone.
   private func importAndCleanUp(_ url: URL, context: LocalImportContext?) async {
     inFlightImportURLs.insert(url)
+    await ProtectedDataGate.waitUntilAvailable()
+    AudioInbox.protectIncomingFile(url)
     if await importInformationFile(url, context: context) != nil { removeInboxCopyIfNeeded(url) }
     inFlightImportURLs.remove(url)
   }
@@ -254,6 +259,7 @@ extension MemoraModel {
   }
 
   func importInboxAudio() async {
+    await ProtectedDataGate.waitUntilAvailable()
     let urls = inboxAudioURLs()
     pendingInboxCount = nil
     for url in urls {

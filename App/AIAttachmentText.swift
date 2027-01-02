@@ -4,6 +4,7 @@ enum AIAttachmentText {
   static let maximumCharacters = 60_000
 
   static func prepare(_ attachment: AIAttachment, question: String = "", maximumCharacters: Int = maximumCharacters, vocabulary: [String] = []) async -> PreparedAIAttachment {
+    await ProtectedDataGate.waitUntilAvailable()
     var prepared = PreparedAIAttachment(id: attachment.id, name: attachment.name, url: attachment.url,
       preparedQuestion: question, additionalFileIDs: attachment.additionalFiles?.map(\.id))
     guard attachment.files.count <= 10 else { prepared.failure = "添付は10件までです。"; return prepared }

@@ -95,6 +95,14 @@ in `docs/QUALITY_TESTING.md`.
 - `RecordPrivacy` and the active workspace determine access. Derived
   knowledge inherits the strictest privacy of its evidence
   (`KnowledgeAccessPolicy`); never bypass it with a model or prompt.
+- AI attachments (`Documents/AIAttachments`), the App Group `ShareInbox`,
+  `Documents/Inbox` and `Application Support/Memora/WorkspaceFiles` are excluded
+  from device backups and their files use complete protection. Existing files
+  are migrated once after launch and retried on failure without deleting
+  anything. The Share Extension writes drafts and staged files with
+  `completeUnlessOpen` and promotes them to complete when publishing. Attachment
+  and inbox reads wait on `ProtectedDataGate` rather than treating locked files
+  as missing.
 - `DraftStore.read` must succeed before a new-source editor permits replacement;
   unreadable drafts are never overwritten with empty text. Note/URL saves settle
   their drafts in the same transaction. Inline editors retain drafts and restore

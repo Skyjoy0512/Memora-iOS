@@ -54,9 +54,7 @@ enum BackupSecureStorage {
   }
 
   static func applyProtection(to url: URL, type: FileProtectionType = .complete) {
-    #if os(iOS)
     try? FileManager.default.setAttributes([.protectionKey: type], ofItemAtPath: url.path)
-    #endif
   }
 
   static func applyBackupExclusion(to url: URL) {

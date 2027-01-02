@@ -62,7 +62,7 @@ actor ProjectSourceFiles {
     let values = try source.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
     guard values.isRegularFile == true, values.isSymbolicLink != true else { throw Failure.invalidFile }
     guard (values.fileSize ?? Int.max) <= Self.maximumFileBytes else { throw Failure.tooLarge }
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try prepareRoot()
     let suffix = source.pathExtension.lowercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
     let name = reference ?? (UUID().uuidString + (suffix.isEmpty ? "" : "." + String(suffix.prefix(12))))
     guard let destination = Self.resolve(name, in: root),
@@ -70,6 +70,7 @@ actor ProjectSourceFiles {
     let staging = root.appendingPathComponent(".stage-\(name)")
     try Data().write(to: staging, options: .withoutOverwriting)
     defer { try? FileManager.default.removeItem(at: staging) }
+    try Self.applyProtection(to: staging)
     let reader = try FileHandle(forReadingFrom: source)
     let writer = try FileHandle(forWritingTo: staging)
     defer { try? reader.close(); try? writer.close() }
@@ -87,18 +88,37 @@ actor ProjectSourceFiles {
     let total = try occupiedBytes()
     guard total <= Self.maximumStorageBytes else { throw Failure.capacity }
     try FileManager.default.moveItem(at: staging, to: destination)
+    try Self.applyProtection(to: destination)
     return Receipt(reference: name, fingerprint: digest.finalize().map { String(format: "%02x", $0) }.joined())
   }
 
   func write(_ data: Data, extension suffix: String) throws -> String {
     guard data.count <= Self.maximumFileBytes else { throw Failure.tooLarge }
-    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try prepareRoot()
     guard try occupiedBytes() + data.count <= Self.maximumStorageBytes else { throw Failure.capacity }
     let safeSuffix = suffix.filter { $0.isASCII && $0.isLetter }
     let name = UUID().uuidString + "." + safeSuffix
     guard let url = Self.resolve(name, in: root) else { throw Failure.invalidFile }
     try data.write(to: url, options: .atomic)
+    try Self.applyProtection(to: url)
     return name
+  }
+
+  private func prepareRoot() throws {
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    try Self.applyProtection(to: root)
+    try Self.excludeFromBackup(root)
+  }
+
+  private static func applyProtection(to url: URL) throws {
+    try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
+  }
+
+  private static func excludeFromBackup(_ url: URL) throws {
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    var target = url
+    try target.setResourceValues(values)
   }
 
   func remove(_ names: [String]) {
